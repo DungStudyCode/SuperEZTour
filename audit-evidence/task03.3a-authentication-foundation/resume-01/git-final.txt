@@ -1,0 +1,15 @@
+﻿main
+c98f35df4a2fa4afba6b9835ae7095e290754873
+?? audit-evidence/task03.3a-authentication-foundation/resume-01/baseline-tests.txt
+?? audit-evidence/task03.3a-authentication-foundation/resume-01/git-index-final.sha256
+?? audit-evidence/task03.3a-authentication-foundation/resume-01/hash-comparison.txt
+?? audit-evidence/task03.3a-authentication-foundation/resume-01/parent-requirement-traceability.md
+?? audit-evidence/task03.3a-authentication-foundation/resume-01/postgresql-dev-verification.txt
+?? audit-evidence/task03.3a-authentication-foundation/resume-01/postgresql-runtime-verification.txt
+?? audit-evidence/task03.3a-authentication-foundation/resume-01/protected-files-final.sha256
+?? audit-evidence/task03.3a-authentication-foundation/resume-01/public-postgresql-baseline.txt
+?? audit-evidence/task03.3a-authentication-foundation/resume-01/remediation-requirement-traceability.md
+?? audit-evidence/task03.3a-authentication-foundation/resume-01/runtime-final-state.txt
+?? audit-evidence/task03.3a-authentication-foundation/resume-01/task03.3a-requirement-traceability.md
+git diff --check
+exit: 0

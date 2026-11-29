@@ -1,0 +1,4 @@
+test runtime {"path":"D:/workplace/SuperEZTour/.local/postgres/test-data","port":55432,"version":"17.12","address":"127.0.0.1"} pid 42776
+test runtime grants {"current_user":"superez_test_runtime","current_database":"superez_lead_test","can_create":false,"history_update":false,"lead_insert":true,"rolsuper":false,"rolcreaterole":false,"rolcreatedb":false}
+test schema/history/catalog {"current_user":"superez_test_migrator","schema_owner":"superez_test_migrator","migrations":["001_lead_foundation.sql"],"constraints":"37"}
+test migration 001 checksum verified 7f017e7f1aea327e8d8f76134c899caf560d903ee7a2d9415a736c03fb076cb0

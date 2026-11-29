@@ -1,0 +1,22 @@
+﻿Baseline paths: 374
+Final paths: 384
+PROTECTED_UNCHANGED: 370
+AUTHORIZED_MODIFICATION: 4
+AUTHORIZED_ADDITION: 10
+
+AUTHORIZED_MODIFICATION apps/api/.env.example
+AUTHORIZED_ADDITION apps/api/ADMIN_AUTHENTICATION.md
+AUTHORIZED_ADDITION apps/api/migrations/002_admin_identity.sql
+AUTHORIZED_MODIFICATION apps/api/src/app.ts
+AUTHORIZED_MODIFICATION apps/api/src/config/env.ts
+AUTHORIZED_ADDITION apps/api/src/modules/admin/bootstrap.ts
+AUTHORIZED_ADDITION apps/api/src/modules/admin/password.ts
+AUTHORIZED_ADDITION apps/api/src/modules/admin/routes.ts
+AUTHORIZED_ADDITION apps/api/src/modules/admin/store.ts
+AUTHORIZED_ADDITION apps/api/src/scripts/benchmark-auth.ts
+AUTHORIZED_ADDITION apps/api/tests/integration/admin.test.ts
+AUTHORIZED_ADDITION packages/contracts/admin/v1/README.md
+AUTHORIZED_ADDITION packages/contracts/admin/v1/schemas.json
+AUTHORIZED_MODIFICATION packages/contracts/package.json
+AUTHORIZED_ADDITION resume-02 evidence
+AUTHORIZED_MODIFICATION canonical implementation report

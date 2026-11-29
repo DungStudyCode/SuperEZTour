@@ -1,0 +1,21 @@
+﻿dev port 55431, PID 18536
+waiting for server to shut down.... done
+server stopped
+pg_ctl: no server running
+test port 55432, PID 37224
+waiting for server to shut down.... done
+server stopped
+pg_ctl: no server running
+Stopped task Node listener on 3103, PID 42952
+Stopped task Node listener on 4202, PID 40952
+Stopped task Node listener on 4203, PID 40076
+No remaining task listeners on 3103, 4202, 4203, 55431 or 55432.
+Additional final outage-verification restart PID: 44128
+waiting for server to shut down.... done
+server stopped
+pg_ctl: no server running
+Final task listeners absent after expanded tests.
+Final expanded Admin test cluster initial PID 39340, final PID 23244
+waiting for server to shut down.... done
+server stopped
+pg_ctl: no server running

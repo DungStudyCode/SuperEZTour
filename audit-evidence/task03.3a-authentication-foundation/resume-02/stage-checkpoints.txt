@@ -1,0 +1,5 @@
+﻿Stage A0 checkout guard passed before application edits.
+A1: migration 002, matching migration 001 checksums and actual local role grants (admin-schema-dev.txt, admin-schema-test.txt).
+A2 and A3: auth tests, session expiry/revocation and real database restart (admin-postgresql-final.txt).
+A4: employee mutation, concurrent last ADMIN and audit rollback in same transcript.
+A5: final SHA-256 and index comparison plus test evidence.

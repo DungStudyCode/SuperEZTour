@@ -1,0 +1,8 @@
+dev task-owned cluster PID 43492
+waiting for server to shut down.... done
+server stopped
+pg_ctl: no server running
+test task-owned cluster PID 15540
+waiting for server to shut down.... done
+server stopped
+pg_ctl: no server running

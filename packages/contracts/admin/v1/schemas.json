@@ -1,0 +1,407 @@
+{
+  "empty": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {},
+    "required": []
+  },
+  "employee": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+      },
+      "email": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 254
+      },
+      "displayName": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "role": {
+        "type": "string",
+        "enum": [
+          "ADMIN",
+          "CONSULTANT"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "DISABLED"
+        ]
+      },
+      "version": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "required": [
+      "id",
+      "email",
+      "displayName",
+      "role",
+      "status",
+      "version"
+    ]
+  },
+  "identity": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+      },
+      "displayName": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "role": {
+        "type": "string",
+        "enum": [
+          "ADMIN",
+          "CONSULTANT"
+        ]
+      },
+      "passwordChangeRequired": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "displayName",
+      "role",
+      "passwordChangeRequired"
+    ]
+  },
+  "csrf": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "csrfToken": {
+        "type": "string",
+        "minLength": 43,
+        "maxLength": 43
+      }
+    },
+    "required": [
+      "csrfToken"
+    ]
+  },
+  "issue": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "employee": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+          },
+          "email": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 254
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "CONSULTANT"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DISABLED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "role",
+          "status",
+          "version"
+        ]
+      },
+      "temporaryPassword": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      }
+    },
+    "required": [
+      "employee",
+      "temporaryPassword"
+    ]
+  },
+  "list": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "employees": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+            },
+            "email": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 254
+            },
+            "displayName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "ADMIN",
+                "CONSULTANT"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "DISABLED"
+              ]
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "id",
+            "email",
+            "displayName",
+            "role",
+            "status",
+            "version"
+          ]
+        }
+      },
+      "nextCursor": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "employees",
+      "nextCursor"
+    ]
+  },
+  "listQuery": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "limit": {
+        "type": "string",
+        "pattern": "^(?:[1-9]|[1-4][0-9]|50)$"
+      },
+      "after": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+      }
+    },
+    "required": []
+  },
+  "employeeParams": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "employeeId": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+      }
+    },
+    "required": [
+      "employeeId"
+    ]
+  },
+  "login": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "email": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 254
+      },
+      "password": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+      }
+    },
+    "required": [
+      "email",
+      "password"
+    ]
+  },
+  "password": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "currentPassword": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+      },
+      "newPassword": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+      }
+    },
+    "required": [
+      "newPassword"
+    ]
+  },
+  "provision": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "email": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 254
+      },
+      "displayName": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "role": {
+        "type": "string",
+        "enum": [
+          "ADMIN",
+          "CONSULTANT"
+        ]
+      }
+    },
+    "required": [
+      "email",
+      "displayName",
+      "role"
+    ]
+  },
+  "profile": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "displayName": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "required": [
+      "displayName"
+    ]
+  },
+  "role": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "role": {
+        "type": "string",
+        "enum": [
+          "ADMIN",
+          "CONSULTANT"
+        ]
+      }
+    },
+    "required": [
+      "role"
+    ]
+  },
+  "error": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "requestId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "required": [
+                "path",
+                "code"
+              ]
+            }
+          }
+        },
+        "required": [
+          "code",
+          "requestId",
+          "fields"
+        ]
+      }
+    },
+    "required": [
+      "error"
+    ]
+  }
+}

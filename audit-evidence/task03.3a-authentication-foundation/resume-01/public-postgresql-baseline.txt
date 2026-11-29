@@ -1,0 +1,15 @@
+﻿✔ PostgreSQL HTTP intake, integrity and durable replay (698.9015ms)
+ℹ PostgreSQL 17.12, actual TCP connection
+ℹ Migration first run: already applied; repeat: none
+ℹ Parallel 10 requests: 1 creation, 9 replays; all six table deltas equal one
+ℹ Normalization replay and 201/409 conflicting race verified, including same contact with different key
+ℹ Discarded committed HTTP response body; restarted listener and DB pool; replay returned persisted receipt
+ℹ Outbox trigger induced rollback of all rows, retry succeeded, synthetic PII absent from captured logs
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 964.8096

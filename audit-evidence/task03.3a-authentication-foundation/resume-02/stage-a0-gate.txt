@@ -1,0 +1,4 @@
+﻿STAGE_A0_PASS
+main HEAD and index stable. 216 historical line-ending changes and 22 committed monorepo additions classified; 117 historical paths unchanged.
+Verified binaries and separate dev/test roles, catalogs, migration checksum and real PostgreSQL integration. API/web/contracts passed. No production access.
+No source written before this gate.

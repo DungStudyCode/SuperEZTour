@@ -1,0 +1,101 @@
+﻿{
+  "kind": "dev",
+  "migrations": [
+    "002_admin_identity.sql"
+  ],
+  "privilege": {
+    "schema_create": false,
+    "audit_insert": true,
+    "audit_select": false,
+    "audit_update": false,
+    "audit_delete": false,
+    "history_update": false
+  },
+  "catalog": [
+    {
+      "relname": "employee_security_audit_pkey",
+      "relkind": "i",
+      "owner": "superez_dev_migrator"
+    },
+    {
+      "relname": "employee_security_audit_time",
+      "relkind": "i",
+      "owner": "superez_dev_migrator"
+    },
+    {
+      "relname": "employee_sessions_employee",
+      "relkind": "i",
+      "owner": "superez_dev_migrator"
+    },
+    {
+      "relname": "employee_sessions_expiration",
+      "relkind": "i",
+      "owner": "superez_dev_migrator"
+    },
+    {
+      "relname": "employee_sessions_pkey",
+      "relkind": "i",
+      "owner": "superez_dev_migrator"
+    },
+    {
+      "relname": "employee_sessions_token_digest_key",
+      "relkind": "i",
+      "owner": "superez_dev_migrator"
+    },
+    {
+      "relname": "employees_active_admin",
+      "relkind": "i",
+      "owner": "superez_dev_migrator"
+    },
+    {
+      "relname": "employees_email_key",
+      "relkind": "i",
+      "owner": "superez_dev_migrator"
+    },
+    {
+      "relname": "employees_pkey",
+      "relkind": "i",
+      "owner": "superez_dev_migrator"
+    },
+    {
+      "relname": "login_challenges_expiration",
+      "relkind": "i",
+      "owner": "superez_dev_migrator"
+    },
+    {
+      "relname": "login_challenges_pkey",
+      "relkind": "i",
+      "owner": "superez_dev_migrator"
+    },
+    {
+      "relname": "employee_security_audit",
+      "relkind": "r",
+      "owner": "superez_dev_migrator"
+    },
+    {
+      "relname": "employee_sessions",
+      "relkind": "r",
+      "owner": "superez_dev_migrator"
+    },
+    {
+      "relname": "employees",
+      "relkind": "r",
+      "owner": "superez_dev_migrator"
+    },
+    {
+      "relname": "login_challenges",
+      "relkind": "r",
+      "owner": "superez_dev_migrator"
+    }
+  ],
+  "history": [
+    {
+      "name": "001_lead_foundation.sql",
+      "checksum": "7f017e7f1aea327e8d8f76134c899caf560d903ee7a2d9415a736c03fb076cb0"
+    },
+    {
+      "name": "002_admin_identity.sql",
+      "checksum": "c3d22f401ebd8439ed274855ecee796725387bef17224401e87676f26e1c0864"
+    }
+  ]
+}

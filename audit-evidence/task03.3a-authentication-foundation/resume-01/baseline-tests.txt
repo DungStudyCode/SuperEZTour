@@ -1,0 +1,96 @@
+﻿API typecheck
+
+> superez-monorepo@1.0.0 typecheck
+> npm run typecheck --workspace @superez/api
+
+
+> @superez/api@1.0.0 typecheck
+> tsc -p tsconfig.typecheck.json --noEmit
+
+Exit: 0
+Unit and frontend
+
+> superez-monorepo@1.0.0 test
+> npm run test --workspace @superez/web && npm run test --workspace @superez/api
+
+
+> @superez/web@1.0.0 test
+> node --test src/components/common/QuoteModal/consultationModel.test.js src/services/consultationIntegration.test.js src/features/destinations/data/destinations.localization.test.js
+
+✔ M01 canonical ID (1.9193ms)
+✔ M02 alias and event guard (0.1653ms)
+✔ M03 empty name (0.3595ms)
+✔ M04 Hangul name (0.6299ms)
+✔ M05 Latin name (0.1895ms)
+✔ M06 NFC and controls (0.3459ms)
+✔ M07 domestic phone (0.1121ms)
+✔ M08 international phone (0.2021ms)
+✔ M09 duplicate/trunk/conflicting prefix (0.1332ms)
+✔ M10 invalid phone characters (0.1611ms)
+✔ M11 invalid phone length (0.1366ms)
+✔ M12 email (0.1668ms)
+✔ M13 selected contact only (0.1914ms)
+✔ M14 no Zalo (0.0824ms)
+✔ M15 Kakao gate and ordering (0.0864ms)
+✔ M16 undecided ignores stale date (0.1378ms)
+✔ M17 exact date (0.2875ms)
+✔ M18 past and impossible dates (0.1347ms)
+✔ M19 Seoul day rollover (0.1441ms)
+✔ M20 undecided duration (0.0849ms)
+✔ M21 invalid duration (0.0732ms)
+✔ M22 adult minimum (0.0692ms)
+✔ M23 child minimum (0.0602ms)
+✔ M24 invalid counts (0.1193ms)
+✔ M25 edited prefill and conflict (0.2917ms)
+✔ M26 independent seeds / reject foreign snapshot (0.1267ms)
+✔ M27 versioned payload (0.1079ms)
+✔ M28 source stable across resume (0.1572ms)
+✔ M29 policy and verification guards (0.135ms)
+✔ M30 unavailable boundary (0.158ms)
+✔ Da Nang KO baseline and VI luxury localization preserve technical IDs and coordinates (1.3188ms)
+✔ Hanoi KO baseline and VI localization preserve attraction and culinary technical IDs (0.8097ms)
+✔ receipt requires the exact v1 shape, reference and calendar timestamp (1.7588ms)
+✔ same-origin POST sends the opaque header and exact bytes, accepts only 201/200 (20.621ms)
+✔ backend error classes require the actual status/code pair and safe JSON (2.7091ms)
+✔ network errors and timeout may have committed; no automatic transport retry (9.8852ms)
+✔ synchronous duplicate blocked; retry keeps original bytes; success releases snapshot (1.2425ms)
+✔ definite validation creates a new key while uncertain retry rejection keeps the original (0.7078ms)
+✔ intake is Hanoi-only and fails closed on build, source, and policy (0.2793ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 140.6108
+
+> @superez/api@1.0.0 test
+> node --test tests/unit/*.test.ts
+
+✔ Korean phone normalization and invalid prefixes (0.9324ms)
+✔ name is trimmed and NFC normalized; controls and blank rejected (0.8845ms)
+✔ Seoul midnight, UTC midnight, leap day and impossible dates (0.4276ms)
+✔ departure/duration consistency and guest limits (0.3322ms)
+✔ email, Kakao policy and unknown IDs (0.2741ms)
+✔ digest ignores draft ID, ordering of sets and equivalent formatting (0.9208ms)
+✔ opaque reference and isolation guards (1.8033ms)
+✔ injection validates strict schemas, docs, size, type, rate, and safe failures (251.2037ms)
+✔ forwarded addresses cannot bypass the local rate-limit key (31.2441ms)
+✔ disabled intake rejects before JSON parse; production docs stay absent (18.1912ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 562.1223
+Exit: 0
+Contracts
+
+> superez-monorepo@1.0.0 validate:contracts
+> node scripts/validation/validate-contracts.mjs
+
+[Contract Validation] Verified 4 v1 contract artifacts in packages\contracts\consultation\v1 -> PASS
+Exit: 0

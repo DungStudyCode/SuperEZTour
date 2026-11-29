@@ -1,0 +1,1336 @@
+﻿{"cluster":"test","dir":"D:/workplace/SuperEZTour/.local/postgres/test-data","pid":"15540","identity":{"db":"superez_lead_test","role":"superez_test_migrator","ip":"127.0.0.1","port":"55432","version":"17.12","timezone":"UTC","encoding":"UTF8","binds":"127.0.0.1","read_only":"on","start":"1795950667","rolsuper":false,"rolcreaterole":false,"rolcreatedb":false}}
+{
+  "catalog": [
+    {
+      "schemaname": "superez_admin",
+      "tablename": "employee_security_audit",
+      "tableowner": "superez_test_migrator"
+    },
+    {
+      "schemaname": "superez_admin",
+      "tablename": "employee_sessions",
+      "tableowner": "superez_test_migrator"
+    },
+    {
+      "schemaname": "superez_admin",
+      "tablename": "employees",
+      "tableowner": "superez_test_migrator"
+    },
+    {
+      "schemaname": "superez_admin",
+      "tablename": "login_challenges",
+      "tableowner": "superez_test_migrator"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "consent_receipts",
+      "tableowner": "superez_test_migrator"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "lead_activity",
+      "tableowner": "superez_test_migrator"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "lead_idempotency",
+      "tableowner": "superez_test_migrator"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "lead_private",
+      "tableowner": "superez_test_migrator"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "leads",
+      "tableowner": "superez_test_migrator"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "migration_history",
+      "tableowner": "superez_test_migrator"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "notification_outbox",
+      "tableowner": "superez_test_migrator"
+    }
+  ],
+  "columns": [
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_security_audit",
+      "column_name": "id",
+      "data_type": "uuid",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_security_audit",
+      "column_name": "actor_id",
+      "data_type": "uuid",
+      "is_nullable": "YES"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_security_audit",
+      "column_name": "target_id",
+      "data_type": "uuid",
+      "is_nullable": "YES"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_security_audit",
+      "column_name": "event_type",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_security_audit",
+      "column_name": "outcome",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_security_audit",
+      "column_name": "request_id",
+      "data_type": "uuid",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_security_audit",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_security_audit",
+      "column_name": "metadata",
+      "data_type": "jsonb",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_sessions",
+      "column_name": "id",
+      "data_type": "uuid",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_sessions",
+      "column_name": "employee_id",
+      "data_type": "uuid",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_sessions",
+      "column_name": "token_digest",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_sessions",
+      "column_name": "csrf_digest",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_sessions",
+      "column_name": "restricted",
+      "data_type": "boolean",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_sessions",
+      "column_name": "credential_generation",
+      "data_type": "integer",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_sessions",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_sessions",
+      "column_name": "last_activity_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_sessions",
+      "column_name": "idle_until",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_sessions",
+      "column_name": "absolute_until",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_sessions",
+      "column_name": "revoked_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "YES"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_sessions",
+      "column_name": "revoke_reason",
+      "data_type": "text",
+      "is_nullable": "YES"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employees",
+      "column_name": "id",
+      "data_type": "uuid",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employees",
+      "column_name": "email",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employees",
+      "column_name": "display_name",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employees",
+      "column_name": "role",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employees",
+      "column_name": "status",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employees",
+      "column_name": "password_hash",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employees",
+      "column_name": "temporary_until",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "YES"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employees",
+      "column_name": "temporary_consumed_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "YES"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employees",
+      "column_name": "credential_generation",
+      "data_type": "integer",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employees",
+      "column_name": "record_version",
+      "data_type": "integer",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employees",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employees",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "login_challenges",
+      "column_name": "browser_digest",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "login_challenges",
+      "column_name": "csrf_digest",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "login_challenges",
+      "column_name": "expires_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "consent_receipts",
+      "column_name": "lead_id",
+      "data_type": "uuid",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "consent_receipts",
+      "column_name": "policy_version",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "consent_receipts",
+      "column_name": "accepted",
+      "data_type": "boolean",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "consent_receipts",
+      "column_name": "accepted_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "consent_receipts",
+      "column_name": "locale",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_activity",
+      "column_name": "id",
+      "data_type": "bigint",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_activity",
+      "column_name": "lead_id",
+      "data_type": "uuid",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_activity",
+      "column_name": "event_type",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_activity",
+      "column_name": "actor_id",
+      "data_type": "uuid",
+      "is_nullable": "YES"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_activity",
+      "column_name": "from_status",
+      "data_type": "text",
+      "is_nullable": "YES"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_activity",
+      "column_name": "to_status",
+      "data_type": "text",
+      "is_nullable": "YES"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_activity",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_idempotency",
+      "column_name": "scope",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_idempotency",
+      "column_name": "attempt_key",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_idempotency",
+      "column_name": "payload_digest",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_idempotency",
+      "column_name": "lead_id",
+      "data_type": "uuid",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_idempotency",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_private",
+      "column_name": "lead_id",
+      "data_type": "uuid",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_private",
+      "column_name": "customer_name",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_private",
+      "column_name": "contact_method",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_private",
+      "column_name": "contact_value",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_private",
+      "column_name": "special_requests",
+      "data_type": "text",
+      "is_nullable": "YES"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "id",
+      "data_type": "uuid",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "public_reference",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "schema_version",
+      "data_type": "integer",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "market",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "locale",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "destination_id",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "source",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "entry_route",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "departure_status",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "departure_date",
+      "data_type": "date",
+      "is_nullable": "YES"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "duration_status",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "duration_days",
+      "data_type": "integer",
+      "is_nullable": "YES"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "adults",
+      "data_type": "integer",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "children",
+      "data_type": "integer",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "itinerary_id",
+      "data_type": "text",
+      "is_nullable": "YES"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "preferences",
+      "data_type": "jsonb",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "status",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "closure_reason",
+      "data_type": "text",
+      "is_nullable": "YES"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "assignee_id",
+      "data_type": "uuid",
+      "is_nullable": "YES"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "received_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "column_name": "record_version",
+      "data_type": "integer",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "migration_history",
+      "column_name": "name",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "migration_history",
+      "column_name": "checksum",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "migration_history",
+      "column_name": "applied_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "notification_outbox",
+      "column_name": "id",
+      "data_type": "bigint",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "notification_outbox",
+      "column_name": "lead_id",
+      "data_type": "uuid",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "notification_outbox",
+      "column_name": "event_type",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "notification_outbox",
+      "column_name": "event_version",
+      "data_type": "integer",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "notification_outbox",
+      "column_name": "event_key",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "notification_outbox",
+      "column_name": "status",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "notification_outbox",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "notification_outbox",
+      "column_name": "next_attempt_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "notification_outbox",
+      "column_name": "attempt_count",
+      "data_type": "integer",
+      "is_nullable": "NO"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "notification_outbox",
+      "column_name": "last_error_code",
+      "data_type": "text",
+      "is_nullable": "YES"
+    }
+  ],
+  "constraints": [
+    {
+      "table": "superez_admin.employee_security_audit",
+      "conname": "employee_security_audit_actor_id_fkey",
+      "definition": "FOREIGN KEY (actor_id) REFERENCES superez_admin.employees(id) ON DELETE RESTRICT"
+    },
+    {
+      "table": "superez_admin.employee_security_audit",
+      "conname": "employee_security_audit_event_type_check",
+      "definition": "CHECK ((event_type ~ '^[A-Z_]{1,40}$'::text))"
+    },
+    {
+      "table": "superez_admin.employee_security_audit",
+      "conname": "employee_security_audit_metadata_check",
+      "definition": "CHECK (((jsonb_typeof(metadata) = 'object'::text) AND (octet_length((metadata)::text) <= 512)))"
+    },
+    {
+      "table": "superez_admin.employee_security_audit",
+      "conname": "employee_security_audit_outcome_check",
+      "definition": "CHECK ((outcome = ANY (ARRAY['SUCCESS'::text, 'REJECTED'::text])))"
+    },
+    {
+      "table": "superez_admin.employee_security_audit",
+      "conname": "employee_security_audit_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "superez_admin.employee_security_audit",
+      "conname": "employee_security_audit_target_id_fkey",
+      "definition": "FOREIGN KEY (target_id) REFERENCES superez_admin.employees(id) ON DELETE RESTRICT"
+    },
+    {
+      "table": "superez_admin.employee_sessions",
+      "conname": "employee_sessions_check",
+      "definition": "CHECK (((created_at <= last_activity_at) AND (last_activity_at <= idle_until) AND (idle_until <= absolute_until)))"
+    },
+    {
+      "table": "superez_admin.employee_sessions",
+      "conname": "employee_sessions_check1",
+      "definition": "CHECK (((revoked_at IS NULL) = (revoke_reason IS NULL)))"
+    },
+    {
+      "table": "superez_admin.employee_sessions",
+      "conname": "employee_sessions_credential_generation_check",
+      "definition": "CHECK ((credential_generation > 0))"
+    },
+    {
+      "table": "superez_admin.employee_sessions",
+      "conname": "employee_sessions_csrf_digest_check",
+      "definition": "CHECK ((csrf_digest ~ '^[a-f0-9]{64}$'::text))"
+    },
+    {
+      "table": "superez_admin.employee_sessions",
+      "conname": "employee_sessions_employee_id_fkey",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES superez_admin.employees(id) ON DELETE RESTRICT"
+    },
+    {
+      "table": "superez_admin.employee_sessions",
+      "conname": "employee_sessions_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "superez_admin.employee_sessions",
+      "conname": "employee_sessions_token_digest_check",
+      "definition": "CHECK ((token_digest ~ '^[a-f0-9]{64}$'::text))"
+    },
+    {
+      "table": "superez_admin.employee_sessions",
+      "conname": "employee_sessions_token_digest_key",
+      "definition": "UNIQUE (token_digest)"
+    },
+    {
+      "table": "superez_admin.employees",
+      "conname": "employees_check",
+      "definition": "CHECK (((temporary_consumed_at IS NULL) OR (temporary_until IS NOT NULL)))"
+    },
+    {
+      "table": "superez_admin.employees",
+      "conname": "employees_credential_generation_check",
+      "definition": "CHECK ((credential_generation > 0))"
+    },
+    {
+      "table": "superez_admin.employees",
+      "conname": "employees_display_name_check",
+      "definition": "CHECK (((char_length(display_name) >= 1) AND (char_length(display_name) <= 100)))"
+    },
+    {
+      "table": "superez_admin.employees",
+      "conname": "employees_email_check",
+      "definition": "CHECK (((email = lower(email)) AND (length(email) <= 254)))"
+    },
+    {
+      "table": "superez_admin.employees",
+      "conname": "employees_email_key",
+      "definition": "UNIQUE (email)"
+    },
+    {
+      "table": "superez_admin.employees",
+      "conname": "employees_password_hash_check",
+      "definition": "CHECK ((password_hash ~~ '$argon2id$%'::text))"
+    },
+    {
+      "table": "superez_admin.employees",
+      "conname": "employees_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "superez_admin.employees",
+      "conname": "employees_record_version_check",
+      "definition": "CHECK ((record_version > 0))"
+    },
+    {
+      "table": "superez_admin.employees",
+      "conname": "employees_role_check",
+      "definition": "CHECK ((role = ANY (ARRAY['ADMIN'::text, 'CONSULTANT'::text])))"
+    },
+    {
+      "table": "superez_admin.employees",
+      "conname": "employees_status_check",
+      "definition": "CHECK ((status = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text])))"
+    },
+    {
+      "table": "superez_admin.login_challenges",
+      "conname": "login_challenges_browser_digest_check",
+      "definition": "CHECK ((browser_digest ~ '^[a-f0-9]{64}$'::text))"
+    },
+    {
+      "table": "superez_admin.login_challenges",
+      "conname": "login_challenges_csrf_digest_check",
+      "definition": "CHECK ((csrf_digest ~ '^[a-f0-9]{64}$'::text))"
+    },
+    {
+      "table": "superez_admin.login_challenges",
+      "conname": "login_challenges_pkey",
+      "definition": "PRIMARY KEY (browser_digest)"
+    },
+    {
+      "table": "superez_leads.consent_receipts",
+      "conname": "consent_receipts_accepted_check",
+      "definition": "CHECK (accepted)"
+    },
+    {
+      "table": "superez_leads.consent_receipts",
+      "conname": "consent_receipts_lead_id_fkey",
+      "definition": "FOREIGN KEY (lead_id) REFERENCES superez_leads.leads(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "superez_leads.consent_receipts",
+      "conname": "consent_receipts_locale_check",
+      "definition": "CHECK ((locale = ANY (ARRAY['ko'::text, 'vi'::text])))"
+    },
+    {
+      "table": "superez_leads.consent_receipts",
+      "conname": "consent_receipts_pkey",
+      "definition": "PRIMARY KEY (lead_id)"
+    },
+    {
+      "table": "superez_leads.lead_activity",
+      "conname": "lead_activity_lead_id_fkey",
+      "definition": "FOREIGN KEY (lead_id) REFERENCES superez_leads.leads(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "superez_leads.lead_activity",
+      "conname": "lead_activity_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "superez_leads.lead_idempotency",
+      "conname": "lead_idempotency_lead_id_fkey",
+      "definition": "FOREIGN KEY (lead_id) REFERENCES superez_leads.leads(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "superez_leads.lead_idempotency",
+      "conname": "lead_idempotency_lead_id_key",
+      "definition": "UNIQUE (lead_id)"
+    },
+    {
+      "table": "superez_leads.lead_idempotency",
+      "conname": "lead_idempotency_payload_digest_check",
+      "definition": "CHECK ((payload_digest ~ '^[a-f0-9]{64}$'::text))"
+    },
+    {
+      "table": "superez_leads.lead_idempotency",
+      "conname": "lead_idempotency_pkey",
+      "definition": "PRIMARY KEY (scope, attempt_key)"
+    },
+    {
+      "table": "superez_leads.lead_private",
+      "conname": "lead_private_contact_method_check",
+      "definition": "CHECK ((contact_method = ANY (ARRAY['phone'::text, 'email'::text, 'kakao'::text])))"
+    },
+    {
+      "table": "superez_leads.lead_private",
+      "conname": "lead_private_contact_value_check",
+      "definition": "CHECK (((char_length(contact_value) >= 1) AND (char_length(contact_value) <= 254)))"
+    },
+    {
+      "table": "superez_leads.lead_private",
+      "conname": "lead_private_customer_name_check",
+      "definition": "CHECK (((char_length(customer_name) >= 1) AND (char_length(customer_name) <= 100)))"
+    },
+    {
+      "table": "superez_leads.lead_private",
+      "conname": "lead_private_lead_id_fkey",
+      "definition": "FOREIGN KEY (lead_id) REFERENCES superez_leads.leads(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "superez_leads.lead_private",
+      "conname": "lead_private_pkey",
+      "definition": "PRIMARY KEY (lead_id)"
+    },
+    {
+      "table": "superez_leads.lead_private",
+      "conname": "lead_private_special_requests_check",
+      "definition": "CHECK ((char_length(special_requests) <= 1000))"
+    },
+    {
+      "table": "superez_leads.leads",
+      "conname": "leads_adults_check",
+      "definition": "CHECK (((adults >= 1) AND (adults <= 999)))"
+    },
+    {
+      "table": "superez_leads.leads",
+      "conname": "leads_check",
+      "definition": "CHECK ((((departure_status = 'undecided'::text) AND (departure_date IS NULL)) OR ((departure_status = 'exact'::text) AND (departure_date IS NOT NULL))))"
+    },
+    {
+      "table": "superez_leads.leads",
+      "conname": "leads_check1",
+      "definition": "CHECK ((((duration_status = 'undecided'::text) AND (duration_days IS NULL)) OR ((duration_status = 'fixed'::text) AND (duration_days IS NOT NULL) AND ((duration_days >= 1) AND (duration_days <= 999)))))"
+    },
+    {
+      "table": "superez_leads.leads",
+      "conname": "leads_check2",
+      "definition": "CHECK (((status = 'CLOSED'::text) = (closure_reason IS NOT NULL)))"
+    },
+    {
+      "table": "superez_leads.leads",
+      "conname": "leads_children_check",
+      "definition": "CHECK (((children >= 0) AND (children <= 999)))"
+    },
+    {
+      "table": "superez_leads.leads",
+      "conname": "leads_locale_check",
+      "definition": "CHECK ((locale = ANY (ARRAY['ko'::text, 'vi'::text])))"
+    },
+    {
+      "table": "superez_leads.leads",
+      "conname": "leads_market_check",
+      "definition": "CHECK ((market = 'KR'::text))"
+    },
+    {
+      "table": "superez_leads.leads",
+      "conname": "leads_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "superez_leads.leads",
+      "conname": "leads_preferences_check",
+      "definition": "CHECK ((jsonb_typeof(preferences) = 'object'::text))"
+    },
+    {
+      "table": "superez_leads.leads",
+      "conname": "leads_public_reference_check",
+      "definition": "CHECK ((public_reference ~ '^SEZ-[A-F0-9]{32}$'::text))"
+    },
+    {
+      "table": "superez_leads.leads",
+      "conname": "leads_record_version_check",
+      "definition": "CHECK ((record_version > 0))"
+    },
+    {
+      "table": "superez_leads.leads",
+      "conname": "leads_reference_unique",
+      "definition": "UNIQUE (public_reference)"
+    },
+    {
+      "table": "superez_leads.leads",
+      "conname": "leads_schema_version_check",
+      "definition": "CHECK ((schema_version = 1))"
+    },
+    {
+      "table": "superez_leads.leads",
+      "conname": "leads_status_check",
+      "definition": "CHECK ((status = ANY (ARRAY['NEW'::text, 'CONTACTED'::text, 'CONSULTING'::text, 'QUOTED'::text, 'CONFIRMED'::text, 'CLOSED'::text])))"
+    },
+    {
+      "table": "superez_leads.migration_history",
+      "conname": "migration_history_pkey",
+      "definition": "PRIMARY KEY (name)"
+    },
+    {
+      "table": "superez_leads.notification_outbox",
+      "conname": "notification_outbox_attempt_count_check",
+      "definition": "CHECK ((attempt_count >= 0))"
+    },
+    {
+      "table": "superez_leads.notification_outbox",
+      "conname": "notification_outbox_event_key_key",
+      "definition": "UNIQUE (event_key)"
+    },
+    {
+      "table": "superez_leads.notification_outbox",
+      "conname": "notification_outbox_event_version_check",
+      "definition": "CHECK ((event_version > 0))"
+    },
+    {
+      "table": "superez_leads.notification_outbox",
+      "conname": "notification_outbox_lead_id_fkey",
+      "definition": "FOREIGN KEY (lead_id) REFERENCES superez_leads.leads(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "superez_leads.notification_outbox",
+      "conname": "notification_outbox_pkey",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "superez_leads.notification_outbox",
+      "conname": "notification_outbox_status_check",
+      "definition": "CHECK ((status = ANY (ARRAY['PENDING'::text, 'PROCESSING'::text, 'DELIVERED'::text, 'RETRY'::text, 'EXHAUSTED'::text])))"
+    }
+  ],
+  "indexes": [
+    {
+      "schemaname": "superez_admin",
+      "tablename": "employee_security_audit",
+      "indexdef": "CREATE INDEX employee_security_audit_time ON superez_admin.employee_security_audit USING btree (created_at)"
+    },
+    {
+      "schemaname": "superez_admin",
+      "tablename": "employee_security_audit",
+      "indexdef": "CREATE UNIQUE INDEX employee_security_audit_pkey ON superez_admin.employee_security_audit USING btree (id)"
+    },
+    {
+      "schemaname": "superez_admin",
+      "tablename": "employee_sessions",
+      "indexdef": "CREATE INDEX employee_sessions_employee ON superez_admin.employee_sessions USING btree (employee_id) WHERE (revoked_at IS NULL)"
+    },
+    {
+      "schemaname": "superez_admin",
+      "tablename": "employee_sessions",
+      "indexdef": "CREATE INDEX employee_sessions_expiration ON superez_admin.employee_sessions USING btree (absolute_until)"
+    },
+    {
+      "schemaname": "superez_admin",
+      "tablename": "employee_sessions",
+      "indexdef": "CREATE UNIQUE INDEX employee_sessions_pkey ON superez_admin.employee_sessions USING btree (id)"
+    },
+    {
+      "schemaname": "superez_admin",
+      "tablename": "employee_sessions",
+      "indexdef": "CREATE UNIQUE INDEX employee_sessions_token_digest_key ON superez_admin.employee_sessions USING btree (token_digest)"
+    },
+    {
+      "schemaname": "superez_admin",
+      "tablename": "employees",
+      "indexdef": "CREATE INDEX employees_active_admin ON superez_admin.employees USING btree (id) WHERE ((role = 'ADMIN'::text) AND (status = 'ACTIVE'::text))"
+    },
+    {
+      "schemaname": "superez_admin",
+      "tablename": "employees",
+      "indexdef": "CREATE UNIQUE INDEX employees_email_key ON superez_admin.employees USING btree (email)"
+    },
+    {
+      "schemaname": "superez_admin",
+      "tablename": "employees",
+      "indexdef": "CREATE UNIQUE INDEX employees_pkey ON superez_admin.employees USING btree (id)"
+    },
+    {
+      "schemaname": "superez_admin",
+      "tablename": "login_challenges",
+      "indexdef": "CREATE INDEX login_challenges_expiration ON superez_admin.login_challenges USING btree (expires_at)"
+    },
+    {
+      "schemaname": "superez_admin",
+      "tablename": "login_challenges",
+      "indexdef": "CREATE UNIQUE INDEX login_challenges_pkey ON superez_admin.login_challenges USING btree (browser_digest)"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "consent_receipts",
+      "indexdef": "CREATE UNIQUE INDEX consent_receipts_pkey ON superez_leads.consent_receipts USING btree (lead_id)"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "lead_activity",
+      "indexdef": "CREATE INDEX lead_activity_history ON superez_leads.lead_activity USING btree (lead_id, created_at, id)"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "lead_activity",
+      "indexdef": "CREATE UNIQUE INDEX lead_activity_pkey ON superez_leads.lead_activity USING btree (id)"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "lead_idempotency",
+      "indexdef": "CREATE UNIQUE INDEX lead_idempotency_lead_id_key ON superez_leads.lead_idempotency USING btree (lead_id)"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "lead_idempotency",
+      "indexdef": "CREATE UNIQUE INDEX lead_idempotency_pkey ON superez_leads.lead_idempotency USING btree (scope, attempt_key)"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "lead_private",
+      "indexdef": "CREATE UNIQUE INDEX lead_private_pkey ON superez_leads.lead_private USING btree (lead_id)"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "leads",
+      "indexdef": "CREATE INDEX leads_assignee_recent ON superez_leads.leads USING btree (assignee_id, status, received_at DESC)"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "leads",
+      "indexdef": "CREATE INDEX leads_destination_recent ON superez_leads.leads USING btree (destination_id, received_at DESC)"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "leads",
+      "indexdef": "CREATE INDEX leads_status_recent ON superez_leads.leads USING btree (status, received_at DESC, id)"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "leads",
+      "indexdef": "CREATE UNIQUE INDEX leads_pkey ON superez_leads.leads USING btree (id)"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "leads",
+      "indexdef": "CREATE UNIQUE INDEX leads_reference_unique ON superez_leads.leads USING btree (public_reference)"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "migration_history",
+      "indexdef": "CREATE UNIQUE INDEX migration_history_pkey ON superez_leads.migration_history USING btree (name)"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "notification_outbox",
+      "indexdef": "CREATE INDEX outbox_ready ON superez_leads.notification_outbox USING btree (next_attempt_at, id) WHERE (status = ANY (ARRAY['PENDING'::text, 'RETRY'::text]))"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "notification_outbox",
+      "indexdef": "CREATE UNIQUE INDEX notification_outbox_event_key_key ON superez_leads.notification_outbox USING btree (event_key)"
+    },
+    {
+      "schemaname": "superez_leads",
+      "tablename": "notification_outbox",
+      "indexdef": "CREATE UNIQUE INDEX notification_outbox_pkey ON superez_leads.notification_outbox USING btree (id)"
+    }
+  ],
+  "migration_checksums_match": [
+    {
+      "name": "001_lead_foundation.sql",
+      "checksum": "7f017e7f1aea327e8d8f76134c899caf560d903ee7a2d9415a736c03fb076cb0"
+    },
+    {
+      "name": "002_admin_identity.sql",
+      "checksum": "c3d22f401ebd8439ed274855ecee796725387bef17224401e87676f26e1c0864"
+    }
+  ],
+  "counts": [
+    {
+      "lead_count": 17,
+      "assigned": 0
+    }
+  ],
+  "plan": [
+    {
+      "QUERY PLAN": [
+        {
+          "Plan": {
+            "Node Type": "Limit",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 8.17,
+            "Total Cost": 8.22,
+            "Plan Rows": 2,
+            "Plan Width": 56,
+            "Plans": [
+              {
+                "Node Type": "Incremental Sort",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Startup Cost": 8.17,
+                "Total Cost": 8.22,
+                "Plan Rows": 2,
+                "Plan Width": 56,
+                "Sort Key": [
+                  "received_at DESC",
+                  "id DESC"
+                ],
+                "Presorted Key": [
+                  "received_at"
+                ],
+                "Plans": [
+                  {
+                    "Node Type": "Index Only Scan",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Scan Direction": "Forward",
+                    "Index Name": "leads_status_recent",
+                    "Relation Name": "leads",
+                    "Alias": "leads",
+                    "Startup Cost": 0.14,
+                    "Total Cost": 8.16,
+                    "Plan Rows": 1,
+                    "Plan Width": 56,
+                    "Index Cond": "(status = 'NEW'::text)"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
+{"cluster":"test","dir":"D:/workplace/SuperEZTour/.local/postgres/test-data","pid":"15540","identity":{"db":"superez_lead_test","role":"superez_test_runtime","ip":"127.0.0.1","port":"55432","version":"17.12","timezone":"UTC","encoding":"UTF8","binds":"127.0.0.1","read_only":"on","start":"1795950667","rolsuper":false,"rolcreaterole":false,"rolcreatedb":false}}
+{
+  "runtime_table_grants": [
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_security_audit",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_sessions",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_sessions",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employee_sessions",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employees",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employees",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "employees",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "login_challenges",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "login_challenges",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_schema": "superez_admin",
+      "table_name": "login_challenges",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "consent_receipts",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_activity",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_idempotency",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_idempotency",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "lead_private",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "leads",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_schema": "superez_leads",
+      "table_name": "notification_outbox",
+      "privilege_type": "INSERT"
+    }
+  ],
+  "schema": [
+    {
+      "nspname": "superez_admin",
+      "ddl": false,
+      "usage": true
+    },
+    {
+      "nspname": "superez_leads",
+      "ddl": false,
+      "usage": true
+    }
+  ]
+}

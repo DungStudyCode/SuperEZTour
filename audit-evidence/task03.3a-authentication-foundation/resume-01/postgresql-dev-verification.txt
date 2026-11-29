@@ -1,0 +1,4 @@
+dev runtime {"path":"D:/workplace/SuperEZTour/.local/postgres/dev-data","port":55431,"version":"17.12","address":"127.0.0.1"} pid 39848
+dev runtime grants {"current_user":"superez_dev_runtime","current_database":"superez_lead_dev","can_create":false,"history_update":false,"lead_insert":true,"rolsuper":false,"rolcreaterole":false,"rolcreatedb":false}
+dev schema/history/catalog {"current_user":"superez_dev_migrator","schema_owner":"superez_dev_migrator","migrations":["001_lead_foundation.sql"],"constraints":"37"}
+dev migration 001 checksum verified 7f017e7f1aea327e8d8f76134c899caf560d903ee7a2d9415a736c03fb076cb0

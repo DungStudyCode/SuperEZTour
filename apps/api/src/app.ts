@@ -9,6 +9,7 @@ import type { Config } from './config/env.ts';
 import { createPool } from './database/pool.ts';
 import { registerHealthRoutes } from './modules/health/routes.ts';
 import { registerLeadRoutes } from './modules/leads/routes.ts';
+import { registerAdmin } from './modules/admin/routes.ts';
 import { ApiError, databaseError } from './shared/errors.ts';
 
 export async function buildApp(config: Config, options: { pool?: Pool; now?: () => Date; logStream?: { write(line: string): unknown } } = {}) {
@@ -66,6 +67,10 @@ export async function buildApp(config: Config, options: { pool?: Pool; now?: () 
 
   registerHealthRoutes(app, pool);
   registerLeadRoutes(app, pool, config, now);
+  if (config.admin) {
+    const admin = config.admin;
+    await app.register(async instance => registerAdmin(instance, pool, admin), { prefix: '/api/v1/admin' });
+  }
 
   return app;
 }

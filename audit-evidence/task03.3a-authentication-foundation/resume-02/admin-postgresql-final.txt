@@ -1,0 +1,13 @@
+﻿✔ 03.3A PostgreSQL authentication, authorization, lifecycle, atomicity and concurrency (4987.0578ms)
+ℹ Real PostgreSQL fast stop, 503 fail-closed authentication and mutations, live health, restart and persisted revocation verified
+ℹ Verified bootstrap race, temporary consumption race, last usable ADMIN race, privilege denial and audit rollback
+{"level":30,"time":1795874023964,"pid":3484,"hostname":"LAPTOP-5DH1S5U1","requestId":"09a066a7-ec76-4aad-b610-9475d92c0ddb","route":"unmatched","method":"GET","status":404,"elapsedMs":0,"msg":"Request finished"}
+✔ Admin availability, production gates and secure-cookie/OpenAPI contract (209.239ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5469.4798

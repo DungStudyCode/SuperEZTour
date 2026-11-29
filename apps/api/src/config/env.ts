@@ -32,6 +32,19 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
     }
   }
   const intake = flag('LEAD_INTAKE_ENABLED');
+  const adminEnabled = flag('ADMIN_ENABLED');
+  let admin: { origin: string; key: Buffer; secure: boolean } | undefined;
+  if (adminEnabled && !migration) {
+    const origin = env.ADMIN_ORIGIN ?? '';
+    let parsed: URL;
+    try { parsed = new URL(origin); } catch { throw new Error('Invalid ADMIN_ORIGIN'); }
+    const key = env.ADMIN_SECURITY_KEY ?? '';
+    if (prod || !local.has(host) || !local.has(parsed.hostname) || parsed.origin !== origin
+      || !['http:', 'https:'].includes(parsed.protocol) || !/^[a-fA-F0-9]{64}$/.test(key)) {
+      throw new Error('Admin requires local binding, exact loopback origin and a 32-byte security key');
+    }
+    admin = { origin, key: Buffer.from(key, 'hex'), secure: parsed.protocol === 'https:' };
+  }
   const docs = flag('OPENAPI_ENABLED');
   const policy = env.LEAD_POLICY_VERSION || '';
   const digestKey = env.LEAD_DIGEST_KEY || '';
@@ -66,7 +79,7 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
     try { ca = readFileSync(caFile, 'utf8'); } catch { throw new Error('Cannot read DATABASE_CA_FILE'); }
   }
   return {
-    mode, host, port: number('PORT', 3103, 65535), allowedOrigins, intake, docs, policy, methods, digestKey,
+    mode, host, port: number('PORT', 3103, 65535), allowedOrigins, intake, docs, policy, methods, digestKey, admin,
     rateMax: number('LEAD_RATE_MAX', 20, 1000),
     rateWindow: number('LEAD_RATE_WINDOW_MS', 60000, 3600000),
     bodyLimit: number('LEAD_BODY_LIMIT', 16384, 65536),

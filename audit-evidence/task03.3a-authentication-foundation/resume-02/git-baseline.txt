@@ -1,0 +1,21 @@
+﻿main
+c98f35df4a2fa4afba6b9835ae7095e290754873
+# branch.oid c98f35df4a2fa4afba6b9835ae7095e290754873
+# branch.head main
+# branch.upstream origin/main
+# branch.ab +0 -0
+1 .M N... 100644 100644 100644 8182287ba14c94f464231e34dd9785346d3ac046 8182287ba14c94f464231e34dd9785346d3ac046 TASK03_3A_ADMIN_AUTHENTICATION_FOUNDATION_IMPLEMENTATION_REPORT.md
+? audit-evidence/task03.3a-authentication-foundation/resume-01/baseline-tests.txt
+? audit-evidence/task03.3a-authentication-foundation/resume-01/git-final.txt
+? audit-evidence/task03.3a-authentication-foundation/resume-01/git-index-final.sha256
+? audit-evidence/task03.3a-authentication-foundation/resume-01/hash-comparison.txt
+? audit-evidence/task03.3a-authentication-foundation/resume-01/parent-requirement-traceability.md
+? audit-evidence/task03.3a-authentication-foundation/resume-01/postgresql-dev-verification.txt
+? audit-evidence/task03.3a-authentication-foundation/resume-01/postgresql-runtime-verification.txt
+? audit-evidence/task03.3a-authentication-foundation/resume-01/protected-files-final.sha256
+? audit-evidence/task03.3a-authentication-foundation/resume-01/public-postgresql-baseline.txt
+? audit-evidence/task03.3a-authentication-foundation/resume-01/remediation-requirement-traceability.md
+? audit-evidence/task03.3a-authentication-foundation/resume-01/runtime-final-state.txt
+? audit-evidence/task03.3a-authentication-foundation/resume-01/stage-a0-gate.md
+? audit-evidence/task03.3a-authentication-foundation/resume-01/task03.3a-requirement-traceability.md
+? audit-evidence/task03.3a-authentication-foundation/resume-02/

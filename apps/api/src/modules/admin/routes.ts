@@ -1,0 +1,363 @@
+import { createHmac, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
+import type { Pool, PoolClient } from 'pg';
+import type { Config } from '../../config/env.ts';
+import { transaction } from '../../database/pool.ts';
+import { ApiError, databaseError } from '../../shared/errors.ts';
+import { hashPassword, validatePassword, verifyPassword } from './password.ts';
+import { audit, csrfFor, digest, displayName, employeeDto, findIdentity, identityDto, lockSecurity, matches,
+  normalizeEmail, opaque, revoke, session, touch, validToken } from './store.ts';
+import type { Employee, Identity } from './store.ts';
+
+const path = '/api/v1/admin/';
+const schema = JSON.parse(readFileSync(new URL(import.meta.resolve('@superez/contracts/admin/v1/schemas.json')), 'utf8'));
+type Access = 'anonymous' | 'optional' | 'self' | 'admin';
+type Auth = NonNullable<Config['admin']>;
+type Input = Record<string, string>;
+const body = (request: FastifyRequest) => request.body as Input;
+const validPasswordBytes = (value: string) => Buffer.byteLength(value) <= 1024;
+
+function readCookie(header: string | undefined, name: string) {
+  const values = header?.split(';').map(part => part.trim()).filter(part => part.startsWith(name + '=')) ?? [];
+  const value = values.length === 1 ? values[0].slice(name.length + 1) : undefined;
+  return validToken(value) ? value : undefined;
+}
+
+function cookie(auth: Auth, name: string, token: string, maxAge: number) {
+  return name + '=' + token + '; Path=' + path + '; Max-Age=' + maxAge + '; HttpOnly; SameSite=Strict'
+    + (auth.secure ? '; Secure' : '');
+}
+
+function enforceVersion(request: FastifyRequest, employee: Employee) {
+  const value = request.headers['if-match'];
+  if (!value) throw new ApiError(428, 'PRECONDITION_REQUIRED');
+  if (value !== '"' + employee.record_version + '"') throw new ApiError(412, 'STALE_EMPLOYEE_VERSION');
+}
+
+async function getEmployee(db: PoolClient, id: string) {
+  const { rows } = await db.query<Employee>('SELECT * FROM superez_admin.employees WHERE id=$1 FOR UPDATE', [id]);
+  if (!rows[0]) throw new ApiError(404, 'EMPLOYEE_NOT_FOUND');
+  return rows[0];
+}
+
+function requireAdmin(identity: Identity) {
+  if (identity.restricted) throw new ApiError(403, 'PASSWORD_CHANGE_REQUIRED');
+  if (identity.role !== 'ADMIN') throw new ApiError(403, 'PERMISSION_DENIED');
+}
+
+function csrfHeader(request: FastifyRequest) {
+  const token = request.headers['x-csrf-token'];
+  if (!validToken(token)) throw new ApiError(403, 'INVALID_CSRF_TOKEN');
+  return token;
+}
+
+function checkCsrf(request: FastifyRequest, identity: Identity) {
+  if (!matches(csrfHeader(request), identity.csrf_digest)) throw new ApiError(403, 'INVALID_CSRF_TOKEN');
+}
+
+async function persistEmployee(db: PoolClient, id: string, state: Employee) {
+  const { rows } = await db.query<Employee>(`UPDATE superez_admin.employees
+    SET display_name=$2,role=$3,status=$4,password_hash=$5,temporary_until=$6,temporary_consumed_at=$7,
+      credential_generation=$8,record_version=record_version+1,updated_at=clock_timestamp()
+    WHERE id=$1 RETURNING *`, [id,state.display_name,state.role,state.status,state.password_hash,
+      state.temporary_until,state.temporary_consumed_at,state.credential_generation]);
+  return rows[0];
+}
+
+export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth) {
+  const prefix = auth.secure ? '__Secure-sez_admin' : 'sez_admin_local';
+  const challengeName = prefix + '_login';
+  const buckets = new Map<string, { end: number; count: number }>();
+  const requestIdentity = new WeakMap<FastifyRequest, Identity>();
+
+  function limit(key: string, max: number) {
+    const now = Date.now();
+    let bucket = buckets.get(key);
+    if (!bucket || bucket.end <= now) {
+      if (buckets.size >= 4096) {
+        for (const [entry, state] of buckets) if (state.end <= now) buckets.delete(entry);
+        if (buckets.size >= 4096) throw new ApiError(429, 'RATE_LIMITED');
+      }
+      bucket = { end: now + 60000, count: 0 };
+      buckets.set(key, bucket);
+    }
+    if (bucket.count >= max) throw new ApiError(429, 'RATE_LIMITED');
+    bucket.count++;
+  }
+
+  function sessionCookie(reply: FastifyReply, token = '') {
+    reply.header('Set-Cookie', cookie(auth, prefix, token, token ? 28800 : 0));
+  }
+
+  app.addHook('onRequest', async (request, reply) => {
+    reply.header('Cache-Control', 'no-store').header('Pragma', 'no-cache')
+      .header('X-Content-Type-Options', 'nosniff').header('Referrer-Policy', 'no-referrer')
+      .header('X-Frame-Options', 'DENY');
+    limit('all:' + request.ip, 180);
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      if ((request.headers.origin && request.headers.origin !== auth.origin)
+        || ['cross-site','same-site'].includes(String(request.headers['sec-fetch-site']))) {
+        throw new ApiError(403, 'INVALID_ORIGIN');
+      }
+      return;
+    }
+    if (request.headers.origin !== auth.origin) throw new ApiError(403, 'INVALID_ORIGIN');
+    if (request.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+      throw new ApiError(415, 'UNSUPPORTED_CONTENT_TYPE');
+    }
+  });
+
+  app.setErrorHandler<FastifyError>(async (error, request, reply) => {
+    let status = 500;
+    let code = 'INTERNAL_ERROR';
+    if (error instanceof ApiError) ({ status, code } = error);
+    else if (databaseError(error) || ['42P01','42501'].includes(String(error.code))) { status = 503; code = 'DATABASE_UNAVAILABLE'; }
+    else if (error.code === '23505') { status = 409; code = 'DUPLICATE_EMPLOYEE'; }
+    else if (error.validation) { status = 422; code = 'VALIDATION_FAILED'; }
+    else if (error.statusCode && [400,413,415].includes(error.statusCode)) {
+      status = error.statusCode;
+      code = status === 400 ? 'MALFORMED_REQUEST' : status === 413 ? 'BODY_TOO_LARGE' : 'UNSUPPORTED_CONTENT_TYPE';
+    }
+    if (['INVALID_ORIGIN','INVALID_CSRF_TOKEN','INVALID_CSRF_CHALLENGE','PERMISSION_DENIED','PASSWORD_CHANGE_REQUIRED','LAST_ACTIVE_ADMIN','STALE_EMPLOYEE_VERSION','INVALID_ACCOUNT_TRANSITION'].includes(code)) {
+      try {
+        limit('reject-audit:' + request.ip, 30);
+        const actor = requestIdentity.get(request)?.id ?? null;
+        await transaction(pool, db => audit(db, request.id, code, actor, null, 'REJECTED'));
+      } catch { /* Rejections stay denied if their bounded audit cannot be recorded. */ }
+    }
+    if (status === 503 || status === 429) reply.header('Retry-After', status === 429 ? '60' : '5');
+    if (status >= 500) request.log.warn({ requestId: request.id, code }, 'Admin request failed');
+    if (code === 'SESSION_INVALID') sessionCookie(reply);
+    return reply.code(status).send({ error: { code, requestId: request.id, fields: [] } });
+  });
+
+  async function authenticate(request: FastifyRequest, mode: Access) {
+    if (mode === 'anonymous') return;
+    const token = readCookie(request.headers.cookie, prefix);
+    if (!token && mode === 'optional') return;
+    if (!token) throw new ApiError(401, 'AUTH_REQUIRED');
+    await transaction(pool, async db => {
+      const row = await findIdentity(db, token);
+      requestIdentity.set(request, row);
+      if (mode === 'admin') requireAdmin(row);
+      if (request.method !== 'GET' && request.method !== 'HEAD') checkCsrf(request, row);
+      await touch(db, row.session_id);
+    });
+  }
+
+  type Handler = (request: FastifyRequest, reply: FastifyReply, identity?: Identity) => Promise<unknown>;
+  function route(method: RouteOptions['method'], url: string, access: Access,
+    input: Record<string, unknown>, response: Record<number, unknown>, handler: Handler) {
+    app.route({
+      method, url,
+      schema: { tags: ['Admin'], ...input, response: { ...response, '4xx': schema.error, '5xx': schema.error } },
+      preHandler: request => authenticate(request, access),
+      handler: (request, reply) => handler(request, reply, requestIdentity.get(request)),
+    });
+  }
+
+  async function inside<T>(request: FastifyRequest, actor: Identity, admin: boolean, perform: (db: PoolClient, current: Identity) => Promise<T>) {
+    return transaction(pool, async db => {
+      await lockSecurity(db);
+      const current = await findIdentity(db, actor.token);
+      if (admin) requireAdmin(current);
+      checkCsrf(request, current);
+      return perform(db, current);
+    });
+  }
+
+  route('GET', '/auth/csrf', 'optional', {}, { 200: schema.csrf }, async (request, reply, identity) => {
+    if (identity) return { csrfToken: csrfFor(auth.key, identity.token) };
+    limit('challenge:' + request.ip, 30);
+    limit('challenge:global', 300);
+    const browser = opaque();
+    const csrf = opaque();
+    await transaction(pool, async db => {
+      await lockSecurity(db);
+      await db.query('DELETE FROM superez_admin.login_challenges WHERE expires_at<=clock_timestamp() OR browser_digest=$1',
+        [digest(readCookie(request.headers.cookie, challengeName) ?? browser)]);
+      const count = await db.query('SELECT count(*)::int AS count FROM superez_admin.login_challenges');
+      if (count.rows[0].count >= 1500) throw new ApiError(429, 'RATE_LIMITED');
+      await db.query("INSERT INTO superez_admin.login_challenges VALUES($1,$2,clock_timestamp()+interval '5 minutes')", [digest(browser),digest(csrf)]);
+    });
+    reply.header('Set-Cookie', cookie(auth, challengeName, browser, 300));
+    return { csrfToken: csrf };
+  });
+
+  route('POST', '/auth/login', 'anonymous', { body: schema.login }, { 200: schema.identity }, async (request, reply) => {
+    limit('login:' + request.ip, 20);
+    limit('login:global', 100);
+    const input = body(request);
+    const browser = readCookie(request.headers.cookie, challengeName);
+    if (!browser) throw new ApiError(403, 'INVALID_CSRF_CHALLENGE');
+    const challenge = csrfHeader(request);
+    const consumed = await pool.query(`DELETE FROM superez_admin.login_challenges
+      WHERE browser_digest=$1 AND csrf_digest=$2 AND expires_at>clock_timestamp()`, [digest(browser),digest(challenge)]);
+    if (!consumed.rowCount) throw new ApiError(403, 'INVALID_CSRF_CHALLENGE');
+    reply.header('Set-Cookie', cookie(auth, challengeName, '', 0));
+    let email = '';
+    try { email = normalizeEmail(input.email); } catch { /* Invalid identities follow the same credential result. */ }
+    limit('account:' + createHmac('sha256', auth.key).update(email || input.email).digest('hex'), 5);
+    const { rows: [snapshot] } = await pool.query<Employee>('SELECT * FROM superez_admin.employees WHERE email=$1', [email]);
+    const eligible = snapshot?.status === 'ACTIVE' && !snapshot.temporary_consumed_at;
+    if (!validPasswordBytes(input.password)) throw new ApiError(422, 'INVALID_PASSWORD');
+    const check = await verifyPassword(input.password, eligible ? snapshot.password_hash : undefined);
+    const rehash = check.valid && check.rehash && !snapshot.temporary_until ? await hashPassword(input.password) : undefined;
+    const result = await transaction(pool, async db => {
+      await lockSecurity(db);
+      const current = check.valid ? await getEmployee(db, snapshot.id) : undefined;
+      const valid = current && current.status === 'ACTIVE' && current.credential_generation === snapshot.credential_generation
+        && current.password_hash === snapshot.password_hash && !current.temporary_consumed_at;
+      const restricted = Boolean(current?.temporary_until);
+      let fresh = valid ? current : undefined;
+      if (fresh && restricted) {
+        const consumed = await db.query<Employee>(`UPDATE superez_admin.employees SET temporary_consumed_at=clock_timestamp(),
+          record_version=record_version+1,updated_at=clock_timestamp()
+          WHERE id=$1 AND temporary_until>clock_timestamp() AND temporary_consumed_at IS NULL RETURNING *`, [fresh.id]);
+        fresh = consumed.rows[0];
+      }
+      if (!fresh) {
+        await audit(db, request.id, 'LOGIN', null, null, 'REJECTED');
+        return;
+      }
+      if (rehash) fresh = await persistEmployee(db, fresh.id, { ...fresh, password_hash: rehash });
+      const oldToken = readCookie(request.headers.cookie, prefix);
+      if (oldToken) await db.query(`UPDATE superez_admin.employee_sessions SET revoked_at=clock_timestamp(),revoke_reason='LOGIN_ROTATION'
+        WHERE token_digest=$1 AND revoked_at IS NULL`, [digest(oldToken)]);
+      const token = await session(db, auth.key, fresh, restricted);
+      await audit(db, request.id, 'LOGIN', fresh.id);
+      return { token, dto: identityDto(fresh, restricted) };
+    });
+    if (!result) throw new ApiError(401, 'INVALID_CREDENTIALS');
+    reply.header('Set-Cookie', [cookie(auth, challengeName, '', 0),cookie(auth, prefix, result.token, 28800)]);
+    return result.dto;
+  });
+
+  route('GET', '/auth/me', 'self', {}, { 200: schema.identity }, async (_request, _reply, identity) =>
+    identityDto(identity!, identity!.restricted));
+
+  route('POST', '/auth/logout', 'self', { body: schema.empty }, {}, async (request, reply, actor) => {
+    await inside(request, actor!, false, async (db, current) => {
+      await revoke(db, current.id, 'LOGOUT', current.session_id);
+      await audit(db, request.id, 'LOGOUT', current.id);
+    });
+    sessionCookie(reply);
+    return reply.code(204).send();
+  });
+
+  route('POST', '/auth/change-password', 'self', { body: schema.password }, { 200: schema.identity }, async (request, reply, actor) => {
+    const input = body(request);
+    limit('password-change:' + actor!.id, 5);
+    validatePassword(input.newPassword);
+    if (!actor!.restricted) {
+      if (!input.currentPassword || !validPasswordBytes(input.currentPassword)
+        || !(await verifyPassword(input.currentPassword, actor!.password_hash)).valid) {
+        await inside(request, actor!, false, (db, current) => audit(db, request.id, 'PASSWORD_CHANGE', current.id, current.id, 'REJECTED'));
+        throw new ApiError(401, 'INVALID_CREDENTIALS');
+      }
+    }
+    const passwordHash = await hashPassword(input.newPassword);
+    const result = await inside(request, actor!, false, async (db, current) => {
+      if (current.credential_generation !== actor!.credential_generation || current.password_hash !== actor!.password_hash) {
+        throw new ApiError(401, 'SESSION_INVALID');
+      }
+      const employee = await persistEmployee(db, current.id, { ...current, password_hash: passwordHash,
+        temporary_until: null, temporary_consumed_at: null, credential_generation: current.credential_generation + 1 });
+      await revoke(db, current.id, 'PASSWORD_CHANGED');
+      const token = await session(db, auth.key, employee, false);
+      await audit(db, request.id, 'PASSWORD_CHANGED', current.id);
+      return { employee, token };
+    });
+    sessionCookie(reply, result.token);
+    return identityDto(result.employee, false);
+  });
+
+  route('GET', '/employees', 'admin', { querystring: schema.listQuery }, { 200: schema.list }, async request => {
+    const query = request.query as Input;
+    const limit = Number(query.limit ?? 25);
+    const { rows } = await pool.query<Employee>(`SELECT id,email,display_name,role,status,record_version FROM superez_admin.employees
+      WHERE ($1::uuid IS NULL OR id>$1) ORDER BY id LIMIT $2`, [query.after ?? null,limit + 1]);
+    return { employees: rows.slice(0,limit).map(employeeDto), nextCursor: rows.length > limit ? rows[limit - 1].id : null };
+  });
+
+  route('GET', '/employees/:employeeId', 'admin', { params: schema.employeeParams }, { 200: schema.employee }, async request => {
+    const { rows: [row] } = await pool.query<Employee>(`SELECT id,email,display_name,role,status,record_version FROM superez_admin.employees
+      WHERE id=$1`, [(request.params as Input).employeeId]);
+    if (!row) throw new ApiError(404, 'EMPLOYEE_NOT_FOUND');
+    return employeeDto(row);
+  });
+
+  route('POST', '/employees', 'admin', { body: schema.provision }, { 201: schema.issue }, async (request, reply, actor) => {
+    const input = body(request);
+    const email = normalizeEmail(input.email);
+    const name = displayName(input.displayName);
+    const temporaryPassword = opaque();
+    const hash = await hashPassword(temporaryPassword);
+    const employee = await inside(request, actor!, true, async (db, current) => {
+      const { rows } = await db.query<Employee>(`INSERT INTO superez_admin.employees(id,email,display_name,role,password_hash,temporary_until)
+        VALUES($1,$2,$3,$4,$5,clock_timestamp()+interval '24 hours') RETURNING *`, [randomUUID(),email,name,input.role,hash]);
+      await audit(db, request.id, 'EMPLOYEE_CREATED', current.id, rows[0].id);
+      return employeeDto(rows[0]);
+    });
+    return reply.code(201).send({ employee, temporaryPassword });
+  });
+
+  const operations = [
+    ['PATCH','profile','profile','EMPLOYEE_PROFILE_UPDATED'],
+    ['POST','change-role','role','EMPLOYEE_ROLE_CHANGED'],
+    ['POST','disable','empty','EMPLOYEE_DISABLED'],
+    ['POST','reactivate','empty','EMPLOYEE_REACTIVATED'],
+    ['POST','reset-password','empty','PASSWORD_RESET'],
+    ['POST','revoke-sessions','empty','SESSIONS_REVOKED'],
+  ] as const;
+  for (const [method, action, payload, event] of operations) {
+    route(method, '/employees/:employeeId/' + action, 'admin',
+      { params: schema.employeeParams, body: schema[payload] }, { 200: action === 'reset-password' ? schema.issue : schema.employee },
+      async (request, reply, actor) => {
+        const id = (request.params as Input).employeeId;
+        const temporaryPassword = action === 'reset-password' ? opaque() : undefined;
+        const hash = temporaryPassword ? await hashPassword(temporaryPassword) : undefined;
+        const result = await inside(request, actor!, true, async (db, current) => {
+          const employee = await getEmployee(db, id);
+          enforceVersion(request, employee);
+          const proposed = { ...employee };
+          let invalidate = false;
+          if (action === 'profile') proposed.display_name = displayName(body(request).displayName);
+          if (action === 'change-role') {
+            proposed.role = body(request).role as Employee['role'];
+            invalidate = proposed.role !== employee.role;
+          }
+          if (action === 'disable' || action === 'reactivate') {
+            proposed.status = action === 'disable' ? 'DISABLED' : 'ACTIVE';
+            if (proposed.status === employee.status) throw new ApiError(409, 'INVALID_ACCOUNT_TRANSITION');
+            invalidate = true;
+          }
+          if (action === 'reset-password') {
+            if (employee.status !== 'ACTIVE') throw new ApiError(409, 'INVALID_ACCOUNT_TRANSITION');
+            proposed.password_hash = hash!;
+            proposed.temporary_consumed_at = null;
+            proposed.temporary_until = (await db.query("SELECT clock_timestamp()+interval '24 hours' AS expiry")).rows[0].expiry;
+            invalidate = true;
+          }
+          if (action === 'revoke-sessions') invalidate = true;
+          if (employee.role === 'ADMIN' && employee.status === 'ACTIVE'
+            && (proposed.role !== 'ADMIN' || proposed.status !== 'ACTIVE' || action === 'reset-password')) {
+            const { rows } = await db.query(`SELECT count(*)::int AS active,
+                count(*) FILTER (WHERE temporary_until IS NULL)::int AS usable FROM superez_admin.employees
+              WHERE id<>$1 AND role='ADMIN' AND status='ACTIVE'`, [id]);
+            if (!rows[0].active || (employee.temporary_until === null && !rows[0].usable)) {
+              throw new ApiError(409, 'LAST_ACTIVE_ADMIN');
+            }
+          }
+          if (invalidate) proposed.credential_generation++;
+          const saved = await persistEmployee(db, id, proposed);
+          if (invalidate) await revoke(db, id, event);
+          await audit(db, request.id, event, current.id, id);
+          return { employee: employeeDto(saved), clear: invalidate && current.id === id };
+        });
+        if (result.clear) sessionCookie(reply);
+        return temporaryPassword ? { employee: result.employee, temporaryPassword } : result.employee;
+      });
+  }
+}
