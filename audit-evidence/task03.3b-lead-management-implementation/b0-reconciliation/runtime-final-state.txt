@@ -1,0 +1,11 @@
+dev localhost:55431 PID 39068
+waiting for server to shut down.... done
+server stopped
+pg_ctl: no server running
+test localhost:55432 PID 30424
+waiting for server to shut down.... done
+server stopped
+pg_ctl: no server running
+Stopped task-owned Node listener 3103 PID 5516.
+Stopped task-owned Node listener 4203 PID 9484.
+No task-owned listeners remain.

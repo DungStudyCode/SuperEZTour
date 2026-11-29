@@ -1,0 +1,2 @@
+{"complete":1}
+Chrome DevTools: Korean Hanoi consultation opened, synthetic form with consent submitted, same-origin POST returned HTTP 201, localized receipt rendered and persisted six-record join matched one.

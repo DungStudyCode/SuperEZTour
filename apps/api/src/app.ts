@@ -4,7 +4,7 @@ import type { FastifyError } from 'fastify';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import swaggerUI from '@fastify/swagger-ui';
-import type { Pool } from 'pg';
+import { Pool } from 'pg';
 import type { Config } from './config/env.ts';
 import { createPool } from './database/pool.ts';
 import { registerHealthRoutes } from './modules/health/routes.ts';
@@ -69,7 +69,16 @@ export async function buildApp(config: Config, options: { pool?: Pool; now?: () 
   registerLeadRoutes(app, pool, config, now);
   if (config.admin) {
     const admin = config.admin;
-    await app.register(async instance => registerAdmin(instance, pool, admin), { prefix: '/api/v1/admin' });
+    const leads = config.adminLeads;
+    const leadPool = leads && new Pool({
+      connectionString:leads.connectionString,max:4,connectionTimeoutMillis:2000,statement_timeout:5000,
+      query_timeout:6500,options:'-c lock_timeout=1500',
+    });
+    if (leadPool) {
+      leadPool.on('error',()=>app.log.warn({code:'ADMIN_LEADS_DB_IDLE_ERROR'},'Database connection interrupted'));
+      app.addHook('onClose',async()=>{await leadPool.end();});
+    }
+    await app.register(async instance => registerAdmin(instance, pool, admin, leads && leadPool ? {pool:leadPool,key:leads.key} : undefined), { prefix: '/api/v1/admin' });
   }
 
   return app;

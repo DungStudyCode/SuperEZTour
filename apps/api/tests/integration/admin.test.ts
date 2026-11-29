@@ -12,31 +12,14 @@ import { createPool } from '../../src/database/pool.ts';
 import { migrate } from '../../src/database/migrate.ts';
 import { bootstrap } from '../../src/modules/admin/bootstrap.ts';
 import { synthetic, testConfig } from '../fixtures/setup.ts';
+import { disposableConfig } from '../support/disposable-config.ts';
+import { cleanupAdminFixtures, roleFor, testClusterDir, verifyPool } from '../support/database-target-guard.ts';
 
 const origin = 'http://127.0.0.1:4302';
 const base = '/api/v1/admin';
 const permanent = 'Local synthetic passphrase 2026';
 const key = randomBytes(32).toString('hex');
 const command = promisify(execFile);
-
-async function target(pool: ReturnType<typeof createPool>, variable: string, role: string) {
-  const url = new URL(process.env[variable] ?? '');
-  assert.equal(url.origin, 'null');
-  assert.equal(url.protocol, 'postgresql:');
-  assert.equal(url.hostname, '127.0.0.1');
-  assert.equal(url.port, '55432');
-  assert.equal(url.pathname, '/superez_lead_test');
-  assert.equal(url.username, role);
-  assert.equal(url.search, '');
-  const dir = resolve('../../.local/postgres/test-data');
-  const [, currentDir, start, port] = (await readFile(resolve(dir,'postmaster.pid'),'utf8')).split(/\r?\n/);
-  assert.equal(resolve(currentDir).toLowerCase(), dir.toLowerCase());
-  assert.equal(port, '55432');
-  const { rows: [row] } = await pool.query(`SELECT current_database() AS db, current_user AS role,
-    host(inet_server_addr()) AS host, inet_server_port() AS port, extract(epoch from pg_postmaster_start_time())::bigint::text AS start`);
-  assert.deepEqual([row.db,row.role,row.host,row.port], ['superez_lead_test',role,'127.0.0.1',55432]);
-  assert.ok(Math.abs(Number(start) - Number(row.start)) <= 2);
-}
 
 const slot = (headers: Record<string, unknown>, name: string) => {
   const value = headers['set-cookie'];
@@ -82,31 +65,28 @@ function browser(app: FastifyInstance) {
 }
 
 test('03.3A PostgreSQL authentication, authorization, lifecycle, atomicity and concurrency', {timeout:60000}, async t => {
-  const owner = createPool(testConfig(process.env.INTEGRATION_MIGRATION_URL), () => {});
-  const runtime = createPool(testConfig(process.env.INTEGRATION_DATABASE_URL), () => {});
+  const { record,config:ownerConfig }=await disposableConfig('migrator');
+  const owner = createPool(ownerConfig, () => {});
+  const cleanupPool = createPool((await disposableConfig('cleanup')).config, () => {});
+  const runtimeRole = roleFor(record,'runtime');
+  const {record: runtimeRecord,config:runtimeConfig}=await disposableConfig('runtime');
+  const runtime = createPool(runtimeConfig, () => {});
   let cleanup = false;
   let app: FastifyInstance | undefined;
   let restartedApp: FastifyInstance | undefined;
   t.after(async () => {
     try {
       await Promise.all([app?.close(),restartedApp?.close()]);
-      if (cleanup) await owner.query('TRUNCATE superez_admin.employee_security_audit,superez_admin.employee_sessions,superez_admin.login_challenges,superez_admin.employees');
-    } finally { await Promise.all([owner.end(),runtime.end()]); }
+      if (cleanup) await cleanupAdminFixtures(cleanupPool,record);
+    } finally { await Promise.all([owner.end(),runtime.end(),cleanupPool.end()]); }
   });
-  await target(owner,'INTEGRATION_MIGRATION_URL','superez_test_migrator');
-  await target(runtime,'INTEGRATION_DATABASE_URL','superez_test_runtime');
+  await verifyPool(owner,record,'migrator');
+  await verifyPool(runtime,runtimeRecord,'runtime');
   await migrate(owner);
-  await owner.query(`
-    GRANT USAGE ON SCHEMA superez_admin TO superez_test_runtime;
-    GRANT SELECT,INSERT,UPDATE ON superez_admin.employees TO superez_test_runtime;
-    GRANT SELECT,INSERT,UPDATE ON superez_admin.employee_sessions TO superez_test_runtime;
-    GRANT SELECT,INSERT,DELETE ON superez_admin.login_challenges TO superez_test_runtime;
-    GRANT INSERT ON superez_admin.employee_security_audit TO superez_test_runtime;
-  `);
   const fixture = await owner.query('SELECT count(*)::int AS count FROM superez_admin.employees');
   if (fixture.rows[0].count) throw new Error('Use an empty isolated Admin fixture schema');
   cleanup = true;
-  const config = testConfig(process.env.INTEGRATION_DATABASE_URL,{
+  const {config} = await disposableConfig('runtime',{
     ADMIN_ENABLED:'true', ADMIN_ORIGIN:origin, ADMIN_SECURITY_KEY:key,
     LEAD_INTAKE_ENABLED:'false', OPENAPI_ENABLED:'false',
   });
@@ -246,7 +226,7 @@ test('03.3A PostgreSQL authentication, authorization, lifecycle, atomicity and c
 
   await assert.rejects(runtime.query("DELETE FROM superez_admin.employee_security_audit WHERE false"), /permission denied/);
   await assert.rejects(runtime.query("UPDATE superez_admin.employee_security_audit SET outcome='REJECTED' WHERE false"), /permission denied/);
-  await owner.query('REVOKE INSERT ON superez_admin.employee_security_audit FROM superez_test_runtime');
+  await owner.query('REVOKE INSERT ON superez_admin.employee_security_audit FROM '+runtimeRole);
   try {
     const before = (await inj('GET',staffPath,admin)).json();
     const fail = await inj('PATCH',staffPath+'/profile',{...admin,version:before.version,json:{displayName:'Must roll back'}});
@@ -255,7 +235,7 @@ test('03.3A PostgreSQL authentication, authorization, lifecycle, atomicity and c
     const denied = await login(email,permanent);
     assert.equal(denied.statusCode,503,denied.body);
     assert.ok(!JSON.stringify(denied.headers['set-cookie']).includes('sez_admin_local='));
-  } finally { await owner.query('GRANT INSERT ON superez_admin.employee_security_audit TO superez_test_runtime'); }
+  } finally { await owner.query('GRANT INSERT ON superez_admin.employee_security_audit TO '+runtimeRole); }
 
   const candidateId = nextAdmin.employee.id;
   const candidateDto = (await inj('GET','/employees/'+candidateId,admin)).json();
@@ -289,7 +269,7 @@ test('03.3A PostgreSQL authentication, authorization, lifecycle, atomicity and c
   if (process.env.ADMIN_TEST_OUTAGE === 'true') {
     const recovery = await freshBrowser.signIn(finalEmail,permanent);
     const preOutage = await freshBrowser.challenge();
-    const dir = resolve('../../.local/postgres/test-data');
+    const dir = testClusterDir;
     const bin = resolve('../../.local/postgres/distribution-17.12-2/pgsql/bin');
     const postgres = resolve(bin,'postgres.exe');
     const pgCtl = resolve(bin,'pg_ctl.exe');
@@ -298,7 +278,12 @@ test('03.3A PostgreSQL authentication, authorization, lifecycle, atomicity and c
       [pgCtl,'4aedf7241b0708aa2d05c3c4d7d55ab18d9e9812a9d35ee20cadee2eb768ce2f'],
     ];
     for (const [file, expected] of hashes) assert.equal(createHash('sha256').update(await readFile(file)).digest('hex'),expected);
-    await target(owner,'INTEGRATION_MIGRATION_URL','superez_test_migrator');
+    await verifyPool(owner,record,'migrator');
+    const [postmaster] = (await readFile(resolve(dir,'postmaster.pid'),'utf8')).split(/\r?\n/);
+    assert.equal(postmaster,process.env.SUPEREZ_TEST_POSTMASTER_PID,'Outage requires a task-owned PostgreSQL process');
+    const {rows:[other]} = await owner.query(`SELECT count(*)::int AS count FROM pg_stat_activity
+      WHERE datname IS DISTINCT FROM current_database() AND backend_type='client backend'`);
+    assert.equal(other.count,0,'Another database has an active client');
     await command(pgCtl,['stop','-D',dir,'-m','fast','-w','-t','20'],{windowsHide:true});
     try {
       assert.equal((await freshBrowser.inj('GET','/auth/me',recovery)).statusCode,503);
@@ -311,7 +296,7 @@ test('03.3A PostgreSQL authentication, authorization, lifecycle, atomicity and c
       process.once('error', () => {});
       process.unref();
       for (let retry = 0; retry < 40; retry++) {
-        try { await target(owner,'INTEGRATION_MIGRATION_URL','superez_test_migrator'); break; }
+        try { await verifyPool(owner,record,'migrator'); break; }
         catch (error) {
           if (retry === 39) throw error;
           await delay(250);
@@ -348,11 +333,13 @@ test('Admin availability, production gates and secure-cookie/OpenAPI contract', 
   const existing = await buildApp(testConfig());
   t.after(() => existing.close());
   assert.equal((await existing.inject(base+'/auth/csrf')).statusCode,404);
-  const runtime = createPool(testConfig(process.env.INTEGRATION_DATABASE_URL), () => {});
-  await target(runtime,'INTEGRATION_DATABASE_URL','superez_test_runtime');
-  const secure = await buildApp(testConfig(process.env.INTEGRATION_DATABASE_URL,{
+  const {record: runtimeRecord,config:runtimeConfig}=await disposableConfig('runtime');
+  const runtime = createPool(runtimeConfig, () => {});
+  await verifyPool(runtime,runtimeRecord,'runtime');
+  const {config:secureConfig}=await disposableConfig('runtime',{
     ADMIN_ENABLED:'true',ADMIN_ORIGIN:'https://127.0.0.1:4302',ADMIN_SECURITY_KEY:key,LEAD_INTAKE_ENABLED:'false',
-  }),{pool:runtime,logStream:{write() {}}});
+  });
+  const secure = await buildApp(secureConfig,{pool:runtime,logStream:{write() {}}});
   t.after(async () => { await secure.close(); await runtime.end(); });
   const challenge = await secure.inject(base+'/auth/csrf');
   assert.equal(challenge.statusCode,200);

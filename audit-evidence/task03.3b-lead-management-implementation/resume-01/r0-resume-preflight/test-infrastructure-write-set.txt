@@ -1,0 +1,2 @@
+Allowed before B0: apps/api/tests/support, apps/api/tests/integration/admin.test.ts, apps/api/tests/integration/postgres.test.ts, test docs and resume evidence.
+Browser API launch will use a guarded test-only harness; runtime application configuration stays unchanged.

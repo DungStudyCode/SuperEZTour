@@ -1,0 +1,168 @@
+﻿API typecheck
+
+> superez-monorepo@1.0.0 typecheck
+> npm run typecheck --workspace @superez/api
+
+
+> @superez/api@1.0.0 typecheck
+> tsc -p tsconfig.typecheck.json --noEmit
+
+Exit: 0
+API build
+
+> superez-monorepo@1.0.0 build:api
+> npm run build --workspace @superez/api
+
+
+> @superez/api@1.0.0 build
+> tsc -p tsconfig.json
+
+Exit: 0
+Web build
+
+> superez-monorepo@1.0.0 build:web
+> npm run build --workspace @superez/web
+
+
+> @superez/web@1.0.0 build
+> vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 1770 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                     2.17 kB │ gzip:   1.01 kB
+dist/assets/maplibre-gl-worker-Boc9pDRP.mjs       519.55 kB
+dist/assets/ExperienceDrawer-fINn7-7v.css           6.77 kB │ gzip:   1.94 kB
+dist/assets/QuickConsultationForm-CQIHhqrm.css      7.94 kB │ gzip:   2.54 kB
+dist/assets/DestinationPage-CboTf8gu.css            8.49 kB │ gzip:   2.44 kB
+dist/assets/FlyThroughScene-CxTnZ1HM.css            9.30 kB │ gzip:   2.10 kB
+dist/assets/QuoteModal-BDVBih9Q.css                10.59 kB │ gzip:   2.98 kB
+dist/assets/index-k_2gP3wg.css                     25.30 kB │ gzip:   7.09 kB
+dist/assets/HanoiExperiencePage-WWZGhSI-.css       58.43 kB │ gzip:  10.89 kB
+dist/assets/DaNangExperiencePage-4Z-XzaP1.css      66.94 kB │ gzip:  11.66 kB
+dist/assets/HomeRoute-DlDEIzLj.css                 93.17 kB │ gzip:  16.11 kB
+dist/assets/DestinationFooter-N_jmSsMs.css        180.64 kB │ gzip:  27.57 kB
+dist/assets/maplibre-gl-worker-DtHaj1v3.js          0.07 kB │ gzip:   0.09 kB
+dist/assets/message-square-B57B_tWh.js              0.35 kB │ gzip:   0.27 kB
+dist/assets/clock-BX4skwMy.js                       0.35 kB │ gzip:   0.27 kB
+dist/assets/phone-DgyMWZju.js                       0.56 kB │ gzip:   0.36 kB
+dist/assets/plus-BX4OyP5G.js                        0.57 kB │ gzip:   0.29 kB
+dist/assets/landmark-Dpa4jJBP.js                    0.58 kB │ gzip:   0.34 kB
+dist/assets/lenisManager-MdxiCsYy.js                0.66 kB │ gzip:   0.43 kB
+dist/assets/compass-CWClJVf3.js                     0.71 kB │ gzip:   0.35 kB
+dist/assets/users-CJEVovFB.js                       0.85 kB │ gzip:   0.42 kB
+dist/assets/x-BQguOWQl.js                           2.05 kB │ gzip:   0.72 kB
+dist/assets/consultationApiService-CUrzt_yl.js      3.28 kB │ gzip:   1.57 kB
+dist/assets/brand.config-VSSs3ZUx.js                4.72 kB │ gzip:   1.33 kB
+dist/assets/ExperienceDrawer-CvAG6oTi.js            8.16 kB │ gzip:   2.89 kB
+dist/assets/DestinationPage-DXNPPsR6.js            12.31 kB │ gzip:   4.98 kB
+dist/assets/FlyThroughScene-BtOdw1wp.js            13.72 kB │ gzip:   5.77 kB
+dist/assets/QuoteModal-Bskf2XWL.js                 19.29 kB │ gzip:   6.26 kB
+dist/assets/QuickConsultationForm-CU0UFQIm.js      23.53 kB │ gzip:   8.47 kB
+dist/assets/DaNangExperiencePage-CE05hqOG.js       57.99 kB │ gzip:  16.64 kB
+dist/assets/ha-noi.config-oNibMXRo.js              69.98 kB │ gzip:  23.73 kB
+dist/assets/da-nang.config-W4Z-mcGh.js             82.26 kB │ gzip:  29.74 kB
+dist/assets/index-BekO6uSS.js                     108.17 kB │ gzip:  36.32 kB
+dist/assets/DestinationFooter-CAQdqpKF.js         123.47 kB │ gzip:  39.13 kB
+dist/assets/vendor-motion-CyQ-uJcI.js             138.45 kB │ gzip:  51.69 kB
+dist/assets/vendor-react-BRBgN8C1.js              164.37 kB │ gzip:  53.65 kB
+dist/assets/HomeRoute-CVBvGGJr.js                 206.61 kB │ gzip:  61.06 kB
+dist/assets/HanoiExperiencePage-OTQ1hkqk.js       222.37 kB │ gzip:  68.08 kB
+dist/assets/vendor-three-r3LJUXJG.js              529.28 kB │ gzip: 131.94 kB
+dist/assets/maplibre-gl-CRaIuO8Z.js             1,114.54 kB │ gzip: 305.08 kB
+✓ built in 6.25s
+Exit: 0
+Unit and frontend
+
+> superez-monorepo@1.0.0 test
+> npm run test --workspace @superez/web && npm run test --workspace @superez/api
+
+
+> @superez/web@1.0.0 test
+> node --test src/components/common/QuoteModal/consultationModel.test.js src/services/consultationIntegration.test.js src/features/destinations/data/destinations.localization.test.js
+
+✔ M01 canonical ID (1.9124ms)
+✔ M02 alias and event guard (0.2592ms)
+✔ M03 empty name (0.4666ms)
+✔ M04 Hangul name (0.595ms)
+✔ M05 Latin name (0.1866ms)
+✔ M06 NFC and controls (0.2938ms)
+✔ M07 domestic phone (0.114ms)
+✔ M08 international phone (0.1694ms)
+✔ M09 duplicate/trunk/conflicting prefix (0.1421ms)
+✔ M10 invalid phone characters (0.1688ms)
+✔ M11 invalid phone length (0.1565ms)
+✔ M12 email (0.2335ms)
+✔ M13 selected contact only (0.2192ms)
+✔ M14 no Zalo (0.0851ms)
+✔ M15 Kakao gate and ordering (0.0917ms)
+✔ M16 undecided ignores stale date (0.1367ms)
+✔ M17 exact date (0.3011ms)
+✔ M18 past and impossible dates (0.1472ms)
+✔ M19 Seoul day rollover (0.1609ms)
+✔ M20 undecided duration (0.1052ms)
+✔ M21 invalid duration (0.0793ms)
+✔ M22 adult minimum (0.0743ms)
+✔ M23 child minimum (0.0642ms)
+✔ M24 invalid counts (0.1011ms)
+✔ M25 edited prefill and conflict (0.2359ms)
+✔ M26 independent seeds / reject foreign snapshot (0.1065ms)
+✔ M27 versioned payload (0.0851ms)
+✔ M28 source stable across resume (0.1329ms)
+✔ M29 policy and verification guards (0.089ms)
+✔ M30 unavailable boundary (0.198ms)
+✔ Da Nang KO baseline and VI luxury localization preserve technical IDs and coordinates (1.3233ms)
+✔ Hanoi KO baseline and VI localization preserve attraction and culinary technical IDs (0.4423ms)
+✔ receipt requires the exact v1 shape, reference and calendar timestamp (1.8623ms)
+✔ same-origin POST sends the opaque header and exact bytes, accepts only 201/200 (22.509ms)
+✔ backend error classes require the actual status/code pair and safe JSON (2.4988ms)
+✔ network errors and timeout may have committed; no automatic transport retry (10.7292ms)
+✔ synchronous duplicate blocked; retry keeps original bytes; success releases snapshot (0.9018ms)
+✔ definite validation creates a new key while uncertain retry rejection keeps the original (0.4674ms)
+✔ intake is Hanoi-only and fails closed on build, source, and policy (0.2599ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 139.1035
+
+> @superez/api@1.0.0 test
+> node --test tests/unit/*.test.ts
+
+✔ disposable static target guard rejects unsafe configuration (6.9124ms)
+✔ live identity guard denies mismatched cluster, OID, role and privilege (2.0107ms)
+✔ cleanup rejects unknown table and blocks execution through an unverified connection (0.5179ms)
+✔ Korean phone normalization and invalid prefixes (1.249ms)
+✔ name is trimmed and NFC normalized; controls and blank rejected (1.0155ms)
+✔ Seoul midnight, UTC midnight, leap day and impossible dates (0.4965ms)
+✔ departure/duration consistency and guest limits (0.4369ms)
+✔ email, Kakao policy and unknown IDs (0.3164ms)
+✔ digest ignores draft ID, ordering of sets and equivalent formatting (1.0638ms)
+✔ opaque reference and isolation guards (1.8656ms)
+✔ injection validates strict schemas, docs, size, type, rate, and safe failures (246.2479ms)
+✔ forwarded addresses cannot bypass the local rate-limit key (25.9931ms)
+✔ disabled intake rejects before JSON parse; production docs stay absent (18.2814ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 580.3666
+Exit: 0
+Public contracts
+
+> superez-monorepo@1.0.0 validate:contracts
+> node scripts/validation/validate-contracts.mjs
+
+[Contract Validation] Verified 4 v1 contract artifacts in packages\contracts\consultation\v1 -> PASS
+Exit: 0
+Admin contracts
+14 base and 19 Lead Management schemas compiled
+Exit: 0

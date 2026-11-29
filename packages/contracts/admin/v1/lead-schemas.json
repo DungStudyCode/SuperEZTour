@@ -1,0 +1,1217 @@
+{
+  "id": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "leadId": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+      }
+    },
+    "required": [
+      "leadId"
+    ]
+  },
+  "listQuery": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "cursor": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+      },
+      "limit": {
+        "type": "string",
+        "pattern": "^(?:[1-9]|[1-9][0-9]|100)$"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "NEW",
+          "CONTACTED",
+          "CONSULTING",
+          "QUOTED",
+          "CONFIRMED",
+          "CLOSED"
+        ]
+      },
+      "destination": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]{1,64}$"
+      },
+      "from": {
+        "type": "string",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      },
+      "to": {
+        "type": "string",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      },
+      "assignee": {
+        "type": "string",
+        "enum": [
+          "all",
+          "mine",
+          "unassigned"
+        ]
+      },
+      "sort": {
+        "type": "string",
+        "enum": [
+          "newest",
+          "oldest"
+        ]
+      },
+      "reference": {
+        "type": "string",
+        "pattern": "^SEZ-[A-F0-9]{32}$"
+      },
+      "assigneeId": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+      }
+    },
+    "required": []
+  },
+  "childQuery": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "limit": {
+        "type": "string",
+        "pattern": "^(?:[1-9]|[1-9][0-9]|100)$"
+      },
+      "cursor": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+      }
+    },
+    "required": []
+  },
+  "dashboardQuery": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "from": {
+        "type": "string",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      },
+      "to": {
+        "type": "string",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      }
+    },
+    "required": []
+  },
+  "list": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+            },
+            "reference": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "NEW",
+                "CONTACTED",
+                "CONSULTING",
+                "QUOTED",
+                "CONFIRMED",
+                "CLOSED"
+              ]
+            },
+            "destination": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "receivedAt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "assigneeId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "nameMasked": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "contactMasked": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "contactMethod": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "phone",
+                    "email",
+                    "kakao"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "adults": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "children": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "mutationTag": {
+              "type": "string",
+              "maxLength": 30
+            }
+          },
+          "required": [
+            "id",
+            "reference",
+            "status",
+            "destination",
+            "receivedAt",
+            "assigneeId",
+            "version",
+            "nameMasked",
+            "contactMasked",
+            "contactMethod",
+            "adults",
+            "children",
+            "mutationTag"
+          ]
+        }
+      },
+      "nextCursor": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "items",
+      "nextCursor"
+    ]
+  },
+  "detail": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+      },
+      "reference": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 36
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "NEW",
+          "CONTACTED",
+          "CONSULTING",
+          "QUOTED",
+          "CONFIRMED",
+          "CLOSED"
+        ]
+      },
+      "destination": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "receivedAt": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      },
+      "assigneeId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "version": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "nameMasked": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "contactMasked": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "contactMethod": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "phone",
+              "email",
+              "kakao"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "mutationTag": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 30
+      },
+      "updatedAt": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      },
+      "closureReason": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "closedAt": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "departureDate": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "durationDays": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "adults": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "children": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "locale": {
+        "type": "string",
+        "enum": [
+          "ko",
+          "vi"
+        ]
+      },
+      "itineraryId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "hasSpecialRequests": {
+        "type": "boolean"
+      },
+      "consent": {
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "policyVersion": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "acceptedAt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "locale": {
+                "type": "string",
+                "enum": [
+                  "ko",
+                  "vi"
+                ]
+              }
+            },
+            "required": [
+              "policyVersion",
+              "acceptedAt",
+              "locale"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "preferences": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "attractionIds": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          "culinaryIds": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        },
+        "required": [
+          "attractionIds",
+          "culinaryIds"
+        ]
+      },
+      "permissions": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "assign": {
+            "type": "boolean"
+          },
+          "changeStatus": {
+            "type": "boolean"
+          },
+          "addNote": {
+            "type": "boolean"
+          },
+          "reopen": {
+            "type": "boolean"
+          },
+          "reveal": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "assign",
+          "changeStatus",
+          "addNote",
+          "reopen",
+          "reveal"
+        ]
+      }
+    },
+    "required": [
+      "id",
+      "reference",
+      "status",
+      "destination",
+      "receivedAt",
+      "assigneeId",
+      "version",
+      "nameMasked",
+      "contactMasked",
+      "contactMethod",
+      "mutationTag",
+      "updatedAt",
+      "closureReason",
+      "closedAt",
+      "departureDate",
+      "durationDays",
+      "adults",
+      "children",
+      "locale",
+      "itineraryId",
+      "hasSpecialRequests",
+      "consent",
+      "preferences",
+      "permissions"
+    ]
+  },
+  "mutation": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "NEW",
+          "CONTACTED",
+          "CONSULTING",
+          "QUOTED",
+          "CONFIRMED",
+          "CLOSED"
+        ]
+      },
+      "assigneeId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "version": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "mutationTag": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 30
+      },
+      "closureReason": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "updatedAt": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      }
+    },
+    "required": [
+      "id",
+      "status",
+      "assigneeId",
+      "version",
+      "mutationTag",
+      "closureReason",
+      "updatedAt"
+    ]
+  },
+  "reveal": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "field": {
+        "type": "string",
+        "enum": [
+          "FULL_NAME",
+          "PHONE",
+          "EMAIL"
+        ]
+      },
+      "reasonCode": {
+        "type": "string",
+        "enum": [
+          "INITIAL_CONTACT",
+          "FOLLOW_UP",
+          "CONTACT_VERIFICATION",
+          "CONSULTATION_PREPARATION",
+          "OTHER"
+        ]
+      },
+      "explanation": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      }
+    },
+    "required": [
+      "field",
+      "reasonCode"
+    ]
+  },
+  "special": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "reasonCode": {
+        "type": "string",
+        "enum": [
+          "INITIAL_CONTACT",
+          "FOLLOW_UP",
+          "CONTACT_VERIFICATION",
+          "CONSULTATION_PREPARATION",
+          "OTHER"
+        ]
+      },
+      "explanation": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      }
+    },
+    "required": [
+      "reasonCode"
+    ]
+  },
+  "revealed": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "field": {
+        "type": "string",
+        "enum": [
+          "FULL_NAME",
+          "PHONE",
+          "EMAIL",
+          "SPECIAL_REQUESTS"
+        ]
+      },
+      "value": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000
+      }
+    },
+    "required": [
+      "field",
+      "value"
+    ]
+  },
+  "assignment": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "assigneeId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "assigneeId"
+    ]
+  },
+  "status": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "NEW",
+          "CONTACTED",
+          "CONSULTING",
+          "QUOTED",
+          "CONFIRMED"
+        ]
+      }
+    },
+    "required": [
+      "status"
+    ]
+  },
+  "close": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "reasonCode": {
+        "type": "string",
+        "enum": [
+          "CUSTOMER_CANCELLED",
+          "NO_RESPONSE",
+          "NOT_INTERESTED",
+          "DUPLICATE",
+          "INVALID_REQUEST",
+          "SPAM",
+          "OTHER"
+        ]
+      },
+      "explanation": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      }
+    },
+    "required": [
+      "reasonCode"
+    ]
+  },
+  "reopen": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "reason": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      }
+    },
+    "required": [
+      "reason"
+    ]
+  },
+  "newNote": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "operationId": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+      },
+      "body": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      }
+    },
+    "required": [
+      "operationId",
+      "body"
+    ]
+  },
+  "note": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+      },
+      "authorId": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+      },
+      "body": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      },
+      "createdAt": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      }
+    },
+    "required": [
+      "id",
+      "authorId",
+      "body",
+      "createdAt"
+    ]
+  },
+  "notes": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+            },
+            "authorId": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+            },
+            "body": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "createdAt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "required": [
+            "id",
+            "authorId",
+            "body",
+            "createdAt"
+          ]
+        }
+      },
+      "nextCursor": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "items",
+      "nextCursor"
+    ]
+  },
+  "activity": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30
+            },
+            "eventType": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "actorId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fromStatus": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "NEW",
+                    "CONTACTED",
+                    "CONSULTING",
+                    "QUOTED",
+                    "CONFIRMED",
+                    "CLOSED"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "toStatus": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "NEW",
+                    "CONTACTED",
+                    "CONSULTING",
+                    "QUOTED",
+                    "CONFIRMED",
+                    "CLOSED"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "createdAt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "reasonCode": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "oldAssigneeId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "assigneeId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "eventType",
+            "actorId",
+            "fromStatus",
+            "toStatus",
+            "createdAt",
+            "reasonCode",
+            "oldAssigneeId",
+            "assigneeId"
+          ]
+        }
+      },
+      "nextCursor": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "items",
+      "nextCursor"
+    ]
+  },
+  "dashboard": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "asOf": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      },
+      "timezone": {
+        "const": "Asia/Seoul"
+      },
+      "from": {
+        "type": "string",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      },
+      "to": {
+        "type": "string",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      },
+      "receivedCount": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "byStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "NEW": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "CONTACTED": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "CONSULTING": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "QUOTED": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "CONFIRMED": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "CLOSED": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "NEW",
+          "CONTACTED",
+          "CONSULTING",
+          "QUOTED",
+          "CONFIRMED",
+          "CLOSED"
+        ]
+      },
+      "unassignedCount": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "recent": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+            },
+            "reference": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "NEW",
+                "CONTACTED",
+                "CONSULTING",
+                "QUOTED",
+                "CONFIRMED",
+                "CLOSED"
+              ]
+            },
+            "destination": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "receivedAt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "assigneeId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "nameMasked": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "contactMasked": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "contactMethod": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "phone",
+                    "email",
+                    "kakao"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "adults": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "children": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "mutationTag": {
+              "type": "string",
+              "maxLength": 30
+            }
+          },
+          "required": [
+            "id",
+            "reference",
+            "status",
+            "destination",
+            "receivedAt",
+            "assigneeId",
+            "version",
+            "nameMasked",
+            "contactMasked",
+            "contactMethod",
+            "adults",
+            "children",
+            "mutationTag"
+          ]
+        }
+      },
+      "fromUtc": {
+        "type": "string",
+        "maxLength": 40
+      },
+      "toUtc": {
+        "type": "string",
+        "maxLength": 40
+      }
+    },
+    "required": [
+      "asOf",
+      "timezone",
+      "from",
+      "to",
+      "receivedCount",
+      "byStatus",
+      "recent",
+      "fromUtc",
+      "toUtc"
+    ]
+  }
+}

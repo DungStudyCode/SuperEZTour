@@ -14,7 +14,8 @@
     "migrate": "node --env-file-if-exists=.env src/database/migrate.ts",
     "migrate:prod": "node --env-file-if-exists=.env dist/database/migrate.js",
     "test": "node --test tests/unit/*.test.ts",
-    "test:integration": "node --test tests/integration/*.test.ts"
+    "test:integration": "node --test --test-concurrency=1 tests/integration/admin.test.ts tests/integration/postgres.test.ts",
+    "test:integration:leads": "node --test tests/integration/admin-leads.test.ts"
   },
   "dependencies": {
     "@fastify/rate-limit": "^10",

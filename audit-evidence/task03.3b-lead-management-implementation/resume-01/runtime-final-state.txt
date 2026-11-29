@@ -1,0 +1,11 @@
+Stopped task listener 3103 PID 41156
+Stopped task listener 4203 PID 31112
+dev 55431 PID 19624
+waiting for server to shut down.... done
+server stopped
+pg_ctl: no server running
+test 55432 PID 41148
+waiting for server to shut down.... done
+server stopped
+pg_ctl: no server running
+No remaining task listeners. All disposable targets and their local ignored configuration were retained.

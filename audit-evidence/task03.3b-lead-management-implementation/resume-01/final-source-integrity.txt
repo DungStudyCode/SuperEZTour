@@ -1,0 +1,36 @@
+Branch: main
+HEAD: ccea808c8d7eee2f0712ac5d774b89c6ac088777
+Index byte-identical: True
+Baseline paths: 436
+Final paths: 454
+Authorized source differences: 26
+Unexpected source differences: 1
+git diff --check exit: 0
+Last recorded stable source gate: B0, protected-files-baseline-b.sha256.
+AUTHORIZED apps/api/.env.example d675b8c902e63654ffb7ccb3c21c632b14ca6c122d4783c8d2915ad8f06ffc6d -> 98b1e0be8bb3ed7dfe14a5a1935ece2224cbf59afd772134ac7acbc1647d694e
+AUTHORIZED apps/api/LEAD_MANAGEMENT_LOCAL.md  -> 34cf5374d72933c81a41a61c1a599282df431dbb87c11e1e7025330f89fdb844
+AUTHORIZED apps/api/migrations/003_lead_management_state.sql  -> decb8ca3acf62bddc584adb582241cf6e19f8d8fc3643d7a38b43e6dc8c8a3f7
+AUTHORIZED apps/api/migrations/004_lead_management_history.sql  -> a5a825e99c8daf380862fb60841bf7a6e5da4aa54e7d9cc4fc6a3332e47fb7ec
+AUTHORIZED apps/api/migrations/005_lead_management_indexes.sql  -> 804ed5d79c55d21c92919d04a3977ecb55830a4a35bf3672e9cb466616caa016
+AUTHORIZED apps/api/package.json 70ea42f1319ed3c73d47e287074d44e23fb3872c175b43af2dbeeb6e0a585ed3 -> c5c78af2a3a18513aa7edd3642c9d2a578b7410004873f5bda268707546ee5c2
+AUTHORIZED apps/api/src/app.ts 46fc5bdcc9dcadded94706ba7e6a6ce8ec26499436871144a4b32ca9597b47df -> f7a9548170081b442522e3817392421b5210f438582e9deceffde67debe0b9eb
+AUTHORIZED apps/api/src/config/env.ts dd85a04b7c33e3b1deb107ddb5a08e2f89e3baf0b8b7f2d632b70dbce4805f5e -> 31ca3cbfac99a85216f03c305d7ae089689dff841c5a672e3447a9dd4a657aea
+AUTHORIZED apps/api/src/modules/admin/routes.ts 5ab64b6a2102c828feb3965686b3841e73903f538cc0ccf8f877b12627f01f68 -> 9c3a99185355d1f21209dfaef05c9382fa427ae26f53e34c1838665766af808c
+AUTHORIZED apps/api/src/modules/admin-leads/policy.ts  -> 9ba1560d71043365c827609da4da45e243bbca0c567595406fac1f1a4e945cba
+AUTHORIZED apps/api/src/modules/admin-leads/routes.ts  -> e431956c80da0af455c90fd3202718b0ef5f37c550e4f328f163e203194f49fc
+AUTHORIZED apps/api/src/modules/admin-leads/store.ts  -> 30a0d69946bec70ccd1e1e675dc31ab24bb9c0c02698ff8946a1834bc3ea982e
+AUTHORIZED apps/api/tests/integration/admin.test.ts d004e038b26a7c313cb97f2b186f2b94767e15821f846c025c82415ec8c6b173 -> 4979d168aac9bfec7bde20490c549af8b4c7a8125a8ce5d0e8146bae7d299ff2
+AUTHORIZED apps/api/tests/integration/admin-leads.test.ts  -> 5a418ebcd414e4cc5796f4e70727800f7fa3c49d1c570eebcf0bf392aaa93e51
+AUTHORIZED apps/api/tests/integration/postgres.test.ts 160eef48f56c2fc661de787051ea68125f6acc35e0e6920e3f46a8e6fac0316f -> 4dc2a396934d0d9e0c3273145e44b0882b2594b268341a4f7a4a657fdae6334d
+AUTHORIZED apps/api/tests/support/database-target-guard.ts  -> 92b94f064d6e362ede1e059e9fcc866abcfc2537131121105bb00fbfe83978ea
+AUTHORIZED apps/api/tests/support/disposable-config.ts  -> c0948634bf6a5e3d50435ce4906db3bc3db2cfda15e3980f9ba455473cf59024
+AUTHORIZED apps/api/tests/support/disposable-http.ts  -> aa3101ad45d4e072b9f2a89a61a29d413bd5b14f512b10c59d689f04b2c3de66
+AUTHORIZED apps/api/tests/support/lead-role-grants.ts  -> d2bb16e9e9e14e869707801d6dd84253a57bd18960c8f300d0e7b8be204c8355
+AUTHORIZED apps/api/tests/support/protected-database-snapshot.ts  -> 7754796dbefb43bdbedcebee2e4bd71bf594d3773bf2e723919acde1acfa877d
+AUTHORIZED apps/api/tests/support/provision-disposable.ts  -> 3b40b4ea91fed2a12e88a890000b5ee49a76e1ee62d6df39c22ddbcc29a13007
+AUTHORIZED apps/api/tests/support/provision-local-managed-role.ts  -> dba4a2a22115b729b383387d6a21a1c57f79632c680cc88c4a1499f7afc30879
+AUTHORIZED apps/api/tests/support/provision-managed-lead-role.ts  -> 9f043f4a65b0b1fe76a548ca636b3906c783887c28aedfc13f22673880829b05
+AUTHORIZED apps/api/tests/unit/disposable-target.test.ts  -> ebf1b57be8280777c8b9c12b35533bbd4e63073f470b421da5e8343ab2190656
+UNEXPECTED_REMOVAL de_kiem_tra_cay_quyet_dinh_C45_hoan_thanh.ipynb bb31d3b6e8b3f1e24dd1ca79ce915c7190e10674172c33a0df29e0bc2dccb249 -> 
+AUTHORIZED packages/contracts/admin/v1/LEADS.md  -> 2fd9a867e0e5b69843397227b2e55d12d02a8e71a84569b0d3d0f53675a70090
+AUTHORIZED packages/contracts/admin/v1/lead-schemas.json  -> 83a9612552b0241bd382049abc0de024ac40cb1ba880b904af135229ae7656c2

@@ -1,0 +1,4 @@
+Baseline paths: 415
+Final paths: 415
+Differences: 0
+Authorized additions excluded from source comparison: focused audit report and new evidence directory.

@@ -2,6 +2,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
+import { registerManagedLeadRoutes } from '../admin-leads/routes.ts';
 import type { Config } from '../../config/env.ts';
 import { transaction } from '../../database/pool.ts';
 import { ApiError, databaseError } from '../../shared/errors.ts';
@@ -65,7 +66,7 @@ async function persistEmployee(db: PoolClient, id: string, state: Employee) {
   return rows[0];
 }
 
-export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth) {
+export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth, leads?: {pool:Pool;key:Buffer}) {
   const prefix = auth.secure ? '__Secure-sez_admin' : 'sez_admin_local';
   const challengeName = prefix + '_login';
   const buckets = new Map<string, { end: number; count: number }>();
@@ -112,7 +113,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
     let status = 500;
     let code = 'INTERNAL_ERROR';
     if (error instanceof ApiError) ({ status, code } = error);
-    else if (databaseError(error) || ['42P01','42501'].includes(String(error.code))) { status = 503; code = 'DATABASE_UNAVAILABLE'; }
+    else if (databaseError(error) || ['42P01','42501','55P03','40P01'].includes(String(error.code))) { status = 503; code = 'DATABASE_UNAVAILABLE'; }
     else if (error.code === '23505') { status = 409; code = 'DUPLICATE_EMPLOYEE'; }
     else if (error.validation) { status = 422; code = 'VALIDATION_FAILED'; }
     else if (error.statusCode && [400,413,415].includes(error.statusCode)) {
@@ -165,6 +166,15 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       checkCsrf(request, current);
       return perform(db, current);
     });
+  }
+
+  if (leads) {
+    registerManagedLeadRoutes((method,url,input,response,handler)=>{
+      route(method,url,'self',input,response,(request,reply,identity)=>handler(request,reply,{
+        id:identity!.id,role:identity!.role,sessionId:identity!.session_id,
+        sessionDigest:digest(identity!.token),restricted:identity!.restricted,
+      }));
+    },leads.pool,leads.key);
   }
 
   route('GET', '/auth/csrf', 'optional', {}, { 200: schema.csrf }, async (request, reply, identity) => {

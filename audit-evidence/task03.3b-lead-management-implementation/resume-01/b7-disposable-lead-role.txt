@@ -1,0 +1,1 @@
+{"applied":[],"database":"superez_it_03_3b_7237a1f93df62bad","rights":{"db":"superez_it_03_3b_7237a1f93df62bad","role":"sez_it_7237a1f93df62bad_leads","protected_connect":false,"hashes":false,"delete_leads":false,"insert_audit":true,"delete_audit":false}}

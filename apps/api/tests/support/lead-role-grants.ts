@@ -1,0 +1,20 @@
+import type { Pool } from 'pg';
+
+export async function grantManagedLeadRuntime(owner:Pool,name:string) {
+  if(!/^(?:superez_(?:dev|test)_admin_leads_runtime|sez_it_[a-f0-9]{16}_leads)$/.test(name))throw Error('Unapproved runtime role');
+  await owner.query(`
+    GRANT USAGE ON SCHEMA superez_leads,superez_admin TO ${name};
+    GRANT SELECT (id,role,status,credential_generation) ON superez_admin.employees TO ${name};
+    GRANT SELECT (id,employee_id,token_digest,restricted,credential_generation,revoked_at,idle_until,absolute_until)
+      ON superez_admin.employee_sessions TO ${name};
+    GRANT SELECT (id,public_reference,status,destination_id,assignee_id,record_version,received_at,updated_at,closed_at,
+      closure_reason,departure_date,duration_days,adults,children,locale,itinerary_id,closure_previous_status,preferences)
+      ON superez_leads.leads TO ${name};
+    GRANT UPDATE (assignee_id,status,closure_reason,closure_previous_status,closed_at,closed_by,closure_explanation,updated_at,record_version)
+      ON superez_leads.leads TO ${name};
+    GRANT SELECT ON superez_leads.lead_private,superez_leads.consent_receipts TO ${name};
+    GRANT SELECT,INSERT ON superez_leads.lead_activity,superez_admin.lead_notes TO ${name};
+    GRANT USAGE ON SEQUENCE superez_leads.lead_activity_id_seq TO ${name};
+    GRANT INSERT ON superez_admin.lead_security_audit TO ${name};
+  `);
+}

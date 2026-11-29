@@ -1,0 +1,18 @@
+main
+ccea808c8d7eee2f0712ac5d774b89c6ac088777
+Index byte-identical: False
+git diff --check: 0
+# branch.oid ccea808c8d7eee2f0712ac5d774b89c6ac088777
+# branch.head main
+# branch.upstream origin/main
+# branch.ab +0 -0
+? TASK03_3B_LEAD_MANAGEMENT_FOCUSED_SOURCE_SECURITY_AUDIT.md
+? audit-evidence/task03.3b-focused-source-security-audit/database-and-lock-design.md
+? audit-evidence/task03.3b-focused-source-security-audit/hash-comparison.txt
+? audit-evidence/task03.3b-focused-source-security-audit/owner-decision-register.md
+? audit-evidence/task03.3b-focused-source-security-audit/owner-decision-traceability.md
+? audit-evidence/task03.3b-focused-source-security-audit/parent-requirement-traceability.md
+? audit-evidence/task03.3b-focused-source-security-audit/proposed-api-inventory.md
+? audit-evidence/task03.3b-focused-source-security-audit/protected-files-final.sha256
+? audit-evidence/task03.3b-focused-source-security-audit/security-findings.md
+? audit-evidence/task03.3b-focused-source-security-audit/verification-plan.md

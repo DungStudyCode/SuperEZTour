@@ -1,0 +1,2 @@
+STAGE_B0_PASS
+Both protected DB fingerprints match. Current disposable public/auth/outage/OpenAPI and browser evidence passed. Stable checkout verified. All changes before the gate were test-only and hash-ledgered.

@@ -1,0 +1,46 @@
+
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { readFile,writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import pg from 'pg';
+import { migrate } from '../../src/database/migrate.ts';
+import { grantManagedLeadRuntime } from './lead-role-grants.ts';
+import { guardedUrl,registration,testClusterDir,verifyPool } from './database-target-guard.ts';
+
+const r=await registration();
+const root=resolve(testClusterDir,'..');
+const password=(await readFile(resolve(root,'test-bootstrap.pw'),'utf8')).trim();
+const control=new pg.Client({host:'127.0.0.1',port:55432,database:'postgres',user:'superez_test_bootstrap',password,connectionTimeoutMillis:2000});
+const owner=new pg.Pool({connectionString:guardedUrl(process.env.INTEGRATION_MIGRATION_URL,r,'migrator'),connectionTimeoutMillis:2000});
+const name='sez_it_'+r.execution+'_leads';
+const secret=randomBytes(32).toString('hex');
+let connection:pg.Pool|undefined;
+await control.connect();
+try {
+  await verifyPool(owner,r,'migrator');
+  const {rows:[host]}=await control.query("SELECT current_user,current_setting('data_directory') AS dir,host(inet_server_addr()) AS addr,inet_server_port() AS port");
+  assert.ok(host.current_user==='superez_test_bootstrap'&&resolve(host.dir).toLowerCase()===testClusterDir.toLowerCase()&&host.addr==='127.0.0.1'&&host.port===55432);
+  const {rows:[existing]}=await control.query('SELECT EXISTS(SELECT 1 FROM pg_roles WHERE rolname=$1) AS found',[name]);
+  assert.equal(existing.found,false);
+  const applied=await migrate(owner);
+  const expected=['003_lead_management_state.sql','004_lead_management_history.sql','005_lead_management_indexes.sql'];
+  assert.deepEqual(applied,applied.length?expected:[]);
+  const {rows:history}=await owner.query('SELECT name FROM superez_leads.migration_history ORDER BY name');
+  assert.deepEqual(history.map(row=>row.name),['001_lead_foundation.sql','002_admin_identity.sql',...expected]);
+  assert.deepEqual(await migrate(owner),[]);
+  await control.query("CREATE ROLE "+name+" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '"+secret+"'");
+  await control.query('GRANT CONNECT ON DATABASE '+r.database+' TO '+name);
+  await grantManagedLeadRuntime(owner,name);
+  const url='postgresql://'+name+':'+secret+'@127.0.0.1:55432/'+r.database;
+  connection=new pg.Pool({connectionString:url,connectionTimeoutMillis:2000});
+  const {rows:[rights]}=await connection.query(`SELECT current_database() AS db,current_user AS role,
+     has_database_privilege('superez_lead_test','CONNECT') AS protected_connect,
+     has_column_privilege('superez_admin.employees','password_hash','SELECT') AS hashes,
+     has_table_privilege('superez_leads.leads','DELETE') AS delete_leads,
+     has_table_privilege('superez_admin.lead_security_audit','INSERT') AS insert_audit,
+     has_table_privilege('superez_admin.lead_security_audit','DELETE') AS delete_audit`);
+  assert.deepEqual(rights,{db:r.database,role:name,protected_connect:false,hashes:false,delete_leads:false,insert_audit:true,delete_audit:false});
+  await writeFile(resolve(root,'lead-b-'+r.execution+'-managed.env'),'INTEGRATION_ADMIN_LEADS_URL='+url+'\n',{flag:'wx'});
+  console.log(JSON.stringify({applied,database:r.database,rights}));
+} finally { await Promise.all([owner.end(),connection?.end()]);await control.end(); }

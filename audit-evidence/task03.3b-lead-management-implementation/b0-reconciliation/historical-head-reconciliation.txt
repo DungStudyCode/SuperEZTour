@@ -1,0 +1,70 @@
+c98f35d is an ancestor of ccea808
+ccea808 update source code
+ ...HENTICATION_FOUNDATION_IMPLEMENTATION_REPORT.md |  126 +-
+ apps/api/.env.example                              |    3 +
+ apps/api/ADMIN_AUTHENTICATION.md                   |   62 +
+ apps/api/migrations/002_admin_identity.sql         |   59 +
+ apps/api/src/app.ts                                |    5 +
+ apps/api/src/config/env.ts                         |   15 +-
+ apps/api/src/modules/admin/bootstrap.ts            |   98 ++
+ apps/api/src/modules/admin/password.ts             |   45 +
+ apps/api/src/modules/admin/routes.ts               |  363 ++++++
+ apps/api/src/modules/admin/store.ts                |   88 ++
+ apps/api/src/scripts/benchmark-auth.ts             |   56 +
+ apps/api/tests/integration/admin.test.ts           |  365 ++++++
+ .../resume-01/baseline-tests.txt                   |   96 ++
+ .../resume-01/git-final.txt                        |   15 +
+ .../resume-01/git-index-final.sha256               |    1 +
+ .../resume-01/hash-comparison.txt                  |  245 ++++
+ .../resume-01/parent-requirement-traceability.md   |   64 +
+ .../resume-01/postgresql-dev-verification.txt      |    4 +
+ .../resume-01/postgresql-runtime-verification.txt  |    4 +
+ .../resume-01/protected-files-final.sha256         |  355 ++++++
+ .../resume-01/public-postgresql-baseline.txt       |   15 +
+ .../remediation-requirement-traceability.md        |   29 +
+ .../resume-01/runtime-final-state.txt              |    6 +
+ .../resume-01/stage-a0-gate.md                     |    3 +
+ .../task03.3a-requirement-traceability.md          |   53 +
+ .../resume-02/admin-postgresql-final.txt           |   13 +
+ .../resume-02/admin-schema-dev.txt                 |  101 ++
+ .../resume-02/admin-schema-test.txt                |   99 ++
+ .../resume-02/argon2-benchmark.txt                 |  Bin 0 -> 874 bytes
+ .../resume-02/authorized-change-allowlist.md       |    7 +
+ .../resume-02/baseline-tests.txt                   |   96 ++
+ .../resume-02/browser-postgresql-smoke.txt         |  Bin 0 -> 510 bytes
+ .../resume-02/final-regression.txt                 |  106 ++
+ .../resume-02/git-baseline.txt                     |   21 +
+ .../resume-02/git-final.txt                        |   29 +
+ .../resume-02/git-history.txt                      |  519 ++++++++
+ .../resume-02/git-index-baseline.txt               |  362 ++++++
+ .../resume-02/git-index-final.txt                  |  362 ++++++
+ .../resume-02/hash-comparison.txt                  |   22 +
+ .../resume-02/historical-path-classification.txt   |  355 ++++++
+ .../resume-02/parent-requirement-traceability.md   |   64 +
+ .../resume-02/postgresql-dev.txt                   |  Bin 0 -> 1946 bytes
+ .../resume-02/postgresql-test.txt                  |  Bin 0 -> 1958 bytes
+ .../resume-02/previous-resume-01-report.md         |   85 ++
+ .../resume-02/protected-files-baseline.sha256      |  374 ++++++
+ .../resume-02/protected-files-final.sha256         |  384 ++++++
+ .../resume-02/public-postgresql-baseline.txt       |  Bin 0 -> 1340 bytes
+ .../resume-02/public-postgresql-final.txt          |   15 +
+ .../resume-02/resume-01-decision-traceability.md   |   29 +
+ .../resume-02/resume-02-decision-traceability.md   |   30 +
+ .../resume-02/runtime-final-state.txt              |   21 +
+ .../resume-02/stage-a0-gate.txt                    |    4 +
+ .../resume-02/stage-checkpoints.txt                |    5 +
+ .../task03.3a-requirement-traceability.md          |   53 +
+ .../database-dev.txt                               | 1336 ++++++++++++++++++++
+ .../database-test.txt                              | 1336 ++++++++++++++++++++
+ .../git-baseline.txt                               |   32 +
+ .../git-index-baseline.sha256                      |    1 +
+ .../nonmutating-checks.txt                         |   96 ++
+ .../postgresql-binary-verification.txt             |    3 +
+ .../protected-files-baseline.sha256                |  415 ++++++
+ .../runtime-final-state.txt                        |    8 +
+ .../source-inventory.txt                           |   42 +
+ de_kiem_tra_cay_quyet_dinh_C45_hoan_thanh.ipynb    |  557 ++++++++
+ packages/contracts/admin/v1/README.md              |   22 +
+ packages/contracts/admin/v1/schemas.json           |  407 ++++++
+ packages/contracts/package.json                    |    3 +-
+ 67 files changed, 9570 insertions(+), 19 deletions(-)

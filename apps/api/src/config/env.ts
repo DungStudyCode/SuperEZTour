@@ -72,6 +72,21 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
   }
   if (prod && (url.pathname === '/superez_lead_dev' || url.pathname === '/superez_lead_test')) throw new Error('Production cannot use a local synthetic database');
   const sslMode = env.DATABASE_SSL_MODE || (prod ? 'verify-full' : 'disable');
+  let adminLeads: { connectionString: string; key: Buffer } | undefined;
+  if (flag('ADMIN_LEADS_ENABLED') && !migration) {
+    if (!admin) throw new Error('Lead Management requires enabled local Admin');
+    const target = URL.parse(env.ADMIN_LEADS_DATABASE_URL ?? '');
+    const role = mode === 'test' ? 'superez_test_admin_leads_runtime' : 'superez_dev_admin_leads_runtime';
+    const cursorKey = env.ADMIN_LEADS_CURSOR_KEY ?? '';
+    if (!target || target.protocol !== 'postgresql:' || target.hostname !== '127.0.0.1'
+      || target.port !== (mode === 'test' ? '55432' : '55431') || target.port !== url.port
+      || url.hostname !== target.hostname || target.pathname !== url.pathname
+      || target.username !== role || !target.password || target.search || target.hash || url.username === role
+      || !/^[a-fA-F0-9]{64}$/.test(cursorKey) || Buffer.from(cursorKey,'hex').equals(admin.key)) {
+      throw new Error('Invalid dedicated local Lead Management database settings');
+    }
+    adminLeads = {connectionString:target.href,key:Buffer.from(cursorKey,'hex')};
+  }
   if (!['disable', 'verify-full'].includes(sslMode) || (prod && sslMode !== 'verify-full')) throw new Error('Invalid DATABASE_SSL_MODE');
   const caFile = env.DATABASE_CA_FILE;
   let ca: string | undefined;
@@ -79,7 +94,7 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
     try { ca = readFileSync(caFile, 'utf8'); } catch { throw new Error('Cannot read DATABASE_CA_FILE'); }
   }
   return {
-    mode, host, port: number('PORT', 3103, 65535), allowedOrigins, intake, docs, policy, methods, digestKey, admin,
+    mode, host, port: number('PORT', 3103, 65535), allowedOrigins, intake, docs, policy, methods, digestKey, admin, adminLeads,
     rateMax: number('LEAD_RATE_MAX', 20, 1000),
     rateWindow: number('LEAD_RATE_WINDOW_MS', 60000, 3600000),
     bodyLimit: number('LEAD_BODY_LIMIT', 16384, 65536),

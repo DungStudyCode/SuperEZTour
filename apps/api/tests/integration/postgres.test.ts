@@ -3,17 +3,21 @@ import { test } from 'node:test';
 import { buildApp } from '../../src/app.ts';
 import { createPool } from '../../src/database/pool.ts';
 import { migrate } from '../../src/database/migrate.ts';
-import { attempt, synthetic, testConfig } from '../fixtures/setup.ts';
+import { attempt, synthetic } from '../fixtures/setup.ts';
+import { disposableConfig } from '../support/disposable-config.ts';
+import { verifyPool } from '../support/database-target-guard.ts';
 
 const tableNames = ['leads', 'lead_private', 'consent_receipts', 'lead_idempotency', 'lead_activity', 'notification_outbox'];
 
 test('PostgreSQL HTTP intake, integrity and durable replay', { timeout: 60000 }, async (t) => {
-  const url = process.env.INTEGRATION_DATABASE_URL;
-  assert.ok(url, 'INTEGRATION_DATABASE_URL must point to a disposable loopback superez_lead_test database');
-  const config = testConfig(url);
-  const testOwner = testConfig(process.env.INTEGRATION_MIGRATION_URL || url);
+  const {record:registration,config} = await disposableConfig('runtime');
+  const url = config.database.connectionString;
+  const {config:testOwner} = await disposableConfig('migrator');
   const admin = createPool(testOwner, () => {});
-  t.after(() => admin.end());
+  const runtime = createPool(config, () => {});
+  t.after(async () => { await Promise.all([admin.end(),runtime.end()]); });
+  await verifyPool(admin,registration,'migrator');
+  await verifyPool(runtime,registration,'runtime');
   const { rows: server } = await admin.query<{ version: string }>("SELECT current_setting('server_version') AS version");
   t.diagnostic(`PostgreSQL ${server[0].version}, actual TCP connection`);
   const firstMigration = await migrate(admin);
