@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["items", "unreadCount", "nextCursor"],
+  "properties": {
+    "items": {
+      "type": "array",
+      "maxItems": 25,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "createdAt", "readAt", "leadId"],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "enum": ["CREATED", "ASSIGNED", "UNASSIGNED", "STATUS", "CLOSED", "REOPENED"] },
+          "createdAt": { "type": "string" },
+          "readAt": { "type": ["string", "null"] },
+          "leadId": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "unreadCount": { "type": "integer", "minimum": 0 },
+    "nextCursor": { "type": ["string", "null"] }
+  }
+}

@@ -1,0 +1,9 @@
+Branch: main
+HEAD: 000f18b47e10ae14440be13c2006802852c79f48
+Index unchanged: True
+Initial and final path counts: 516 / 517
+Protected differences: 1
+git diff --check exit: 0
+@{InputObject=3be68d10649e6fdf95c71b7d18217861a59818706e41031108be58ec0adede03  docs/audits/DA_NANG_CONTEXTUAL_COMMERCE_PRE_IMPLEMENTATION_AUDIT.md; SideIndicator==>}
+Only audit report and evidence are excluded additions.
+No task-owned listeners started; in-process Fastify apps closed.

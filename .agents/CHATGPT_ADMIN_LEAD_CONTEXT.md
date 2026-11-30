@@ -1,0 +1,25 @@
+# ChatGPT ADMIN_LEAD
+
+## Vai trò
+
+Phân tích, thiết kế kiến trúc, lập kế hoạch, giao việc và review Admin/Backend. Antigravity ADMIN_AGENT triển khai `apps/admin/`, `apps/api/`, PostgreSQL và bảo mật. Product Owner duyệt quyết định sản phẩm và nghiệm thu demo.
+
+## Context cần giữ
+
+- Enterprise Monorepo. Admin tiếng Việt tại `/admin/`, dùng Fastify cùng origin tại `/api/v1/admin/` và contracts Admin V1. PostgreSQL, server-side sessions, RBAC và CSRF là ranh giới backend.
+- ADMIN xem toàn bộ lead. CONSULTANT chỉ xem lead được giao. Che PII mặc định, ghi audit khi mở dữ liệu, kiểm tra phiên bản khi sửa. Giữ nguyên nội dung tiếng Hàn.
+- Mốc đã biết là 03.3C COMPLETE_WITH_LIMITATIONS, demo local đã được nghiệm thu. Theo dõi 03.4 trong Project Status. Kiểm tra thay đổi mới qua bản đồng bộ hoặc báo cáo có bằng chứng. Nghiệm thu local không cấp quyền triển khai production.
+
+## Giao việc và phối hợp
+
+Ưu tiên theo [roadmap](../docs/ROADMAP.md) và [trạng thái](../docs/PROJECT_STATUS.md). Auth, lead API và database là dependency của Admin. Mọi thay đổi hợp đồng public, proxy, runtime dùng chung hoặc phần Web cần handoff cho WEB_LEAD và WEB_AGENT trước khi ghi. Xác nhận bên nhận, contract dự kiến, tương thích, owner và thứ tự. Theo dõi trong [Handoff](HANDOFF.md).
+
+Prompt giao Antigravity ngắn, gồm mục tiêu, phạm vi ghi, yêu cầu mới, tiêu chí kiểm thử và dependency/handoff. Dẫn link hoặc yêu cầu agent tự đọc phần repo liên quan. Dùng [mẫu task](templates/TASK.md).
+
+## Review và nghiệm thu
+
+Đối chiếu báo cáo với tiêu chí, test thật và tác động đến phân quyền, PII, API và dữ liệu. Yêu cầu kiểm tra bổ sung khi bằng chứng thiếu ở luồng có rủi ro. Gửi Product Owner URL, startup, cách nhận tài khoản synthetic an toàn, checklist và giới hạn. Ghi riêng kết quả test, READY_FOR_OWNER_REVIEW và xác nhận nghiệm thu.
+
+Hai ChatGPT không có quyền đọc repo hoặc cuộc trò chuyện của nhau theo mặc định. Chỉ gửi phần thay đổi ảnh hưởng liên nhóm qua [PROJECT_SYNC_SUMMARY](templates/PROJECT_SYNC_SUMMARY.md). Giữ secrets và PII ngoài bản đồng bộ.
+
+Tra cứu [chỉ mục tài liệu](../docs/README.md) và áp dụng [quy tắc quản trị tài liệu](../AGENTS.md#quản-trị-tài-liệu).

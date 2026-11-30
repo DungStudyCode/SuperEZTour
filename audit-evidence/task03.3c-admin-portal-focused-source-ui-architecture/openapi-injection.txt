@@ -1,0 +1,29 @@
+GET /api/v1/admin/leads 200,4XX,5XX
+GET /api/v1/admin/leads/{leadId} 200,4XX,5XX
+POST /api/v1/admin/leads/{leadId}/contact-reveal 200,4XX,5XX
+POST /api/v1/admin/leads/{leadId}/special-requests-reveal 200,4XX,5XX
+PATCH /api/v1/admin/leads/{leadId}/assignment 200,4XX,5XX
+PATCH /api/v1/admin/leads/{leadId}/status 200,4XX,5XX
+POST /api/v1/admin/leads/{leadId}/close 200,4XX,5XX
+POST /api/v1/admin/leads/{leadId}/reopen 200,4XX,5XX
+POST /api/v1/admin/leads/{leadId}/notes 200,201,4XX,5XX
+GET /api/v1/admin/leads/{leadId}/notes 200,4XX,5XX
+GET /api/v1/admin/leads/{leadId}/activity 200,4XX,5XX
+GET /api/v1/admin/dashboard/summary 200,4XX,5XX
+GET /api/v1/admin/auth/csrf 200,4XX,5XX
+POST /api/v1/admin/auth/login 200,4XX,5XX
+GET /api/v1/admin/auth/me 200,4XX,5XX
+POST /api/v1/admin/auth/logout 4XX,5XX
+POST /api/v1/admin/auth/change-password 200,4XX,5XX
+GET /api/v1/admin/employees 200,4XX,5XX
+POST /api/v1/admin/employees 201,4XX,5XX
+GET /api/v1/admin/employees/{employeeId} 200,4XX,5XX
+PATCH /api/v1/admin/employees/{employeeId}/profile 200,4XX,5XX
+POST /api/v1/admin/employees/{employeeId}/change-role 200,4XX,5XX
+POST /api/v1/admin/employees/{employeeId}/disable 200,4XX,5XX
+POST /api/v1/admin/employees/{employeeId}/reactivate 200,4XX,5XX
+POST /api/v1/admin/employees/{employeeId}/reset-password 200,4XX,5XX
+POST /api/v1/admin/employees/{employeeId}/revoke-sessions 200,4XX,5XX
+/api/v1/admin/auth/me no cookie -> 401
+/api/v1/admin/leads no cookie -> 401
+/api/v1/admin/employees no cookie -> 401

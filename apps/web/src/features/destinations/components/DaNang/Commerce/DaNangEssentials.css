@@ -1,0 +1,294 @@
+/* ==========================================================================
+   Section 10 — DaNangEssentials (Compact Service Hub)
+   Strictly scoped under `.dn-commerce-essentials`. Zero global CSS leakage.
+   ========================================================================== */
+
+.dn-commerce-essentials {
+  position: relative;
+  padding-top: var(--dest-section-pad, clamp(4.5rem, 8vw, 7.5rem));
+  padding-bottom: var(--dest-section-pad, clamp(4.5rem, 8vw, 7.5rem));
+  background: linear-gradient(
+    180deg,
+    var(--dest-ivory-light, #FDFCF9) 0%,
+    var(--dest-white, #FFFFFF) 100%
+  );
+  color: var(--dest-navy, #081D42);
+  font-family: var(--font-sans, 'Noto Sans KR', sans-serif);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.dn-commerce-essentials__container {
+  width: min(var(--dest-container-fluid, 94%), 1040px);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: clamp(1rem, 3vw, 2.5rem);
+  padding-right: clamp(1rem, 3vw, 2.5rem);
+}
+
+.dn-commerce-essentials__header {
+  margin-bottom: clamp(1.75rem, 3.5vw, 2.5rem);
+}
+
+.dn-commerce-essentials__eyebrow-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.dn-commerce-essentials__eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--dest-orange, #FF681E);
+}
+
+.dn-commerce-essentials__illustrative-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--dest-radius-pill, 9999px);
+  background: rgba(8, 29, 66, 0.06);
+  border: 1px solid rgba(8, 29, 66, 0.12);
+  color: var(--dest-navy, #081D42);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.dn-commerce-essentials__title {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-serif, 'Noto Serif KR', Georgia, serif);
+  font-size: clamp(1.95rem, 3.8vw, 2.85rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--dest-navy, #081D42);
+}
+
+.dn-commerce-essentials__subtitle {
+  margin: 0;
+  max-width: 640px;
+  font-size: clamp(0.95rem, 1.4vw, 1.08rem);
+  line-height: 1.6;
+  color: var(--dest-muted, #6B7280);
+}
+
+/* Compact Utility Hub Card */
+.dn-commerce-essentials__hub-card {
+  background: var(--dest-white, #FFFFFF);
+  border: 1px solid var(--dest-ivory-border, #E8E4D9);
+  border-radius: var(--dest-radius-lg, 24px);
+  box-shadow: var(--dest-shadow-card, 0 16px 40px -12px rgba(8, 29, 66, 0.08));
+  overflow: hidden;
+}
+
+.dn-commerce-essentials__row-item + .dn-commerce-essentials__row-item {
+  border-top: 1px solid var(--dest-ivory-border, #E8E4D9);
+}
+
+.dn-commerce-essentials__row-btn {
+  width: 100%;
+  min-height: 82px;
+  padding: 1.15rem clamp(1.1rem, 2.6vw, 1.75rem);
+  display: flex;
+  align-items: center;
+  gap: clamp(0.85rem, 2vw, 1.25rem);
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.dn-commerce-essentials__row-btn:hover:not(:disabled) {
+  background: rgba(247, 245, 239, 0.72);
+}
+
+.dn-commerce-essentials__row-btn:focus-visible,
+.dn-commerce-essentials__bundle-btn:focus-visible {
+  outline: 2px solid var(--dest-orange, #FF681E);
+  outline-offset: -2px;
+}
+
+.dn-commerce-essentials__row-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dn-commerce-essentials__icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 29, 66, 0.055);
+  color: var(--dest-navy, #081D42);
+  transition: background-color 0.22s ease, color 0.22s ease;
+}
+
+.dn-commerce-essentials__row-btn:hover:not(:disabled) .dn-commerce-essentials__icon-box {
+  background: var(--dest-navy, #081D42);
+  color: var(--dest-white, #FFFFFF);
+}
+
+.dn-commerce-essentials__row-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.dn-commerce-essentials__row-title {
+  font-size: clamp(1rem, 1.35vw, 1.09375rem);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--dest-navy, #081D42);
+}
+
+.dn-commerce-essentials__row-subtitle {
+  font-size: 0.85rem;
+  line-height: 1.48;
+  color: var(--dest-muted, #6B7280);
+}
+
+.dn-commerce-essentials__row-meta {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-align: right;
+}
+
+.dn-commerce-essentials__price-group,
+.dn-commerce-essentials__quote-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+}
+
+.dn-commerce-essentials__price-primary {
+  font-size: clamp(0.98rem, 1.35vw, 1.08rem);
+  font-weight: 700;
+  color: var(--dest-navy, #081D42);
+}
+
+.dn-commerce-essentials__quote-label {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--dest-navy, #081D42);
+}
+
+.dn-commerce-essentials__price-basis {
+  font-size: 0.75rem;
+  color: var(--dest-muted, #6B7280);
+}
+
+.dn-commerce-essentials__chevron {
+  color: var(--dest-muted-light, #9CA3AF);
+  flex-shrink: 0;
+  transition: transform 0.22s ease, color 0.22s ease;
+}
+
+.dn-commerce-essentials__row-btn:hover:not(:disabled) .dn-commerce-essentials__chevron {
+  transform: translateX(3px);
+  color: var(--dest-orange, #FF681E);
+}
+
+/* Footer Strip */
+.dn-commerce-essentials__footer {
+  margin-top: 1.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+}
+
+.dn-commerce-essentials__bundle-hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--dest-charcoal, #1A1F2C);
+}
+
+.dn-commerce-essentials__bundle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 48px;
+  padding: 0.5rem 0.25rem;
+  border: none;
+  background: transparent;
+  color: var(--dest-navy, #081D42);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.dn-commerce-essentials__bundle-btn:hover {
+  color: var(--dest-orange, #FF681E);
+}
+
+.dn-commerce-essentials__disclaimer {
+  margin: 0.45rem 0 0;
+  font-size: 0.78125rem;
+  line-height: 1.5;
+  color: var(--dest-muted, #6B7280);
+}
+
+/* Mobile Breakpoint (375px - 640px) */
+@media (max-width: 640px) {
+  .dn-commerce-essentials__row-btn {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    padding: 1rem 1.05rem;
+  }
+
+  .dn-commerce-essentials__icon-box {
+    width: 44px;
+    height: 44px;
+  }
+
+  .dn-commerce-essentials__row-copy {
+    flex: 1 1 calc(100% - 64px);
+  }
+
+  .dn-commerce-essentials__row-meta {
+    width: 100%;
+    padding-left: calc(44px + 0.85rem);
+    justify-content: space-between;
+    text-align: left;
+  }
+
+  .dn-commerce-essentials__price-group,
+  .dn-commerce-essentials__quote-group {
+    align-items: flex-start;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .dn-commerce-essentials__row-btn,
+  .dn-commerce-essentials__icon-box,
+  .dn-commerce-essentials__chevron,
+  .dn-commerce-essentials__bundle-btn {
+    transition: none;
+    transform: none;
+  }
+
+  .dn-commerce-essentials__row-btn:hover:not(:disabled) .dn-commerce-essentials__chevron {
+    transform: none;
+  }
+}

@@ -1,0 +1,7 @@
+Stopped task-owned Node listener 3103 PID 15560
+Stopped task-owned Node listener 4203 PID 44824
+Stopped task-owned Node listener 4302 PID 17180
+waiting for server to shut down.... done
+server stopped
+pg_ctl: no server running
+No task listeners remain. The verified PostgreSQL disposable targets and ignored local credentials were retained.

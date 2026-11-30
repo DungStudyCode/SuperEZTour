@@ -1,0 +1,4 @@
+000f18b implement lead management api, database migrations, and audit evidence reports
+D	de_kiem_tra_cay_quyet_dinh_C45_hoan_thanh.ipynb
+3:**TASK03_3B_PARTIALLY_COMPLETE · REMEDIATION_REQUIRED · STAGE_B0_PASS**
+63:Final check recorded **26 authorized source differences** and one unexpected removal, `de_kiem_tra_cay_quyet_dinh_C45_hoan_thanh.ipynb`. Both new baselines and the prior manifest include the notebook. No restore, staging or source write was performed after detecting the removal. The last recorded stable baseline was B0. Git index and HEAD remained unchanged and `git diff --check` passed. Customer frontend, auth password/session source, migrations 001/002, public contracts, lockfile and old evidence are protected by the comparison. The report was updated separately from application source. [Final integrity](audit-evidence/task03.3b-lead-management-implementation/resume-01/final-source-integrity.txt).

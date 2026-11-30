@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useRef } from 'react';
+import { isValidCalendarDate } from '@superez/contracts';
 import { VIETNAM_DESTINATIONS, TRAVEL_THEMES, SIGNATURE_JOURNEYS } from '../data/vietnamDestinations';
 import { useLanguage } from './LanguageContext';
 import { consultationConfig, buildConsultationPayload, quickSeed, resumeQuickDraft, resolveCanonicalDestinationId } from '../components/common/QuoteModal/consultationModel';
@@ -181,6 +182,7 @@ export const ConsultationProvider = ({ children }) => {
     let journeyTitle = '';
     let duration = '4d3n';
     let travelers = '2';
+    let departureDate = '';
     let contactMethod = 'phone';
     let specialRequests = '';
 
@@ -232,6 +234,9 @@ export const ConsultationProvider = ({ children }) => {
 
       if (options.duration) duration = options.duration;
       if (options.travelers || options.groupSize) travelers = options.travelers || options.groupSize;
+      if (typeof options.departureDate === 'string' && isValidCalendarDate(options.departureDate)) {
+        departureDate = options.departureDate;
+      }
       if (options.contactMethod) contactMethod = options.contactMethod;
       if (options.specialRequests) specialRequests = options.specialRequests;
     }
@@ -249,7 +254,7 @@ export const ConsultationProvider = ({ children }) => {
       duration,
       customDuration: '',
       travelers,
-      departureDate: '',
+      departureDate,
       customerName: '',
       contactMethod,
       countryCode: isKorean ? '+82' : '+84',

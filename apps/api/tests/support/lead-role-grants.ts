@@ -16,5 +16,11 @@ export async function grantManagedLeadRuntime(owner:Pool,name:string) {
     GRANT SELECT,INSERT ON superez_leads.lead_activity,superez_admin.lead_notes TO ${name};
     GRANT USAGE ON SEQUENCE superez_leads.lead_activity_id_seq TO ${name};
     GRANT INSERT ON superez_admin.lead_security_audit TO ${name};
+    GRANT SELECT ON superez_leads.notification_outbox TO ${name};
+    GRANT INSERT (lead_id,event_type,event_version,event_key,actor_id,previous_recipient_id,assigned_recipient_id),
+      UPDATE (status,attempt_count,next_attempt_at,last_error_code)
+      ON superez_leads.notification_outbox TO ${name};
+    GRANT USAGE ON SEQUENCE superez_leads.notification_outbox_id_seq TO ${name};
+    GRANT SELECT,INSERT,UPDATE (read_at) ON superez_admin.notifications TO ${name};
   `);
 }

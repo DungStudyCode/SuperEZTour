@@ -76,3 +76,11 @@ VPS `103.75.187.40` co-hosts the live **ViVu** platform. All engineers must stri
 5. **NEVER** alter `/etc/ssh/sshd_config` or port `24700`.
 6. **NEVER** run `certbot --nginx` blindly against live server blocks.
 7. **NEVER** delete `/var/www/superez/current` or `/var/www/superez/previous` targets (retain at least the 5 most recent releases).
+
+## 5. Operator troubleshooting and manual recovery
+
+- Verify SSH key permissions before preflight. The deploying Windows account needs read access and the private key should have restrictive ACLs.
+- For a build error, run the workspace build locally and inspect its diagnostics. For an SCP error, verify connectivity and free space before retrying.
+- The first deployment needs a second successful release before a previous release is available for rollback.
+- For browser verification, check the destination route, WebGL rendering and console. HTTP checks verify delivery of the application and assets.
+- For authorized manual recovery, record the current target, verify the selected release directory and its assets, then atomically replace the current symlink using a temporary symlink on the same filesystem. Confirm the resolved target and repeat the health checks in section 2. Release deletion requires explicit approval, including releases outside the five most recent.

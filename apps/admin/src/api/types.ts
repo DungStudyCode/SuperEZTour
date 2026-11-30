@@ -1,0 +1,14 @@
+export type Role='ADMIN'|'CONSULTANT';
+export type Identity={id:string;displayName:string;role:Role;passwordChangeRequired:boolean};
+export type Employee={id:string;email:string;displayName:string;role:Role;status:'ACTIVE'|'DISABLED';version:number};
+export type Issue={employee:Employee;temporaryPassword:string};
+export const statuses=['NEW','CONTACTED','CONSULTING','QUOTED','CONFIRMED','CLOSED'] as const;
+export type Status=typeof statuses[number];
+export type Lead={id:string;reference:string;status:Status;destination:string;receivedAt:string;assigneeId:string|null;version:number;mutationTag:string;adults:number;children:number;nameMasked:string|null;contactMasked:string|null;contactMethod:'phone'|'email'|'kakao'|null};
+export type Detail=Lead&{updatedAt:string;closureReason:string|null;closedAt:string|null;departureDate:string|null;durationDays:number|null;locale:'ko'|'vi';itineraryId:string|null;hasSpecialRequests:boolean;consent:{policyVersion:string;acceptedAt:string;locale:string}|null;preferences:{attractionIds:string[];culinaryIds:string[]};permissions:{assign:boolean;changeStatus:boolean;addNote:boolean;reopen:boolean;reveal:boolean}};
+export type Page<T>={items:T[];nextCursor:string|null};
+export type EmployeePage={employees:Employee[];nextCursor:string|null};
+export type Note={id:string;authorId:string;body:string;createdAt:string};
+export type Activity={id:string;eventType:string;actorId:string|null;fromStatus:Status|null;toStatus:Status|null;createdAt:string;reasonCode:string|null;oldAssigneeId:string|null;assigneeId:string|null};
+export type Dashboard={asOf:string;timezone:string;from:string;to:string;fromUtc:string;toUtc:string;receivedCount:number;byStatus:Record<Status,number>;unassignedCount?:number;recent:Lead[]};
+export type Reveal={field:'FULL_NAME'|'PHONE'|'EMAIL'|'SPECIAL_REQUESTS';value:string};

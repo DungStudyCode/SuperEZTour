@@ -55,8 +55,8 @@ try {
   await verifyPool(owner,record,'migrator');
   const migrations = await migrate(owner);
   const initial = ['001_lead_foundation.sql','002_admin_identity.sql'];
-  const management = ['003_lead_management_state.sql','004_lead_management_history.sql','005_lead_management_indexes.sql'];
-  assert.deepEqual(migrations,process.env.SUPEREZ_B_MIGRATIONS==='true'?[...initial,...management]:initial);
+  const management = ['003_lead_management_state.sql','004_lead_management_history.sql','005_lead_management_indexes.sql','006_internal_notifications.sql'];
+  assert.deepEqual(migrations,[...initial,...management]);
   assert.deepEqual(await migrate(owner),[]);
   await owner.query(`
     REVOKE ALL ON SCHEMA public FROM PUBLIC;

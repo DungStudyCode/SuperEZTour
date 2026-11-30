@@ -85,6 +85,7 @@ docker compose -f infrastructure/docker/compose.test.yml stop
 - **Architecture:** [System Architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) · [Database Architecture](docs/architecture/DATABASE_ARCHITECTURE.md) · [ADRs](docs/decisions/ADR.md)
 - **Features:** [Hanoi Experience](docs/features/HANOI.md) · [Da Nang Experience](docs/features/DA_NANG.md) · [Consultation & Lead Intake](docs/features/CONSULTATION.md)
 - **Guidelines:** [Development & Hygiene Rules](docs/guidelines/DEVELOPMENT.md) · [KO/VI Localization & 3D Lifecycle](docs/guidelines/LOCALIZATION.md)
+- **Documentation index:** [Project documentation](docs/README.md)
 - **Operations:** [VPS Deployment & Rollback](docs/operations/DEPLOYMENT.md) · [Supabase Production Preparation](docs/operations/SUPABASE.md)
 - **History:** [Changelog](docs/CHANGELOG.md) · [Pre-Migration Architecture Audit](docs/audits/SUPER_EZ_FULL_ARCHITECTURE_AUDIT.md)
 

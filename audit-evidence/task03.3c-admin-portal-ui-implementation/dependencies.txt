@@ -1,0 +1,20 @@
+superez-monorepo@1.0.0 D:\workplace\SuperEZTour
++-- @superez/admin@1.0.0 -> .\apps\admin
+  +-- @playwright/test@1.57.0
+  +-- @radix-ui/react-dialog@1.1.23
+  +-- @superez/contracts@1.0.0 -> .\packages\contracts
+  +-- @tanstack/react-query@5.108.4
+  +-- @tanstack/react-table@8.21.3
+  +-- @types/node@24.19.4
+  +-- @types/react-dom@18.3.7
+  +-- @types/react@18.3.32
+  +-- @vitejs/plugin-react@4.7.0
+  +-- ajv@8.20.0
+  +-- lucide-react@0.460.0
+  +-- react-dom@18.3.1
+  +-- react-hook-form@7.92.0
+  +-- react-router-dom@6.30.6
+  +-- react@18.3.1
+  +-- typescript@5.9.3
+  +-- vite@6.4.6
+

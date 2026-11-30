@@ -1,0 +1,7 @@
+main
+000f18b47e10ae14440be13c2006802852c79f48
+Protected tracked files: 304
+Changed protected hashes: 0
+git diff --check: 0
+{"changedExistingLockEntries":[],"addedEntries":40}
+Previously visible audit documents and independently added commerce source were preserved. This task changed apps/admin and the root npm lockfile only, excluding report and new evidence.

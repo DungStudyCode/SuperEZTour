@@ -31,18 +31,21 @@ SuperEZTour/
 └── docs/                   # Canonical architecture, feature, operations & ADR documentation
 ```
 
-*(Future `apps/admin` for staff lead management is reserved for Task 03.3 when separately approved; no placeholder app is scaffolded prematurely.)*
+`apps/admin` is the independent React/TypeScript/Vite CRM workspace at `/admin/`. The accepted local demo shares Fastify with the customer application. [Current milestone status](../PROJECT_STATUS.md).
 
 ### Workspace Dependency Graph
 
 ```mermaid
 flowchart TD
     WEB["@superez/web\n(React 18 + Vite 6 SPA)"]
+    ADMIN["@superez/admin\n(React + TypeScript + Vite CRM)"]
     API["@superez/api\n(Fastify 5 + TypeScript + pg)"]
     CONTRACTS["@superez/contracts\n(Consultation v1 JSON Schemas & Canonical Rules)"]
     PG[("PostgreSQL 17 / Supabase\nPrivate Schema: superez_leads")]
 
     WEB -->|"Workspace ESM + JSON Schema Import"| CONTRACTS
+    ADMIN -->|"Admin V1 JSON Schemas"| CONTRACTS
+    ADMIN -.->|"Same-origin /api/v1/admin/"| API
     API -->|"Workspace ESM + JSON Schema Import"| CONTRACTS
     WEB -.->|"Same-Origin POST /api/v1/leads\n(Idempotency-Key)"| API
     API -->|"Parameterized SQL Pool"| PG
@@ -53,6 +56,11 @@ flowchart TD
 2. `@superez/api` **must never** import React/DOM components from `@superez/web`.
 3. `@superez/contracts` **must remain zero-dependency and environment-agnostic** (pure JSON schemas, canonical ID sets, and pure string/date normalizers).
 4. Secrets (`DATABASE_URL`, `MIGRATION_DATABASE_URL`, `LEAD_DIGEST_KEY`) exist exclusively in server-side environment configuration and must never be prefixed with `VITE_`.
+5. Admin browser source imports shared contracts and calls Fastify. It shares neither customer UI nor direct database access. Fastify keeps separate Admin auth and Lead Management modules and a dedicated Lead Management pool and role.
+
+### Admin architecture
+
+The Admin app consumes versioned contracts from `packages/contracts/admin/v1`. It has authentication, dashboard, lead and employee modules, a route-backed lead drawer, and an ephemeral disclosure flow. Server-side sessions and scoped queries remain authoritative. Migrations 001–005 provide intake, identity, and Lead Management schema. The production deployment pattern remains a future routing and operational verification task. [Admin runbook](../../apps/admin/README.md) · [Security](../SECURITY.md).
 
 ---
 

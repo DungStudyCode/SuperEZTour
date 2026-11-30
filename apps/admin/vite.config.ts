@@ -1,0 +1,46 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import Ajv from 'ajv';
+import type {AnySchema} from 'ajv';
+import standalone from 'ajv/dist/standalone/index.js';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+const resolvePackage=createRequire(import.meta.url).resolve;
+const schemaFile=(name:string)=>JSON.parse(readFileSync(resolvePackage('@superez/contracts/admin/v1/'+name),'utf8')) as Record<string,AnySchema>;
+
+function schemas() {
+  const virtual = 'virtual:admin-schemas';
+  return {
+    name:'admin-standalone-schemas',
+    resolveId: (id:string) => id === virtual ? '\0'+virtual : undefined,
+    load(id:string) {
+      if (id !== '\0'+virtual) return;
+      const ajv = new Ajv({code:{source:true,esm:true}});
+      const entries = Object.entries({
+        ...Object.fromEntries(Object.entries(schemaFile('schemas.json')).map(([key,schema])=>['auth_'+key,schema])),
+        ...Object.fromEntries(Object.entries(schemaFile('lead-schemas.json')).map(([key,schema])=>['lead_'+key,schema])),
+        notifications:JSON.parse(readFileSync(new URL('../api/src/modules/notifications/response.json',import.meta.url),'utf8')) as AnySchema,
+      });
+      for (const [name,schema] of entries) ajv.addSchema(schema,name);
+      const imports:string[]=[];
+      const source=standalone(ajv,Object.fromEntries(entries.map(([name])=>[name,name])))
+        .replace(/require\("([^"]+)"\)(\.default)?/g,(_match,path:string,defaultExport:string|undefined)=>{
+          const symbol='schemaRuntime'+imports.length;
+          imports.push('import '+symbol+' from '+JSON.stringify(path)+ ';');
+          return defaultExport?'('+symbol+'.default ?? '+symbol+')':symbol;
+        });
+      return imports.join('\n')+'\n'+source+'\nexport const validators={'+entries.map(([name])=>name).join(',')+'};';
+    },
+  };
+}
+
+export default defineConfig({
+  base: '/admin/',
+  plugins: [react(),schemas()],
+  server: {
+    host: '127.0.0.1',
+    port: 4302,
+    strictPort: true,
+    proxy: { '^/api/v1/admin(?:/|$)': { target: 'http://127.0.0.1:'+(process.env.SUPEREZ_ADMIN_API_PORT??'3103') } },
+  },
+});

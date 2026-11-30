@@ -12,8 +12,12 @@ All dependency installation and verification run from the repository root (`D:\w
 | `npm run build` | Build shared checks, `@superez/web` (`apps/web/dist`), and `@superez/api` (`apps/api/dist`) |
 | `npm run build:web` | Build `@superez/web` production SPA bundle |
 | `npm run build:api` | Compile `@superez/api` TypeScript to `apps/api/dist` |
-| `npm test` | Run all unit, contract, localization, and HTTP-injection tests across workspaces |
-| `npm run typecheck` | Run strict TypeScript typechecking across `@superez/api` (`src` + `tests`) and `@superez/contracts` |
+| `npm test` | Run the root web and API test commands. Run Admin tests separately. |
+| `npm run typecheck` | Run API TypeScript checks. Admin has its own typecheck. |
+| `npm run dev --workspace @superez/admin` | Start Admin Vite on `http://127.0.0.1:4302/admin/` |
+| `npm run build --workspace @superez/admin` | Typecheck and build Admin |
+| `npm test --workspace @superez/admin` | Run Admin unit tests |
+| `npm run e2e --workspace @superez/admin` | Run Playwright with the verified disposable setup in the Admin README |
 | `npm run validate:contracts` | Validate JSON schemas and frontend/backend consultation contract conformance |
 | `npm run validate:locales` | Verify 100% KO/VI dictionary key & type parity and empty-string cleanliness |
 
@@ -49,4 +53,20 @@ All engineers and AI coding agents working in this repository **must** enforce t
 12. **Keep architecture documentation (`docs/`) synchronized with actual code implementation.**
 13. **Keep database migrations (`apps/api/migrations/`) and contracts (`packages/contracts/`) strictly versioned and forward-compatible.**
 14. **Prefer clear code ownership over premature abstraction.** Do not extract shared packages (`ui`, `config`, `i18n`) until at least two active applications genuinely share the exact code.
-15. **Do not create empty scaffolding or placeholder directories for unimplemented features** (such as `apps/admin` before Task 03.3).
+15. **Do not create empty scaffolding or placeholder directories for unimplemented features.**
+
+## Runtime ownership and demo
+
+Observed on 2026-11-29. Recheck listeners and process identity before taking any action. Observed PID values are snapshots.
+
+| Runtime | Loopback endpoint | Owner | Observed |
+|---|---|---|---|
+| Customer Vite | `127.0.0.1:3000` | WEB_AGENT | Listening, PID 39508 |
+| Admin Vite | `127.0.0.1:4302/admin/` | ADMIN_AGENT | Listening, PID 44596 |
+| Fastify | `127.0.0.1:3103` | ADMIN_AGENT | Listening, PID 5888 |
+| PostgreSQL development | `127.0.0.1:55431`, `superez_lead_dev` | ADMIN_AGENT | Listening, PID 9992 |
+| PostgreSQL integration and disposable targets | `127.0.0.1:55432` | ADMIN_AGENT | No listener observed |
+
+Use [Admin README](../../apps/admin/README.md) and [Lead Management local runbook](../../apps/api/LEAD_MANAGEMENT_LOCAL.md) for verified startup and test provisioning. Keep port 4302 for the accepted Admin demo. Check listeners and owners before startup or shutdown. Do not stop another agent's process or use bulk termination. Confirm shared outage work before stopping a cluster. Verify host, port, database and role before destructive disposable tests. Keep protected databases and production out of that test path.
+
+For feature demos report URL/route, startup, private access instructions for synthetic accounts, checklist and limitations. Notify `READY_FOR_OWNER_REVIEW` when the demo is available. Distinguish passing tests from explicit Product Owner acceptance. Report current runtime owner and any intentional left-running processes. Keep secrets and customer data out of reports.

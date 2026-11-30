@@ -10,6 +10,7 @@ import { checkVersion,dateWindow,decodeCursor,encodeCursor,etag,leadStates,requi
 import { activity,actorParams,auditLead,detail,detailColumns,detailJoin,eventDto,lockedLead,maskedJoin,mutationDto,
   noteDto,scopedCte,stamp,summary,summaryColumns } from './store.ts';
 import type { Row } from './store.ts';
+import { enqueueNotification } from '../notifications/worker.ts';
 
 const schema=JSON.parse(readFileSync(new URL(import.meta.resolve('@superez/contracts/admin/v1/lead-schemas.json')),'utf8'));
 type Method='GET'|'POST'|'PATCH';
@@ -111,6 +112,7 @@ export function registerManagedLeadRoutes(route:LeadRoute,pool:Pool,key:Buffer) 
             WHERE id=$1 RETURNING id,status,assignee_id,record_version,closure_reason,updated_at`,[id,assign])).rows[0];
           await activity(db,p,id,'LEAD_ASSIGNMENT_CHANGED',null,null,{oldAssigneeId:l.assignee_id,assigneeId:assign});
           await auditLead(db,p,id,r.id,'LEAD_ASSIGNMENT_CHANGED');
+          await enqueueNotification(db,id,row.record_version,'lead.assignment.v1',p.id,l.assignee_id,assign);
           return row;
         }
         const previous=l.status;
@@ -139,6 +141,7 @@ export function registerManagedLeadRoutes(route:LeadRoute,pool:Pool,key:Buffer) 
           WHERE id=$1 RETURNING id,status,assignee_id,record_version,closure_reason,updated_at`,[id,next,code,previous,p.id,explanation])).rows[0];
         await activity(db,p,id,event,previous,next,{reasonCode:code});
         await auditLead(db,p,id,r.id,event,code,null,explanation);
+        await enqueueNotification(db,id,row.record_version,'lead.'+op+'.v1',p.id,null,l.assignee_id);
         return row;
       });
       rep.header('ETag',etag(saved.record_version));

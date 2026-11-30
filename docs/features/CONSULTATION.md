@@ -73,5 +73,5 @@ Implemented across `ConsultationContext.jsx`, `consultationAttempts.js`, `consul
 ## 5. Upcoming Consultation Milestones
 
 - **Task 03.3 — Authenticated Staff Admin (`apps/admin`):** Server-side sessions, RBAC (`ADMIN` vs `CONSULTANT`), masked PII list views, audited contact reveal, lead assignment, and status transitions.
-- **Task 03.4 — Outbox Notification Worker:** Lease-based worker polling `superez_leads.notification_outbox` (`PENDING`/`RETRY`) to send PII-free staff alerts containing only the reference and protected Admin link.
+- **Task 03.4 — Internal notifications:** The worker delivers eligible outbox events to staff within the Admin Portal. The queue claim and delivery use one PostgreSQL transaction. Staff see only their authorized notifications. See the [Admin V1 notification contract and runbook](../../apps/api/LEAD_MANAGEMENT_LOCAL.md#admin-v1-notifications).
 - **Task 03.5 — Staging & Production Launch Gate:** Legal review of KO/VI privacy policy, Supabase TLS & role verification, Nginx proxy rollout, and encrypted off-host backup/restore rehearsal.

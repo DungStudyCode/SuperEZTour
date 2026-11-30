@@ -1,0 +1,80 @@
+import {useEffect,useState} from 'react';
+import {useQuery,useQueryClient} from '@tanstack/react-query';
+import {AdminError,apiQuery,item} from '../../api/client';
+import type {Detail,EmployeePage,Status} from '../../api/types';
+import {statuses} from '../../api/types';
+import {useSession} from '../../app/session';
+import {Badge,ErrorMessage,Modal,StateView} from '../../ui/components';
+import {closureReasons,dateTime,destinations,statusLabel} from '../../ui/format';
+import {Disclosure} from './Disclosure';
+import {Notes,History} from './Records';
+import style from './leads.module.css';
+type Flow='contact'|'special'|'assignment'|'status'|'close'|'reopen';
+type WriteFlow=Exclude<Flow,'contact'|'special'>;
+const titles:Record<WriteFlow,string>={assignment:'Phân công lead',status:'Cập nhật trạng thái',close:'Đóng lead',reopen:'Mở lại lead'};
+function Assignment({lead}:{lead:Detail}){
+ const {api,state}=useSession();
+ const [after,setAfter]=useState(''),[selected,setSelected]=useState(lead.assigneeId??'');
+ const data=useQuery({queryKey:['employees',state.kind==='ready'?state.identity.id:'','assignment',after],queryFn:({signal})=>api.get<EmployeePage>('/employees'+apiQuery({limit:'50',after}),'auth_list',signal)});
+ const eligible=data.data?.employees.filter(x=>x.role==='CONSULTANT'&&x.status==='ACTIVE')??[];
+ return <div className="stack"><label>Chuyên viên tư vấn<select name="assigneeId" value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Bỏ phân công</option>
+ {selected&&!eligible.some(x=>x.id===selected)&&<option value={selected}>Người đang chọn</option>}
+ {eligible.map(x=><option key={x.id} value={x.id}>{x.displayName}</option>)}</select></label>
+ {data.isPending&&<small>Đang tải danh sách…</small>}<ErrorMessage error={data.error}/>
+ <div className="actions">{after&&<button type="button" onClick={()=>setAfter('')}>Trang đầu</button>}{data.data?.nextCursor&&<button type="button" onClick={()=>setAfter(data.data!.nextCursor!)}>Thêm nhân viên</button>}</div></div>;
+}
+function LeadAction({flow,lead,path,close,refresh}:{flow:WriteFlow;lead:Detail;path:string;close:()=>void;refresh:()=>Promise<void>}){
+ const {api}=useSession();const [error,setError]=useState<unknown>(),[busy,setBusy]=useState(false),[reason,setReason]=useState('');
+ const [tag]=useState(lead.mutationTag);
+ const stale=error instanceof AdminError&&(error.status===412||error.status===428);
+ const next=statuses[statuses.indexOf(lead.status)+1];
+ return <Modal title={titles[flow]} description="Kiểm tra dữ liệu trước khi xác nhận thay đổi." close={()=>{if(!busy)close();}}>
+ <form onSubmit={async e=>{
+  e.preventDefault();if(busy||stale)return;
+  const f=new FormData(e.currentTarget);const explanation=String(f.get('explanation')??'').trim();
+  const body=flow==='assignment'?{assigneeId:f.get('assigneeId')||null}:flow==='status'?{status:next}:flow==='close'?{reasonCode:reason,...(explanation?{explanation}:{})}:{reason:String(f.get('reason')??'').trim()};
+  setBusy(true);setError(null);
+  try{await api.write(path+'/'+flow,'lead_mutation',body,{method:flow==='assignment'||flow==='status'?'PATCH':'POST',version:tag});await refresh();close();}
+  catch(e){setError(e);}
+  finally{setBusy(false);}
+ }}>
+ {flow==='assignment'&&<Assignment lead={lead}/>}
+ {flow==='status'&&<p>{statusLabel[lead.status]} → {next?statusLabel[next]:''}</p>}
+ {flow==='close'&&<><label>Lý do đóng<select required value={reason} onChange={e=>setReason(e.target.value)}><option value="">Chọn lý do</option>{Object.entries(closureReasons).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>{reason==='OTHER'&&<label>Giải thích<textarea name="explanation" required maxLength={500}/></label>}</>}
+ {flow==='reopen'&&<label>Lý do mở lại<textarea name="reason" required maxLength={500}/></label>}
+ <ErrorMessage error={error}/>
+ <div className="actions">{stale?<button type="button" onClick={()=>void refresh().then(close)}>Tải lại lead</button>:<button className="primary" disabled={busy}>Xác nhận</button>}<button type="button" disabled={busy} onClick={close}>Hủy</button></div>
+ </form></Modal>;
+}
+export function LeadDrawer({id,close}:{id:string;close:()=>void}){
+ const {api,state}=useSession(),cache=useQueryClient();
+ const path='/leads/'+item(id);
+ const detail=useQuery({queryKey:['lead',state.kind==='ready'?state.identity.id:'',id],queryFn:({signal})=>api.get<Detail>(path,'lead_detail',signal)});
+ const [tab,setTab]=useState<'summary'|'notes'|'activity'>('summary'),[flow,setFlow]=useState<Flow>(),[draft,setDraft]=useState(false);
+ const lead=detail.data;
+ useEffect(()=>{if(detail.isError)setFlow(undefined);},[detail.isError]);
+ const refresh=async()=>{await Promise.all([cache.invalidateQueries({queryKey:['lead']}),cache.invalidateQueries({queryKey:['leads']}),cache.invalidateQueries({queryKey:['dashboard']}),cache.invalidateQueries({queryKey:['activity']})]);};
+ const choice=(value:Flow,label:string)=> <button type="button" onClick={()=>setFlow(value)}>{label}</button>;
+ const next=(status:Status)=>statuses[statuses.indexOf(status)+1];
+ const discard=()=>!draft||window.confirm('Bỏ ghi chú chưa lưu?');
+ useEffect(()=>{
+  if(!draft)return;
+  const protect=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};
+  window.addEventListener('beforeunload',protect);
+  return()=>window.removeEventListener('beforeunload',protect);
+ },[draft]);
+ return <Modal drawer title={lead?.reference??'Chi tiết lead'} description="Thông tin và các thao tác được cấp quyền." close={()=>{if(discard())close();}}>
+ {detail.isPending?<StateView kind="loading"/>:detail.isError?<div className="stack"><ErrorMessage error={detail.error}/><button onClick={()=>void detail.refetch()}>Tải lại</button></div>:lead&&<div className="stack">
+ <div><Badge status={lead.status}/></div>
+ <div className={style.actions}>{lead.permissions.assign&&choice('assignment','Phân công')}{lead.permissions.changeStatus&&next(lead.status)&&next(lead.status)!=='CLOSED'&&choice('status','Chuyển trạng thái')}{lead.permissions.changeStatus&&choice('close','Đóng lead')}{lead.permissions.reopen&&choice('reopen','Mở lại lead')}</div>
+ <div className={style.tabs} aria-label="Nội dung lead">{(['summary','notes','activity'] as const).map((value,i)=><button key={value} aria-pressed={tab===value} onClick={()=>{if(value!==tab&&discard()){setDraft(false);setFlow(undefined);setTab(value);}}}>{['Tổng quan','Ghi chú','Hoạt động'][i]}</button>)}</div>
+ {tab==='summary'&&<><div className={style.summary}><section><h3>Khách hàng</h3><dl><dt>Họ tên</dt><dd>{lead.nameMasked??'—'}</dd><dt>Liên hệ</dt><dd>{lead.contactMasked??'—'}</dd><dt>Ngôn ngữ</dt><dd>{lead.locale==='ko'?'Tiếng Hàn':'Tiếng Việt'}</dd><dt>Đồng ý lưu dữ liệu</dt><dd>{lead.consent?dateTime(lead.consent.acceptedAt):'—'}</dd></dl></section>
+ <section><h3>Chuyến đi</h3><dl><dt>Điểm đến</dt><dd>{destinations[lead.destination]??lead.destination}</dd><dt>Ngày đi</dt><dd>{lead.departureDate??'Chưa chốt'}</dd><dt>Số ngày</dt><dd>{lead.durationDays??'Chưa chốt'}</dd><dt>Khách</dt><dd>{lead.adults} người lớn · {lead.children} trẻ em</dd><dt>Sở thích</dt><dd>{[...lead.preferences.attractionIds,...lead.preferences.culinaryIds].join(', ')||'—'}</dd><dt>Phân công</dt><dd>{lead.assigneeId?'Đã phân công':'Chưa phân công'}</dd></dl></section></div>
+ <div className={style.actions}>{lead.permissions.reveal&&choice('contact','Mở thông tin liên hệ')}{lead.permissions.reveal&&lead.hasSpecialRequests&&choice('special','Mở yêu cầu đặc biệt')}</div></>}
+ {tab==='notes'&&<Notes path={path} canWrite={lead.permissions.addNote} dirty={setDraft} changed={()=>void cache.invalidateQueries({queryKey:['activity']})}/>}
+ {tab==='activity'&&<History path={path}/>}
+ {(flow==='contact'||flow==='special')&&<Disclosure key={lead.assigneeId+'|'+lead.mutationTag} path={path} contactMethod={lead.contactMethod} special={flow==='special'} close={()=>setFlow(undefined)}/>}
+ {flow&&flow!=='contact'&&flow!=='special'&&<LeadAction flow={flow} lead={lead} path={path} close={()=>setFlow(undefined)} refresh={refresh}/>}
+ </div>}
+ </Modal>;
+}

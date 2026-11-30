@@ -10,6 +10,7 @@ import pg from 'pg';
 import { test } from 'node:test';
 import { buildApp } from '../../src/app.ts';
 import { bootstrap } from '../../src/modules/admin/bootstrap.ts';
+import { deliverNotification } from '../../src/modules/notifications/worker.ts';
 import { synthetic } from '../fixtures/setup.ts';
 import { disposableConfig } from '../support/disposable-config.ts';
 import { testClusterDir,verifyPool } from '../support/database-target-guard.ts';
@@ -69,12 +70,25 @@ test('Lead Management on the registered disposable PostgreSQL target', {timeout:
   let consultant=await signIn(employee.email,permanent);
 
   const input=synthetic();input.trip.specialRequests='Synthetic confidential request B';
-  const intake=await api.inject({method:'POST',url:'/api/v1/leads',headers:{'idempotency-key':randomUUID()},payload:input});
+  const attempt=randomUUID();
+  const intake=await api.inject({method:'POST',url:'/api/v1/leads',headers:{'idempotency-key':attempt},payload:input});
   assert.equal(intake.statusCode,201,intake.body);
   const list=await r('GET','/leads?reference='+intake.json().reference,admin);
   assert.equal(list.statusCode,200,list.body);
   assert.equal(list.json().items.length,1);
   const lead=list.json().items[0]; const path='/leads/'+lead.id;
+  assert.equal((await api.inject({method:'POST',url:'/api/v1/leads',headers:{'idempotency-key':attempt},payload:input})).statusCode,200);
+  assert.deepEqual((await Promise.all([deliverNotification(restrictedDb),deliverNotification(restrictedDb)])).sort(),[false,true]);
+  const adminNotices=await r('GET','/notifications?filter=unread',admin);
+  assert.equal(adminNotices.statusCode,200,adminNotices.body);
+  assert.ok(!adminNotices.body.includes(input.traveler.name)&&!adminNotices.body.includes(input.traveler.contact.value));
+  const createdNotice=adminNotices.json().items[0];
+  assert.deepEqual([createdNotice.kind,createdNotice.leadId,adminNotices.json().unreadCount],['CREATED',lead.id,1]);
+  assert.deepEqual((await r('GET','/notifications',consultant)).json(),{items:[],nextCursor:null,unreadCount:0});
+  assert.equal((await r('POST','/notifications/'+createdNotice.id+'/read',consultant)).statusCode,404);
+  assert.equal((await r('POST','/notifications/'+createdNotice.id+'/read',{...admin,csrf:''})).statusCode,403);
+  assert.equal((await r('POST','/notifications/'+createdNotice.id+'/read',admin)).statusCode,204);
+  assert.equal((await r('GET','/notifications',admin)).json().unreadCount,0);
   assert.ok(!list.body.includes(input.traveler.name)&&!list.body.includes(input.traveler.contact.value));
   assert.equal((await r('GET',path,consultant)).statusCode,404);
   assert.deepEqual((await r('GET','/leads',consultant)).json(),{items:[],nextCursor:null});
@@ -96,6 +110,11 @@ test('Lead Management on the registered disposable PostgreSQL target', {timeout:
   assert.equal((await r('PATCH',path+'/assignment',admin,{assigneeId:employee.id})).statusCode,428);
   const assigned=await r('PATCH',path+'/assignment',admin,{assigneeId:employee.id},initial.mutationTag);
   assert.equal(assigned.statusCode,200,assigned.body);
+  assert.equal(await deliverNotification(restrictedDb),true);
+  const assignedNotice=(await r('GET','/notifications',consultant)).json().items[0];
+  assert.deepEqual([assignedNotice.kind,assignedNotice.leadId],['ASSIGNED',lead.id]);
+  assert.equal((await r('POST','/notifications/read-all',consultant)).statusCode,204);
+  assert.equal((await r('GET','/notifications?filter=unread',consultant)).json().unreadCount,0);
   let tag=String(assigned.headers.etag);
   assert.equal((await r('GET',path,consultant)).statusCode,200);
   assert.equal((await r('PATCH',path+'/assignment',consultant,{assigneeId:null},tag)).statusCode,403);
@@ -132,7 +151,7 @@ test('Lead Management on the registered disposable PostgreSQL target', {timeout:
     'UPDATE superez_leads.migration_history SET checksum=checksum WHERE false',
     'UPDATE superez_leads.consent_receipts SET accepted=accepted WHERE false',
     'UPDATE superez_leads.lead_idempotency SET payload_digest=payload_digest WHERE false',
-    'UPDATE superez_leads.notification_outbox SET status=status WHERE false',
+    'UPDATE superez_leads.notification_outbox SET event_key=event_key WHERE false',
   ];
   for(const statement of forbidden) await assert.rejects(restrictedDb.query(statement),{code:'42501'});
   await assert.rejects(runtime.query('SELECT contact_value FROM superez_leads.lead_private WHERE false'),{code:'42501'});
@@ -177,6 +196,25 @@ test('Lead Management on the registered disposable PostgreSQL target', {timeout:
   assert.equal((await r('POST',path+'/reopen',consultant,{reason:'Resume'},tag)).statusCode,403);
   const reopened=await r('POST',path+'/reopen',admin,{reason:'Resume'},tag);
   assert.equal(reopened.statusCode,200,reopened.body);assert.equal(reopened.json().status,'CONTACTED');tag=String(reopened.headers.etag);
+  await owner.query('REVOKE INSERT ON superez_admin.notifications FROM '+role);
+  assert.equal((await api.inject('/health/ready')).statusCode,503);
+  assert.equal(await deliverNotification(restrictedDb),true);
+  const {rows:[retry]}=await owner.query(`SELECT id,status,attempt_count FROM superez_leads.notification_outbox
+    WHERE lead_id=$1 AND status='RETRY'`,[lead.id]);
+  assert.deepEqual([retry.status,retry.attempt_count],['RETRY',1]);
+  await owner.query(`UPDATE superez_leads.notification_outbox SET attempt_count=5,
+    next_attempt_at=clock_timestamp()-interval '1 day' WHERE id=$1`,[retry.id]);
+  assert.equal(await deliverNotification(restrictedDb),true);
+  const {rows:[exhausted]}=await owner.query('SELECT status,attempt_count FROM superez_leads.notification_outbox WHERE id=$1',[retry.id]);
+  assert.deepEqual(exhausted,{status:'EXHAUSTED',attempt_count:6});
+  await owner.query('GRANT INSERT ON superez_admin.notifications TO '+role);
+  assert.equal((await api.inject('/health/ready')).statusCode,200);
+  await owner.query(`UPDATE superez_leads.notification_outbox SET status='RETRY',attempt_count=0,
+    next_attempt_at=clock_timestamp(),last_error_code=NULL WHERE id=$1 AND internal_delivery AND status='EXHAUSTED'`,[retry.id]);
+  while(await deliverNotification(restrictedDb)) { /* Drain the verified disposable queue. */ }
+  const kinds=async(session:Session)=>(await r('GET','/notifications',session)).json().items.map((item:{kind:string})=>item.kind);
+  assert.ok((await kinds(admin)).includes('CLOSED'));
+  assert.ok((await kinds(consultant)).includes('REOPENED'));
   const history=await r('GET',path+'/activity',consultant);
   assert.equal(history.statusCode,200,history.body);
   assert.ok(history.json().items.some((x:{eventType:string})=>x.eventType==='LEAD_REOPENED'));
@@ -197,6 +235,9 @@ test('Lead Management on the registered disposable PostgreSQL target', {timeout:
     r('POST',path+'/contact-reveal',consultant,{field:'FULL_NAME',reasonCode:'FOLLOW_UP'}),
   ]);
   assert.equal(unassigned.statusCode,200,unassigned.body);
+  assert.equal(await deliverNotification(restrictedDb),true);
+  const revokedNotices=(await r('GET','/notifications',consultant)).json().items;
+  assert.deepEqual(revokedNotices.map((item:{kind:string;leadId:string|null})=>[item.kind,item.leadId]),[['UNASSIGNED',null]]);
   assert.ok([200,404].includes(disclosureRace.statusCode),disclosureRace.body);
   for(const tail of ['','/notes','/activity'])assert.equal((await r('GET',path+tail,consultant)).statusCode,404);
   assert.equal((await r('POST',path+'/contact-reveal',consultant,{field:'PHONE',reasonCode:'FOLLOW_UP'})).statusCode,404);
@@ -288,7 +329,21 @@ test('Lead Management on the registered disposable PostgreSQL target', {timeout:
   const revokeRace=await orderedRace(()=>r('POST',staffPath+'/revoke-sessions',admin,{},staffTag),
     ()=>r('PATCH',path+'/status',consultant,{status:'CONSULTING'},tag));
   assert.deepEqual(revokeRace.map(res=>res.statusCode),[200,401]);
+  assert.equal((await r('GET','/notifications',consultant)).statusCode,401);
+  const newStaff=(await r('POST','/employees',admin,{
+    email:'lead-reassigned-consultant@example.test',displayName:'Reassigned consultant',role:'CONSULTANT',
+  })).json();
+  const newTemporary=await signIn(newStaff.employee.email,newStaff.temporaryPassword);
+  assert.equal((await r('POST','/auth/change-password',newTemporary,{newPassword:permanent})).statusCode,200);
+  const newConsultant=await signIn(newStaff.employee.email,permanent);
+  await transfer(newStaff.employee.id);
+  while(await deliverNotification(restrictedDb)) { /* Drain the verified disposable queue. */ }
+  const newNotices=(await r('GET','/notifications',newConsultant)).json().items;
+  assert.deepEqual(newNotices.map((item:{kind:string;leadId:string|null})=>[item.kind,item.leadId]),[['ASSIGNED',lead.id]]);
   await transfer(null);
+  const {rows:[pending]}=await owner.query(`UPDATE superez_leads.notification_outbox SET next_attempt_at=clock_timestamp()+interval '1 hour'
+    WHERE lead_id=$1 AND status='PENDING' RETURNING id`,[lead.id]);
+  assert.ok(pending);
   t.diagnostic('Deterministic PostgreSQL barriers proved assignment, reassignment, disablement, role, revocation, closure and notes ordering.');
   if(process.env.ADMIN_LEADS_TEST_OUTAGE==='true'){
     const dir=testClusterDir, bin=resolve(dir,'../distribution-17.12-2/pgsql/bin');
@@ -319,5 +374,32 @@ test('Lead Management on the registered disposable PostgreSQL target', {timeout:
     assert.equal((await r('GET',path,consultant)).statusCode,401);
     t.diagnostic('Actual isolated PostgreSQL stop/restart preserved reassignment and failed closed during outage.');
   }
+  const endpoint=await api.listen({host:'127.0.0.1',port:0});
+  const stream=await fetch(endpoint+mounted+'/notifications/stream',{headers:{cookie:newConsultant.cookie},signal:AbortSignal.timeout(15000)});
+  assert.equal(stream.status,200);
+  assert.match(stream.headers.get('content-type')??'',/^text\/event-stream/);
+  const reader=stream.body!.getReader();
+  assert.match(new TextDecoder().decode((await reader.read()).value),/event: update/);
+  const newStaffPath='/employees/'+newStaff.employee.id;
+  const newStaffTag='"'+(await r('GET',newStaffPath,admin)).json().version+'"';
+  assert.equal((await r('POST',newStaffPath+'/revoke-sessions',admin,{},newStaffTag)).statusCode,200);
+  while(!(await reader.read()).done) { /* Allow the in-flight heartbeat to finish. */ }
+  assert.equal((await r('GET','/notifications',newConsultant)).statusCode,401);
+  await api.close();
+  await owner.query('UPDATE superez_leads.notification_outbox SET next_attempt_at=clock_timestamp() WHERE id=$1',[pending.id]);
+  app=await buildApp({...config,adminLeads:{connectionString:url.href,key:randomBytes(32)}},{pool:runtime,logStream:{write(){}}});
+  await app.listen({host:'127.0.0.1',port:0});
+  let delivered=false;
+  for(let i=0;i<25&&!delivered;i++){
+    const {rows:[job]}=await owner.query(`SELECT status,
+      (SELECT count(*)::int FROM superez_admin.notifications WHERE outbox_id=$1) AS recipients
+      FROM superez_leads.notification_outbox WHERE id=$1`,[pending.id]);
+    if(job.status==='DELIVERED'){
+      assert.equal(job.recipients,1);
+      delivered=true;
+    }else await delay(100);
+  }
+  assert.ok(delivered);
+  t.diagnostic('Verified notification isolation, exhausted-job recovery, worker restart, reassignment, and SSE closure on session revocation.');
   t.diagnostic('Verified masked query, assigned-only access, cursor scope, disclosure audit/rollback, assignment, lifecycle, note replay, dashboard and PostgreSQL races.');
 });

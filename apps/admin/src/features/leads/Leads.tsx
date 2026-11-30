@@ -1,0 +1,66 @@
+import {useState} from 'react';
+import {useQuery} from '@tanstack/react-query';
+import {getCoreRowModel,useReactTable,flexRender,createColumnHelper} from '@tanstack/react-table';
+import {Link,useNavigate,useParams,useSearchParams} from 'react-router-dom';
+import {Search} from 'lucide-react';
+import {apiQuery} from '../../api/client';
+import {isUuid} from '../../api/params';
+import {statuses} from '../../api/types';
+import type {Lead,Page} from '../../api/types';
+import {useSession} from '../../app/session';
+import {Badge,ErrorMessage,Heading,Modal,Panel,Pager,StateView} from '../../ui/components';
+import {dateTime,destinations,statusLabel} from '../../ui/format';
+import {LeadDrawer} from './LeadDrawer';
+import style from './leads.module.css';
+const helper=createColumnHelper<Lead>();
+const keys=['reference','status','destination','from','to','assignee','assigneeId','sort'] as const;
+export function LeadsPage(){
+ const {api,state}=useSession(),{leadId}=useParams(),navigate=useNavigate(),[search,setSearch]=useSearchParams();
+ const [pages,setPages]=useState<string[]>([]);
+ const [validation,setValidation]=useState('');
+ const allowed=state.kind==='ready'&&state.identity.role==='ADMIN';
+ const shape=Object.fromEntries(keys.map(k=>[k,search.get(k)??'']));
+ const cursor=search.get('cursor')??'';
+ const result=useQuery({queryKey:['leads',state.kind==='ready'?state.identity.id:'',search.toString()],queryFn:({signal})=>api.get<Page<Lead>>('/leads'+apiQuery({...shape,cursor}),'lead_list',signal)});
+ function toPage(value:string){const p=new URLSearchParams(search);if(value)p.set('cursor',value);else p.delete('cursor');setSearch(p);}
+ const query=search.toString()?'?'+search.toString():'';
+ const table=useReactTable({data:result.data?.items??[],columns:[
+ helper.accessor('reference',{header:'Mã lead',cell:c=><Link className="link-button" to={'/leads/'+c.row.original.id+query}>{c.getValue()}</Link>}),
+ helper.accessor('status',{header:'Trạng thái',cell:c=><Badge status={c.getValue()}/>}),
+ helper.accessor('destination',{header:'Điểm đến',cell:c=>destinations[c.getValue()]??c.getValue()}),
+ helper.accessor('receivedAt',{header:'Tiếp nhận · Seoul',cell:c=>dateTime(c.getValue())}),
+ helper.accessor('nameMasked',{header:'Khách hàng',cell:c=>c.getValue()??'—'}),
+ helper.accessor('contactMasked',{header:'Liên hệ',cell:c=>c.getValue()??'—'}),
+ helper.accessor('assigneeId',{header:'Phân công',cell:c=>c.getValue()?'Đã phân công':'Chưa phân công'}),
+ ],getCoreRowModel:getCoreRowModel(),manualPagination:true,manualSorting:true,manualFiltering:true});
+ return <><Heading title="Quản lý lead" subtitle={allowed?'Theo dõi và xử lý yêu cầu tư vấn.':'Các lead đang được giao cho bạn.'}/>
+ <Panel title="Danh sách lead"><form key={keys.map(k=>shape[k]).join('|')} className={style.filters} onSubmit={e=>{
+  e.preventDefault();const data=new FormData(e.currentTarget);const params=new URLSearchParams();
+  const ref=String(data.get('reference')??'').trim().toUpperCase();
+  if(ref&&!/^SEZ-[A-F0-9]{32}$/.test(ref)){setValidation('Nhập đầy đủ mã lead bắt đầu bằng SEZ-.');return;}
+  if(Boolean(data.get('from'))!==Boolean(data.get('to'))){setValidation('Chọn cả ngày bắt đầu và ngày kết thúc.');return;}
+  for(const k of keys){const value=k==='reference'?ref:String(data.get(k)??'');if(value)params.set(k,value);}
+  setValidation('');setPages([]);setSearch(params);
+ }}>
+ <label>Mã lead chính xác<input name="reference" placeholder="SEZ-…" defaultValue={shape.reference}/></label>
+ <label>Trạng thái<select name="status" defaultValue={shape.status}><option value="">Tất cả</option>{statuses.map(s=><option key={s} value={s}>{statusLabel[s]}</option>)}</select></label>
+ <label>Điểm đến<select name="destination" defaultValue={shape.destination}><option value="">Tất cả</option>{Object.entries(destinations).map(([k,label])=><option key={k} value={k}>{label}</option>)}</select></label>
+ <label>Từ ngày<input type="date" name="from" defaultValue={shape.from}/></label><label>Đến ngày<input type="date" name="to" defaultValue={shape.to}/></label>
+ {allowed&&<label>Phân công<select name="assignee" defaultValue={shape.assignee}><option value="">Tất cả</option><option value="unassigned">Chưa phân công</option><option value="mine">Của tôi</option></select></label>}
+ <label>Sắp xếp<select name="sort" defaultValue={shape.sort||'newest'}><option value="newest">Mới nhất</option><option value="oldest">Cũ nhất</option></select></label>
+ <div className="actions"><button className="primary"><Search size={15}/> Lọc</button><button type="button" onClick={()=>{setValidation('');setPages([]);setSearch({});}}>Bỏ lọc</button></div>
+ {validation&&<p className={style.validation} role="alert">{validation}</p>}
+ </form>
+ {keys.some(k=>k!=='sort'&&shape[k])&&<div className="pad actions" aria-label="Bộ lọc đang dùng">
+ {keys.filter(k=>k!=='sort'&&shape[k]).map(k=><button key={k} type="button" onClick={()=>{
+  const p=new URLSearchParams(search);p.delete(k);p.delete('cursor');if(k==='from'||k==='to'){p.delete('from');p.delete('to');}
+  setPages([]);setSearch(p);
+ }}>Bỏ {k==='status'?statusLabel[shape[k] as keyof typeof statusLabel]??shape[k]:destinations[shape[k]]??shape[k]}</button>)}
+ </div>}
+ {result.isPending?<StateView kind="loading"/>:result.isError?<div className="pad stack"><ErrorMessage error={result.error}/><button onClick={()=>void result.refetch()}>Thử lại</button></div>:!result.data?.items.length?<StateView kind="empty" message="Không tìm thấy lead."/>:
+ <div className="scroll-table"><table><thead>{table.getHeaderGroups().map(g=><tr key={g.id}>{g.headers.map(h=><th scope="col" key={h.id}>{flexRender(h.column.columnDef.header,h.getContext())}</th>)}</tr>)}</thead><tbody>{table.getRowModel().rows.map(row=><tr key={row.original.id}>{row.getVisibleCells().map(c=><td key={c.id}>{flexRender(c.column.columnDef.cell,c.getContext())}</td>)}</tr>)}</tbody></table></div>}
+ <Pager previous={pages.length?()=>{toPage(pages[pages.length-1]);setPages(pages.slice(0,-1));}:cursor?()=>toPage(''):undefined} next={result.data?.nextCursor?()=>{setPages([...pages,cursor]);toPage(result.data!.nextCursor!);}:undefined}/>
+ </Panel>
+ {leadId&&(isUuid(leadId)?<LeadDrawer key={leadId} id={leadId} close={()=>navigate('/leads'+query,{replace:true})}/>:<Modal drawer title="Không tìm thấy lead" description="Mã lead không hợp lệ." close={()=>navigate('/leads'+query,{replace:true})}><StateView kind="empty"/></Modal>)}
+ </>;
+}

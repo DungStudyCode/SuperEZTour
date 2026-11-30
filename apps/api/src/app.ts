@@ -10,6 +10,7 @@ import { createPool } from './database/pool.ts';
 import { registerHealthRoutes } from './modules/health/routes.ts';
 import { registerLeadRoutes } from './modules/leads/routes.ts';
 import { registerAdmin } from './modules/admin/routes.ts';
+import { startNotificationWorker } from './modules/notifications/worker.ts';
 import { ApiError, databaseError } from './shared/errors.ts';
 
 export async function buildApp(config: Config, options: { pool?: Pool; now?: () => Date; logStream?: { write(line: string): unknown } } = {}) {
@@ -65,7 +66,6 @@ export async function buildApp(config: Config, options: { pool?: Pool; now?: () 
   }
   await app.register(rateLimit, { global: false });
 
-  registerHealthRoutes(app, pool);
   registerLeadRoutes(app, pool, config, now);
   if (config.admin) {
     const admin = config.admin;
@@ -74,11 +74,19 @@ export async function buildApp(config: Config, options: { pool?: Pool; now?: () 
       connectionString:leads.connectionString,max:4,connectionTimeoutMillis:2000,statement_timeout:5000,
       query_timeout:6500,options:'-c lock_timeout=1500',
     });
+    registerHealthRoutes(app,pool,leadPool);
     if (leadPool) {
       leadPool.on('error',()=>app.log.warn({code:'ADMIN_LEADS_DB_IDLE_ERROR'},'Database connection interrupted'));
       app.addHook('onClose',async()=>{await leadPool.end();});
+      let stopWorker:(()=>Promise<void>)|undefined;
+      app.addHook('onListen',async()=>{
+        stopWorker=startNotificationWorker(leadPool,()=>app.log.warn({code:'NOTIFICATION_WORKER_UNAVAILABLE'},'Notification worker interrupted'));
+      });
+      app.addHook('preClose',async()=>{await stopWorker?.();});
     }
     await app.register(async instance => registerAdmin(instance, pool, admin, leads && leadPool ? {pool:leadPool,key:leads.key} : undefined), { prefix: '/api/v1/admin' });
+  } else {
+    registerHealthRoutes(app,pool);
   }
 
   return app;

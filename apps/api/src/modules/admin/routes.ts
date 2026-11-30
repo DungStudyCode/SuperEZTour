@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { registerManagedLeadRoutes } from '../admin-leads/routes.ts';
+import { registerNotifications } from '../notifications/routes.ts';
 import type { Config } from '../../config/env.ts';
 import { transaction } from '../../database/pool.ts';
 import { ApiError, databaseError } from '../../shared/errors.ts';
@@ -143,7 +144,8 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       requestIdentity.set(request, row);
       if (mode === 'admin') requireAdmin(row);
       if (request.method !== 'GET' && request.method !== 'HEAD') checkCsrf(request, row);
-      await touch(db, row.session_id);
+      const backgroundNotification=request.method==='GET'&&request.routeOptions.url?.startsWith('/api/v1/admin/notifications');
+      if(!backgroundNotification)await touch(db, row.session_id);
     });
   }
 
@@ -169,12 +171,14 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
   }
 
   if (leads) {
-    registerManagedLeadRoutes((method,url,input,response,handler)=>{
+    const managedRoute: import('../admin-leads/routes.ts').LeadRoute=(method,url,input,response,handler)=>{
       route(method,url,'self',input,response,(request,reply,identity)=>handler(request,reply,{
         id:identity!.id,role:identity!.role,sessionId:identity!.session_id,
         sessionDigest:digest(identity!.token),restricted:identity!.restricted,
       }));
-    },leads.pool,leads.key);
+    };
+    registerManagedLeadRoutes(managedRoute,leads.pool,leads.key);
+    registerNotifications(app,managedRoute,leads.pool,leads.key);
   }
 
   route('GET', '/auth/csrf', 'optional', {}, { 200: schema.csrf }, async (request, reply, identity) => {
