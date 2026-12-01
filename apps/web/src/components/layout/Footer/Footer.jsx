@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { BRAND_CONFIG, companyInfo } from '../../../constants/brand.config';
+import BrandLogo from '../../common/BrandLogo/BrandLogo';
 import { useLanguage } from '../../../context/LanguageContext';
 import './Footer.css';
 
@@ -129,16 +130,7 @@ const Footer = ({ onOpenQuoteModal }) => {
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               aria-label={BRAND_CONFIG.brandName}
             >
-              <div className="footer-brand-plate">
-                <img
-                  src={BRAND_CONFIG.logo}
-                  alt={BRAND_CONFIG.brandName}
-                  className="footer-brand-logo-img"
-                  width="147"
-                  height="32"
-                  loading="lazy"
-                />
-              </div>
+              <BrandLogo variant="dark" size="footer" loading="lazy" />
             </Link>
             <p className="footer-brand-essence">
               {isKorean ? '베트남 100% 단독 맞춤 여행' : 'Du lịch riêng 100% không ghép đoàn'}

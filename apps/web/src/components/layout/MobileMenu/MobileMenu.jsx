@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { BriefcaseBusiness, ChevronDown, Search, X } from 'lucide-react';
 import { BRAND_CONFIG } from '../../../constants/brand.config';
+import BrandLogo from '../../common/BrandLogo/BrandLogo';
 import { useLanguage } from '../../../context/LanguageContext';
 import { CollectionLink, DestinationLinks, ProductLinks } from '../MegaMenu/MegaMenu';
 import './MobileMenu.css';
@@ -35,8 +36,8 @@ export default function MobileMenu({ onClose, onOpenQuoteModal, onOpenSearch, me
       onClick={event => { if (event.target === event.currentTarget) dismiss(); }}>
       <div className="home-commerce-mobile-inner">
         <div className="mobile-menu-top">
-          <Link to="/" className="mobile-logo" onClick={dismiss}>
-            <img src={BRAND_CONFIG.logo} alt={BRAND_CONFIG.brandName} className="mobile-logo-img" />
+          <Link to="/" className="mobile-logo" onClick={dismiss} aria-label={BRAND_CONFIG.brandName}>
+            <BrandLogo variant="light" size="mobile" />
           </Link>
           <button ref={closeButton} type="button" className="mobile-menu-close" onClick={dismiss}
             aria-label={t('nav.closeMenu', '메뉴 닫기')}><X size={22} aria-hidden="true" /></button>

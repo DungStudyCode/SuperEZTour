@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Menu, X, Phone, ArrowUpRight, ChevronRight } from 'lucide-react';
 import { BRAND_CONFIG } from '../../../../constants/brand.config';
+import BrandLogo from '../../../../components/common/BrandLogo/BrandLogo';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { useConsultation } from '../../../../context/ConsultationContext';
 import { getDestinationNav } from '../../data/destinationNav.config';
@@ -357,11 +358,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
                   : t('destinationNav.backHome', 'Về trang chủ Super EZ Tour')
               }
             >
-              <img
-                src={BRAND_CONFIG.logo}
-                alt={BRAND_CONFIG.brandName}
-                className="dest-logo-img"
-              />
+              <BrandLogo variant="light" size="navbar" />
             </Link>
             <div className="dest-header-divider" aria-hidden="true" />
             <div className="dest-header-cur-dest">
@@ -507,11 +504,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
                   : t('destinationNav.backHome', 'Về trang chủ Super EZ Tour')
               }
             >
-              <img
-                src={BRAND_CONFIG.logo}
-                alt={BRAND_CONFIG.brandName}
-                className="dest-logo-img"
-              />
+              <BrandLogo variant="light" size="navbar" />
             </Link>
             <button
               type="button"

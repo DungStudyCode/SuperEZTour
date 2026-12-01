@@ -4,6 +4,7 @@ import { BriefcaseBusiness, ChevronDown, Menu, Search } from 'lucide-react';
 import MegaMenu from '../MegaMenu/MegaMenu';
 import MobileMenu from '../MobileMenu/MobileMenu';
 import DestinationSearchModal from '../../common/DestinationSearch/DestinationSearchModal';
+import BrandLogo from '../../common/BrandLogo/BrandLogo';
 import { BRAND_CONFIG } from '../../../constants/brand.config';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useNavbarScroll } from '../../../hooks/useNavbarScroll';
@@ -60,7 +61,7 @@ export default function Header({ onOpenQuoteModal }) {
           <div className="header-main-bar">
             <div className="container header-main-container">
               <Link to="/" className="brand-logo-container" aria-label={BRAND_CONFIG.brandName}>
-                <img src={BRAND_CONFIG.logo} alt={BRAND_CONFIG.brandName} className="brand-logo-img" width="175" height="38" />
+                <BrandLogo variant="light" size="navbar" />
               </Link>
               <nav
                 ref={navigation}

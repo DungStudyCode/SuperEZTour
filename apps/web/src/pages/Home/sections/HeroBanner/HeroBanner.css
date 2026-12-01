@@ -65,6 +65,16 @@
   box-shadow: 0 24px 60px rgba(230, 107, 55, 0.14);
 }
 
+/* Brand Identity Banner Slide — Uncropped full artwork presentation */
+.hero-stage-slide.is-brand-banner {
+  background: radial-gradient(circle at center, #7B5032 0%, #5B3820 100%);
+}
+
+.slide-img.is-brand-banner-img {
+  object-fit: contain;
+  transform: scale(1);
+}
+
 /* =========================================================
    02. SLIDE MEDIA LAYER (High-Quality Travel Photography)
 ========================================================= */

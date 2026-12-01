@@ -4,15 +4,29 @@ import { Navigation, Autoplay, Keyboard, A11y } from 'swiper/modules';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ArrowRight, Compass, Sparkles, MapPin } from 'lucide-react';
 import { useLanguage } from '../../../../context/LanguageContext';
+import { BRAND_CONFIG } from '../../../../constants/brand.config';
 import './HeroBanner.css';
 
 /**
  * Super EZ Tour — Cinematic Hero 2.0
- * Alternating sequence of 9 slides: Type A (Destination) & Type B (Brand Story)
+ * 10 slides: Brand Identity Banner + Alternating Destination (Type A) & Brand Story (Type B)
  * 4.5s Autoplay — 650ms Smooth Cinematic Transition — Synchronized Real-Time Progress Bar
  */
 const HERO_SLIDES = [
-  // 01. Da Nang — Type A: Destination
+  // 01. Brand Identity Banner — Pure Visual Showcase (No overlay text/CTA)
+  {
+    id: 'brand-identity',
+    key: 'brandIdentity',
+    type: 'brand-banner',
+    destId: '',
+    nameEn: 'SUPER EZ TOUR',
+    nameKr: '슈퍼 이지 투어',
+    nameVi: 'SUPER EZ TOUR',
+    image: BRAND_CONFIG.brandBanner,
+    objectPosition: 'center center',
+    isAvailable: false,
+  },
+  // 02. Da Nang — Type A: Destination
   {
     id: 'da-nang',
     key: 'daNang',
@@ -351,25 +365,29 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
             const subtitle = t(`home.hero.slides.${slideKey}.subtitle`, isKorean ? slide.nameKr : slide.nameVi);
             const ctaText = t(`home.hero.slides.${slideKey}.cta`, isKorean ? '맞춤 상담하기' : 'Khám phá ngay');
             const isBrandStory = slide.type === 'story';
+            const isBrandBanner = slide.type === 'brand-banner';
 
             return (
               <SwiperSlide
                 key={slide.id}
-                className={`hero-stage-slide ${isBrandStory ? 'is-brand-story' : 'is-destination'}`}
+                className={`hero-stage-slide ${isBrandBanner ? 'is-brand-banner' : isBrandStory ? 'is-brand-story' : 'is-destination'}`}
               >
                 {/* Media Layer with Cinematic Vignette */}
                 <div className="slide-media-wrap">
                   <img
                     src={slide.image}
                     alt={`${slide.nameEn} - Super EZ Tour`}
-                    className="slide-img"
+                    className={`slide-img ${isBrandBanner ? 'is-brand-banner-img' : ''}`}
                     style={{ objectPosition: slide.objectPosition }}
                     loading={idx === 0 ? 'eager' : 'lazy'}
                   />
-                  <div className={`slide-cinematic-gradient ${isBrandStory ? 'brand-story-gradient' : ''}`} />
+                  {!isBrandBanner && (
+                    <div className={`slide-cinematic-gradient ${isBrandStory ? 'brand-story-gradient' : ''}`} />
+                  )}
                 </div>
 
-                {/* Editorial Slide Content */}
+                {/* Editorial Slide Content (Omitted on Brand Identity Banner to keep artwork unobstructed) */}
+                {!isBrandBanner && (
                 <div className="slide-editorial-content">
                   <div className="slide-kicker-wrap">
                     <span className={`slide-kicker ${isBrandStory ? 'kicker-brand-story' : ''}`}>
@@ -415,6 +433,7 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
                     )}
                   </div>
                 </div>
+                )}
               </SwiperSlide>
             );
           })}

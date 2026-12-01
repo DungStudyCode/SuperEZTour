@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Phone, MapPin, ShieldCheck, ArrowUp } from 'lucide-react';
 import { BRAND_CONFIG, companyInfo } from '../../../../constants/brand.config';
+import BrandLogo from '../../../../components/common/BrandLogo/BrandLogo';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { getLenis } from '../../../../utils/lenisManager';
 import './DestinationFooter.css';
@@ -113,8 +114,8 @@ const DestinationFooter = ({ destination }) => {
         {/* Top Strip */}
         <div className="dest-footer-top">
           <div className="dest-footer-brand-col">
-            <a href="/" className="dest-footer-logo-link" title={isKorean ? 'Super EZ Tour 홈으로' : 'Về trang chủ Super EZ Tour'}>
-              <img src={BRAND_CONFIG.logo} alt={BRAND_CONFIG.brandName} className="dest-footer-logo-img" />
+            <a href="/" className="dest-footer-logo-link" title={isKorean ? 'Super EZ Tour 홈으로' : 'Về trang chủ Super EZ Tour'} aria-label={BRAND_CONFIG.brandName}>
+              <BrandLogo variant="dark" size="footer" loading="lazy" />
             </a>
             <p className="dest-footer-slogan">
               {isKorean

@@ -1,4 +1,6 @@
-const logoImg = '/logo.png';
+const mascotImg = '/assets/brand/zizi-mascot.png';
+const brandBannerImg = '/assets/brand/brand-banner.webp';
+const logoImg = mascotImg;
 
 /**
  * Super EZ Tour — Brand & Company Configuration
@@ -51,6 +53,8 @@ export const BRAND_CONFIG = {
   brandShortName: 'EZ Tour',
   logo: logoImg,
   logoDark: logoImg,
+  mascot: mascotImg,
+  brandBanner: brandBannerImg,
   tagline: 'Tour riêng 100% · Không ghép đoàn',
   taglineLong: 'Nền tảng đặt tour riêng tư, lịch trình linh hoạt hàng đầu Châu Á',
   slogan: 'Tour riêng 100% · Không ghép đoàn',

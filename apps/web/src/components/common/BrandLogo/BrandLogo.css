@@ -1,0 +1,134 @@
+/* Super EZ Tour — ZIZI Mascot + SUPER EZ TOUR Wordmark Lockup */
+
+.se-brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  line-height: 1;
+  user-select: none;
+  transform-origin: left center;
+  transition: transform var(--navbar-transition, 0.35s cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.se-brand-logo__mascot {
+  display: block;
+  width: auto;
+  height: 38px;
+  object-fit: contain;
+  background: transparent;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 2px rgba(23, 60, 98, 0.14));
+}
+
+.se-brand-logo__wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Light surface (Sky & Cloud Navbar, Destination Header, Mobile Drawer) */
+.se-brand-logo--light .se-brand-logo__super,
+.se-brand-logo--light .se-brand-logo__tour {
+  color: #173C62;
+}
+
+.se-brand-logo--light .se-brand-logo__ez {
+  color: #E77936;
+}
+
+/* Dark surface (Global Footer, Destination Footer) */
+.se-brand-logo--dark .se-brand-logo__mascot {
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28));
+}
+
+.se-brand-logo--dark .se-brand-logo__super,
+.se-brand-logo--dark .se-brand-logo__tour {
+  color: #FFFFFF;
+}
+
+.se-brand-logo--dark .se-brand-logo__ez {
+  color: #F28B49;
+}
+
+/* Size: Footer */
+.se-brand-logo--footer {
+  gap: 10px;
+}
+
+.se-brand-logo--footer .se-brand-logo__mascot {
+  height: 44px;
+}
+
+.se-brand-logo--footer .se-brand-logo__wordmark {
+  font-size: 1.16rem;
+  letter-spacing: 0.05em;
+}
+
+/* Size: Mobile drawer */
+.se-brand-logo--mobile {
+  gap: 7px;
+}
+
+.se-brand-logo--mobile .se-brand-logo__mascot {
+  height: 34px;
+}
+
+.se-brand-logo--mobile .se-brand-logo__wordmark {
+  font-size: 0.96rem;
+}
+
+/* Scroll shrink & hover synchronization (preserves existing Navbar height & animation) */
+.site-header.header-sticky .se-brand-logo,
+.dest-header.dest-header-scrolled .se-brand-logo {
+  transform: scale(0.92);
+}
+
+.brand-logo-container:hover .se-brand-logo,
+.dest-logo-link:hover .se-brand-logo {
+  transform: scale(1.02);
+}
+
+.site-header.header-sticky .brand-logo-container:hover .se-brand-logo,
+.dest-header.dest-header-scrolled .dest-logo-link:hover .se-brand-logo {
+  transform: scale(0.94);
+}
+
+@media (max-width: 768px) {
+  .se-brand-logo--navbar {
+    gap: 6px;
+  }
+
+  .se-brand-logo--navbar .se-brand-logo__mascot {
+    height: 32px;
+  }
+
+  .se-brand-logo--navbar .se-brand-logo__wordmark {
+    font-size: 0.9rem;
+    gap: 3px;
+  }
+}
+
+@media (max-width: 400px) {
+  .se-brand-logo--navbar .se-brand-logo__mascot {
+    height: 29px;
+  }
+
+  .se-brand-logo--navbar .se-brand-logo__wordmark {
+    font-size: 0.82rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .se-brand-logo {
+    transition: none;
+  }
+}
