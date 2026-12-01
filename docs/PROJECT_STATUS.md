@@ -19,7 +19,9 @@ Giới hạn đã biết: tra cứu phân công dùng danh sách nhân viên ph�
 
 ## Deployment
 
-- PROD-01 · **BLOCKED tại backup production.** Production tiếp tục dùng `c311c73` với PostgreSQL `001–006`, Catalog đóng và Admin trên subdomain. Bản local đã tách cờ Marketplace khỏi DEV. Bước backup/restore CRM và Admin trên VPS cần được cấp quyền thực thi trước khi áp dụng `007`. [Runbook triển khai](operations/DEPLOYMENT.md).
+- Release production `25c264b` (2026-12-01, tiếp quản tạm thời theo quyền Owner) · `Target All` đã cập nhật đồng bộ API (`20261201-164601-25c264b-67cdddb7`), Web (`20261201-164610-25c264b-b2b82a01`) và Admin (`20261201-164625-25c264b-c8e23cce`) với `VITE_MARKETPLACE_ENABLED=False`. Xác minh live: API `/health/live` & `/health/ready` HTTP 200, Web/Admin/Brand Assets HTTP 200, Catalog gate đóng 404, Admin auth/CRM/SSE từ chối ẩn danh 401, ViVu HTTP 200 (`healthy`). PostgreSQL giữ `001–006` (chưa chạy `007`), giữ nguyên feature gates và ingress. Quyền tiếp quản tạm thời đã kết thúc, bàn giao lại cho `ADMIN_AGENT`.
+
+- PROD-01 · **BLOCKED tại backup production cho rollout `007`/Marketplace.** Bản local và release script đã tách cờ `VITE_MARKETPLACE_ENABLED` khỏi DEV. Bước backup/restore CRM và Admin trên VPS cần đường thực thi được phép trước khi áp dụng `007`. [Runbook triển khai](operations/DEPLOYMENT.md).
 
 - Release production `c311c73` · Target All đã cập nhật Web, API và Admin sau khi kiểm thử Docker/SSH cô lập đạt. Production xác minh API live/ready, Web/Admin HTTP 200, CRM/SSE từ chối truy cập ẩn danh và ViVu HTTP 200. PostgreSQL giữ `001–006` và các feature gate giữ nguyên.
 

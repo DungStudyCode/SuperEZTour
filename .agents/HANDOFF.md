@@ -217,4 +217,9 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
 
 - ADMIN_AGENT phối hợp WEB_AGENT. Cờ release `VITE_MARKETPLACE_ENABLED` dùng chung cho Marketplace, PDP, Homepage, Navbar và Destination. Giữ các luồng PDP, Accommodation và Consultation đang có.
 - Launcher bật Marketplace khi tạo Customer Vite mới. Runtime do phiên khác giữ cần được bàn giao trước khi thay listener thiếu cờ. Cấu hình Nginx, deploy và rollback ở runbook hiện có.
-- Production vẫn dùng `c311c73`. Chưa chạy `007` và chưa đổi ingress. Thao tác backup/restore CRM/Admin cần đường thực thi được phép trước rollout.
+- **Takeover Deployment Update · 2026-12-01 (WEB_AGENT tạm thời tiếp quản theo quyền Owner):** Đã xác minh toàn bộ tests/builds (`validate:contracts`, `validate:locales`, `typecheck`, Web `39/39`, Admin `2/2`, API `22/22`, build Web/API/Admin), commit & push `25c264b` lên `origin/main`, chạy `-Target All -DryRun` (`VITE_MARKETPLACE_ENABLED=False`) và triển khai production `Target All` thành công:
+  - API: `20261201-164601-25c264b-67cdddb7` (`/health/live` & `/health/ready` 200; Catalog gate đóng 404; Admin auth/leads/SSE unauth 401).
+  - Web: `20261201-164610-25c264b-b2b82a01` (`https://superez.site/`, `/destinations/da-nang`, `zizi-mascot.png`, `brand-banner.webp` 200).
+  - Admin: `20261201-164625-25c264b-c8e23cce` (`https://admin.superez.site/admin/` 200).
+  - ViVu: `HTTP 200` trước & sau mọi bước kích hoạt (`vivu-backend` healthy). PostgreSQL production giữ `001–006` (chưa chạy `007`), giữ nguyên credentials, ingress và feature gates.
+- **Kết thúc quyền ownership tạm thời:** Bàn giao lại `PROD-01` (vẫn giữ gate backup/restore CRM/Admin trước khi mở `007`/Marketplace production) về `ADMIN_AGENT`.

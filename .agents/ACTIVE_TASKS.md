@@ -409,5 +409,5 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Status | BLOCKED |
 | Write Scope | Cờ Marketplace, launcher, gateway, công cụ release và tài liệu hiện có |
 | Shared Resources | Runtime 3000, 3103, 4302, PostgreSQL 55431/55432, VPS dùng chung ViVu |
-| Blockers | Duyệt tự động từ chối backup/restore dữ liệu CRM/Admin production. Gate và ingress production vẫn như cũ. |
+| Blockers | Release `25c264b` đã triển khai `Target All` thành công (API/Web/Admin live, `VITE_MARKETPLACE_ENABLED=False`, DB `001–006`, ViVu healthy); quyền tiếp quản tạm thời của `WEB_AGENT` đã kết thúc và bàn giao lại cho `ADMIN_AGENT`. Bước backup/restore CRM/Admin production vẫn giữ gate trước khi chạy `007`. |
 | Last Updated | 2026-12-01 |
