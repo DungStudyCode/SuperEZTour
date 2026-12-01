@@ -31,7 +31,8 @@ test('production Admin rejects a missing tunnel gate, a different origin or anot
   assert.throws(() => loadConfig({ ...env, ADMIN_LEADS_ENABLED: 'true' }));
   assert.throws(() => loadConfig({ ...env, LEAD_INTAKE_ENABLED: 'true' }));
   assert.equal(loadConfig({ ...env, CATALOG_ENABLED: 'true' }).catalogEnabled, true);
-  assert.throws(() => loadConfig({ ...env, CATALOG_ENABLED: 'true', CATALOG_PREVIEW_ENABLED: 'true' }));
+  assert.throws(() => loadConfig({ ...env, CATALOG_PREVIEW_ENABLED: 'true' }));
+  assert.equal(loadConfig({ ...env, CATALOG_ENABLED: 'true', CATALOG_PREVIEW_ENABLED: 'true' }).catalogPreview, true);
 });
 
 test('Lead Management uses a separate role for the same TLS target and leaves notifications off by default', () => {

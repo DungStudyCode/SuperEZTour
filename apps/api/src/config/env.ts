@@ -61,8 +61,8 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
   const docs = flag('OPENAPI_ENABLED');
   const catalogEnabled = flag('CATALOG_ENABLED');
   const catalogPreview = flag('CATALOG_PREVIEW_ENABLED');
-  if ((catalogEnabled && !prod && !local.has(host)) || (catalogPreview && (prod || !catalogEnabled))) {
-    throw new Error('Catalog previews require an explicitly enabled loopback development environment');
+  if ((catalogEnabled && !prod && !local.has(host)) || (catalogPreview && !catalogEnabled)) {
+    throw new Error('Catalog previews require CATALOG_ENABLED and loopback binding outside production');
   }
   const policy = env.LEAD_POLICY_VERSION || '';
   const digestKey = env.LEAD_DIGEST_KEY || '';

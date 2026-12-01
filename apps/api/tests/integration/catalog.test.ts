@@ -15,7 +15,8 @@ test('catalog config is opt-in and gates demo exposure', () => {
   assert.equal(testConfig().catalogEnabled, false);
   assert.throws(() => testConfig(undefined, { CATALOG_PREVIEW_ENABLED: 'true' }), /loopback/);
   assert.throws(() => testConfig(undefined, { CATALOG_ENABLED: 'true', HOST: '0.0.0.0' }), /loopback/);
-  assert.throws(() => testConfig(undefined, { NODE_ENV: 'production', CATALOG_ENABLED: 'true', CATALOG_PREVIEW_ENABLED: 'true' }), /loopback/);
+  assert.throws(() => testConfig(undefined, { NODE_ENV: 'production', CATALOG_PREVIEW_ENABLED: 'true' }), /CATALOG_ENABLED|loopback/);
+  assert.equal(testConfig(undefined, { NODE_ENV: 'production', CATALOG_ENABLED: 'true', CATALOG_PREVIEW_ENABLED: 'true' }).catalogPreview, true);
 });
 
 test('upgrade 006 to 007 preserves intake and verifies catalog end to end', { timeout: 60000 }, async t => {
