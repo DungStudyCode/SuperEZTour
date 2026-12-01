@@ -115,7 +115,7 @@ trap cleanup EXIT
 docker run --rm --pull never --cap-drop ALL --security-opt no-new-privileges \
     --env-file "$env_file" -e PGSSLMODE=verify-full -e PGSSLROOTCERT=/database-ca.pem \
     -v "$ca_file:/database-ca.pem:ro" --entrypoint bash "$postgres_image" \
-    -ceu 'export PGDATABASE="$MIGRATION_DATABASE_URL"; exec pg_dump -Fc --lock-wait-timeout=5s --schema=superez_admin --schema=superez_leads' \
+    -ceu 'exec pg_dump --dbname="$MIGRATION_DATABASE_URL" -Fc --lock-wait-timeout=5s --schema=superez_admin --schema=superez_leads' \
     > "$backup.dump" 2> "$backup.log"
 
 restore_id=$(docker run -d --pull never --network none -e POSTGRES_HOST_AUTH_METHOD=trust "$postgres_image")
