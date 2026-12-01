@@ -7,7 +7,10 @@ const project = 'btglvqxpusaxhhljqkrz';
 const database = 'postgres';
 const directory = '/etc/superez';
 const ca = readFileSync(`${directory}/database-ca.pem`, 'utf8');
-const roles = [
+const managedLeads = process.argv[2] === '--managed-leads';
+const roles = managedLeads ? [
+  { name: 'superez_admin_leads', file: 'admin-leads.env', variable: 'ADMIN_LEADS_DATABASE_URL' },
+] : [
   { name: 'superez_api_runtime', file: 'api.env', variable: 'DATABASE_URL' },
   { name: 'superez_migrator', file: 'migrate.env', variable: 'MIGRATION_DATABASE_URL' },
 ];
@@ -55,7 +58,7 @@ try {
   );
   console.log(`Verified PostgreSQL ${target.version}, database ${target.database}, project ${project}.`);
   console.log(`Existing Super EZ Tour schemas: ${schemas.map((schema) => schema.nspname).join(', ') || 'none'}.`);
-  if (schemas.length) throw new Error('Existing application schema requires review before role provisioning');
+  if (managedLeads ? schemas.length !== 2 : schemas.length !== 0) throw new Error('Unexpected application schema state');
 
   phase = 'role provisioning';
   await bootstrap.query('BEGIN');
@@ -69,13 +72,14 @@ try {
     await bootstrap.query(`CREATE ROLE ${role.name} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '${scramVerifier(role.password)}'`);
     await bootstrap.query(`GRANT CONNECT ON DATABASE postgres TO ${role.name}`);
   }
-  await bootstrap.query('GRANT CREATE ON DATABASE postgres TO superez_migrator');
+  if (!managedLeads) await bootstrap.query('GRANT CREATE ON DATABASE postgres TO superez_migrator');
   phase = 'credential file staging';
   for (const role of roles) {
     const url = new URL(`postgresql://${host}:5432/${database}`);
     url.username = `${role.name}.${project}`;
     url.password = role.password;
-    writeFileSync(`${role.path}.pending`, `${role.variable}=${url.href}\n`, { mode: 0o600, flag: 'wx' });
+    const cursorKey = managedLeads ? `ADMIN_LEADS_CURSOR_KEY=${randomBytes(32).toString('hex')}\n` : '';
+    writeFileSync(`${role.path}.pending`, `${role.variable}=${url.href}\n${cursorKey}`, { mode: 0o600, flag: 'wx' });
   }
   await bootstrap.query('COMMIT');
   inTransaction = false;

@@ -9,11 +9,19 @@ const statusSchema = (status: string) => ({
   properties: { status: { type: 'string', const: status } },
 });
 
-export function registerHealthRoutes(app: FastifyInstance, pool: Pool, managedPool?: Pool) {
+export function registerHealthRoutes(app: FastifyInstance, pool: Pool, managedPool?: Pool, notificationsEnabled = true) {
   app.get('/health/live', { schema: { response: { 200: statusSchema('live') } } }, async () => ({ status: 'live' }));
   app.get('/health/ready', { schema: { response: { 200: statusSchema('ready'), 503: errorSchema } } }, async () => {
     if (!await databaseReady(pool)) throw new ApiError(503, 'DATABASE_UNAVAILABLE');
-    if (managedPool) {
+    if (managedPool && !notificationsEnabled) {
+      const { rows: [managed] } = await managedPool.query<{ ready: boolean }>(`
+        SELECT has_column_privilege(to_regclass('superez_leads.leads'), 'id', 'SELECT')
+          AND has_column_privilege(to_regclass('superez_leads.leads'), 'status', 'UPDATE')
+          AND has_column_privilege(to_regclass('superez_leads.notification_outbox'), 'event_key', 'INSERT') AS ready
+      `);
+      if (managed?.ready !== true) throw new ApiError(503, 'DATABASE_UNAVAILABLE');
+    }
+    if (managedPool && notificationsEnabled) {
       const { rows: [managed] } = await managedPool.query<{ ready: boolean }>(`
         WITH relations AS (
           SELECT to_regclass('superez_admin.notifications') AS notifications,

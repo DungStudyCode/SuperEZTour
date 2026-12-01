@@ -1,6 +1,18 @@
 # Admin authentication foundation
 
-Admin routes are disabled by default. Start Fastify only on loopback in development or test. Set `ADMIN_ENABLED=true`, `ADMIN_ORIGIN` to the exact loopback HTTP(S) origin and `ADMIN_SECURITY_KEY` to 32 random bytes encoded as 64 hex characters. Use ignored local configuration. Rotating this key invalidates all session CSRF tokens. Revoke existing sessions as part of this operation. Production refuses Admin enablement. Public intake remains separately gated.
+Admin routes are disabled by default. Start Fastify only on loopback in development or test. Set `ADMIN_ENABLED=true`, `ADMIN_ORIGIN` to the exact loopback HTTP(S) origin and `ADMIN_SECURITY_KEY` to 32 random bytes encoded as 64 hex characters. Use ignored local configuration. Rotating this key invalidates all session CSRF tokens. Revoke existing sessions as part of this operation.
+
+The restricted production profile requires `ADMIN_ENABLED=true`, `ADMIN_PRODUCTION_TUNNEL_ONLY=true` and `ADMIN_ORIGIN=https://admin.superez.site`. Keep the API port published to host loopback only and the Admin HTTPS vhost restricted to loopback clients through SSH forwarding. The profile uses Secure cookies. Lead Management, notifications and intake have separate gates.
+
+Use the [restricted Compose profile](../../infrastructure/docker/compose.admin-tunnel.yml) with the protected runtime and Admin key files on the VPS. The [authentication grants](../../scripts/deployment/admin-auth-grants.sql) reproduce the production runtime privileges. An authorized operator creates the first identity with the [interactive terminal command](../../scripts/deployment/deploy-02-first-admin.sh) and validates it with the [HTTPS smoke command](../../scripts/deployment/deploy-02-admin-smoke.sh). Both commands read input from the terminal and keep account data out of the console transcript.
+
+The Lead Management gate uses a dedicated `superez_admin_leads` login on the same PostgreSQL target and inherits the verified TLS settings. The [database bootstrap](../../scripts/deployment/deploy-02-db-bootstrap.sh) accepts `--managed-leads` to provision that login and an independent cursor key. Apply [Lead permissions](../../scripts/deployment/admin-leads-grants.sql) as the schema owner. The production notification worker and SSE routes require the additional `ADMIN_NOTIFICATIONS_ENABLED=true` gate and [notification permissions](../../scripts/deployment/admin-notifications-grants.sql).
+
+The [Lead Compose profile](../../infrastructure/docker/compose.admin-leads-tunnel.yml) runs Lead Management through the restricted vhost. Once Notification is separately approved, the [Notification override](../../infrastructure/docker/compose.admin-notifications.override.yml) layers onto that profile. Verify the pending internal outbox count, worker startup and authenticated SSE before reporting Notification ready.
+
+For public ingress, pin the single private Docker gateway with the [proxy profile](../../infrastructure/docker/compose.admin-proxy.override.yml). Nginx replaces forwarding headers and rate-limits login independently of logout. Validate the tunnel profile first. After Owner approval, run `/opt/superez/scripts/set-admin-ingress.sh public` on the VPS. Use `/opt/superez/scripts/set-admin-ingress.sh tunnel` to restore the tunnel profile and close public access, including Nginx.
+
+Ordinary API deploys inherit the current Compose feature gates. Use the ingress command for an API rollback that changes Admin's public access mode. Verify the public sign-in page and protected endpoints from an external browser after opening ingress.
 
 ## Local database
 

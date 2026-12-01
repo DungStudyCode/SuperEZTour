@@ -17,6 +17,12 @@ Giới hạn đã biết: tra cứu phân công dùng danh sách nhân viên ph�
 
 [Registry](../.agents/ACTIVE_TASKS.md) · [Roadmap](ROADMAP.md) · [03.3B lịch sử](reports/backend/TASK-03.3B_LEAD-MANAGEMENT-API_REPORT.md) · [Báo cáo triển khai 03.3C](reports/admin/TASK-03.3C_ADMIN-PORTAL_REPORT.md).
 
+## Deployment
+
+- UNIFIED-APPLICATION-RUNTIME · API development chính đã đọc Catalog từ PostgreSQL cùng CRM và Notification. Launcher và cấu hình apex đã chuẩn bị. Phần Web proxy và route Marketplace chờ [bàn giao WEB_AGENT](../.agents/HANDOFF.md#unified-runtime-web). Production giữ cấu hình đang chạy.
+
+- DEPLOY-02 · **DONE trong phạm vi Owner duyệt.** Customer Web và API production hoạt động. Admin public mở sau phê duyệt ngày 2026-12-01. Chrome từ Internet tải form đăng nhập qua TLS 1.3. API trả `401` cho truy cập ẩn danh vào identity, nhân viên, Lead và SSE. Login, Lead và Notification đã được kiểm thử với phiên ADMIN qua tunnel. Trusted proxy giới hạn ở một gateway và Nginx giới hạn login theo IP. Owner hoãn Consultation production và xác nhận Supabase Data API đã tắt. Database giữ migration `001–006`. [Cấu hình và rollback Admin](../apps/api/ADMIN_AUTHENTICATION.md) · [Consent KO/VI dự thảo](features/CONSULTATION.md).
+
 ## Điều phối tài liệu
 
 - COORDINATION-V1 thiết lập vai trò, registry, handoff và các mẫu. Lượt thiết lập đã lấy baseline SHA-256 cho 379 đường dẫn ứng dụng và cấu hình. Lỗi khởi tạo shell đã ngăn lần đối chiếu cuối của lượt đó.

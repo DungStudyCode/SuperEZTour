@@ -39,6 +39,23 @@ Implemented across `ConsultationContext.jsx`, `consultationAttempts.js`, `consul
 
 ---
 
+## Proposed production consent for Hà Nội
+
+Draft version `hanoi-consultation-v1`. Publish the short checkbox with a link to the approved full notice in the selected language. The checkbox starts unchecked.
+
+On 2026-12-01 the Product Owner deferred production Consultation. The legal entity, privacy contact, retention, KO/VI notice and production contact methods await approval. The Customer Web can continue development while the production intake gate stays closed.
+
+| Locale | Checkbox |
+|---|---|
+| KO | 여행 상담에 필요한 개인정보의 수집·이용에 동의합니다. 수집 항목과 보유 기간은 개인정보 처리 안내에서 확인할 수 있습니다. |
+| VI | Tôi đồng ý cho Super EZ Tour thu thập và sử dụng dữ liệu cá nhân cần thiết để xử lý yêu cầu tư vấn chuyến đi. Xem các dữ liệu được thu thập và thời hạn lưu giữ trong Thông báo xử lý dữ liệu cá nhân. |
+
+**KO 안내 초안.** [개인정보처리자 법인명]은 고객의 이름, 선택한 연락처 1개, 여행 계획과 고객이 직접 입력한 요청 사항을 여행 상담 요청 처리와 답변에 사용합니다. 상담 요청이 종료된 뒤 [보유 기간] 동안 보관합니다. 동의를 거부할 수 있으며, 거부하면 이 양식으로 상담 요청을 보낼 수 없습니다. 열람·정정·삭제 요청 및 문의는 [개인정보 담당 연락처]로 보내 주세요.
+
+**VI thông báo dự thảo.** [Tên pháp nhân xử lý dữ liệu] sử dụng tên, một thông tin liên hệ do khách chọn, kế hoạch chuyến đi và yêu cầu bổ sung do khách tự nhập để tiếp nhận, xử lý và phản hồi yêu cầu tư vấn. Dữ liệu được lưu trong [thời hạn lưu giữ] sau khi yêu cầu tư vấn kết thúc. Khách có thể từ chối đồng ý. Khi từ chối, khách không thể gửi yêu cầu qua biểu mẫu này. Gửi yêu cầu truy cập, chỉnh sửa hoặc xóa dữ liệu đến [đầu mối quyền riêng tư].
+
+Confirm the legal entity and privacy contact, retention and backup handling, approved notice URLs for KO/VI, and the storage/transfer disclosure before publishing. The production PostgreSQL provider is Supabase in Singapore. Confirm the VPS hosting country and any operational access locations before completing the transfer disclosure. Confirm which inbound consultation methods are staffed and verified. Email is the proposed first method. Korean mobile requires a verified callback process. KakaoTalk remains gated.
+
 ## 4. Verified Local End-to-End Runbook (Synthetic Testing Only)
 
 > **Warning:** Use synthetic test strings only. Never point local synthetic testing at production Supabase.
@@ -51,7 +68,8 @@ Implemented across `ConsultationContext.jsx`, `consultationAttempts.js`, `consul
    $env:NODE_ENV = 'test'
    $env:HOST = '127.0.0.1'
    $env:PORT = '3103'
-   $env:DATABASE_URL = 'postgresql://superez_test:<url-encoded-password>@127.0.0.1:55432/superez_lead_test'
+   $testPassword = [uri]::EscapeDataString($env:SUPEREZ_TEST_POSTGRES_PASSWORD)
+   $env:DATABASE_URL = "postgresql://superez_test:${testPassword}@127.0.0.1:55432/superez_lead_test"
    $env:MIGRATION_DATABASE_URL = $env:DATABASE_URL
    $env:LEAD_INTAKE_ENABLED = 'true'
    $env:LEAD_POLICY_VERSION = 'synthetic-v1'

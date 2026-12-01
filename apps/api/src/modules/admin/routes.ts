@@ -67,7 +67,7 @@ async function persistEmployee(db: PoolClient, id: string, state: Employee) {
   return rows[0];
 }
 
-export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth, leads?: {pool:Pool;key:Buffer}) {
+export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth, leads?: {pool:Pool;key:Buffer;notificationsEnabled:boolean}) {
   const prefix = auth.secure ? '__Secure-sez_admin' : 'sez_admin_local';
   const challengeName = prefix + '_login';
   const buckets = new Map<string, { end: number; count: number }>();
@@ -185,7 +185,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       }));
     };
     registerManagedLeadRoutes(managedRoute,leads.pool,leads.key);
-    registerNotifications(app,managedRoute,leads.pool,leads.key);
+    if (leads.notificationsEnabled) registerNotifications(app,managedRoute,leads.pool,leads.key);
   }
 
   route('GET', '/auth/csrf', 'optional', {}, { 200: schema.csrf }, async (request, reply, identity) => {

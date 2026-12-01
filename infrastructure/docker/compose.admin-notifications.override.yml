@@ -1,0 +1,4 @@
+services:
+  api:
+    environment:
+      ADMIN_NOTIFICATIONS_ENABLED: "true"

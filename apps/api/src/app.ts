@@ -2,8 +2,6 @@ import { randomUUID } from 'node:crypto';
 import Fastify, { LogController } from 'fastify';
 import type { FastifyError } from 'fastify';
 import rateLimit from '@fastify/rate-limit';
-import swagger from '@fastify/swagger';
-import swaggerUI from '@fastify/swagger-ui';
 import { Pool } from 'pg';
 import type { Config } from './config/env.ts';
 import { createPool } from './database/pool.ts';
@@ -18,7 +16,9 @@ export async function buildApp(config: Config, options: { pool?: Pool; now?: () 
   const app = Fastify({
     logger: options.logStream ? { stream: options.logStream } : true,
     logController: new LogController({ disableRequestLogging: true }),
-    trustProxy: false,
+    trustProxy: config.trustedProxyIp
+      ? (address, hop) => hop === 0 && (address === config.trustedProxyIp || address === '::ffff:' + config.trustedProxyIp)
+      : false,
     requestIdHeader: false,
     genReqId: () => randomUUID(),
     bodyLimit: config.bodyLimit,
@@ -62,6 +62,9 @@ export async function buildApp(config: Config, options: { pool?: Pool; now?: () 
   app.setNotFoundHandler((request, reply) => reply.code(404).send({ error: { code: 'NOT_FOUND', requestId: request.id, fields: [] } }));
 
   if (config.docs && config.mode !== 'production') {
+    const [{ default: swagger }, { default: swaggerUI }] = await Promise.all([
+      import('@fastify/swagger'), import('@fastify/swagger-ui'),
+    ]);
     await app.register(swagger, { openapi: { info: { title: 'Super EZ Tour Lead API', version: '1.0.0' } } });
     await app.register(swaggerUI, { routePrefix: '/docs' });
   }
@@ -73,13 +76,16 @@ export async function buildApp(config: Config, options: { pool?: Pool; now?: () 
     const admin = config.admin;
     const leads = config.adminLeads;
     const leadPool = leads && new Pool({
-      connectionString:leads.connectionString,max:4,connectionTimeoutMillis:2000,statement_timeout:5000,
-      query_timeout:6500,options:'-c lock_timeout=1500',
+      connectionString:leads.connectionString,ssl:config.database.ssl,max:4,connectionTimeoutMillis:2000,statement_timeout:5000,
+      query_timeout:6500,options:config.mode === 'production' ? undefined : '-c lock_timeout=1500',
     });
-    registerHealthRoutes(app,pool,leadPool);
+    const notificationsEnabled = leads?.notificationsEnabled ?? true;
+    registerHealthRoutes(app,pool,leadPool,notificationsEnabled);
     if (leadPool) {
       leadPool.on('error',()=>app.log.warn({code:'ADMIN_LEADS_DB_IDLE_ERROR'},'Database connection interrupted'));
       app.addHook('onClose',async()=>{await leadPool.end();});
+    }
+    if (leadPool && notificationsEnabled) {
       let stopWorker:(()=>Promise<void>)|undefined;
       app.addHook('onListen',async()=>{
         stopWorker=startNotificationWorker(leadPool,
@@ -93,7 +99,8 @@ export async function buildApp(config: Config, options: { pool?: Pool; now?: () 
         app.log.info({code:'NOTIFICATION_WORKER_STOPPED'},'Notification worker stopped');
       });
     }
-    await app.register(async instance => registerAdmin(instance, pool, admin, leads && leadPool ? {pool:leadPool,key:leads.key} : undefined), { prefix: '/api/v1/admin' });
+    await app.register(async instance => registerAdmin(instance, pool, admin,
+      leads && leadPool ? {pool:leadPool,key:leads.key,notificationsEnabled} : undefined), { prefix: '/api/v1/admin' });
   } else {
     registerHealthRoutes(app,pool);
   }

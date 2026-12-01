@@ -1,5 +1,5 @@
-import React, { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import React, { Suspense, lazy } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import ErrorBoundary from './components/common/ErrorBoundary/ErrorBoundary';
 import { LanguageProvider } from './context/LanguageContext';
 import { ConsultationProvider, useConsultation } from './context/ConsultationContext';
@@ -15,15 +15,6 @@ function RouteLoadingFallback() {
   return <div style={{ minHeight: '100vh', background: '#0c1117' }} aria-busy="true" />;
 }
 
-function CatalogDevEntry({ children }) {
-  const { pathname, search, hash } = useLocation();
-  const sharedRuntime = ['127.0.0.1', 'localhost'].includes(window.location.hostname) &&
-    window.location.port === '3000';
-  const target = sharedRuntime ? 'http://127.0.0.1:4320' + pathname + search + hash : null;
-  useEffect(() => { if (target) window.location.replace(target); }, [target]);
-  return target ? <RouteLoadingFallback /> : children;
-}
-
 function AppContent() {
   const { modalOpen, drawerOpen } = useConsultation();
 
@@ -33,8 +24,8 @@ function AppContent() {
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
             <Route path="/" element={<HomeRoute />} />
-            {Marketplace && <Route path="/marketplace" element={<CatalogDevEntry><Marketplace /></CatalogDevEntry>} />}
-            {ProductDetail && <Route path="/marketplace/products/:slug" element={<CatalogDevEntry><ProductDetail /></CatalogDevEntry>} />}
+            {Marketplace && <Route path="/marketplace" element={<Marketplace />} />}
+            {ProductDetail && <Route path="/marketplace/products/:slug" element={<ProductDetail />} />}
 
             <Route
               path="/destinations/da-nang"

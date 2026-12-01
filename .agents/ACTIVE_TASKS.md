@@ -370,3 +370,30 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Dependencies | Owner Direct UI Authorization; PDP-01 Foundation hiện có; ADMIN_AGENT nối route |
 | Blockers | Adapter đã bàn giao tại [PDP-02-PRIVATE-TOUR](HANDOFF.md#pdp-02-private-tour); chờ ADMIN_AGENT đăng ký route và xác minh demo tích hợp. Production NO-GO. |
 | Last Updated | 2026-11-30 |
+
+### DEPLOY-02
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | DEPLOY-02 |
+| Owner | ADMIN_AGENT |
+| Objective | Triển khai Customer, API và Admin production; bật từng gate theo bằng chứng kiểm thử và quyết định Owner |
+| Status | DONE |
+| Write Scope | Admin/API, cấu hình và scripts triển khai, hồ sơ trạng thái và context liên quan. Source Customer chỉ đọc trong lượt này. |
+| Shared Resources | VPS dùng chung với ViVu; chỉ chỉnh vhost Super EZ Tour và Docker project superez-api. PostgreSQL production giữ migration 001–006. |
+| Dependencies | Lead và Notification đã nghiệm thu qua tunnel. Admin public đã được Owner duyệt và xác minh bằng Chrome từ Internet. |
+| Blockers | Consultation production được Owner hoãn; Data API Supabase đã tắt theo Dashboard. Xem trạng thái Admin tại [Project Status](../docs/PROJECT_STATUS.md#deployment). |
+| Last Updated | 2026-12-01 |
+
+### UNIFIED-APPLICATION-RUNTIME
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | UNIFIED-APPLICATION-RUNTIME |
+| Owner | ADMIN_AGENT phối hợp WEB_AGENT |
+| Objective | Một entry point localhost:3000 cho Customer, Marketplace, Admin và API |
+| Status | IN_PROGRESS |
+| Write Scope | API và Nginx template, launcher, tài liệu runtime (`ADMIN_AGENT`); `apps/web/vite.config.js`, `apps/web/src/App.jsx`, dọn `vite.catalog.config.js` & `start-shop04-demo.ps1` (`WEB_AGENT` — đã hoàn tất). |
+| Shared Resources | Cổng 3000/3103/4302, PostgreSQL development 55431 và cấu hình runtime |
+| Blockers | `UNIFIED-RUNTIME-WEB` đã hoàn tất (`READY`, 12/12 Chrome verification + `start-development.ps1` PASS). Bàn giao lại cho `ADMIN_AGENT` kiểm thử tích hợp toàn hệ thống và đóng task. |
+| Last Updated | 2026-12-01 |

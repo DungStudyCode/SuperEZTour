@@ -10,6 +10,8 @@ Phân tích, thiết kế, lập kế hoạch, giao việc và review Customer E
 - Web dùng shared contracts và public consultation V1 qua Fastify. Giữ consent, idempotency và biên nhận tối giản. Không mở public intake production trong task Web.
 - Mốc đã biết là 03.3C COMPLETE_WITH_LIMITATIONS, demo Admin local đã được nghiệm thu. Theo dõi 03.4 trong Project Status. Trạng thái task Web phải có xác nhận từ WEB_AGENT hoặc Product Owner. Không suy diễn từ file đang mở hay thay đổi Git.
 
+- DEPLOY-02 · Customer Consultation production vẫn đóng trong lúc chờ duyệt nội dung consent KO/VI và kênh liên hệ. Luồng synthetic đã qua kiểm thử trên database disposable. Xem [consent đề xuất và hợp đồng V1](../docs/features/CONSULTATION.md).
+
 ## Giao việc và phối hợp
 
 Theo [roadmap](../docs/ROADMAP.md) và [trạng thái](../docs/PROJECT_STATUS.md). Luồng tư vấn phụ thuộc public API, schema và runtime dùng chung. Đưa thay đổi hợp đồng, consent, PII, API hoặc cấu hình chung vào handoff với ADMIN_LEAD và ADMIN_AGENT. Chốt tác động, tương thích, owner và thứ tự trước khi sửa. Theo dõi trong [Handoff](HANDOFF.md).

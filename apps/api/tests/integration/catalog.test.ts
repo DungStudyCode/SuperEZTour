@@ -2,8 +2,10 @@
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { buildApp } from '../../src/app.ts';
-import { createPool } from '../../src/database/pool.ts';
+import { createPool, transaction } from '../../src/database/pool.ts';
 import { migrate } from '../../src/database/migrate.ts';
+import { bootstrap } from '../../src/modules/admin/bootstrap.ts';
+import { session } from '../../src/modules/admin/store.ts';
 import { attempt, synthetic, testConfig } from '../fixtures/setup.ts';
 import { disposableConfig } from '../support/disposable-config.ts';
 import { verifyPool } from '../support/database-target-guard.ts';
@@ -13,7 +15,7 @@ test('catalog config is opt-in and gates demo exposure', () => {
   assert.equal(testConfig().catalogEnabled, false);
   assert.throws(() => testConfig(undefined, { CATALOG_PREVIEW_ENABLED: 'true' }), /loopback/);
   assert.throws(() => testConfig(undefined, { CATALOG_ENABLED: 'true', HOST: '0.0.0.0' }), /loopback/);
-  assert.throws(() => testConfig(undefined, { NODE_ENV: 'production', CATALOG_ENABLED: 'true' }), /loopback/);
+  assert.throws(() => testConfig(undefined, { NODE_ENV: 'production', CATALOG_ENABLED: 'true', CATALOG_PREVIEW_ENABLED: 'true' }), /loopback/);
 });
 
 test('upgrade 006 to 007 preserves intake and verifies catalog end to end', { timeout: 60000 }, async t => {
@@ -33,9 +35,21 @@ test('upgrade 006 to 007 preserves intake and verifies catalog end to end', { ti
   const post = () => legacy.inject({ method: 'POST', url: '/api/v1/leads', headers: { 'idempotency-key': idempotencyKey }, payload: synthetic() });
   const first = await post();
   assert.equal(first.statusCode, 201, first.body);
+  const employeeId = await bootstrap(owner, 'catalog-upgrade@example.test', 'Catalog upgrade test', 'Disposable catalog upgrade passphrase');
+  await transaction(owner, async db => {
+    const { rows: [employee] } = await db.query('SELECT * FROM superez_admin.employees WHERE id=$1', [employeeId]);
+    await session(db, Buffer.alloc(32, 1), employee, false);
+  });
+  const adminSnapshot = async () => (await owner.query(`
+    SELECT (SELECT count(*)::int FROM superez_admin.employees) AS employees,
+      (SELECT count(*)::int FROM superez_admin.employee_sessions) AS sessions,
+      (SELECT count(*)::int FROM superez_admin.employee_security_audit) AS audit
+  `)).rows[0];
+  const adminBefore = await adminSnapshot();
   const snapshot = (await owner.query('SELECT id,public_reference FROM superez_leads.leads ORDER BY id')).rows;
   assert.deepEqual(await migrate(owner), ['007_product_catalog.sql']);
   assert.deepEqual(await migrate(owner), []);
+  assert.deepEqual(await adminSnapshot(), adminBefore);
   assert.deepEqual((await owner.query('SELECT id,public_reference FROM superez_leads.leads ORDER BY id')).rows, snapshot);
   const replay = await post();
   assert.equal(replay.statusCode, 200, replay.body);

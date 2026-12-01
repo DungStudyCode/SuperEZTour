@@ -2,6 +2,10 @@
 
 ## 1. Deployment Architecture Overview
 
+The next unified deployment serves Customer and Marketplace under `https://superez.site/`, Admin under `/admin/`, and API under `/api/`. The [apex Admin locations](../../infrastructure/nginx/superez-apex-admin.locations.example) mount the existing separate Admin static release and proxy the Admin API and SSE to the loopback Fastify listener. Install them with the [Customer vhost](../../infrastructure/nginx/superez.site.conf.example) and the [Customer API locations](../../infrastructure/nginx/superez-public-api.locations.example).
+
+This routing is prepared in the repository. During an authorized cutover, configure the one exact Admin origin as `https://superez.site`, plan a fresh sign-in because cookies are host-only, and verify public ingress, CSRF, session and SSE at the apex before retiring the legacy Admin host. Customer scripts and Admin then share the same origin, so Customer release review also protects the Admin session boundary. Keep Catalog preview off in production. Published product access requires the Catalog schema, read-only published-view grants and an authorized API gate. Use the development fixtures only in the development database.
+
 The public customer website (`@superez/web`, `https://superez.site`) deploys as a static Vite SPA from `apps/web/dist` to Ubuntu VPS (`103.75.187.40`, SSH port `24700`) using **Zero-Downtime Atomic Symlink Swaps** served by Nginx:
 
 ```text
@@ -42,7 +46,7 @@ npm run deploy:dry-run
 .\scripts\deployment\deploy.ps1 -Target All
 ```
 
-Check that HEAD is the authorized commit. The script builds from a temporary Git archive without workspace environment files. It uploads over pinned SSH, verifies the archive SHA-256 on the VPS and serializes activation and rollback with a Super EZ Tour lock. Web keeps the existing server scripts and checks the home, Hà Nội and Đà Nẵng entry points, JS/CSS and GLB responses. The release helper checks ViVu health before and after activation. Admin reports `STAGED` while its HTTPS vhost is absent. `All` deploys Web independently, then attempts API and Admin, reporting each result. A failed target restores its own earlier release where available.
+Check that HEAD is the authorized commit. Deployment rejects uncommitted release inputs and builds from a temporary Git archive without workspace environment files. `All` builds every artifact before uploading, then starts with API. An API failure holds Web and Admin at their current releases. Web and Admin report their own outcomes and have independent rollback. The API candidate first runs readiness against the active Compose profile in a one-off container without publishing its port. Production migrations, seed and data transfer require separate operations. The pipeline uploads over pinned SSH, verifies archive SHA-256 on the VPS, serializes activation and rollback, and checks ViVu before and after. Web uses the existing server-side release scripts and verifies key entry points and assets. Admin reports `STAGED` while HTTPS ingress is absent.
 
 ### 2.3 Manual Rollback
 

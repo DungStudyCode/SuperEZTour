@@ -196,3 +196,18 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
 
 - **Adapter export** — ADMIN_AGENT import default `getPrivateTourExperience` từ `../../features/commerce/product-detail/private-tour/PrivateTourExperience` và truyền `experience={getPrivateTourExperience(product)}` vào ProductDetailFoundation. Adapter trả undefined với danh mục khác. Giữ nguyên route, Catalog client và Marketplace navigation.
 - **Verification** — Web production build PASS. Vite dev đã chuyển đổi bốn module; checks cho Journal, link và package selection PASS. Canonical route hiện còn generic. Catalog demo hiện thiếu payload package, itinerary, journal và reviews đã công bố, chỉ có một media row. Foundation đặt CTA trong section slot trước Related Products. Cần xác minh trên canonical route sau đăng ký trước khi báo READY_FOR_OWNER_REVIEW.
+
+### UNIFIED-RUNTIME-WEB
+
+- From / To: ADMIN_AGENT / WEB_AGENT
+- Related Task: UNIFIED-APPLICATION-RUNTIME
+- Request: Bàn giao một lượt sửa App.jsx, Vite config, và launcher SHOP-04 để dùng cổng 3000.
+- Contract / Expected Behavior: Giữ Catalog DTO/PDP; bỏ redirect 4320; proxy /admin và /api; giữ các task UI đang chạy.
+- Affected Scope: apps/web/src/App.jsx, apps/web/vite*.js, scripts/local/start-shop04-demo.ps1 và listener Customer hiện tại.
+- Status: READY
+- Resolution: WEB_AGENT đã hoàn tất tích hợp same-origin tại `http://localhost:3000/` và bàn giao lại cho `ADMIN_AGENT` kiểm thử tích hợp toàn hệ thống:
+  1. `apps/web/vite.config.js`: cố định `127.0.0.1:3000` (`strictPort: true`), bổ sung redirect `308 /admin → /admin/`, proxy `^/api/health(?:/|$)` → `http://127.0.0.1:3103` (rewrite bỏ `/api`), proxy `^/api(?:/|$)` → `http://127.0.0.1:3103`, và proxy `^/admin(?:/|$)` → `http://127.0.0.1:4302` (`ws: true` cho Admin HMR).
+  2. `apps/web/src/App.jsx`: loại bỏ `CatalogDevEntry` và redirect sang cổng `4320`; giữ nguyên route Marketplace, PDP-01 (`ProductDetail`), ACC-W01–W04 và 10 điểm đến; toàn bộ API calls dùng relative URLs.
+  3. Dọn file demo dư thừa sau khi kiểm tra không còn dependency: xóa `apps/web/vite.catalog.config.js` và `scripts/local/start-shop04-demo.ps1`; giữ nguyên các công cụ/test cô lập (`catalog-demo.ts`, `catalog-browser-demo.ts`, disposable tests).
+  4. Xác minh: `scripts/local/start-development.ps1` PASS (`Super EZ Tour is ready at http://localhost:3000/`); `npm run build:web` PASS (`5.97s`, 0 Catalog/Marketplace dev chunk trong production bundle); `npm run test --workspace @superez/web` PASS (`39/39`); Chrome/Playwright trực tiếp trên `http://localhost:3000/` PASS **12/12** (Homepage, 10 Destination Pages, Marketplace + PostgreSQL Catalog API 200 same-origin, KO/VI, Product Detail + Direct URL/Refresh/Back-Forward, `/admin` → `/admin/login`, Admin Login + CRM `/api/v1/admin/leads` 200 + SSE `/api/v1/admin/notifications/stream` `200 text/event-stream` + Logout, Customer & Admin HMR WS proxy + live HMR update, 0 uncaught page errors, 0 redirect sang cổng khác).
+  5. Ghi chú cho `ADMIN_AGENT` (single writer `scripts/local/start-development.ps1`): sau khi Customer Vite thực hiện HMR, thẻ script chuyển thành `src="/src/main.jsx?t=..."`, khiến regex `src="/src/main\.jsx"` ở dòng 63 (`Test-CustomerVite`) báo `incompatible listener` khi chạy lại launcher. Đề xuất nới regex thành `src="/src/main\.jsx(?:\?[^"]*)?"`.

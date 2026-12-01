@@ -7,14 +7,14 @@ All dependency installation and verification run from the repository root (`D:\w
 | Command | Description |
 |---|---|
 | `npm ci` | Clean, deterministic install of all workspace dependencies from root `package-lock.json` |
-| `npm run dev:web` | Start `@superez/web` Vite dev server on `http://127.0.0.1:3000` |
-| `npm run dev:api` | Start `@superez/api` Fastify server in watch mode on `http://127.0.0.1:3103` |
+| `.\scripts\local\start-development.ps1` | Start or reuse the shared development system at `http://localhost:3000/` |
+| `npm run dev:web`, `npm run dev:api` | Component commands for runtime maintenance |
 | `npm run build` | Build shared checks, `@superez/web` (`apps/web/dist`), and `@superez/api` (`apps/api/dist`) |
 | `npm run build:web` | Build `@superez/web` production SPA bundle |
 | `npm run build:api` | Compile `@superez/api` TypeScript to `apps/api/dist` |
 | `npm test` | Run the root web and API test commands. Run Admin tests separately. |
 | `npm run typecheck` | Run API TypeScript checks. Admin has its own typecheck. |
-| `npm run dev --workspace @superez/admin` | Start Admin Vite on `http://127.0.0.1:4302/admin/` |
+| `npm run dev --workspace @superez/admin` | Internal Admin Vite component command |
 | `npm run build --workspace @superez/admin` | Typecheck and build Admin |
 | `npm test --workspace @superez/admin` | Run Admin unit tests |
 | `npm run e2e --workspace @superez/admin` | Run Playwright with the verified disposable setup in the Admin README |
@@ -57,16 +57,18 @@ All engineers and AI coding agents working in this repository **must** enforce t
 
 ## Runtime ownership and demo
 
-Observed on 2026-11-29. Recheck listeners and process identity before taking any action. Observed PID values are snapshots.
+The single-entry launcher is prepared. Same-origin Web integration waits for the WEB_AGENT handoff in [UNIFIED-RUNTIME-WEB](../../.agents/HANDOFF.md#unified-runtime-web).
 
-| Runtime | Loopback endpoint | Owner | Observed |
-|---|---|---|---|
-| Customer Vite | `127.0.0.1:3000` | WEB_AGENT | Listening, PID 39508 |
-| Admin Vite | `127.0.0.1:4302/admin/` | ADMIN_AGENT | Listening, PID 44596 |
-| Fastify | `127.0.0.1:3103` | ADMIN_AGENT | Listening, PID 5888 |
-| PostgreSQL development | `127.0.0.1:55431`, `superez_lead_dev` | ADMIN_AGENT | Listening, PID 9992 |
-| PostgreSQL integration and disposable targets | `127.0.0.1:55432` | ADMIN_AGENT | No listener observed |
+Use `http://localhost:3000/` for Customer and destinations, `/marketplace` for Catalog, `/admin/` for Admin, and `/api/` for API routes. The launcher verifies readiness at `/api/health/ready`, checks Catalog JSON and confirms that unauthenticated SSE is rejected.
 
-Use [Admin README](../../apps/admin/README.md) and [Lead Management local runbook](../../apps/api/LEAD_MANAGEMENT_LOCAL.md) for verified startup and test provisioning. Keep port 4302 for the accepted Admin demo. Check listeners and owners before startup or shutdown. Do not stop another agent's process or use bulk termination. Confirm shared outage work before stopping a cluster. Verify host, port, database and role before destructive disposable tests. Keep protected databases and production out of that test path.
+| Runtime | Loopback port | Owner |
+|---|---|---|
+| Customer Vite and shared proxy | 3000 | WEB_AGENT and ADMIN_AGENT coordination |
+| Fastify, including Catalog | 3103 | ADMIN_AGENT |
+| Admin Vite | 4302 | ADMIN_AGENT |
+| PostgreSQL `superez_lead_dev` | 55431 | ADMIN_AGENT |
+| PostgreSQL integration and disposable targets | 55432 | ADMIN_AGENT, test use only |
+
+The launcher uses the existing verified PostgreSQL installation and ignored `.local/postgres/dev.env` and `dev-managed.env`. It prepares additive Catalog schema changes and inserts labeled illustrative fixtures if the Catalog is empty. Keep CRM and Catalog data in the development cluster. Use [Admin README](../../apps/admin/README.md) and [Lead Management local runbook](../../apps/api/LEAD_MANAGEMENT_LOCAL.md) for account and test provisioning. Recheck listeners and process identity before startup or shutdown. A listener that fails readiness is reported for its owner to inspect. Use the separate test cluster and verified disposable databases for destructive tests.
 
 For feature demos report URL/route, startup, private access instructions for synthetic accounts, checklist and limitations. Notify `READY_FOR_OWNER_REVIEW` when the demo is available. Distinguish passing tests from explicit Product Owner acceptance. Report current runtime owner and any intentional left-running processes. Keep secrets and customer data out of reports.

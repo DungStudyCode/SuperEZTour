@@ -1,0 +1,5 @@
+services:
+  api:
+    environment:
+      ADMIN_PRODUCTION_TUNNEL_ONLY: "false"
+      ADMIN_PUBLIC_INGRESS: "true"

@@ -85,3 +85,9 @@ node ("--env-file=" + $file) apps/api/tests/support/catalog-browser-demo.ts rest
 | Launcher và build | Kiểm reuse hai listener khỏe và restart riêng API. Vite production build đạt. Nhánh tự provision theo guard được chuẩn bị cho registration không còn hợp lệ. Không mô phỏng hết hạn bằng cách chỉnh timestamp. |
 
 [Ảnh Product Detail sau phục hồi](../../../audit-evidence/shop-04-remediation-detail.png).
+
+## Unified Runtime Update · 2026-12-01 (`UNIFIED-RUNTIME-WEB`)
+
+- Entry point phát triển đã hợp nhất tại `http://localhost:3000/` qua `apps/web/vite.config.js` (proxy `/api/health`, `/api/` → `3103`, `/admin/` + HMR WS → `4302`, kèm `308 /admin → /admin/`).
+- Đã gỡ redirect tạm từ `3000` sang `4320` trong `apps/web/src/App.jsx` và dọn hai file demo dư thừa `apps/web/vite.catalog.config.js`, `scripts/local/start-shop04-demo.ps1` (khởi động chính thức bằng `scripts/local/start-development.ps1`; giữ nguyên các test/support cô lập).
+- Xác minh trực tiếp bằng Chrome/Playwright trên `http://localhost:3000/` đạt **12/12** (Customer, 10 điểm đến, Marketplace/PDP từ PostgreSQL Catalog API chính, KO/VI, Admin Login/CRM/SSE/Logout, HMR, 0 redirect cổng khác) và `npm run build:web` + `npm run test --workspace @superez/web` (39/39) PASS.

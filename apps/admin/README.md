@@ -4,9 +4,7 @@ Vietnamese internal CRM for the existing Fastify Admin API. The app is built at 
 
 ## Local use
 
-1. Start the verified local PostgreSQL development cluster. Confirm migrations 001–006, the managed-lead runtime grants and the existing Admin employee identity. See [local Lead Management and notifications](../api/LEAD_MANAGEMENT_LOCAL.md) and [Admin authentication](../api/ADMIN_AUTHENTICATION.md).
-2. Start Fastify on loopback port 3103, with `ADMIN_ENABLED=true`, `ADMIN_LEADS_ENABLED=true`, the independent read/write DSNs and exact `ADMIN_ORIGIN=http://127.0.0.1:4302`. Keep credentials and keys in ignored API or process configuration. If needed, use the backend bootstrap procedure interactively.
-3. From the repository root, run `npm run dev --workspace @superez/admin` and open `http://127.0.0.1:4302/admin/`.
+From the repository root, run `.\scripts\local\start-development.ps1` and open `http://localhost:3000/admin/`. The shared launcher sets the exact development Admin origin and proxies Admin Vite and API requests. Keep the local runtime files and credentials in the ignored development directory. Use the interactive bootstrap when the development database has no Admin identity. [Local Lead Management](../api/LEAD_MANAGEMENT_LOCAL.md) · [Admin authentication](../api/ADMIN_AUTHENTICATION.md).
 4. Run `npm run typecheck --workspace @superez/admin`, `npm test --workspace @superez/admin` and `npm run build --workspace @superez/admin`. A future host must serve the Admin asset directory and its SPA fallback under `/admin/`, with API requests routed to Fastify.
 
 Auth supports login, mandatory first-password change, own account and logout. Dashboard and lead views are role-scoped. Leads use exact reference search, server filters and cursor pagination. The route-backed detail supports masked customer data, independent contact and special-request disclosures, assignment, lifecycle, notes and activity. ADMIN employee actions include provisioning, profile and role updates, disable/reactivate, password reset and session revocation.

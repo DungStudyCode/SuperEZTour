@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { isIPv4 } from 'node:net';
 
 const local = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 export const contactMethods = ['phone', 'email', 'kakao'] as const;
@@ -33,23 +34,35 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
   }
   const intake = flag('LEAD_INTAKE_ENABLED');
   const adminEnabled = flag('ADMIN_ENABLED');
+  const tunnelOnly = flag('ADMIN_PRODUCTION_TUNNEL_ONLY');
+  const publicAdmin = flag('ADMIN_PUBLIC_INGRESS');
+  const trustedProxyIp = env.TRUSTED_PROXY_IPV4 || undefined;
+  if (trustedProxyIp && (!prod || !isIPv4(trustedProxyIp)
+    || !/^(?:10\.|172\.(?:1[6-9]|2\d|3[01])\.|192\.168\.)/.test(trustedProxyIp))) {
+    throw new Error('Expected one private production proxy IPv4 address');
+  }
+  if (publicAdmin && (!prod || !adminEnabled || tunnelOnly || !trustedProxyIp)) {
+    throw new Error('Public Admin requires its own gate and a pinned proxy address');
+  }
   let admin: { origin: string; key: Buffer; secure: boolean } | undefined;
   if (adminEnabled && !migration) {
     const origin = env.ADMIN_ORIGIN ?? '';
     let parsed: URL;
     try { parsed = new URL(origin); } catch { throw new Error('Invalid ADMIN_ORIGIN'); }
     const key = env.ADMIN_SECURITY_KEY ?? '';
-    if (prod || !local.has(host) || !local.has(parsed.hostname) || parsed.origin !== origin
-      || !['http:', 'https:'].includes(parsed.protocol) || !/^[a-fA-F0-9]{64}$/.test(key)) {
-      throw new Error('Admin requires local binding, exact loopback origin and a 32-byte security key');
+    const validIngress = prod
+      ? (tunnelOnly || publicAdmin) && ['https://superez.site', 'https://admin.superez.site'].includes(origin)
+      : !tunnelOnly && local.has(host) && local.has(parsed.hostname) && ['http:', 'https:'].includes(parsed.protocol);
+    if (!validIngress || parsed.origin !== origin || !/^[a-fA-F0-9]{64}$/.test(key)) {
+      throw new Error('Admin requires its approved ingress and a 32-byte security key');
     }
     admin = { origin, key: Buffer.from(key, 'hex'), secure: parsed.protocol === 'https:' };
   }
   const docs = flag('OPENAPI_ENABLED');
   const catalogEnabled = flag('CATALOG_ENABLED');
   const catalogPreview = flag('CATALOG_PREVIEW_ENABLED');
-  if ((catalogEnabled && (prod || !local.has(host))) || (catalogPreview && !catalogEnabled)) {
-    throw new Error('Catalog demo requires an explicitly enabled loopback environment');
+  if ((catalogEnabled && !prod && !local.has(host)) || (catalogPreview && (prod || !catalogEnabled))) {
+    throw new Error('Catalog previews require an explicitly enabled loopback development environment');
   }
   const policy = env.LEAD_POLICY_VERSION || '';
   const digestKey = env.LEAD_DIGEST_KEY || '';
@@ -77,20 +90,26 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
   }
   if (prod && (url.pathname === '/superez_lead_dev' || url.pathname === '/superez_lead_test')) throw new Error('Production cannot use a local synthetic database');
   const sslMode = env.DATABASE_SSL_MODE || (prod ? 'verify-full' : 'disable');
-  let adminLeads: { connectionString: string; key: Buffer } | undefined;
-  if (flag('ADMIN_LEADS_ENABLED') && !migration) {
-    if (!admin) throw new Error('Lead Management requires enabled local Admin');
+  const leadsEnabled = flag('ADMIN_LEADS_ENABLED');
+  const notificationsEnabled = env.ADMIN_NOTIFICATIONS_ENABLED === undefined && !prod
+    ? leadsEnabled : flag('ADMIN_NOTIFICATIONS_ENABLED');
+  if (!migration && notificationsEnabled && !leadsEnabled) throw new Error('Notifications require Lead Management');
+  let adminLeads: { connectionString: string; key: Buffer; notificationsEnabled?: boolean } | undefined;
+  if (leadsEnabled && !migration) {
+    if (!admin) throw new Error('Lead Management requires enabled Admin');
     const target = URL.parse(env.ADMIN_LEADS_DATABASE_URL ?? '');
-    const role = mode === 'test' ? 'superez_test_admin_leads_runtime' : 'superez_dev_admin_leads_runtime';
     const cursorKey = env.ADMIN_LEADS_CURSOR_KEY ?? '';
-    if (!target || target.protocol !== 'postgresql:' || target.hostname !== '127.0.0.1'
-      || target.port !== (mode === 'test' ? '55432' : '55431') || target.port !== url.port
-      || url.hostname !== target.hostname || target.pathname !== url.pathname
-      || target.username !== role || !target.password || target.search || target.hash || url.username === role
+    const localRole = mode === 'test' ? 'superez_test_admin_leads_runtime' : 'superez_dev_admin_leads_runtime';
+    const runtimeRole = /^superez_api_runtime(\.[a-z0-9]{20})?$/.exec(url.username);
+    const role = prod && runtimeRole ? 'superez_admin_leads' + (runtimeRole[1] ?? '') : localRole;
+    if (!target || target.protocol !== 'postgresql:'
+      || (prod ? !runtimeRole : target.hostname !== '127.0.0.1' || target.port !== (mode === 'test' ? '55432' : '55431'))
+      || target.hostname !== url.hostname || target.port !== url.port || target.pathname !== url.pathname
+      || target.username !== role || !target.password || target.search || target.hash || url.username === target.username
       || !/^[a-fA-F0-9]{64}$/.test(cursorKey) || Buffer.from(cursorKey,'hex').equals(admin.key)) {
-      throw new Error('Invalid dedicated local Lead Management database settings');
+      throw new Error('Invalid dedicated Lead Management database settings');
     }
-    adminLeads = {connectionString:target.href,key:Buffer.from(cursorKey,'hex')};
+    adminLeads = {connectionString:target.href,key:Buffer.from(cursorKey,'hex'),notificationsEnabled};
   }
   if (!['disable', 'verify-full'].includes(sslMode) || (prod && sslMode !== 'verify-full')) throw new Error('Invalid DATABASE_SSL_MODE');
   const caFile = env.DATABASE_CA_FILE;
@@ -99,7 +118,7 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
     try { ca = readFileSync(caFile, 'utf8'); } catch { throw new Error('Cannot read DATABASE_CA_FILE'); }
   }
   return {
-    mode, host, port: number('PORT', 3103, 65535), allowedOrigins, intake, docs, catalogEnabled, catalogPreview, policy, methods, digestKey, admin, adminLeads,
+    mode, host, port: number('PORT', 3103, 65535), allowedOrigins, intake, docs, catalogEnabled, catalogPreview, policy, methods, digestKey, admin, adminLeads, trustedProxyIp,
     rateMax: number('LEAD_RATE_MAX', 20, 1000),
     rateWindow: number('LEAD_RATE_WINDOW_MS', 60000, 3600000),
     bodyLimit: number('LEAD_BODY_LIMIT', 16384, 65536),

@@ -23,3 +23,16 @@ test('Notification reads, mutations and streams apply Admin authentication and o
     headers:{origin,'content-type':'application/json'},payload:{}});
   assert.equal(invalid.statusCode,401);
 });
+
+test('Lead Management can run with notification routes and stream closed', async t => {
+  const config = testConfig(undefined, {
+    ADMIN_ENABLED: 'true', ADMIN_ORIGIN: 'http://127.0.0.1:4302', ADMIN_SECURITY_KEY: randomBytes(32).toString('hex'),
+  });
+  const app = await buildApp({ ...config, adminLeads: {
+    connectionString: config.database.connectionString!, key: randomBytes(32), notificationsEnabled: false,
+  } }, { logStream: { write() {} } });
+  t.after(() => app.close());
+  assert.equal((await app.inject('/api/v1/admin/leads')).statusCode, 401);
+  assert.equal((await app.inject('/api/v1/admin/notifications')).statusCode, 404);
+  assert.equal((await app.inject('/api/v1/admin/notifications/stream')).statusCode, 404);
+});

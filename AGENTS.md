@@ -30,6 +30,8 @@ ChatGPT Lead phân tích, lên kế hoạch, giao việc và review. Antigravity
 
 ## Tài liệu chính
 
+Entry point development dùng chung là `http://localhost:3000/`. Customer, Marketplace, Admin và API dùng cùng origin. Khởi động bằng `./scripts/local/start-development.ps1`. Cổng nội bộ thuộc runtime dùng chung, chỉ mở thêm listener cho kiểm thử cô lập có phạm vi và không dùng làm URL demo. Dùng PostgreSQL development đã xác minh cho runtime. Giữ test và disposable databases riêng.
+
 - [Chỉ mục tài liệu](docs/README.md)
 - [ADMIN_AGENT](.agents/ADMIN_AGENT.md) · [WEB_AGENT](.agents/WEB_AGENT.md)
 - [Kiến trúc](docs/architecture/SYSTEM_ARCHITECTURE.md) · [Database](docs/architecture/DATABASE_ARCHITECTURE.md) · [Nghiệp vụ](docs/BUSINESS_RULES.md)

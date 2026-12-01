@@ -1,0 +1,19 @@
+BEGIN;
+GRANT USAGE ON SCHEMA superez_leads, superez_admin TO superez_admin_leads;
+GRANT SELECT (id, role, status, credential_generation) ON superez_admin.employees TO superez_admin_leads;
+GRANT SELECT (id, employee_id, token_digest, restricted, credential_generation, revoked_at, idle_until, absolute_until)
+  ON superez_admin.employee_sessions TO superez_admin_leads;
+GRANT SELECT (id, public_reference, status, destination_id, assignee_id, record_version, received_at, updated_at,
+  closed_at, closure_reason, departure_date, duration_days, adults, children, locale, itinerary_id,
+  closure_previous_status, preferences)
+  ON superez_leads.leads TO superez_admin_leads;
+GRANT UPDATE (assignee_id, status, closure_reason, closure_previous_status, closed_at, closed_by,
+  closure_explanation, updated_at, record_version)
+  ON superez_leads.leads TO superez_admin_leads;
+GRANT SELECT ON superez_leads.lead_private, superez_leads.consent_receipts TO superez_admin_leads;
+GRANT SELECT, INSERT ON superez_leads.lead_activity, superez_admin.lead_notes TO superez_admin_leads;
+GRANT INSERT ON superez_admin.lead_security_audit TO superez_admin_leads;
+GRANT INSERT (lead_id, event_type, event_version, event_key, actor_id, previous_recipient_id, assigned_recipient_id)
+  ON superez_leads.notification_outbox TO superez_admin_leads;
+GRANT USAGE ON SEQUENCE superez_leads.lead_activity_id_seq, superez_leads.notification_outbox_id_seq TO superez_admin_leads;
+COMMIT;

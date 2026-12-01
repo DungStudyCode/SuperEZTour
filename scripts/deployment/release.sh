@@ -85,6 +85,10 @@ compose() {
     SUPEREZ_API_IMAGE=$(cat "$release/image.txt") docker compose --project-name superez-api -f "$release/compose.prod.yml" "$@"
 }
 
+public_admin_mode() {
+    grep -Eq '^[[:space:]]*ADMIN_PUBLIC_INGRESS: "true"$' "$1/compose.prod.yml"
+}
+
 vivu
 echo 'ViVu before: HTTP 200'
 old_current=$(pointer current)
@@ -101,6 +105,12 @@ if [[ $action == deploy ]]; then
             { echo 'Provision the private production database environment and CA first'; exit 1; }
         docker image load --input "$candidate/image.tar"
         rm -f -- "$candidate/image.tar"
+        if valid_release "$old_current"; then
+            cp -- "$old_current/compose.prod.yml" "$candidate/compose.prod.yml"
+            if public_admin_mode "$old_current"; then
+                cp -- "$old_current/admin.conf.tunnel" "$old_current/tunnel-release.txt" "$candidate/"
+            fi
+        fi
     else
         [[ -s $candidate/index.html && -d $candidate/assets ]]
         if valid_release "$old_current"; then
@@ -117,12 +127,35 @@ elif [[ $action == rollback ]]; then
     candidate=$old_previous
     valid_release "$candidate"
     [[ $candidate != "$old_current" ]]
+    if [[ $target == API ]]; then
+        if { public_admin_mode "$old_current" && ! public_admin_mode "$candidate"; } ||
+           { ! public_admin_mode "$old_current" && public_admin_mode "$candidate"; }; then
+            echo 'Use set-admin-ingress.sh to change Admin ingress mode before rolling back API.' >&2
+            exit 1
+        fi
+    fi
 else
     exit 2
 fi
 
+api_switch_attempted=0
 activate() {
     if [[ $target == API ]]; then
+        compose "$candidate" run --rm --no-deps --entrypoint node api --input-type=module -e '
+            import { loadConfig } from "./dist/config/env.js";
+            import { buildApp } from "./dist/app.js";
+            let app;
+            try {
+                const config = loadConfig(process.env);
+                app = await buildApp(config, { logStream: { write() {} } });
+                if ((await app.inject("/health/ready")).statusCode !== 200 ||
+                    (config.catalogEnabled && (await app.inject("/api/v1/catalog/products?limit=1")).statusCode !== 200)) {
+                    process.exitCode = 1;
+                }
+            } catch { process.exitCode = 1; }
+            finally { await app?.close(); }
+        ' || { echo 'Candidate cannot use the active production profile. API was not replaced.' >&2; return 1; }
+        api_switch_attempted=1
         compose "$candidate" up -d --no-build --pull never
     elif [[ $target == Web ]]; then
         if [[ $action == deploy ]]; then
@@ -149,7 +182,7 @@ if activate && { [[ $target != Admin ]] || set_pointer current "$candidate"; } &
 fi
 
 echo "$target activation or health failed. Restoring prior release." >&2
-if [[ $target == API ]]; then
+if [[ $target == API && $api_switch_attempted == 1 ]]; then
     if valid_release "$old_current"; then
         compose "$old_current" up -d --no-build --pull never || echo 'Could not restart the previous API image' >&2
     else

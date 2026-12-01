@@ -12,17 +12,24 @@ param(
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $commit = (Invoke-Native 'git.exe' @('-C', $root, 'rev-parse', 'HEAD')).Trim()
 if ($commit -notmatch '^[a-f0-9]{40}$') { throw 'Unexpected Git object ID.' }
-$apps = if ($Target -eq 'All') { @('Web', 'API', 'Admin') } else { @($Target) }
+$apps = if ($Target -eq 'All') { @('API', 'Web', 'Admin') } else { @($Target) }
 Write-Host "Source Git HEAD: $commit (archived independently of the working tree)."
 if ($DryRun) {
+    Write-Host 'All selected artifacts would be built and verified before the first upload.'
     foreach ($app in $apps) { Write-Host "$app would build, verify, upload and run health checks." }
     return
 }
+
+$pending = @(Invoke-Native 'git.exe' @('-C', $root, 'status', '--porcelain', '--untracked-files=normal',
+    '--', 'package.json', 'package-lock.json', 'apps', 'packages', 'infrastructure', 'scripts/deployment'))
+if ($pending.Count) { throw 'Release inputs have uncommitted changes. Review and commit the intended snapshot before deployment.' }
 
 $tempRoot = (Resolve-Path -LiteralPath $env:TEMP).Path
 $work = Join-Path $tempRoot ('superez-release-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 $status = [ordered]@{}
+$artifacts = @{}
+$ids = @{}
 try {
     $snapshot = Join-Path $work 'source'
     $archive = Join-Path $work 'source.tar'
@@ -40,8 +47,20 @@ try {
                 finally { Pop-Location }
                 $dependenciesReady = $true
             }
-            $artifact = New-ReleaseArtifact $app $snapshot $work $id
-            $result = @(Publish-Release deploy $app $id $artifact)
+            $artifacts[$app] = New-ReleaseArtifact $app $snapshot $work $id
+            $ids[$app] = $id
+        } catch {
+            $status[$app] = 'FAILED'
+            Write-Warning ('{0} build: {1}' -f $app, $_.Exception.Message)
+        }
+    }
+    if ($artifacts.Count -ne $apps.Count) {
+        throw 'Artifact preparation failed. No release was uploaded.'
+    }
+    foreach ($app in $apps) {
+        try {
+            $id = $ids[$app]
+            $result = @(Publish-Release deploy $app $id $artifacts[$app])
             $result | Out-Host
             $status[$app] = if ($result -contains 'Admin artifact staged. HTTPS ingress is pending.') {
                 "STAGED ($id, ingress pending)"
@@ -49,6 +68,7 @@ try {
         } catch {
             $status[$app] = 'FAILED'
             Write-Warning ('{0}: {1}' -f $app, $_.Exception.Message)
+            if ($app -eq 'API') { break }
         }
     }
 } catch {

@@ -1,12 +1,27 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => {
-  const env = { ...loadEnv(mode, process.cwd(), 'VITE_'), ...process.env };
+export default defineConfig(() => {
   return {
-    plugins: [react()],
+    plugins: [
+      react(),
+      {
+        name: 'unified-admin-slash-redirect',
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            if (req.url === '/admin') {
+              res.statusCode = 308;
+              res.setHeader('Location', '/admin/');
+              res.end();
+              return;
+            }
+            next();
+          });
+        },
+      },
+    ],
     optimizeDeps: {
       exclude: ['maplibre-gl'],
     },
@@ -39,10 +54,21 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '127.0.0.1',
       port: 3000,
+      strictPort: true,
       open: false,
-      proxy: env.VITE_HANOI_SYNTHETIC_INTAKE === 'true' ? {
-        '^/api/v1/leads$': { target: 'http://127.0.0.1:3103' },
-      } : undefined,
+      proxy: {
+        '^/api/health(?:/|$)': {
+          target: 'http://127.0.0.1:3103',
+          rewrite: (requestPath) => requestPath.replace(/^\/api/, ''),
+        },
+        '^/api(?:/|$)': {
+          target: 'http://127.0.0.1:3103',
+        },
+        '^/admin(?:/|$)': {
+          target: 'http://127.0.0.1:4302',
+          ws: true,
+        },
+      },
     },
   };
 });

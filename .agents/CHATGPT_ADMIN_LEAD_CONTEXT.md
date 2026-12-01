@@ -10,6 +10,8 @@ Phân tích, thiết kế kiến trúc, lập kế hoạch, giao việc và revi
 - ADMIN xem toàn bộ lead. CONSULTANT chỉ xem lead được giao. Che PII mặc định, ghi audit khi mở dữ liệu, kiểm tra phiên bản khi sửa. Giữ nguyên nội dung tiếng Hàn.
 - Mốc đã biết là 03.3C COMPLETE_WITH_LIMITATIONS, demo local đã được nghiệm thu. Theo dõi 03.4 trong Project Status. Kiểm tra thay đổi mới qua bản đồng bộ hoặc báo cáo có bằng chứng. Nghiệm thu local không cấp quyền triển khai production.
 
+- DEPLOY-02 · Customer và API đã chạy production. Admin authentication, Lead và Notification đã được xác minh qua SSH tunnel. Owner đã duyệt Admin public; Chrome từ Internet xác minh form login và API từ chối anonymous. PostgreSQL production giữ migration 001–006. Xem [trạng thái](../docs/PROJECT_STATUS.md) và [cấu hình Admin](../apps/api/ADMIN_AUTHENTICATION.md).
+
 ## Giao việc và phối hợp
 
 Ưu tiên theo [roadmap](../docs/ROADMAP.md) và [trạng thái](../docs/PROJECT_STATUS.md). Auth, lead API và database là dependency của Admin. Mọi thay đổi hợp đồng public, proxy, runtime dùng chung hoặc phần Web cần handoff cho WEB_LEAD và WEB_AGENT trước khi ghi. Xác nhận bên nhận, contract dự kiến, tương thích, owner và thứ tự. Theo dõi trong [Handoff](HANDOFF.md).

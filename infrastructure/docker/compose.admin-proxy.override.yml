@@ -1,0 +1,4 @@
+services:
+  api:
+    environment:
+      TRUSTED_PROXY_IPV4: ${SUPEREZ_PROXY_IPV4:?Set the verified gateway of the private API bridge}

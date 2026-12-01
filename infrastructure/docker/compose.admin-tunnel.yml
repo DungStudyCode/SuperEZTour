@@ -1,0 +1,35 @@
+services:
+  api:
+    image: ${SUPEREZ_API_IMAGE:?Set the release image}
+    restart: unless-stopped
+    env_file: [ /etc/superez/api.env, /etc/superez/admin-auth.env ]
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3103"
+      ADMIN_ENABLED: "true"
+      ADMIN_PRODUCTION_TUNNEL_ONLY: "true"
+      ADMIN_ORIGIN: https://admin.superez.site
+      ADMIN_LEADS_ENABLED: "false"
+      LEAD_INTAKE_ENABLED: "false"
+      OPENAPI_ENABLED: "false"
+      CATALOG_ENABLED: "false"
+      CATALOG_PREVIEW_ENABLED: "false"
+      DATABASE_SSL_MODE: verify-full
+      DATABASE_CA_FILE: /etc/superez/database-ca.pem
+    ports:
+      - "127.0.0.1:3103:3103"
+    volumes:
+      - /etc/superez/database-ca.pem:/etc/superez/database-ca.pem:ro
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 384m
+    cpus: 0.75
+    pids_limit: 128
+    stop_grace_period: 20s
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
