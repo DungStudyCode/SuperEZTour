@@ -7,6 +7,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useConsultation } from '../../context/ConsultationContext';
 import { TripBuilderProvider } from './context/TripBuilderContext';
 import { initSmoothScroll, destroySmoothScroll } from '../../utils/lenisManager';
+import { marketplaceEnabled, marketplacePath } from '../../pages/Marketplace/paths';
 import './styles/destination-theme.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -186,6 +187,11 @@ const DestinationPage = ({ slugProp }) => {
               : 'Super EZ Tour chuyên thiết kế tour riêng 100% theo yêu cầu. Quý khách có thể nhận tư vấn và thiết kế lịch trình riêng ngay hôm nay.'}
           </p>
           <div className="dest-coming-soon-actions">
+            {marketplaceEnabled && destinationMeta && (
+              <Link className="dest-coming-soon-btn" to={`${marketplacePath}?destination=${encodeURIComponent(destinationMeta.id)}`}>
+                {isKorean ? '여행 상품' : 'Sản phẩm du lịch'}
+              </Link>
+            )}
             <button
               type="button"
               className="dest-coming-soon-btn primary"

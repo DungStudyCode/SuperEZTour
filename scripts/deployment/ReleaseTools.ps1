@@ -43,6 +43,9 @@ function New-ReleaseArtifact {
             'Web' {
                 Invoke-Native 'npm.cmd' @('run', 'build:web') | Out-Host
                 $output = Join-Path $Snapshot 'apps/web/dist'
+                if ($env:VITE_MARKETPLACE_ENABLED -ceq 'true') {
+                    Set-Content -LiteralPath (Join-Path $output '.superez-requires-catalog') -Value '1' -Encoding ASCII
+                }
             }
             'Admin' {
                 Invoke-Native 'npm.cmd' @('run', 'build', '--workspace', '@superez/admin') | Out-Host

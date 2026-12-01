@@ -14,6 +14,10 @@ $commit = (Invoke-Native 'git.exe' @('-C', $root, 'rev-parse', 'HEAD')).Trim()
 if ($commit -notmatch '^[a-f0-9]{40}$') { throw 'Unexpected Git object ID.' }
 $apps = if ($Target -eq 'All') { @('API', 'Web', 'Admin') } else { @($Target) }
 Write-Host "Source Git HEAD: $commit (archived independently of the working tree)."
+if ($apps -contains 'Web') {
+    $marketplaceEnabled = $env:VITE_MARKETPLACE_ENABLED -ceq 'true'
+    Write-Host "Web Marketplace release flag: $marketplaceEnabled"
+}
 if ($DryRun) {
     Write-Host 'All selected artifacts would be built and verified before the first upload.'
     foreach ($app in $apps) { Write-Host "$app would build, verify, upload and run health checks." }
@@ -21,7 +25,7 @@ if ($DryRun) {
 }
 
 $pending = @(Invoke-Native 'git.exe' @('-C', $root, 'status', '--porcelain', '--untracked-files=normal',
-    '--', 'package.json', 'package-lock.json', 'apps', 'packages', 'infrastructure', 'scripts/deployment'))
+    '--', 'package.json', 'package-lock.json', 'apps', 'packages', 'infrastructure', 'scripts/deployment', 'scripts/production'))
 if ($pending.Count) { throw 'Release inputs have uncommitted changes. Review and commit the intended snapshot before deployment.' }
 
 $tempRoot = (Resolve-Path -LiteralPath $env:TEMP).Path

@@ -381,7 +381,7 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Status | DONE |
 | Write Scope | Admin/API, cấu hình và scripts triển khai, hồ sơ trạng thái và context liên quan. Source Customer chỉ đọc trong lượt này. |
 | Shared Resources | VPS dùng chung với ViVu; chỉ chỉnh vhost Super EZ Tour và Docker project superez-api. PostgreSQL production giữ migration 001–006. |
-| Dependencies | Lead và Notification đã nghiệm thu qua tunnel. Admin public đã được Owner duyệt và xác minh bằng Chrome từ Internet. |
+| Dependencies | Lead và Notification đã nghiệm thu qua tunnel. Admin public đã được Owner duyệt và xác minh bằng Chrome từ Internet. Release production c311c73 đã qua Target All cô lập và health checks production. |
 | Blockers | Consultation production được Owner hoãn; Data API Supabase đã tắt theo Dashboard. Xem trạng thái Admin tại [Project Status](../docs/PROJECT_STATUS.md#deployment). |
 | Last Updated | 2026-12-01 |
 
@@ -396,4 +396,18 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Write Scope | API và Nginx template, launcher, tài liệu runtime (`ADMIN_AGENT`); `apps/web/vite.config.js`, `apps/web/src/App.jsx`, dọn `vite.catalog.config.js` & `start-shop04-demo.ps1` (`WEB_AGENT` — đã hoàn tất). |
 | Shared Resources | Cổng 3000/3103/4302, PostgreSQL development 55431 và cấu hình runtime |
 | Blockers | `UNIFIED-RUNTIME-WEB` đã hoàn tất (`READY`, 12/12 Chrome verification + `start-development.ps1` PASS). Bàn giao lại cho `ADMIN_AGENT` kiểm thử tích hợp toàn hệ thống và đóng task. |
+| Last Updated | 2026-12-01 |
+
+
+### PROD-01
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | PROD-01 |
+| Owner | ADMIN_AGENT, phối hợp WEB_AGENT |
+| Objective | Thống nhất runtime và quy trình triển khai local/production |
+| Status | BLOCKED |
+| Write Scope | Cờ Marketplace, launcher, gateway, công cụ release và tài liệu hiện có |
+| Shared Resources | Runtime 3000, 3103, 4302, PostgreSQL 55431/55432, VPS dùng chung ViVu |
+| Blockers | Duyệt tự động từ chối backup/restore dữ liệu CRM/Admin production. Gate và ingress production vẫn như cũ. |
 | Last Updated | 2026-12-01 |

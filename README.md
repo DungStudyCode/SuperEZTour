@@ -61,6 +61,7 @@ Run all commands from the repository root:
 | `npm run dev:api` | Start Fastify Lead API in watch mode (`http://127.0.0.1:3103`) |
 | `npm run build` | Build both `@superez/web` (`apps/web/dist`) and `@superez/api` (`apps/api/dist`) |
 | `npm run build:web` | Build `@superez/web` production bundle |
+| `./scripts/production/deploy.sh all --dry-run` | Preview deployment of the current commit from Git Bash |
 | `npm run build:api` | Compile `@superez/api` TypeScript to JavaScript |
 | `npm test` | Run all unit, HTTP-injection, contract, and localization tests |
 | `npm run typecheck` | Run strict TypeScript checking across API (`src` + `tests`) |

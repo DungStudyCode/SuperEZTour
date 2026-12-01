@@ -71,6 +71,25 @@ test('only the exact first proxy hop supplies the rate-limit address', async t =
   assert.equal(untrusted.json().ip, '172.19.0.2');
 });
 
+test('apex Admin keeps secure cookies and rejects requests from the legacy origin', async t => {
+  const config = loadConfig({
+    ...env,
+    ADMIN_ORIGIN: 'https://superez.site',
+    ADMIN_PRODUCTION_TUNNEL_ONLY: 'false',
+    ADMIN_PUBLIC_INGRESS: 'true',
+    TRUSTED_PROXY_IPV4: '172.19.0.1',
+  });
+  const app = await buildApp(config, { logStream: { write() {} } });
+  t.after(() => app.close());
+  assert.equal(config.admin?.secure, true);
+  const url = '/api/v1/admin/auth/csrf';
+  assert.equal((await app.inject({ url, headers: { origin: env.ADMIN_ORIGIN } })).statusCode, 403);
+  assert.equal((await app.inject({
+    url: '/api/v1/admin/auth/me',
+    headers: { origin: config.admin?.origin ?? '' },
+  })).statusCode, 401);
+});
+
 test('the approved production profile starts with Admin, Lead and SSE gated by auth', async t => {
   const config = loadConfig({
     ...env,

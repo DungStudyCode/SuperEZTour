@@ -74,5 +74,3 @@ export const productCategories = categories.map(({ id, navigation = null, ...cat
   ...category,
   navigation,
 }));
-
-export const marketplaceNavigation = null;

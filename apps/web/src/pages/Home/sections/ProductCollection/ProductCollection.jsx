@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useLanguage } from '../../../../context/LanguageContext';
-import { marketplaceNavigation, productCategories } from './productCategories';
-import { marketplaceCategoryPath, marketplacePath } from '../../../Marketplace/paths';
+import { productCategories } from './productCategories';
+import { marketplaceCategoryPath, marketplaceEnabled, marketplacePath } from '../../../Marketplace/paths';
 import './ProductCollection.css';
 
-const demoMarketplace = import.meta.env.DEV ? marketplacePath : marketplaceNavigation;
+const marketplaceNavigation = marketplaceEnabled ? marketplacePath : null;
 
 const visibleCategories = productCategories
   .filter((category) => category.visible)
@@ -79,7 +79,7 @@ function SignatureShoppingBagIcon() {
 function CategoryTile({ category, locale, unavailableLabel, onSelectUpcoming }) {
   const [imageFailed, setImageFailed] = useState(false);
   const { name, image, navigation: originalTarget, saleStatus } = category;
-  const navigation = demoMarketplace
+  const navigation = marketplaceNavigation
     ? { kind: 'route', href: marketplaceCategoryPath(category.id) }
     : originalTarget;
   const isUpcomingOnly = !navigation && saleStatus === 'not-open';
@@ -196,8 +196,8 @@ export default function ProductCollection() {
           </div>
 
           <div className="product-collection__mp-action">
-            {demoMarketplace ? (
-              <Link className="product-collection__mp-cta" to={demoMarketplace}>
+            {marketplaceNavigation ? (
+              <Link className="product-collection__mp-cta" to={marketplaceNavigation}>
                 <span>{mpCta}</span>
                 <ArrowRight size={16} aria-hidden="true" className="product-collection__mp-arrow" />
               </Link>

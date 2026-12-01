@@ -9,6 +9,7 @@ import { useConsultation } from '../../../../context/ConsultationContext';
 import { getDestinationNav } from '../../data/destinationNav.config';
 import { getLenis } from '../../../../utils/lenisManager';
 import { useNavbarScroll } from '../../../../hooks/useNavbarScroll';
+import { marketplaceEnabled, marketplacePath } from '../../../../pages/Marketplace/paths';
 import './DestinationHeader.css';
 
 function isReducedMotionPreferred() {
@@ -45,6 +46,8 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
 
   // Destination identity & scoped variants
   const destId = destination?.id || destination?.slug || 'da-nang';
+  const marketplaceDestination = `${marketplacePath}?destination=${encodeURIComponent(destId)}`;
+  const marketplaceLabel = isKorean ? '여행 상품' : 'Sản phẩm du lịch';
   const isHanoi = destId === 'ha-noi';
   const isDaNang = destId === 'da-nang';
   const showHotline = !isHanoi && !isDaNang;
@@ -394,6 +397,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
                 </button>
               );
             })}
+            {marketplaceEnabled && <Link className="dest-nav-link" to={marketplaceDestination}>{marketplaceLabel}</Link>}
           </nav>
 
           {/* Action CTAs & Language Switcher */}
@@ -580,6 +584,11 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
                 </button>
               );
             })}
+            {marketplaceEnabled && (
+              <Link className="dest-mobile-marketplace" to={marketplaceDestination} onClick={() => setIsMobileMenuOpen(false)}>
+                {marketplaceLabel}<ChevronRight size={18} />
+              </Link>
+            )}
           </nav>
 
           {/* Mobile Footer CTAs */}

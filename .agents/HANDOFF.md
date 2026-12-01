@@ -211,3 +211,10 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
   3. Dọn file demo dư thừa sau khi kiểm tra không còn dependency: xóa `apps/web/vite.catalog.config.js` và `scripts/local/start-shop04-demo.ps1`; giữ nguyên các công cụ/test cô lập (`catalog-demo.ts`, `catalog-browser-demo.ts`, disposable tests).
   4. Xác minh: `scripts/local/start-development.ps1` PASS (`Super EZ Tour is ready at http://localhost:3000/`); `npm run build:web` PASS (`5.97s`, 0 Catalog/Marketplace dev chunk trong production bundle); `npm run test --workspace @superez/web` PASS (`39/39`); Chrome/Playwright trực tiếp trên `http://localhost:3000/` PASS **12/12** (Homepage, 10 Destination Pages, Marketplace + PostgreSQL Catalog API 200 same-origin, KO/VI, Product Detail + Direct URL/Refresh/Back-Forward, `/admin` → `/admin/login`, Admin Login + CRM `/api/v1/admin/leads` 200 + SSE `/api/v1/admin/notifications/stream` `200 text/event-stream` + Logout, Customer & Admin HMR WS proxy + live HMR update, 0 uncaught page errors, 0 redirect sang cổng khác).
   5. Ghi chú cho `ADMIN_AGENT` (single writer `scripts/local/start-development.ps1`): sau khi Customer Vite thực hiện HMR, thẻ script chuyển thành `src="/src/main.jsx?t=..."`, khiến regex `src="/src/main\.jsx"` ở dòng 63 (`Test-CustomerVite`) báo `incompatible listener` khi chạy lại launcher. Đề xuất nới regex thành `src="/src/main\.jsx(?:\?[^"]*)?"`.
+
+
+### PROD-01
+
+- ADMIN_AGENT phối hợp WEB_AGENT. Cờ release `VITE_MARKETPLACE_ENABLED` dùng chung cho Marketplace, PDP, Homepage, Navbar và Destination. Giữ các luồng PDP, Accommodation và Consultation đang có.
+- Launcher bật Marketplace khi tạo Customer Vite mới. Runtime do phiên khác giữ cần được bàn giao trước khi thay listener thiếu cờ. Cấu hình Nginx, deploy và rollback ở runbook hiện có.
+- Production vẫn dùng `c311c73`. Chưa chạy `007` và chưa đổi ingress. Thao tác backup/restore CRM/Admin cần đường thực thi được phép trước rollout.

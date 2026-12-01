@@ -149,7 +149,9 @@ activate() {
                 const config = loadConfig(process.env);
                 app = await buildApp(config, { logStream: { write() {} } });
                 if ((await app.inject("/health/ready")).statusCode !== 200 ||
-                    (config.catalogEnabled && (await app.inject("/api/v1/catalog/products?limit=1")).statusCode !== 200)) {
+                    (config.catalogEnabled &&
+                        ((await app.inject("/api/v1/catalog/categories")).statusCode !== 200 ||
+                         (await app.inject("/api/v1/catalog/products?limit=1")).statusCode !== 200))) {
                     process.exitCode = 1;
                 }
             } catch { process.exitCode = 1; }
@@ -158,6 +160,13 @@ activate() {
         api_switch_attempted=1
         compose "$candidate" up -d --no-build --pull never
     elif [[ $target == Web ]]; then
+        if [[ -f $candidate/.superez-requires-catalog ]]; then
+            curl --noproxy '*' -fsS --max-time 8 --resolve superez.site:443:127.0.0.1 \
+                https://superez.site/api/v1/catalog/categories | grep -E '^\{"items":\[' >/dev/null || {
+                echo 'Marketplace Web requires a healthy apex Catalog API.' >&2
+                return 1
+            }
+        fi
         if [[ $action == deploy ]]; then
             /opt/superez/scripts/deploy.sh "$id"
         else

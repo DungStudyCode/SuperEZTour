@@ -132,3 +132,23 @@ For an isolated config, run `nginx -t -c <isolated-config>` first. Then use `cur
 - The first deployment needs a second successful release before a previous release is available for rollback.
 - For browser verification, check the destination route, WebGL rendering and console. HTTP checks verify delivery of the application and assets.
 - For authorized manual recovery, record the current target, verify the selected release directory and its assets, then atomically replace the current symlink using a temporary symlink on the same filesystem. Confirm the resolved target and repeat the health checks in section 2. Release deletion requires explicit approval, including releases outside the five most recent.
+### PROD-01 entry point
+
+Run these commands in Git Bash on the Windows workstation with Docker Desktop available.
+
+```bash
+./scripts/production/deploy.sh all --marketplace --dry-run
+./scripts/production/deploy.sh database backup
+./scripts/production/deploy.sh database migrate <verified-backup-id>
+./scripts/production/deploy.sh api
+./scripts/production/deploy.sh web --marketplace
+./scripts/production/deploy.sh admin
+```
+
+The database procedure targets the Super EZ Tour production project and checks the active image against migration history. Its backup covers the two application schemas, retains the dump on the VPS, and requires a successful restore in a local container with no external network. The restore drill skips role ownership and ACL replay because the container uses disposable roles. The archive retains them for an authorized recovery into an environment with the matching roles. The migration command accepts a checksum-verified dump tied to the active API image. Keep migration and deployment sequential.
+
+Before activating Marketplace Web, enable `CATALOG_ENABLED=true` in the intended API release profile and verify the categories, listings and published-only policy. Keep `CATALOG_PREVIEW_ENABLED=false`. The Web release requires the apex categories endpoint before switching the current pointer. `all --marketplace` builds all artifacts first and activates API, Web and Admin in order using the configured API profile. The release command inherits the current Compose profile, so an API deployment alone does not change approved gates or move Admin to apex.
+
+For an apex Admin cutover, stage the apex snippets and one exact Admin origin, test the production-equivalent configuration in isolation, and verify the apex login, cookies, CSRF, CRM and SSE. Keep the legacy vhost configuration and its API profile available for rollback. Restore the matching profile and vhost together if the cutover fails, validate with `nginx -t` before reload and verify ViVu.
+
+Application rollback uses `./scripts/production/deploy.sh rollback web`, `rollback api` or `rollback admin`. Roll back Web first if the previous API lacks Catalog. Application rollback leaves schema and production data in place.

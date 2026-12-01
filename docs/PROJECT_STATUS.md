@@ -19,6 +19,10 @@ Giới hạn đã biết: tra cứu phân công dùng danh sách nhân viên ph�
 
 ## Deployment
 
+- PROD-01 · **BLOCKED tại backup production.** Production tiếp tục dùng `c311c73` với PostgreSQL `001–006`, Catalog đóng và Admin trên subdomain. Bản local đã tách cờ Marketplace khỏi DEV. Bước backup/restore CRM và Admin trên VPS cần được cấp quyền thực thi trước khi áp dụng `007`. [Runbook triển khai](operations/DEPLOYMENT.md).
+
+- Release production `c311c73` · Target All đã cập nhật Web, API và Admin sau khi kiểm thử Docker/SSH cô lập đạt. Production xác minh API live/ready, Web/Admin HTTP 200, CRM/SSE từ chối truy cập ẩn danh và ViVu HTTP 200. PostgreSQL giữ `001–006` và các feature gate giữ nguyên.
+
 - UNIFIED-APPLICATION-RUNTIME · API development chính đã đọc Catalog từ PostgreSQL cùng CRM và Notification. Launcher và cấu hình apex đã chuẩn bị. Phần Web proxy và route Marketplace chờ [bàn giao WEB_AGENT](../.agents/HANDOFF.md#unified-runtime-web). Production giữ cấu hình đang chạy.
 
 - DEPLOY-02 · **DONE trong phạm vi Owner duyệt.** Customer Web và API production hoạt động. Admin public mở sau phê duyệt ngày 2026-12-01. Chrome từ Internet tải form đăng nhập qua TLS 1.3. API trả `401` cho truy cập ẩn danh vào identity, nhân viên, Lead và SSE. Login, Lead và Notification đã được kiểm thử với phiên ADMIN qua tunnel. Trusted proxy giới hạn ở một gateway và Nginx giới hạn login theo IP. Owner hoãn Consultation production và xác nhận Supabase Data API đã tắt. Database giữ migration `001–006`. [Cấu hình và rollback Admin](../apps/api/ADMIN_AUTHENTICATION.md) · [Consent KO/VI dự thảo](features/CONSULTATION.md).

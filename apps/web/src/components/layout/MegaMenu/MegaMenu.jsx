@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { VIETNAM_DESTINATIONS, VIETNAM_REGIONS } from '../../../data/vietnamDestinations';
 import { useLanguage } from '../../../context/LanguageContext';
+import { marketplaceCategoryPath, marketplaceEnabled, marketplacePath } from '../../../pages/Marketplace/paths';
 import {
   SignatureDestinationIcon,
   SignatureProductIcon,
@@ -18,6 +19,15 @@ const products = [
   { id: 'wellness', ko: ['스파 · 웰니스', '여행 중 즐기는 휴식과 케어'], vi: ['Spa & Wellness', 'Thư giãn và chăm sóc trong chuyến đi'] },
   { id: 'guide', ko: ['가이드', '현지 가이드와 함께하는 여행'], vi: ['Hướng dẫn viên', 'Khám phá cùng hướng dẫn viên địa phương'] },
 ];
+
+const catalogCategories = {
+  tours: 'private-tours',
+  stays: 'accommodation',
+  transport: 'private-transport',
+  cruise: 'cruises',
+  wellness: 'spa-wellness',
+  guide: 'local-guides',
+};
 
 export function DestinationLinks({ onClose, onOpenQuoteModal, source }) {
   const { isKorean } = useLanguage();
@@ -62,7 +72,9 @@ export function ProductLinks({ onClose }) {
   const { isKorean } = useLanguage();
   return (
     <ul className="home-commerce-products">
-      {products.map(({ id, href, to, ko, vi }) => {
+      {products.map(({ id, href: fallbackHref, to: fallbackRoute, ko, vi }) => {
+        const href = marketplaceEnabled ? undefined : fallbackHref;
+        const to = marketplaceEnabled ? marketplaceCategoryPath(catalogCategories[id] ?? id) : fallbackRoute;
         const [title, description] = isKorean ? ko : vi;
         const content = (
           <>
@@ -94,6 +106,9 @@ export function CollectionLink({ type, onClose }) {
   const label = destination
     ? (isKorean ? '전체 여행지 보기' : 'Xem tất cả điểm đến')
     : (isKorean ? '여행 상품 및 서비스 둘러보기' : 'Khám phá sản phẩm và dịch vụ');
+  if (!destination && marketplaceEnabled) {
+    return <Link className="home-commerce-collection-link" to={marketplacePath} onClick={onClose}>{label}</Link>;
+  }
   return <a className="home-commerce-collection-link" href={destination ? '#destinations' : '#travel-services'} onClick={onClose}>{label}</a>;
 }
 

@@ -60,8 +60,10 @@ function Test-Web {
 
 function Test-CustomerVite {
     $page = Read-Response "$origin/"
+    $marketplace = Read-Response "$origin/src/pages/Marketplace/paths.js"
     return $page.status -eq 200 -and $page.body -match 'src="/src/main\.jsx(?:\?[^"]*)?"' -and
-        $page.body -match 'Super EZ'
+        $page.body -match 'Super EZ' -and $marketplace.status -eq 200 -and
+        $marketplace.body -match '"VITE_MARKETPLACE_ENABLED"\s*:\s*"true"'
 }
 
 function Wait-Ready([string]$service, [scriptblock]$check, $process) {
@@ -87,7 +89,11 @@ foreach ($file in @($cluster, $pgCtl, (Join-Path $postgres 'dev.env'), (Join-Pat
 }
 $logDir = Join-Path $repo '.local/runtime'
 New-Item -ItemType Directory -Path $logDir -Force | Out-Null
-$lock = [IO.File]::Open((Join-Path $logDir 'startup.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+try {
+    $lock = [IO.File]::Open((Join-Path $logDir 'startup.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+} catch [IO.IOException] {
+    throw 'Another development launcher holds the startup lock. Let it finish before retrying.'
+}
 $started = @()
 Push-Location $repo
 try {
@@ -136,9 +142,15 @@ try {
         Wait-Ready 'Admin' { Test-Admin 'http://127.0.0.1:4302' } $admin
     }
     if (!$webRunning) {
-        $web = Start-ServiceProcess 'web' (Join-Path $repo 'apps/web') @('../../node_modules/vite/bin/vite.js')
+        $priorMarketplace = $env:VITE_MARKETPLACE_ENABLED
+        try {
+            $env:VITE_MARKETPLACE_ENABLED = 'true'
+            $web = Start-ServiceProcess 'web' (Join-Path $repo 'apps/web') @('../../node_modules/vite/bin/vite.js')
+        } finally {
+            [Environment]::SetEnvironmentVariable('VITE_MARKETPLACE_ENABLED', $priorMarketplace, 'Process')
+        }
         $started += $web
-        Wait-Ready 'Customer Web' { Test-Web } $web
+        Wait-Ready 'Customer Web' { (Test-CustomerVite) -and (Test-Web) } $web
     }
     Wait-Ready 'Unified routing' { Test-Web } $null
     Write-Output "Super EZ Tour is ready at $origin/"
