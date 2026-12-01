@@ -222,4 +222,9 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
   - Web: `20261201-164610-25c264b-b2b82a01` (`https://superez.site/`, `/destinations/da-nang`, `zizi-mascot.png`, `brand-banner.webp` 200).
   - Admin: `20261201-164625-25c264b-c8e23cce` (`https://admin.superez.site/admin/` 200).
   - ViVu: `HTTP 200` trước & sau mọi bước kích hoạt (`vivu-backend` healthy). PostgreSQL production giữ `001–006` (chưa chạy `007`), giữ nguyên credentials, ingress và feature gates.
-- **Kết thúc quyền ownership tạm thời:** Bàn giao lại `PROD-01` (vẫn giữ gate backup/restore CRM/Admin trước khi mở `007`/Marketplace production) về `ADMIN_AGENT`.
+- **Production Catalog & Marketplace Rollout · 2026-12-01 (theo cấp phép trực tiếp của Owner):**
+  1. Đã sửa `--dbname="$MIGRATION_DATABASE_URL"` trong `scripts/production/catalog-database.sh` (commit `edac97f`), sao lưu PostgreSQL production (`superez_admin`, `superez_leads`) và xác minh restore thành công trong PostgreSQL 17 cô lập: Backup ID `20261201T095533Z-VYtLeDDo`.
+  2. Đã triển khai `007_product_catalog.sql` trên production DB và cấp quyền chỉ-đọc `USAGE` + `SELECT` trên `visible_categories`, `published_products` (`security_barrier=true`) cho `superez_api_runtime` (`10` danh mục hiển thị, `0` sản phẩm synthetic).
+  3. Đã bật `CATALOG_ENABLED="true"` trên `superez-api` (giữ `CATALOG_PREVIEW_ENABLED="false"`, `LEAD_INTAKE_ENABLED="false"`, `ADMIN_ENABLED="true"`, `ADMIN_NOTIFICATIONS_ENABLED="true"`), và deploy Web `20261201-165933-edac97f-92211059` với `VITE_MARKETPLACE_ENABLED=true`.
+  4. Xác minh Chrome live: `https://superez.site/marketplace` gọi `/api/v1/catalog/categories` & `/products` (`200`), PDP xử lý graceful `404`, `POST /api/v1/leads` đóng (`503`), `https://admin.superez.site/admin/` (`200`, `/auth/me` `401`), ViVu (`200`), `0` page errors.
+- **Kết thúc quyền ownership tạm thời:** Bàn giao lại cho `ADMIN_AGENT`. Dữ liệu sản phẩm thật chưa có sẵn trong repo nên Catalog production đang có 10 danh mục chính thức và 0 sản phẩm synthetic; sẵn sàng nhập sản phẩm thật đã duyệt (`illustrative = false, verified_at = now()`).

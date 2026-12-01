@@ -406,8 +406,8 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Task ID | PROD-01 |
 | Owner | ADMIN_AGENT, phối hợp WEB_AGENT |
 | Objective | Thống nhất runtime và quy trình triển khai local/production |
-| Status | BLOCKED |
+| Status | DONE |
 | Write Scope | Cờ Marketplace, launcher, gateway, công cụ release và tài liệu hiện có |
 | Shared Resources | Runtime 3000, 3103, 4302, PostgreSQL 55431/55432, VPS dùng chung ViVu |
-| Blockers | Release `25c264b` đã triển khai `Target All` thành công (API/Web/Admin live, `VITE_MARKETPLACE_ENABLED=False`, DB `001–006`, ViVu healthy); quyền tiếp quản tạm thời của `WEB_AGENT` đã kết thúc và bàn giao lại cho `ADMIN_AGENT`. Bước backup/restore CRM/Admin production vẫn giữ gate trước khi chạy `007`. |
+| Blockers | Đã hoàn tất theo cấp phép Owner (2026-12-01): backup & restore verified `20261201T095533Z-VYtLeDDo`, migration `007_product_catalog.sql` + least-privilege grants, `CATALOG_ENABLED=true` (`CATALOG_PREVIEW_ENABLED=false`, `LEAD_INTAKE_ENABLED=false`), Web `20261201-165933-edac97f-92211059` (`VITE_MARKETPLACE_ENABLED=true`). Production có 10 danh mục thật, 0 sản phẩm synthetic, Admin & ViVu bình thường. Quyền tiếp quản tạm thời đã kết thúc. |
 | Last Updated | 2026-12-01 |
