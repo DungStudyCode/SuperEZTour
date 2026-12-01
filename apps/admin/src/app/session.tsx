@@ -1,5 +1,6 @@
 import { createContext,useContext,useEffect,useRef,useState } from 'react';
 import type { ReactNode } from 'react';
+import {flushSync} from 'react-dom';
 import {useQueryClient} from '@tanstack/react-query';
 import {AdminClient,AdminError} from '../api/client';
 import type {Identity} from '../api/types';
@@ -42,10 +43,14 @@ export function SessionProvider({children}:{children:ReactNode}){
   const restored=(event:PageTransitionEvent)=>{
    if(event.persisted){discard('unavailable');void refresh();}
   };
+  const leaving=(event:PageTransitionEvent)=>{
+   if(event.persisted)flushSync(()=>discard('unavailable'));
+  };
   window.addEventListener('focus',focus);
   window.addEventListener('pageshow',restored);
+  window.addEventListener('pagehide',leaving);
   void refresh();
-  return()=>{generation.current++;api.clear();window.removeEventListener('focus',focus);window.removeEventListener('pageshow',restored);broadcast?.close();api.onSessionLost=undefined;};
+  return()=>{generation.current++;api.clear();window.removeEventListener('focus',focus);window.removeEventListener('pageshow',restored);window.removeEventListener('pagehide',leaving);broadcast?.close();api.onSessionLost=undefined;};
  },[api,cache]);
  async function login(email:string,password:string){
   let challenge:string;

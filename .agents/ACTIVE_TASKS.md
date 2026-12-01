@@ -79,12 +79,40 @@ Mỗi task một mục. Owner đọc lại file trước khi cập nhật và ch
 | Task ID | DA_NANG_CONTEXTUAL_COMMERCE_TASK_04 |
 | Owner | WEB_AGENT |
 | Objective | Triển khai Product Interaction dùng chung cho Commerce (`ProductQuickPreview.jsx` + `.css`, `useCommerceQuickPreview.js`, `commerceConsultationAdapter.js`, `commerceInteraction.test.js` và prefill `departureDate` trong `ConsultationContext.jsx`) |
-| Status | IN_PROGRESS |
-| Write Scope | `apps/web/src/features/commerce/`, chỉnh sửa có mục tiêu `departureDate` trong `apps/web/src/context/ConsultationContext.jsx`, báo cáo chính tại `docs/reports/web/DA_NANG_CONTEXTUAL_COMMERCE_TASK_04_PRODUCT-INTERACTION_REPORT.md` và mục của `WEB_AGENT` trong `.agents/ACTIVE_TASKS.md` / `docs/PROJECT_STATUS.md` |
+| Status | DONE |
+| Write Scope | `apps/web/src/features/commerce/`, chỉnh sửa có mục tiêu `departureDate` trong `apps/web/src/context/ConsultationContext.jsx`, [Báo cáo Task 04](../docs/reports/web/TASK-DA-NANG-04_PRODUCT-INTERACTION_REPORT.md) (đã nghiệm thu kỹ thuật kèm điều kiện kiểm chứng tích hợp tại Task 05; không đăng ký ghi tiếp) |
 | Shared Resources | Chỉ đọc `@superez/contracts` (`ENTRY_SOURCES`, `KNOWN_DESTINATIONS`, `isValidCalendarDate`, `seoulToday`), `lenisManager.js` (`getLenis`), `LanguageContext`; không sửa Backend, Admin, contracts hay trang Đà Nẵng |
 | Dependencies | `DA_NANG_CONTEXTUAL_COMMERCE_TASK_02` (`DONE`), `DA_NANG_CONTEXTUAL_COMMERCE_TASK_03` (`DONE`); không yêu cầu Backend Handoff |
+| Blockers | Không ghi nhận (nghiệm thu kỹ thuật kèm điều kiện xác minh trên trang thật ở Task 05) |
+| Last Updated | 2026-11-30 |
+
+### DA_NANG_CONTEXTUAL_COMMERCE_TASK_05
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | DA_NANG_CONTEXTUAL_COMMERCE_TASK_05 |
+| Owner | WEB_AGENT |
+| Objective | Tích hợp hoàn chỉnh 12 sections tại `/destinations/da-nang` theo Implementation Plan V2 (`DaNangCommerceHost.jsx`, Quick Preview Drawer / Bottom Sheet, Consultation Adapter, 7 Quick Nav anchors, Footer, scroll spy, deep links và fail-closed production) |
+| Status | DONE |
+| Write Scope | [Báo cáo Task 05](../docs/reports/web/TASK-DA-NANG-05_PAGE-INTEGRATION_REPORT.md) (đã nghiệm thu và bàn giao sang Task 05.1; không đăng ký ghi tiếp) |
+| Shared Resources | Dùng chung Customer Vite (`127.0.0.1:3000`); chỉ đọc `@superez/contracts`, `ConsultationContext`, `lenisManager`; không chạm Admin/API/DB/contracts/lockfile hay source các scene bị loại khỏi trang |
+| Dependencies | `DA_NANG_CONTEXTUAL_COMMERCE_TASK_02` (`DONE`), `TASK_03` (`DONE`), `TASK_04` (`DONE`) |
+| Blockers | Không ghi nhận (Product Owner đã giao tiếp `TASK_05_1`) |
+| Last Updated | 2026-11-30 |
+
+### DA_NANG_CONTEXTUAL_COMMERCE_TASK_05_1
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | DA_NANG_CONTEXTUAL_COMMERCE_TASK_05_1 |
+| Owner | WEB_AGENT |
+| Objective | Nâng cấp trang `/destinations/da-nang` với Compact Navbar 4 mục (`Khám phá`, `Lịch trình`, `Blog`, `Tư vấn`), bổ sung Section 11 `DaNangTravelJournal` phong cách Travel Magazine / Editorial mở rộng từ 12 lên 13 sections, và cập nhật Roadmap Task 07.1–07.3 |
+| Status | REVIEW |
+| Write Scope | `apps/web/src/features/destinations/components/DaNang/Journal/`, `apps/web/src/features/destinations/components/DaNang/DaNangExperiencePage.jsx`, `apps/web/src/features/destinations/data/destinationNav.config.js` (`da-nang` only), `apps/web/src/features/destinations/components/DestinationHeader/DestinationHeader.{jsx,css}`, `apps/web/src/locales/{ko,vi}.json`, `docs/audits/DA_NANG_CONTEXTUAL_COMMERCE_IMPLEMENTATION_PLAN_V2.md`, `docs/ROADMAP.md` (mục Customer Web), [Báo cáo Task 05.1](../docs/reports/web/TASK-DA-NANG-05.1_COMPACT-NAV-JOURNAL_REPORT.md) và mục `WEB_AGENT` trong `.agents/ACTIVE_TASKS.md`, `docs/PROJECT_STATUS.md`, `docs/README.md` |
+| Shared Resources | Dùng chung Customer Vite (`127.0.0.1:3000`); giữ nguyên Navbar Hà Nội, Admin, Backend, contracts và dependencies |
+| Dependencies | `DA_NANG_CONTEXTUAL_COMMERCE_TASK_05` (`DONE`) |
 | Blockers | Không ghi nhận |
-| Last Updated | 2026-11-29 |
+| Last Updated | 2026-11-30 |
 
 ### 03.4
 
@@ -100,7 +128,7 @@ Mỗi task một mục. Owner đọc lại file trước khi cập nhật và ch
 | Blockers | COMPLETE_WITH_LIMITATIONS · OWNER_ACCEPTED 12/12 demo. Database outage verification, migration 006 readiness và production readiness chuyển sang phạm vi 03.5. |
 | Last Updated | 2026-11-29 |
 
-WEB_AGENT đã xác nhận trạng thái các task Da Nang Contextual Commerce ở trên (`TASK_01`: DONE, `TASK_02`: DONE, `TASK_03`: DONE, `TASK_04`: REVIEW; `TASK_05` chưa mở).
+WEB_AGENT đã xác nhận trạng thái các task Da Nang Contextual Commerce ở trên (`TASK_01`–`TASK_05`: DONE, `TASK_05_1`: REVIEW; dừng chờ duyệt trước khi mở `TASK_06`), đã bàn giao `TPMS_ACC_STAGE_00_WEB_DISCOVERY` tại mốc `READY_FOR_WEB_LEAD_REVIEW` (`Status: REVIEW`, handoff `ACC-00-WEB` giữ mở ở `READY`), và đang triển khai `DANANG_ACCOMMODATION_SHOWCASE_V2` (`IN_PROGRESS`, Authorization: CUSTOMER_UI_PROTOTYPE_ONLY).
 
 Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 
@@ -125,9 +153,220 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Task ID | 03.5 |
 | Owner | ADMIN_AGENT |
 | Objective | Security, integration QA và production readiness theo A1–F6 |
-| Status | IN_PROGRESS |
+| Status | DONE |
 | Write Scope | Admin/API, tests, additive migrations nếu cần, tài liệu liên quan và audit-evidence/task03.5-security-integration-qa. [Báo cáo duy nhất](../docs/reports/shared/TASK-03.5_SECURITY-INTEGRATION-QA_REPORT.md). |
 | Shared Resources | Không thay đổi Customer Web, contracts, lockfile hay infrastructure khi chưa phối hợp. Giữ demo 03.4 và shared runtime. |
 | Dependencies | Task 03.4 OWNER_ACCEPTED; PostgreSQL disposable và runtime riêng |
-| Blockers | PARTIALLY_COMPLETE. Local database reliability đã xác minh. Còn staging ingress/TLS, production grants, privacy/retention và các ca regression ghi trong báo cáo. |
-| Last Updated | 2026-11-29 |
+| Blockers | Local ACCEPTED · OWNER_ACCEPTED 20/20 · COMPLETE_WITH_LIMITATIONS · Remediation CLOSED. Task 03 hoàn thành phạm vi local. Production NO-GO; launch gates theo báo cáo 03.5. |
+| Last Updated | 2026-11-30 |
+
+### ACC-00
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | ACC-00 |
+| Owner | ADMIN_AGENT |
+| Objective | Stage 00 · Source Discovery và Master Specification |
+| Status | BLOCKED |
+| Write Scope | Master Spec, mục ACC-00 trong registry, handoff, index và trạng thái dự án |
+| Shared Resources | ADMIN_AGENT ghi Master Spec và mục TPMS; WEB_AGENT giữ mục Customer Web và Roadmap mục 4; đề xuất roadmap nằm trong Master Spec |
+| Dependencies | Task 03 đóng local; Customer Discovery từ WEB_AGENT |
+| Blockers | WAITING_FOR_WEB_HANDOFF · ACC-00-WEB PENDING; xem checkpoint trong Master Spec |
+| Last Updated | 2026-11-30 |
+
+### TPMS_ACC_STAGE_00_WEB_DISCOVERY
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | TPMS_ACC_STAGE_00_WEB_DISCOVERY |
+| Owner | WEB_AGENT |
+| Objective | Stage 00 · Customer Source Discovery (14 nhóm), đặc tả yêu cầu `ACC-W01`–`ACC-W04`, yêu cầu dữ liệu Public API và kế hoạch Prototype cho TPMS Accommodation V1 |
+| Status | REVIEW |
+| Write Scope | [Báo cáo Stage 00 Web Discovery](../docs/reports/web/TASK-TPMS-ACC-00_WEB-DISCOVERY_REPORT.md), phản hồi handoff `ACC-00-WEB` trong `.agents/HANDOFF.md`, và mục của `WEB_AGENT` trong `.agents/ACTIVE_TASKS.md`, `docs/PROJECT_STATUS.md`, `docs/README.md` (không sửa source ứng dụng, không ghi trực tiếp vào `ACCOMMODATION_MASTER_SPEC.md`) |
+| Shared Resources | Read-only đối với `apps/web/`, `packages/contracts/`, `docs/architecture/ACCOMMODATION_MASTER_SPEC.md`; giữ nguyên `TASK_05_1` (`REVIEW`) và toàn bộ runtime hiện hành |
+| Dependencies | `ACC-00` Master Spec draft và handoff `ACC-00-WEB` từ `ADMIN_AGENT` |
+| Blockers | Chờ `WEB_LEAD` / `ADMIN_LEAD` review đặc tả, `ADMIN_AGENT` hợp nhất vào Master Spec và Product Owner chốt `WD-01..WD-06` + `BR01–BR25` trước khi mở Stage 01 |
+| Last Updated | 2026-11-30 |
+
+### DANANG_ACCOMMODATION_SHOWCASE_V2
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | DANANG_ACCOMMODATION_SHOWCASE_V2 |
+| Owner | WEB_AGENT |
+| Objective | Triển khai Featured Resort Experience cho ACC-W01 tại `/destinations/da-nang` theo toàn bộ P01–P12 đã được Product Owner duyệt (CUSTOMER_UI_PROTOTYPE_ONLY) |
+| Status | REVIEW |
+| Write Scope | `apps/web/src/features/destinations/components/Accommodation3D/`, `apps/web/src/features/destinations/context/TripBuilderContext.jsx` (loại bỏ selection mặc định), `apps/web/src/features/destinations/data/da-nang.config.js`, `apps/web/src/locales/destinations/da-nang/{ko,vi}.json`, và [Báo cáo Showcase V2](../docs/reports/web/TASK-DANANG-ACCOMMODATION-SHOWCASE-V2_REPORT.md) |
+| Shared Resources | Dùng chung Customer Vite (`127.0.0.1:3000`); kế thừa `LanguageContext`, tokens `--dest-*`; không sửa Admin, Backend, contracts, database hay Pricing Engine |
+| Dependencies | `ACC-00-WEB` (`READY`), Product Owner approval |
+| Blockers | READY_FOR_OWNER_REVIEW · Chờ Product Owner nghiệm thu thủ công tại `http://127.0.0.1:3000/destinations/da-nang#accommodation` (bỏ qua Playwright screenshot do thiếu headless binary local) |
+| Last Updated | 2026-11-30 |
+
+### ACC-W02
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | ACC-W02 |
+| Owner | WEB_AGENT · tiếp nhận thiết kế khi ACC-W02 được giao lại |
+| Objective | Prototype Accommodation Explorer Đà Nẵng, route dự kiến /destinations/da-nang/accommodations |
+| Status | BLOCKED |
+| Write Scope | Đã ghi thiết kế và yêu cầu điều phối trong ACC-W02-COORDINATION. Đề xuất source cô lập tại apps/web/src/features/accommodation/explorer/ sau khi được WEB_LEAD xác nhận. |
+| Shared Resources | App router, W01 CTA, fixture Showcase, LanguageContext và locale là dependency. Designated writer xác nhận trước khi sửa shared source. |
+| Dependencies | WEB_LEAD coordination handoff, fixture agreement từ WEB_AGENT, route owner |
+| Blockers | Phân công tạm của ADMIN_AGENT đã được thay bằng HOME-01. Thiết kế có trong handoff, chưa triển khai source. |
+| Last Updated | 2026-11-30 |
+
+### HOME-01
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | HOME-01 |
+| Owner | ADMIN_AGENT · temporary scope theo task Product Owner |
+| Objective | Homepage Commerce Navbar và hai Mega Menu |
+| Status | REVIEW |
+| Write Scope | Header.jsx, MegaMenu.jsx/CSS, MobileMenu.jsx dùng riêng ở Home và [báo cáo](../docs/reports/web/TASK-HOME-01_COMMERCE-NAVBAR_REPORT.md) |
+| Shared Resources | Route, locale và destination data dùng read-only. CSS Header/Mobile hiện có giữ nguyên. |
+| Dependencies | Các route và anchor Home/Đà Nẵng hiện có |
+| Blockers | DEFERRED_POLISH · theo chỉ thị HOME-03 |
+| Last Updated | 2026-11-30 |
+
+
+### HOME-03
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | HOME-03 |
+| Owner | ADMIN_AGENT · temporary scope theo task Product Owner |
+| Objective | Visual Product Category Collection ngay sau Hero |
+| Status | DONE |
+| Write Scope | Home.jsx tại điểm chèn section, sections/ProductCollection/, public/assets/home/product-collection/, bằng chứng và tài liệu HOME-03 |
+| Shared Resources | Route, locale, Commerce Foundation và các section hiện hữu dùng read-only |
+| Dependencies | Homepage, LanguageContext, các đích điều hướng đã xác minh |
+| Blockers | OWNER_ACCEPTED · P01–P06 · [báo cáo](../docs/reports/web/TASK-HOME-03_VISUAL-PRODUCT-COLLECTION_REPORT.md) |
+| Last Updated | 2026-11-30 |
+
+### HOME-FINAL
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | HOME-FINAL |
+| Owner | WEB_AGENT khi được giao |
+| Objective | Rà và xử lý spacing, visual polish của Visual Category Collection |
+| Status | PLANNED |
+| Write Scope | Xác nhận khi giao task |
+| Shared Resources | [Handoff HOME-03](HANDOFF.md#home-03-web) |
+| Dependencies | HOME-03 đã nghiệm thu và Product Owner giao việc |
+| Blockers | Chờ giao triển khai |
+| Last Updated | 2026-11-30 |
+
+### SHOP-01
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | SHOP-01 |
+| Owner | ADMIN_AGENT · temporary source ownership SHOP-01 |
+| Objective | Kết nối các stable category ID của HOME-03 với bộ lọc Marketplace, nối CTA toàn bộ sản phẩm và thay navigation tạm khi route sẵn sàng |
+| Status | REVIEW |
+| Write Scope | Marketplace module, dev route App.jsx, HOME-03 entry points, link đích Home trong Navbar |
+| Shared Resources | [Handoff HOME-03](HANDOFF.md#home-03-web) |
+| Dependencies | Marketplace route và category filter đã xác minh |
+| Blockers | READY_FOR_OWNER_REVIEW · HOME-05 và trang trí Homepage tạm hoãn · [Báo cáo](../docs/reports/web/TASK-SHOP-01_MARKETPLACE-PROTOTYPE_REPORT.md) |
+| Last Updated | 2026-11-30 |
+
+### ADMIN-CATEGORY-MANAGEMENT
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | ADMIN-CATEGORY-MANAGEMENT |
+| Owner | ADMIN_AGENT khi được giao |
+| Objective | Quản lý tên và mô tả KO/VI, ảnh, thứ tự, visibility, trạng thái bán và navigation target theo stable category ID |
+| Status | PLANNED |
+| Write Scope | Xác nhận khi giao task |
+| Shared Resources | [Handoff HOME-03](HANDOFF.md#home-03-web) |
+| Dependencies | Phạm vi và contract do Product Owner duyệt, phối hợp WEB_AGENT |
+| Blockers | Chờ giao triển khai |
+| Last Updated | 2026-11-30 |
+
+### SHOP-02
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | SHOP-02 |
+| Owner | ADMIN_AGENT · temporary scope theo task Product Owner |
+| Objective | Shared Product Detail UI prototype |
+| Status | REVIEW |
+| Write Scope | App.jsx dev route, pages/Marketplace và tài liệu SHOP-02 |
+| Shared Resources | Marketplace fixtures, pricing helpers và Booking Resolver dùng read-only; Accommodation do WEB_AGENT sở hữu |
+| Dependencies | SHOP-01 dev Marketplace |
+| Blockers | READY_FOR_OWNER_REVIEW · chưa có bằng chứng Owner Acceptance · [Báo cáo](../docs/reports/web/TASK-SHOP-02_SHARED-PRODUCT-DETAIL_REPORT.md) |
+| Last Updated | 2026-11-30 |
+
+### SHOP-03
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | SHOP-03 |
+| Owner | ADMIN_AGENT |
+| Objective | PostgreSQL Product Catalog và Fastify read-only API |
+| Status | DONE |
+| Write Scope | apps/api catalog module, additive migration, guarded seed/tests, tài liệu SHOP-03 |
+| Shared Resources | Contracts và Web chỉ đọc. Catalog Accommodation dùng bản ghi chung; schema nghiệp vụ chuyên biệt chờ phối hợp WEB_AGENT. |
+| Dependencies | SHOP-01/02 prototype, PostgreSQL guard, DB01–DB12 |
+| Blockers | TECHNICAL_OWNER_ACCEPTED · [báo cáo](../docs/reports/backend/TASK-SHOP-03_PRODUCT-CATALOG-FOUNDATION_REPORT.md) |
+| Last Updated | 2026-11-30 |
+
+### SHOP-04
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | SHOP-04 |
+| Owner | ADMIN_AGENT · temporary integration scope theo task Product Owner |
+| Objective | Nối Marketplace và Product Detail với Catalog API, chứng minh mutation trên browser |
+| Status | REVIEW |
+| Write Scope | Marketplace module, dev route, launcher local, standalone Vite config và guarded test script, tài liệu SHOP-04 |
+| Shared Resources | API DTO, HOME-03, Destination Pages, Accommodation và shared Vite runtime dùng read-only |
+| Dependencies | SHOP-03 TECHNICAL_OWNER_ACCEPTED, I01–I06 |
+| Blockers | READY_FOR_OWNER_REVIEW sau remediation · chưa có bằng chứng Owner Acceptance · [báo cáo](../docs/reports/web/TASK-SHOP-04_CUSTOMER-CATALOG-INTEGRATION_REPORT.md) |
+| Last Updated | 2026-11-30 |
+
+### PDP-00
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | PDP-00 |
+| Owner | ADMIN_AGENT · WEB_AGENT phối hợp |
+| Objective | Targeted Source Discovery cho Product Detail V2 |
+| Status | REVIEW |
+| Write Scope | Báo cáo PDP-00 và mục PDP-00 trong registry, handoff, Project Status và Documentation Index |
+| Shared Resources | SHOP-02–04, Customer routing, Commerce, Trip Builder, Consultation và Accommodation dùng chỉ đọc. ADMIN_AGENT ghi các mục tài liệu PDP-00. |
+| Dependencies | P01–P15 OWNER_APPROVED, ACC-00-WEB, ACC-W02-COORDINATION |
+| Blockers | READY_FOR_OWNER_REVIEW · Technical discovery ACCEPTED · Formal closure PENDING · thiếu văn bản P01–P15 và register WEB_LEAD D01–D12, chờ single-writer · [Báo cáo](../docs/reports/web/TASK-PDP-00_TARGETED-SOURCE-DISCOVERY_REPORT.md) |
+| Last Updated | 2026-11-30 |
+
+### PDP-01
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | PDP-01 |
+| Owner | ADMIN_AGENT · Owner Authorization đã xác nhận |
+| Objective | Shared PDP Foundation trong Commerce Feature, giữ route Marketplace làm entry |
+| Status | REVIEW |
+| Write Scope | Allowlist 7 file đề xuất trong [báo cáo PDP-00](../docs/reports/web/TASK-PDP-00_TARGETED-SOURCE-DISCOVERY_REPORT.md#exact-pdp-01-write-scope-đề-xuất). ADMIN_AGENT single writer cho lượt Foundation, không chạy song song với chỉnh sửa SHOP-02/04 trên các file này. |
+| Shared Resources | App.jsx, paths.js, Catalog client/DTO, Pricing, Booking, Marketplace cards, Trip Builder, Consultation và Accommodation chỉ đọc |
+| Dependencies | Owner Authorization PDP-01. Dùng technical discovery đã được ADMIN_LEAD chấp nhận. |
+| Blockers | READY_FOR_OWNER_REVIEW · kỹ thuật đã xác minh, chờ Owner Acceptance · [Báo cáo](../docs/reports/web/TASK-PDP-01_SHARED-PRODUCT-DETAIL-FOUNDATION_REPORT.md) |
+| Last Updated | 2026-11-30 |
+
+### PDP-02
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | PDP-02 |
+| Owner | WEB_AGENT cho Private Tour UI, ADMIN_AGENT single writer route integration |
+| Objective | Private Tour Detail V2 theo Hybrid Signature Commerce gồm Travel Journal đã được Product Owner duyệt |
+| Status | BLOCKED |
+| Write Scope | 4 file Private Tour theo Owner Direct UI Authorization; ADMIN_AGENT giữ route integration. |
+| Shared Resources | Foundation, Catalog DTO, Marketplace, Trip Builder, Consultation và Accommodation dùng chỉ đọc cho WEB_AGENT |
+| Dependencies | Owner Direct UI Authorization; PDP-01 Foundation hiện có; ADMIN_AGENT nối route |
+| Blockers | Adapter đã bàn giao tại [PDP-02-PRIVATE-TOUR](HANDOFF.md#pdp-02-private-tour); chờ ADMIN_AGENT đăng ký route và xác minh demo tích hợp. Production NO-GO. |
+| Last Updated | 2026-11-30 |

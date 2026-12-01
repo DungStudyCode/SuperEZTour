@@ -1,9 +1,22 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Star, MapPin, CheckCircle2, Bed, ArrowRight, Sparkles } from 'lucide-react';
+import {
+  Star,
+  MapPin,
+  Check,
+  Bed,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  Plus,
+} from 'lucide-react';
 import { useTripBuilder } from '../../context/TripBuilderContext';
 import { useLanguage } from '../../../../context/LanguageContext';
+import { getLenis } from '../../../../utils/lenisManager';
+import { formatKrwAmount } from '../../../commerce/pricing/priceFormatter';
 import './Accommodation3DScene.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -16,46 +29,101 @@ const Accommodation3DScene = ({ accommodationData }) => {
   const titleLinesRef = useRef([]);
   const subtitleRef = useRef(null);
   const tabsWrapRef = useRef(null);
-  const tabsDividerRef = useRef(null);
   const tabButtonsRef = useRef({});
   const indicatorRef = useRef(null);
-  const deckStageRef = useRef(null);
-  const cardWrapsRef = useRef([]);
-  const cardInnersRef = useRef([]);
-  const cardImagesRef = useRef([]);
-  const cardShinesRef = useRef([]);
+  const showcaseStageRef = useRef(null);
+  const leftColRef = useRef(null);
+  const rightColRef = useRef(null);
+  const filmstripRef = useRef(null);
+  const cardShineRef = useRef(null);
   const canvasRef = useRef(null);
+  const exploreBtnRef = useRef(null);
+  const modalCloseBtnRef = useRef(null);
 
   const [activeCategory, setActiveCategory] = useState('all');
-  const [hoveredImage, setHoveredImage] = useState(null);
+  const [activePropertyIndex, setActivePropertyIndex] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState(null);
+  const toastTimeoutRef = useRef(null);
+
   const { tripState, preselectService } = useTripBuilder();
   const { isKorean } = useLanguage();
 
-  const categories = [
-    { id: 'all', label: accommodationData?.allLabel || 'Tất cả lựa chọn' },
-    ...(accommodationData?.categories || []),
-  ];
+  const categories = useMemo(
+    () => [
+      { id: 'all', label: accommodationData?.allLabel || (isKorean ? '전체' : 'Tất cả') },
+      ...(accommodationData?.categories || []),
+    ],
+    [accommodationData?.allLabel, accommodationData?.categories, isKorean]
+  );
 
   const items = accommodationData?.items || [];
-  const filteredItems =
-    activeCategory === 'all'
-      ? items
-      : items.filter((item) => item.category === activeCategory);
+
+  const filteredItems = useMemo(() => {
+    if (activeCategory === 'all') return items;
+    return items.filter((item) => item.category === activeCategory);
+  }, [items, activeCategory]);
+
+  const safeIndex = Math.min(Math.max(activePropertyIndex, 0), Math.max(filteredItems.length - 1, 0));
+  const activeProperty = filteredItems[safeIndex] || items[0] || {};
+
+  const isPropertyChosen = useCallback(
+    (property) =>
+      Boolean(
+        property?.id &&
+          (tripState.accommodationPropertyId
+            ? tripState.accommodationPropertyId === property.id
+            : tripState.accommodationName && tripState.accommodationName === property.name)
+      ),
+    [tripState.accommodationPropertyId, tripState.accommodationName]
+  );
+
+  const isChosen = isPropertyChosen(activeProperty);
 
   const defaultImage =
     items[0]?.image ||
-    'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=2000&q=85';
+    'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1600&q=85';
 
   const rawTitle = accommodationData?.title || 'Stay Somewhere Extraordinary.';
   const titleLines = typeof rawTitle === 'string' ? rawTitle.split('\n') : [rawTitle];
   const subtitleText =
+    accommodationData?.subtitle ||
     accommodationData?.description ||
-    'Tuyển chọn 100% Resort 5 sao ven biển, Private Villa có hồ bơi riêng và khách sạn boutique danh tiếng tại Đà Nẵng.';
+    (isKorean
+      ? '다낭의 해안선과 도심을 아우르는 엄선된 프리미엄 리조트 & 호텔 컬렉션.'
+      : 'Những khu nghỉ dưỡng biển và khách sạn danh tiếng được tuyển chọn tại Đà Nẵng.');
 
-  // =========================================================================
-  // 1. IMAGE PRELOADING (Prevents flashing during dynamic hover crossfades)
-  // =========================================================================
+  const formatStarLabel = useCallback(
+    (stars) => {
+      const count = Number(stars) || 5;
+      if (isKorean) {
+        return `${count}${accommodationData?.badgeStars || '성급'}`;
+      }
+      return `${count} ${accommodationData?.badgeStars || 'Sao'}`;
+    },
+    [isKorean, accommodationData?.badgeStars]
+  );
+
+  // Verified price only; otherwise null -> falls back to "Liên hệ báo giá" / "별도 문의"
+  const verifiedPriceDisplay = useMemo(() => {
+    const rawPrice = activeProperty?.startingPrice;
+    if (typeof rawPrice === 'number' && Number.isFinite(rawPrice) && rawPrice > 0) {
+      return formatKrwAmount(rawPrice, isKorean ? 'ko' : 'vi');
+    }
+    return null;
+  }, [activeProperty?.startingPrice, isKorean]);
+
+  const featuredAmenities = useMemo(() => {
+    if (!Array.isArray(activeProperty?.highlights)) return [];
+    return activeProperty.highlights.filter(Boolean).slice(0, 4);
+  }, [activeProperty?.highlights]);
+
+  const propertySummary = useMemo(() => {
+    return activeProperty?.summary || activeProperty?.idealFor || '';
+  }, [activeProperty?.summary, activeProperty?.idealFor]);
+
+  // 1. Preload property images
   useEffect(() => {
     items.forEach((item) => {
       if (item.image) {
@@ -65,9 +133,7 @@ const Accommodation3DScene = ({ accommodationData }) => {
     });
   }, [items]);
 
-  // =========================================================================
-  // 2. POOL WATER RIPPLE CANVAS EFFECT (Smooth organic mathematical waves)
-  // =========================================================================
+  // 2. Subtle ambient water shimmer canvas (Champagne Gold #D4BE91, no orange)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -84,21 +150,21 @@ const Accommodation3DScene = ({ accommodationData }) => {
     window.addEventListener('resize', resize);
 
     const renderRipples = () => {
-      time += 0.024;
+      time += 0.018;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-      grad.addColorStop(0, 'rgba(6, 20, 38, 0.25)');
-      grad.addColorStop(1, 'rgba(255, 181, 43, 0.04)');
+      grad.addColorStop(0, 'rgba(6, 16, 30, 0.28)');
+      grad.addColorStop(1, 'rgba(212, 190, 145, 0.035)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(212, 190, 145, 0.055)';
+      ctx.lineWidth = 1;
       for (let i = 0; i < 3; i++) {
         ctx.beginPath();
-        for (let x = 0; x < canvas.width; x += 18) {
-          const y = canvas.height * 0.52 + Math.sin(x * 0.012 + time + i * 2) * (7 + i * 4);
+        for (let x = 0; x < canvas.width; x += 22) {
+          const y = canvas.height * 0.54 + Math.sin(x * 0.01 + time + i * 2.1) * (6 + i * 3.5);
           if (x === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
@@ -116,16 +182,13 @@ const Accommodation3DScene = ({ accommodationData }) => {
     };
   }, []);
 
-  // =========================================================================
-  // 3. ANIMATED TAB UNDERLINE INDICATOR
-  // =========================================================================
+  // 3. Animated category underline indicator
   const updateTabIndicator = useCallback(() => {
     const btn = tabButtonsRef.current[activeCategory];
     const indicator = indicatorRef.current;
     if (btn && indicator) {
-      const { offsetLeft, offsetWidth } = btn;
-      indicator.style.transform = `translateX(${offsetLeft}px)`;
-      indicator.style.width = `${offsetWidth}px`;
+      indicator.style.transform = `translateX(${btn.offsetLeft}px)`;
+      indicator.style.width = `${btn.offsetWidth}px`;
     }
   }, [activeCategory]);
 
@@ -133,183 +196,104 @@ const Accommodation3DScene = ({ accommodationData }) => {
     updateTabIndicator();
     window.addEventListener('resize', updateTabIndicator);
     return () => window.removeEventListener('resize', updateTabIndicator);
-  }, [updateTabIndicator]);
+  }, [updateTabIndicator, isKorean]);
 
-  // =========================================================================
-  // 4. CINEMATIC SCROLL TIMELINE (0-20%, 20-40%, 40-65%, 65-100% Hold)
-  // =========================================================================
+  // 4. GSAP Pinned Cinematic Entrance Timeline (Preserved)
   useEffect(() => {
     const mm = gsap.matchMedia();
 
     mm.add(
       {
-        isDesktop: '(min-width: 769px) and (min-height: 561px)',
-        isMobile: '(max-width: 768px)',
-        isShortHeight: '(max-height: 560px)',
+        isDesktop: '(min-width: 993px) and (min-height: 620px)',
         reduceMotion: '(prefers-reduced-motion: reduce)',
       },
       (context) => {
-        const { isDesktop, reduceMotion, isShortHeight } = context.conditions;
-
-        if (reduceMotion) {
-          return;
-        }
-
-        const pinDistance =
-          isDesktop && !isShortHeight
-            ? '+=240%'
-            : !isShortHeight
-            ? '+=150%'
-            : null;
-
-        if (!pinDistance) return; // Natural flow on short viewports
+        const { isDesktop, reduceMotion } = context.conditions;
+        if (reduceMotion || !isDesktop) return;
 
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: containerRef.current,
             start: 'top top',
-            end: pinDistance,
+            end: '+=220%',
             pin: true,
-            scrub: 1.2,
+            scrub: 1.1,
             anticipatePin: 1,
           },
         });
 
-        // -------------------------------------------------------------------
-        // STAGE 1: 0% – 20% Cinematic Section Entrance
-        // -------------------------------------------------------------------
-        // Background Hero Mask Reveal (gently expands from rounded framed portal)
         if (heroFrameRef.current) {
           tl.fromTo(
             heroFrameRef.current,
-            { clipPath: 'inset(6% 4% 6% 4% round 24px)', scale: 1.08 },
-            { clipPath: 'inset(0% 0% 0% 0% round 0px)', scale: 1.0, ease: 'power2.inOut', duration: 0.2 },
+            { clipPath: 'inset(5% 3.5% 5% 3.5% round 20px)', scale: 1.05 },
+            { clipPath: 'inset(0% 0% 0% 0% round 0px)', scale: 1.0, ease: 'power2.inOut', duration: 0.25 },
             0
           );
         }
 
-        // Kicker fade in
         if (kickerRef.current) {
           tl.fromTo(
             kickerRef.current,
-            { opacity: 0, y: 16 },
-            { opacity: 1, y: 0, ease: 'power2.out', duration: 0.12 },
-            0.04
+            { opacity: 0, y: 14 },
+            { opacity: 1, y: 0, ease: 'power2.out', duration: 0.15 },
+            0.05
           );
         }
 
-        // Title lines text mask reveal
         const titleEls = titleLinesRef.current.filter(Boolean);
         if (titleEls.length > 0) {
           tl.fromTo(
             titleEls,
-            { yPercent: 110 },
-            { yPercent: 0, stagger: 0.04, ease: 'power3.out', duration: 0.16 },
-            0.06
+            { yPercent: 108 },
+            { yPercent: 0, stagger: 0.05, ease: 'power3.out', duration: 0.2 },
+            0.08
           );
         }
 
-        // Subtitle description reveal
         if (subtitleRef.current) {
           tl.fromTo(
             subtitleRef.current,
-            { opacity: 0, y: 18 },
-            { opacity: 1, y: 0, ease: 'power2.out', duration: 0.12 },
-            0.12
-          );
-        }
-
-        // Filter bar underline expansion
-        if (tabsDividerRef.current) {
-          tl.fromTo(
-            tabsDividerRef.current,
-            { scaleX: 0 },
-            { scaleX: 1, ease: 'power2.inOut', duration: 0.15 },
-            0.12
+            { opacity: 0, y: 14 },
+            { opacity: 1, y: 0, ease: 'power2.out', duration: 0.15 },
+            0.14
           );
         }
 
         if (tabsWrapRef.current) {
           tl.fromTo(
             tabsWrapRef.current,
-            { opacity: 0, y: 15 },
-            { opacity: 1, y: 0, ease: 'power2.out', duration: 0.12 },
-            0.14
+            { opacity: 0, y: 12 },
+            { opacity: 1, y: 0, ease: 'power2.out', duration: 0.15 },
+            0.18
           );
         }
 
-        // -------------------------------------------------------------------
-        // STAGE 2 & 3: 20% – 40% & 40% – 65% Spatial Hotel Collection Reveal
-        // Cards advance along Z-depth and rotateY diminishes to 0
-        // -------------------------------------------------------------------
-        const wraps = cardWrapsRef.current.filter(Boolean);
-        if (wraps.length > 0 && isDesktop) {
-          // Card 1 (Left): Starts deeper, slight rotateY to the right
+        if (leftColRef.current) {
           tl.fromTo(
-            wraps[0],
-            {
-              transform: 'perspective(1400px) translate3d(-15px, 60px, -240px) rotateY(10deg)',
-              opacity: 0,
-            },
-            {
-              transform: 'perspective(1400px) translate3d(0px, 0px, 0px) rotateY(0deg)',
-              opacity: 1,
-              ease: 'power2.out',
-              duration: 0.35,
-            },
-            0.2
-          );
-
-          // Card 2 (Center): Enters with proud depth
-          if (wraps[1]) {
-            tl.fromTo(
-              wraps[1],
-              {
-                transform: 'perspective(1400px) translate3d(0px, 80px, -160px) rotateY(-4deg)',
-                opacity: 0,
-              },
-              {
-                transform: 'perspective(1400px) translate3d(0px, 0px, 0px) rotateY(0deg)',
-                opacity: 1,
-                ease: 'power2.out',
-                duration: 0.35,
-              },
-              0.26
-            );
-          }
-
-          // Card 3 (Right): Starts deeper, slight rotateY to the left
-          if (wraps[2]) {
-            tl.fromTo(
-              wraps[2],
-              {
-                transform: 'perspective(1400px) translate3d(15px, 60px, -240px) rotateY(-10deg)',
-                opacity: 0,
-              },
-              {
-                transform: 'perspective(1400px) translate3d(0px, 0px, 0px) rotateY(0deg)',
-                opacity: 1,
-                ease: 'power2.out',
-                duration: 0.35,
-              },
-              0.32
-            );
-          }
-        } else if (wraps.length > 0 && !isDesktop) {
-          // Mobile: clean vertical stagger without heavy 3D perspective
-          tl.fromTo(
-            wraps,
-            { opacity: 0, y: 35 },
-            { opacity: 1, y: 0, stagger: 0.08, ease: 'power2.out', duration: 0.3 },
-            0.2
+            leftColRef.current,
+            { opacity: 0, x: -28 },
+            { opacity: 1, x: 0, ease: 'power2.out', duration: 0.32 },
+            0.22
           );
         }
 
-        // -------------------------------------------------------------------
-        // STAGE 4: 65% – 100% Interactive Cinematic Hold
-        // The deck settles completely into catalogue alignment, fully interactive
-        // -------------------------------------------------------------------
-        // Timeline completes and holds steady, giving user comfortable distance to browse
+        if (rightColRef.current) {
+          tl.fromTo(
+            rightColRef.current,
+            { opacity: 0, x: 28 },
+            { opacity: 1, x: 0, ease: 'power2.out', duration: 0.32 },
+            0.26
+          );
+        }
+
+        if (filmstripRef.current) {
+          tl.fromTo(
+            filmstripRef.current,
+            { opacity: 0, y: 18 },
+            { opacity: 1, y: 0, ease: 'power2.out', duration: 0.26 },
+            0.3
+          );
+        }
       },
       containerRef
     );
@@ -317,139 +301,328 @@ const Accommodation3DScene = ({ accommodationData }) => {
     return () => mm.revert();
   }, []);
 
-  // =========================================================================
-  // 5. PREMIUM 3D CARD INTERACTION (Smooth Perspective Tilt & Specular Shine)
-  // Operates strictly on inner card elements, independent of scroll transforms
-  // =========================================================================
-  const handleCardMouseMove = (e, idx) => {
-    const card = cardInnersRef.current[idx];
-    const img = cardImagesRef.current[idx];
-    const shine = cardShinesRef.current[idx];
-    if (!card) return;
-
-    const rect = card.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-
-    // Subtle tilt: max 2.5 degrees
-    const rotateX = ((y - centerY) / centerY) * -2.5;
-    const rotateY = ((x - centerX) / centerX) * 2.5;
-
-    card.style.transform = `perspective(800px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-6px)`;
-
-    // Gentle parallax shift on photo
-    if (img) {
-      const moveX = ((x - centerX) / centerX) * -4;
-      const moveY = ((y - centerY) / centerY) * -4;
-      img.style.transform = `scale(1.05) translate(${moveX.toFixed(1)}px, ${moveY.toFixed(1)}px)`;
-    }
-
-    // Dynamic champagne specular reflection
-    if (shine) {
-      shine.style.background = `radial-gradient(circle 180px at ${x}px ${y}px, rgba(255, 225, 140, 0.16), transparent 75%)`;
-      shine.style.opacity = '1';
-    }
-  };
-
-  const handleCardMouseLeave = (e, idx) => {
-    const card = cardInnersRef.current[idx];
-    const img = cardImagesRef.current[idx];
-    const shine = cardShinesRef.current[idx];
-
-    if (card) {
-      card.style.transform = 'perspective(800px) rotateX(0deg) rotateY(0deg) translateY(0px)';
-    }
-    if (img) {
-      img.style.transform = 'scale(1) translate(0px, 0px)';
-    }
-    if (shine) {
-      shine.style.opacity = '0';
-    }
-    setHoveredImage(null);
-  };
-
-  // =========================================================================
-  // 6. CINEMATIC FILTER TRANSITION WITH FLIP STAGGER
-  // =========================================================================
+  // 5. Category & Filmstrip Navigation
   const handleCategoryChange = (catId) => {
     if (catId === activeCategory || isTransitioning) return;
     setIsTransitioning(true);
 
-    const wraps = cardWrapsRef.current.filter(Boolean);
-
-    // Fade out current cards cleanly
-    gsap.to(wraps, {
-      opacity: 0,
-      y: 12,
-      duration: 0.18,
-      stagger: 0.03,
-      ease: 'power2.in',
-      onComplete: () => {
-        setActiveCategory(catId);
-        // After DOM update, fade in new cards with stagger
-        setTimeout(() => {
-          const newWraps = cardWrapsRef.current.filter(Boolean);
-          gsap.fromTo(
-            newWraps,
-            { opacity: 0, y: 16 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.35,
-              stagger: 0.06,
-              ease: 'power2.out',
-              onComplete: () => setIsTransitioning(false),
-            }
-          );
-        }, 30);
-      },
-    });
+    const stageEl = showcaseStageRef.current;
+    if (stageEl) {
+      gsap.to(stageEl, {
+        opacity: 0.45,
+        duration: 0.16,
+        ease: 'power2.in',
+        onComplete: () => {
+          setActiveCategory(catId);
+          setActivePropertyIndex(0);
+          gsap.to(stageEl, {
+            opacity: 1,
+            duration: 0.26,
+            ease: 'power2.out',
+            onComplete: () => setIsTransitioning(false),
+          });
+        },
+      });
+    } else {
+      setActiveCategory(catId);
+      setActivePropertyIndex(0);
+      setIsTransitioning(false);
+    }
   };
 
-  // =========================================================================
-  // 7. LUXURY SELECTION HANDLER (Trip Builder Integration)
-  // =========================================================================
-  const handleSelectAccommodation = (item) => {
-    preselectService('accommodation', item, true);
+  const handlePropertySelect = (index) => {
+    if (index === safeIndex || isTransitioning) return;
+    setIsTransitioning(true);
+    const stageEl = showcaseStageRef.current;
+    if (stageEl) {
+      gsap.to(stageEl, {
+        opacity: 0.55,
+        duration: 0.14,
+        ease: 'power2.in',
+        onComplete: () => {
+          setActivePropertyIndex(index);
+          gsap.to(stageEl, {
+            opacity: 1,
+            duration: 0.24,
+            ease: 'power2.out',
+            onComplete: () => setIsTransitioning(false),
+          });
+        },
+      });
+    } else {
+      setActivePropertyIndex(index);
+      setIsTransitioning(false);
+    }
   };
+
+  const handlePrevProperty = () => {
+    if (filteredItems.length <= 1) return;
+    const nextIdx = (safeIndex - 1 + filteredItems.length) % filteredItems.length;
+    handlePropertySelect(nextIdx);
+  };
+
+  const handleNextProperty = () => {
+    if (filteredItems.length <= 1) return;
+    const nextIdx = (safeIndex + 1) % filteredItems.length;
+    handlePropertySelect(nextIdx);
+  };
+
+  const handleThumbnailKeyDown = (e, index) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      handlePropertySelect(index);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      handleNextProperty();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      handlePrevProperty();
+    }
+  };
+
+  // 6. Soft Champagne Specular Hover Shine
+  const handleHeroMouseMove = (e) => {
+    const shine = cardShineRef.current;
+    if (!shine) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    shine.style.background = `radial-gradient(circle 260px at ${x}px ${y}px, rgba(212, 190, 145, 0.14), transparent 72%)`;
+    shine.style.opacity = '1';
+  };
+
+  const handleHeroMouseLeave = () => {
+    if (cardShineRef.current) {
+      cardShineRef.current.style.opacity = '0';
+    }
+  };
+
+  // 7. Trip Builder Selection (Preserves stable property ID)
+  const handleToggleTripSelection = () => {
+    if (!activeProperty?.id) return;
+    preselectService('accommodation', activeProperty, false);
+  };
+
+  // 8. Streamlined Modal & Lenis Scroll Lock
+  const handleOpenDetailModal = useCallback(() => {
+    setIsDetailModalOpen(true);
+    document.body.style.overflow = 'hidden';
+    getLenis()?.stop();
+    setTimeout(() => {
+      modalCloseBtnRef.current?.focus();
+    }, 30);
+  }, []);
+
+  const handleCloseDetailModal = useCallback(() => {
+    setIsDetailModalOpen(false);
+    document.body.style.overflow = '';
+    getLenis()?.start();
+    exploreBtnRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!isDetailModalOpen) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        handleCloseDetailModal();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isDetailModalOpen, handleCloseDetailModal]);
+
+  const handleShowToast = (msg) => {
+    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    setToastMessage(msg);
+    toastTimeoutRef.current = setTimeout(() => {
+      setToastMessage(null);
+    }, 3400);
+  };
+
+  useEffect(() => {
+    return () => {
+      document.body.style.overflow = '';
+      getLenis()?.start();
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    };
+  }, []);
+
+  const priceStatusText =
+    verifiedPriceDisplay ||
+    accommodationData?.quoteRequiredBadge ||
+    (isKorean ? '별도 문의' : 'Liên hệ báo giá');
+
+  const modalPortal =
+    isDetailModalOpen && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            className="acc-modal-portal-overlay"
+            onClick={handleCloseDetailModal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="acc-modal-title"
+          >
+            <div
+              className="acc-modal-dialog"
+              onClick={(e) => e.stopPropagation()}
+              data-lenis-prevent
+            >
+              {/* Clean Visual Header without clipping */}
+              <div className="acc-modal-media">
+                <img
+                  src={activeProperty?.image || defaultImage}
+                  alt={activeProperty?.name || ''}
+                  className="acc-modal-media-img"
+                />
+                <div className="acc-modal-media-scrim" />
+                <button
+                  type="button"
+                  ref={modalCloseBtnRef}
+                  className="acc-modal-close-btn"
+                  onClick={handleCloseDetailModal}
+                  aria-label={accommodationData?.modalClose || (isKorean ? '닫기' : 'Đóng')}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* Scrollable Editorial Body */}
+              <div className="acc-modal-scroll" data-lenis-prevent>
+                <div className="acc-modal-eyebrow">
+                  <span className="acc-modal-stars">
+                    <Star size={12} fill="#D4BE91" color="#D4BE91" />
+                    <span>{formatStarLabel(activeProperty?.stars)}</span>
+                  </span>
+                  {activeProperty?.location && (
+                    <>
+                      <span className="acc-meta-dot" aria-hidden="true">·</span>
+                      <span className="acc-modal-location">
+                        <MapPin size={12} />
+                        <span>{activeProperty.location}</span>
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                <h3 id="acc-modal-title" className="acc-modal-title">
+                  {activeProperty?.name}
+                </h3>
+
+                {propertySummary && <p className="acc-modal-summary">{propertySummary}</p>}
+
+                {activeProperty?.idealFor && activeProperty?.summary && (
+                  <p className="acc-modal-ideal">
+                    <span className="acc-modal-ideal-label">
+                      {accommodationData?.modalIdealForLabel || (isKorean ? '추천 여행객' : 'Phù hợp cho')}:
+                    </span>{' '}
+                    <span>{activeProperty.idealFor}</span>
+                  </p>
+                )}
+
+                {featuredAmenities.length > 0 && (
+                  <div className="acc-modal-amenities-section">
+                    <h4 className="acc-modal-section-label">
+                      {accommodationData?.badgeHighlights ||
+                        (isKorean ? '주요 특징 및 편의시설' : 'Tiện nghi nổi bật')}
+                    </h4>
+                    <ul className="acc-modal-amenities-list">
+                      {featuredAmenities.map((item, idx) => (
+                        <li key={idx} className="acc-modal-amenity-item">
+                          <Check size={14} className="acc-modal-check" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="acc-modal-rate-row">
+                  <span className="acc-modal-rate-label">
+                    {accommodationData?.startingPriceLabel || (isKorean ? '요금 안내' : 'Mức giá')}
+                  </span>
+                  <span className="acc-modal-rate-value">{priceStatusText}</span>
+                </div>
+              </div>
+
+              {/* Streamlined Footer */}
+              <div className="acc-modal-footer">
+                <button
+                  type="button"
+                  className="acc-modal-secondary-btn"
+                  onClick={handleCloseDetailModal}
+                >
+                  {accommodationData?.modalClose || (isKorean ? '닫기' : 'Đóng')}
+                </button>
+                <button
+                  type="button"
+                  className={`acc-modal-primary-btn ${isChosen ? 'is-chosen' : ''}`}
+                  onClick={() => {
+                    handleToggleTripSelection();
+                    handleCloseDetailModal();
+                  }}
+                >
+                  {isChosen ? (
+                    <>
+                      <Check size={15} />
+                      <span>
+                        {accommodationData?.btnChosen ||
+                          (isKorean ? '일정에 담김' : 'Đã lưu vào lịch trình')}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={15} />
+                      <span>
+                        {accommodationData?.modalSelectThis ||
+                          (isKorean ? '일정에 담기' : 'Thêm vào lịch trình')}
+                      </span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
+
+  const toastPortal =
+    toastMessage && typeof document !== 'undefined'
+      ? createPortal(
+          <div className="acc-toast-portal" role="status" onClick={() => setToastMessage(null)}>
+            <span>{toastMessage}</span>
+            <button
+              type="button"
+              className="acc-toast-close"
+              onClick={() => setToastMessage(null)}
+              aria-label={accommodationData?.modalClose || (isKorean ? '닫기' : 'Đóng')}
+            >
+              <X size={13} />
+            </button>
+          </div>,
+          document.body
+        )
+      : null;
 
   return (
     <section className="acc-3d-section" ref={containerRef} id="accommodation">
-      {/* Dynamic Multi-layered Background with Crossfade & Mask Reveal */}
+      {/* Cinematic Property Background Crossfade (Preserved) */}
       <div className="acc-hero-bg-frame" ref={heroFrameRef}>
-        {/* Base default background layer */}
         <div
-          className={`acc-bg-layer ${!hoveredImage || hoveredImage === defaultImage ? 'acc-bg-active' : ''}`}
-          style={{ backgroundImage: `url(${defaultImage})` }}
+          className="acc-bg-layer acc-bg-active"
+          style={{ backgroundImage: `url(${activeProperty?.image || defaultImage})` }}
         />
-
-        {/* Dynamic hovered resort crossfade layer */}
-        {hoveredImage && hoveredImage !== defaultImage && (
-          <div
-            className="acc-bg-layer acc-bg-active acc-bg-dynamic"
-            style={{ backgroundImage: `url(${hoveredImage})` }}
-          />
-        )}
-
-        {/* Organic Water Ripple Canvas */}
         <canvas className="acc-water-canvas" ref={canvasRef} />
-
-        {/* Luxury Atmospheric Navy & Champagne Radial Gradient */}
         <div className="acc-3d-gradient" />
-        <div className="acc-vignette-overlay" />
       </div>
 
-      {/* Main Section Content Stage */}
+      {/* Main Content */}
       <div className="dest-container acc-3d-hero-content" ref={contentRef}>
-        {/* Section Header with Line Mask Reveal */}
         <header className="acc-3d-hero-header">
           <div className="acc-kicker-mask">
             <span className="dest-kicker acc-kicker" ref={kickerRef}>
               <Bed size={14} className="acc-kicker-icon" />
-              <span>{accommodationData?.kicker || 'PREMIUM ACCOMMODATION'}</span>
+              <span>{accommodationData?.kicker || 'CURATED STAYS'}</span>
             </span>
           </div>
 
@@ -471,7 +644,7 @@ const Accommodation3DScene = ({ accommodationData }) => {
           </p>
         </header>
 
-        {/* Category Tabs with Animated Underline */}
+        {/* Category Filter Bar + View All */}
         <div className="acc-tabs-wrapper" ref={tabsWrapRef}>
           <div className="acc-3d-tabs">
             {categories.map((cat) => (
@@ -485,107 +658,223 @@ const Accommodation3DScene = ({ accommodationData }) => {
                 {cat.label}
               </button>
             ))}
-            {/* Animated Tab Underline Pill */}
             <span className="acc-tab-indicator" ref={indicatorRef} />
           </div>
-          <div className="acc-tabs-line-divider" ref={tabsDividerRef} />
+
+          <button
+            type="button"
+            className="acc-view-all-header-btn"
+            onClick={() =>
+              handleShowToast(
+                accommodationData?.toastViewAll ||
+                  (isKorean
+                    ? '다낭 전체 숙소 탐색 화면은 다음 단계에서 제공됩니다.'
+                    : 'Danh mục toàn bộ lưu trú Đà Nẵng sẽ được mở ở giai đoạn tiếp theo.')
+              )
+            }
+          >
+            <span>
+              {accommodationData?.btnViewAll ||
+                (isKorean ? '다낭 숙소 전체 보기' : 'Xem tất cả lưu trú Đà Nẵng')}{' '}
+              ({items.length})
+            </span>
+            <ArrowUpRight size={14} className="acc-view-all-icon" />
+          </button>
         </div>
 
-        {/* 3D Spatial Hotel Collection Deck */}
-        <div className="acc-3d-deck-stage" ref={deckStageRef}>
-          <div className="acc-3d-cards-deck">
-            {filteredItems.slice(0, 3).map((item, index) => {
-              const isChosen = tripState.accommodationName === item.name;
-              return (
-                <div
-                  key={item.id}
-                  className="acc-card-scroll-wrap"
-                  ref={(el) => (cardWrapsRef.current[index] = el)}
-                >
-                  <article
-                    className={`acc-deck-card ${isChosen ? 'acc-deck-card-chosen' : ''}`}
-                    onMouseEnter={() => setHoveredImage(item.image)}
-                    onMouseLeave={(e) => handleCardMouseLeave(e, index)}
-                    onMouseMove={(e) => handleCardMouseMove(e, index)}
-                    ref={(el) => (cardInnersRef.current[index] = el)}
-                  >
-                    {/* Champagne Gold Light Sweep Animation for Chosen Card */}
-                    {isChosen && <div className="acc-card-light-sweep" aria-hidden="true" />}
+        {/* Luxury Editorial Showcase Stage */}
+        <div className="acc-featured-stage" ref={showcaseStageRef}>
+          {/* Left: Unobstructed Resort Photography */}
+          <div className="acc-stage-visual-col" ref={leftColRef}>
+            <div
+              className="acc-hero-frame"
+              onMouseMove={handleHeroMouseMove}
+              onMouseLeave={handleHeroMouseLeave}
+            >
+              <img
+                src={activeProperty?.image || defaultImage}
+                alt={activeProperty?.name || 'Resort'}
+                className="acc-hero-img"
+                loading="lazy"
+              />
+              <div className="acc-hero-img-scrim" />
 
-                    {/* Interactive Specular Reflection Shine */}
-                    <div
-                      className="acc-card-specular-shine"
-                      ref={(el) => (cardShinesRef.current[index] = el)}
-                      aria-hidden="true"
-                    />
-
-                    {/* Image Box */}
-                    <div className="acc-deck-img-box">
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="acc-card-img"
-                        ref={(el) => (cardImagesRef.current[index] = el)}
-                        loading="lazy"
-                      />
-                      <div className="acc-deck-img-overlay" />
-                      <div className="acc-deck-badges">
-                        <span className="dest-badge dest-badge-white">
-                          <Star size={11} fill="#FFB52B" color="#FFB52B" />
-                          <span>{item.stars} {isKorean ? '성급' : 'Sao'}</span>
-                        </span>
-                        {item.badge && (
-                          <span className="dest-badge dest-badge-gold">
-                            <Sparkles size={11} />
-                            <span>{item.badge}</span>
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Body Content */}
-                    <div className="acc-deck-body">
-                      <div className="acc-deck-loc">
-                        <MapPin size={13} className="acc-loc-icon" />
-                        <span>{item.location}</span>
-                      </div>
-
-                      <h3 className="acc-deck-name">{item.name}</h3>
-
-                      <div className="acc-deck-highlights">
-                        {item.highlights.slice(0, 3).map((hl, i) => (
-                          <div key={i} className="acc-deck-hl">
-                            <CheckCircle2 size={13} className="acc-check-icon" />
-                            <span>{hl}</span>
-                          </div>
-                        ))}
-                      </div>
-
-                      <button
-                        type="button"
-                        className={`acc-deck-choose-btn ${isChosen ? 'acc-deck-btn-chosen' : ''}`}
-                        onClick={() => handleSelectAccommodation(item)}
-                      >
-                        {isChosen ? (
-                          <span className="acc-btn-content">
-                            <CheckCircle2 size={14} className="acc-btn-check-icon" />
-                            <span>{accommodationData?.btnChosen || 'Đã chọn lưu trú này'}</span>
-                          </span>
-                        ) : (
-                          <span className="acc-btn-content">
-                            <span>{accommodationData?.btnSelect || 'Chọn vào hành trình'}</span>
-                            <ArrowRight size={13} className="acc-btn-arrow-icon" />
-                          </span>
-                        )}
-                      </button>
-                    </div>
-                  </article>
+              {isChosen && (
+                <div className="acc-hero-chosen-pill">
+                  <Check size={12} />
+                  <span>
+                    {accommodationData?.badgeChosen ||
+                      (isKorean ? '일정에 담김' : 'Đã lưu vào lịch trình')}
+                  </span>
                 </div>
-              );
-            })}
+              )}
+
+              <div className="acc-hero-specular-shine" ref={cardShineRef} aria-hidden="true" />
+            </div>
+          </div>
+
+          {/* Right: Open Luxury Editorial Column (No blue card box) */}
+          <div className="acc-stage-editorial-col" ref={rightColRef}>
+            <div className="acc-editorial-eyebrow">
+              <span className="acc-editorial-stars">
+                <Star size={12} fill="#D4BE91" color="#D4BE91" />
+                <span>{formatStarLabel(activeProperty?.stars)}</span>
+              </span>
+              {activeProperty?.location && (
+                <>
+                  <span className="acc-meta-dot" aria-hidden="true">·</span>
+                  <span className="acc-editorial-loc">
+                    <MapPin size={12} className="acc-loc-icon" />
+                    <span>{activeProperty.location}</span>
+                  </span>
+                </>
+              )}
+            </div>
+
+            <h3 className="acc-editorial-title">{activeProperty?.name}</h3>
+
+            {propertySummary && <p className="acc-editorial-summary">{propertySummary}</p>}
+
+            {featuredAmenities.length > 0 && (
+              <ul className="acc-editorial-amenities">
+                {featuredAmenities.map((hl, i) => (
+                  <li key={i} className="acc-editorial-amenity-item">
+                    <span className="acc-amenity-bullet" aria-hidden="true" />
+                    <span>{hl}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="acc-editorial-footer">
+              <div className="acc-editorial-rate-line">
+                <span className="acc-rate-label">
+                  {accommodationData?.startingPriceLabel || (isKorean ? '요금 안내' : 'Mức giá')}
+                </span>
+                <span className="acc-rate-value">{priceStatusText}</span>
+              </div>
+
+              <div className="acc-cta-row">
+                {/* Primary CTA: Explore Property */}
+                <button
+                  type="button"
+                  ref={exploreBtnRef}
+                  className="acc-btn-primary-explore"
+                  onClick={handleOpenDetailModal}
+                >
+                  <span>
+                    {accommodationData?.btnExplore ||
+                      (isKorean ? '숙소 살펴보기' : 'Khám phá khách sạn')}
+                  </span>
+                  <ArrowUpRight size={15} className="acc-btn-arrow" />
+                </button>
+
+                {/* Secondary Action: Save to Trip Builder */}
+                <button
+                  type="button"
+                  className={`acc-btn-secondary-trip ${isChosen ? 'is-chosen' : ''}`}
+                  onClick={handleToggleTripSelection}
+                >
+                  {isChosen ? (
+                    <>
+                      <Check size={14} />
+                      <span>
+                        {accommodationData?.btnChosen ||
+                          (isKorean ? '일정에 담김' : 'Đã lưu vào lịch trình')}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={14} />
+                      <span>
+                        {accommodationData?.btnSelect ||
+                          (isKorean ? '일정에 담기' : 'Thêm vào lịch trình')}
+                      </span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Full-Width Filmstrip with Larger Thumbnails, Hotel Name & Active Indicator */}
+          <div className="acc-filmstrip-bar" ref={filmstripRef} aria-label="Resort filmstrip">
+            <div className="acc-filmstrip-header">
+              <span className="acc-filmstrip-counter">
+                <strong>{String(safeIndex + 1).padStart(2, '0')}</strong>
+                <span> / {String(filteredItems.length).padStart(2, '0')}</span>
+              </span>
+              <div className="acc-filmstrip-arrows">
+                <button
+                  type="button"
+                  className="acc-nav-arrow-btn"
+                  onClick={handlePrevProperty}
+                  aria-label={isKorean ? '이전 숙소' : 'Khách sạn trước'}
+                  disabled={filteredItems.length <= 1}
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="acc-nav-arrow-btn"
+                  onClick={handleNextProperty}
+                  aria-label={isKorean ? '다음 숙소' : 'Khách sạn tiếp theo'}
+                  disabled={filteredItems.length <= 1}
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+
+            <div className="acc-filmstrip-track" role="tablist">
+              {filteredItems.map((item, idx) => {
+                const isActive = idx === safeIndex;
+                const itemChosen = isPropertyChosen(item);
+
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    tabIndex={0}
+                    className={`acc-filmstrip-card ${isActive ? 'is-active' : ''} ${
+                      itemChosen ? 'is-chosen' : ''
+                    }`}
+                    onClick={() => handlePropertySelect(idx)}
+                    onKeyDown={(e) => handleThumbnailKeyDown(e, idx)}
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="acc-filmstrip-img"
+                      loading="lazy"
+                    />
+                    <div className="acc-filmstrip-scrim" />
+                    <span className="acc-filmstrip-index">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    {itemChosen && (
+                      <span
+                        className="acc-filmstrip-chosen-dot"
+                        title={
+                          accommodationData?.badgeChosen ||
+                          (isKorean ? '일정에 담김' : 'Đã lưu vào lịch trình')
+                        }
+                      />
+                    )}
+                    <span className="acc-filmstrip-name">{item.name}</span>
+                    <span className="acc-filmstrip-active-bar" aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
+
+      {modalPortal}
+      {toastPortal}
     </section>
   );
 };

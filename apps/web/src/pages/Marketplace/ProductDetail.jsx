@@ -1,0 +1,45 @@
+﻿import { useEffect } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import Header from '../../components/layout/Header/Header';
+import Footer from '../../components/layout/Footer/Footer';
+import { useConsultation } from '../../context/ConsultationContext';
+import { useLanguage } from '../../context/LanguageContext';
+import ProductDetailFoundation from '../../features/commerce/product-detail/ProductDetailFoundation';
+import { destinations, basisLabel, mediaUrl } from './marketplaceData';
+import { listQuery } from './productDetailData';
+import { catalogPaths, useCatalog } from './catalogClient';
+import { CatalogImage, CatalogState } from './CatalogState';
+import { marketplacePath, productDetailPath } from './paths';
+import './Marketplace.css';
+
+export default function ProductDetail() {
+  const { slug } = useParams();
+  const { state } = useLocation();
+  const { isKorean } = useLanguage();
+  const { openNewConsultation } = useConsultation();
+  const locale = isKorean ? 'ko' : 'vi';
+  const tr = (ko, vi) => isKorean ? ko : vi;
+  const detail = useCatalog(catalogPaths.detail(slug));
+  const categories = useCatalog(catalogPaths.categories);
+  const related = useCatalog(detail.data ? catalogPaths.related(slug) : null);
+  const product = detail.data;
+  const categoryName = categories.data?.items.find(item => item.id === product?.categoryId)?.name[locale];
+  const place = product?.destinationIds.map(id => destinations.find(item => item.id === id)).filter(Boolean)
+    .map(item => locale === 'ko' ? item.nameKr : item.nameVi).join(' · ');
+  const listSearch = listQuery(state);
+  const returnTo = marketplacePath + listSearch;
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [slug]);
+  return <>
+    <Header onOpenQuoteModal={openNewConsultation} />
+    {product ? <ProductDetailFoundation key={product.id} product={product} tr={tr} locale={locale}
+      returnTo={returnTo} listSearch={listSearch} categoryName={categoryName} place={place} related={related}
+      relatedPath={productDetailPath} relatedStatus={<CatalogState request={related} text={tr} />}
+      Image={CatalogImage} resolveMedia={mediaUrl} formatPriceBasis={basisLabel} />
+      : <main className="market pd"><div className="market-wrap pd-missing">
+        <CatalogState request={detail} text={tr} missing />
+        <Link className="pd-back" to={returnTo}><ArrowLeft size={17} />{tr('상품 목록으로', 'Quay lại Marketplace')}</Link>
+      </div></main>}
+    <Footer onOpenQuoteModal={openNewConsultation} />
+  </>;
+}

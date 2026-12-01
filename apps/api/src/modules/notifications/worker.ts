@@ -8,13 +8,14 @@ export async function enqueueNotification(db:PoolClient,lead:string,version:numb
 }
 
 // Claim and deliver in one short transaction. The row lock is released on disconnect or rollback.
-export async function deliverNotification(pool:Pool) {
-  return transaction(pool,async db=>{
+type DeliveryFailure='RETRY'|'EXHAUSTED';
+export async function deliverNotification(pool:Pool,onFailure?:(state:DeliveryFailure)=>void) {
+  const outcome=await transaction(pool,async db=>{
     const {rows:[job]}=await db.query<{id:string}>(`
       SELECT id FROM superez_leads.notification_outbox
       WHERE internal_delivery AND status IN ('PENDING','RETRY') AND next_attempt_at<=clock_timestamp()
       ORDER BY next_attempt_at,id LIMIT 1 FOR UPDATE SKIP LOCKED`);
-    if(!job)return false;
+    if(!job)return null;
     await db.query('SAVEPOINT delivery');
     try {
       await db.query(`INSERT INTO superez_admin.notifications (outbox_id,recipient_id,lead_id,kind)
@@ -37,18 +38,21 @@ export async function deliverNotification(pool:Pool) {
         ON CONFLICT (outbox_id,recipient_id) DO NOTHING`,[job.id]);
       await db.query(`UPDATE superez_leads.notification_outbox
         SET status='DELIVERED',attempt_count=attempt_count+1,last_error_code=NULL WHERE id=$1`,[job.id]);
+      return 'DELIVERED' as const;
     } catch {
       await db.query('ROLLBACK TO SAVEPOINT delivery');
-      await db.query(`UPDATE superez_leads.notification_outbox SET
+      const {rows:[row]}=await db.query<{status:DeliveryFailure}>(`UPDATE superez_leads.notification_outbox SET
         status=CASE WHEN attempt_count>=5 THEN 'EXHAUSTED' ELSE 'RETRY' END,
         next_attempt_at=clock_timestamp()+make_interval(secs=>power(2,least(attempt_count,5))),
-        attempt_count=attempt_count+1,last_error_code='INTERNAL_DELIVERY_FAILED' WHERE id=$1`,[job.id]);
+        attempt_count=attempt_count+1,last_error_code='INTERNAL_DELIVERY_FAILED' WHERE id=$1 RETURNING status`,[job.id]);
+      return row.status;
     }
-    return true;
   });
+  if(outcome==='RETRY'||outcome==='EXHAUSTED')onFailure?.(outcome);
+  return outcome!==null;
 }
 
-export function startNotificationWorker(pool:Pool,onError:()=>void) {
+export function startNotificationWorker(pool:Pool,onError:()=>void,onFailure:(state:DeliveryFailure)=>void) {
   let timer:ReturnType<typeof setTimeout>;
   let stopped=false;
   let current:Promise<void>|undefined;
@@ -56,7 +60,7 @@ export function startNotificationWorker(pool:Pool,onError:()=>void) {
     timer=setTimeout(()=>{
       current=(async()=>{
         let delivered=false;
-        try { delivered=await deliverNotification(pool); } catch { onError(); }
+        try { delivered=await deliverNotification(pool,onFailure); } catch { onError(); }
         if(!stopped)schedule(delivered?25:1000);
       })();
     },delay);

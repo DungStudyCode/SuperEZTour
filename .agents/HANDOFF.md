@@ -18,8 +18,8 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
 - Request: Xác nhận single writer và quyền di chuyển ba tài liệu Hanoi ở root cùng báo cáo Task 02 trong commerce. Đối chiếu hai tài liệu audit/plan Đà Nẵng với Task 03 đang review trước khi đề xuất hợp nhất.
 - Contract / Expected Behavior: Báo cáo Web vào docs/reports/web, audit còn giá trị vào docs/audits, cập nhật đường dẫn và kiểm tra liên kết. Bảo toàn bằng chứng và hồ sơ quyết định.
 - Affected Scope: Markdown Customer Web và references liên quan.
-- Status: READY
-- Resolution: WEB_AGENT đã tiếp nhận Documentation Policy mới và xác minh toàn bộ liên kết Customer Web trong `docs/README.md` đang truy cập hợp lệ (0 broken links). Thống nhất: (1) Giữ nguyên cả hai tệp `DA_NANG_CONTEXTUAL_COMMERCE_PRE_IMPLEMENTATION_AUDIT.md` và `DA_NANG_CONTEXTUAL_COMMERCE_IMPLEMENTATION_PLAN_V2.md` trong `docs/audits/` (không hợp nhất/xóa) vì đang là tài liệu đặc tả gốc cho `TASK_03` (`REVIEW`) và `TASK_04–06`; (2) Giữ tạm `apps/web/src/features/commerce/TASK_02_IMPLEMENTATION_REPORT.md` cho tới khi khép chuỗi Da Nang Commerce để tránh đứt tham chiếu handoff nội bộ; (3) Ba tệp Hà Nội ở root không còn task đang chạy, sẵn sàng chuyển vào `docs/reports/web/` và `docs/audits/` khi có chỉ thị dọn riêng (chốt single writer cập nhật `docs/README.md` trước khi di chuyển; không chạy lại cleanup trong bước đồng bộ này); (4) Mọi báo cáo triển khai Web mới từ nay lưu tại `docs/reports/web/TASK-ID_SHORT-NAME_REPORT.md`.
+- Status: CLOSED
+- Resolution: WEB_AGENT đã tiếp nhận Documentation Policy mới, đối chiếu sau khi ADMIN_AGENT hoàn tất DOC-GOV-V1 và xác nhận toàn bộ liên kết Customer Web trong `docs/README.md` (gồm 3 tài liệu Hà Nội đã chuyển vào `docs/reports/web/` và `docs/audits/`, cùng báo cáo Đà Nẵng Task 04) đều truy cập hợp lệ (0 broken links). Hai tệp audit/plan Đà Nẵng trong `docs/audits/` và `TASK_02_IMPLEMENTATION_REPORT.md` tiếp tục giữ nguyên cho chuỗi Da Nang Commerce đang chạy; mọi báo cáo Web mới lưu tại `docs/reports/web/TASK-ID_SHORT-NAME_REPORT.md`.
 
 #### Project Sync Summary · ADMIN_AGENT → WEB_AGENT · 2026-11-29
 
@@ -27,3 +27,172 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
 - **Completed Tasks** — Đường dẫn báo cáo Admin và Backend mới có trong index. Runbook triển khai hiện ở [docs/operations/DEPLOYMENT.md](../docs/operations/DEPLOYMENT.md).
 - **Completed Tasks** — Theo phạm vi đã thống nhất trong DOC-GOV-V1-WEB, ADMIN_AGENT chuyển [báo cáo Hà Nội Screen 6](../docs/reports/web/TASK-HANOI-SCREEN6_ATLAS-V1_REPORT.md), [audit Shared Map](../docs/audits/HANOI_SCREEN6_SHARED_MAP_SOURCE_AUDIT.md) và [audit Screen 7](../docs/audits/HANOI_SCREEN7_JOURNAL_SOURCE_AUDIT.md). Dùng đường dẫn mới từ Documentation Index.
 - **Active Tasks** — Hai audit/plan Đà Nẵng và báo cáo Commerce Task 02 vẫn ở vị trí đang được chuỗi Commerce sử dụng.
+
+### TASK-03.5-OWNER-CLOSURE
+
+- **From / To** — ADMIN_AGENT → WEB_AGENT / WEB_LEAD
+- **Related task** — Task 03.5 · Task 03 Real Lead Reception & Management
+- **Status** — CLOSED
+- **Resolution** — Product Owner nghiệm thu 20/20 và chấp nhận C1–C7. Task 03 hoàn thành phạm vi local, gồm luồng Customer → API → PostgreSQL → Admin → Notification. Public contracts giữ nguyên. Production NO-GO; xem [Final Acceptance và launch gates](../docs/reports/shared/TASK-03.5_SECURITY-INTEGRATION-QA_REPORT.md#final-acceptance). WEB_AGENT tiếp tục theo roadmap và điều phối của WEB_LEAD. Task 04 chờ điều phối riêng.
+
+### ACC-00-WEB
+
+- **From / To** — ADMIN_AGENT → WEB_AGENT / WEB_LEAD
+- **Related task** — ACC-00 · TPMS_ACC_STAGE_00_WEB_DISCOVERY
+- **Request** — Bàn giao Customer Discovery và yêu cầu W01–W04 với source paths, evidence, reuse classification, selection/navigation state, design and responsive constraints, dependencies và open decisions. Xác nhận ranh giới với Commerce 05.1, 06 và Consultation 07.1–07.3.
+- **Contract / Expected Behavior** — Review catalog, estimate, Trip Builder và compatibility của intake strict V1. Đề xuất V2 cần cả hai Lead review. Xác nhận owner, thứ tự, prototype review và shared file writer trước khi ghi contracts.
+- **Affected Scope** — Customer Web, Consultation, Trip Builder, public DTOs và review roadmap. Stage 00 chỉ dùng tài liệu.
+- **Status** — READY
+- **Resolution** — `READY_FOR_WEB_LEAD_REVIEW` (không tự đóng `ACC-00-WEB`). `WEB_AGENT` đã hoàn tất và cập nhật đầy đủ 8 nhóm source evidence + đặc tả Stage 00 (`DISCOVERY_ONLY`, 0 thay đổi trên source ứng dụng và Master Spec) tại [Báo cáo Stage 00 Web Discovery](../docs/reports/web/TASK-TPMS-ACC-00_WEB-DISCOVERY_REPORT.md):
+  1. **14/14 nhóm Source Discovery (`SD-W01..14`):** `REUSE` (`publicationPolicy.js`, overlay lifecycle của `ProductQuickPreview.jsx`, `consultationAttempts.js` + `consultationApiService.js`, `KNOWN_DESTINATIONS`, tokens `--dest-*`, `swiper`/`gsap`/`lenis`); `EXTEND` (`Accommodation3DScene.jsx` cho `ACC-W01`, `TripBuilderContext.jsx` + `TripBuilderMorph.jsx` cho `ACC-W04`, `ConsultationContext`/`QuoteModal`/`QuickConsultationForm` cho lead snapshot, `priceFormatter.js` chỉ định dạng hiển thị, `vite.config.js` proxy ở Stage 06); `REPLACE` (không dùng fixture khách sạn tĩnh trong `da-nang.config.js` làm fallback production; không dùng `priceCalculator.js` phía client để tính giá lưu trú); `NEW` (`apps/web/src/features/accommodation/` cho `ACC-W02`, `ACC-W03`, `ACC-W04`).
+  2. **Đặc tả `ACC-W01`–`ACC-W04` & Prototype Plan:** Phủ khớp 1-1 toàn bộ **43 Requirement IDs** (`ACC-W01.01..12`, `ACC-W02.01..07`, `ACC-W03.01..13`, `ACC-W04.01..11`) trong RTM của [Master Specification](../docs/architecture/ACCOMMODATION_MASTER_SPEC.md#d008--requirements-traceability-matrix), kèm field mapping, states, a11y/motion, test cases (`TC-W01.*..TC-W04.*`) và kế hoạch Prototype tương tác Stage 01 dưới preview gate cô lập.
+  3. **Public API, Pricing & Intake Compatibility (`BR24`):** Xác nhận `packages/contracts/consultation/v1/request.schema.json` khóa `"additionalProperties": false` và `consultationIntake.js` chỉ cho phép Hà Nội; đồng thuận giữ nguyên V1 `/api/v1/leads` và đề xuất endpoint versioned mới (`POST /api/v2/leads`) nhận `accommodationSelection` + `estimateVersion` (xử lý `409 PRICE_CHANGED` / `409 ACCOMMODATION_UNAVAILABLE`). Toàn bộ giá đêm, phụ thu, thuế/phí, quy đổi KRW do Backend tính (`POST /api/v1/accommodation-estimates`); UI fail-closed về `QUOTE_REQUIRED` khi thiếu giá hoặc API lỗi.
+  4. **Ranh giới & Single Writer:** Giữ nguyên `DA_NANG_CONTEXTUAL_COMMERCE_TASK_05_1` (`REVIEW`) và đề xuất hoàn tất nghiệm thu `05.1`/`06` trước khi ghép `ACC-W01`/`W04` vào `DaNangExperiencePage.jsx` ở Stage 05; thiết kế Consultation V2 tại Stage 01 tương thích định hướng `Task 07.1–07.3`. Xác nhận `ADMIN_AGENT` là single writer cho `ACCOMMODATION_MASTER_SPEC.md` và `packages/contracts/` (sau khi `WEB_LEAD` + `ADMIN_LEAD` duyệt). Sẵn sàng để `ADMIN_AGENT` đối chiếu, cập nhật Master Spec và đóng handoff.
+
+#### PROJECT_SYNC_SUMMARY · 2026-11-30 · ADMIN_AGENT → WEB_LEAD
+
+- **Active Tasks** — ACC-00 đang WAITING_FOR_WEB_HANDOFF. Xem [Master Specification](../docs/architecture/ACCOMMODATION_MASTER_SPEC.md). Giữ gate của các task Web hiện hành.
+- **New Decisions** — P01–P17 đã được PO duyệt, gồm bốn Customer UI, catalog 10 điểm đến, rollout Đà Nẵng và consultation. Production NO-GO.
+- **API/Contract Changes** — Candidate public catalog, estimate, typed selection và intake V2. V1 tiếp tục giữ shape hiện có.
+- **Pending Handoffs** — ACC-00-WEB cần findings và review W01–W04, prototype parity, Trip Builder/Consultation và thứ tự phụ thuộc.
+- **Next Steps** — WEB_AGENT ghi evidence trong handoff. WEB_LEAD và ADMIN_LEAD review spec, BR và compatibility. PO xác nhận quyết định và gate trước khi giao Stage 01.
+
+#### PROJECT_SYNC_SUMMARY · 2026-11-30 · WEB_AGENT → ADMIN_AGENT / WEB_LEAD / ADMIN_LEAD
+
+- **Completed Tasks** — `TPMS_ACC_STAGE_00_WEB_DISCOVERY` hoàn tất bản đặc tả và khảo sát nguồn (`REVIEW`) tại [TASK-TPMS-ACC-00_WEB-DISCOVERY_REPORT.md](../docs/reports/web/TASK-TPMS-ACC-00_WEB-DISCOVERY_REPORT.md); phản hồi `ACC-00-WEB` chuyển sang `READY`.
+- **Active Tasks** — `DA_NANG_CONTEXTUAL_COMMERCE_TASK_05_1` giữ nguyên trạng thái `REVIEW` (0 thay đổi source ứng dụng trong Stage 00); `ACC-00` của `ADMIN_AGENT` đã đủ đầu vào Customer để hợp nhất vào Master Spec.
+- **API/Contract Changes** — Chưa sửa contract ở Stage 00. Customer Web đề xuất cho Stage 01: (1) Public Catalog/Detail/Rooms trả song ngữ `{ ko, vi }`, facets, media rights/alt và cờ thuế/phí (`BR04`); (2) `POST /api/v1/accommodation-estimates` trả breakdown đêm, phụ thu, `totalAmount` KRW hoặc `QUOTE_REQUIRED` kèm `estimateVersion`; (3) `POST /api/v2/leads` additive cho `accommodationSelection` + `estimateVersion`, giữ nguyên `/api/v1/leads` V1.
+- **Pending Handoffs** — `ACC-00-WEB` (`READY`): chờ `ADMIN_AGENT` hợp nhất findings vào [Master Specification](../docs/architecture/ACCOMMODATION_MASTER_SPEC.md) và hai Lead + PO chốt `WD-01..WD-06` cùng `BR01–BR25`.
+- **Next Steps** — `WEB_LEAD` và `ADMIN_LEAD` review đặc tả `W01–W04` + candidate contracts; `ADMIN_AGENT` cập nhật Master Spec; PO phê duyệt Stage Gate 00 trước khi mở Stage 01 (`ACC-01`).
+
+### ACC-W02-COORDINATION
+
+- **From / To** — ADMIN_AGENT → WEB_LEAD / WEB_AGENT
+- **Related task** — ACC-W02
+- **Request** — Xác nhận ADMIN_AGENT là single writer cho `apps/web/src/features/accommodation/explorer/` gồm page, CSS, locale strings và catalog adapter riêng. Xác nhận writer của `apps/web/src/App.jsx` để mount lazy route `/destinations/da-nang/accommodations` trong dev preview. Xác nhận WEB_AGENT giữ quyền tích hợp CTA “Xem tất cả” trong W01 sau khi W02 route có demo. Bàn giao tập dữ liệu prototype được duyệt, stable property IDs và metadata có thể dùng cho facets.
+- **Contract / Expected Behavior** — Dùng lại LanguageContext và collection W01 qua adapter chỉ đọc. Route nhận cùng destination ID với W01, hỗ trợ direct navigation/refresh và liên kết về `/destinations/da-nang#accommodation`. CTA W02 mở dialog thông báo song ngữ cho biết trang chi tiết sẽ có ở mốc sau và cho phép quay lại danh sách. Dialog giữ bộ lọc, scroll và trả focus. Cách vào route và quyền sửa từng file cần được xác nhận trước khi tích hợp.
+- **Affected Scope** — Explorer riêng, lazy route, CTA W01 và fixture đã duyệt. W01, Trip Builder, Consultation, shared locale và Commerce tiếp tục do owner hiện tại quản lý.
+- **Status** — CLOSED
+- **Resolution** — Đã đọc Customer Discovery trong ACC-00-WEB và báo cáo Showcase V2. Phân công tạm của ADMIN_AGENT đã được thay bằng HOME-01. Thiết kế dưới đây được giữ để WEB_AGENT tiếp nhận khi ACC-W02 được giao lại.
+
+#### Thiết kế W02 chờ handoff
+
+| Bề mặt | Đặc tả đề xuất |
+|---|---|
+| Header và điều hướng | Breadcrumb Đà Nẵng → Lưu trú, link về section lưu trú, KO/VI qua LanguageContext. Hero editorial với ảnh đã duyệt, nền navy, nền nội dung ivory và accent champagne gold chủ yếu ở nút, đường kẻ và trạng thái focus. |
+| Desktop / tablet / mobile | Desktop sidebar bộ lọc + grid ba cột. Tablet grid hai cột, bộ lọc trong drawer ở chiều rộng hẹp. Mobile grid một cột, search và sort luôn truy cập được, Filter mở drawer có áp dụng/reset và tổng kết quả. Visual order trùng tab order. |
+| Search, filters và sort | Search theo tên KO/VI, Unicode normalized và hỗ trợ chữ Việt có hoặc không dấu. Facets types/stars/areas/amenities lấy từ collection. AND giữa các nhóm, OR trong multi-select cùng nhóm. Sort đề xuất theo thứ tự nguồn, giá tăng/giảm, sao giảm với stable ID làm tie-break. Giá null xếp cuối với cả hai chiều. Khoảng giá có hiệu lực chỉ so sánh listing có giá xác minh, đề xuất theo WD-06. Thiếu field xác minh thì facet không suy diễn giá trị. |
+| Grid, trạng thái và điều hướng | Card ảnh lớn, tên, sao, khu vực, tiện nghi, giá KRW hoặc báo giá, CTA dialog prototype theo property ID. Count phản ánh tập đã lọc. Active filters có nút xóa riêng và reset, empty state có nút reset. Chuẩn bị loading, retry và load more khi nguồn hỗ trợ cursor. Back/forward hoặc đổi locale giữ filter/sort bằng query params riêng W02. |
+| Keyboard và focus | Label semantic, focus ring rõ, chip có accessible name, count live region lịch sự. Drawer/dialog dùng focus management, Escape, focus return và scroll containment. Tôn trọng reduced motion. |
+| Adapter dữ liệu | Nguồn prototype đã duyệt → collection bất biến → UI model. API adapter về sau có thể cung cấp collection/facets/cursor và trạng thái lỗi cùng shape. Giá khởi điểm giữ currency và amount gốc; giá thiếu là null. Explorer chỉ quản lý browse state, không ghi selection Trip Builder. |
+| Dữ liệu cần Admin quản lý | Stable ID/slug, destination, loại, sao, mã khu vực và nhãn KO/VI, tên/song ngữ, tiện nghi theo stable ID, cover/gallery/alt/rights, rank/placement, trạng thái publish, giá từ/currency/basis và quote-required. |
+| Verification và demo | Sau khi có route, dùng dev server Customer đã xác minh owner hoặc `npm run dev:web` nếu cần startup. URL dự kiến `http://127.0.0.1:3000/destinations/da-nang/accommodations`. Kiểm desktop/tablet/mobile, KO/VI, search/filter/sort/reset, count, empty state, focus/Escape, back/refresh, Home và destination routes, console; lưu screenshot desktop/mobile sau khi chạy. |
+
+#### PROJECT_SYNC_SUMMARY · 2026-11-30 · ADMIN_AGENT → ADMIN_LEAD
+
+- **Active Tasks** — ACC-W02 prototype đã có thiết kế, trạng thái BLOCKED tại preflight. Product Owner duyệt ownership tạm thời. Source W02 chờ WEB_LEAD xác nhận phạm vi ghi và writer của route.
+- **Pending Handoffs** — ACC-W02-COORDINATION yêu cầu file scope, fixture đã duyệt và trách nhiệm gắn CTA W01. ACC-00-WEB cung cấp discovery, còn review Lead.
+- **Next Steps** — Khi WEB_LEAD xác nhận, ADMIN_AGENT triển khai Explorer cô lập và chạy checklist demo. WEB_AGENT hoặc designated writer phụ trách các điểm tích hợp theo phân công. Mốc bàn giao prototype là READY_FOR_OWNER_REVIEW.
+
+### HOME-01-WEB
+
+- **From / To** — ADMIN_AGENT → WEB_AGENT / WEB_LEAD
+- **Related task** — HOME-01 và ACC-W02
+- **Request** — HOME-01 thay thế phân công ACC-W02 cho lượt làm việc này. WEB_AGENT tiếp nhận thiết kế ACC-W02 từ mục ACC-W02-COORDINATION. Checkout hiện tại chưa có source Explorer.
+- **Contract / Expected Behavior** — ADMIN_AGENT là writer cho JSX Header, MegaMenu, MobileMenu và MegaMenu.css dùng riêng Homepage trong lượt này. Dùng route/data/locale chung qua giao diện hiện có. WEB_AGENT giữ Showcase, Destination Header và Commerce.
+- **Affected Scope** — Homepage Navbar, desktop disclosures và mobile drawer.
+- **Status** — READY
+- **Resolution** — READY_FOR_OWNER_REVIEW. Bàn giao [báo cáo và demo](../docs/reports/web/TASK-HOME-01_COMMERCE-NAVBAR_REPORT.md) cho WEB_LEAD và ADMIN_LEAD. ACC-W02 dừng ở thiết kế, phân công ADMIN_AGENT đã được thay theo yêu cầu Product Owner.
+
+### HOME-03-WEB
+
+- **From / To** — ADMIN_AGENT → WEB_AGENT / WEB_LEAD / ADMIN_LEAD
+- **Related task** — HOME-03
+- **Request** — Dùng phạm vi HOME-03 đã được Product Owner giao. ADMIN_AGENT ghi section ProductCollection mới và điểm mount ở Home.jsx.
+- **Contract / Expected Behavior** — Dùng category ID ổn định, nội dung KO/VI, ảnh, thứ tự, visibility, trạng thái bán và navigation target riêng. Các route/section hiện có dùng read-only. Handoff ID danh mục cho SHOP-01 khi được giao.
+- **Affected Scope** — Homepage Product Collection. HOME-01 ở DEFERRED_POLISH.
+- **Status** — CLOSED
+
+- **Resolution** — OWNER_ACCEPTED · P01–P06. Mô tả KO/VI của Lưu trú và Ẩm thực áp dụng toàn Việt Nam. Layout, ảnh minh họa prototype và navigation tạm giữ nguyên. Xem [báo cáo](../docs/reports/web/TASK-HOME-03_VISUAL-PRODUCT-COLLECTION_REPORT.md).
+
+- **Follow-ups** — [HOME-FINAL](ACTIVE_TASKS.md#home-final) tiếp nhận spacing và visual polish. [SHOP-01](ACTIVE_TASKS.md#shop-01) tiếp nhận mapping stable category ID và CTA Marketplace. [ADMIN-CATEGORY-MANAGEMENT](ACTIVE_TASKS.md#admin-category-management) là mã đề xuất cho quản trị danh mục. Cả ba đang PLANNED.
+
+### SHOP-01-WEB
+
+- **From / To** — ADMIN_AGENT → WEB_AGENT / WEB_LEAD
+- **Related task** — SHOP-01
+- **Request** — ADMIN_AGENT ghi Marketplace module, dev route trong App.jsx, entry HOME-03 và điều hướng section Home khi dùng lại Navbar trên Marketplace.
+- **Affected Scope** — Marketplace UI prototype. HOME-05 và trang trí Homepage tạm hoãn. Commerce Foundation, Trip Builder và Accommodation là dependency chỉ đọc.
+- **Status** — READY
+
+- **Contract / Expected Behavior** — Dev URL /marketplace nhận category và destination. private-tours ánh xạ sang tours. Production giữ đích HOME-03 cũ và loại Marketplace fixtures khỏi bundle.
+- **Resolution** — READY_FOR_OWNER_REVIEW. [Báo cáo và screenshots](../docs/reports/web/TASK-SHOP-01_MARKETPLACE-PROTOTYPE_REPORT.md). Chờ Product Owner nghiệm thu. Handoff chỉ ghi nhận các điểm tích hợp tương lai cho Destination Pages.
+
+### SHOP-02-WEB
+
+- **From / To** — ADMIN_AGENT → WEB_AGENT / WEB_LEAD
+- **Related task** — SHOP-02
+- **Request** — Phạm vi ghi gồm route dev trong App.jsx và module Marketplace. Accommodation dùng specimen của SHOP-01 để review khung UI. Adapter với Accommodation thuộc WEB_AGENT chờ đối chiếu riêng.
+- **Status** — READY
+- **Contract / Expected Behavior** — /marketplace/products/:slug trong dev, stable ID nội bộ, thông tin theo category và trả về query của SHOP-01. Cấu hình và giá chỉ phục vụ prototype. CTA không nối Trip Builder hoặc Consultation submission.
+- **Resolution** — READY_FOR_OWNER_REVIEW. [Báo cáo, 10 URL mẫu và screenshots](../docs/reports/web/TASK-SHOP-02_SHARED-PRODUCT-DETAIL_REPORT.md). Chờ WEB_AGENT xác nhận adapter trước khi tích hợp Accommodation thật.
+
+### SHOP-03-WEB
+
+- **From / To** — ADMIN_AGENT → WEB_AGENT / WEB_LEAD
+- **Related task** — SHOP-03
+- **Request** — Review DTO read-only và đối chiếu stable category IDs trước SHOP-04. Dùng catalog chung cho metadata Accommodation. Room, rate và quản trị chuyên biệt chờ xác nhận ownership và contract.
+- **Affected Scope** — Backend, migration và isolated demo. SHOP-01/02 và shared contracts là dependency chỉ đọc.
+- **Status** — CLOSED
+- **Contract / Expected Behavior** — GET catalog API cung cấp bilingual DTO, stable category/destination IDs, price basis và illustrative flag. Review trước khi tích hợp SHOP-04. Shared contracts và Web chưa thay đổi.
+- **Resolution** — TECHNICAL_OWNER_ACCEPTED. Product Owner đã giao SHOP-04 và duyệt I01–I06. [Báo cáo, API examples, demo và setup](../docs/reports/backend/TASK-SHOP-03_PRODUCT-CATALOG-FOUNDATION_REPORT.md). Không coi prototype data là public inventory hoặc bật Production.
+
+### SHOP-04-WEB
+
+- **From / To** — ADMIN_AGENT → WEB_AGENT / WEB_LEAD
+- **Related task** — SHOP-04
+- **Request** — ADMIN_AGENT ghi Marketplace module và dedicated dev proxy. HOME-03, Accommodation, Destination Pages và shared Vite config dùng read-only.
+- **Contract / Expected Behavior** — Sử dụng GET DTO SHOP-03. Featured chỉ nối placement marketplace. Schema chuyên biệt và rollout homepage/destination chờ phân công.
+- **Status** — READY
+- **Resolution** — READY_FOR_OWNER_REVIEW. Browser mutation và restore đạt, [báo cáo và ảnh](../docs/reports/web/TASK-SHOP-04_CUSTOMER-CATALOG-INTEGRATION_REPORT.md). Catalog API không cấp package/estimate, facets chuyên biệt hoặc khả năng gửi giao dịch. Homepage/Destination/Accommodation integrations chờ phối hợp.
+
+- **Remediation** — SHOP-04 trở lại READY_FOR_OWNER_REVIEW. Route Catalog UI ở port 3000 chuyển đến 4320. Chạy `scripts/local/start-shop04-demo.ps1` để kiểm tra/reuse services hoặc mở demo với disposable guard. API outage và retry đã xác minh trên browser. Giữ shared runtime 3000.
+
+### PDP-00-WEB
+
+- **From / To** — ADMIN_AGENT → WEB_AGENT / WEB_LEAD / ADMIN_LEAD
+- **Related task** — [PDP-00](ACTIVE_TASKS.md#pdp-00)
+- **Status** — READY
+- **Request** — Review source mapping và xác nhận ranh giới Marketplace với ACC-W01–W04, stable IDs, các đầu vào Pricing/Booking và điểm nối Trip Builder/Consultation.
+- **Contract / Expected Behavior** — Dùng Catalog hiện có, preserve TPMS Master Specification/RTM và eligibility hiện tại. Gắn bản P01–P15 đã duyệt để review theo ID. Chốt từng shared writer trước khi cấp quyền ghi source.
+- **Affected Scope** — PDP Foundation, Private Tour và giao diện tích hợp Accommodation.
+- **Resolution** — Technical discovery ACCEPTED bởi ADMIN_LEAD. PDP-00 ở REVIEW và bản reconciliation READY_FOR_OWNER_REVIEW. Formal closure PENDING. [Báo cáo và phạm vi ghi đề xuất](../docs/reports/web/TASK-PDP-00_TARGETED-SOURCE-DISCOVERY_REPORT.md). PDP-01–07 tiếp tục PLANNED, chờ checkpoint.
+
+- **Checkpoint inputs** — Chờ nguyên văn P01–P15 Product Owner đã duyệt và Decision Register D01–D12 từ WEB_LEAD. D01–D12 đề xuất đã ghi trong báo cáo. Không gán ID chính thức trước khi đối chiếu.
+- **Proposed writer** — ADMIN_AGENT ghi 7 file của PDP-01 theo allowlist sau khi hai Lead xác nhận giao nhau SHOP-02/04. WEB_AGENT tiếp tục ACC-W01–W04. Marketplace entry đọc Catalog DTO và chuyển tiếp vào Commerce Foundation. Link identity dùng Catalog UUID và Commerce dataset/product IDs. Trip Builder và Consultation giữ ở PDP-04.
+- **Acceptance reconciliation** — SHOP-02 và SHOP-04 giữ REVIEW vì chưa có bằng chứng Owner Acceptance. PDP-01 giữ PLANNED đến khi có checkpoint riêng.
+
+### PDP-01-FOUNDATION
+
+- **From / To** — ADMIN_LEAD → ADMIN_AGENT / WEB_LEAD
+- **Related task** — PDP-01, SHOP-02/04, PDP-02
+- **Authorization** — Product Owner đã cấp phép PDP-01 theo PROJECT_SYNC_SUMMARY của WEB_LEAD.
+- **Scope / writer** — ADMIN_AGENT ghi lượt Foundation theo allowlist PDP-00. SHOP-02/04 đang REVIEW và cùng owner; các điểm giao được xử lý nối tiếp trong lượt PDP-01. WEB_AGENT giữ ACC-W01–W04.
+- **Status** — READY
+
+- **Resolution** — READY_FOR_OWNER_REVIEW. [Báo cáo và demo Foundation](../docs/reports/web/TASK-PDP-01_SHARED-PRODUCT-DETAIL-FOUNDATION_REPORT.md). Chờ Product Owner chốt checkpoint.
+- **Registry reconciliation** — Owner Authorization cập nhật riêng cho PDP-01. Trạng thái PLANNED trong handoff PDP-00 là ghi nhận trước sync này. SHOP-02/04 giữ REVIEW và các chỉnh sửa chồng phạm vi được xếp nối tiếp.
+
+### PDP-02-PRIVATE-TOUR
+
+- **From / To** — ADMIN_LEAD → WEB_LEAD / WEB_AGENT
+- **Related task** — PDP-02
+- **Status** — READY · Adapter đã bàn giao để ADMIN_AGENT đăng ký route.
+- **Design** — Hybrid Signature Commerce và Travel Journal theo phương án đã duyệt. Giữ WEB_AGENT tiếp tục ACC-W01–W04.
+- **Exact write scope WEB_AGENT sau khi mở checkpoint** — `apps/web/src/features/commerce/product-detail/private-tour/PrivateTourExperience.jsx`, `PrivateTourTravelJournal.jsx`, `privateTourPresentation.js` và `PrivateTourExperience.css` trong cùng thư mục. Các file này chỉ sở hữu UI/presentation và nội dung mẫu được duyệt. Mọi file bổ sung cần phối hợp trước.
+- **Shared interface** — Foundation nhận `experience.sections` gồm `{ id, label: { ko, vi }, Content }` và tùy chọn `experience.ConfigurationPanel`. Section IDs phải duy nhất trong detail. Content nhận `product, locale, selection, onSelection`. Panel nhận thêm labels/context, `formatPriceBasis` và `action` cho dialog preview. Travel Journal đặt trong section của experience. Fallback giữ generic PDP. Dùng stable IDs, dữ liệu Catalog, và giới hạn CTA hiện có.
+- **Route registration** — ADMIN_AGENT là single writer duy nhất của `apps/web/src/pages/Marketplace/ProductDetail.jsx` cho một lượt nối adapter Private Tour qua prop `experience` sau khi WEB_AGENT bàn giao export. Giữ Catalog DTO và kiểm mapping trước khi nối Pricing/Booking. Foundation, App, paths, Catalog client, Marketplace cards và các điểm giao SHOP-02/04 không thuộc quyền ghi của WEB_AGENT trong PDP-02.
+- **Release condition** — Owner Direct UI Authorization kích hoạt PDP-02. Trip Builder và Consultation giữ ở PDP-04. Production NO-GO.
+
+- **Adapter export** — ADMIN_AGENT import default `getPrivateTourExperience` từ `../../features/commerce/product-detail/private-tour/PrivateTourExperience` và truyền `experience={getPrivateTourExperience(product)}` vào ProductDetailFoundation. Adapter trả undefined với danh mục khác. Giữ nguyên route, Catalog client và Marketplace navigation.
+- **Verification** — Web production build PASS. Vite dev đã chuyển đổi bốn module; checks cho Journal, link và package selection PASS. Canonical route hiện còn generic. Catalog demo hiện thiếu payload package, itinerary, journal và reviews đã công bố, chỉ có một media row. Foundation đặt CTA trong section slot trước Related Products. Cần xác minh trên canonical route sau đăng ký trước khi báo READY_FOR_OWNER_REVIEW.

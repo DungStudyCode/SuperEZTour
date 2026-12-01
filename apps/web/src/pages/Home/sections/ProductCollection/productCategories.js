@@ -1,0 +1,78 @@
+﻿const categories = [
+  {
+    id: 'private-tours',
+    order: 10,
+    name: { ko: '프라이빗 투어', vi: 'Tour riêng' },
+    description: { ko: '우리 일행을 위한 맞춤 일정', vi: 'Hành trình thiết kế riêng cho bạn' },
+    navigation: { kind: 'anchor', href: '#signature-journeys' },
+  },
+  {
+    id: 'accommodation',
+    order: 20,
+    name: { ko: '숙소', vi: 'Lưu trú' },
+    description: { ko: '베트남 곳곳의 호텔과 리조트', vi: 'Khách sạn và resort khắp Việt Nam' },
+    navigation: { kind: 'route', href: '/destinations/da-nang#accommodation' },
+  },
+  {
+    id: 'private-transport',
+    order: 30,
+    name: { ko: '전용 차량', vi: 'Xe riêng' },
+    description: { ko: '공항 픽업과 편안한 이동', vi: 'Đưa đón và di chuyển riêng' },
+  },
+  {
+    id: 'golf',
+    order: 40,
+    name: { ko: '골프', vi: 'Golf' },
+    description: { ko: '여행지에서 즐기는 라운드', vi: 'Những vòng golf trong chuyến đi' },
+  },
+  {
+    id: 'attraction-tickets',
+    order: 50,
+    name: { ko: '관광지 입장권', vi: 'Vé tham quan' },
+    description: { ko: '가 보고 싶었던 베트남 명소', vi: 'Những điểm tham quan nổi bật' },
+  },
+  {
+    id: 'experiences',
+    order: 60,
+    name: { ko: '현지 체험', vi: 'Trải nghiệm' },
+    description: { ko: '여행 테마로 찾는 현지 체험', vi: 'Cảm hứng trải nghiệm theo chủ đề' },
+    navigation: { kind: 'anchor', href: '#travel-themes' },
+  },
+  {
+    id: 'dining',
+    order: 70,
+    name: { ko: '미식', vi: 'Ẩm thực' },
+    description: { ko: '베트남 곳곳의 다채로운 맛', vi: 'Khám phá hương vị khắp Việt Nam' },
+    navigation: { kind: 'route', href: '/destinations/da-nang#culinary' },
+  },
+  {
+    id: 'cruises',
+    order: 80,
+    name: { ko: '크루즈', vi: 'Du thuyền' },
+    description: { ko: '물길을 따라 느긋하게', vi: 'Thong thả ngắm cảnh trên mặt nước' },
+  },
+  {
+    id: 'spa-wellness',
+    order: 90,
+    name: { ko: '스파 · 웰니스', vi: 'Spa & Wellness' },
+    description: { ko: '여행 중 온전히 쉬어 가는 시간', vi: 'Một khoảng nghỉ để thư giãn' },
+  },
+  {
+    id: 'local-guides',
+    order: 100,
+    name: { ko: '현지 가이드', vi: 'Hướng dẫn viên' },
+    description: { ko: '현지인의 시선으로 만나는 베트남', vi: 'Khám phá Việt Nam qua góc nhìn địa phương' },
+  },
+];
+
+// Editorial navigation metadata. No product inventory or purchase availability is inferred from a link.
+export const productCategories = categories.map(({ id, navigation = null, ...category }) => ({
+  id,
+  image: `/assets/home/product-collection/${id}.jpg`,
+  visible: true,
+  saleStatus: 'not-open',
+  ...category,
+  navigation,
+}));
+
+export const marketplaceNavigation = null;

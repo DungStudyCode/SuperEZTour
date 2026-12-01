@@ -53,11 +53,13 @@ try {
   const owner = new pg.Pool({connectionString:url('migrator'),connectionTimeoutMillis:2000});
   pools.push(owner);
   await verifyPool(owner,record,'migrator');
-  const migrations = await migrate(owner);
+  const upgrade = process.argv.includes('--catalog-upgrade');
+  const target = upgrade ? '006_internal_notifications.sql' : undefined;
+  const migrations = await migrate(owner,target);
   const initial = ['001_lead_foundation.sql','002_admin_identity.sql'];
-  const management = ['003_lead_management_state.sql','004_lead_management_history.sql','005_lead_management_indexes.sql','006_internal_notifications.sql'];
-  assert.deepEqual(migrations,[...initial,...management]);
-  assert.deepEqual(await migrate(owner),[]);
+  const management = ['003_lead_management_state.sql','004_lead_management_history.sql','005_lead_management_indexes.sql','006_internal_notifications.sql','007_product_catalog.sql'];
+  assert.deepEqual(migrations,[...initial,...(upgrade ? management.slice(0,-1) : management)]);
+  assert.deepEqual(await migrate(owner,target),[]);
   await owner.query(`
     REVOKE ALL ON SCHEMA public FROM PUBLIC;
     GRANT USAGE ON SCHEMA superez_admin,superez_leads TO ${runtime};

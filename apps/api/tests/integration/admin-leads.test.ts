@@ -126,10 +126,24 @@ test('Lead Management on the registered disposable PostgreSQL target', {timeout:
 
   const missing=(await r('POST',path+'/contact-reveal',consultant,{field:'PHONE',reasonCode:'OTHER'}));
   assert.equal(missing.statusCode,422);
-  const reveal=await r('POST',path+'/contact-reveal',consultant,{field:'PHONE',reasonCode:'FOLLOW_UP'});
+  const auditMarker='QA final synthetic private explanation';
+  const invalidExplanation=await r('POST',path+'/contact-reveal',consultant,{
+    field:'PHONE',reasonCode:'OTHER',explanation:auditMarker+'x'.repeat(501),
+  });
+  assert.equal(invalidExplanation.statusCode,422);
+  assert.ok(!invalidExplanation.body.includes(auditMarker));
+  const reveal=await r('POST',path+'/contact-reveal',consultant,{field:'PHONE',reasonCode:'OTHER',explanation:auditMarker});
   assert.equal(reveal.statusCode,200,reveal.body);
   assert.equal(reveal.headers['cache-control'],'no-store');
   assert.match(reveal.json().value,/^\+82/);
+  assert.ok(!reveal.body.includes(auditMarker));
+  assert.equal((await owner.query(`SELECT count(*)::int AS n FROM superez_admin.lead_security_audit
+    WHERE lead_id=$1 AND protected_explanation=$2`,[lead.id,auditMarker])).rows[0].n,1);
+  for(const endpoint of [path,path+'/activity','/notifications']){
+    const visible=await r('GET',endpoint,consultant);
+    assert.equal(visible.statusCode,200);
+    assert.ok(!visible.body.includes(auditMarker));
+  }
   assert.equal((await r('POST',path+'/contact-reveal',consultant,{field:'KAKAO',reasonCode:'FOLLOW_UP'})).statusCode,422);
   const special=await r('POST',path+'/special-requests-reveal',consultant,{reasonCode:'CONSULTATION_PREPARATION'});
   assert.deepEqual(special.json(),{field:'SPECIAL_REQUESTS',value:input.trip.specialRequests});
@@ -198,13 +212,15 @@ test('Lead Management on the registered disposable PostgreSQL target', {timeout:
   assert.equal(reopened.statusCode,200,reopened.body);assert.equal(reopened.json().status,'CONTACTED');tag=String(reopened.headers.etag);
   await owner.query('REVOKE INSERT ON superez_admin.notifications FROM '+role);
   assert.equal((await api.inject('/health/ready')).statusCode,503);
-  assert.equal(await deliverNotification(restrictedDb),true);
+  const deliveryFailures:string[]=[];
+  assert.equal(await deliverNotification(restrictedDb,state=>deliveryFailures.push(state)),true);
   const {rows:[retry]}=await owner.query(`SELECT id,status,attempt_count FROM superez_leads.notification_outbox
     WHERE lead_id=$1 AND status='RETRY'`,[lead.id]);
   assert.deepEqual([retry.status,retry.attempt_count],['RETRY',1]);
   await owner.query(`UPDATE superez_leads.notification_outbox SET attempt_count=5,
     next_attempt_at=clock_timestamp()-interval '1 day' WHERE id=$1`,[retry.id]);
-  assert.equal(await deliverNotification(restrictedDb),true);
+  assert.equal(await deliverNotification(restrictedDb,state=>deliveryFailures.push(state)),true);
+  assert.deepEqual(deliveryFailures,['RETRY','EXHAUSTED']);
   const {rows:[exhausted]}=await owner.query('SELECT status,attempt_count FROM superez_leads.notification_outbox WHERE id=$1',[retry.id]);
   assert.deepEqual(exhausted,{status:'EXHAUSTED',attempt_count:6});
   await owner.query('GRANT INSERT ON superez_admin.notifications TO '+role);
@@ -379,13 +395,19 @@ test('Lead Management on the registered disposable PostgreSQL target', {timeout:
   assert.equal(stream.status,200);
   assert.match(stream.headers.get('content-type')??'',/^text\/event-stream/);
   const reader=stream.body!.getReader();
-  assert.match(new TextDecoder().decode((await reader.read()).value),/event: update/);
+  const frame=new TextDecoder().decode((await reader.read()).value);
+  assert.match(frame,/event: update\ndata: \{\}/);
+  assert.ok(!frame.includes(auditMarker));
   const newStaffPath='/employees/'+newStaff.employee.id;
   const newStaffTag='"'+(await r('GET',newStaffPath,admin)).json().version+'"';
   assert.equal((await r('POST',newStaffPath+'/revoke-sessions',admin,{},newStaffTag)).statusCode,200);
   while(!(await reader.read()).done) { /* Allow the in-flight heartbeat to finish. */ }
   assert.equal((await r('GET','/notifications',newConsultant)).statusCode,401);
   await api.close();
+  assert.ok(!log.join('').includes(auditMarker));
+  for(const code of ['NOTIFICATION_WORKER_STARTED','NOTIFICATION_WORKER_STOPPED','NOTIFICATION_STREAM_OPENED','NOTIFICATION_STREAM_CLOSED']){
+    assert.ok(log.some(line=>line.includes(code)),code);
+  }
   await owner.query('UPDATE superez_leads.notification_outbox SET next_attempt_at=clock_timestamp() WHERE id=$1',[pending.id]);
   app=await buildApp({...config,adminLeads:{connectionString:url.href,key:randomBytes(32)}},{pool:runtime,logStream:{write(){}}});
   await app.listen({host:'127.0.0.1',port:0});

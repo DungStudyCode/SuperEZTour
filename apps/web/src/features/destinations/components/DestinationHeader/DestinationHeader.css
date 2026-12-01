@@ -9,36 +9,49 @@
   left: 0;
   right: 0;
   z-index: 1000;
-  padding: 1.15rem 0;
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-              background-color 0.4s ease,
-              padding 0.3s ease,
-              box-shadow 0.4s ease;
-  background-color: transparent;
-}
-
-.dest-header-hidden {
-  transform: translateY(-100%);
+  height: var(--navbar-height-desktop);
+  display: flex;
+  align-items: center;
+  padding: 0;
+  transform: translateY(0);
+  will-change: transform;
+  transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
+              height var(--navbar-transition),
+              box-shadow var(--navbar-transition);
+  background-color: var(--navbar-bg-color);
+  background-image: var(--navbar-bg-sky-cloud);
+  border-bottom: 1px solid var(--navbar-border-bottom);
+  box-shadow: var(--navbar-shadow-default);
 }
 
 .dest-header-scrolled {
-  background-color: rgba(8, 29, 66, 0.92);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  padding: 0.75rem 0;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  height: var(--navbar-height-desktop-compact);
+  background-color: var(--navbar-bg-color);
+  background-image: var(--navbar-bg-sky-cloud);
+  padding: 0;
+  box-shadow: var(--navbar-shadow-sticky);
+  border-bottom: 1px solid var(--navbar-border-bottom);
 }
 
-/* Scroll Progress Bar */
+.dest-header-hidden {
+  transform: translateY(-105%);
+  box-shadow: none;
+  pointer-events: none;
+}
+
+/* Brand Orange Scroll Progress Bar (2.5px under Navbar) */
 .dest-header-progress {
   position: absolute;
-  top: 0;
   left: 0;
-  height: 3px;
-  background: linear-gradient(90deg, #FF681E, #FFB52B);
-  transition: width 0.1s linear;
-  z-index: 1001;
+  right: 0;
+  bottom: 0;
+  height: var(--navbar-progress-height);
+  background: var(--navbar-progress-gradient);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+  pointer-events: none;
+  z-index: 1002;
 }
 
 .dest-header-container {
@@ -66,7 +79,7 @@
 }
 
 .dest-logo-link:hover {
-  opacity: 0.9;
+  opacity: 0.92;
 }
 
 .dest-logo-img {
@@ -77,10 +90,23 @@
   display: block;
 }
 
+.dest-header .dest-logo-img {
+  -webkit-mask-image: var(--navbar-logo-mask-h), var(--navbar-logo-mask-v);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--navbar-logo-mask-h), var(--navbar-logo-mask-v);
+  mask-composite: intersect;
+  transform-origin: left center;
+  transition: transform var(--navbar-transition);
+}
+
+.dest-header.dest-header-scrolled .dest-logo-img {
+  transform: scale(0.92);
+}
+
 .dest-header-divider {
   width: 1px;
   height: 20px;
-  background-color: rgba(255, 255, 255, 0.2);
+  background-color: rgba(16, 42, 86, 0.18);
 }
 
 .dest-header-cur-dest {
@@ -95,7 +121,7 @@
 }
 
 .dest-header-dest-name {
-  color: #FFFFFF;
+  color: var(--navbar-ink-primary);
   font-size: 0.92rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -103,9 +129,9 @@
 }
 
 .dest-header-tag {
-  background: rgba(255, 104, 30, 0.18);
-  color: #FFB52B;
-  border: 1px solid rgba(255, 181, 43, 0.35);
+  background: rgba(230, 107, 55, 0.12);
+  color: #C44A14;
+  border: 1px solid rgba(230, 107, 55, 0.28);
   font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -126,7 +152,7 @@
 .dest-nav-link {
   background: none;
   border: none;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--navbar-ink-primary);
   font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 0.875rem;
   font-weight: 600;
@@ -150,7 +176,7 @@
 }
 
 .dest-nav-link:hover {
-  color: #FFFFFF;
+  color: #D95316;
 }
 
 .dest-nav-link:hover::after {
@@ -159,7 +185,7 @@
 
 /* Active State Indicator */
 .dest-nav-link.is-active {
-  color: #FFFFFF;
+  color: #081A38;
   font-weight: 700;
 }
 
@@ -169,11 +195,11 @@
 }
 
 .dest-nav-link-highlight {
-  color: #FFB52B !important;
+  color: #C84B15 !important;
 }
 
 .dest-nav-link-highlight.is-active::after {
-  background-color: #FFB52B;
+  background-color: #C84B15;
 }
 
 /* Actions Wrapper */
@@ -189,20 +215,18 @@
   display: inline-flex;
   align-items: center;
   height: 34px;
-  background-color: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: var(--navbar-control-bg);
+  border: 1px solid var(--navbar-control-border);
   border-radius: 9999px;
   padding: 2px;
   box-sizing: border-box;
   flex-shrink: 0;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   transition: all 0.2s ease;
 }
 
 .dest-header-lang-switcher:hover {
-  background-color: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.25);
+  background-color: #FFFFFF;
+  border-color: rgba(102, 165, 222, 0.72);
 }
 
 .dest-lang-btn {
@@ -218,7 +242,7 @@
   font-family: inherit;
   font-size: 0.72rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--navbar-ink-secondary);
   cursor: pointer;
   transition: all 0.2s ease;
   line-height: 1;
@@ -226,18 +250,18 @@
 }
 
 .dest-lang-btn:hover {
-  color: #FFFFFF;
+  color: var(--navbar-ink-primary);
 }
 
 .dest-lang-btn.is-active {
   background-color: #FF681E;
   color: #FFFFFF;
   font-weight: 800;
-  box-shadow: 0 2px 6px rgba(255, 104, 30, 0.35);
+  box-shadow: 0 2px 6px rgba(255, 104, 30, 0.3);
 }
 
 .dest-lang-divider {
-  color: rgba(255, 255, 255, 0.25);
+  color: rgba(16, 42, 86, 0.24);
   font-size: 0.7rem;
   user-select: none;
   margin: 0 1px;
@@ -248,21 +272,21 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--navbar-ink-primary);
   text-decoration: none;
   font-size: 0.82rem;
   font-weight: 700;
   padding: 0.48rem 0.8rem;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: var(--navbar-control-bg);
+  border: 1px solid var(--navbar-control-border);
   transition: all 0.2s ease;
   white-space: nowrap;
 }
 
 .dest-header-hotline:hover {
-  background: rgba(255, 255, 255, 0.18);
-  color: #FFFFFF;
+  background: #FFFFFF;
+  color: #081A38;
 }
 
 .dest-hotline-icon {
@@ -300,7 +324,7 @@
   display: none;
   background: none;
   border: none;
-  color: #FFFFFF;
+  color: var(--navbar-ink-primary);
   cursor: pointer;
   padding: 0.25rem;
   transition: opacity 0.2s ease;
@@ -635,6 +659,12 @@
 }
 
 @media (max-width: 768px) {
+  .dest-header {
+    height: var(--navbar-height-mobile);
+  }
+  .dest-header-scrolled {
+    height: var(--navbar-height-mobile-compact);
+  }
   .dest-header-hotline {
     display: none;
   }
@@ -664,6 +694,78 @@
 }
 
 /* ==========================================================================
+   DA NANG TASK 05.1 — 4-ITEM COMPACT EDITORIAL NAVBAR (SCOPED TO da-nang)
+   Items: Discover, Itinerary, Journal (Blog), Consultation (In-place modal).
+   Zero duplicate badge or duplicate right-side CTA button.
+   ========================================================================== */
+
+.dest-header[data-destination="da-nang"] .dest-header-container {
+  width: min(94%, 1380px);
+}
+
+.dest-header[data-destination="da-nang"] .dest-header-nav {
+  gap: clamp(1.35rem, 2.2vw, 2.35rem);
+}
+
+.dest-header[data-destination="da-nang"] .dest-nav-link {
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+}
+
+.dest-header[data-destination="da-nang"] .dest-nav-link-highlight {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.42rem 1rem;
+  border-radius: 9999px;
+  color: #FFFFFF !important;
+  background: rgba(255, 104, 30, 0.9);
+  border: 1px solid rgba(255, 181, 43, 0.45);
+  box-shadow: 0 4px 14px rgba(255, 104, 30, 0.28);
+  transition: background-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.dest-header[data-destination="da-nang"] .dest-nav-link-highlight::after {
+  display: none;
+}
+
+.dest-header[data-destination="da-nang"] .dest-nav-link-highlight:hover {
+  background: #E55712;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(255, 104, 30, 0.4);
+}
+
+@media (min-width: 901px) and (max-width: 1040px) {
+  .dest-header[data-destination="da-nang"] .dest-header-nav {
+    display: flex;
+    gap: 1.25rem;
+  }
+
+  .dest-header[data-destination="da-nang"] .dest-mobile-toggle {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .dest-header[data-destination="da-nang"] .dest-header-nav {
+    display: none;
+  }
+
+  .dest-header[data-destination="da-nang"] .dest-mobile-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+}
+
+/* ==========================================================================
    HANOI V4.2.1 — CINEMATIC EDITORIAL LUXURY THEME (SCOPED TO ha-noi)
    Protects Da Nang & global destination header/drawer styling.
    ========================================================================== */
@@ -678,21 +780,22 @@
   --hanoi-ui-border: rgba(203, 166, 128, 0.18);
 }
 
-.dest-header[data-destination="ha-noi"] .dest-header-progress {
-  height: 2px;
-  background: linear-gradient(90deg, var(--hanoi-ui-champagne), #E2C4A2);
-}
-
 .dest-header[data-destination="ha-noi"].dest-header-scrolled {
-  background-color: rgba(13, 16, 14, 0.9);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
-  border-bottom: 1px solid var(--hanoi-ui-border);
+  background-color: var(--navbar-bg-color);
+  background-image: var(--navbar-bg-sky-cloud);
+  box-shadow: var(--navbar-shadow-sticky);
+  border-bottom: 1px solid var(--navbar-border-bottom);
 }
 
-/* Refined presentation for non-transparent official logo asset */
-.dest-header[data-destination="ha-noi"] .dest-logo-link,
+/* Seamless logo on Sky & Cloud Navbar; keep framed presentation inside dark mobile drawer */
+.dest-header[data-destination="ha-noi"] .dest-logo-link {
+  border-radius: 5px;
+  overflow: hidden;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+
 .dest-mobile-drawer[data-destination="ha-noi"] .dest-logo-link {
   border-radius: 5px;
   overflow: hidden;
@@ -702,7 +805,7 @@
 }
 
 .dest-header[data-destination="ha-noi"] .dest-header-divider {
-  background-color: var(--hanoi-ui-border);
+  background-color: rgba(16, 42, 86, 0.18);
   height: 16px;
 }
 
@@ -713,11 +816,10 @@
 }
 
 .dest-header[data-destination="ha-noi"] .dest-header-dest-name {
-  color: var(--hanoi-ui-ivory);
+  color: var(--navbar-ink-primary);
   font-size: 0.85rem;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.04em;
-  opacity: 0.88;
 }
 
 /* Clean Editorial Desktop Navigation Links */
@@ -726,90 +828,88 @@
 }
 
 .dest-header[data-destination="ha-noi"] .dest-nav-link {
-  color: rgba(244, 239, 230, 0.84);
+  color: var(--navbar-ink-primary);
   font-size: 0.835rem;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.015em;
-  text-shadow: 0 1px 6px rgba(13, 16, 14, 0.55);
+  text-shadow: none;
 }
 
 .dest-header[data-destination="ha-noi"] .dest-nav-link::after {
   height: 1.5px;
-  background-color: var(--hanoi-ui-champagne);
+  background-color: #8C5A2B;
 }
 
 .dest-header[data-destination="ha-noi"] .dest-nav-link:hover,
 .dest-header[data-destination="ha-noi"] .dest-nav-link.is-active {
-  color: var(--hanoi-ui-ivory);
+  color: #081A38;
 }
 
 .dest-header[data-destination="ha-noi"] .dest-nav-link-highlight {
-  color: var(--hanoi-ui-champagne) !important;
-  font-weight: 600;
+  color: #8C5A2B !important;
+  font-weight: 700;
 }
 
 /* Restrained Language Switcher */
 .dest-header[data-destination="ha-noi"] .dest-header-lang-switcher {
   height: 32px;
-  background-color: rgba(19, 23, 20, 0.48);
-  border: 1px solid rgba(203, 166, 128, 0.24);
+  background-color: var(--navbar-control-bg);
+  border: 1px solid var(--navbar-control-border);
   padding: 2px;
 }
 
 .dest-header[data-destination="ha-noi"] .dest-lang-btn {
   height: 26px;
-  color: rgba(244, 239, 230, 0.76);
+  color: var(--navbar-ink-secondary);
   font-size: 0.7rem;
 }
 
 .dest-header[data-destination="ha-noi"] .dest-lang-btn:hover {
-  color: var(--hanoi-ui-ivory);
+  color: var(--navbar-ink-primary);
 }
 
 .dest-header[data-destination="ha-noi"] .dest-lang-btn.is-active {
-  background-color: var(--hanoi-ui-champagne);
-  color: var(--hanoi-ui-ink);
+  background-color: var(--navbar-ink-primary);
+  color: #FFFFFF;
   font-weight: 700;
   box-shadow: none;
 }
 
 .dest-header[data-destination="ha-noi"] .dest-lang-divider {
-  color: rgba(203, 166, 128, 0.35);
+  color: rgba(16, 42, 86, 0.24);
 }
 
-/* Restrained Champagne Outline Header CTA (lower visual weight than Hero Primary CTA) */
+/* High-contrast Editorial Header CTA on Sky & Cloud */
 .dest-header[data-destination="ha-noi"] .dest-header-btn-quote {
-  background: rgba(19, 23, 20, 0.42);
-  color: var(--hanoi-ui-ivory);
-  border: 1px solid rgba(203, 166, 128, 0.62);
+  background: #132238;
+  color: #F8F5EE;
+  border: 1px solid rgba(19, 34, 56, 0.9);
   border-radius: 4px;
   padding: 0.48rem 0.95rem;
   font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  box-shadow: none;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 2px 10px rgba(16, 42, 86, 0.14);
 }
 
 .dest-header[data-destination="ha-noi"] .dest-header-btn-quote:hover {
-  background: rgba(203, 166, 128, 0.18);
-  border-color: var(--hanoi-ui-champagne);
+  background: #1D3354;
+  border-color: #1D3354;
   color: #FFFFFF;
   transform: translateY(-1px);
-  box-shadow: none;
+  box-shadow: 0 4px 14px rgba(16, 42, 86, 0.2);
 }
 
 .dest-header[data-destination="ha-noi"] .dest-header-btn-quote:focus-visible,
 .dest-header[data-destination="ha-noi"] .dest-mobile-toggle:focus-visible,
 .dest-header[data-destination="ha-noi"] .dest-lang-btn:focus-visible,
 .dest-header[data-destination="ha-noi"] .dest-nav-link:focus-visible {
-  outline: 2px solid var(--hanoi-ui-champagne);
+  outline: 2px solid var(--navbar-ink-primary);
   outline-offset: 2px;
 }
 
 .dest-header[data-destination="ha-noi"] .dest-mobile-toggle {
-  color: var(--hanoi-ui-ivory);
+  color: var(--navbar-ink-primary);
 }
 
 /* ==========================================================================
@@ -978,4 +1078,12 @@
 .dest-mobile-drawer[data-destination="ha-noi"] a:focus-visible {
   outline: 2px solid var(--hanoi-ui-champagne);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dest-header,
+  .dest-header .dest-logo-img,
+  .dest-header-progress {
+    transition: none !important;
+  }
 }

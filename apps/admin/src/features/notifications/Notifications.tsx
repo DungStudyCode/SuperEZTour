@@ -33,6 +33,8 @@ function usePage(filter:Filter,cursor:string|null=null) {
 
 export function NotificationProvider({children}:{children:ReactNode}) {
  const cache=useQueryClient(),head=usePage('all');
+ const {state}=useSession();
+ const consultant=state.kind==='ready'&&state.identity.role==='CONSULTANT';
  const [reconnecting,setReconnecting]=useState(true),[toast,setToast]=useState<Notice|null>(null);
  const watermark=useRef<string|null>(null);
  const openedAt=useRef(new Date().toISOString().replace(/Z$/,'000Z'));
@@ -40,6 +42,10 @@ export function NotificationProvider({children}:{children:ReactNode}) {
  const channelRef=useRef<BroadcastChannel|null>(null);
  useEffect(()=>{
    const refresh=()=>void cache.invalidateQueries({queryKey:cacheKey});
+   const reconcile=()=>{
+     refresh();
+     if(consultant&&!document.hidden)void cache.invalidateQueries({queryKey:['lead'],refetchType:'active'});
+   };
    const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('superez-admin-notifications'):null;
    channelRef.current=channel;
    if(channel)channel.onmessage=event=>{
@@ -51,19 +57,20 @@ export function NotificationProvider({children}:{children:ReactNode}) {
    let retry:number|undefined;
    function connect(){
      source=new EventSource('/api/v1/admin/notifications/stream');
-     source.onopen=()=>{setReconnecting(false);refresh();};
+     source.onopen=()=>{setReconnecting(false);};
      source.onerror=()=>{
        setReconnecting(true);
        refresh();
        if(source.readyState===EventSource.CLOSED)retry=window.setTimeout(connect,10000);
      };
-     source.addEventListener('update',refresh);
+     source.addEventListener('update',reconcile);
    }
    connect();
-   const timer=window.setInterval(refresh,30000);
-   window.addEventListener('focus',refresh);
-   return()=>{source!.close();channel?.close();window.clearTimeout(retry);window.clearInterval(timer);window.removeEventListener('focus',refresh);};
- },[cache]);
+   const timer=window.setInterval(reconcile,30000);
+   window.addEventListener('focus',reconcile);
+   window.addEventListener('online',reconcile);
+   return()=>{source!.close();channel?.close();window.clearTimeout(retry);window.clearInterval(timer);window.removeEventListener('focus',reconcile);window.removeEventListener('online',reconcile);};
+ },[cache,consultant]);
  useEffect(()=>{
    if(!head.data)return;
    const latest=head.data.items[0]?.createdAt??openedAt.current;

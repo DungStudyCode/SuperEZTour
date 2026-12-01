@@ -451,11 +451,17 @@
     "menuToggle": "메뉴 열기/닫기",
     "daNang": {
       "discover": "다낭 탐방",
+      "packages": "단독 패키지",
       "services": "여행 서비스",
       "accommodation": "최고급 숙소",
       "attractions": "주요 명소",
+      "dailyTours": "데이투어",
+      "vouchers": "미식 · 스파",
+      "essentials": "여행 필수템",
       "itinerary": "추천 일정",
-      "tripBuilder": "맞춤 여행 만들기"
+      "journal": "트래블 저널",
+      "consultation": "맞춤 상담",
+      "tripBuilder": "맞춤여행 문의"
     },
     "haNoi": {
       "oldQuarter": "36거리 골목",

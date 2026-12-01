@@ -1,0 +1,756 @@
+﻿# TPMS Accommodation V1 — Master Specification
+
+ADMIN_AGENT · Stage 00 · 2026-11-30 · Draft for review
+
+## 4. Approved Scope — P01–P17
+
+P01. Giữ đầy đủ 4 giao diện Customer và 8 giao diện Admin.
+
+P02. Accommodation dùng chung toàn bộ 10 điểm đến, triển khai Đà Nẵng đầu tiên.
+
+P03. Quản lý nội dung, hạng phòng, tiện nghi, ảnh, chính sách và nhà cung cấp.
+
+P04. Pricing Engine theo ngày, theo mùa, phụ thu, tiền tệ và giá vốn.
+
+P05. Tích hợp Trip Builder, Lead Snapshot và Admin CRM.
+
+P06. Chưa triển khai booking, thanh toán và tồn phòng realtime.
+
+P07. Master Specification và Requirements Traceability Matrix.
+
+P08. Duyệt prototype Customer và Admin.
+
+P09. Contract-First Development.
+
+P10. Hai coding agent làm song song theo source ownership.
+
+P11. Triển khai theo 10 giai đoạn và Stage Gates.
+
+P12. Cross-Agent Review và Owner Acceptance từng mốc demo.
+
+P13. Persist scope, checkpoint và evidence chống mất context.
+
+P14. Pricing, Security, RBAC và E2E Integration QA.
+
+P15. Bảo vệ Task 03 và công việc hiện tại của WEB_AGENT.
+
+P16. Điều chỉnh roadmap để ưu tiên Accommodation Đà Nẵng.
+
+P17. Production NO-GO cho đến khi launch gates được duyệt.
+
+## 6. Master Specification — D00.2
+
+Master Specification phải mô tả đầy đủ các giao diện sau.
+
+### Customer — ACC-W01 đến ACC-W04
+
+ACC-W01 — Accommodation Showcase:
+
+- Section lưu trú cinematic Đà Nẵng.
+- Featured accommodations.
+- Category filters.
+- Cover và cinematic background.
+- Tên, hạng sao, địa điểm.
+- Tiện nghi và highlights.
+- Giá tham khảo từ.
+- Liên hệ báo giá khi thiếu giá hợp lệ.
+- Xem chi tiết.
+- Trạng thái lựa chọn.
+- Xem tất cả.
+- Responsive carousel/grid.
+
+ACC-W02 — Accommodation Explorer:
+
+- Danh sách lưu trú theo điểm đến.
+- Tìm kiếm.
+- Lọc loại, sao, khu vực, giá, tiện nghi và nhu cầu.
+- Sắp xếp.
+- Pagination/load more.
+- Loading/empty/error states.
+- Giữ lựa chọn khi điều hướng.
+
+ACC-W03 — Accommodation Detail:
+
+- Gallery.
+- Tổng quan.
+- Địa chỉ và tọa độ.
+- Highlights.
+- Tiện nghi.
+- Danh sách hạng phòng.
+- Room images.
+- Diện tích, giường, sức chứa, hướng nhìn.
+- Bữa sáng.
+- Check-in/out.
+- Chính sách trẻ em, phụ thu, hủy phòng.
+- Chọn hạng phòng.
+- Drawer/modal và mobile full-screen.
+
+ACC-W04 — Room Selection & Tour Summary:
+
+- Chọn khách sạn và hạng phòng.
+- Check-in/check-out.
+- Số đêm, số phòng.
+- Người lớn, trẻ em, độ tuổi khi cần.
+- Room allocation và capacity validation.
+- Nightly pricing breakdown.
+- Phụ thu.
+- Tổng dự kiến.
+- Thêm, sửa, loại bỏ lựa chọn.
+- Repricing.
+- Trip Builder và Consultation integration.
+
+Customer Specification chi tiết do WEB_LEAD review.
+
+Không tự quyết định thiết kế Customer cuối cùng.
+
+### Admin — ACC-A01 đến ACC-A08
+
+ACC-A01 — Accommodation List:
+
+- Danh sách khách sạn, resort, villa.
+- Thống kê thực.
+- Tìm kiếm và bộ lọc.
+- Pagination.
+- Tạo mới.
+- Chỉnh sửa.
+- Duplicate draft.
+- Preview.
+- Publish/unpublish/archive.
+- Trạng thái nội dung và giá.
+- Row actions.
+- Không hard delete sản phẩm có lịch sử nghiệp vụ.
+
+ACC-A02 — General Information & Content:
+
+- Tên và slug.
+- Destination.
+- Accommodation type.
+- Star classification.
+- Brand.
+- Địa chỉ và tọa độ.
+- Card headline.
+- Short description.
+- Full description.
+- Highlights.
+- KO/VI translations.
+- SEO metadata nếu phù hợp.
+- Draft save và validation.
+
+ACC-A03 — Media & Gallery:
+
+- Cover image.
+- Cinematic background.
+- Property gallery.
+- Room gallery.
+- Upload/select media.
+- Preview.
+- Reorder.
+- Alt text và caption.
+- Source attribution và usage rights.
+- File validation.
+- Safe media removal.
+- Orphan media handling.
+- Storage lifecycle.
+
+ACC-A04 — Room Type Management:
+
+- Tạo, sửa, ẩn và archive hạng phòng.
+- Tên KO/VI.
+- Mô tả.
+- Diện tích.
+- Bed configuration.
+- Adult capacity.
+- Child capacity.
+- Maximum occupancy.
+- Hướng nhìn.
+- Room amenities.
+- Gallery.
+- Rate plan associations.
+- Display order.
+- Room status.
+
+ACC-A05 — Rate Plans & Pricing:
+
+- Rate plans theo hạng phòng.
+- Khoảng ngày hiệu lực.
+- Giá ngày thường.
+- Giá cuối tuần.
+- Giá mùa cao/thấp điểm.
+- Giá ngày đặc biệt.
+- Khuyến mãi nếu nằm trong quy tắc đã duyệt.
+- Giá vốn.
+- Giá bán.
+- Currency.
+- Exchange-rate metadata.
+- Phụ thu.
+- Bữa sáng.
+- Thuế/phí.
+- Conflict detection.
+- Pricing preview.
+- Giá hết hiệu lực.
+- Gross margin.
+- Price history và audit.
+
+ACC-A06 — Amenities & Policies:
+
+- Shared amenity catalog.
+- Property amenities.
+- Room amenities.
+- Check-in/check-out.
+- Child policy.
+- Extra bed policy.
+- Cancellation policy.
+- Meal policy.
+- Additional notes.
+- KO/VI translations.
+
+ACC-A07 — Suppliers & Internal Information:
+
+- Supplier identity.
+- Contact information.
+- Partner representative.
+- Contract validity.
+- Internal notes.
+- Commission/discount terms.
+- Payment terms.
+- Private contract attachments.
+- Restricted access.
+- Không xuất hiện trong Public API.
+
+ACC-A08 — Publishing & Display:
+
+- Draft.
+- Published.
+- Unpublished/Archived semantics.
+- Publish validation.
+- Preview.
+- Destination listing placement.
+- Destination showcase placement.
+- Homepage featured placement.
+- Trip Builder placement.
+- Display priority.
+- Publication audit.
+- Missing-price behavior.
+- Customer visibility synchronization.
+
+### Existing CRM Extension
+
+ACC-I03 — Lead Detail Extension:
+
+- Accommodation selection.
+- Room type.
+- Dates.
+- Room quantity.
+- Guest configuration.
+- Nightly price breakdown.
+- Estimated total.
+- Currency.
+- Immutable submission snapshot.
+- Current price comparison.
+- Availability pending confirmation.
+- Existing lead authorization boundaries.
+
+Không xây CRM mới.
+
+### Approved Direction
+
+- Korean-first.
+- KO/VI content.
+- KRW ưu tiên hiển thị.
+- Shared catalog cho 10 điểm đến.
+- Đà Nẵng triển khai đầu tiên.
+- Giá dự kiến do Backend xác minh.
+- Giá vốn và supplier data là internal.
+- Lead snapshot giữ nguyên lịch sử.
+- Không booking, payment hoặc realtime inventory.
+- Không tự tạo giá khi thiếu dữ liệu hợp lệ.
+- Nhân viên xác nhận tình trạng phòng và báo giá cuối cùng.
+
+
+
+## D00.1 — Source Discovery
+
+Phân loại dựa trên checkout hiện tại. Bằng chứng schema và grant lấy từ migration và test provisioning. Trạng thái DB đang chạy và quyền trên provider thuộc gate xác minh sau. Task 03 local đã đóng với 20/20 Owner Acceptance và production NO-GO theo [báo cáo 03.5](../reports/shared/TASK-03.5_SECURITY-INTEGRATION-QA_REPORT.md#final-acceptance).
+
+| Component | Phân loại | Bằng chứng, dependency và lý do |
+|---|---|---|
+| Fastify và namespace | REUSE | [app.ts](../../apps/api/src/app.ts) đăng ký public intake, health và prefix Admin V1. Kế thừa hooks, AJV nghiêm, error envelope và pool teardown. |
+| Validation, lỗi và rate limit | EXTEND | [shared/errors.ts](../../apps/api/src/shared/errors.ts), [leads/routes.ts](../../apps/api/src/modules/leads/routes.ts), [shared/contracts.ts](../../apps/api/src/shared/contracts.ts). Thêm schema và mã lỗi catalog/estimate qua contract review. |
+| Auth, RBAC và CSRF | REUSE | [admin/routes.ts](../../apps/api/src/modules/admin/routes.ts), [policy.ts](../../apps/api/src/modules/admin-leads/policy.ts) xác minh phiên, role, quyền đối tượng và version. Thẩm quyền Accommodation cần policy riêng trong role hiện có. |
+| Giao dịch, idempotency và audit | EXTEND | [pool.ts](../../apps/api/src/database/pool.ts), [repository.ts](../../apps/api/src/modules/leads/repository.ts) dùng transaction và khóa theo key trước khi replay. [store.ts](../../apps/api/src/modules/admin-leads/store.ts) có scoped query, row lock và audit. Giữ pattern cho snapshot và publish. |
+| Runtime và pools | REUSE | [env.ts](../../apps/api/src/config/env.ts), [app.ts](../../apps/api/src/app.ts), [Development](../guidelines/DEVELOPMENT.md). Pool mặc định tách pool managed Lead, Admin/Intake có gate production. Accommodation cần gate riêng và ngân sách kết nối. |
+| Destination, kiểu chung và lịch | REUSE | [contracts/index.js](../../packages/contracts/index.js), [index.d.ts](../../packages/contracts/index.d.ts) cung cấp canonical destination IDs, date helpers và entry sources. Schema 001 lưu destination_id dạng text. Dùng danh sách canonical, xem xét bảng reference khi cần FK. |
+| Catalog, room, rate, media, dịch, supplier | NEW | [migrations 001–006](../../apps/api/migrations/) chỉ có lead/private/consent/idempotency/activity/outbox, identity, CRM và notifications. Chưa có bảng catalog Accommodation trong migration được kiểm tra. |
+| Lead và snapshot | EXTEND | [001](../../apps/api/migrations/001_lead_foundation.sql), [003](../../apps/api/migrations/003_lead_management_state.sql), [004](../../apps/api/migrations/004_lead_management_history.sql). FK tách dữ liệu private và lịch sử, trip preferences JSONB và closure snapshot hiện có phục vụ mục đích khác. Thêm selection snapshot bất biến qua đường intake mới. |
+| Grants | EXTEND | [lead-role-grants.ts](../../apps/api/tests/support/lead-role-grants.ts) cấp quyền theo schema, bảng/cột và sequence. [Supabase runbook](../operations/SUPABASE.md) quy định vai trò migration riêng và khóa quyền anon. Thêm quyền TPMS tối thiểu và đối chiếu effective grants ở QA. |
+| Admin shell, screen và role UI | EXTEND | [Shell.tsx](../../apps/admin/src/app/Shell.tsx), [main.tsx](../../apps/admin/src/main.tsx) có navigation responsive và role gate Nhân viên. Route hiện tập trung Dashboard/Lead/Nhân viên/Tài khoản/Thông báo. Thêm workspace Accommodation. |
+| Admin bảng, form, modal, state | REUSE | [Leads.tsx](../../apps/admin/src/features/leads/Leads.tsx), [Employees.tsx](../../apps/admin/src/features/employees/Employees.tsx), [components.tsx](../../apps/admin/src/ui/components.tsx), [client.ts](../../apps/admin/src/api/client.ts). Dùng baseline table/filter, Pager, Modal, StateView, API client. Tabs, reorder và biểu mẫu nhiều nhóm cần bổ sung. |
+| Admin Lead Detail và locale | EXTEND | [LeadDrawer.tsx](../../apps/admin/src/features/leads/LeadDrawer.tsx), [Records.tsx](../../apps/admin/src/features/leads/Records.tsx), [format.ts](../../apps/admin/src/ui/format.ts). Dùng drawer và nhãn Admin tiếng Việt. Giữ nội dung KO/VI và authorization theo lead. |
+| Media Admin/API | NEEDS_DECISION | Inventory Admin/API và [infrastructure](../../infrastructure/) chưa xác minh được upload service, metadata registry hoặc private signed access. Supabase PostgreSQL không xác lập provider object storage. BR19–21 chặn thiết kế provider. |
+| Automated tests | REUSE | [API integration](../../apps/api/tests/integration/), [unit](../../apps/api/tests/unit/), [Admin Playwright](../../apps/admin/tests/), [disposable guard](../../apps/api/tests/support/database-target-guard.ts). Tái dùng harness với fixture synthetic. |
+| Web Commerce catalog và publication | EXTEND | [catalogRepository.js](../../apps/web/src/features/commerce/catalog/catalogRepository.js), [productSchema.js](../../apps/web/src/features/commerce/catalog/productSchema.js), [publicationPolicy.js](../../apps/web/src/features/commerce/catalog/publicationPolicy.js). Dùng fail-closed và mẫu adapter. Catalog fixture Đà Nẵng dùng internal preview, dữ liệu TPMS lấy từ API. |
+| Web pricing và product actions | REPLACE | [priceCalculator.js](../../apps/web/src/features/commerce/pricing/priceCalculator.js) chỉ là calculator Web cho Commerce hiện tại. Thay vai trò tính giá Accommodation bằng API. [priceFormatter.js](../../apps/web/src/features/commerce/pricing/priceFormatter.js) và quote-required labels có thể dùng sau review. Giữ các caller cũ. |
+| Web quick preview/consultation | EXTEND | [ProductQuickPreview.jsx](../../apps/web/src/features/commerce/components/ProductQuickPreview.jsx), [commerceConsultationAdapter.js](../../apps/web/src/features/commerce/adapters/commerceConsultationAdapter.js) có lựa chọn và tóm tắt special requests dạng text. Dùng pattern UI/prefill, lưu snapshot có cấu trúc qua contract mới. |
+| Trip Builder và public intake V1 | EXTEND | [TripBuilderContext](../../apps/web/src/features/destinations/context/TripBuilderContext.jsx) có chọn service và state theo destination. [ConsultationContext](../../apps/web/src/context/ConsultationContext.jsx) build draft/payload. [V1 schema](../../packages/contracts/consultation/v1/request.schema.json) đóng additionalProperties, chưa có typed Accommodation selection. |
+| Customer Discovery và UI review | BLOCKED | Các dòng Web trên chỉ là rà dependency. Handoff ACC-00-WEB chưa có Customer Discovery, yêu cầu và prototype review do Web xác nhận. |
+
+## D00.3 — Business Rules Register
+
+APPROVED gồm P01–P17 và Approved Direction ở đầu tài liệu. TECHNICAL_CONSTRAINT gồm V1 schema đóng, role scope của CRM, half-open interval là đề xuất BR09, giá server authoritative, dữ liệu private tách kênh, tiền dùng phép toán chính xác, khóa và transaction Postgres. Các phương án dưới đây phục vụ review. PO là Product Owner, AL là ADMIN_LEAD, WL là WEB_LEAD.
+
+| ID | Vấn đề | Status | Phương án và trade-off | Recommendation | Ảnh hưởng | Quyết định |
+|---|---|---|---|---|---|---|
+| BR01 | Currency chuẩn | NEEDS_OWNER_DECISION | KRW chuẩn dễ hiển thị; currency gốc giữ đúng hợp đồng | Giá gốc từng plan, KRW ưu tiên display | P04 | PO |
+| BR02 | FX nguồn, hiệu lực, rounding | NEEDS_OWNER_DECISION | Rate nhập có audit chậm cập nhật; feed tự động thêm outage | Bảng tỷ giá có nguồn, as-of, expiry, rounding policy và version. Thiếu FX hợp lệ thì báo giá | P04 | PO + AL |
+| BR03 | Precision/storage | PROPOSED | Integer minor units dễ kiểm tra; decimal linh hoạt hơn với FX | bigint minor units, decimal FX chính xác, string qua JSON | P04 | AL |
+| BR04 | Thuế và phí | NEEDS_OWNER_DECISION | Inclusive dễ đọc; exclusive dễ so giá vốn | Flag per rate, breakdown thuế/phí, tránh tính hai lần | P04 | PO |
+| BR05 | Thứ tự pricing | NEEDS_OWNER_DECISION | Priority thủ công linh hoạt nhưng khó audit; lớp cố định dễ giải thích | Candidate special > season > weekend > base, review ví dụ trước freeze | P04 | PO |
+| BR06 | Overlap | NEEDS_OWNER_DECISION | Cấm mọi overlap hạn chế mùa; cho overlap cần tie-break | Cho override giữa lớp; cùng lớp và điều kiện giao nhau thì reject | P04 | PO + AL |
+| BR07 | Cuối tuần | NEEDS_OWNER_DECISION | Fri/Sat hoặc Sat/Sun khác doanh thu | Cấu hình ngày ISO theo plan, xem fixture đề xuất Fri/Sat | P04 | PO |
+| BR08 | Timezone | PROPOSED | Asia/Seoul tiện Customer; property zone đúng đêm địa phương | Ngày lưu trú theo IANA zone của property, Đà Nẵng Asia/Ho_Chi_Minh | P02/P04 | AL + PO |
+| BR09 | Check-out | PROPOSED | Inclusive tính thêm đêm; half-open dễ xử lý liền kề | Check-in bao gồm, check-out loại trừ | P04 | PO |
+| BR10 | Thiếu giá | APPROVED | Quote-required giữ lead; chặn cả sản phẩm hạn chế lựa chọn | Hiện liên hệ báo giá, tổng null, thiếu đêm nêu rõ. Luồng submit giá thiếu cần PO duyệt | P04/P05 | PO |
+| BR11 | Giới hạn đêm | NEEDS_OWNER_DECISION | Cap chung đơn giản; theo plan đúng hợp đồng | Min/max theo plan nếu có, thêm cap kỹ thuật cho estimate | P04 | PO + AL |
+| BR12 | Room allocation | NEEDS_OWNER_DECISION | Auto assign tiện nhưng phức tạp; nhập theo phòng dễ xác minh | Explicit allocation, tổng khách khớp, kiểm cả trần adult/child/tổng | P04/P05 | PO + WL |
+| BR13 | Nhóm tuổi trẻ | NEEDS_OWNER_DECISION | Toàn catalog đơn giản; theo policy đúng supplier | Brackets theo plan/policy, dùng tuổi lúc check-in, hỏi cách nhập ở prototype | P04 | PO + WL |
+| BR14 | Extra bed/phụ thu | NEEDS_OWNER_DECISION | Phí gộp đơn giản; item hóa dễ giải thích | Rule riêng theo đêm/phòng/khách, capacity và stack phải duyệt | P04 | PO |
+| BR15 | Giá đổi trước submit | NEEDS_OWNER_DECISION | Auto accept giảm bước; xác nhận lại rõ ràng | Server trả estimate mới công khai và yêu cầu confirm bằng attempt mới | P04/P05 | PO + WL |
+| BR16 | Snapshot/version | PROPOSED | Reference-only trôi lịch sử; snapshot đầy đủ lớn hơn | JSON typed/versioned, immutable, lặp tên/giá public cần CRM | P05 | AL + WL |
+| BR17 | Unpublish/archive | NEEDS_OWNER_DECISION | Ẩn ngay dễ kiểm soát; grace period giữ deep link | Rút public ngay, giữ lịch sử, revalidate selection; archive terminal trừ quyết định khác | P03/P05 | PO |
+| BR18 | Draft trên published | NEEDS_OWNER_DECISION | Sửa live nhanh; revision riêng giữ chất lượng | Draft working revision, atomically swap khi publish | P03 | PO + AL |
+| BR19 | Public media provider | NEEDS_OWNER_DECISION | Object storage + CDN dễ scale; disk local dễ demo | Chọn sau review cost, lifecycle, usage rights, delivery và vận hành | P03 | PO + AL |
+| BR20 | Private storage | NEEDS_OWNER_DECISION | Cùng bucket dễ vận hành nhưng khó cô lập; bucket private tách mạnh | Private bucket riêng, server authorization, URL ngắn hạn, audit | P03/P14 | PO + AL |
+| BR21 | Retention/xóa | NEEDS_OWNER_DECISION | Giữ dài hỗ trợ audit; giữ tối thiểu giảm nghĩa vụ | Policy riêng theo loại snapshot, audit, supplier và orphan/backup, theo gate Task 03 | P03/P05/P17 | PO |
+| BR22 | Publish validation | NEEDS_OWNER_DECISION | Bắt buộc giá tối đa chất lượng; fallback linh hoạt | Gate KO/VI, media rights, destination, room/policy và price-ready hoặc quote-required được duyệt | P03/P04 | PO |
+| BR23 | Invalidation | PROPOSED | no-store dễ nhất; version cache giảm tải | no-store ban đầu, invalidate public placement/detail khi bật cache; private luôn no-store | P03/P14 | AL |
+| BR24 | Lead contract | TECHNICAL_CONSTRAINT | Thêm field V1 làm vỡ strict clients; route/version mới thêm migration effort | Giữ V1, đề xuất versioned intake mới cùng receipt shape và scope idempotency riêng | P05/P09 | AL + WL, PO duyệt cutover |
+| BR25 | Consultant | NEEDS_OWNER_DECISION | Quản trị catalog rộng tăng năng lực; CRM assigned-only bảo toàn boundary | ADMIN quản trị. CONSULTANT thấy snapshot/current public price trên lead được giao, không thấy vốn/supplier | P05/P14 | PO |
+
+## D00.4 — Pricing Engine
+
+Đầu vào gồm property/room/plan ID, check-in/out, rooms, allocation theo phòng, tuổi cần thiết, locale và display currency. Resolve bản published và revision nhất quán. Validate destination, ngày, min/max stay, trùng allocation, room quantity và ba giới hạn occupancy. Duyệt từng ngày local từ check-in đến trước check-out. Filter rate theo plan, effective range, sell validity và occupancy. Chọn một rule mỗi đêm theo BR05–07. Phụ thu trẻ/giường, bữa sáng và thuế/phí tính đúng đơn vị, biên ngày và thứ tự đã duyệt. Không có rate, FX hoặc rule duy nhất thì trả trạng thái quote-required hoặc conflict theo contract, tổng null. Reprice lúc submit sau replay check và trước khi ghi snapshot. Lưu phiên bản price/FX/rule cùng số tiền, currency, breakdown và timestamp server. Public chỉ nhận sell breakdown. Admin preview được phép thấy cost/margin, theo quyền.
+
+### Test vectors dự kiến
+
+Fixture synthetic. Kỳ vọng sau đây dùng giả định thử nghiệm BR02, BR04–09 và BR12–15, chờ phê duyệt cho behavior sản phẩm. Một phòng có tối đa 2 adult, 1 child, tổng 3. Giá KRW đêm base 100000, Fri/Sat 120000, mùa [2027-06-01, 2027-07-01) 140000, special 2027-06-05 180000. Child 6–11 tuổi +10000 mỗi đêm, extra bed +15000 mỗi đêm khi được phép, thuế exclusive 10% trong fixture có thuế. Mặc định vector không thuế và không phụ thu nếu không nêu.
+
+| Test | Input | Kỳ vọng |
+|---|---|---|
+| PV01 | 2027-05-24→25, 2 adult | [100000], tổng 100000 |
+| PV02 | 2027-05-28→30 | [120000,120000], tổng 240000 |
+| PV03 | 2027-05-31→06-02 | [100000,140000], tổng 240000 |
+| PV04 | 2027-06-04→06-06 | [140000,180000], tổng 320000 |
+| PV05 | 2027-05-24→26, 2 phòng, mỗi phòng 2 adult, phòng 1 child 7 và extra bed, thuế 10% | Mỗi đêm 225000 +22500 thuế, tổng 495000 |
+| PV06 | 2027-05-24→24 hoặc check-out trước check-in | 422 invalid dates |
+| PV07 | 2027-02-29 hoặc rooms=0 | 422 invalid input |
+| PV08 | 2028-02-28→03-01 | Tính 28/29 Feb, 200000 |
+| PV09 | 2026-12-31→2027-01-02 | Thu và Fri, [100000,120000], 220000 |
+| PV10 | Hai special rate cùng đêm và scope | 409 PRICE_CONFLICT lúc ghi hoặc khi resolve gặp dữ liệu bất hợp lệ |
+| PV11 | Stay hai đêm, không có rate 25 May | QUOTE_REQUIRED, missing nights [2027-05-25], total null |
+| PV12 | Rate hết sell validity trước estimate | QUOTE_REQUIRED, total null |
+| PV13 | 3 adult cùng phòng, 2 adult + 2 child, hoặc tổng allocation khác request | 422 capacity/allocation, không tạo estimate |
+| PV14 | Estimate 100000, submit sau đổi rate thành 110000 | 409 PRICE_CHANGED, price 110000, không tạo lead; xác nhận và attempt mới ghi 110000 |
+| PV15 | VND 33333 mỗi đêm × 3, FX 0.05 KRW/VND, round half-up tổng | 99999 VND → 5000 KRW. Phân bổ hiển thị deterministically [1667,1667,1666] |
+| PV16 | FX hết hạn, cần KRW | QUOTE_REQUIRED, tổng KRW null |
+| PV17 | Replay lead thành công sau unpublish/đổi rate | Trả receipt cũ, snapshot/outbox giữ đúng một bản |
+| PV18 | Public và Admin preview cùng quote 100000, cost 80000 | Public chỉ sell; Admin thấy cost 80000 và margin 20000 nếu được cấp quyền |
+
+
+## D00.5 — Kiến trúc đề xuất
+
+Catalog sở hữu property, room, amenity, translation, revision và placement. Pricing sở hữu plan/rule/FX, tính trên revision ổn định. Media module giữ metadata và phân quyền asset. Supplier giữ hợp đồng/terms riêng. Intake ghi snapshot cùng lead, CRM đọc trong scope hiện có. Tái dùng mẫu fail-closed và formatting từ Commerce, các role/pools/transaction/outbox của Task 03 theo D00.1. Chỉ xây domain Accommodation.
+
+```mermaid
+erDiagram
+  DESTINATION_REFERENCE ||--o{ PROPERTY : groups
+  PROPERTY ||--o{ PROPERTY_REVISION : versions
+  PROPERTY_REVISION ||--o{ LOCALIZED_CONTENT : translates
+  PROPERTY_REVISION ||--o{ PLACEMENT : features
+  PROPERTY_REVISION ||--o{ ROOM_TYPE : contains
+  PROPERTY_REVISION ||--o{ PROPERTY_AMENITY : assigns
+  ROOM_TYPE ||--o{ ROOM_AMENITY : assigns
+  AMENITY ||--o{ PROPERTY_AMENITY : defines
+  AMENITY ||--o{ ROOM_AMENITY : defines
+  PROPERTY_REVISION ||--o{ PROPERTY_MEDIA : places
+  ROOM_TYPE ||--o{ ROOM_MEDIA : places
+  MEDIA_ASSET ||--o{ PROPERTY_MEDIA : links
+  MEDIA_ASSET ||--o{ ROOM_MEDIA : links
+  ROOM_TYPE ||--o{ RATE_PLAN : offers
+  RATE_PLAN ||--o{ PRICING_RULE : resolves
+  FX_VERSION ||--o{ PRICING_AUDIT : records
+  SUPPLIER ||--o{ SUPPLIER_AGREEMENT : signs
+  PROPERTY ||--o{ SUPPLIER_AGREEMENT : associates
+  SUPPLIER_AGREEMENT ||--o{ PRIVATE_ATTACHMENT : owns
+  PROPERTY ||--o{ PUBLICATION_AUDIT : records
+  LEAD ||--o| ACCOMMODATION_SNAPSHOT : retains
+```
+
+Property UUID ổn định và slug unique theo destination. Revision có version, status, published pointer, thời điểm/actor. Nội dung dịch theo entity và locale unique. Room có stable selection ID, kích thước, bed configuration và occupancy. RatePlan giữ currency, meal/charge flags và validity. PricingRule giữ ngày, weekday mask, precedence class, sell và cost tách projection. Amenity catalog và policies dịch theo locale. Media record giữ key, MIME, checksum, rights, alt/caption, lifecycle và thứ tự ở relation. PrivateAttachment giữ key riêng theo agreement. Snapshot có version, property/room/plan IDs và tên tại thời điểm submit, dates, allocation, nightly amounts, modifiers, FX/version, total và trạng thái xác nhận. Audit lưu actor, version trước/sau, thời điểm, action và lý do có cấu trúc.
+
+Migration tương lai theo thứ tự schema/identity → revision/relations → pricing/media → snapshot/CRM grants. Additive, giữ V1 và lead cũ với snapshot optional. Kiểm unique, FK restrict lịch sử, CHECK currency/capacity/range, index destination/publication và lookup plan/date. Dùng exclusion constraint hoặc serialization theo plan để tránh overlap cùng lớp. Publish đổi pointer/placement và append audit trong cùng transaction. Snapshot append-only, intake chỉ INSERT và quyền lookup tối thiểu. CRM chỉ SELECT qua scoped query. Đề xuất schema TPMS riêng, migration owner DDL, public reader chỉ đọc projection đã publish, pricing service đọc dữ liệu cần tính, catalog writer theo quyền và grant riêng cho supplier, version/audit hạn chế mutation. Không cấp browser, anon, authenticated hoặc quyền schema rộng. Kiểm readiness, grants âm tính, backup/restore và rollback bằng cổng tắt feature trên disposable trước rollout.
+
+## D00.6 — API Contract Inventory
+
+Tất cả là candidate. Prefix public /api/v1, Admin /api/v1/admin. Owner contract AL/ADMIN_AGENT, WL đồng review public và integrations. Tất cả dùng JSON schemas đóng, enum/locale/IDs kiểm server, envelope error.code/requestId/fields. 422 invalid, 404 absent/unauthorized object, 409 conflict, 412 stale version, 429 throttled, 503 unavailable. Public anonymous chỉ bản published, bound query/body và no-store ở V1 rollout. Admin session ADMIN, CSRF cho mutation, If-Match cho update có revision, no-store. List dùng bounded cursor + stable sort, API đơn không phân trang. Public cấm cost, margin, supplier, private object keys, draft và audit. Admin DTO allowlist theo quyền. Mỗi hàng kế thừa các mặc định này trừ override.
+
+| API candidate | Purpose và request → response | Validation, dependency và override |
+|---|---|---|
+| GET /accommodations | destination, locale, q, type, stars, area, range, amenities, needs, sort, cursor, limit → cards + nextCursor | Canonical destination, whitelist sort, published placement/rate projection, quote-required filters theo BR10 |
+| GET /destinations/:id/accommodations/featured | locale, placement, cursor, limit → cards + nextCursor | Placement enum, priority + stable id, catalog |
+| GET /accommodations/:id | locale → overview, geo, highlights, gallery, policies, room summary | Published property revision, có thể include media/policies |
+| GET /accommodations/:id/rooms | locale, cursor, limit → published room DTOs | Room visibility, capacity, media |
+| GET /accommodations/:id/media | locale, cursor, limit → safe URLs + alt/caption | Approved asset only, quyền sử dụng |
+| GET /accommodations/:id/policies | locale → localized policies | Published revision và locale fallback được duyệt |
+| POST /accommodation-estimates | selection IDs, dates, allocation, currency → price lines, total, version, expiry/status | Plan/server pricing, PV01–18, quote-required với total null |
+| POST /accommodation-selections/validate | selection + expected estimate version → canonical selection, validity, public estimate | Revalidate visibility/capacity and reprice, 409 changed |
+| GET /accommodations (Admin) | q/filter/cursor/limit → rows + counts/nextCursor | DB aggregates cùng filters, lifecycle/price state |
+| POST /accommodations (Admin) | profile draft → draft + version | canonical destination/unique slug |
+| GET /accommodations/:id (Admin) | id → workspace draft/live metadata + version | Sections internal theo quyền |
+| PATCH /accommodations/:id (Admin) | profile patch → draft + version | A02 validation, optimistic concurrency |
+| POST /accommodations/:id/duplicate (Admin) | source revision + requested slug → new draft | Old/new lineage, no live placement, review supplier/copy rules |
+| PUT /accommodations/:id/translations/:locale | localized fields → version | KO/VI keys, max lengths và publish parity |
+| GET/POST /accommodations/:id/media | cursor hoặc validated upload intent/metadata → assets hoặc intent | Private staging, MIME/bytes/rights, provider BR19 |
+| PATCH/DELETE /accommodations/:id/media/:asset | alt/caption/order hoặc unlink version → revision | Kiểm references, unlink trước orphan cleanup |
+| GET/POST /accommodations/:id/rooms | cursor hoặc room body → rows hoặc room | Capacity/locale/ordering, property revision |
+| PATCH /accommodations/:id/rooms/:room | room fields/status → room + version | Archive retains historical references |
+| GET/POST /rooms/:room/rate-plans | cursor hoặc plan body → rows hoặc plan | Room ownership, dates/currency |
+| PATCH /rate-plans/:plan | plan patch → revision | Currency metadata và validity |
+| GET/POST /rate-plans/:plan/rules | cursor hoặc rule body → rows hoặc rule | Scope, effective range, precedence/overlap |
+| PATCH /rate-plans/:plan/rules/:rule | rule patch/expire → rule + version | Price revision/audit, 409 overlap |
+| POST /accommodations/:id/price-preview | draft selection → sell/cost/fees/FX/margin | ADMIN, draft revision, pricing engine |
+| GET/POST /amenities | cursor/search hoặc bilingual catalog item → rows/item | Stable key, locale and permissions |
+| PUT /accommodations/:id/amenities-policies | property and room links, policy fields → version | Room belongs to property, KO/VI |
+| GET/POST /suppliers | cursor/search hoặc supplier profile → rows/item | Restricted ADMIN scope, private |
+| PATCH /suppliers/:id | identity/terms/agreement changes → private record | Audit without content, contract validity |
+| POST /suppliers/:id/attachments | file intent or authorized download request → short-lived access | BR20, private only, size/type bounds and audited authorization |
+| POST /accommodations/:id/preview | revision/locale → approved public-shaped draft preview | ADMIN only, no-store, short-lived authorized context |
+| PUT /accommodations/:id/placements | contexts + rank → places/version | Destination match, stable order |
+| POST /accommodations/:id/publication | action, expected version, reason → state/version | Complete validation, atomic publication and audit |
+| GET /accommodations/:id/audit | type/cursor/limit → events + nextCursor | Audit role checks, safe metadata only |
+| Trip Builder selection DTO | property/room/plan/date/rooms/allocation/version → add/edit/remove state | Owner WL, contract review and localized errors |
+| POST /api/v2/leads | V1-compatible trip form plus optional typed selections/versions → existing minimal receipt shape | Proposal BR24, keep V1 strict, distinct idempotency scope, reprice and atomic snapshot, no-store |
+| Lead Detail snapshot contract | lead id → versioned immutable snapshot + separate current comparison | Owner AL, ADMIN or assigned CONSULTANT, null for old leads, separate API version or subresource per CRM schema review |
+| Notification compatibility | existing lead.created.v1 envelope/outbox → delivery continues | Reuse existing event semantics, one per lead, no selection/PII in signal, owner ADMIN_AGENT |
+
+## D00.7 — Security specification
+
+- Enforce ADMIN catalog/price/publish/media/supplier routes and existing assigned CONSULTANT CRM boundary. No extra role. Derive identity server-side, validate session, exact Origin, content type and CSRF before mutations. Recheck scoped permissions when committing.
+- Apply explicit projections for public response, staff response, audit and outbox. Private supplier and cost excluded from public responses, preview URLs, browser caches and logs. Draft access requires authenticated preview, no-store and private assets.
+- Validate bytes, MIME signatures, size, dimensions and file types before promotion, use quarantine and safe filenames/keys. Evaluate safe re-encoding and reject active content. Serve private files via authorized short-lived URLs and validated disposition. Remove only unreferenced assets after retention and retry-safe cleanup.
+- Render editorial text safely and validate links/URL schemes. Use parameterized SQL and whitelist sort columns. Bound per-IP/account rate and quote complexity, protect upload budgets. Use row locks and version preconditions for edits, validate/publish/audit atomically, verify snapshot and lead/outbox transaction rollback. Replay returns stored receipt first.
+- Keep sensitive values out of error/log payloads and never use public caches for preview, snapshot, supplier or cost. Stage 08 verifies roles, grant denials, concurrent publish/edit, idempotency, upload abuse resistance, privacy and existing Task 03 regressions on disposable infrastructure. Launch still needs explicit approvals.
+
+## D00.9 — Admin prototype plan
+
+Candidate IA uses /admin/accommodations and /admin/accommodations/:id with seven sections, breadcrumbs and persistent save/version feedback. Desktop sidebar/tabs and mobile compact section menu with stacked fields; tables switch to labeled rows without hiding actions. Every section has skeleton, actionable empty/loading/error/retry, disabled pending submit, inline errors, version conflict/reload, keyboard navigation, focus return and unsaved-change warning. ADMIN edits; restricted/CONSULTANT hides nav and API denies catalog. Preserve existing accessible modal, UI locale and CRM route. Review synthetic fixture prototype at Stage 01, approval before full UI. Field controls and acceptance map to each corresponding RTM row.
+
+| Screen | Layout / components / interaction | Validation / API / acceptance |
+|---|---|---|
+| A01 | Heading, live metrics, filter toolbar, table/card rows, Pager, row actions and dialogs | Lists reflect current query/results. Create/edit/preview/duplicate draft and publish actions use list/draft/publication endpoints, no destructive hard-delete |
+| A02 | Metadata + locale tabs with grouped identity/address/editorial fields, sticky draft save | Draft field errors and publish completeness separate; canonical destination, slug uniqueness, coordinates and both locale values round trip through profile/translations |
+| A03 | Cover/background slots, property/room gallery grids, upload dialog and reorder | Keyboard reorder, rights/alt/caption/file errors, restricted removal dialog and retry; media routes preserve attachments and order |
+| A04 | Room table, nested editor/drawer, locale fields + occupancy/bed controls | Capacity constraints, room state, sort, amenities/gallery and rate linking use room APIs, active rates/history preserved on archive |
+| A05 | Room→plan picker, rule table/calendar, side preview with nightly rows and internal economics | Date/currency/overlap validation, compare cost/sell/margin and expired rules via plans/rules/preview/audit; responsive rule list |
+| A06 | Amenity search/checklists and localized policy forms | Property versus room mapping, time/policy field checks, save/reload through amenity/policy APIs |
+| A07 | Supplier selection and terms form, private attachment list + dialog | Contract range/field checks, access audit, authorized private file operations, redaction verified in public DTO |
+| A08 | Status/history panel, placement toggles/rank, preview and publish confirmation | Show actionable gate failures and quote-required behavior, call preview/placements/publication/audit. Verify customer visibility reflects state after transition |
+
+WEB_LEAD review covers W01–W04 IA, field mapping, interactions, visual and responsive parity, consultation handoff and a11y. Pending ACC-00-WEB.
+
+## D00.10–12 — Roadmap, ownership và gates
+
+Đề xuất ưu tiên TPMS Accommodation Đà Nẵng sau Task 03 local. WEB_AGENT giữ ownership và gate của Commerce 05.1, 06, 07.1–07.3. Đề xuất thứ tự được review ở Master Spec trước khi chạm mục Customer đang thuộc WEB_AGENT trong Roadmap. A=ADMIN_AGENT, W=WEB_AGENT. Cả hai Lead review mỗi milestone, PO Owner Acceptance theo demo. Shared contracts/root/lockfile cần một designated writer và explicit handoff. Không mở Stage 01 tự động.
+
+| Task/stage | Owner và write/read scope | Coverage, entry/dependency | Deliverables, exit/test/demo | Handoff và xử lý blocker |
+|---|---|---|---|---|
+| ACC-00 Discovery | A Master Spec/docs, W findings riêng; đọc source liên quan | P01–17, Task 03 local closed | Spec/RTM, evidence, demo walkthrough tài liệu, readback/link/coverage checks | ACC-00-WEB; WAITING_FOR_WEB_HANDOFF khi chưa nhận |
+| ACC-01 Architecture & Contract Freeze | A designated contract writer sau khi review, W prototype riêng; read spec/source schemas | P07–09, Stage 00 reviewed và PO giao việc | Freeze architecture + contract fixtures + prototype 4W/8A. Validate schema/version and demo flows | AL/WL review + PO decisions, giữ gate nếu BR hoặc prototype mở |
+| ACC-02 Database & Product Foundation | A API/migrations/tests; đọc contracts/Task 03 grants | P02/P03/P14, 01 freeze | Catalog DB, publication foundation, disposable migration/grants/rollback test, demo draft seed | Schema/read model handoff, fail gate on grants or integrity |
+| ACC-03 Pricing & Media Foundation | A API/backend/tests; read policy/frozen contracts | P03/P04/P14, 02 + BR/provider approval | Pricing/FX/media, PV/integrity tests, demo nightly/quote-required/upload lifecycle | DTO/fixture handoff, block incomplete policy or unsafe files |
+| ACC-04 Admin Portal | A Admin/tests; read contracts and API fixtures | P01/P03/P04, 01 approved prototype + 02/03 dependencies | A01–A08 with role/state tests, demo draft→publish | Admin readiness handoff, block missing endpoint or role state |
+| ACC-05 Customer Experience | W Web/tests; read contracts/spec/fixtures | P01/P02, 01 approved prototype + needed fixtures/interfaces 02/03 | W01–W04 with responsive/a11y/selection tests, demo Đà Nẵng | WL review, block required UX or unverified data |
+| ACC-06 Real API Integration | A API, W Web, each owns tests; read frozen contract | P02/P03/P04/P09, 03/04/05 ready | Live local catalog/estimate gates, contract tests and published/unpublished demo | Environment/DTO handoff, block cache/contract mismatch |
+| ACC-07 Trip Builder & Lead | A API/CRM, W Web; read V1 and frozen adapters | P05/P06, 06 + BR12/15/16/24/25 | Typed selection/snapshot/CRM, replay and V1 regression; demo submit→lead→comparison | Notification/CRM evidence, block changed V1 or stale/unsafe snapshot |
+| ACC-08 Security & Integration QA | A backend/admin tests, W customer tests; read Task 03 scope | P12/P14/P15/P17, 07 integrated | Pricing/RBAC/grant/privacy/E2E evidence; synthetic cross-agent demo | Log defects with owner, retest and keep gate closed for blockers |
+| ACC-09 Owner Acceptance & Closure | A/W reports and own statuses; read evidence and launch gates | P11/P12/P13/P17, 08 signed evidence | Owner demo all scopes, record limitations and closure; production decision separate | Dual Lead signoff and PO acceptance; keep NO-GO until launch gates approved |
+
+```mermaid
+flowchart LR
+  WEB[Customer Discovery] --> S00[00 Review]
+  S00 --> S01[01 Contract and prototype approval]
+  S01 --> S02[02 DB and catalog]
+  S02 --> S03[03 Pricing and media]
+  S03 --> S04[04 Admin portal]
+  S03 --> S05[05 Customer experience]
+  S04 --> S06[06 API integration]
+  S05 --> S06
+  S06 --> S07[07 Trip Builder and Lead]
+  S07 --> S08[08 Security and E2E QA]
+  S08 --> S09[09 Owner Acceptance]
+```
+
+04 và 05 chạy song song sau các dependency tương ứng. Có thể bắt đầu trên approved fixtures nếu subgate 02/03 cần thiết đã sẵn sàng. Gate 00 kiểm scope P01–P17, evidence/reuse, 12 UI và CRM, RTM, decision register, ERD, API/security, roadmap, ownership và bảo toàn Web. Trạng thái WAITING_FOR_WEB_HANDOFF. Hai Lead và PO duyệt trước freeze. Stage 00 chỉ thay đổi tài liệu.
+
+
+## D00.8 — Requirements Traceability Matrix
+
+Must áp dụng cho phạm vi đã duyệt. Gate áp dụng cho dòng governance có Production NO-GO. TC-* là test case dự kiến. Dấu — biểu thị chưa có evidence triển khai. EXISTING_VERIFIED chỉ áp dụng source hoặc tài liệu đã đối chiếu. Customer rows cần WEB_LEAD review qua ACC-00-WEB.
+
+**235 requirements.** W01 12 · W02 7 · W03 13 · W04 11 · A01 12 · A02 13 · A03 13 · A04 14 · A05 19 · A06 10 · A07 10 · A08 13 · I 20 · P 20 · M 6 · S 17 · D 9 · Q 7 · G 9.
+
+Phủ P01–P17 theo số dòng truy vết. P01 147 · P02 42 · P03 100 · P04 50 · P05 40 · P06 8 · P07 1 · P08 7 · P09 9 · P10 1 · P11 1 · P12 8 · P13 2 · P14 59 · P15 25 · P16 1 · P17 1. Một dòng có thể truy vết nhiều quyết định.
+
+| ID | Parent | Requirement | Source | Priority | Owner | Stage | Dependency | Acceptance criteria | Test case | Evidence | Status |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| ACC-W01.01 | P01/P02 | Section lưu trú cinematic Đà Nẵng | D00.2 W01 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog, featured, published media | Xác minh “Section lưu trú cinematic Đà Nẵng” với fixture hợp lệ và trường hợp không khả dụng. Hiển thị đúng dữ liệu published theo destination và locale, dùng fallback quote-required với giá null | TC-W01.01 | — | PLANNED |
+| ACC-W01.02 | P01/P02 | Featured accommodations | D00.2 W01 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog, featured, published media | Xác minh “Featured accommodations” với fixture hợp lệ và trường hợp không khả dụng. Hiển thị đúng dữ liệu published theo destination và locale, dùng fallback quote-required với giá null | TC-W01.02 | — | PLANNED |
+| ACC-W01.03 | P01/P02 | Category filters | D00.2 W01 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog, featured, published media | Xác minh “Category filters” với fixture hợp lệ và trường hợp không khả dụng. Hiển thị đúng dữ liệu published theo destination và locale, dùng fallback quote-required với giá null | TC-W01.03 | — | PLANNED |
+| ACC-W01.04 | P01/P02 | Cover và cinematic background | D00.2 W01 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog, featured, published media | Xác minh “Cover và cinematic background” với fixture hợp lệ và trường hợp không khả dụng. Hiển thị đúng dữ liệu published theo destination và locale, dùng fallback quote-required với giá null | TC-W01.04 | — | PLANNED |
+| ACC-W01.05 | P01/P02 | Tên, hạng sao, địa điểm | D00.2 W01 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog, featured, published media | Xác minh “Tên, hạng sao, địa điểm” với fixture hợp lệ và trường hợp không khả dụng. Hiển thị đúng dữ liệu published theo destination và locale, dùng fallback quote-required với giá null | TC-W01.05 | — | PLANNED |
+| ACC-W01.06 | P01/P02 | Tiện nghi và highlights | D00.2 W01 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog, featured, published media | Xác minh “Tiện nghi và highlights” với fixture hợp lệ và trường hợp không khả dụng. Hiển thị đúng dữ liệu published theo destination và locale, dùng fallback quote-required với giá null | TC-W01.06 | — | PLANNED |
+| ACC-W01.07 | P01/P02 | Giá tham khảo từ | D00.2 W01 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog, featured, published media | Xác minh “Giá tham khảo từ” với fixture hợp lệ và trường hợp không khả dụng. Hiển thị đúng dữ liệu published theo destination và locale, dùng fallback quote-required với giá null | TC-W01.07 | — | NEEDS_DECISION |
+| ACC-W01.08 | P01/P02 | Liên hệ báo giá khi thiếu giá hợp lệ | D00.2 W01 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog, featured, published media | Xác minh “Liên hệ báo giá khi thiếu giá hợp lệ” với fixture hợp lệ và trường hợp không khả dụng. Hiển thị đúng dữ liệu published theo destination và locale, dùng fallback quote-required với giá null | TC-W01.08 | — | NEEDS_DECISION |
+| ACC-W01.09 | P01/P02 | Xem chi tiết | D00.2 W01 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog, featured, published media | Xác minh “Xem chi tiết” với fixture hợp lệ và trường hợp không khả dụng. Hiển thị đúng dữ liệu published theo destination và locale, dùng fallback quote-required với giá null | TC-W01.09 | — | PLANNED |
+| ACC-W01.10 | P01/P02 | Trạng thái lựa chọn | D00.2 W01 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog, featured, published media | Xác minh “Trạng thái lựa chọn” với fixture hợp lệ và trường hợp không khả dụng. Hiển thị đúng dữ liệu published theo destination và locale, dùng fallback quote-required với giá null | TC-W01.10 | — | PLANNED |
+| ACC-W01.11 | P01/P02 | Xem tất cả | D00.2 W01 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog, featured, published media | Xác minh “Xem tất cả” với fixture hợp lệ và trường hợp không khả dụng. Hiển thị đúng dữ liệu published theo destination và locale, dùng fallback quote-required với giá null | TC-W01.11 | — | PLANNED |
+| ACC-W01.12 | P01/P02 | Responsive carousel/grid | D00.2 W01 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog, featured, published media | Xác minh “Responsive carousel/grid” với fixture hợp lệ và trường hợp không khả dụng. Hiển thị đúng dữ liệu published theo destination và locale, dùng fallback quote-required với giá null | TC-W01.12 | — | PLANNED |
+| ACC-W02.01 | P01/P02 | Danh sách lưu trú theo điểm đến | D00.2 W02 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog query, selection state | Xác minh “Danh sách lưu trú theo điểm đến” với fixture hợp lệ và trường hợp không khả dụng. Kết quả phản ánh query/filter, phân trang ổn định và giữ selection qua điều hướng | TC-W02.01 | — | PLANNED |
+| ACC-W02.02 | P01/P02 | Tìm kiếm | D00.2 W02 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog query, selection state | Xác minh “Tìm kiếm” với fixture hợp lệ và trường hợp không khả dụng. Kết quả phản ánh query/filter, phân trang ổn định và giữ selection qua điều hướng | TC-W02.02 | — | PLANNED |
+| ACC-W02.03 | P01/P02 | Lọc loại, sao, khu vực, giá, tiện nghi và nhu cầu | D00.2 W02 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog query, selection state | Xác minh “Lọc loại, sao, khu vực, giá, tiện nghi và nhu cầu” với fixture hợp lệ và trường hợp không khả dụng. Kết quả phản ánh query/filter, phân trang ổn định và giữ selection qua điều hướng | TC-W02.03 | — | NEEDS_DECISION |
+| ACC-W02.04 | P01/P02 | Sắp xếp | D00.2 W02 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog query, selection state | Xác minh “Sắp xếp” với fixture hợp lệ và trường hợp không khả dụng. Kết quả phản ánh query/filter, phân trang ổn định và giữ selection qua điều hướng | TC-W02.04 | — | PLANNED |
+| ACC-W02.05 | P01/P02 | Pagination/load more | D00.2 W02 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog query, selection state | Xác minh “Pagination/load more” với fixture hợp lệ và trường hợp không khả dụng. Kết quả phản ánh query/filter, phân trang ổn định và giữ selection qua điều hướng | TC-W02.05 | — | PLANNED |
+| ACC-W02.06 | P01/P02 | Loading/empty/error states | D00.2 W02 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog query, selection state | Xác minh “Loading/empty/error states” với fixture hợp lệ và trường hợp không khả dụng. Kết quả phản ánh query/filter, phân trang ổn định và giữ selection qua điều hướng | TC-W02.06 | — | PLANNED |
+| ACC-W02.07 | P01/P02 | Giữ lựa chọn khi điều hướng | D00.2 W02 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Catalog query, selection state | Xác minh “Giữ lựa chọn khi điều hướng” với fixture hợp lệ và trường hợp không khả dụng. Kết quả phản ánh query/filter, phân trang ổn định và giữ selection qua điều hướng | TC-W02.07 | — | PLANNED |
+| ACC-W03.01 | P01/P02 | Gallery | D00.2 W03 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Detail, rooms, policies, media | Xác minh “Gallery” với fixture hợp lệ và trường hợp không khả dụng. Dữ liệu theo property/room đã publish, drawer trả focus và mobile full-screen | TC-W03.01 | — | PLANNED |
+| ACC-W03.02 | P01/P02 | Tổng quan | D00.2 W03 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Detail, rooms, policies, media | Xác minh “Tổng quan” với fixture hợp lệ và trường hợp không khả dụng. Dữ liệu theo property/room đã publish, drawer trả focus và mobile full-screen | TC-W03.02 | — | PLANNED |
+| ACC-W03.03 | P01/P02 | Địa chỉ và tọa độ | D00.2 W03 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Detail, rooms, policies, media | Xác minh “Địa chỉ và tọa độ” với fixture hợp lệ và trường hợp không khả dụng. Dữ liệu theo property/room đã publish, drawer trả focus và mobile full-screen | TC-W03.03 | — | PLANNED |
+| ACC-W03.04 | P01/P02 | Highlights | D00.2 W03 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Detail, rooms, policies, media | Xác minh “Highlights” với fixture hợp lệ và trường hợp không khả dụng. Dữ liệu theo property/room đã publish, drawer trả focus và mobile full-screen | TC-W03.04 | — | PLANNED |
+| ACC-W03.05 | P01/P02 | Tiện nghi | D00.2 W03 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Detail, rooms, policies, media | Xác minh “Tiện nghi” với fixture hợp lệ và trường hợp không khả dụng. Dữ liệu theo property/room đã publish, drawer trả focus và mobile full-screen | TC-W03.05 | — | PLANNED |
+| ACC-W03.06 | P01/P02 | Danh sách hạng phòng | D00.2 W03 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Detail, rooms, policies, media | Xác minh “Danh sách hạng phòng” với fixture hợp lệ và trường hợp không khả dụng. Dữ liệu theo property/room đã publish, drawer trả focus và mobile full-screen | TC-W03.06 | — | PLANNED |
+| ACC-W03.07 | P01/P02 | Room images | D00.2 W03 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Detail, rooms, policies, media | Xác minh “Room images” với fixture hợp lệ và trường hợp không khả dụng. Dữ liệu theo property/room đã publish, drawer trả focus và mobile full-screen | TC-W03.07 | — | PLANNED |
+| ACC-W03.08 | P01/P02 | Diện tích, giường, sức chứa, hướng nhìn | D00.2 W03 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Detail, rooms, policies, media | Xác minh “Diện tích, giường, sức chứa, hướng nhìn” với fixture hợp lệ và trường hợp không khả dụng. Dữ liệu theo property/room đã publish, drawer trả focus và mobile full-screen | TC-W03.08 | — | PLANNED |
+| ACC-W03.09 | P01/P02 | Bữa sáng | D00.2 W03 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Detail, rooms, policies, media | Xác minh “Bữa sáng” với fixture hợp lệ và trường hợp không khả dụng. Dữ liệu theo property/room đã publish, drawer trả focus và mobile full-screen | TC-W03.09 | — | PLANNED |
+| ACC-W03.10 | P01/P02 | Check-in/out | D00.2 W03 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Detail, rooms, policies, media | Xác minh “Check-in/out” với fixture hợp lệ và trường hợp không khả dụng. Dữ liệu theo property/room đã publish, drawer trả focus và mobile full-screen | TC-W03.10 | — | PLANNED |
+| ACC-W03.11 | P01/P02 | Chính sách trẻ em, phụ thu, hủy phòng | D00.2 W03 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Detail, rooms, policies, media | Xác minh “Chính sách trẻ em, phụ thu, hủy phòng” với fixture hợp lệ và trường hợp không khả dụng. Dữ liệu theo property/room đã publish, drawer trả focus và mobile full-screen | TC-W03.11 | — | NEEDS_DECISION |
+| ACC-W03.12 | P01/P02 | Chọn hạng phòng | D00.2 W03 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Detail, rooms, policies, media | Xác minh “Chọn hạng phòng” với fixture hợp lệ và trường hợp không khả dụng. Dữ liệu theo property/room đã publish, drawer trả focus và mobile full-screen | TC-W03.12 | — | PLANNED |
+| ACC-W03.13 | P01/P02 | Drawer/modal và mobile full-screen | D00.2 W03 · W01–W04 → review Web | Must | WEB_AGENT | 05 | Detail, rooms, policies, media | Xác minh “Drawer/modal và mobile full-screen” với fixture hợp lệ và trường hợp không khả dụng. Dữ liệu theo property/room đã publish, drawer trả focus và mobile full-screen | TC-W03.13 | — | PLANNED |
+| ACC-W04.01 | P01/P04/P05 | Chọn khách sạn và hạng phòng | D00.2 W04 · W01–W04 → review Web | Must | WEB_AGENT | 05/07 | BR08–16, estimate, Trip Builder | Xác minh “Chọn khách sạn và hạng phòng” với fixture hợp lệ và trường hợp không khả dụng. Reprice sau thay đổi, từ chối allocation sai và chuyển selection canonical vào draft | TC-W04.01 | — | PLANNED |
+| ACC-W04.02 | P01/P04/P05 | Check-in/check-out | D00.2 W04 · W01–W04 → review Web | Must | WEB_AGENT | 05/07 | BR08–16, estimate, Trip Builder | Xác minh “Check-in/check-out” với fixture hợp lệ và trường hợp không khả dụng. Reprice sau thay đổi, từ chối allocation sai và chuyển selection canonical vào draft | TC-W04.02 | — | PLANNED |
+| ACC-W04.03 | P01/P04/P05 | Số đêm, số phòng | D00.2 W04 · W01–W04 → review Web | Must | WEB_AGENT | 05/07 | BR08–16, estimate, Trip Builder | Xác minh “Số đêm, số phòng” với fixture hợp lệ và trường hợp không khả dụng. Reprice sau thay đổi, từ chối allocation sai và chuyển selection canonical vào draft | TC-W04.03 | — | PLANNED |
+| ACC-W04.04 | P01/P04/P05 | Người lớn, trẻ em, độ tuổi khi cần | D00.2 W04 · W01–W04 → review Web | Must | WEB_AGENT | 05/07 | BR08–16, estimate, Trip Builder | Xác minh “Người lớn, trẻ em, độ tuổi khi cần” với fixture hợp lệ và trường hợp không khả dụng. Reprice sau thay đổi, từ chối allocation sai và chuyển selection canonical vào draft | TC-W04.04 | — | NEEDS_DECISION |
+| ACC-W04.05 | P01/P04/P05 | Room allocation và capacity validation | D00.2 W04 · W01–W04 → review Web | Must | WEB_AGENT | 05/07 | BR08–16, estimate, Trip Builder | Xác minh “Room allocation và capacity validation” với fixture hợp lệ và trường hợp không khả dụng. Reprice sau thay đổi, từ chối allocation sai và chuyển selection canonical vào draft | TC-W04.05 | — | PLANNED |
+| ACC-W04.06 | P01/P04/P05 | Nightly pricing breakdown | D00.2 W04 · W01–W04 → review Web | Must | WEB_AGENT | 05/07 | BR08–16, estimate, Trip Builder | Xác minh “Nightly pricing breakdown” với fixture hợp lệ và trường hợp không khả dụng. Reprice sau thay đổi, từ chối allocation sai và chuyển selection canonical vào draft | TC-W04.06 | — | PLANNED |
+| ACC-W04.07 | P01/P04/P05 | Phụ thu | D00.2 W04 · W01–W04 → review Web | Must | WEB_AGENT | 05/07 | BR08–16, estimate, Trip Builder | Xác minh “Phụ thu” với fixture hợp lệ và trường hợp không khả dụng. Reprice sau thay đổi, từ chối allocation sai và chuyển selection canonical vào draft | TC-W04.07 | — | NEEDS_DECISION |
+| ACC-W04.08 | P01/P04/P05 | Tổng dự kiến | D00.2 W04 · W01–W04 → review Web | Must | WEB_AGENT | 05/07 | BR08–16, estimate, Trip Builder | Xác minh “Tổng dự kiến” với fixture hợp lệ và trường hợp không khả dụng. Reprice sau thay đổi, từ chối allocation sai và chuyển selection canonical vào draft | TC-W04.08 | — | PLANNED |
+| ACC-W04.09 | P01/P04/P05 | Thêm, sửa, loại bỏ lựa chọn | D00.2 W04 · W01–W04 → review Web | Must | WEB_AGENT | 05/07 | BR08–16, estimate, Trip Builder | Xác minh “Thêm, sửa, loại bỏ lựa chọn” với fixture hợp lệ và trường hợp không khả dụng. Reprice sau thay đổi, từ chối allocation sai và chuyển selection canonical vào draft | TC-W04.09 | — | PLANNED |
+| ACC-W04.10 | P01/P04/P05 | Repricing | D00.2 W04 · W01–W04 → review Web | Must | WEB_AGENT | 05/07 | BR08–16, estimate, Trip Builder | Xác minh “Repricing” với fixture hợp lệ và trường hợp không khả dụng. Reprice sau thay đổi, từ chối allocation sai và chuyển selection canonical vào draft | TC-W04.10 | — | PLANNED |
+| ACC-W04.11 | P01/P04/P05 | Trip Builder và Consultation integration | D00.2 W04 · W01–W04 → review Web | Must | WEB_AGENT | 05/07 | BR08–16, estimate, Trip Builder | Xác minh “Trip Builder và Consultation integration” với fixture hợp lệ và trường hợp không khả dụng. Reprice sau thay đổi, từ chối allocation sai và chuyển selection canonical vào draft | TC-W04.11 | — | PLANNED |
+| ACC-A01.01 | P01/P03 | Danh sách khách sạn, resort, villa | D00.2 A01 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Catalog admin + publication | Xác minh “Danh sách khách sạn, resort, villa” với fixture hợp lệ và trường hợp không khả dụng. Table/filter/actions phản ánh dữ liệu DB và trạng thái sau reload | TC-A01.01 | — | PLANNED |
+| ACC-A01.02 | P01/P03 | Thống kê thực | D00.2 A01 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Catalog admin + publication | Xác minh “Thống kê thực” với fixture hợp lệ và trường hợp không khả dụng. Table/filter/actions phản ánh dữ liệu DB và trạng thái sau reload | TC-A01.02 | — | PLANNED |
+| ACC-A01.03 | P01/P03 | Tìm kiếm và bộ lọc | D00.2 A01 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Catalog admin + publication | Xác minh “Tìm kiếm và bộ lọc” với fixture hợp lệ và trường hợp không khả dụng. Table/filter/actions phản ánh dữ liệu DB và trạng thái sau reload | TC-A01.03 | — | PLANNED |
+| ACC-A01.04 | P01/P03 | Pagination | D00.2 A01 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Catalog admin + publication | Xác minh “Pagination” với fixture hợp lệ và trường hợp không khả dụng. Table/filter/actions phản ánh dữ liệu DB và trạng thái sau reload | TC-A01.04 | — | PLANNED |
+| ACC-A01.05 | P01/P03 | Tạo mới | D00.2 A01 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Catalog admin + publication | Xác minh “Tạo mới” với fixture hợp lệ và trường hợp không khả dụng. Table/filter/actions phản ánh dữ liệu DB và trạng thái sau reload | TC-A01.05 | — | PLANNED |
+| ACC-A01.06 | P01/P03 | Chỉnh sửa | D00.2 A01 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Catalog admin + publication | Xác minh “Chỉnh sửa” với fixture hợp lệ và trường hợp không khả dụng. Table/filter/actions phản ánh dữ liệu DB và trạng thái sau reload | TC-A01.06 | — | PLANNED |
+| ACC-A01.07 | P01/P03 | Duplicate draft | D00.2 A01 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Catalog admin + publication | Xác minh “Duplicate draft” với fixture hợp lệ và trường hợp không khả dụng. Table/filter/actions phản ánh dữ liệu DB và trạng thái sau reload | TC-A01.07 | — | PLANNED |
+| ACC-A01.08 | P01/P03 | Preview | D00.2 A01 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Catalog admin + publication | Xác minh “Preview” với fixture hợp lệ và trường hợp không khả dụng. Table/filter/actions phản ánh dữ liệu DB và trạng thái sau reload | TC-A01.08 | — | PLANNED |
+| ACC-A01.09 | P01/P03 | Publish/unpublish/archive | D00.2 A01 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Catalog admin + publication | Xác minh “Publish/unpublish/archive” với fixture hợp lệ và trường hợp không khả dụng. Table/filter/actions phản ánh dữ liệu DB và trạng thái sau reload | TC-A01.09 | — | NEEDS_DECISION |
+| ACC-A01.10 | P01/P03 | Trạng thái nội dung và giá | D00.2 A01 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Catalog admin + publication | Xác minh “Trạng thái nội dung và giá” với fixture hợp lệ và trường hợp không khả dụng. Table/filter/actions phản ánh dữ liệu DB và trạng thái sau reload | TC-A01.10 | — | NEEDS_DECISION |
+| ACC-A01.11 | P01/P03 | Row actions | D00.2 A01 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Catalog admin + publication | Xác minh “Row actions” với fixture hợp lệ và trường hợp không khả dụng. Table/filter/actions phản ánh dữ liệu DB và trạng thái sau reload | TC-A01.11 | — | PLANNED |
+| ACC-A01.12 | P01/P03 | Không hard delete sản phẩm có lịch sử nghiệp vụ | D00.2 A01 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Catalog admin + publication | Test phủ điều cấm “Không hard delete sản phẩm có lịch sử nghiệp vụ” và xác minh server state/response | TC-A01.12 | — | PLANNED |
+| ACC-A02.01 | P01/P03 | Tên và slug | D00.2 A02 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Revision + translations | Xác minh “Tên và slug” với fixture hợp lệ và trường hợp không khả dụng. Lưu/đọc lại đúng draft, lỗi field cụ thể và bản published ổn định | TC-A02.01 | — | PLANNED |
+| ACC-A02.02 | P01/P03 | Destination | D00.2 A02 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Revision + translations | Xác minh “Destination” với fixture hợp lệ và trường hợp không khả dụng. Lưu/đọc lại đúng draft, lỗi field cụ thể và bản published ổn định | TC-A02.02 | — | PLANNED |
+| ACC-A02.03 | P01/P03 | Accommodation type | D00.2 A02 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Revision + translations | Xác minh “Accommodation type” với fixture hợp lệ và trường hợp không khả dụng. Lưu/đọc lại đúng draft, lỗi field cụ thể và bản published ổn định | TC-A02.03 | — | PLANNED |
+| ACC-A02.04 | P01/P03 | Star classification | D00.2 A02 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Revision + translations | Xác minh “Star classification” với fixture hợp lệ và trường hợp không khả dụng. Lưu/đọc lại đúng draft, lỗi field cụ thể và bản published ổn định | TC-A02.04 | — | PLANNED |
+| ACC-A02.05 | P01/P03 | Brand | D00.2 A02 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Revision + translations | Xác minh “Brand” với fixture hợp lệ và trường hợp không khả dụng. Lưu/đọc lại đúng draft, lỗi field cụ thể và bản published ổn định | TC-A02.05 | — | PLANNED |
+| ACC-A02.06 | P01/P03 | Địa chỉ và tọa độ | D00.2 A02 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Revision + translations | Xác minh “Địa chỉ và tọa độ” với fixture hợp lệ và trường hợp không khả dụng. Lưu/đọc lại đúng draft, lỗi field cụ thể và bản published ổn định | TC-A02.06 | — | PLANNED |
+| ACC-A02.07 | P01/P03 | Card headline | D00.2 A02 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Revision + translations | Xác minh “Card headline” với fixture hợp lệ và trường hợp không khả dụng. Lưu/đọc lại đúng draft, lỗi field cụ thể và bản published ổn định | TC-A02.07 | — | PLANNED |
+| ACC-A02.08 | P01/P03 | Short description | D00.2 A02 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Revision + translations | Xác minh “Short description” với fixture hợp lệ và trường hợp không khả dụng. Lưu/đọc lại đúng draft, lỗi field cụ thể và bản published ổn định | TC-A02.08 | — | PLANNED |
+| ACC-A02.09 | P01/P03 | Full description | D00.2 A02 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Revision + translations | Xác minh “Full description” với fixture hợp lệ và trường hợp không khả dụng. Lưu/đọc lại đúng draft, lỗi field cụ thể và bản published ổn định | TC-A02.09 | — | PLANNED |
+| ACC-A02.10 | P01/P03 | Highlights | D00.2 A02 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Revision + translations | Xác minh “Highlights” với fixture hợp lệ và trường hợp không khả dụng. Lưu/đọc lại đúng draft, lỗi field cụ thể và bản published ổn định | TC-A02.10 | — | PLANNED |
+| ACC-A02.11 | P01/P03 | KO/VI translations | D00.2 A02 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Revision + translations | Xác minh “KO/VI translations” với fixture hợp lệ và trường hợp không khả dụng. Lưu/đọc lại đúng draft, lỗi field cụ thể và bản published ổn định | TC-A02.11 | — | PLANNED |
+| ACC-A02.12 | P01/P03 | SEO metadata nếu phù hợp | D00.2 A02 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Revision + translations | Xác minh “SEO metadata nếu phù hợp” với fixture hợp lệ và trường hợp không khả dụng. Lưu/đọc lại đúng draft, lỗi field cụ thể và bản published ổn định | TC-A02.12 | — | PLANNED |
+| ACC-A02.13 | P01/P03 | Draft save và validation | D00.2 A02 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Revision + translations | Xác minh “Draft save và validation” với fixture hợp lệ và trường hợp không khả dụng. Lưu/đọc lại đúng draft, lỗi field cụ thể và bản published ổn định | TC-A02.13 | — | PLANNED |
+| ACC-A03.01 | P01/P03 | Cover image | D00.2 A03 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR19–21 + media lifecycle | Xác minh “Cover image” với fixture hợp lệ và trường hợp không khả dụng. Asset hợp lệ giữ đúng scope và thứ tự sau reload, file sai bị từ chối | TC-A03.01 | — | PLANNED |
+| ACC-A03.02 | P01/P03 | Cinematic background | D00.2 A03 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR19–21 + media lifecycle | Xác minh “Cinematic background” với fixture hợp lệ và trường hợp không khả dụng. Asset hợp lệ giữ đúng scope và thứ tự sau reload, file sai bị từ chối | TC-A03.02 | — | PLANNED |
+| ACC-A03.03 | P01/P03 | Property gallery | D00.2 A03 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR19–21 + media lifecycle | Xác minh “Property gallery” với fixture hợp lệ và trường hợp không khả dụng. Asset hợp lệ giữ đúng scope và thứ tự sau reload, file sai bị từ chối | TC-A03.03 | — | PLANNED |
+| ACC-A03.04 | P01/P03 | Room gallery | D00.2 A03 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR19–21 + media lifecycle | Xác minh “Room gallery” với fixture hợp lệ và trường hợp không khả dụng. Asset hợp lệ giữ đúng scope và thứ tự sau reload, file sai bị từ chối | TC-A03.04 | — | PLANNED |
+| ACC-A03.05 | P01/P03 | Upload/select media | D00.2 A03 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR19–21 + media lifecycle | Xác minh “Upload/select media” với fixture hợp lệ và trường hợp không khả dụng. Asset hợp lệ giữ đúng scope và thứ tự sau reload, file sai bị từ chối | TC-A03.05 | — | PLANNED |
+| ACC-A03.06 | P01/P03 | Preview | D00.2 A03 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR19–21 + media lifecycle | Xác minh “Preview” với fixture hợp lệ và trường hợp không khả dụng. Asset hợp lệ giữ đúng scope và thứ tự sau reload, file sai bị từ chối | TC-A03.06 | — | PLANNED |
+| ACC-A03.07 | P01/P03 | Reorder | D00.2 A03 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR19–21 + media lifecycle | Xác minh “Reorder” với fixture hợp lệ và trường hợp không khả dụng. Asset hợp lệ giữ đúng scope và thứ tự sau reload, file sai bị từ chối | TC-A03.07 | — | PLANNED |
+| ACC-A03.08 | P01/P03 | Alt text và caption | D00.2 A03 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR19–21 + media lifecycle | Xác minh “Alt text và caption” với fixture hợp lệ và trường hợp không khả dụng. Asset hợp lệ giữ đúng scope và thứ tự sau reload, file sai bị từ chối | TC-A03.08 | — | PLANNED |
+| ACC-A03.09 | P01/P03 | Source attribution và usage rights | D00.2 A03 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR19–21 + media lifecycle | Xác minh “Source attribution và usage rights” với fixture hợp lệ và trường hợp không khả dụng. Asset hợp lệ giữ đúng scope và thứ tự sau reload, file sai bị từ chối | TC-A03.09 | — | PLANNED |
+| ACC-A03.10 | P01/P03 | File validation | D00.2 A03 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR19–21 + media lifecycle | Xác minh “File validation” với fixture hợp lệ và trường hợp không khả dụng. Asset hợp lệ giữ đúng scope và thứ tự sau reload, file sai bị từ chối | TC-A03.10 | — | PLANNED |
+| ACC-A03.11 | P01/P03 | Safe media removal | D00.2 A03 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR19–21 + media lifecycle | Xác minh “Safe media removal” với fixture hợp lệ và trường hợp không khả dụng. Asset hợp lệ giữ đúng scope và thứ tự sau reload, file sai bị từ chối | TC-A03.11 | — | PLANNED |
+| ACC-A03.12 | P01/P03 | Orphan media handling | D00.2 A03 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR19–21 + media lifecycle | Xác minh “Orphan media handling” với fixture hợp lệ và trường hợp không khả dụng. Asset hợp lệ giữ đúng scope và thứ tự sau reload, file sai bị từ chối | TC-A03.12 | — | NEEDS_DECISION |
+| ACC-A03.13 | P01/P03 | Storage lifecycle | D00.2 A03 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR19–21 + media lifecycle | Xác minh “Storage lifecycle” với fixture hợp lệ và trường hợp không khả dụng. Asset hợp lệ giữ đúng scope và thứ tự sau reload, file sai bị từ chối | TC-A03.13 | — | PLANNED |
+| ACC-A04.01 | P01/P03 | Tạo, sửa, ẩn và archive hạng phòng | D00.2 A04 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Room, occupancy, rates | Xác minh “Tạo, sửa, ẩn và archive hạng phòng” với fixture hợp lệ và trường hợp không khả dụng. Room hợp lệ round trip, capacity lỗi bị từ chối, archive giữ history | TC-A04.01 | — | NEEDS_DECISION |
+| ACC-A04.02 | P01/P03 | Tên KO/VI | D00.2 A04 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Room, occupancy, rates | Xác minh “Tên KO/VI” với fixture hợp lệ và trường hợp không khả dụng. Room hợp lệ round trip, capacity lỗi bị từ chối, archive giữ history | TC-A04.02 | — | PLANNED |
+| ACC-A04.03 | P01/P03 | Mô tả | D00.2 A04 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Room, occupancy, rates | Xác minh “Mô tả” với fixture hợp lệ và trường hợp không khả dụng. Room hợp lệ round trip, capacity lỗi bị từ chối, archive giữ history | TC-A04.03 | — | PLANNED |
+| ACC-A04.04 | P01/P03 | Diện tích | D00.2 A04 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Room, occupancy, rates | Xác minh “Diện tích” với fixture hợp lệ và trường hợp không khả dụng. Room hợp lệ round trip, capacity lỗi bị từ chối, archive giữ history | TC-A04.04 | — | PLANNED |
+| ACC-A04.05 | P01/P03 | Bed configuration | D00.2 A04 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Room, occupancy, rates | Xác minh “Bed configuration” với fixture hợp lệ và trường hợp không khả dụng. Room hợp lệ round trip, capacity lỗi bị từ chối, archive giữ history | TC-A04.05 | — | PLANNED |
+| ACC-A04.06 | P01/P03 | Adult capacity | D00.2 A04 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Room, occupancy, rates | Xác minh “Adult capacity” với fixture hợp lệ và trường hợp không khả dụng. Room hợp lệ round trip, capacity lỗi bị từ chối, archive giữ history | TC-A04.06 | — | PLANNED |
+| ACC-A04.07 | P01/P03 | Child capacity | D00.2 A04 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Room, occupancy, rates | Xác minh “Child capacity” với fixture hợp lệ và trường hợp không khả dụng. Room hợp lệ round trip, capacity lỗi bị từ chối, archive giữ history | TC-A04.07 | — | PLANNED |
+| ACC-A04.08 | P01/P03 | Maximum occupancy | D00.2 A04 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Room, occupancy, rates | Xác minh “Maximum occupancy” với fixture hợp lệ và trường hợp không khả dụng. Room hợp lệ round trip, capacity lỗi bị từ chối, archive giữ history | TC-A04.08 | — | PLANNED |
+| ACC-A04.09 | P01/P03 | Hướng nhìn | D00.2 A04 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Room, occupancy, rates | Xác minh “Hướng nhìn” với fixture hợp lệ và trường hợp không khả dụng. Room hợp lệ round trip, capacity lỗi bị từ chối, archive giữ history | TC-A04.09 | — | PLANNED |
+| ACC-A04.10 | P01/P03 | Room amenities | D00.2 A04 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Room, occupancy, rates | Xác minh “Room amenities” với fixture hợp lệ và trường hợp không khả dụng. Room hợp lệ round trip, capacity lỗi bị từ chối, archive giữ history | TC-A04.10 | — | PLANNED |
+| ACC-A04.11 | P01/P03 | Gallery | D00.2 A04 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Room, occupancy, rates | Xác minh “Gallery” với fixture hợp lệ và trường hợp không khả dụng. Room hợp lệ round trip, capacity lỗi bị từ chối, archive giữ history | TC-A04.11 | — | PLANNED |
+| ACC-A04.12 | P01/P03 | Rate plan associations | D00.2 A04 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Room, occupancy, rates | Xác minh “Rate plan associations” với fixture hợp lệ và trường hợp không khả dụng. Room hợp lệ round trip, capacity lỗi bị từ chối, archive giữ history | TC-A04.12 | — | PLANNED |
+| ACC-A04.13 | P01/P03 | Display order | D00.2 A04 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Room, occupancy, rates | Xác minh “Display order” với fixture hợp lệ và trường hợp không khả dụng. Room hợp lệ round trip, capacity lỗi bị từ chối, archive giữ history | TC-A04.13 | — | PLANNED |
+| ACC-A04.14 | P01/P03 | Room status | D00.2 A04 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Room, occupancy, rates | Xác minh “Room status” với fixture hợp lệ và trường hợp không khả dụng. Room hợp lệ round trip, capacity lỗi bị từ chối, archive giữ history | TC-A04.14 | — | PLANNED |
+| ACC-A05.01 | P01/P04 | Rate plans theo hạng phòng | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Rate plans theo hạng phòng” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.01 | — | PLANNED |
+| ACC-A05.02 | P01/P04 | Khoảng ngày hiệu lực | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Khoảng ngày hiệu lực” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.02 | — | PLANNED |
+| ACC-A05.03 | P01/P04 | Giá ngày thường | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Giá ngày thường” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.03 | — | NEEDS_DECISION |
+| ACC-A05.04 | P01/P04 | Giá cuối tuần | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Giá cuối tuần” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.04 | — | NEEDS_DECISION |
+| ACC-A05.05 | P01/P04 | Giá mùa cao/thấp điểm | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Giá mùa cao/thấp điểm” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.05 | — | NEEDS_DECISION |
+| ACC-A05.06 | P01/P04 | Giá ngày đặc biệt | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Giá ngày đặc biệt” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.06 | — | NEEDS_DECISION |
+| ACC-A05.07 | P01/P04 | Khuyến mãi nếu nằm trong quy tắc đã duyệt | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Khuyến mãi nếu nằm trong quy tắc đã duyệt” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.07 | — | PLANNED |
+| ACC-A05.08 | P01/P04 | Giá vốn | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Giá vốn” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.08 | — | NEEDS_DECISION |
+| ACC-A05.09 | P01/P04 | Giá bán | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Giá bán” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.09 | — | NEEDS_DECISION |
+| ACC-A05.10 | P01/P04 | Currency | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Currency” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.10 | — | PLANNED |
+| ACC-A05.11 | P01/P04 | Exchange-rate metadata | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Exchange-rate metadata” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.11 | — | PLANNED |
+| ACC-A05.12 | P01/P04 | Phụ thu | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Phụ thu” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.12 | — | NEEDS_DECISION |
+| ACC-A05.13 | P01/P04 | Bữa sáng | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Bữa sáng” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.13 | — | PLANNED |
+| ACC-A05.14 | P01/P04 | Thuế/phí | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Thuế/phí” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.14 | — | PLANNED |
+| ACC-A05.15 | P01/P04 | Conflict detection | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Conflict detection” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.15 | — | PLANNED |
+| ACC-A05.16 | P01/P04 | Pricing preview | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Pricing preview” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.16 | — | PLANNED |
+| ACC-A05.17 | P01/P04 | Giá hết hiệu lực | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Giá hết hiệu lực” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.17 | — | NEEDS_DECISION |
+| ACC-A05.18 | P01/P04 | Gross margin | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Gross margin” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.18 | — | PLANNED |
+| ACC-A05.19 | P01/P04 | Price history và audit | D00.2 A05 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR01–15 + pricing preview | Xác minh “Price history và audit” với fixture hợp lệ và trường hợp không khả dụng. Preview tính từng đêm và khớp fixture PV; stale/overlap bị chặn | TC-A05.19 | — | NEEDS_DECISION |
+| ACC-A06.01 | P01/P03 | Shared amenity catalog | D00.2 A06 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Amenities + policy locales | Xác minh “Shared amenity catalog” với fixture hợp lệ và trường hợp không khả dụng. Property/room links và policy KO/VI giữ nguyên sau lưu | TC-A06.01 | — | PLANNED |
+| ACC-A06.02 | P01/P03 | Property amenities | D00.2 A06 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Amenities + policy locales | Xác minh “Property amenities” với fixture hợp lệ và trường hợp không khả dụng. Property/room links và policy KO/VI giữ nguyên sau lưu | TC-A06.02 | — | PLANNED |
+| ACC-A06.03 | P01/P03 | Room amenities | D00.2 A06 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Amenities + policy locales | Xác minh “Room amenities” với fixture hợp lệ và trường hợp không khả dụng. Property/room links và policy KO/VI giữ nguyên sau lưu | TC-A06.03 | — | PLANNED |
+| ACC-A06.04 | P01/P03 | Check-in/check-out | D00.2 A06 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Amenities + policy locales | Xác minh “Check-in/check-out” với fixture hợp lệ và trường hợp không khả dụng. Property/room links và policy KO/VI giữ nguyên sau lưu | TC-A06.04 | — | PLANNED |
+| ACC-A06.05 | P01/P03 | Child policy | D00.2 A06 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Amenities + policy locales | Xác minh “Child policy” với fixture hợp lệ và trường hợp không khả dụng. Property/room links và policy KO/VI giữ nguyên sau lưu | TC-A06.05 | — | PLANNED |
+| ACC-A06.06 | P01/P03 | Extra bed policy | D00.2 A06 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Amenities + policy locales | Xác minh “Extra bed policy” với fixture hợp lệ và trường hợp không khả dụng. Property/room links và policy KO/VI giữ nguyên sau lưu | TC-A06.06 | — | PLANNED |
+| ACC-A06.07 | P01/P03 | Cancellation policy | D00.2 A06 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Amenities + policy locales | Xác minh “Cancellation policy” với fixture hợp lệ và trường hợp không khả dụng. Property/room links và policy KO/VI giữ nguyên sau lưu | TC-A06.07 | — | PLANNED |
+| ACC-A06.08 | P01/P03 | Meal policy | D00.2 A06 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Amenities + policy locales | Xác minh “Meal policy” với fixture hợp lệ và trường hợp không khả dụng. Property/room links và policy KO/VI giữ nguyên sau lưu | TC-A06.08 | — | PLANNED |
+| ACC-A06.09 | P01/P03 | Additional notes | D00.2 A06 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Amenities + policy locales | Xác minh “Additional notes” với fixture hợp lệ và trường hợp không khả dụng. Property/room links và policy KO/VI giữ nguyên sau lưu | TC-A06.09 | — | PLANNED |
+| ACC-A06.10 | P01/P03 | KO/VI translations | D00.2 A06 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | Amenities + policy locales | Xác minh “KO/VI translations” với fixture hợp lệ và trường hợp không khả dụng. Property/room links và policy KO/VI giữ nguyên sau lưu | TC-A06.10 | — | PLANNED |
+| ACC-A07.01 | P01/P03 | Supplier identity | D00.2 A07 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR20/25 + supplier ACL | Xác minh “Supplier identity” với fixture hợp lệ và trường hợp không khả dụng. ADMIN được phép truy cập, CONSULTANT và public bị từ chối, audit không chứa terms | TC-A07.01 | — | PLANNED |
+| ACC-A07.02 | P01/P03 | Contact information | D00.2 A07 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR20/25 + supplier ACL | Xác minh “Contact information” với fixture hợp lệ và trường hợp không khả dụng. ADMIN được phép truy cập, CONSULTANT và public bị từ chối, audit không chứa terms | TC-A07.02 | — | PLANNED |
+| ACC-A07.03 | P01/P03 | Partner representative | D00.2 A07 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR20/25 + supplier ACL | Xác minh “Partner representative” với fixture hợp lệ và trường hợp không khả dụng. ADMIN được phép truy cập, CONSULTANT và public bị từ chối, audit không chứa terms | TC-A07.03 | — | PLANNED |
+| ACC-A07.04 | P01/P03 | Contract validity | D00.2 A07 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR20/25 + supplier ACL | Xác minh “Contract validity” với fixture hợp lệ và trường hợp không khả dụng. ADMIN được phép truy cập, CONSULTANT và public bị từ chối, audit không chứa terms | TC-A07.04 | — | PLANNED |
+| ACC-A07.05 | P01/P03 | Internal notes | D00.2 A07 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR20/25 + supplier ACL | Xác minh “Internal notes” với fixture hợp lệ và trường hợp không khả dụng. ADMIN được phép truy cập, CONSULTANT và public bị từ chối, audit không chứa terms | TC-A07.05 | — | PLANNED |
+| ACC-A07.06 | P01/P03 | Commission/discount terms | D00.2 A07 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR20/25 + supplier ACL | Xác minh “Commission/discount terms” với fixture hợp lệ và trường hợp không khả dụng. ADMIN được phép truy cập, CONSULTANT và public bị từ chối, audit không chứa terms | TC-A07.06 | — | PLANNED |
+| ACC-A07.07 | P01/P03 | Payment terms | D00.2 A07 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR20/25 + supplier ACL | Xác minh “Payment terms” với fixture hợp lệ và trường hợp không khả dụng. ADMIN được phép truy cập, CONSULTANT và public bị từ chối, audit không chứa terms | TC-A07.07 | — | PLANNED |
+| ACC-A07.08 | P01/P03 | Private contract attachments | D00.2 A07 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR20/25 + supplier ACL | Xác minh “Private contract attachments” với fixture hợp lệ và trường hợp không khả dụng. ADMIN được phép truy cập, CONSULTANT và public bị từ chối, audit không chứa terms | TC-A07.08 | — | PLANNED |
+| ACC-A07.09 | P01/P03 | Restricted access | D00.2 A07 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR20/25 + supplier ACL | Xác minh “Restricted access” với fixture hợp lệ và trường hợp không khả dụng. ADMIN được phép truy cập, CONSULTANT và public bị từ chối, audit không chứa terms | TC-A07.09 | — | PLANNED |
+| ACC-A07.10 | P01/P03 | Không xuất hiện trong Public API | D00.2 A07 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR20/25 + supplier ACL | Test phủ điều cấm “Không xuất hiện trong Public API” và xác minh server state/response | TC-A07.10 | — | PLANNED |
+| ACC-A08.01 | P01/P03 | Draft | D00.2 A08 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR17/18/22/23 + projection | Xác minh “Draft” với fixture hợp lệ và trường hợp không khả dụng. Đổi trạng thái atomically, hiển thị public phản ánh publish và audit đúng actor | TC-A08.01 | — | PLANNED |
+| ACC-A08.02 | P01/P03 | Published | D00.2 A08 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR17/18/22/23 + projection | Xác minh “Published” với fixture hợp lệ và trường hợp không khả dụng. Đổi trạng thái atomically, hiển thị public phản ánh publish và audit đúng actor | TC-A08.02 | — | PLANNED |
+| ACC-A08.03 | P01/P03 | Unpublished/Archived semantics | D00.2 A08 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR17/18/22/23 + projection | Xác minh “Unpublished/Archived semantics” với fixture hợp lệ và trường hợp không khả dụng. Đổi trạng thái atomically, hiển thị public phản ánh publish và audit đúng actor | TC-A08.03 | — | NEEDS_DECISION |
+| ACC-A08.04 | P01/P03 | Publish validation | D00.2 A08 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR17/18/22/23 + projection | Xác minh “Publish validation” với fixture hợp lệ và trường hợp không khả dụng. Đổi trạng thái atomically, hiển thị public phản ánh publish và audit đúng actor | TC-A08.04 | — | PLANNED |
+| ACC-A08.05 | P01/P03 | Preview | D00.2 A08 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR17/18/22/23 + projection | Xác minh “Preview” với fixture hợp lệ và trường hợp không khả dụng. Đổi trạng thái atomically, hiển thị public phản ánh publish và audit đúng actor | TC-A08.05 | — | PLANNED |
+| ACC-A08.06 | P01/P03 | Destination listing placement | D00.2 A08 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR17/18/22/23 + projection | Xác minh “Destination listing placement” với fixture hợp lệ và trường hợp không khả dụng. Đổi trạng thái atomically, hiển thị public phản ánh publish và audit đúng actor | TC-A08.06 | — | PLANNED |
+| ACC-A08.07 | P01/P03 | Destination showcase placement | D00.2 A08 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR17/18/22/23 + projection | Xác minh “Destination showcase placement” với fixture hợp lệ và trường hợp không khả dụng. Đổi trạng thái atomically, hiển thị public phản ánh publish và audit đúng actor | TC-A08.07 | — | PLANNED |
+| ACC-A08.08 | P01/P03 | Homepage featured placement | D00.2 A08 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR17/18/22/23 + projection | Xác minh “Homepage featured placement” với fixture hợp lệ và trường hợp không khả dụng. Đổi trạng thái atomically, hiển thị public phản ánh publish và audit đúng actor | TC-A08.08 | — | PLANNED |
+| ACC-A08.09 | P01/P03 | Trip Builder placement | D00.2 A08 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR17/18/22/23 + projection | Xác minh “Trip Builder placement” với fixture hợp lệ và trường hợp không khả dụng. Đổi trạng thái atomically, hiển thị public phản ánh publish và audit đúng actor | TC-A08.09 | — | PLANNED |
+| ACC-A08.10 | P01/P03 | Display priority | D00.2 A08 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR17/18/22/23 + projection | Xác minh “Display priority” với fixture hợp lệ và trường hợp không khả dụng. Đổi trạng thái atomically, hiển thị public phản ánh publish và audit đúng actor | TC-A08.10 | — | PLANNED |
+| ACC-A08.11 | P01/P03 | Publication audit | D00.2 A08 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR17/18/22/23 + projection | Xác minh “Publication audit” với fixture hợp lệ và trường hợp không khả dụng. Đổi trạng thái atomically, hiển thị public phản ánh publish và audit đúng actor | TC-A08.11 | — | PLANNED |
+| ACC-A08.12 | P01/P03 | Missing-price behavior | D00.2 A08 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR17/18/22/23 + projection | Xác minh “Missing-price behavior” với fixture hợp lệ và trường hợp không khả dụng. Đổi trạng thái atomically, hiển thị public phản ánh publish và audit đúng actor | TC-A08.12 | — | NEEDS_DECISION |
+| ACC-A08.13 | P01/P03 | Customer visibility synchronization | D00.2 A08 · A01–A08 → prototype Admin | Must | ADMIN_AGENT | 04 | BR17/18/22/23 + projection | Xác minh “Customer visibility synchronization” với fixture hợp lệ và trường hợp không khả dụng. Đổi trạng thái atomically, hiển thị public phản ánh publish và audit đúng actor | TC-A08.13 | — | PLANNED |
+| ACC-I03.01 | P05 | Accommodation selection | D00.2 I03 · CRM Extension | Must | ADMIN_AGENT | 07 | BR16/24/25 + scoped Lead Detail | Xác minh “Accommodation selection” với fixture hợp lệ và trường hợp không khả dụng. Đọc được bản đã submit trên lead có quyền, giá hiện tại hiển thị riêng | TC-I03.01 | — | PLANNED |
+| ACC-I03.02 | P05 | Room type | D00.2 I03 · CRM Extension | Must | ADMIN_AGENT | 07 | BR16/24/25 + scoped Lead Detail | Xác minh “Room type” với fixture hợp lệ và trường hợp không khả dụng. Đọc được bản đã submit trên lead có quyền, giá hiện tại hiển thị riêng | TC-I03.02 | — | PLANNED |
+| ACC-I03.03 | P05 | Dates | D00.2 I03 · CRM Extension | Must | ADMIN_AGENT | 07 | BR16/24/25 + scoped Lead Detail | Xác minh “Dates” với fixture hợp lệ và trường hợp không khả dụng. Đọc được bản đã submit trên lead có quyền, giá hiện tại hiển thị riêng | TC-I03.03 | — | PLANNED |
+| ACC-I03.04 | P05 | Room quantity | D00.2 I03 · CRM Extension | Must | ADMIN_AGENT | 07 | BR16/24/25 + scoped Lead Detail | Xác minh “Room quantity” với fixture hợp lệ và trường hợp không khả dụng. Đọc được bản đã submit trên lead có quyền, giá hiện tại hiển thị riêng | TC-I03.04 | — | PLANNED |
+| ACC-I03.05 | P05 | Guest configuration | D00.2 I03 · CRM Extension | Must | ADMIN_AGENT | 07 | BR16/24/25 + scoped Lead Detail | Xác minh “Guest configuration” với fixture hợp lệ và trường hợp không khả dụng. Đọc được bản đã submit trên lead có quyền, giá hiện tại hiển thị riêng | TC-I03.05 | — | PLANNED |
+| ACC-I03.06 | P05 | Nightly price breakdown | D00.2 I03 · CRM Extension | Must | ADMIN_AGENT | 07 | BR16/24/25 + scoped Lead Detail | Xác minh “Nightly price breakdown” với fixture hợp lệ và trường hợp không khả dụng. Đọc được bản đã submit trên lead có quyền, giá hiện tại hiển thị riêng | TC-I03.06 | — | NEEDS_DECISION |
+| ACC-I03.07 | P05 | Estimated total | D00.2 I03 · CRM Extension | Must | ADMIN_AGENT | 07 | BR16/24/25 + scoped Lead Detail | Xác minh “Estimated total” với fixture hợp lệ và trường hợp không khả dụng. Đọc được bản đã submit trên lead có quyền, giá hiện tại hiển thị riêng | TC-I03.07 | — | PLANNED |
+| ACC-I03.08 | P05 | Currency | D00.2 I03 · CRM Extension | Must | ADMIN_AGENT | 07 | BR16/24/25 + scoped Lead Detail | Xác minh “Currency” với fixture hợp lệ và trường hợp không khả dụng. Đọc được bản đã submit trên lead có quyền, giá hiện tại hiển thị riêng | TC-I03.08 | — | PLANNED |
+| ACC-I03.09 | P05 | Immutable submission snapshot | D00.2 I03 · CRM Extension | Must | ADMIN_AGENT | 07 | BR16/24/25 + scoped Lead Detail | Xác minh “Immutable submission snapshot” với fixture hợp lệ và trường hợp không khả dụng. Đọc được bản đã submit trên lead có quyền, giá hiện tại hiển thị riêng | TC-I03.09 | — | PLANNED |
+| ACC-I03.10 | P05 | Current price comparison | D00.2 I03 · CRM Extension | Must | ADMIN_AGENT | 07 | BR16/24/25 + scoped Lead Detail | Xác minh “Current price comparison” với fixture hợp lệ và trường hợp không khả dụng. Đọc được bản đã submit trên lead có quyền, giá hiện tại hiển thị riêng | TC-I03.10 | — | NEEDS_DECISION |
+| ACC-I03.11 | P05 | Availability pending confirmation | D00.2 I03 · CRM Extension | Must | ADMIN_AGENT | 07 | BR16/24/25 + scoped Lead Detail | Xác minh “Availability pending confirmation” với fixture hợp lệ và trường hợp không khả dụng. Đọc được bản đã submit trên lead có quyền, giá hiện tại hiển thị riêng | TC-I03.11 | — | PLANNED |
+| ACC-I03.12 | P05 | Existing lead authorization boundaries | D00.2 I03 · CRM Extension | Must | ADMIN_AGENT | 07 | BR16/24/25 + scoped Lead Detail | Xác minh “Existing lead authorization boundaries” với fixture hợp lệ và trường hợp không khả dụng. Đọc được bản đã submit trên lead có quyền, giá hiện tại hiển thị riêng | TC-I03.12 | — | PLANNED |
+| ACC-P.01 | P04/P14 | Per-night resolution | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV01: line amount 100000 | TC-P.01 | — | PLANNED |
+| ACC-P.02 | P04/P14 | Multi-night breakdown | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV02: hai dòng, tổng 240000 | TC-P.02 | — | PLANNED |
+| ACC-P.03 | P04/P14 | Cross-season | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV03: 100000 và 140000 | TC-P.03 | — | PLANNED |
+| ACC-P.04 | P04/P14 | Weekend/special precedence | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV04: mùa rồi special, 320000 | TC-P.04 | — | NEEDS_DECISION |
+| ACC-P.05 | P04/P14 | Rate-plan selection | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | Plan khác room và plan không active trả lỗi có field path | TC-P.05 | — | PLANNED |
+| ACC-P.06 | P04/P14 | Room quantity | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV05 tính hai phòng, PV07 từ chối 0 | TC-P.06 | — | PLANNED |
+| ACC-P.07 | P04/P14 | Room allocation & occupancy | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV13 từ chối sai tổng và từng giới hạn capacity | TC-P.07 | — | PLANNED |
+| ACC-P.08 | P04/P14 | Child surcharge | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV05 thêm 10000/đêm đúng phòng | TC-P.08 | — | NEEDS_DECISION |
+| ACC-P.09 | P04/P14 | Extra-bed surcharge | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV05 thêm 15000/đêm đúng phòng | TC-P.09 | — | NEEDS_DECISION |
+| ACC-P.10 | P04/P14 | Tax and service fees | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV05 cộng 22500/đêm, inclusive không cộng lần hai | TC-P.10 | — | NEEDS_DECISION |
+| ACC-P.11 | P04/P14 | Currency and FX validity | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV15 đổi chính xác, PV16 thiếu FX → tổng null | TC-P.11 | — | NEEDS_DECISION |
+| ACC-P.12 | P04/P14 | Money precision and rounding | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV15 phân bổ nightly cộng đúng tổng | TC-P.12 | — | NEEDS_DECISION |
+| ACC-P.13 | P04/P14 | Date validity and check-out exclusion | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV06–09 xử lý lịch nhuận và biên năm | TC-P.13 | — | PLANNED |
+| ACC-P.14 | P04/P14 | Missing nightly rate | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV11 trả missing night, tổng null | TC-P.14 | — | PLANNED |
+| ACC-P.15 | P04/P14 | Expired sell rate | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV12 trả quote-required | TC-P.15 | — | PLANNED |
+| ACC-P.16 | P04/P14 | Conflict detection | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV10 từ chối ghi chồng scope và phát hiện legacy conflict | TC-P.16 | — | NEEDS_DECISION |
+| ACC-P.17 | P04/P14 | Submit repricing | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV14 trả 409 trước khi tạo lead | TC-P.17 | — | NEEDS_DECISION |
+| ACC-P.18 | P04/P14 | Versioned estimate and snapshot | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV17 replay trả receipt cũ, một snapshot | TC-P.18 | — | PLANNED |
+| ACC-P.19 | P04/P14 | Public/internal pricing projection | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | PV18 thiếu cost/margin phía public | TC-P.19 | — | PLANNED |
+| ACC-P.20 | P04/P14 | Stay length and quote budget | P04/P14 | Must | ADMIN_AGENT | 03 | BR01–15 và PV | Chấp nhận sát biên plan, từ chối vượt cap | TC-P.20 | — | NEEDS_DECISION |
+| ACC-M.01 | P03/P14 | Publication media lifecycle | P03/P14 | Must | ADMIN_AGENT | 03 | BR19–21 | Asset staging chưa public; chỉ asset đã duyệt được publish | TC-M.01 | — | NEEDS_DECISION |
+| ACC-M.02 | P03/P14 | Metadata and rights | P03/P14 | Must | ADMIN_AGENT | 03 | BR19–21 | Thiếu quyền sử dụng chặn publish; captions giữ locale | TC-M.02 | — | PLANNED |
+| ACC-M.03 | P03/P14 | Content inspection | P03/P14 | Must | ADMIN_AGENT | 03 | BR19–21 | Từ chối MIME giả, active file, oversize | TC-M.03 | — | PLANNED |
+| ACC-M.04 | P03/P14 | Referential removal | P03/P14 | Must | ADMIN_AGENT | 03 | BR19–21 | Hai property dùng cùng asset, unlink một link giữ file | TC-M.04 | — | PLANNED |
+| ACC-M.05 | P03/P14 | Orphan cleanup | P03/P14 | Must | ADMIN_AGENT | 03 | BR19–21 | Retry cleanup theo retention và giữ asset có reference | TC-M.05 | — | NEEDS_DECISION |
+| ACC-M.06 | P03/P14 | Private document isolation | P03/P14 | Must | ADMIN_AGENT | 03 | BR19–21 | Request thiếu quyền hoặc link quá hạn không đọc file | TC-M.06 | — | NEEDS_DECISION |
+| ACC-I.01 | P05/P06/P09 | Trip Builder add/edit/remove | P05/P06/P09 | Must | ADMIN_AGENT + WEB_AGENT | 07 | BR12/15/16/24/25 | Selection canonical giữ qua navigation, xóa thì draft không gửi | TC-I.01 | — | PLANNED |
+| ACC-I.02 | P05/P06/P09 | Consultation V1 compatibility | P05/P06/P09 | Must | ADMIN_AGENT + WEB_AGENT | 07 | BR12/15/16/24/25 | Existing valid V1 payload and receipt unchanged | TC-I.02 | D00.1 schema baseline, regression pending | EXISTING_VERIFIED |
+| ACC-I.03 | P05/P06/P09 | Versioned consultation submit | P05/P06/P09 | Must | ADMIN_AGENT + WEB_AGENT | 07 | BR12/15/16/24/25 | V2 accepts canonical selection and rejects unexpected fields | TC-I.03 | — | NEEDS_DECISION |
+| ACC-I.04 | P05/P06/P09 | Immutable snapshot | P05/P06/P09 | Must | ADMIN_AGENT + WEB_AGENT | 07 | BR12/15/16/24/25 | Submit rồi đổi giá/nội dung, CRM vẫn hiển thị giá cũ | TC-I.04 | — | PLANNED |
+| ACC-I.05 | P05/P06/P09 | Price comparison | P05/P06/P09 | Must | ADMIN_AGENT + WEB_AGENT | 07 | BR12/15/16/24/25 | Current estimate tách riêng, unpublish có trạng thái unavailable | TC-I.05 | — | PLANNED |
+| ACC-I.06 | P05/P06/P09 | Notification compatibility | P05/P06/P09 | Must | ADMIN_AGENT + WEB_AGENT | 07 | BR12/15/16/24/25 | Một notification event, payload không mang supplier/price/PII | TC-I.06 | — | PLANNED |
+| ACC-I.07 | P05/P06/P09 | Retry and atomic lead intake | P05/P06/P09 | Must | ADMIN_AGENT + WEB_AGENT | 07 | BR12/15/16/24/25 | PV17, rollback giữa snapshot/outbox không để bản ghi mồ côi | TC-I.07 | — | PLANNED |
+| ACC-I.08 | P05/P06/P09 | No booking, payment, realtime inventory | P05/P06/P09 | Must | ADMIN_AGENT + WEB_AGENT | 07 | BR12/15/16/24/25 | UI và API dùng consultation và trạng thái cần xác nhận | TC-I.08 | — | PLANNED |
+| ACC-S.01 | P14/P15 | ADMIN catalog permissions | P14/P15 | Must | ADMIN_AGENT | 08 | Task 03 controls và D00.7 | Server từ chối Consultant cho CRUD/publish/supplier | TC-S.01 | — | PLANNED |
+| ACC-S.02 | P14/P15 | Assigned CONSULTANT scope | P14/P15 | Must | ADMIN_AGENT | 08 | Task 03 controls và D00.7 | Assigned can read, unassigned/reassigned get 404 | TC-S.02 | — | PLANNED |
+| ACC-S.03 | P14/P15 | CSRF and session | P14/P15 | Must | ADMIN_AGENT | 08 | Task 03 controls và D00.7 | Thiếu/sai token, origin hoặc revoked session bị chặn | TC-S.03 | — | PLANNED |
+| ACC-S.04 | P14/P15 | Allowlist and cost isolation | P14/P15 | Must | ADMIN_AGENT | 08 | Task 03 controls và D00.7 | So khớp JSON public schema và kiểm prohibited fields | TC-S.04 | — | PLANNED |
+| ACC-S.05 | P14/P15 | Draft preview access | P14/P15 | Must | ADMIN_AGENT | 08 | Task 03 controls và D00.7 | Public thấy 404, admin preview dùng no-store | TC-S.05 | — | PLANNED |
+| ACC-S.06 | P14/P15 | Private attachments | P14/P15 | Must | ADMIN_AGENT | 08 | Task 03 controls và D00.7 | Signed URL hết hạn và file riêng không vào CDN public | TC-S.06 | — | PLANNED |
+| ACC-S.07 | P14/P15 | Upload file type and size | P14/P15 | Must | ADMIN_AGENT | 08 | Task 03 controls và D00.7 | Test oversize và MIME mismatch | TC-S.07 | — | PLANNED |
+| ACC-S.08 | P14/P15 | XSS prevention | P14/P15 | Must | ADMIN_AGENT | 08 | Task 03 controls và D00.7 | Nội dung độc hại render như text hoặc bị từ chối | TC-S.08 | — | PLANNED |
+| ACC-S.09 | P14/P15 | SQL parameterization | P14/P15 | Must | ADMIN_AGENT | 08 | Task 03 controls và D00.7 | Query hostile được xử lý như data, sort phải có trong whitelist | TC-S.09 | — | PLANNED |
+| ACC-S.10 | P14/P15 | Rate limiting | P14/P15 | Must | ADMIN_AGENT | 08 | Task 03 controls và D00.7 | Vượt ngân sách nhận 429 và không đọc/ghi thêm | TC-S.10 | — | PLANNED |
+| ACC-S.11 | P14/P15 | Audit | P14/P15 | Must | ADMIN_AGENT | 08 | Task 03 controls và D00.7 | Publish, sửa price và tải tài liệu để lại event đã commit | TC-S.11 | — | PLANNED |
+| ACC-S.12 | P14/P15 | Optimistic concurrency | P14/P15 | Must | ADMIN_AGENT | 08 | Task 03 controls và D00.7 | Một edit thắng, stale update nhận 412 | TC-S.12 | — | PLANNED |
+| ACC-S.13 | P14/P15 | Transaction integrity | P14/P15 | Must | ADMIN_AGENT | 08 | Task 03 controls và D00.7 | Lỗi audit/snapshot gây rollback thay đổi liên quan | TC-S.13 | — | PLANNED |
+| ACC-S.14 | P14/P15 | Snapshot immutability | P14/P15 | Must | ADMIN_AGENT | 08 | Task 03 controls và D00.7 | Runtime update/delete bị từ chối | TC-S.14 | — | PLANNED |
+| ACC-S.15 | P14/P15 | No sensitive logging | P14/P15 | Must | ADMIN_AGENT | 08 | Task 03 controls và D00.7 | Log/error inspection không phát hiện PII/supplier/storage credentials | TC-S.15 | — | PLANNED |
+| ACC-S.16 | P14/P15 | Cache isolation | P14/P15 | Must | ADMIN_AGENT | 08 | Task 03 controls và D00.7 | No-store trên Admin, snapshot, estimate, draft, supplier | TC-S.16 | — | PLANNED |
+| ACC-S.17 | P14/P15 | Least privilege grants | P14/P15 | Must | ADMIN_AGENT | 08 | Task 03 controls và D00.7 | Runtime roles chỉ thực hiện quyền khai báo; anon không có schema access | TC-S.17 | — | PLANNED |
+| ACC-D.01 | P02/P03/P05/P14 | Ten destination namespace | P02/P03/P05/P14 | Must | ADMIN_AGENT | 02/03/07 | Conceptual ERD và BR | Canonical IDs đủ 10, reject unknown, Đà Nẵng rollout trước | TC-D.01 | — | PLANNED |
+| ACC-D.02 | P02/P03/P05/P14 | Catalog stable identity | P02/P03/P05/P14 | Must | ADMIN_AGENT | 02/03/07 | Conceptual ERD và BR | Slug unique theo destination, revision giữ property stable ID | TC-D.02 | — | PLANNED |
+| ACC-D.03 | P02/P03/P05/P14 | Translation parity | P02/P03/P05/P14 | Must | ADMIN_AGENT | 02/03/07 | Conceptual ERD và BR | Locale unique, ko/vi complete trước publish | TC-D.03 | — | PLANNED |
+| ACC-D.04 | P02/P03/P05/P14 | Room capacity constraints | P02/P03/P05/P14 | Must | ADMIN_AGENT | 02/03/07 | Conceptual ERD và BR | DB và server từ chối sức chứa sai | TC-D.04 | — | PLANNED |
+| ACC-D.05 | P02/P03/P05/P14 | Rate and date integrity | P02/P03/P05/P14 | Must | ADMIN_AGENT | 02/03/07 | Conceptual ERD và BR | Từ chối range rỗng/đảo và currency mismatch | TC-D.05 | — | PLANNED |
+| ACC-D.06 | P02/P03/P05/P14 | Published pointer and placement | P02/P03/P05/P14 | Must | ADMIN_AGENT | 02/03/07 | Conceptual ERD và BR | Public chỉ resolve revision đúng pointer, publish cập nhật atomically | TC-D.06 | — | PLANNED |
+| ACC-D.07 | P02/P03/P05/P14 | Historical referential integrity | P02/P03/P05/P14 | Must | ADMIN_AGENT | 02/03/07 | Conceptual ERD và BR | Archive preserves references, hard delete bị từ chối | TC-D.07 | — | PLANNED |
+| ACC-D.08 | P02/P03/P05/P14 | Versioned snapshots | P02/P03/P05/P14 | Must | ADMIN_AGENT | 02/03/07 | Conceptual ERD và BR | Lead cũ nullable, snapshot mới gắn FK và version đúng | TC-D.08 | — | PLANNED |
+| ACC-D.09 | P02/P03/P05/P14 | Supplier contracts and retention | P02/P03/P05/P14 | Must | ADMIN_AGENT | 02/03/07 | Conceptual ERD và BR | Quyền riêng, date range đúng, lifecycle theo PO | TC-D.09 | — | NEEDS_DECISION |
+| ACC-Q.01 | P08/P12/P14/P15 | Admin prototype approval | P08/P12/P14/P15 | Must | ADMIN_AGENT + WEB_AGENT | 01/08/09 | Prototype và E2E evidence | PO review đủ 8 screens, các state và API mapping | TC-Q.01 | — | PLANNED |
+| ACC-Q.02 | P08/P12/P14/P15 | Customer prototype approval | P08/P12/P14/P15 | Must | ADMIN_AGENT + WEB_AGENT | 01/08/09 | Prototype và E2E evidence | WEB_LEAD/PO review đủ 4 screens, responsive/a11y | TC-Q.02 | — | BLOCKED |
+| ACC-Q.03 | P08/P12/P14/P15 | Pricing QA | P08/P12/P14/P15 | Must | ADMIN_AGENT + WEB_AGENT | 01/08/09 | Prototype và E2E evidence | PV01–18 pass sau chốt BR | TC-Q.03 | — | PLANNED |
+| ACC-Q.04 | P08/P12/P14/P15 | Security and RBAC QA | P08/P12/P14/P15 | Must | ADMIN_AGENT + WEB_AGENT | 01/08/09 | Prototype và E2E evidence | Admin/public/assigned and unassigned negative cases pass | TC-Q.04 | — | PLANNED |
+| ACC-Q.05 | P08/P12/P14/P15 | E2E and regressions | P08/P12/P14/P15 | Must | ADMIN_AGENT + WEB_AGENT | 01/08/09 | Prototype và E2E evidence | Customer→CRM→notification, V1 replay/consent và Task 03 baseline | TC-Q.05 | — | PLANNED |
+| ACC-Q.06 | P08/P12/P14/P15 | Accessibility and responsive | P08/P12/P14/P15 | Must | ADMIN_AGENT + WEB_AGENT | 01/08/09 | Prototype và E2E evidence | Keyboard, focus return, touch viewport, reduced motion verified | TC-Q.06 | — | PLANNED |
+| ACC-Q.07 | P08/P12/P14/P15 | Owner demo | P08/P12/P14/P15 | Must | ADMIN_AGENT + WEB_AGENT | 01/08/09 | Prototype và E2E evidence | Hai Lead review và PO ký checklist cùng synthetic evidence | TC-Q.07 | — | PLANNED |
+| ACC-G.01 | P07/P13 | Master Spec/RTM and scope persistence | D00.10–12 · P07/P13 | Must | ADMIN_AGENT + WEB_AGENT | 00–09 | Cross-agent ownership và Stage Gates | P01–P17 có truy vết hai chiều, ID và acceptance đầy đủ | TC-G.01 | D00.2/D00.8 doc baseline | EXISTING_VERIFIED |
+| ACC-G.02 | P09 | Contract First | D00.10–12 · P09 | Must | ADMIN_AGENT + WEB_AGENT | 00–09 | Cross-agent ownership và Stage Gates | Hai Lead duyệt schemas và compatibility trước thay đổi API | TC-G.02 | — | PLANNED |
+| ACC-G.03 | P10 | Dual agent ownership | D00.10–12 · P10 | Must | ADMIN_AGENT + WEB_AGENT | 00–09 | Cross-agent ownership và Stage Gates | Một writer cho từng source/shared file và handoff có ID | TC-G.03 | — | PLANNED |
+| ACC-G.04 | P11 | Ten stages with explicit gates | D00.10–12 · P11 | Must | ADMIN_AGENT + WEB_AGENT | 00–09 | Cross-agent ownership và Stage Gates | ACC-00 đến ACC-09 chỉ mở khi đủ entry criteria và có chỉ thị | TC-G.04 | — | PLANNED |
+| ACC-G.05 | P12 | Cross-agent review and Owner Acceptance | D00.10–12 · P12 | Must | ADMIN_AGENT + WEB_AGENT | 00–09 | Cross-agent ownership và Stage Gates | Mỗi milestone có reviewer, PO sign-off và demo evidence | TC-G.05 | — | PLANNED |
+| ACC-G.06 | P13 | Checkpoint / evidence | D00.10–12 · P13 | Must | ADMIN_AGENT + WEB_AGENT | 00–09 | Cross-agent ownership và Stage Gates | Có status, evidence, dependency và action cho D00.1–12 | TC-G.06 | — | PLANNED |
+| ACC-G.07 | P15 | Task 03 and Web protection | D00.10–12 · P15 | Must | ADMIN_AGENT + WEB_AGENT | 00–09 | Cross-agent ownership và Stage Gates | Git diff chỉ thêm/chỉnh docs Stage 00, giữ task Web | TC-G.07 | — | PLANNED |
+| ACC-G.08 | P02/P16 | Da Nang roadmap priority proposal | D00.10–12 · P02/P16 | Must | ADMIN_AGENT + WEB_AGENT | 00–09 | Cross-agent ownership và Stage Gates | Master Spec nêu thứ tự và dependency với nhánh Commerce/Web | TC-G.08 | — | PLANNED |
+| ACC-G.09 | P17 | Production NO-GO | D00.10–12 · P17 | Gate | ADMIN_AGENT + WEB_AGENT | 00–09 | Cross-agent ownership và Stage Gates | Không mở production khi PO chưa nghiệm thu launch gates | TC-G.09 | — | PLANNED |
+
+## Checkpoint Stage 00
+
+| Deliverable | Status và evidence | Dependency / next action |
+|---|---|---|
+| D00.1 | Admin/API/DB source pass hoàn tất, D00.1 inventory | WEB_AGENT bàn giao phần Customer; QA xác minh effective grants về sau |
+| D00.2 | Approved scope, 12 giao diện và ACC-I03 persisted | WEB_LEAD review W01–W04 |
+| D00.3 | BR01–25 được ghi với trạng thái và owner | PO và Leads chốt policy trước contract freeze |
+| D00.4 | Pricing draft và PV01–18 có kết quả dự kiến | Chốt precedence, FX, thuế, occupancy và repricing |
+| D00.5 | Conceptual ERD, migration và grant strategy | AL review cardinality, transactional boundaries và provider |
+| D00.6 | Candidate inventory và versioned intake proposal | AL/WL đồng review schema và compatibility |
+| D00.7 | Security spec theo Task 03 | PO chốt quyền Consultant và retention; verify negative grants ở QA |
+| D00.8 | RTM và P01–P17 coverage | Web review, test execution thuộc các stage triển khai |
+| D00.9 | Admin List + Detail prototype plan | PO prototype acceptance; Web bàn giao plan tương đương |
+| D00.10 | 10 stage, scope và dependency graph | Leads review thứ tự roadmap, PO duyệt |
+| D00.11 | [ACC-00-WEB và PROJECT_SYNC_SUMMARY](../../.agents/HANDOFF.md#acc-00-web) | WEB_AGENT phản hồi, WEB_LEAD xác nhận |
+| D00.12 | WAITING_FOR_WEB_HANDOFF | Đối chiếu Customer evidence, rồi đánh giá READY_FOR_REVIEW; giữ Stage 01 đóng |

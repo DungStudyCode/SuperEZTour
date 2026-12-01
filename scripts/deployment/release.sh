@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 022
+
+action=$1
+target=$2
+id=${3:-}
+digest=${4:-}
+work=$5
+[[ $work =~ ^/tmp/superez-release\.[a-zA-Z0-9]+$ && -d $work ]]
+trap 'rm -f -- "$work/artifact.tar" "$work/release.sh"; rmdir -- "$work"' EXIT
+case "$target" in
+    Web) base=/var/www/superez ;;
+    Admin) base=/var/www/superez-admin ;;
+    API) base=/opt/superez/api ;;
+    *) exit 2 ;;
+esac
+
+exec 9>/run/lock/superez-release.lock
+flock -n 9 || { echo 'Another Super EZ Tour release is active'; exit 1; }
+
+vivu() { curl -fsS --max-time 10 -o /dev/null https://api.vivu.site/health; }
+pointer() {
+    if [[ -L $base/$1 ]]; then readlink -f "$base/$1"; fi
+}
+set_pointer() {
+    local link=$1 value=$2 temporary="$base/.${1}.$$"
+    if [[ -z $value ]]; then rm -f -- "$base/$link"; return; fi
+    ln -s -- "$value" "$temporary" && mv -Tf -- "$temporary" "$base/$link"
+}
+valid_release() {
+    [[ -d $1 && $(dirname -- "$1") == "$base/releases" ]]
+}
+
+probe_static() {
+    local origin=$1 prefix=$2 release=$3 route actual expected
+    shift 3
+    local -a curl_options=()
+    if [[ $target == Admin ]]; then curl_options=(--resolve admin.superez.site:443:127.0.0.1); fi
+    expected=$(sha256sum "$release/index.html")
+    for route in "$@"; do
+        actual=$(curl "${curl_options[@]}" -fsS --max-time 20 "$origin$prefix$route" | sha256sum) || return 1
+        [[ ${actual%% *} == "${expected%% *}" ]] || return 1
+    done
+    local path
+    while IFS= read -r path; do
+        actual=$(curl "${curl_options[@]}" -fsS --max-time 30 "$origin$path" | sha256sum) || return 1
+        expected=$(sha256sum "$release/${path#"$prefix"}") || return 1
+        [[ ${actual%% *} == "${expected%% *}" ]] || return 1
+    done < <(grep -oE '(/admin)?/assets/[^"]+\.(js|css)' "$release/index.html")
+}
+health() {
+    local release=$1 attempt path actual expected
+    case "$target" in
+        Web)
+            probe_static https://superez.site / "$release" '' destinations/ha-noi destinations/da-nang || return 1
+            while IFS= read -r -d '' path; do
+                actual=$(curl -fsS --max-time 30 "https://superez.site/${path#"$release"/}" | sha256sum) || return 1
+                expected=$(sha256sum "$path") || return 1
+                [[ ${actual%% *} == "${expected%% *}" ]] || return 1
+            done < <(find "$release/assets" -type f -iname '*.glb' -print0)
+            ;;
+        Admin)
+            if [[ -e /etc/nginx/sites-enabled/superez-admin.conf ]]; then
+                probe_static https://admin.superez.site /admin/ "$release" '' leads || return 1
+            else
+                [[ -s $release/index.html && -d $release/assets ]] || return 1
+                echo 'Admin artifact staged. HTTPS ingress is pending.'
+            fi
+            ;;
+        API)
+            for attempt in {1..15}; do
+                if [[ $(curl -fsS --max-time 3 http://127.0.0.1:3103/health/live) == '{"status":"live"}' &&
+                      $(curl -fsS --max-time 3 http://127.0.0.1:3103/health/ready) == '{"status":"ready"}' ]]; then return 0; fi
+                sleep 2
+            done
+            return 1
+            ;;
+    esac
+}
+
+compose() {
+    local release=$1
+    shift
+    SUPEREZ_API_IMAGE=$(cat "$release/image.txt") docker compose --project-name superez-api -f "$release/compose.prod.yml" "$@"
+}
+
+vivu
+echo 'ViVu before: HTTP 200'
+old_current=$(pointer current)
+old_previous=$(pointer previous)
+if [[ $action == deploy ]]; then
+    [[ $id =~ ^[a-zA-Z0-9_-]+$ && $digest =~ ^[a-f0-9]{64}$ ]]
+    printf '%s  %s\n' "$digest" "$work/artifact.tar" | sha256sum --check --status
+    candidate="$base/releases/$id"
+    mkdir -p -- "$base/releases"
+    mkdir -- "$candidate"
+    tar --extract --file "$work/artifact.tar" --directory "$candidate" --no-same-owner --no-same-permissions
+    if [[ $target == API ]]; then
+        [[ -s /etc/superez/api.env && -s /etc/superez/database-ca.pem ]] ||
+            { echo 'Provision the private production database environment and CA first'; exit 1; }
+        docker image load --input "$candidate/image.tar"
+        rm -f -- "$candidate/image.tar"
+    else
+        [[ -s $candidate/index.html && -d $candidate/assets ]]
+        if valid_release "$old_current"; then
+            while IFS= read -r -d '' asset; do
+                name=${asset##*/}
+                if [[ $name =~ -[A-Za-z0-9_-]{8}\.(js|css|mjs)$ ]]; then
+                    if [[ ! -e $candidate/assets/$name ]]; then cp -- "$asset" "$candidate/assets/"; fi
+                fi
+            done < <(find "$old_current/assets" -maxdepth 1 -type f -print0)
+        fi
+    fi
+    touch -- "$candidate/.superez-verified"
+elif [[ $action == rollback ]]; then
+    candidate=$old_previous
+    valid_release "$candidate"
+    [[ $candidate != "$old_current" ]]
+else
+    exit 2
+fi
+
+activate() {
+    if [[ $target == API ]]; then
+        compose "$candidate" up -d --no-build --pull never
+    elif [[ $target == Web ]]; then
+        if [[ $action == deploy ]]; then
+            /opt/superez/scripts/deploy.sh "$id"
+        else
+            /opt/superez/scripts/rollback.sh
+        fi
+        [[ $(pointer current) == "$candidate" ]]
+    fi
+}
+
+record_success() {
+    case "$target" in
+        Admin) set_pointer previous "$old_current" ;;
+        API) set_pointer previous "$old_current" && set_pointer current "$candidate" ;;
+    esac
+}
+
+if activate && { [[ $target != Admin ]] || set_pointer current "$candidate"; } &&
+   health "$candidate" && vivu && record_success; then
+    echo "ViVu after: HTTP 200"
+    echo "$target $action complete: $candidate"
+    exit 0
+fi
+
+echo "$target activation or health failed. Restoring prior release." >&2
+if [[ $target == API ]]; then
+    if valid_release "$old_current"; then
+        compose "$old_current" up -d --no-build --pull never || echo 'Could not restart the previous API image' >&2
+    else
+        compose "$candidate" stop api || echo 'Could not stop the failed API candidate' >&2
+    fi
+fi
+set_pointer current "$old_current"
+set_pointer previous "$old_previous"
+if valid_release "$old_current"; then health "$old_current" || echo 'Restored release health check failed' >&2; fi
+vivu && echo 'ViVu after recovery: HTTP 200'
+exit 1

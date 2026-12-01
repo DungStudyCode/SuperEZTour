@@ -160,19 +160,31 @@ export const DA_NANG_CONFIG = {
     ]
   },
 
-  // Section 04 - Accommodation
+  // Section 04 - Hotels & Resorts
   accommodation: {
-    kicker: 'PREMIUM ACCOMMODATION',
+    kicker: 'CURATED STAYS',
     title: 'Stay Somewhere Extraordinary.',
-    subtitle: '당신의 품격에 걸맞은 단 하나의 휴식 공간.',
-    description: 'Super EZ Tour는 다낭 최정상급 국제 5성급 리조트 및 럭셔리 풀빌라와 직계약을 체결하여 완벽한 프라이버시, 파노라마 오션뷰, 그리고 빈틈없는 특급 서비스를 보장합니다.',
+    subtitle: '다낭의 해안선과 도심을 아우르는 엄선된 프리미엄 리조트 & 호텔 컬렉션.',
+    description: '프라이빗 해변 리조트부터 독채 풀빌라, 한강변 랜드마크 호텔까지 여행 스타일에 맞는 숙소를 살펴보세요.',
     allLabel: '전체',
-    btnChosen: '선택 완료',
-    btnSelect: '여행 일정에 추가',
+    btnExplore: '숙소 살펴보기',
+    btnSelect: '일정에 담기',
+    btnChosen: '일정에 담김',
+    btnViewAll: '다낭 숙소 전체 보기',
+    startingPriceLabel: '요금 안내',
+    quoteRequiredBadge: '별도 문의',
+    badgeChosen: '일정에 담김',
+    badgeStars: '성급',
+    badgeHighlights: '주요 특징 및 편의시설',
+    modalClose: '닫기',
+    modalOverviewTitle: '숙소 소개',
+    modalIdealForLabel: '추천 여행객',
+    modalSelectThis: '일정에 담기',
+    toastViewAll: '다낭 전체 숙소 탐색 화면은 다음 단계에서 제공됩니다.',
     categories: [
       { id: 'resort', label: '럭셔리 리조트' },
       { id: 'villa', label: '프라이빗 풀빌라' },
-      { id: '5star', label: '5성급 특급 호텔' },
+      { id: '5star', label: '5성급 호텔' },
       { id: '4star', label: '4성급 오션뷰 호텔' }
     ],
     items: [
@@ -182,10 +194,16 @@ export const DA_NANG_CONFIG = {
         category: 'resort',
         stars: 5,
         location: '손짜 반도 북부 해안, 다낭',
-        badge: '세계적인 건축가 빌 벤슬리의 전설적인 걸작',
-        highlights: ['완벽히 격리된 프라이빗 전용 해변', '미쉐린 스타 라 메종 1888 레스토랑', '절벽을 오르내리는 남트램 케이블카', '손짜 만을 내려다보는 인피니티 풀'],
-        image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80',
-        idealFor: 'VIP 최고급 휴양, 로맨틱 허니문, 특별한 기념일'
+        startingPrice: null,
+        summary: '손짜 반도의 원시림 언덕과 전용 해변이 맞닿은 절벽 지형 위에 자리한 다낭 대표 럭셔리 비치 리조트입니다.',
+        highlights: [
+          '손짜 반도 내 한적한 전용 해변',
+          '파인다이닝 레스토랑 La Maison 1888',
+          '리조트 층간 이동 전용 남트램(Nam Tram)',
+          '바다를 마주한 야외 인피니티 풀'
+        ],
+        image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1600&q=85',
+        idealFor: '프라이빗 휴양, 허니문, 특별한 기념일 여행'
       },
       {
         id: 'hyatt',
@@ -193,32 +211,50 @@ export const DA_NANG_CONFIG = {
         category: 'resort',
         stars: 5,
         location: '쯔엉사 해변로, 응우한선, 다낭',
-        badge: '세계적인 명성의 인터내셔널 비치 리조트',
-        highlights: ['논누옥 해변으로 이어지는 5개 대형 수영장', '어린이를 위한 캠프 하얏트 키즈클럽', '천연 아로마 VIE 스파 테라피', '오션뷰 3베드룸 프리미엄 레지던스'],
-        image: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=900&q=80',
-        idealFor: '3대 대가족 여행, 품격 있는 친목 모임'
+        startingPrice: null,
+        summary: '논누옥 해변의 넓은 백사장과 맞닿아 있으며 다채로운 수영장과 가족 친화 시설을 갖춘 5성급 비치 리조트입니다.',
+        highlights: [
+          '논누옥 해변과 바로 연결된 리조트 단지',
+          '야외 수영장 5개 및 키즈 워터 슬라이드',
+          '어린이 전용 공간 Camp Hyatt 운영',
+          '오행산 및 호이안 방면 이동이 편리한 입지'
+        ],
+        image: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1600&q=85',
+        idealFor: '아이 동반 가족 여행 및 다세대 휴양'
       },
       {
         id: 'premier-village',
         name: 'Premier Village Danang Resort - Managed by Accor',
         category: 'villa',
         stars: 5,
-        location: '보응우옌잡 해안대로, 미안, 다낭',
-        badge: '전 객실 100% 개별 프라이빗 풀빌라',
-        highlights: ['3~4베드룸 넓은 거실과 침실 구성', '각 빌라 전용 개별 프라이빗 수영장', '완비된 현대식 주방 & 전담 셰프 BBQ 서비스', '미케비치 백사장 바로 앞 위치'],
-        image: 'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=900&q=80',
-        idealFor: '완벽한 프라이버시를 원하는 가족 및 단체'
+        location: '보응우옌잡 해안대로, 응우한선, 다낭',
+        startingPrice: null,
+        summary: '미케·미안 해변 라인에 위치한 풀빌라 중심 리조트로, 일행끼리 여유롭게 머물 수 있는 넓은 거실과 개별 수영장을 갖추고 있습니다.',
+        highlights: [
+          '개별 수영장을 갖춘 독채형 빌라 구성',
+          '넉넉한 거실 및 다이닝 공간 분리 설계',
+          '해변 산책로 및 도심 접근성이 뛰어난 입지',
+          '가족 및 소규모 그룹 투숙에 적합한 구조'
+        ],
+        image: 'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1600&q=85',
+        idealFor: '프라이버시를 중시하는 대가족 및 소그룹'
       },
       {
         id: 'naman-retreat',
-        name: 'Naman Retreat & Private Pool Villas',
+        name: 'Naman Retreat',
         category: 'villa',
         stars: 5,
         location: '쯔엉사 해안로, 호아하이, 다낭',
-        badge: '천연 대나무 건축 & 웰니스 스파 리조트',
-        highlights: ['돌담으로 둘러싸인 완벽한 프라이빗 풀빌라', '투숙객 매일 무료 프리미엄 스파 트리트먼트', '친환경 대나무 건축의 하이하이 레스토랑', '때 묻지 않은 청정 에메랄드 해변'],
-        image: 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=900&q=80',
-        idealFor: '지친 일상을 치유하는 힐링 웰니스 여행'
+        startingPrice: null,
+        summary: '전통 대나무 건축미와 차분한 정원 조경이 어우러져 도심의 번잡함에서 벗어나 휴식하기 좋은 웰니스 리조트입니다.',
+        highlights: [
+          '베트남 전통 대나무 영감의 독창적 건축 디자인',
+          '돌담과 정원으로 구획된 풀빌라 및 객실동',
+          '조용한 해변가 인피니티 풀 & 라운지 바',
+          '스파 및 웰니스 휴식에 집중된 차분한 분위기'
+        ],
+        image: 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1600&q=85',
+        idealFor: '조용한 휴식과 웰니스 분위기를 선호하는 커플·부부'
       },
       {
         id: 'novotel-han-river',
@@ -226,21 +262,33 @@ export const DA_NANG_CONFIG = {
         category: '5star',
         stars: 5,
         location: '36 박당 대로, 하이쩌우, 다낭',
-        badge: '다낭 심장부 한강변의 특급 랜드마크',
-        highlights: ['한강과 다낭 시내 360도 파노라마 전망', '도심 속 야외 루프탑 수영장', '다낭 최고층 루프탑 바 Sky36', '다낭 시내 유명 맛집 및 명소 도보 이동'],
-        image: 'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?auto=format&fit=crop&w=900&q=80',
-        idealFor: '비즈니스 및 다낭 도심의 화려한 야경을 선호하는 고객'
+        startingPrice: null,
+        summary: '다낭 도심 한강 서안에 우뚝 선 5성급 시티 호텔로, 강변 야경 감상과 시내 주요 명소 이동이 매우 편리합니다.',
+        highlights: [
+          '한강과 시내 교량을 조망하는 강변 파노라마 뷰',
+          '루프탑 라운지 및 야외 수영장 부대시설',
+          '한시장·다낭 대성당 등 도심 명소 인접',
+          '일반 객실 및 레지던스형 객실 타입 보유'
+        ],
+        image: 'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?auto=format&fit=crop&w=1600&q=85',
+        idealFor: '도심 야경과 시내 관광 동선을 중시하는 여행객'
       },
       {
         id: 'tms-hotel',
-        name: 'TMS Hotel Danang Beach',
+        name: 'TMS Hotel Da Nang Beach',
         category: '4star',
         stars: 4,
-        location: '292 보응우옌잡 해변로, 다낭',
-        badge: '미케비치 파노라마 오션뷰 호텔',
-        highlights: ['25층 최고층 유리 바닥 루프탑 인피니티 풀', '전 객실 전용 발코니 오션뷰', '해변가 맛집 및 카페 밀집 지역 인접', '친절하고 세심한 한국인 친화 서비스'],
-        image: 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=900&q=80',
-        idealFor: '합리적인 가격으로 최고급 해변 전망을 원하는 여행자'
+        location: '292 보응우옌잡 해변로, 응우한선, 다낭',
+        startingPrice: null,
+        summary: '미케비치 바로 맞은편 해안대로에 위치해 해변 산책과 주변 레스토랑·카페 이용이 편리한 모던 오션뷰 호텔입니다.',
+        highlights: [
+          '미케비치 해변을 마주한 고층 루프탑 수영장',
+          '발코니를 갖춘 밝고 모던한 객실 구성',
+          '길 건너 미케비치 백사장 도보 이동 가능',
+          '해변가 카페 및 해산물 식당가 인접'
+        ],
+        image: 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1600&q=85',
+        idealFor: '미케비치 오션뷰와 편리한 도보 동선을 원하는 여행객'
       }
     ]
   },

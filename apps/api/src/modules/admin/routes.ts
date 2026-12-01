@@ -96,7 +96,12 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
     reply.header('Cache-Control', 'no-store').header('Pragma', 'no-cache')
       .header('X-Content-Type-Options', 'nosniff').header('Referrer-Policy', 'no-referrer')
       .header('X-Frame-Options', 'DENY');
-    limit('all:' + request.ip, 180);
+    const route = request.routeOptions.url;
+    const sessionLifecycle = (route === '/api/v1/admin/auth/csrf' || route === '/api/v1/admin/auth/logout')
+      && Boolean(readCookie(request.headers.cookie, prefix));
+    // A busy Admin IP must still be able to revoke an existing session.
+    if (sessionLifecycle) limit('session-lifecycle:' + request.ip, 30);
+    else limit('all:' + request.ip, 180);
     if (request.method === 'GET' || request.method === 'HEAD') {
       if ((request.headers.origin && request.headers.origin !== auth.origin)
         || ['cross-site','same-site'].includes(String(request.headers['sec-fetch-site']))) {
@@ -144,8 +149,10 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       requestIdentity.set(request, row);
       if (mode === 'admin') requireAdmin(row);
       if (request.method !== 'GET' && request.method !== 'HEAD') checkCsrf(request, row);
-      const backgroundNotification=request.method==='GET'&&request.routeOptions.url?.startsWith('/api/v1/admin/notifications');
-      if(!backgroundNotification)await touch(db, row.session_id);
+      // Notification and open-drawer revalidation may run without user activity.
+      const passiveRead=request.method==='GET'&&(request.routeOptions.url?.startsWith('/api/v1/admin/notifications')
+        || request.routeOptions.url==='/api/v1/admin/leads/:leadId');
+      if(!passiveRead)await touch(db, row.session_id);
     });
   }
 

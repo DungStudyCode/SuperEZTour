@@ -1,6 +1,6 @@
 # Trạng thái dự án
 
-Cập nhật ngày 2026-11-29 theo xác nhận Product Owner và source/verification hiện có.
+Cập nhật ngày 2026-11-30 theo xác nhận Product Owner và source/verification hiện có.
 
 | Phạm vi | Trạng thái |
 |---|---|
@@ -9,8 +9,9 @@ Cập nhật ngày 2026-11-29 theo xác nhận Product Owner và source/verifica
 | 03.3B | Source có Lead Management API, migrations 003–005 và hợp đồng Admin V1; regression PostgreSQL đã chạy. Báo cáo lịch sử giữ trạng thái PARTIALLY_COMPLETE do integrity anomaly ở lần chạy đó. Nghiệm thu demo 03.3C không tự đổi hồ sơ lịch sử 03.3B. |
 | 03.3C | **COMPLETE_WITH_LIMITATIONS**. Product Owner đã nghiệm thu demo Admin Portal local tại http://127.0.0.1:4302/admin/. Report và kiểm thử mô tả phạm vi đã xác minh. |
 | 03.4 | **COMPLETE_WITH_LIMITATIONS · OWNER_ACCEPTED**. Product Owner nghiệm thu trực tiếp 12/12 hạng mục demo. Registry **DONE**. Database outage verification, readiness migration 006 ngoài disposable và production readiness thuộc phạm vi 03.5. [Báo cáo 03.4](reports/admin/TASK-03.4_NOTIFICATION-SYSTEM_REPORT.md). |
-| 03.5 | **PARTIALLY_COMPLETE · Production NO-GO**. Đã xác minh 005→006, outage/recovery và backup/restore trên PostgreSQL disposable. Các gate còn mở gồm regression browser gộp, ingress/TLS, production grants và privacy/retention. [Báo cáo 03.5](reports/shared/TASK-03.5_SECURITY-INTEGRATION-QA_REPORT.md). |
-| WEB_AGENT | Da Nang Contextual Commerce: `TASK_01` **DONE**, `TASK_02` **DONE** ([Báo cáo Task 02](../apps/web/src/features/commerce/TASK_02_IMPLEMENTATION_REPORT.md)), `TASK_03` **DONE**, `TASK_04` (Product Interaction) đang ở trạng thái **REVIEW** ([Báo cáo Task 04](reports/web/TASK-DA-NANG-04_PRODUCT-INTERACTION_REPORT.md)), chờ duyệt trước khi mở `TASK_05`. |
+| 03.5 | **COMPLETE_WITH_LIMITATIONS · Local ACCEPTED · OWNER_ACCEPTED 20/20 · DONE · Remediation CLOSED · Production NO-GO**. A–F local giữ 32 PASS và 3 BLOCKED. [Báo cáo 03.5](reports/shared/TASK-03.5_SECURITY-INTEGRATION-QA_REPORT.md#final-acceptance). |
+| Task 03 · Real Lead Reception & Management | **Hoàn thành phạm vi local đã duyệt**. Product Owner nghiệm thu luồng Customer → API → PostgreSQL → Admin → Notification. Production launch gates còn mở. |
+| WEB_AGENT | Da Nang Contextual Commerce: `TASK_01`–`TASK_05` **DONE** ([Báo cáo Task 04](reports/web/TASK-DA-NANG-04_PRODUCT-INTERACTION_REPORT.md), [Báo cáo Task 05](reports/web/TASK-DA-NANG-05_PAGE-INTEGRATION_REPORT.md)), `TASK_05_1` (Compact Navbar 4 mục & Section 11 Travel Journal — 13 sections) đang ở trạng thái **REVIEW** ([Báo cáo Task 05.1](reports/web/TASK-DA-NANG-05.1_COMPACT-NAV-JOURNAL_REPORT.md)), chờ duyệt trước khi mở `TASK_06`. TPMS Accommodation: `TPMS_ACC_STAGE_00_WEB_DISCOVERY` đang ở trạng thái **REVIEW** ([Báo cáo Stage 00 Web Discovery](reports/web/TASK-TPMS-ACC-00_WEB-DISCOVERY_REPORT.md), handoff [ACC-00-WEB](../.agents/HANDOFF.md#acc-00-web) **READY**); `DANANG_ACCOMMODATION_SHOWCASE_V2` (`ACC-W01` Featured Resort Prototype) ở trạng thái **REVIEW / READY_FOR_OWNER_REVIEW** ([Báo cáo Showcase V2](reports/web/TASK-DANANG-ACCOMMODATION-SHOWCASE-V2_REPORT.md)). Lộ trình `Task 07.1–07.3` đã ghi nhận vào [Roadmap](ROADMAP.md). |
 
 Giới hạn đã biết: tra cứu phân công dùng danh sách nhân viên phân trang hiện có; chưa có endpoint eligibility riêng. Production chưa được xác minh. Bằng chứng trình duyệt Admin trên Chromium local, dữ liệu synthetic.
 
@@ -20,3 +21,22 @@ Giới hạn đã biết: tra cứu phân công dùng danh sách nhân viên ph�
 
 - COORDINATION-V1 thiết lập vai trò, registry, handoff và các mẫu. Lượt thiết lập đã lấy baseline SHA-256 cho 379 đường dẫn ứng dụng và cấu hình. Lỗi khởi tạo shell đã ngăn lần đối chiếu cuối của lượt đó.
 - DOC-GOV-V1 chuẩn hóa [chỉ mục tài liệu](README.md) và [quy tắc tài liệu](../AGENTS.md#quản-trị-tài-liệu). Ba tài liệu Hà Nội đã chuyển theo DOC-GOV-V1-WEB. Các tài liệu đang được chuỗi Commerce Đà Nẵng sử dụng tiếp tục ở vị trí hiện tại.
+
+## TPMS Accommodation V1
+
+- ACC-00 · **WAITING_FOR_WEB_HANDOFF**. P01–P17, Admin/API discovery và draft đặc tả/RTM đã được ghi vào [Master Specification](architecture/ACCOMMODATION_MASTER_SPEC.md). Chờ [ACC-00-WEB](../.agents/HANDOFF.md#acc-00-web), review hai Lead và quyết định Product Owner. Roadmap draft ưu tiên Đà Nẵng. Stage 01 chưa mở và production vẫn **NO-GO**.
+
+## Home First
+
+- HOME-01 · **DEFERRED_POLISH**. Homepage Navbar và hai Mega Menu đã có demo local. Xem [báo cáo HOME-01](reports/web/TASK-HOME-01_COMMERCE-NAVBAR_REPORT.md) và [handoff HOME-01-WEB](../.agents/HANDOFF.md#home-01-web).
+- HOME-03 · **OWNER_ACCEPTED**. Product Owner đã chấp thuận P01–P06. Spacing và visual polish chuyển sang HOME-FINAL. [Báo cáo và ảnh](reports/web/TASK-HOME-03_VISUAL-PRODUCT-COLLECTION_REPORT.md).
+- SHOP-01 · **READY_FOR_OWNER_REVIEW**. Marketplace prototype chỉ phục vụ dev. [Báo cáo và demo](reports/web/TASK-SHOP-01_MARKETPLACE-PROTOTYPE_REPORT.md). HOME-05 và trang trí Homepage tạm hoãn.
+- SHOP-02 · **READY_FOR_OWNER_REVIEW**. Shared Product Detail prototype cho 10 danh mục. [Báo cáo và demo](reports/web/TASK-SHOP-02_SHARED-PRODUCT-DETAIL_REPORT.md).
+- SHOP-03 · **TECHNICAL_OWNER_ACCEPTED**. PostgreSQL Product Catalog và API read-only có demo loopback. [Báo cáo](reports/backend/TASK-SHOP-03_PRODUCT-CATALOG-FOUNDATION_REPORT.md). SHOP-04 được giao với I01–I06.
+- SHOP-04 · **READY_FOR_OWNER_REVIEW**. Marketplace và Product Detail đọc Catalog API. [Demo, mutation evidence và giới hạn](reports/web/TASK-SHOP-04_CUSTOMER-CATALOG-INTEGRATION_REPORT.md).
+
+## Product Detail V2
+
+- PDP-00 · **REVIEW**. ADMIN_AGENT đã đối chiếu source Product Detail, Marketplace, Commerce và các điểm giao Accommodation. Hai Lead review mapping và quyền ghi qua [PDP-00-WEB](../.agents/HANDOFF.md#pdp-00-web). PDP-01–07 chờ cấp quyền từng checkpoint. [Báo cáo discovery](reports/web/TASK-PDP-00_TARGETED-SOURCE-DISCOVERY_REPORT.md).
+- PDP-01 · **READY_FOR_OWNER_REVIEW** sau Owner Authorization và kiểm kỹ thuật. [Foundation checkpoint](reports/web/TASK-PDP-01_SHARED-PRODUCT-DETAIL-FOUNDATION_REPORT.md).
+- PDP-02 · **BLOCKED** tại route integration. WEB_AGENT đã bàn giao adapter cho ADMIN_AGENT đăng ký và xác minh trên canonical route. [Handoff Private Tour](../.agents/HANDOFF.md#pdp-02-private-tour). Production NO-GO.

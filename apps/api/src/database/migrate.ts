@@ -4,12 +4,14 @@ import type { Pool } from 'pg';
 import { loadConfig } from '../config/env.ts';
 import { createPool, transaction } from './pool.ts';
 
-export async function migrate(pool: Pool) {
+export async function migrate(pool: Pool, through?: string) {
   const folder = new URL('../../migrations/', import.meta.url);
   const names = (await readdir(folder)).filter((name) => /^\d{3}_[a-z0-9_]+\.sql$/.test(name)).sort();
   if (!names.length || new Set(names.map((name) => name.slice(0, 3))).size !== names.length) {
     throw new Error('Missing or duplicated migration version');
   }
+  const target = through === undefined ? names.length : names.indexOf(through) + 1;
+  if (!target) throw new Error('Unknown migration target');
   return transaction(pool, async (client) => {
     await client.query("SELECT pg_advisory_xact_lock(hashtextextended('superez-leads-migrations', 0))");
     await client.query(`
@@ -22,10 +24,11 @@ export async function migrate(pool: Pool) {
     const { rows } = await client.query<{ name: string; checksum: string }>(
       'SELECT name, checksum FROM superez_leads.migration_history ORDER BY name',
     );
+    if (rows.length > target) throw new Error('Migration target predates applied migrations');
     if (rows.some((row, index) => names[index] !== row.name)) throw new Error('Applied migrations must be an unchanged prefix');
     const applied = new Map(rows.map((row) => [row.name, row.checksum]));
     const executed: string[] = [];
-    for (const name of names) {
+    for (const name of names.slice(0, target)) {
       const sql = await readFile(new URL(name, folder), 'utf8');
       const checksum = createHash('sha256').update(sql.replace(/\r\n/g, '\n')).digest('hex');
       if (applied.has(name)) {

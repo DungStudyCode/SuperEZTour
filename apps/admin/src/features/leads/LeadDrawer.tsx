@@ -52,7 +52,13 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
  const detail=useQuery({queryKey:['lead',state.kind==='ready'?state.identity.id:'',id],queryFn:({signal})=>api.get<Detail>(path,'lead_detail',signal)});
  const [tab,setTab]=useState<'summary'|'notes'|'activity'>('summary'),[flow,setFlow]=useState<Flow>(),[draft,setDraft]=useState(false);
  const lead=detail.data;
- useEffect(()=>{if(detail.isError)setFlow(undefined);},[detail.isError]);
+ useEffect(()=>{
+  if(!detail.isError)return;
+  setFlow(undefined);
+  setDraft(false);
+  cache.removeQueries({predicate:({queryKey})=>
+   (queryKey[0]==='notes'||queryKey[0]==='activity')&&queryKey[2]===path});
+ },[cache,detail.isError,path]);
  const refresh=async()=>{await Promise.all([cache.invalidateQueries({queryKey:['lead']}),cache.invalidateQueries({queryKey:['leads']}),cache.invalidateQueries({queryKey:['dashboard']}),cache.invalidateQueries({queryKey:['activity']})]);};
  const choice=(value:Flow,label:string)=> <button type="button" onClick={()=>setFlow(value)}>{label}</button>;
  const next=(status:Status)=>statuses[statuses.indexOf(status)+1];
@@ -63,7 +69,7 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
   window.addEventListener('beforeunload',protect);
   return()=>window.removeEventListener('beforeunload',protect);
  },[draft]);
- return <Modal drawer title={lead?.reference??'Chi tiết lead'} description="Thông tin và các thao tác được cấp quyền." close={()=>{if(discard())close();}}>
+ return <Modal drawer title={(!detail.isError&&lead?.reference)||'Chi tiết lead'} description="Thông tin và các thao tác được cấp quyền." close={()=>{if(discard())close();}}>
  {detail.isPending?<StateView kind="loading"/>:detail.isError?<div className="stack"><ErrorMessage error={detail.error}/><button onClick={()=>void detail.refetch()}>Tải lại</button></div>:lead&&<div className="stack">
  <div><Badge status={lead.status}/></div>
  <div className={style.actions}>{lead.permissions.assign&&choice('assignment','Phân công')}{lead.permissions.changeStatus&&next(lead.status)&&next(lead.status)!=='CLOSED'&&choice('status','Chuyển trạng thái')}{lead.permissions.changeStatus&&choice('close','Đóng lead')}{lead.permissions.reopen&&choice('reopen','Mở lại lead')}</div>

@@ -4,40 +4,74 @@
    Desktop Height: 76px | Mobile Height: 64px | Sticky In-Flow
 ========================================================= */
 
-/* Header Wrapper with modern sticky pinning
-   Provides seamless in-flow scrolling without layout shifts or phantom gaps */
+/* Header Wrapper with constant in-flow height:
+   Prevents layout shifts / scroll jumps when inner header compacts on scroll */
 .site-header-wrapper {
   width: 100%;
+  height: var(--navbar-height-desktop);
   position: sticky;
   top: 0;
   z-index: 1000;
-  background-color: #FFFFFF;
+  background: transparent;
+  pointer-events: none;
 }
 
 .site-header {
   position: relative;
   width: 100%;
-  background-color: #FFFFFF;
-  transition: box-shadow 0.25s ease, background-color 0.25s ease;
-  border-bottom: 1px solid #EAE6DF;
+  pointer-events: auto;
+  background-color: var(--navbar-bg-color);
+  background-image: var(--navbar-bg-sky-cloud);
+  box-shadow: var(--navbar-shadow-default);
+  transform: translateY(0);
+  will-change: transform;
+  transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow var(--navbar-transition),
+              border-color var(--navbar-transition);
+  border-bottom: 1px solid var(--navbar-border-bottom);
 }
 
 .site-header.header-sticky {
-  box-shadow: 0 4px 20px rgba(36, 52, 59, 0.06);
-  border-bottom: 1px solid #E2DED6;
-  background-color: rgba(255, 255, 255, 0.98);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  box-shadow: var(--navbar-shadow-sticky);
+  border-bottom: 1px solid var(--navbar-border-bottom);
+  background-color: var(--navbar-bg-color);
+  background-image: var(--navbar-bg-sky-cloud);
+}
+
+.site-header.header-hidden {
+  transform: translateY(-105%);
+  box-shadow: none;
+  pointer-events: none;
+}
+
+/* Brand Orange Scroll Progress Bar (2.5px under Navbar) */
+.navbar-scroll-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--navbar-progress-height);
+  background: var(--navbar-progress-gradient);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+  pointer-events: none;
+  z-index: 1002;
 }
 
 /* =========================================================
-   01. MAIN NAVIGATION BAR: Height 76px (Desktop)
+   01. MAIN NAVIGATION BAR: 76px Initial -> 62px Compacted
 ========================================================= */
 .header-main-bar {
-  height: 76px;
+  height: var(--navbar-height-desktop);
   display: flex;
   align-items: center;
-  background-color: #FFFFFF;
+  background: transparent;
+  transition: height var(--navbar-transition);
+}
+
+.site-header.header-sticky .header-main-bar {
+  height: var(--navbar-height-desktop-compact);
 }
 
 .header-main-container {
@@ -47,7 +81,7 @@
   width: 100%;
 }
 
-/* LEFT: Brand Logo */
+/* LEFT: Brand Logo (Seamless Sky & Cloud Edge Blending) */
 .brand-logo-container {
   display: flex;
   align-items: center;
@@ -61,12 +95,25 @@
   aspect-ratio: 2111 / 459;
   object-fit: contain;
   display: block;
-  border-radius: 6px;
-  transition: transform 0.2s ease;
+  border-radius: 0;
+  -webkit-mask-image: var(--navbar-logo-mask-h), var(--navbar-logo-mask-v);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--navbar-logo-mask-h), var(--navbar-logo-mask-v);
+  mask-composite: intersect;
+  transform-origin: left center;
+  transition: transform var(--navbar-transition);
+}
+
+.site-header.header-sticky .brand-logo-img {
+  transform: scale(0.92);
 }
 
 .brand-logo-img:hover {
   transform: scale(1.02);
+}
+
+.site-header.header-sticky .brand-logo-img:hover {
+  transform: scale(0.94);
 }
 
 /* CENTER: Clean Navigation Items (Zero Text Wrapping) */
@@ -143,9 +190,9 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #F8F7F4;
-  border: 1px solid #EAE6DF;
-  color: #24343B;
+  background: var(--navbar-control-bg);
+  border: 1px solid var(--navbar-control-border);
+  color: var(--navbar-ink-primary);
   cursor: pointer;
   flex-shrink: 0;
   transition: all 0.2s ease;
@@ -155,7 +202,7 @@
   background: #FFFFFF;
   border-color: #E66B37;
   color: #E66B37;
-  box-shadow: 0 2px 10px rgba(36, 52, 59, 0.06);
+  box-shadow: 0 2px 10px rgba(16, 48, 92, 0.08);
 }
 
 /* Unified Bilingual Language Switcher (KO / VI) */
@@ -163,8 +210,8 @@
   display: inline-flex;
   align-items: center;
   height: 38px;
-  background-color: #F8F7F4;
-  border: 1px solid #EAE6DF;
+  background-color: var(--navbar-control-bg);
+  border: 1px solid var(--navbar-control-border);
   border-radius: 9999px;
   padding: 3px;
   box-sizing: border-box;
@@ -173,7 +220,7 @@
 }
 
 .navbar-lang-switcher:hover {
-  border-color: #DCD6CC;
+  border-color: rgba(102, 165, 222, 0.7);
   background-color: #FFFFFF;
 }
 
@@ -340,10 +387,25 @@
 }
 
 @media (max-width: 768px) {
+  .site-header-wrapper {
+    height: var(--navbar-height-mobile);
+  }
   .header-main-bar {
-    height: 64px;
+    height: var(--navbar-height-mobile);
+  }
+  .site-header.header-sticky .header-main-bar {
+    height: var(--navbar-height-mobile-compact);
   }
   .brand-logo-img {
     height: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .header-main-bar,
+  .brand-logo-img,
+  .navbar-scroll-progress {
+    transition: none !important;
   }
 }

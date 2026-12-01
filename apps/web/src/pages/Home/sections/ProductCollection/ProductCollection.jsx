@@ -1,0 +1,219 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+import { useLanguage } from '../../../../context/LanguageContext';
+import { marketplaceNavigation, productCategories } from './productCategories';
+import { marketplaceCategoryPath, marketplacePath } from '../../../Marketplace/paths';
+import './ProductCollection.css';
+
+const demoMarketplace = import.meta.env.DEV ? marketplacePath : marketplaceNavigation;
+
+const visibleCategories = productCategories
+  .filter((category) => category.visible)
+  .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+
+/**
+ * Custom Super EZ Signature Shopping Bag SVG
+ * Matches the shared Signature Icon System (#173C62 Navy, #E77936 Orange, #DCE9F5 Sky Tint)
+ */
+function SignatureShoppingBagIcon() {
+  return (
+    <svg
+      width="58"
+      height="58"
+      viewBox="0 0 72 72"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="product-collection__bag-svg"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {/* Soft sky-blue side gusset & aura */}
+      <circle cx="36" cy="40" r="22" fill="#DCE9F5" opacity="0.55" />
+      <path
+        d="M47.5 27.5H53.5L56.5 55.5H49.5L47.5 27.5Z"
+        fill="#DCE9F5"
+      />
+
+      {/* Structured luxury shopping bag body */}
+      <path
+        d="M17.5 27.5H54.5L57 54.5C57.2 56.3 55.8 57.8 54 57.8H18C16.2 57.8 14.8 56.3 15 54.5L17.5 27.5Z"
+        fill="#FFFFFF"
+        stroke="#173C62"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+
+      {/* Subtle top fold crease */}
+      <path d="M17.2 33.5H54.8" stroke="#DCE9F5" strokeWidth="1.6" />
+
+      {/* Arched carry handles */}
+      <path
+        d="M26.5 31.5V22.5C26.5 17.3 30.8 13 36 13C41.2 13 45.5 17.3 45.5 22.5V31.5"
+        stroke="#173C62"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <circle cx="26.5" cy="31.5" r="1.6" fill="#173C62" />
+      <circle cx="45.5" cy="31.5" r="1.6" fill="#173C62" />
+
+      {/* Signature Brand Orange travel tag & compass star */}
+      <path d="M45.5 27.5L50.2 34.2" stroke="#E77936" strokeWidth="1.5" strokeLinecap="round" />
+      <rect
+        x="47.5"
+        y="33.5"
+        width="8"
+        height="11"
+        rx="2"
+        transform="rotate(-10 47.5 33.5)"
+        fill="#E77936"
+      />
+      <path
+        d="M34.5 39.5L35.7 42.6L38.8 43.8L35.7 45L34.5 48.1L33.3 45L30.2 43.8L33.3 42.6L34.5 39.5Z"
+        fill="#E77936"
+      />
+    </svg>
+  );
+}
+
+function CategoryTile({ category, locale, unavailableLabel, onSelectUpcoming }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const { name, image, navigation: originalTarget, saleStatus } = category;
+  const navigation = demoMarketplace
+    ? { kind: 'route', href: marketplaceCategoryPath(category.id) }
+    : originalTarget;
+  const isUpcomingOnly = !navigation && saleStatus === 'not-open';
+
+  const content = (
+    <>
+      <div className="product-collection__media">
+        {!imageFailed && (
+          <img
+            src={image}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => setImageFailed(true)}
+          />
+        )}
+        {isUpcomingOnly && (
+          <span className="product-collection__badge">{unavailableLabel}</span>
+        )}
+      </div>
+      <span className="product-collection__label">{name[locale]}</span>
+    </>
+  );
+
+  return (
+    <li className="product-collection__item">
+      {navigation?.kind === 'anchor' ? (
+        <a className="product-collection__card" href={navigation.href}>
+          {content}
+        </a>
+      ) : navigation?.kind === 'route' ? (
+        <Link className="product-collection__card" to={navigation.href}>
+          {content}
+        </Link>
+      ) : (
+        <button
+          type="button"
+          className="product-collection__card product-collection__card--upcoming"
+          onClick={() => onSelectUpcoming(name[locale])}
+        >
+          {content}
+        </button>
+      )}
+    </li>
+  );
+}
+
+export default function ProductCollection() {
+  const { isKorean } = useLanguage();
+  const locale = isKorean ? 'ko' : 'vi';
+  const [upcomingNotice, setUpcomingNotice] = useState('');
+
+  const headingText = isKorean
+    ? '이번 여행에 무엇이 필요하신가요?'
+    : 'Bạn cần gì cho chuyến đi?';
+  const unavailableLabel = isKorean ? '준비 중' : 'Đang chuẩn bị';
+  const mpTitle = isKorean
+    ? '모든 여행 서비스를 한곳에서'
+    : 'Tất cả dịch vụ tại một nơi';
+  const mpDesc = isKorean
+    ? '당신의 여정에 꼭 맞는 서비스를 자유롭게 선택해 보세요.'
+    : 'Lựa chọn dịch vụ phù hợp cho hành trình của bạn.';
+  const mpCta = isKorean ? '마켓플레이스 둘러보기' : 'Khám phá Marketplace';
+
+  const handleSelectUpcoming = (categoryTitle) => {
+    setUpcomingNotice(
+      isKorean
+        ? `${categoryTitle} 카테고리는 현재 오픈 준비 중입니다.`
+        : `Danh mục "${categoryTitle}" hiện đang được chuẩn bị mở bán.`
+    );
+  };
+
+  return (
+    <section
+      className="product-collection"
+      id="product-collection"
+      aria-labelledby="product-collection-title"
+    >
+      <div className="product-collection__inner">
+        <header className="product-collection__intro">
+          <p className="product-collection__eyebrow" lang="en">
+            SUPER EZ TRAVEL SHOP
+          </p>
+          <h2 id="product-collection-title">{headingText}</h2>
+        </header>
+
+        <ul className="product-collection__grid">
+          {visibleCategories.map((category) => (
+            <CategoryTile
+              key={category.id}
+              category={category}
+              locale={locale}
+              unavailableLabel={unavailableLabel}
+              onSelectUpcoming={handleSelectUpcoming}
+            />
+          ))}
+        </ul>
+
+        {upcomingNotice && (
+          <p className="product-collection__notice" role="status">
+            {upcomingNotice}
+          </p>
+        )}
+
+        <div className="product-collection__marketplace">
+          <div className="product-collection__mp-lead">
+            <div className="product-collection__mp-icon">
+              <SignatureShoppingBagIcon />
+            </div>
+            <div className="product-collection__mp-copy">
+              <h3>{mpTitle}</h3>
+              <p>{mpDesc}</p>
+            </div>
+          </div>
+
+          <div className="product-collection__mp-action">
+            {demoMarketplace ? (
+              <Link className="product-collection__mp-cta" to={demoMarketplace}>
+                <span>{mpCta}</span>
+                <ArrowRight size={16} aria-hidden="true" className="product-collection__mp-arrow" />
+              </Link>
+            ) : (
+              <button
+                className="product-collection__mp-cta product-collection__mp-cta--disabled"
+                type="button"
+                disabled
+              >
+                <span>{mpCta}</span>
+                <small>{unavailableLabel}</small>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

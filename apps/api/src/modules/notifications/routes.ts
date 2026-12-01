@@ -72,11 +72,11 @@ export function registerNotifications(app:FastifyInstance,route:LeadRoute,pool:P
     for(const [name,value] of Object.entries(reply.getHeaders()))if(value!==undefined)raw.setHeader(name,value);
     raw.writeHead(200,{'Content-Type':'text/event-stream',
       'Cache-Control':'no-store, no-transform','X-Accel-Buffering':'no'});
-    raw.write('retry: 10000\n\nevent: update\ndata: {}\n\n');
     let timer:ReturnType<typeof setTimeout>;
     let signature:string|undefined;
     function close(){
       if(!streams.delete(close))return;
+      app.log.info({code:'NOTIFICATION_STREAM_CLOSED',active:streams.size},'Notification stream closed');
       clearTimeout(timer);
       const remaining=(bySession.get(p.sessionId)??1)-1;
       if(remaining)bySession.set(p.sessionId,remaining);
@@ -91,7 +91,9 @@ export function registerNotifications(app:FastifyInstance,route:LeadRoute,pool:P
             coalesce(max(created_at)::text,'') || ':' || coalesce(max(read_at)::text,'') AS signature
           FROM visible`,actorParams(p));
         if(!streams.has(close))return;
-        if(!row.authorized || !raw.write(signature!==row.signature?'event: update\ndata: {}\n\n':': heartbeat\n\n')) {
+        const event=signature!==row.signature?'event: update\ndata: {}\n\n':': heartbeat\n\n';
+        const initial=signature===undefined?'retry: 10000\n\n':'';
+        if(!row.authorized || !raw.write(initial+event)) {
           close();
           return;
         }
@@ -100,6 +102,7 @@ export function registerNotifications(app:FastifyInstance,route:LeadRoute,pool:P
       } catch { close(); }
     }
     streams.add(close);
+    app.log.info({code:'NOTIFICATION_STREAM_OPENED',active:streams.size},'Notification stream opened');
     raw.once('close',close);
     void tick();
   });

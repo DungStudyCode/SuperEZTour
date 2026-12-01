@@ -2,89 +2,107 @@ import React, { Suspense, lazy } from 'react';
 import ErrorBoundary from '../../../../components/common/ErrorBoundary/ErrorBoundary';
 import DestinationHeader from '../DestinationHeader/DestinationHeader';
 import AirplanePortalScene from '../AirplanePortal/AirplanePortalScene';
-import ExperiencesCinematicSequence from '../ExperiencesSequence/ExperiencesCinematicSequence';
 import Accommodation3DScene from '../Accommodation3D/Accommodation3DScene';
-import LocalGuideDocuScene from '../LocalGuideDocu/LocalGuideDocuScene';
-import Flight3DScene from '../Flight3D/Flight3DScene';
-import VehicleShowcase3D from '../VehicleShowcase3D/VehicleShowcase3D';
 import Interactive3DMap from '../Interactive3DMap/Interactive3DMap';
 import CulinaryFilmScene from '../CulinaryFilm/CulinaryFilmScene';
-import TimeTransformationScene from '../TimeTransformation/TimeTransformationScene';
 import ItineraryStickyTimeline from '../ItinerarySticky/ItineraryStickyTimeline';
 import TripBuilderMorph from '../TripBuilderMorph/TripBuilderMorph';
 import CustomerStories from '../CustomerStories/CustomerStories';
-import CinematicEndingScene from '../CinematicEnding/CinematicEndingScene';
 import DestinationFooter from '../DestinationFooter/DestinationFooter';
+import DaNangCommerceHost, {
+  DaNangCommerceOverlay,
+  DaNangCommerceSectionSlot,
+} from './Commerce/DaNangCommerceHost';
+import DaNangTravelJournal from './Journal/DaNangTravelJournal';
 
 // Preload and isolate Three.js WebGL scene so `three` is downloaded only on Da Nang
 const flyThroughPromise = import('../FlyThrough/FlyThroughScene');
 const FlyThroughScene = lazy(() => flyThroughPromise);
 
+// Verified customer stories remain empty until real Korean traveler reviews are published
+const VERIFIED_DA_NANG_STORIES = Object.freeze([]);
+
 const DaNangExperiencePage = ({ destination, onOpenConsultModal }) => {
   return (
-    <div className={`dest-engine dest-engine-immersive dest-theme-${destination.id}`}>
-      <DestinationHeader destination={destination} onOpenConsultModal={onOpenConsultModal} />
+    <DaNangCommerceHost onOpenConsultModal={onOpenConsultModal}>
+      <div className={`dest-engine dest-engine-immersive dest-theme-${destination.id}`}>
+        <DestinationHeader destination={destination} onOpenConsultModal={onOpenConsultModal} />
 
-      <ErrorBoundary isolated>
-        <AirplanePortalScene heroData={destination.hero} />
-      </ErrorBoundary>
+        {/* 01. Hero — Airplane Portal */}
+        <ErrorBoundary isolated>
+          <div id="hero">
+            <AirplanePortalScene heroData={destination.hero} />
+          </div>
+        </ErrorBoundary>
 
-      <ErrorBoundary isolated>
-        <Suspense fallback={<section className="fly-through-scene" id="discover" style={{ minHeight: '100vh', background: '#061426' }} />}>
-          <FlyThroughScene introData={destination.intro} />
-        </Suspense>
-      </ErrorBoundary>
+        {/* 02. Discover — 3D Fly-Through Narrative */}
+        <ErrorBoundary isolated>
+          <Suspense
+            fallback={
+              <section
+                className="fly-through-scene"
+                id="discover"
+                style={{ minHeight: '100vh', background: '#061426' }}
+              />
+            }
+          >
+            <FlyThroughScene introData={destination.intro} />
+          </Suspense>
+        </ErrorBoundary>
 
-      <ErrorBoundary isolated>
-        <ExperiencesCinematicSequence ecosystemData={destination.ecosystem} />
-      </ErrorBoundary>
+        {/* 03. Accommodation — 5-Star Villa & Resort Showcase */}
+        <ErrorBoundary isolated>
+          <Accommodation3DScene accommodationData={destination.accommodation} />
+        </ErrorBoundary>
 
-      <ErrorBoundary isolated>
-        <Accommodation3DScene accommodationData={destination.accommodation} />
-      </ErrorBoundary>
+        {/* 04. Commerce — Private Packages (Luxury Editorial / Asymmetric Bento) */}
+        <DaNangCommerceSectionSlot slot="privatePackages" />
 
-      <ErrorBoundary isolated>
-        <LocalGuideDocuScene guideData={destination.localGuide} />
-      </ErrorBoundary>
+        {/* 05. Attractions — Interactive 3D Map */}
+        <ErrorBoundary isolated>
+          <Interactive3DMap attractionsData={destination.attractions} />
+        </ErrorBoundary>
 
-      <ErrorBoundary isolated>
-        <Flight3DScene flightData={destination.flights} />
-      </ErrorBoundary>
+        {/* 06. Commerce — Daily & Half-Day Private Tours */}
+        <DaNangCommerceSectionSlot slot="dailyTours" />
 
-      <ErrorBoundary isolated>
-        <VehicleShowcase3D transportData={destination.transportation} />
-      </ErrorBoundary>
+        {/* 07. Culinary — Editorial Film Scene */}
+        <ErrorBoundary isolated>
+          <CulinaryFilmScene culinaryData={destination.culinary} />
+        </ErrorBoundary>
 
-      <ErrorBoundary isolated>
-        <Interactive3DMap attractionsData={destination.attractions} />
-      </ErrorBoundary>
+        {/* 08. Commerce — Dining & Spa Vouchers (Local Lifestyle Split) */}
+        <DaNangCommerceSectionSlot slot="vouchers" />
 
-      <ErrorBoundary isolated>
-        <CulinaryFilmScene culinaryData={destination.culinary} />
-      </ErrorBoundary>
+        {/* 09. Itinerary — Curated Sticky Timeline */}
+        <ErrorBoundary isolated>
+          <ItineraryStickyTimeline itinerariesData={destination.itineraries} />
+        </ErrorBoundary>
 
-      <ErrorBoundary isolated>
-        <TimeTransformationScene privateValuesData={destination.privateValues} />
-      </ErrorBoundary>
+        {/* 10. Commerce — Travel Essentials (Compact Service Hub) */}
+        <DaNangCommerceSectionSlot slot="essentials" />
 
-      <ErrorBoundary isolated>
-        <ItineraryStickyTimeline itinerariesData={destination.itineraries} />
-      </ErrorBoundary>
+        {/* 11. Travel Journal — Editorial Magazine Spread (New in Task 05.1) */}
+        <ErrorBoundary isolated>
+          <DaNangTravelJournal onOpenConsultModal={onOpenConsultModal} />
+        </ErrorBoundary>
 
-      <ErrorBoundary isolated>
-        <TripBuilderMorph destinationConfig={destination} />
-      </ErrorBoundary>
+        {/* 12. Customer Stories — Hidden cleanly until verified stories exist */}
+        <ErrorBoundary isolated>
+          <CustomerStories storiesData={VERIFIED_DA_NANG_STORIES} />
+        </ErrorBoundary>
 
-      <ErrorBoundary isolated>
-        <CustomerStories storiesData={destination.customerStories} />
-      </ErrorBoundary>
+        {/* 13. Trip Builder — Interactive Consultation Conversion */}
+        <ErrorBoundary isolated>
+          <TripBuilderMorph destinationConfig={destination} />
+        </ErrorBoundary>
 
-      <ErrorBoundary isolated>
-        <CinematicEndingScene ctaData={destination.finalCta} />
-      </ErrorBoundary>
+        <DestinationFooter destination={destination} />
 
-      <DestinationFooter destination={destination} />
-    </div>
+        {/* Isolated Quick Preview Drawer / Bottom Sheet Layer */}
+        <DaNangCommerceOverlay />
+      </div>
+    </DaNangCommerceHost>
   );
 };
 

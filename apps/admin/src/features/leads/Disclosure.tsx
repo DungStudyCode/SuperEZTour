@@ -33,7 +33,7 @@ export function Disclosure({path,contactMethod,special,close}:{path:string;conta
  {Object.entries(fields).filter(([k])=>k==='FULL_NAME'||k.toLowerCase()===contactMethod).map(([id,label])=><option key={id} value={id}>{label}</option>)}
  </select></label>}
  <label>Lý do<select value={reason} onChange={e=>setReason(e.target.value)} required><option value="">Chọn lý do</option>{Object.entries(disclosureReasons).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
- {reason==='OTHER'&&<label>Giải thích<textarea name="explanation" maxLength={500} required/></label>}
+ {reason==='OTHER'&&<label>Giải thích<textarea name="explanation" maxLength={500} required aria-describedby="reveal-explanation-guidance"/><small id="reveal-explanation-guidance">Chỉ ghi lý do nghiệp vụ. Tránh nhập tên, thông tin liên hệ hoặc yêu cầu riêng của khách.</small></label>}
  <ErrorMessage error={error}/><div className="actions"><button className="primary" disabled={busy}>Xác nhận mở</button><button type="button" onClick={close}>Hủy</button></div>
  </form>}
  </Modal>;

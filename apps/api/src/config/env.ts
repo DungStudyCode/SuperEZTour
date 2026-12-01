@@ -46,6 +46,11 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
     admin = { origin, key: Buffer.from(key, 'hex'), secure: parsed.protocol === 'https:' };
   }
   const docs = flag('OPENAPI_ENABLED');
+  const catalogEnabled = flag('CATALOG_ENABLED');
+  const catalogPreview = flag('CATALOG_PREVIEW_ENABLED');
+  if ((catalogEnabled && (prod || !local.has(host))) || (catalogPreview && !catalogEnabled)) {
+    throw new Error('Catalog demo requires an explicitly enabled loopback environment');
+  }
   const policy = env.LEAD_POLICY_VERSION || '';
   const digestKey = env.LEAD_DIGEST_KEY || '';
   const methods = new Set((env.LEAD_ALLOWED_CONTACT_METHODS || '').split(',').filter(Boolean));
@@ -94,7 +99,7 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
     try { ca = readFileSync(caFile, 'utf8'); } catch { throw new Error('Cannot read DATABASE_CA_FILE'); }
   }
   return {
-    mode, host, port: number('PORT', 3103, 65535), allowedOrigins, intake, docs, policy, methods, digestKey, admin, adminLeads,
+    mode, host, port: number('PORT', 3103, 65535), allowedOrigins, intake, docs, catalogEnabled, catalogPreview, policy, methods, digestKey, admin, adminLeads,
     rateMax: number('LEAD_RATE_MAX', 20, 1000),
     rateWindow: number('LEAD_RATE_WINDOW_MS', 60000, 3600000),
     bodyLimit: number('LEAD_BODY_LIMIT', 16384, 65536),

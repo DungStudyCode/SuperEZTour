@@ -8,6 +8,7 @@ import { Pool } from 'pg';
 import type { Config } from './config/env.ts';
 import { createPool } from './database/pool.ts';
 import { registerHealthRoutes } from './modules/health/routes.ts';
+import { registerCatalogRoutes } from './modules/catalog/routes.ts';
 import { registerLeadRoutes } from './modules/leads/routes.ts';
 import { registerAdmin } from './modules/admin/routes.ts';
 import { startNotificationWorker } from './modules/notifications/worker.ts';
@@ -67,6 +68,7 @@ export async function buildApp(config: Config, options: { pool?: Pool; now?: () 
   await app.register(rateLimit, { global: false });
 
   registerLeadRoutes(app, pool, config, now);
+  if (config.catalogEnabled) registerCatalogRoutes(app, pool, config.catalogPreview);
   if (config.admin) {
     const admin = config.admin;
     const leads = config.adminLeads;
@@ -80,9 +82,16 @@ export async function buildApp(config: Config, options: { pool?: Pool; now?: () 
       app.addHook('onClose',async()=>{await leadPool.end();});
       let stopWorker:(()=>Promise<void>)|undefined;
       app.addHook('onListen',async()=>{
-        stopWorker=startNotificationWorker(leadPool,()=>app.log.warn({code:'NOTIFICATION_WORKER_UNAVAILABLE'},'Notification worker interrupted'));
+        stopWorker=startNotificationWorker(leadPool,
+          ()=>app.log.warn({code:'NOTIFICATION_WORKER_UNAVAILABLE'},'Notification worker interrupted'),
+          state=>app.log.warn({code:'NOTIFICATION_DELIVERY_FAILED',state},'Notification delivery failed'));
+        app.log.info({code:'NOTIFICATION_WORKER_STARTED'},'Notification worker started');
       });
-      app.addHook('preClose',async()=>{await stopWorker?.();});
+      app.addHook('preClose',async()=>{
+        if(!stopWorker)return;
+        await stopWorker();
+        app.log.info({code:'NOTIFICATION_WORKER_STOPPED'},'Notification worker stopped');
+      });
     }
     await app.register(async instance => registerAdmin(instance, pool, admin, leads && leadPool ? {pool:leadPool,key:leads.key} : undefined), { prefix: '/api/v1/admin' });
   } else {

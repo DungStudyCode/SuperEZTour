@@ -136,13 +136,25 @@
     ]
   },
   "accommodation": {
-    "kicker": "HOTELS & RESORTS COLLECTION",
-    "title": "Tuyển Tập Lưu Trú Đẳng Cấp Thượng Lưu",
-    "subtitle": "Trải nghiệm không gian nghỉ ngơi thanh bình và dịch vụ chuẩn mực 5 sao quốc tế.",
-    "description": "Những khu nghỉ dưỡng bên bờ biển và khách sạn boutique danh tiếng, nơi không gian sang trọng hòa cùng nét đẹp thiên nhiên thanh bình.",
-    "allLabel": "Tất cả lưu trú",
-    "btnChosen": "Đã chọn vào tour",
-    "btnSelect": "Chọn khách sạn này",
+    "kicker": "CURATED STAYS",
+    "title": "Tuyển Tập Lưu Trú Đẳng Cấp",
+    "subtitle": "Những khu nghỉ dưỡng biển và khách sạn danh tiếng được tuyển chọn dọc bờ biển và trung tâm Đà Nẵng.",
+    "description": "Từ khu nghỉ dưỡng biệt lập trên bán đảo Sơn Trà đến biệt thự hồ bơi riêng và khách sạn bên sông Hàn, khám phá không gian lưu trú phù hợp cho hành trình của bạn.",
+    "allLabel": "Tất cả",
+    "btnExplore": "Khám phá khách sạn",
+    "btnSelect": "Thêm vào lịch trình",
+    "btnChosen": "Đã lưu vào lịch trình",
+    "btnViewAll": "Xem tất cả lưu trú Đà Nẵng",
+    "startingPriceLabel": "Mức giá",
+    "quoteRequiredBadge": "Liên hệ báo giá",
+    "badgeChosen": "Đã lưu vào lịch trình",
+    "badgeStars": "Sao",
+    "badgeHighlights": "Tiện nghi nổi bật",
+    "modalClose": "Đóng",
+    "modalOverviewTitle": "Giới thiệu khách sạn",
+    "modalIdealForLabel": "Phù hợp cho",
+    "modalSelectThis": "Thêm vào lịch trình",
+    "toastViewAll": "Danh mục toàn bộ lưu trú Đà Nẵng sẽ được mở ở giai đoạn tiếp theo.",
     "categories": [
       {
         "id": "resort",
@@ -166,79 +178,79 @@
         "id": "intercon",
         "name": "InterContinental Danang Sun Peninsula Resort",
         "location": "Bán đảo Sơn Trà, Đà Nẵng",
-        "badge": "Kiệt tác nghỉ dưỡng của Bill Bensley giữa bán đảo Sơn Trà",
+        "summary": "Nằm trải dọc sườn đồi rừng nguyên sinh hướng ra vịnh biển riêng tại bán đảo Sơn Trà, mang dấu ấn kiến trúc biểu tượng và sự riêng tư hiếm có.",
         "highlights": [
-          "Bãi biển riêng tư biệt lập hoàn toàn",
-          "Nhà hàng ẩm thực Michelin La Maison 1888",
-          "Cáp treo Nam Tram đưa đón giữa các tầng thiên đường",
-          "Hồ bơi vô cực nhìn trọn vẹn vịnh Sơn Trà"
+          "Bãi biển riêng biệt lập tại vịnh Sơn Trà",
+          "Nhà hàng ẩm thực cao cấp La Maison 1888",
+          "Tàu kéo Nam Tram kết nối các tầng sườn đồi",
+          "Hồ bơi vô cực hướng thẳng ra đại dương"
         ],
-        "idealFor": "Kỳ nghỉ VIP thượng lưu, tuần trăng mật lãng mạn và kỷ niệm đặc biệt"
+        "idealFor": "Nghỉ dưỡng riêng tư, trăng mật và dịp kỷ niệm đặc biệt"
       },
       {
         "id": "hyatt",
         "name": "Hyatt Regency Danang Resort & Spa",
         "location": "Bãi biển Non Nước, Ngũ Hành Sơn, Đà Nẵng",
-        "badge": "Thiên đường nghỉ dưỡng biển gia đình bên bãi Non Nước",
+        "summary": "Khu nghỉ dưỡng biển 5 sao trải rộng bên bờ cát trắng Non Nước với hệ thống hồ bơi đa dạng và không gian thân thiện cho gia đình nhiều thế hệ.",
         "highlights": [
-          "5 hồ bơi liên hoàn và cầu trượt nước cho trẻ em",
-          "Bãi cát trắng mịn thoai thoải an toàn cho bé",
-          "Câu lạc bộ trẻ em Camp Hyatt hiện đại",
-          "Vị trí đắc địa dễ dàng kết nối Hội An và Ngũ Hành Sơn"
+          "Tiếp giáp trực tiếp bãi biển Non Nước",
+          "Hệ thống 5 hồ bơi ngoài trời đa dạng",
+          "Khu vui chơi trẻ em Camp Hyatt",
+          "Thuận tiện kết nối Ngũ Hành Sơn và Hội An"
         ],
-        "idealFor": "Gia đình có trẻ nhỏ, nhóm gia đình 2-3 thế hệ nghỉ dưỡng biển"
+        "idealFor": "Gia đình có trẻ nhỏ và nhóm nghỉ dưỡng nhiều thế hệ"
       },
       {
         "id": "premier-village",
         "name": "Premier Village Danang Resort - Managed by Accor",
         "location": "Đường Võ Nguyên Giáp, Ngũ Hành Sơn, Đà Nẵng",
-        "badge": "Quần thể villa hồ bơi riêng 5 sao hàng đầu Châu Á",
+        "summary": "Quần thể biệt thự nghỉ dưỡng ven biển với không gian phòng khách rộng rãi và hồ bơi riêng cho từng căn, lý tưởng cho nhóm gia đình cần sự gắn kết.",
         "highlights": [
-          "100% Villa 3-4 phòng ngủ có hồ bơi riêng biệt lập",
-          "Bếp ăn tiện nghi và phòng khách sinh hoạt chung rộng rãi",
-          "Dịch vụ tiệc nướng BBQ riêng tại sân vườn biệt thự",
-          "Vị trí trung tâm thuận tiện di chuyển trong thành phố"
+          "Biệt thự biệt lập có hồ bơi riêng từng căn",
+          "Phòng khách và không gian sinh hoạt rộng rãi",
+          "Vị trí mặt biển thuận tiện di chuyển vào trung tâm",
+          "Thiết kế phù hợp cho gia đình lớn và nhóm bạn"
         ],
-        "idealFor": "Đại gia đình nhiều thế hệ hoặc nhóm bạn thân muốn không gian riêng tư"
+        "idealFor": "Đại gia đình hoặc nhóm bạn yêu thích không gian biệt thự riêng"
       },
       {
         "id": "naman-retreat",
-        "name": "Naman Retreat & Private Pool Villas",
-        "location": "Bãi biển Non Nước, Ngũ Hành Sơn, Đà Nẵng",
-        "badge": "Ốc đảo kiến trúc tre thuần Việt và Spa chăm sóc sức khỏe",
+        "name": "Naman Retreat",
+        "location": "Đường Trường Sa, Ngũ Hành Sơn, Đà Nẵng",
+        "summary": "Không gian nghỉ dưỡng giao hòa giữa kiến trúc tre truyền thống Việt Nam và cảnh quan vườn nhiệt đới tĩnh lặng bên bờ biển.",
         "highlights": [
-          "Kiến trúc tre độc đáo đoạt nhiều giải thưởng quốc tế của Võ Trọng Nghĩa",
-          "Gói trị liệu Spa chăm sóc sức khỏe miễn phí mỗi ngày",
-          "Villa hồ bơi riêng tư bao quanh bởi vườn hoa nhiệt đới",
-          "Bãi biển nguyên sơ yên tĩnh và hồ bơi vô cực sát biển"
+          "Kiến trúc tre đặc trưng hòa quyện thiên nhiên",
+          "Khu biệt thự hồ bơi và phòng nghỉ tách biệt yên tĩnh",
+          "Hồ bơi vô cực sát biển và không gian lounge thư thái",
+          "Định hướng nghỉ dưỡng cân bằng và chăm sóc sức khỏe"
         ],
-        "idealFor": "Cặp đôi, du khách yêu thích sự thanh tịnh và chăm sóc sức khỏe toàn diện"
+        "idealFor": "Cặp đôi và du khách tìm kiếm sự tĩnh tại, thư giãn"
       },
       {
         "id": "novotel-han-river",
         "name": "Novotel Danang Premier Han River",
-        "location": "Đường Bạch Đằng, Quận Hải Châu, Đà Nẵng",
-        "badge": "Khách sạn 5 sao ngắm trọn dòng sông Hàn và cầu xoay",
+        "location": "36 Bạch Đằng, Quận Hải Châu, Đà Nẵng",
+        "summary": "Khách sạn 5 sao tọa lạc ngay bờ Tây sông Hàn trung tâm thành phố, sở hữu tầm nhìn toàn cảnh cầu sông Hàn và nhịp sống Đà Nẵng về đêm.",
         "highlights": [
-          "Tầm nhìn 360 độ ngắm trọn sông Hàn và pháo hoa rực rỡ",
-          "Quán bar tầng thượng The Splash Bar & Sky36 sôi động",
-          "Nằm ngay trung tâm thành phố, thuận tiện đi dạo và ẩm thực",
-          "Phòng nghỉ và căn hộ dịch vụ cao cấp chuẩn quốc tế"
+          "Tầm nhìn toàn cảnh sông Hàn và trung tâm thành phố",
+          "Hồ bơi ngoài trời và không gian bar tầng cao",
+          "Thuận tiện dạo bộ ven sông và khám phá ẩm thực",
+          "Đa dạng hạng phòng khách sạn và căn hộ lưu trú"
         ],
-        "idealFor": "Khách kết hợp công tác, cặp đôi thích nhịp sống thành phố về đêm"
+        "idealFor": "Du khách yêu thích cảnh đêm thành phố và lịch trình trung tâm"
       },
       {
         "id": "tms-hotel",
-        "name": "TMS Hotel Danang Beach",
-        "location": "Đường Võ Nguyên Giáp, Quận Sơn Trà, Đà Nẵng",
-        "badge": "Khách sạn phong cách sống 5 sao đối diện biển Mỹ Khê",
+        "name": "TMS Hotel Da Nang Beach",
+        "location": "292 Võ Nguyên Giáp, Ngũ Hành Sơn, Đà Nẵng",
+        "summary": "Khách sạn 4 sao hiện đại nằm ngay trục đường ven biển đối diện bãi tắm Mỹ Khê, thuận tiện tắm biển và khám phá các quán cà phê, hải sản lân cận.",
         "highlights": [
-          "Hồ bơi đáy kính vô cực cao nhất tại bãi biển Mỹ Khê",
-          "Chỉ vài bước chân băng qua đường là tới bãi cát vàng",
-          "Thiết kế hiện đại, trẻ trung ngập tràn ánh sáng tự nhiên",
-          "Nhà hàng Magic Lounge ngắm hoàng hôn biển lãng mạn"
+          "Hồ bơi tầng thượng ngắm toàn cảnh biển Mỹ Khê",
+          "Phòng nghỉ thiết kế hiện đại, thoáng sáng có ban công",
+          "Chỉ vài bước chân sang bãi cát biển Mỹ Khê",
+          "Liền kề khu ẩm thực biển và dịch vụ du lịch sôi động"
         ],
-        "idealFor": "Cặp đôi, du khách trẻ trung yêu thích chụp ảnh và khám phá biển"
+        "idealFor": "Du khách yêu thích tầm nhìn biển Mỹ Khê và di chuyển thuận tiện"
       }
     ]
   },

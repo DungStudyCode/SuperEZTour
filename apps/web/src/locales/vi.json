@@ -451,11 +451,17 @@
     "menuToggle": "Mở/đóng menu điều hướng",
     "daNang": {
       "discover": "Khám phá",
+      "packages": "Tour riêng trọn gói",
       "services": "Dịch vụ riêng",
       "accommodation": "Lưu trú cao cấp",
-      "attractions": "Tọa độ",
+      "attractions": "Điểm tham quan",
+      "dailyTours": "Tour trong ngày",
+      "vouchers": "Ẩm thực · Spa",
+      "essentials": "Dịch vụ thiết yếu",
       "itinerary": "Lịch trình",
-      "tripBuilder": "Thiết kế tour"
+      "journal": "Blog",
+      "consultation": "Tư vấn",
+      "tripBuilder": "Tư vấn tour riêng"
     },
     "haNoi": {
       "oldQuarter": "Phố cổ 36 phố",

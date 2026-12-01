@@ -41,7 +41,7 @@ try {
     WHERE assignee_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM superez_admin.employees e WHERE e.id=l.assignee_id)`);
   assert.equal(orphan.count,0);
   const applied=await migrate(owner);
-  const expected=['003_lead_management_state.sql','004_lead_management_history.sql','005_lead_management_indexes.sql','006_internal_notifications.sql'];
+  const expected=['003_lead_management_state.sql','004_lead_management_history.sql','005_lead_management_indexes.sql','006_internal_notifications.sql','007_product_catalog.sql'];
   assert.deepEqual(applied,expected.slice(expected.length-applied.length));
   assert.deepEqual(await migrate(owner),[]);
   const secret=randomBytes(32).toString('hex');

@@ -116,7 +116,8 @@ export const DEFAULT_TRIP_STATE = {
   
   // Step 2: Accommodation
   accommodationType: 'resort', // '4star' | '5star' | 'resort' | 'villa' | 'self'
-  accommodationName: 'Hyatt Regency Danang Resort & Spa',
+  accommodationName: '',
+  accommodationPropertyId: '',
   
   // Step 3: Transportation
   transportType: 'suv-7', // 'suv-7' | 'van-16' | 'limousine-vip' | 'coach-35' | 'coach-45' | 'consultant'
@@ -165,6 +166,7 @@ export const TripBuilderProvider = ({ children, destinationConfig }) => {
     durationDays: isHanoi ? 3 : DEFAULT_TRIP_STATE.durationDays,
     accommodationType: isHanoi ? 'heritage' : DEFAULT_TRIP_STATE.accommodationType,
     accommodationName: isHanoi ? '' : DEFAULT_TRIP_STATE.accommodationName,
+    accommodationPropertyId: isHanoi ? '' : DEFAULT_TRIP_STATE.accommodationPropertyId,
     selectedAttractions: getInitialSelectionsForDestination(destinationConfig),
     culinaryPreferences: isHanoi ? [] : DEFAULT_TRIP_STATE.culinaryPreferences,
     guideLanguage: isKorean ? '한국어 (전담)' : 'Tiếng Việt',
@@ -195,6 +197,9 @@ export const TripBuilderProvider = ({ children, destinationConfig }) => {
         accommodationName: didSwitchDestination
           ? (nextSlug === 'ha-noi' ? '' : DEFAULT_TRIP_STATE.accommodationName)
           : prev.accommodationName,
+        accommodationPropertyId: didSwitchDestination
+          ? (nextSlug === 'ha-noi' ? '' : DEFAULT_TRIP_STATE.accommodationPropertyId)
+          : (prev.accommodationPropertyId || ''),
         guideLanguage:
           prev.guideLanguage === '한국어 (전담)' || prev.guideLanguage === 'Tiếng Việt'
             ? isKorean
@@ -266,6 +271,7 @@ export const TripBuilderProvider = ({ children, destinationConfig }) => {
       if (serviceType === 'accommodation') {
         update.accommodationType = value.category || value.id || 'resort';
         if (value.name) update.accommodationName = value.name;
+        if (value.id) update.accommodationPropertyId = value.id;
         update.currentStep = 2;
       } else if (serviceType === 'transportation') {
         update.transportType = value.id || 'suv-7';
@@ -316,6 +322,7 @@ export const TripBuilderProvider = ({ children, destinationConfig }) => {
       durationDays: isHanoi ? 3 : DEFAULT_TRIP_STATE.durationDays,
       accommodationType: isHanoi ? 'heritage' : DEFAULT_TRIP_STATE.accommodationType,
       accommodationName: isHanoi ? '' : DEFAULT_TRIP_STATE.accommodationName,
+      accommodationPropertyId: isHanoi ? '' : DEFAULT_TRIP_STATE.accommodationPropertyId,
       selectedAttractions: getInitialSelectionsForDestination(destinationConfig),
       culinaryPreferences: isHanoi ? [] : DEFAULT_TRIP_STATE.culinaryPreferences,
       guideLanguage: isKorean ? '한국어 (전담)' : 'Tiếng Việt',

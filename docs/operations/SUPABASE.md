@@ -29,6 +29,8 @@ Provision two distinct PostgreSQL login roles per environment:
 2. Rehearse full restore into an isolated staging database. Compare migration checksums, representative row integrity and grants, including column and sequence grants. Verify idempotency replay, lead activity, employee/audit rows, notification delivery and read state. Measure elapsed time and record recovery observations before agreeing RPO/RTO.
 3. Apply the approved PII retention and anonymization schedule consistently across live tables (`lead_private`), logs, and off-host backups.
 4. A restored session can authenticate again if its stored digest and expiry are valid. Keep the restored instance off ingress while revoking restored active employee sessions, removing stale login challenges and validating credential and key rotation requirements. Confirm old cookies receive 401 and new authentication succeeds before reopening traffic.
+5. Treat restored temporary credentials as potentially previously used. While ingress is closed, inventory accounts with outstanding temporary credentials and have the authorized operator replace or disable them through the approved identity procedure. Preserve last usable ADMIN protection. Clear restored anonymous challenges before accepting fresh challenges. Verify old temporary credentials and challenge/cookie pairs are rejected, role grants match the reviewed matrix, and a fresh ADMIN and CONSULTANT can sign in with their expected scopes.
+6. Keep the worker inactive until restored notification readiness and role grants have been checked. Resume with a controlled synthetic smoke test and compare committed events, recipient counts, and read state. A restored historical outbox entry must remain outside the internal delivery cutover. Open ingress only after recording these checks and the session recovery outcome.
 
 ## 5. Migration 006 rollout and application rollback
 
@@ -37,6 +39,21 @@ Provision two distinct PostgreSQL login roles per environment:
 3. Roll out the application after verifying schema and role compatibility. The listening API starts the worker when managed Lead functionality is enabled. Verify liveness, readiness, anonymous and authenticated boundaries, synthetic intake/idempotency, notification delivery and SSE.
 4. Track eligible pending/retry depth, age of the oldest due job and exhausted-job counts privately. Alert on trends using the approved monitoring service. Keep raw Lead and recipient data out of metrics. Establish a staging SSE connection baseline before setting thresholds.
 5. If application rollout fails, close feature ingress, stop the affected worker/application revision and assess rollback compatibility against the current database. A release rollback leaves the additive schema in place. If database recovery is required, restore to a separate target, protect sessions and re-run the recovery checks before switching traffic.
+
+For private operator checks, group internal outbox entries by state and compute the age of the oldest pending or retry entry. Keep these aggregates behind the database operations boundary. Review worker interruption logs alongside readiness and request IDs. Do not use individual recipient IDs, payloads, customer details, or credentials in health and alert output. Verify alert delivery and SSE connection diagnostics in staging.
+
+Use `NOTIFICATION_WORKER_STARTED` and `NOTIFICATION_WORKER_STOPPED` for worker lifecycle. `NOTIFICATION_DELIVERY_FAILED` reports committed retry or exhausted state. `NOTIFICATION_WORKER_UNAVAILABLE` covers worker interruptions outside delivery. Stream opened/closed logs report the current in-process count. Correlate API failures with the request ID. These signals contain no recipient or outbox identifiers.
+
+```sql
+SELECT
+  count(*) FILTER (WHERE status = 'PENDING') AS pending,
+  count(*) FILTER (WHERE status = 'RETRY') AS retry,
+  count(*) FILTER (WHERE status = 'EXHAUSTED') AS exhausted,
+  extract(epoch FROM clock_timestamp() - min(created_at)
+    FILTER (WHERE status IN ('PENDING', 'RETRY')))::bigint AS oldest_waiting_seconds
+FROM superez_leads.notification_outbox
+WHERE internal_delivery;
+```
 
 ## 6. Official References
 - [Supabase: Connecting to Postgres & Supavisor Modes](https://supabase.com/docs/guides/database/connecting-to-postgres)

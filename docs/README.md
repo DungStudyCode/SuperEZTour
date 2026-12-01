@@ -17,7 +17,7 @@
 
 - Admin · [03.3C Admin Portal](reports/admin/TASK-03.3C_ADMIN-PORTAL_REPORT.md), [03.4 Notifications](reports/admin/TASK-03.4_NOTIFICATION-SYSTEM_REPORT.md).
 - Backend · [03.3A Authentication](reports/backend/TASK-03.3A_ADMIN-AUTHENTICATION_REPORT.md), [03.3B Lead Management API](reports/backend/TASK-03.3B_LEAD-MANAGEMENT-API_REPORT.md).
-- Customer Web · [Hà Nội Screen 6 Atlas](reports/web/TASK-HANOI-SCREEN6_ATLAS-V1_REPORT.md), [Đà Nẵng Commerce Task 02](../apps/web/src/features/commerce/TASK_02_IMPLEMENTATION_REPORT.md), [Đà Nẵng Commerce Task 04](reports/web/TASK-DA-NANG-04_PRODUCT-INTERACTION_REPORT.md).
+- Customer Web · [Hà Nội Screen 6 Atlas](reports/web/TASK-HANOI-SCREEN6_ATLAS-V1_REPORT.md), [Đà Nẵng Commerce Task 02](../apps/web/src/features/commerce/TASK_02_IMPLEMENTATION_REPORT.md), [Đà Nẵng Commerce Task 04](reports/web/TASK-DA-NANG-04_PRODUCT-INTERACTION_REPORT.md), [Đà Nẵng Commerce Task 05](reports/web/TASK-DA-NANG-05_PAGE-INTEGRATION_REPORT.md), [Đà Nẵng Commerce Task 05.1](reports/web/TASK-DA-NANG-05.1_COMPACT-NAV-JOURNAL_REPORT.md), [TPMS Accommodation Stage 00 Web Discovery](reports/web/TASK-TPMS-ACC-00_WEB-DISCOVERY_REPORT.md), [Đà Nẵng Accommodation Showcase V2](reports/web/TASK-DANANG-ACCOMMODATION-SHOWCASE-V2_REPORT.md).
 
 ## Audits và bằng chứng
 
@@ -25,3 +25,21 @@
 - [Đà Nẵng Commerce Audit](audits/DA_NANG_CONTEXTUAL_COMMERCE_PRE_IMPLEMENTATION_AUDIT.md), [Implementation Plan V2](audits/DA_NANG_CONTEXTUAL_COMMERCE_IMPLEMENTATION_PLAN_V2.md).
 - [Hà Nội Screen 6 Shared Map](audits/HANOI_SCREEN6_SHARED_MAP_SOURCE_AUDIT.md), [Hà Nội Screen 7 Journal](audits/HANOI_SCREEN7_JOURNAL_SOURCE_AUDIT.md).
 - [Bằng chứng audit và kiểm thử](../audit-evidence/).
+
+## TPMS Accommodation
+
+- [Accommodation V1 Master Specification và RTM](architecture/ACCOMMODATION_MASTER_SPEC.md).
+
+## Home First
+
+- [HOME-01 Commerce Navbar và Mega Menu](reports/web/TASK-HOME-01_COMMERCE-NAVBAR_REPORT.md).
+- [HOME-03 Visual Product Category Collection](reports/web/TASK-HOME-03_VISUAL-PRODUCT-COLLECTION_REPORT.md).
+- [SHOP-01 Marketplace UI Prototype](reports/web/TASK-SHOP-01_MARKETPLACE-PROTOTYPE_REPORT.md).
+- [SHOP-02 Shared Product Detail UI Prototype](reports/web/TASK-SHOP-02_SHARED-PRODUCT-DETAIL_REPORT.md).
+- [SHOP-03 Product Catalog Database & API Foundation](reports/backend/TASK-SHOP-03_PRODUCT-CATALOG-FOUNDATION_REPORT.md).
+- [SHOP-04 Customer Web Catalog Integration](reports/web/TASK-SHOP-04_CUSTOMER-CATALOG-INTEGRATION_REPORT.md).
+
+## Product Detail V2
+
+- [PDP-00 Targeted Source Discovery](reports/web/TASK-PDP-00_TARGETED-SOURCE-DISCOVERY_REPORT.md).
+- [PDP-01 Shared Product Detail Foundation](reports/web/TASK-PDP-01_SHARED-PRODUCT-DETAIL-FOUNDATION_REPORT.md).

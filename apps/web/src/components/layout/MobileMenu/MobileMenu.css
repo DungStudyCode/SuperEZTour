@@ -28,7 +28,9 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid #EAE6DF;
+  background-color: var(--navbar-bg-color);
+  background-image: var(--navbar-bg-sky-cloud);
+  border-bottom: 1px solid var(--navbar-border-bottom);
 }
 
 .mobile-logo-img {
@@ -36,7 +38,11 @@
   width: auto;
   aspect-ratio: 2111 / 459;
   object-fit: contain;
-  border-radius: 6px;
+  border-radius: 0;
+  -webkit-mask-image: var(--navbar-logo-mask-h), var(--navbar-logo-mask-v);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--navbar-logo-mask-h), var(--navbar-logo-mask-v);
+  mask-composite: intersect;
 }
 
 .mobile-menu-close {

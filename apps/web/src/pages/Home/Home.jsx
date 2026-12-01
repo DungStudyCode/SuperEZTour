@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import HeroBanner from './sections/HeroBanner/HeroBanner';
+import ProductCollection from './sections/ProductCollection/ProductCollection';
 import DestinationNavigation from './sections/DestinationNavigation/DestinationNavigation';
 import SignatureJourneys from './sections/SignatureJourneys/SignatureJourneys';
 import TravelThemes from './sections/TravelThemes/TravelThemes';
@@ -36,6 +37,7 @@ const Home = ({ onOpenQuoteModal, onSelectDestination }) => {
     <main className="home-page-main">
       {/* 01. Cinematic Hero with Instant Destination Search */}
       <HeroBanner onOpenQuoteModal={onOpenQuoteModal} />
+      <ProductCollection />
 
       {/* 02. Destination Discovery & Explore by Region (All 10 Vietnam Destinations) */}
       <DestinationNavigation

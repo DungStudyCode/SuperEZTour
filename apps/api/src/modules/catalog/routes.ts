@@ -1,0 +1,155 @@
+﻿import type { FastifyInstance } from 'fastify';
+import type { Pool } from 'pg';
+import { KNOWN_DESTINATIONS } from '@superez/contracts';
+import { ApiError } from '../../shared/errors.ts';
+
+const categories = [
+  'private-tours', 'accommodation', 'private-transport', 'golf', 'attraction-tickets',
+  'experiences', 'dining', 'cruises', 'spa-wellness', 'local-guides',
+];
+const styles = ['family', 'couple', 'wellness', 'culture', 'outdoor', 'luxury', 'food'];
+const formats = ['multi-day', 'day', 'half-day', 'single-use', 'flexible'];
+const units = ['person', 'group', 'room-night', 'vehicle-trip', 'vehicle-day', 'person-round', 'ticket', 'session', 'person-cruise', 'guide-day'];
+const placements = ['homepage', 'marketplace', 'destination'];
+const choice = (values: readonly string[]) => ({ type: 'string', enum: values });
+const boundedDigits = (max: number) => ({ type: 'string', pattern: '^[1-9][0-9]*$', maxLength: max });
+const emptyQuery = { type: 'object', additionalProperties: false, properties: {} };
+const productQuery = {
+  ...emptyQuery, properties: {
+    category: choice(categories), destination: choice(KNOWN_DESTINATIONS), style: choice(styles), format: choice(formats),
+    q: { type: 'string', minLength: 1, maxLength: 120 }, unit: choice(units), groupSize: boundedDigits(4),
+    minPrice: boundedDigits(10), maxPrice: boundedDigits(10),
+    sort: choice(['recommended', 'name-ko', 'name-vi', 'price-asc', 'price-desc']),
+    page: boundedDigits(4), limit: boundedDigits(2),
+  },
+};
+const featuredQuery = {
+  ...productQuery, required: ['placement'], properties: { ...productQuery.properties, placement: choice(placements) },
+};
+const slugParams = {
+  type: 'object', required: ['slug'], additionalProperties: false,
+  properties: { slug: { type: 'string', pattern: '^[a-z][a-z0-9-]{0,79}$' } },
+};
+
+interface Query {
+  category?: string; destination?: string; style?: string; format?: string; q?: string;
+  unit?: string; groupSize?: string; minPrice?: string; maxPrice?: string; sort?: string;
+  page?: string; limit?: string; placement?: string;
+}
+
+type Pair = { ko: string; vi: string };
+interface ProductRow {
+  id: string; slug: string; category_id: string; name_ko: string; name_vi: string;
+  summary_ko: string; summary_vi: string; overview_ko: string; overview_vi: string;
+  cover_url: string; cover_alt_ko: string; cover_alt_vi: string; destination_ids: string[]; styles: string[];
+  price_mode: string; price_amount: number | null; price_unit: string | null; price_group_size: number | null;
+  service_format: string | null; duration_minutes: number | null; sales_status: string; illustrative: boolean;
+  revision: number; updated_at: Date; related_ids: string[];
+  media: { id: string; kind: string; url: string; alt: Pair }[];
+  content: { id: string; kind: string; heading: Pair | null; body: Pair }[];
+  placements: Record<string, number>;
+}
+
+const cardColumns = `id,slug,category_id,name_ko,name_vi,summary_ko,summary_vi,cover_url,cover_alt_ko,cover_alt_vi,
+  destination_ids,styles,price_mode,price_amount,price_unit,price_group_size,service_format,duration_minutes,sales_status,illustrative`;
+const detailColumns = `${cardColumns},overview_ko,overview_vi,revision,updated_at,media,content,placements,related_ids`;
+const pair = (ko: string, vi: string): Pair => ({ ko, vi });
+
+function card(row: ProductRow) {
+  return {
+    id: row.id, slug: row.slug, categoryId: row.category_id, destinationIds: row.destination_ids,
+    name: pair(row.name_ko, row.name_vi), summary: pair(row.summary_ko, row.summary_vi),
+    cover: { url: row.cover_url, alt: pair(row.cover_alt_ko, row.cover_alt_vi) },
+    styles: row.styles, serviceFormat: row.service_format, durationMinutes: row.duration_minutes,
+    price: { mode: row.price_mode, currency: 'KRW', amount: row.price_amount, unit: row.price_unit, groupSize: row.price_group_size },
+    salesStatus: row.sales_status, illustrative: row.illustrative,
+  };
+}
+
+function composeListing(query: Query) {
+  const low = query.minPrice === undefined ? null : Number(query.minPrice);
+  const high = query.maxPrice === undefined ? null : Number(query.maxPrice);
+  const group = query.groupSize === undefined ? null : Number(query.groupSize);
+  const page = Number(query.page ?? 1);
+  const limit = Number(query.limit ?? 20);
+  const priceOrder = query.sort === 'price-asc' || query.sort === 'price-desc';
+  if ((!query.unit && (group !== null || low !== null || high !== null || priceOrder))
+    || (group !== null && (query.unit !== 'person' || group > 1000)) || limit > 50
+    || (low !== null && low > 2147483647) || (high !== null && high > 2147483647)
+    || (low !== null && high !== null && low > high)) {
+    throw new ApiError(422, 'VALIDATION_FAILED');
+  }
+  const conditions = [];
+  const args: (string | number | null)[] = [];
+  const bind = (value: string | number | null) => { args.push(value); return '$' + args.length; };
+  if (query.category) conditions.push(`category_id=${bind(query.category)}`);
+  if (query.destination) conditions.push(`${bind(query.destination)}=ANY(destination_ids)`);
+  if (query.style) conditions.push(`${bind(query.style)}=ANY(styles)`);
+  if (query.format) conditions.push(`service_format=${bind(query.format)}`);
+  if (query.q?.trim()) {
+    const search = bind(query.q.trim().normalize('NFC'));
+    conditions.push(`(strpos(lower(name_ko),lower(${search}))>0 OR strpos(lower(name_vi),lower(${search}))>0)`);
+  }
+  if (query.unit) {
+    conditions.push(`price_unit=${bind(query.unit)}`);
+    conditions.push(`price_group_size IS NOT DISTINCT FROM ${bind(group)}::int`);
+  }
+  if (low !== null) conditions.push(`price_amount>=${bind(low)}`);
+  if (high !== null) conditions.push(`price_amount<=${bind(high)}`);
+  let rank = '';
+  if (query.placement) {
+    const placement = bind(query.placement);
+    conditions.push(`placements ? ${placement}`);
+    rank = `(placements->>${placement})::int,`;
+  }
+  const order = query.sort === 'name-ko' ? 'name_ko,' : query.sort === 'name-vi' ? 'name_vi,'
+    : priceOrder ? (query.sort === 'price-asc' ? 'price_amount ASC,' : 'price_amount DESC,') : rank;
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+  return { sql: `${where} ORDER BY ${order}display_order,id LIMIT ${bind(limit + 1)} OFFSET ${bind((page - 1) * limit)}`, args, page, limit };
+}
+
+export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview: boolean) {
+  const prefix = '/api/v1/catalog';
+  const source = preview
+    ? '(SELECT * FROM superez_catalog.published_products UNION ALL SELECT * FROM superez_catalog.preview_products) catalog'
+    : 'superez_catalog.published_products';
+  const rate = { rateLimit: { max: 120, timeWindow: 60000 } };
+  app.get(prefix + '/categories', { schema: { querystring: emptyQuery }, config: rate }, async () => {
+    const { rows } = await pool.query(`SELECT id,name_ko,name_vi,description_ko,description_vi,cover_url,display_order,sales_open
+      FROM superez_catalog.visible_categories ORDER BY display_order,id`);
+    return { items: rows.map(row => ({
+      id: row.id, name: pair(row.name_ko, row.name_vi), description: pair(row.description_ko, row.description_vi),
+      coverUrl: row.cover_url, displayOrder: row.display_order, salesOpen: row.sales_open,
+    })) };
+  });
+  const listing = async (query: Query) => {
+    const { sql, args, page, limit } = composeListing(query);
+    const { rows } = await pool.query<ProductRow>(`SELECT ${cardColumns} FROM ${source} ${sql}`, args);
+    return { items: rows.slice(0, limit).map(card), page, limit, hasMore: rows.length > limit };
+  };
+  app.get<{ Querystring: Query }>(prefix + '/products', { schema: { querystring: productQuery }, config: rate },
+    async request => listing(request.query));
+  app.get<{ Querystring: Query }>(prefix + '/products/featured', { schema: { querystring: featuredQuery }, config: rate },
+    async request => listing(request.query));
+
+  async function lookup(slug: string) {
+    const { rows: [row] } = await pool.query<ProductRow>(`SELECT ${detailColumns} FROM ${source} WHERE slug=$1`, [slug]);
+    if (!row) throw new ApiError(404, 'NOT_FOUND');
+    return row;
+  }
+  app.get<{ Params: { slug: string } }>(prefix + '/products/:slug', { schema: { params: slugParams, querystring: emptyQuery }, config: rate },
+    async request => {
+      const row = await lookup(request.params.slug);
+      return {
+        ...card(row), overview: pair(row.overview_ko, row.overview_vi), revision: row.revision,
+        updatedAt: row.updated_at.toISOString(), media: row.media, content: row.content, placements: row.placements,
+      };
+    });
+  app.get<{ Params: { slug: string } }>(prefix + '/products/:slug/related', { schema: { params: slugParams, querystring: emptyQuery }, config: rate },
+    async request => {
+      const product = await lookup(request.params.slug);
+      const { rows } = await pool.query<ProductRow>(`SELECT ${cardColumns} FROM ${source}
+        WHERE id=ANY($1::uuid[]) ORDER BY array_position($1::uuid[],id) LIMIT 20`, [product.related_ids]);
+      return { items: rows.map(card) };
+    });
+}

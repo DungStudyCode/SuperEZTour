@@ -4,12 +4,19 @@ import {resolve} from 'node:path';
 import {synthetic} from '../../api/tests/fixtures/setup.ts';
 
 test('Live notifications reconcile across tabs and survive SSE fallback',async({page,context,request})=>{
+ page.on('response',response=>{
+  const path=new URL(response.url()).pathname;
+  if(/^(\/api\/v1\/admin\/auth\/(csrf|login|me)|\/api\/v1\/admin\/employees)$/.test(path))
+   console.log('T2 HTTP',response.request().method(),path,response.status());
+ });
  const apiOrigin='http://127.0.0.1:'+(process.env.SUPEREZ_ADMIN_API_PORT??'3103');
  const bell=page.locator('summary[aria-label^="Thông báo"]');
  await page.goto('login');
  await page.getByLabel('Email công việc').fill(process.env.SUPEREZ_ADMIN_E2E_EMAIL!);
  await page.getByLabel('Mật khẩu',{exact:true}).fill(process.env.SUPEREZ_ADMIN_E2E_PASSWORD!);
+ const login=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/admin/auth/login'&&r.request().method()==='POST');
  await page.getByRole('button',{name:'Đăng nhập'}).click();
+ expect((await login).status(),'Login HTTP status').toBe(200);
  await expect(bell).toBeVisible();
  await page.goto('notifications');
  await expect(page.getByRole('heading',{name:'Thông báo',exact:true})).toBeVisible();
@@ -67,6 +74,12 @@ test('Live notifications reconcile across tabs and survive SSE fallback',async({
  if(screenshots)await page.screenshot({path:resolve(screenshots,'dropdown.png')});
  await dropdown.getByRole('link',{name:'Xem tất cả thông báo'}).click();
  if(screenshots)await page.screenshot({path:resolve(screenshots,'center.png')});
+ const notificationLink=page.getByRole('main').getByRole('link',{name:'Mở Lead'}).first();
+ const href=await notificationLink.getAttribute('href');
+ expect(href).toMatch(/^\/admin\/leads\/[0-9a-f-]{36}$/);
+ await notificationLink.click();
+ await expect(page.getByRole('dialog')).toBeVisible();
+ await page.goto('notifications');
  await markAll.click();
  await expect(tab.locator('summary')).toHaveAccessibleName('Thông báo');
  await tab.reload();

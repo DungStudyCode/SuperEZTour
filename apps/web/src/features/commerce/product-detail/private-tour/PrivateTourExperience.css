@@ -1,0 +1,197 @@
+.pd:has(.private-tour-config) {
+  --mp-ink: #173c62;
+  --mp-orange: #a4491c;
+  --mp-line: #dbe2ea;
+  --tour-orange: #e77936;
+  --tour-neutral: #f5f7fa;
+  background-color: #fff;
+}
+
+.pd:has(.private-tour-config) .pd-layout {
+  grid-template-columns: minmax(0, 65fr) minmax(280px, 35fr);
+}
+
+.pd:has(.private-tour-config) .pd-gallery:not(:has(.pd-thumbs button:nth-child(2))) .pd-thumbs,
+.pd:has(.private-tour-config) #product-policies,
+.pd:has(.private-tour-config) .pd-section-links a[href="#product-policies"] {
+  display: none;
+}
+
+.pd:has(.private-tour-config) .pd-gallery:has(.pd-thumbs button:nth-child(5)) {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 6px;
+}
+
+.pd:has(.private-tour-config) .pd-gallery:has(.pd-thumbs button:nth-child(5)) .pd-thumbs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0;
+  gap: 6px;
+}
+
+.pd:has(.private-tour-config) .pd-gallery:has(.pd-thumbs button:nth-child(5)) .pd-thumbs button:is(:first-child, :nth-child(n+6)) {
+  display: none;
+}
+
+.pd:has(.private-tour-config) .pd-gallery:has(.pd-thumbs button:nth-child(5)) .pd-thumbs img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+
+.pd:has(.private-tour-config) .pd-photo :is(img, video) {
+  aspect-ratio: 4 / 3;
+}
+
+.pd:has(.private-tour-config) .pd-dialog-wide {
+  width: calc(100% - 24px);
+  max-width: none;
+}
+
+.pd:has(.private-tour-config) .pd-section-links {
+  position: sticky;
+  top: 84px;
+  z-index: 3;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  background: white;
+  padding-block: 14px;
+}
+
+.pd:has(.private-tour-config) .pd-section-links a {
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.pd:has(.private-tour-config) .pd-section {
+  padding-block: clamp(22px, 4vw, 42px);
+  scroll-margin-top: 150px;
+}
+
+.private-tour-config {
+  color: #173c62;
+  padding: clamp(14px, 2vw, 24px);
+  border-radius: 8px;
+}
+
+.private-tour-config label {
+  display: grid;
+  gap: 5px;
+  margin-top: 10px;
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.private-tour-config :is(input, select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px;
+  border: 1px solid #c8d2dd;
+  border-radius: 5px;
+  background: white;
+  color: #173c62;
+  font: inherit;
+}
+
+.private-tour-config .pd-cost,
+.private-tour-packages button[aria-pressed="true"] {
+  background: #f5f7fa;
+}
+
+.pd:has(.private-tour-config) .pd-primary {
+  color: #182534;
+  background: var(--tour-orange);
+  border-color: var(--tour-orange);
+}
+
+.private-tour-action-note { color: #536479; font-size: .85rem; }
+
+.private-tour-packages,
+.private-tour-services {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.private-tour-packages button,
+.private-tour-services > div {
+  padding: 14px;
+  border: 1px solid #dbe2ea;
+  border-radius: 5px;
+}
+
+.private-tour-packages button {
+  display: grid;
+  gap: 5px;
+  color: #173c62;
+  background: white;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.private-tour-packages button[aria-pressed="true"] { border-color: #173c62; }
+.private-tour-services dt { font-weight: 700; }
+.private-tour-services dd { margin: 4px 0 0; }
+
+.private-tour-itinerary details { border-bottom: 1px solid #dbe2ea; }
+.private-tour-itinerary summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 9px;
+}
+.private-tour-itinerary summary span { color: #a4491c; font-size: .85rem; }
+.private-tour-itinerary summary svg { flex: none; margin-inline-start: auto; }
+.private-tour-itinerary details[open] summary svg { transform: rotate(180deg); }
+.private-tour-itinerary img { width: 100%; max-height: 320px; object-fit: cover; }
+
+.private-tour-journal {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 14px;
+}
+
+.private-tour-journal a {
+  color: #173c62;
+  text-decoration: none;
+}
+.private-tour-journal a:first-child { grid-column: 1 / -1; }
+.private-tour-journal a:hover h3 { text-decoration: underline; }
+.private-tour-journal img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+.private-tour-journal a:first-child img { aspect-ratio: 16 / 8; }
+.private-tour-journal span { color: #a4491c; font-weight: 700; font-size: .78rem; }
+.private-tour-journal h3 { font-size: 1.1rem; margin-top: 4px; }
+.private-tour-journal a:first-child h3 { font-size: clamp(1.25rem, 3vw, 1.8rem); }
+
+.private-tour-consult {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 15px;
+  color: #173c62;
+  background: #f5f7fa;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .pd:has(.private-tour-config) .pd-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(265px, 39%);
+  }
+  .pd:has(.private-tour-config) .pd-gallery:has(.pd-thumbs button:nth-child(5)) { grid-template-columns: 1fr; }
+  .pd:has(.private-tour-config) .pd-gallery:has(.pd-thumbs button:nth-child(5)) .pd-thumbs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 690px) {
+  .pd:has(.private-tour-config) .pd-layout,
+  .private-tour-services { grid-template-columns: minmax(0, 1fr); }
+  .pd:has(.private-tour-config) .pd-section-links { top: 64px; }
+  .pd:has(.private-tour-config) .pd-photo :is(img, video) { aspect-ratio: 16 / 10; }
+  .private-tour-journal { gap: 16px; }
+}

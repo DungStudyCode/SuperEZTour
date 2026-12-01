@@ -24,45 +24,46 @@ Nginx serves `/var/www/superez/current`. On release activation, `/opt/superez/sc
 
 Scripts are located in `scripts/deployment/` (`deploy.ps1` and `rollback.ps1`), with root wrapper compatibility via `npm run deploy:dry-run`:
 
-### 2.1 Safe Local Dry-Run (Zero Network / Zero Production Impact)
-Validates workspace structure (`@superez/web`), builds or inspects `apps/web/dist`, checks bundle/asset integrity, and prints the planned deployment actions **without opening any SSH/SCP connection**:
+### 2.1 Local dry-run
+
+Preview the targets and Git commit. The dry-run exits before building or connecting to the VPS.
+
 ```powershell
 npm run deploy:dry-run
-# or directly:
-powershell -ExecutionPolicy Bypass -File .\scripts\deployment\deploy.ps1 -DryRun
+.\scripts\deployment\deploy.ps1 -Target All -DryRun
 ```
 
-To also run remote SSH preflight checks without uploading or switching releases, pass `-CheckRemote`:
+### 2.2 Deploy an authorized release
+
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\deployment\deploy.ps1 -DryRun -CheckRemote
+.\scripts\deployment\deploy.ps1 -Target Web
+.\scripts\deployment\deploy.ps1 -Target API
+.\scripts\deployment\deploy.ps1 -Target Admin
+.\scripts\deployment\deploy.ps1 -Target All
 ```
 
-### 2.2 Production Frontend Deployment (Requires Explicit Authorization)
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\deployment\deploy.ps1
-```
-
-Seven-step pipeline:
-1. **`[1/7] Preflight`:** Verifies monorepo root, `apps/web/package.json` (`@superez/web`), CLI tools (`node`, `npm`, `ssh`, `scp`, `curl.exe`), SSH key, and remote `/opt/superez/scripts/{deploy,rollback}.sh`.
-2. **`[2/7] Build`:** Cleans `apps/web/dist`, runs `npm run build:web`, validates `index.html` and all referenced JS/CSS chunks (plus byte sizes of any `.glb` models if present).
-3. **`[3/7] Create Release`:** Creates an immutable `/var/www/superez/releases/<ReleaseId>` directory.
-4. **`[4/7] Upload`:** Uploads `apps/web/dist/.` over SCP (`chmod 755` directories, `644` files — never `777`).
-5. **`[5/7] Validate`:** Verifies remote file count, `index.html`, `assets/`, and exact `.glb` byte parity if applicable.
-6. **`[6/7] Activate`:** Calls `/opt/superez/scripts/deploy.sh <ReleaseId>`.
-7. **`[7/7] Health Check & Auto-Rollback`:** Verifies HTTPS `200` on `https://superez.site`, live HTML bundle hash match, all referenced JS/CSS assets, SPA fallback on `/destinations/ha-noi`, and `https://api.vivu.site/health` isolation. Automatically triggers `rollback.sh` if `current` points to the new release and any check fails.
+Check that HEAD is the authorized commit. The script builds from a temporary Git archive without workspace environment files. It uploads over pinned SSH, verifies the archive SHA-256 on the VPS and serializes activation and rollback with a Super EZ Tour lock. Web keeps the existing server scripts and checks the home, Hà Nội and Đà Nẵng entry points, JS/CSS and GLB responses. The release helper checks ViVu health before and after activation. Admin reports `STAGED` while its HTTPS vhost is absent. `All` deploys Web independently, then attempts API and Admin, reporting each result. A failed target restores its own earlier release where available.
 
 ### 2.3 Manual Rollback
+
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\deployment\rollback.ps1
+.\scripts\deployment\rollback.ps1 -Target Web
+.\scripts\deployment\rollback.ps1 -Target API
+.\scripts\deployment\rollback.ps1 -Target Admin
 ```
+
+Rollback prompts for confirmation, requires a previous release, and checks health again. API rollback switches the Compose image. Database recovery is a separate procedure. Releases are retained.
 
 ---
 
-## 3. Future API Deployment & Least-Privilege Migration
+## 3. API and Admin prerequisites
 
-- **API Container (`apps/api/Dockerfile`):** Builds from the monorepo root (`docker build -f apps/api/Dockerfile -t superez-lead-api:local .`), bundling `@superez/api` (`dist/`) and `@superez/contracts` under non-root `USER node` on port `3103`. Production migrations execute via `node dist/database/migrate.js`.
-- **Nginx Reverse Proxy Template:** See `infrastructure/nginx/superez.site.conf.example` (reference template — verify live `/etc/nginx/sites-available/` before applying).
-- **Least-Privilege SSH User Plan:** Current scripts default to `root` for backward compatibility with existing `/opt/superez/scripts/`. Before enabling automated CI/CD, provision a dedicated Linux user `superez_deploy` scoped strictly to `/var/www/superez` and `/opt/superez/scripts`.
+- API requires a Docker build host targeting Linux amd64 and an isolated production PostgreSQL connection. Provision the runtime environment at `/etc/superez/api.env` and CA at `/etc/superez/database-ca.pem` through the authorized operator. Keep migration credentials out of the runtime environment. Confirm the migration set and readiness schema with [the database runbook](SUPABASE.md). The [production Compose file](../../infrastructure/docker/compose.prod.yml) binds port 3103 to loopback and keeps feature gates closed. The CLI runs no migrations.
+- Apply the [Customer API locations](../../infrastructure/nginx/superez-public-api.locations.example) only after loopback readiness. Admin uses the [separate vhost](../../infrastructure/nginx/admin.superez.site.conf.example), DNS `A admin.superez.site → 103.75.187.40`, and its own certificate. Install the HTTP ACME location first for certificate issuance. The Admin TLS vhost restricts static content and API access to loopback via a controlled SSH tunnel. Admin authentication and SSE require the production feature gate and separate verification. Check ViVu before and after an ingress change, and run `nginx -t` before reloading.
+
+### DEPLOY-03 backlog
+
+GitHub Actions CI/CD, blue-green and advanced zero-downtime API deployment, monitoring dashboard, large-scale load testing, automated cleanup, public API hostname, dedicated least-privilege deployment user, and bundle optimization.
 
 ---
 
@@ -78,6 +79,49 @@ VPS `103.75.187.40` co-hosts the live **ViVu** platform. All engineers must stri
 7. **NEVER** delete `/var/www/superez/current` or `/var/www/superez/previous` targets (retain at least the 5 most recent releases).
 
 ## 5. Operator troubleshooting and manual recovery
+
+### Task 03.5 ingress preparation
+
+Keep the production feature gates closed while validating routing in an isolated environment. Serve the Customer SPA and Admin SPA from separate roots. Give the Admin prefix its own SPA fallback and immutable asset location. Preserve same-origin API routing and no-store responses. Verify direct browser navigation to protected Admin paths and static-asset 404 behavior.
+
+For the notification stream, verify HTTP/1.1 forwarding, disabled proxy buffering and an upstream read timeout longer than the heartbeat interval. Test the API body limit, origin handling, private response caching, security headers and Secure cookie transport over HTTPS. Verify trusted proxy hops and rate-limit behavior in staging before enabling forwarded client-IP handling. The current Nginx sample remains a reference pending isolated syntax, routing, SSE and TLS verification.
+
+Reference locations for the isolated HTTPS server block follow. The release directory contains the Customer build at its root and the Admin build in its `admin/` subdirectory. The loopback upstream is the task-owned API.
+
+```nginx
+location = /admin { return 308 /admin/; }
+location ^~ /admin/assets/ {
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    add_header X-Content-Type-Options nosniff always;
+    try_files $uri =404;
+}
+location /admin/ {
+    add_header Cache-Control "no-store" always;
+    add_header X-Content-Type-Options nosniff always;
+    try_files $uri $uri/ /admin/index.html;
+}
+location = /api/v1/admin/notifications/stream {
+    proxy_pass http://127.0.0.1:3115;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_intercept_errors off;
+    proxy_read_timeout 45s;
+}
+location ^~ /api/v1/ {
+    proxy_pass http://127.0.0.1:3115;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    client_max_body_size 16k;
+    proxy_cache off;
+    proxy_intercept_errors off;
+}
+location / { try_files $uri $uri/ /index.html; }
+```
+
+For an isolated config, run `nginx -t -c <isolated-config>` first. Then use `curl -I` against Customer and Admin deep links and a missing asset. Verify API JSON errors with `curl -i` and verify unbuffered events with `curl -N` from an authenticated synthetic session. Confirm `no-store` on protected responses and check Secure cookies on HTTPS. Keep incoming forwarded IP headers outside the trust boundary until the ingress and trusted-hop policy is approved. Use the API environment body cap when it differs from the 16 KiB reference. Retain the existing TLS and Customer asset locations in the reviewed config.
 
 - Verify SSH key permissions before preflight. The deploying Windows account needs read access and the private key should have restrictive ACLs.
 - For a build error, run the workspace build locally and inspect its diagnostics. For an SCP error, verify connectivity and free space before retrying.

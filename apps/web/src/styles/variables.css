@@ -95,6 +95,36 @@
   --header-height-sticky: 76px;
   --mobile-bottom-nav-height: 64px;
 
+  /* Global Navbar V2 — Sky & Cloud Shared Tokens (Calibrated to Super EZ Tour Logo) */
+  --navbar-height-desktop: 76px;
+  --navbar-height-desktop-compact: 62px;
+  --navbar-height-mobile: 64px;
+  --navbar-height-mobile-compact: 56px;
+  --navbar-transition: 350ms cubic-bezier(0.16, 1, 0.3, 1);
+  --navbar-sky-primary: #A4D4FC;
+  --navbar-sky-mid: #C7E4FE;
+  --navbar-cloud-soft: #F7FBFF;
+  --navbar-bg-color: #C7E4FE;
+  --navbar-bg-sky-cloud:
+    radial-gradient(ellipse 220px 52px at 10% 58%, rgba(232, 244, 254, 0.88) 0%, rgba(199, 228, 254, 0.42) 62%, transparent 100%),
+    radial-gradient(ellipse 340px 48px at 28% 78%, rgba(250, 253, 255, 0.92) 0%, rgba(235, 246, 254, 0.5) 58%, transparent 100%),
+    radial-gradient(ellipse 380px 44px at 50% 24%, rgba(250, 253, 255, 0.85) 0%, rgba(228, 243, 254, 0.36) 62%, transparent 100%),
+    radial-gradient(ellipse 410px 54px at 70% 82%, rgba(252, 254, 255, 0.94) 0%, rgba(232, 245, 254, 0.48) 58%, transparent 100%),
+    radial-gradient(ellipse 280px 46px at 90% 34%, rgba(248, 252, 255, 0.84) 0%, rgba(218, 238, 253, 0.3) 64%, transparent 100%),
+    linear-gradient(90deg, rgba(168, 215, 252, 0.34) 0%, rgba(213, 234, 253, 0.14) 22%, rgba(164, 212, 252, 0.24) 54%, rgba(224, 241, 254, 0.18) 80%, rgba(172, 217, 252, 0.3) 100%),
+    linear-gradient(180deg, #A4D4FC 0%, #C7E4FE 52%, #E6F3FE 100%);
+  --navbar-logo-mask-h: linear-gradient(to right, transparent 0%, #000 1.5%, #000 98.5%, transparent 100%);
+  --navbar-logo-mask-v: linear-gradient(to bottom, transparent 0%, #000 3.4%, #000 96.6%, transparent 100%);
+  --navbar-border-bottom: rgba(126, 182, 232, 0.46);
+  --navbar-shadow-default: 0 2px 12px rgba(14, 46, 90, 0.06);
+  --navbar-shadow-sticky: 0 8px 24px rgba(14, 46, 90, 0.12);
+  --navbar-progress-height: 2.5px;
+  --navbar-progress-gradient: linear-gradient(90deg, #E66B37 0%, #FF7828 55%, #FFA94D 100%);
+  --navbar-ink-primary: #0E2752;
+  --navbar-ink-secondary: #2B4872;
+  --navbar-control-bg: rgba(250, 253, 255, 0.8);
+  --navbar-control-border: rgba(126, 182, 232, 0.55);
+
   /* Spacing Scale */
   --spacing-2xs: 4px;
   --spacing-xs: 8px;

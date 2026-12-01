@@ -775,6 +775,48 @@ Stakeholder confirmation on these three items will finalize Task 02 configuratio
 
 ## 33. Final Status
 
-- **Plan Status:** `PLAN_V2_READY_FOR_REVIEW`
-- **Implementation Authorization:** `IMPLEMENTATION_NOT_APPROVED`
-- **Next Action:** `WAITING_FOR_STAKEHOLDER_APPROVAL`
+- **Plan Status:** `APPROVED_AND_UPDATED_FOR_TASK_05_1`
+- **Implementation Authorization:** `TASK_05_1_AUTHORIZED`
+- **Next Action:** `TASK_05_1_IMPLEMENTATION_AND_REVIEW_GATE_BEFORE_TASK_06`
+
+---
+
+## 34. Addendum — Task 05.1: Compact Navbar, 13-Section Architecture, Travel Journal & Task 07 Roadmap
+
+Following Product Owner review of Task 05 (`2026-11-30`), the `/destinations/da-nang` page architecture is refined prior to Task 06:
+
+### 34.1 Compact Da Nang Navbar (Scoped to `da-nang`; Zero Hanoi Impact)
+- Replaces the 7-item Commerce anchor strip on Da Nang with an editorial **4-item Compact Navbar**:
+  1. **다낭 탐방 / Khám phá** → `#discover`
+  2. **추천 일정 / Lịch trình** → `#itinerary`
+  3. **트래블 저널 / Blog** → `#journal` (dynamically hidden via `mountedSectionIds` when `#journal` preview articles are hidden in unflagged `PUBLIC` builds, guaranteeing zero dead anchors)
+  4. **맞춤 상담 / Tư vấn** → `action: 'consultation'` (`isHighlight: true`), opening in-place consultation modal with `destinationId: 'da-nang'` while preserving `window.scrollY` and `Lenis` state.
+- Removes the redundant `100% 프라이빗 투어 / Tour Riêng 100%` header pill badge and the duplicate right-side `나만의 여행 만들기 / Thiết kế chuyến đi` CTA button on Da Nang (`[data-destination="da-nang"]`), keeping Logo, Destination Name, `KO/VI` switcher, and Scroll Progress bar. Hanoi (`ha-noi`) keeps its 6-item editorial navbar and header CTA unchanged.
+
+### 34.2 Expanded 13-Section Render Order on `/destinations/da-nang`
+| # | DOM ID | Component | Role |
+|---|---|---|---|
+| `01` | `#hero` (`#hero-portal`) | `AirplanePortalScene` | Opening Portal Hero |
+| `02` | `#discover` | `FlyThroughScene` | 3D Fly-Through Narrative *(Nav 1)* |
+| `03` | `#accommodation` | `Accommodation3DScene` | 5-Star Villa & Resort Showcase |
+| `04` | `#private-packages` | `DaNangPrivatePackages` | Commerce — Luxury Editorial Bento |
+| `05` | `#attractions` | `Interactive3DMap` | Interactive 3D Landmark Atlas |
+| `06` | `#daily-tours` | `DaNangDailyTours` | Commerce — Horizontal Experience Collection |
+| `07` | `#culinary` | `CulinaryFilmScene` | Culinary Documentary Scene |
+| `08` | `#vouchers` | `DaNangVouchers` | Commerce — Dining & Spa Lifestyle Split |
+| `09` | `#itinerary` | `ItineraryStickyTimeline` | Curated Sticky Timeline *(Nav 2)* |
+| `10` | `#essentials` | `DaNangEssentials` | Commerce — Compact Service Hub |
+| `11` | `#journal` | `DaNangTravelJournal` | **NEW** — Korean-First Travel Magazine / Editorial *(Nav 3)* |
+| `12` | `#stories` | `CustomerStories` | Verified Traveler Stories (`storiesData={[]}`, hidden until verified) |
+| `13` | `#trip-builder` | `TripBuilderMorph` | Interactive Trip Builder Conversion |
+
+### 34.3 Travel Journal Architecture & Production Safety (`DaNangTravelJournal`)
+- **Existing Blog Audit:** Verified `apps/web/src/` has no standalone `/blog` route or reusable article CMS module (only Homepage `TravelReviews` customer review modals and `CinematicJournalStop` timeline steps).
+- **Editorial Design:** Asymmetric **Travel Magazine Spread** (`1` Lead Feature Essay + `3` numbered Editorial Dispatches separated by fine hairlines, serif Korean/Vietnamese typography, reading-time metadata, and an in-place **Editorial Article Reader Dialog** with `data-lenis-prevent`, `Escape` close, focus trap, and `KO ↔ VI` state preservation — strictly distinct from all 4 Commerce layouts and creating zero fake `/blog/*` routes).
+- **Zero Sample Leakage on Production:** All prototype editorial dispatches carry `publicationStatus: 'PREVIEW'` and `isSampleEditorial: true`, gated by `resolveDaNangCommerceVisibilityContext()`. Default production builds (`npm run build:web`) fail closed (`null`), exposing zero unapproved sample articles or fake reviews on production.
+
+### 34.4 Future Consultation System Roadmap (Deferred Post-Task 06)
+- **Task 07.1 — Shared Consultation System:** Generalize destination consultation draft/form architecture across all destinations (decoupling Hanoi-specific media/copy in `QuickConsultationForm` & `consultationModel`).
+- **Task 07.2 — Dedicated `/consultation` Page:** Standalone full-page consultation experience.
+- **Task 07.3 — Website-wide Consultation Integration:** Unified consultation entry points across Homepage, Destination Pages, Travel Journal, and Commerce.
+- **Governance Gate:** Must evaluate architecture and coordinate with `ADMIN_LEAD` before modifying any backend API, `@superez/contracts`, or lead intake lifecycle. Live lead submission remains closed in Task 05.1.
