@@ -5,6 +5,7 @@ import type {AnySchema} from 'ajv';
 import standalone from 'ajv/dist/standalone/index.js';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
+import { bulkArchiveResult, pageSchema, inventorySchema, recordSchema } from '../api/src/modules/admin/catalog-drafts.ts';
 const resolvePackage=createRequire(import.meta.url).resolve;
 const schemaFile=(name:string)=>JSON.parse(readFileSync(resolvePackage('@superez/contracts/admin/v1/'+name),'utf8')) as Record<string,AnySchema>;
 
@@ -20,6 +21,10 @@ function schemas() {
         ...Object.fromEntries(Object.entries(schemaFile('schemas.json')).map(([key,schema])=>['auth_'+key,schema])),
         ...Object.fromEntries(Object.entries(schemaFile('lead-schemas.json')).map(([key,schema])=>['lead_'+key,schema])),
         notifications:JSON.parse(readFileSync(new URL('../api/src/modules/notifications/response.json',import.meta.url),'utf8')) as AnySchema,
+        catalog_draft:recordSchema as AnySchema,
+        catalog_draft_page:pageSchema as AnySchema,
+        catalog_inventory:inventorySchema as AnySchema,
+        catalog_bulk_archive:bulkArchiveResult as AnySchema,
       });
       for (const [name,schema] of entries) ajv.addSchema(schema,name);
       const imports:string[]=[];

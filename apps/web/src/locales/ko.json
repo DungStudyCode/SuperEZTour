@@ -477,5 +477,60 @@
       "itinerary": "추천 일정",
       "tripBuilder": "맞춤 여행"
     }
+  },
+  "travelAssistant": {
+    "mascotAlt": "Super EZ Tour 마스코트",
+    "speechBubble": "여행에 도움이 필요하신가요?",
+    "dismissBubble": "안내 닫기",
+    "openAssistant": "Super EZ Travel Assistant 열기",
+    "closePanel": "닫기",
+    "minimizePanel": "최소화",
+    "backToMenu": "지원 메뉴로 돌아가기",
+    "backToTop": "맨 위로 이동",
+    "panelTitle": "Super EZ Travel Assistant",
+    "panelSubtitle": "베트남 여행의 든든한 동반자",
+    "welcomeTitle": "안녕하세요! 👋",
+    "welcomeDesc": "Super EZ Tour가 고객님의 여행을 어떻게 도와드릴까요?",
+    "comingSoon": "출시 예정",
+    "menu": {
+      "ai": {
+        "title": "Super EZ AI와 대화하기",
+        "desc": "베트남을 탐색하고 나만의 여행 추천을 받아보세요."
+      },
+      "consult": {
+        "title": "여행 일정 상담",
+        "desc": "Super EZ Tour 전담 상담팀과 직접 이야기해 보세요."
+      },
+      "trip": {
+        "title": "내 여행",
+        "desc": "선택한 여행 서비스를 한눈에 확인하고 관리하세요.",
+        "countLabel": "{{count}}개 선택"
+      }
+    },
+    "footerBrand": "SUPER EZ TOUR",
+    "footerSlogan": "Travel Easy, Travel Your Way.",
+    "chat": {
+      "title": "Super EZ AI Assistant",
+      "statusComingSoon": "출시 예정",
+      "emptyTitle": "Super EZ AI Assistant 출시 준비 중",
+      "emptyDesc": "베트남 프라이빗 투어, 호텔, 골프, 전용 차량, 맞춤 일정을 곧 AI와 함께 편리하게 탐색할 수 있습니다.",
+      "suggestedLabel": "추천 질문",
+      "suggestedQuestions": [
+        "베트남 여행하기 가장 좋은 시기는 언제인가요?",
+        "다낭 3박 4일 추천 일정을 알려주세요.",
+        "가족과 함께할 프라이빗 투어를 찾고 있어요.",
+        "예산에 맞는 호텔과 리조트를 추천해 주세요.",
+        "베트남 골프 여행 일정을 구성하고 싶어요.",
+        "베트남 여행 경비는 어느 정도 예상해야 하나요?"
+      ],
+      "inputPlaceholder": "Super EZ AI 출시 예정입니다...",
+      "sendLabel": "메시지 보내기",
+      "comingSoonNotice": "AI 채팅 기능은 출시 준비 중입니다. 빠른 상담이 필요하시면 전담 상담팀을 이용해 주세요.",
+      "consultFallbackCta": "전담 상담팀 연결하기",
+      "typingLabel": "Super EZ AI가 답변을 준비 중입니다...",
+      "loadingLabel": "대화를 불러오는 중입니다...",
+      "errorLabel": "일시적인 오류가 발생했습니다. 다시 시도해 주세요.",
+      "retryLabel": "다시 시도"
+    }
   }
 }

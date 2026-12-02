@@ -1,0 +1,3 @@
+.brand{display:inline-flex;align-items:center;gap:9px;font-size:14px;font-weight:750;letter-spacing:-.03em;white-space:nowrap;color:#20252d}
+.brand b{color:#b34b26;font-weight:800}
+.brand img{width:34px;height:34px;object-fit:contain;flex:none}

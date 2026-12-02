@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { buildApp } from '../../src/app.ts';
@@ -48,8 +48,8 @@ test('upgrade 006 to 007 preserves intake and verifies catalog end to end', { ti
   `)).rows[0];
   const adminBefore = await adminSnapshot();
   const snapshot = (await owner.query('SELECT id,public_reference FROM superez_leads.leads ORDER BY id')).rows;
-  assert.deepEqual(await migrate(owner), ['007_product_catalog.sql']);
-  assert.deepEqual(await migrate(owner), []);
+  assert.deepEqual(await migrate(owner, '007_product_catalog.sql'), ['007_product_catalog.sql']);
+  assert.deepEqual(await migrate(owner, '007_product_catalog.sql'), []);
   assert.deepEqual(await adminSnapshot(), adminBefore);
   assert.deepEqual((await owner.query('SELECT id,public_reference FROM superez_leads.leads ORDER BY id')).rows, snapshot);
   const replay = await post();

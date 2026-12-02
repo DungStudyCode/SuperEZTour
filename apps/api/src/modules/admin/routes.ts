@@ -1,3 +1,4 @@
+import type {TourStart} from './catalog-drafts.ts';
 import { createHmac, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
@@ -11,6 +12,9 @@ import { hashPassword, validatePassword, verifyPassword } from './password.ts';
 import { audit, csrfFor, digest, displayName, employeeDto, findIdentity, identityDto, lockSecurity, matches,
   normalizeEmail, opaque, revoke, session, touch, validToken } from './store.ts';
 import type { Employee, Identity } from './store.ts';
+import type { InventoryQuery } from './catalog-drafts.ts';
+import { archiveTours, bulkArchiveResult, bulkArchiveSchema, createDraft, createSchema, createTourSchema, startPrivateTour, inventoryParams, inventorySchema, listInventory, listDrafts, listSchema, pageSchema, productParams, publishProduct, publishSchema, readDraft, recordSchema, revisionSchema, unpublishProduct, updateDraft, updateSchema } from './catalog-drafts.ts';
+import type { DraftInput } from './catalog-drafts.ts';
 
 const path = '/api/v1/admin/';
 const schema = JSON.parse(readFileSync(new URL(import.meta.resolve('@superez/contracts/admin/v1/schemas.json')), 'utf8'));
@@ -67,7 +71,7 @@ async function persistEmployee(db: PoolClient, id: string, state: Employee) {
   return rows[0];
 }
 
-export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth, leads?: {pool:Pool;key:Buffer;notificationsEnabled:boolean}) {
+export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth, leads?: {pool:Pool;key:Buffer;notificationsEnabled:boolean}, catalogDrafts=false) {
   const prefix = auth.secure ? '__Secure-sez_admin' : 'sez_admin_local';
   const challengeName = prefix + '_login';
   const buckets = new Map<string, { end: number; count: number }>();
@@ -120,7 +124,8 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
     let code = 'INTERNAL_ERROR';
     if (error instanceof ApiError) ({ status, code } = error);
     else if (databaseError(error) || ['42P01','42501','55P03','40P01'].includes(String(error.code))) { status = 503; code = 'DATABASE_UNAVAILABLE'; }
-    else if (error.code === '23505') { status = 409; code = 'DUPLICATE_EMPLOYEE'; }
+    else if (error.code === '23505') { status = 409; code = request.routeOptions.url?.includes('/catalog/drafts') ? 'DUPLICATE_PRODUCT_SLUG' : 'DUPLICATE_EMPLOYEE'; }
+    else if (error.code === '23503' && request.routeOptions.url?.includes('/catalog/drafts')) { status = 422; code = 'INVALID_CATALOG_REFERENCE'; }
     else if (error.validation) { status = 422; code = 'VALIDATION_FAILED'; }
     else if (error.statusCode && [400,413,415].includes(error.statusCode)) {
       status = error.statusCode;
@@ -175,6 +180,45 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       checkCsrf(request, current);
       return perform(db, current);
     });
+  }
+
+  if (catalogDrafts) {
+    route('POST','/catalog/tours','admin',{body:createTourSchema},{201:recordSchema},async(request,reply,actor)=>{
+      const result=await inside(request,actor!,true,(db,current)=>startPrivateTour(db,current.id,request.body as TourStart));
+      return reply.code(201).send(result);
+    });
+    route('POST','/catalog/tours/archive','admin',{body:bulkArchiveSchema},{200:bulkArchiveResult},
+      (request,_reply,actor)=>inside(request,actor!,true,(db,current)=>
+        archiveTours(db,current.id,(request.body as {items:{id:string;revision:number}[]}).items)));
+
+    route('GET','/catalog/inventory','admin',{querystring:inventoryParams},{200:inventorySchema},request=>
+      listInventory(pool,request.query as InventoryQuery));
+    const id = (request: FastifyRequest) => (request.params as {productId:string}).productId;
+    route('GET','/catalog/drafts','admin',{querystring:listSchema},{200:pageSchema},request=>{
+      const {page='1',category}=request.query as {page?:string;category?:string};
+      return listDrafts(pool,Number(page),category);
+    });
+    route('GET','/catalog/drafts/:productId','admin',{params:productParams},{200:recordSchema},request=>readDraft(pool,id(request)));
+    route('POST','/catalog/drafts','admin',{body:createSchema},{201:recordSchema},async(request,reply,actor)=>{
+      const result=await inside(request,actor!,true,(db,current)=>createDraft(db,current.id,request.body as DraftInput&{category:string}));
+      return reply.code(201).send(result);
+    });
+    route('PATCH','/catalog/drafts/:productId','admin',{params:productParams,body:updateSchema},{200:recordSchema},
+      (request,_reply,actor)=>inside(request,actor!,true,(db,current)=>{
+        const input=request.body as DraftInput&{revision:number};
+        return updateDraft(db,current.id,id(request),input.revision,input);
+      }));
+    route('POST','/catalog/drafts/:productId/archive','admin',{params:productParams,body:revisionSchema},{200:recordSchema},
+      (request,_reply,actor)=>inside(request,actor!,true,(db,current)=>
+        updateDraft(db,current.id,id(request),(request.body as {revision:number}).revision)));
+    route('POST','/catalog/products/:productId/publish','admin',{params:productParams,body:publishSchema},{200:recordSchema},
+      (request,_reply,actor)=>inside(request,actor!,true,(db,current)=>{
+        const input=request.body as {revision:number;salesStatus?:string};
+        return publishProduct(db,current.id,id(request),input.revision,input.salesStatus);
+      }));
+    route('POST','/catalog/products/:productId/unpublish','admin',{params:productParams,body:revisionSchema},{200:recordSchema},
+      (request,_reply,actor)=>inside(request,actor!,true,(db,current)=>
+        unpublishProduct(db,current.id,id(request),(request.body as {revision:number}).revision)));
   }
 
   if (leads) {

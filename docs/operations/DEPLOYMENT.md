@@ -152,3 +152,7 @@ Before activating Marketplace Web, enable `CATALOG_ENABLED=true` in the intended
 For an apex Admin cutover, stage the apex snippets and one exact Admin origin, test the production-equivalent configuration in isolation, and verify the apex login, cookies, CSRF, CRM and SSE. Keep the legacy vhost configuration and its API profile available for rollback. Restore the matching profile and vhost together if the cutover fails, validate with `nginx -t` before reload and verify ViVu.
 
 Application rollback uses `./scripts/production/deploy.sh rollback web`, `rollback api` or `rollback admin`. Roll back Web first if the previous API lacks Catalog. Application rollback leaves schema and production data in place.
+
+The apex Admin cutover uses the existing API image and stores its matching previous profile and both gateway snapshots with the API release. Verify an existing ADMIN session on the Windows workstation with `node scripts/production/admin-apex-smoke.mjs`. Sign in directly in the Chrome window it opens. The smoke checks CRM, employees, Notification SSE and logout without writing test CRM data.
+
+After the authenticated smoke passes, the reviewed, committed entry point `./scripts/production/deploy.sh admin-origin canonical` redirects the legacy portal to apex and closes its Admin API ingress. `./scripts/production/deploy.sh admin-origin rollback` restores the matching subdomain configuration and previous API profile together. Catalog preview remains off. Normal Admin application releases probe the active origin.

@@ -14,3 +14,7 @@
 .list time{color:var(--muted);font-size:.83rem}
 .toast{position:fixed;bottom:16px;right:16px;z-index:40;box-shadow:0 8px 22px #18223024}
 @media(max-width:560px){.dropdown{position:fixed;top:60px;right:12px}.list li{grid-template-columns:auto minmax(0,1fr)}.list button{grid-column:2;justify-self:start}}
+.bell summary{min-height:32px;border-radius:6px}
+.dropdown,.center,.toast{border-radius:8px}
+.dropdown button[aria-pressed=true],.center button[aria-pressed=true],.list li[data-unread=true]{background:#fbf3ef}
+.list li{padding:9px 8px}

@@ -36,7 +36,7 @@ probe_static() {
     local origin=$1 prefix=$2 release=$3 route actual expected
     shift 3
     local -a curl_options=()
-    if [[ $target == Admin ]]; then curl_options=(--resolve admin.superez.site:443:127.0.0.1); fi
+    if [[ $target == Admin ]]; then curl_options=(--resolve "${origin#https://}:443:127.0.0.1"); fi
     expected=$(sha256sum "$release/index.html")
     for route in "$@"; do
         actual=$(curl "${curl_options[@]}" -fsS --max-time 20 "$origin$prefix$route" | sha256sum) || return 1
@@ -61,7 +61,9 @@ health() {
             done < <(find "$release/assets" -type f -iname '*.glb' -print0)
             ;;
         Admin)
-            if [[ -e /etc/nginx/sites-enabled/superez-admin.conf ]]; then
+            if grep -Fqx '      ADMIN_ORIGIN: https://superez.site' /opt/superez/api/current/compose.prod.yml 2>/dev/null; then
+                probe_static https://superez.site /admin/ "$release" '' leads || return 1
+            elif [[ -e /etc/nginx/sites-enabled/superez-admin.conf ]]; then
                 probe_static https://admin.superez.site /admin/ "$release" '' leads || return 1
             else
                 [[ -s $release/index.html && -d $release/assets ]] || return 1
@@ -110,6 +112,14 @@ if [[ $action == deploy ]]; then
             if public_admin_mode "$old_current"; then
                 cp -- "$old_current/admin.conf.tunnel" "$old_current/tunnel-release.txt" "$candidate/"
             fi
+            if [[ -s $old_current/prod01-apex-previous.txt ]]; then
+                for file in prod01-apex-before.conf prod01-apex-live.conf prod01-apex-previous.txt; do
+                    cp -- "$old_current/$file" "$candidate/"
+                done
+                if [[ -s $old_current/prod01-legacy-canonical.conf ]]; then
+                    cp -- "$old_current/prod01-legacy-before.conf" "$old_current/prod01-legacy-canonical.conf" "$candidate/"
+                fi
+            fi
         fi
     else
         [[ -s $candidate/index.html && -d $candidate/assets ]]
@@ -131,6 +141,16 @@ elif [[ $action == rollback ]]; then
         if { public_admin_mode "$old_current" && ! public_admin_mode "$candidate"; } ||
            { ! public_admin_mode "$old_current" && public_admin_mode "$candidate"; }; then
             echo 'Use set-admin-ingress.sh to change Admin ingress mode before rolling back API.' >&2
+            exit 1
+        fi
+        current_origin=$(grep -E '^[[:space:]]*ADMIN_ORIGIN:' "$old_current/compose.prod.yml" || :)
+        candidate_origin=$(grep -E '^[[:space:]]*ADMIN_ORIGIN:' "$candidate/compose.prod.yml" || :)
+        if [[ $current_origin != "$candidate_origin" ]]; then
+            echo 'Use the coordinated Admin origin rollback to switch Admin hosts.' >&2
+            exit 1
+        fi
+        if grep -Fqx '      CATALOG_PREVIEW_ENABLED: "true"' "$candidate/compose.prod.yml"; then
+            echo 'Rollback target would expose Catalog preview. Prepare a published-only profile first.' >&2
             exit 1
         fi
     fi

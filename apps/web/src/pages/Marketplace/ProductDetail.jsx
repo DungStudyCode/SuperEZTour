@@ -1,4 +1,4 @@
-﻿import { useEffect } from 'react';
+import { useEffect } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import Header from '../../components/layout/Header/Header';
@@ -6,6 +6,7 @@ import Footer from '../../components/layout/Footer/Footer';
 import { useConsultation } from '../../context/ConsultationContext';
 import { useLanguage } from '../../context/LanguageContext';
 import ProductDetailFoundation from '../../features/commerce/product-detail/ProductDetailFoundation';
+import getPrivateTourExperience from '../../features/commerce/product-detail/private-tour/PrivateTourExperience';
 import { destinations, basisLabel, mediaUrl } from './marketplaceData';
 import { listQuery } from './productDetailData';
 import { catalogPaths, useCatalog } from './catalogClient';
@@ -35,7 +36,8 @@ export default function ProductDetail() {
     {product ? <ProductDetailFoundation key={product.id} product={product} tr={tr} locale={locale}
       returnTo={returnTo} listSearch={listSearch} categoryName={categoryName} place={place} related={related}
       relatedPath={productDetailPath} relatedStatus={<CatalogState request={related} text={tr} />}
-      Image={CatalogImage} resolveMedia={mediaUrl} formatPriceBasis={basisLabel} />
+      Image={CatalogImage} resolveMedia={mediaUrl} formatPriceBasis={basisLabel}
+      experience={getPrivateTourExperience(product)} />
       : <main className="market pd"><div className="market-wrap pd-missing">
         <CatalogState request={detail} text={tr} missing />
         <Link className="pd-back" to={returnTo}><ArrowLeft size={17} />{tr('상품 목록으로', 'Quay lại Marketplace')}</Link>

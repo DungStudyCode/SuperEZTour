@@ -1,1 +1,34 @@
-.filters{display:flex;flex-wrap:wrap;align-items:end;gap:10px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:16px 0}.cards article{background:#fff;border:1px solid var(--line);border-radius:12px;padding:17px;display:grid;gap:8px;color:var(--muted)}.cards svg{color:var(--accent)}.cards strong{font-size:1.8rem;color:var(--text)}.columns{display:grid;grid-template-columns:1fr 1.2fr;gap:14px}.bars,.recent{list-style:none;margin:0;padding:16px;display:grid;gap:12px}.bars li{display:grid;grid-template-columns:minmax(90px,1fr) 2fr 32px;align-items:center;gap:8px}.bars meter{width:100%;accent-color:var(--accent)}.recent li{display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line);padding-bottom:9px}.recent a{font-weight:650;overflow-wrap:anywhere}.recent small{color:var(--muted)}@media(max-width:1000px){.columns{grid-template-columns:1fr}}
+.quick{border:1px solid #e1b69f;color:#8d4228;background:#fff7f2;padding:9px 12px;font-size:.88rem;font-weight:680;border-radius:8px;display:flex;align-items:center;gap:6px;text-decoration:none}
+.scope{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);padding:11px 14px;border-radius:9px;margin-bottom:16px}
+.scope>div{display:grid;gap:3px}.scope>div span{display:flex;align-items:center;gap:6px;font-weight:680}.scope small{color:var(--muted)}
+.filters{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.filters label{font-size:.78rem}.filters input{min-height:34px;padding:4px 7px}
+.filters button{min-height:34px;font-size:.83rem}
+.scope>p{color:var(--danger);margin:0;width:100%}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px;margin-bottom:16px}
+.cards article{background:#fff;border:1px solid var(--line);border-radius:9px;padding:13px 15px;display:grid;gap:8px}
+.cards article span{color:var(--muted);display:flex;align-items:center;gap:7px;font-size:.86rem}
+.cards article svg{color:#ac562e}
+.cards strong{font-size:1.85rem;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+.bars,.recent{list-style:none;margin:0;padding:12px 16px}
+.bars li{display:grid;grid-template-columns:minmax(84px,110px) minmax(45px,1fr) minmax(22px,auto);gap:10px;align-items:center;padding:4px 0;font-size:.85rem}
+.bars strong{text-align:right}.bars meter{width:100%;height:12px}
+.bars meter::-webkit-meter-bar{border:0;background:#edf1f6}
+.bars meter::-webkit-meter-optimum-value{background:#b45f3e;border-radius:2px}
+.recent li,.work a{display:flex;justify-content:space-between;gap:11px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.recent li:last-child,.work a:last-child{border-bottom:0}
+.recent a,.work a{text-decoration:none;color:var(--text);font-weight:650}
+.recent small{display:block;color:var(--muted);font-weight:400;margin-top:3px}
+.work{padding:4px 16px}.work a:hover,.recent a:hover{text-decoration:underline}
+.sample{margin-top:24px}.sampleHeading{display:flex;align-items:center;gap:8px;margin-bottom:10px}.sampleHeading h2{margin:0;font-size:1.15rem}
+.sampleHeading span{color:#874425;background:#fff0e5;border-radius:5px;padding:4px 7px;font-size:.78rem;font-weight:650}
+@media(max-width:720px){.columns{grid-template-columns:1fr}}
+@media(max-width:450px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.summary{margin:0 0 15px;display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));border-block:1px solid var(--line);background:#fff}
+.summary>div{padding:10px 14px;border-inline-end:1px solid var(--line)}
+.summary>div:last-child{border:0}.summary dt{font-size:.83rem;color:var(--muted)}.summary dd{margin:3px 0 0;font-size:1.45rem;font-weight:680}
+.scope{padding:8px 12px;margin-bottom:12px}
+.columns{grid-template-columns:minmax(0,1.63fr) minmax(275px,1fr);gap:12px;align-items:start}
+.crmWorkspace{display:grid;gap:12px;min-width:0}
+.work a{font-weight:560}
+@media(max-width:760px){.columns{grid-template-columns:1fr}}

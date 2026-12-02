@@ -1,28 +1,33 @@
-/* Hero Banner - Ultra Premium Center-Stage Cinematic Carousel
-   Style: Luxury Travel Editorial & Contemporary Korean Travel Aesthetic */
+/* ==========================================================================
+   Super EZ Tour — Homepage Hero Banner V2
+   Premium Travel Carousel + Signature Destination Slider
+   Palette: White #FFFFFF · Signature Navy #173C62 · Signature Orange #E77936
+            Soft Surface #F5F8FC · Sky Accent #EAF3FA
+   ========================================================================== */
 
 .hero-banner-section {
   position: relative;
   width: 100%;
-  background-color: #FAF9F6;
-  padding: 12px 0 28px;
+  background-color: var(--home-bg, #FFFFFF);
+  padding: 8px 0 12px;
   overflow: hidden;
+  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', 'Be Vietnam Pro', sans-serif);
 }
 
-/* =========================================================
-   01. CENTER-STAGE SWIPER
-========================================================= */
+/* ==========================================================================
+   01. CENTER-STAGE CAROUSEL (Reduced Height 10–15% & Clear Side Previews)
+   ========================================================================== */
 .hero-carousel-wrapper {
   position: relative;
   width: 100%;
-  height: 560px;
-  margin-bottom: 24px;
+  height: 486px;
+  margin-bottom: 14px;
 }
 
 .hero-center-stage-swiper {
   width: 100%;
   height: 100% !important;
-  padding: 8px 0;
+  padding: 4px 0;
   overflow: visible !important;
 }
 
@@ -34,16 +39,17 @@
 
 .hero-stage-slide {
   position: relative;
+  width: min(calc(100vw - 140px), 1240px) !important;
   height: 100% !important;
-  border-radius: 16px;
+  border-radius: 18px;
   overflow: hidden;
-  background-color: #1A252C;
-  box-shadow: 0 16px 40px rgba(36, 52, 59, 0.08);
-  transition: transform 0.65s cubic-bezier(0.25, 1, 0.5, 1),
-              opacity 0.65s cubic-bezier(0.25, 1, 0.5, 1),
-              box-shadow 0.65s ease;
-  transform: scale(0.94);
-  opacity: 0.62;
+  background-color: #173C62;
+  box-shadow: 0 8px 24px rgba(23, 60, 98, 0.08);
+  transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1),
+              opacity 0.6s cubic-bezier(0.25, 1, 0.5, 1),
+              box-shadow 0.6s ease;
+  transform: scale(0.955);
+  opacity: 0.84;
   cursor: pointer;
   will-change: transform, opacity;
 }
@@ -52,32 +58,124 @@
   transform: scale(1);
   opacity: 1;
   z-index: 10;
-  box-shadow: 0 24px 60px rgba(36, 52, 59, 0.16);
+  box-shadow: 0 14px 36px rgba(23, 60, 98, 0.13);
   cursor: default;
 }
 
-/* Brand Story Slide Warmth & Differentiation */
-.hero-stage-slide.is-brand-story {
-  box-shadow: 0 16px 40px rgba(230, 107, 55, 0.06);
-}
-
-.hero-stage-slide.is-brand-story.swiper-slide-active {
-  box-shadow: 0 24px 60px rgba(230, 107, 55, 0.14);
-}
-
-/* Brand Identity Banner Slide — Uncropped full artwork presentation */
+/* ==========================================================================
+   02. BESPOKE BRAND IDENTITY SLIDE (Intentional Split Layout)
+   ========================================================================== */
 .hero-stage-slide.is-brand-banner {
-  background: radial-gradient(circle at center, #7B5032 0%, #5B3820 100%);
+  background: linear-gradient(125deg, #F5F8FC 0%, #EAF3FA 56%, #DCECF8 100%);
+  border: 1px solid #DCE5F0;
 }
 
-.slide-img.is-brand-banner-img {
+.brand-slide-layout {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(320px, 0.92fr) minmax(380px, 1.08fr);
+  align-items: center;
+  gap: 28px;
+  padding: 36px 48px;
+  box-sizing: border-box;
+}
+
+.brand-slide-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  z-index: 2;
+}
+
+.brand-slide-identity {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background-color: #FFFFFF;
+  border: 1px solid #DCE5F0;
+  box-shadow: 0 4px 12px rgba(23, 60, 98, 0.06);
+}
+
+.brand-slide-headline {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.brand-slide-name {
+  font-size: clamp(2rem, 3.2vw, 2.85rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  color: #173C62;
+}
+
+.brand-slide-slogan {
+  font-size: clamp(1.1rem, 1.65vw, 1.4rem);
+  font-weight: 700;
+  color: #E77936;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.brand-slide-sub {
+  margin: 0 0 6px;
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: #465B72;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.brand-slide-showcase {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand-artwork-frame {
+  width: 100%;
+  max-width: 600px;
+  height: 100%;
+  max-height: 390px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(23, 60, 98, 0.1);
+  box-shadow: 0 12px 30px rgba(23, 60, 98, 0.12);
+  background-color: #FFFFFF;
+}
+
+.brand-artwork-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+}
+
+.brand-slide-mascot {
+  position: absolute;
+  left: -26px;
+  bottom: 6px;
+  width: 106px;
+  height: 106px;
   object-fit: contain;
-  transform: scale(1);
+  filter: drop-shadow(0 10px 18px rgba(23, 60, 98, 0.22));
+  pointer-events: none;
+  user-select: none;
 }
 
-/* =========================================================
-   02. SLIDE MEDIA LAYER (High-Quality Travel Photography)
-========================================================= */
+/* ==========================================================================
+   03. DESTINATION SLIDE MEDIA & LOCALIZED TEXT SCRIM
+   ========================================================================== */
 .slide-media-wrap {
   position: absolute;
   inset: 0;
@@ -91,8 +189,8 @@
   height: 100%;
   object-fit: cover;
   display: block;
-  transform: scale(0.97);
-  transition: transform 1.0s cubic-bezier(0.25, 1, 0.5, 1);
+  transform: scale(1.015);
+  transition: transform 0.85s cubic-bezier(0.25, 1, 0.5, 1);
   will-change: transform;
 }
 
@@ -100,39 +198,36 @@
   transform: scale(1);
 }
 
-/* Natural Editorial Gradient: luminous top, gentle darkening for text readability */
-.slide-cinematic-gradient {
+/* Localized gradient only over bottom-left text area; upper image stays luminous */
+.slide-text-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(20, 28, 34, 0.03) 0%,
-    rgba(20, 28, 34, 0.18) 45%,
-    rgba(20, 28, 34, 0.76) 82%,
-    rgba(20, 28, 34, 0.90) 100%
-  );
+  background:
+    linear-gradient(
+      180deg,
+      rgba(15, 29, 46, 0) 40%,
+      rgba(15, 29, 46, 0.34) 68%,
+      rgba(15, 29, 46, 0.78) 100%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(15, 29, 46, 0.42) 0%,
+      rgba(15, 29, 46, 0.14) 48%,
+      rgba(15, 29, 46, 0) 76%
+    );
   pointer-events: none;
 }
 
-.slide-cinematic-gradient.brand-story-gradient {
-  background: linear-gradient(
-    180deg,
-    rgba(20, 24, 30, 0.04) 0%,
-    rgba(20, 24, 30, 0.22) 42%,
-    rgba(28, 20, 16, 0.82) 82%,
-    rgba(34, 18, 12, 0.94) 100%
-  );
-}
-
-/* =========================================================
-   03. EDITORIAL SLIDE CONTENT & REVEAL ANIMATIONS
-========================================================= */
+/* ==========================================================================
+   04. DESTINATION EDITORIAL CONTENT (Design System Sans-Serif)
+   ========================================================================== */
 .slide-editorial-content {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 44px 48px 38px;
+  max-width: 720px;
+  padding: 36px 48px 34px;
   z-index: 5;
   color: #FFFFFF;
   display: flex;
@@ -141,107 +236,90 @@
   pointer-events: auto;
 }
 
-.slide-kicker-wrap {
-  margin-bottom: 10px;
-}
-
-.slide-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: #F5E6D3;
-  background: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  padding: 4px 12px;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+.slide-eyebrow {
+  display: inline-block;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+  color: #FBD3B6;
+  margin-bottom: 8px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
 }
 
-.slide-kicker.kicker-brand-story {
-  background: rgba(230, 107, 55, 0.22);
-  border-color: rgba(230, 107, 55, 0.45);
-  color: #FDE8D7;
-}
-
-.kicker-icon {
-  flex-shrink: 0;
-}
-
-.kicker-icon.text-gold {
-  color: #F3CA68;
-}
-
-.kicker-icon.text-orange {
-  color: #FF8F5A;
-}
-
-.slide-title-en {
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: 2.5rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+.slide-title {
+  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', 'Be Vietnam Pro', sans-serif);
+  font-size: clamp(1.75rem, 2.9vw, 2.55rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
   color: #FFFFFF;
-  margin: 0 0 6px 0;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+  margin: 0 0 8px;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.32);
+  word-break: keep-all;
 }
 
-.slide-title-loc {
-  font-size: 1.18rem;
-  font-weight: 600;
-  color: #FAF9F6;
-  margin: 0 0 16px 0;
-  letter-spacing: -0.01em;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.3);
+.slide-desc {
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.92);
+  line-height: 1.5;
+  margin: 0 0 18px;
+  max-width: 540px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.28);
+  word-break: keep-all;
 }
 
-/* Sequential Soft Reveal Animations on Slide Enter (650ms Rhythm) */
-.slide-kicker,
-.slide-title-en,
-.slide-title-loc,
+/* Gentle content transition on active slide */
+.slide-eyebrow,
+.slide-title,
+.slide-desc,
 .slide-cta-row {
   opacity: 0;
   transform: translateY(10px);
-  transition: opacity 0.45s cubic-bezier(0.25, 1, 0.5, 1),
-              transform 0.45s cubic-bezier(0.25, 1, 0.5, 1);
+  transition: opacity 0.42s cubic-bezier(0.25, 1, 0.5, 1),
+              transform 0.42s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-.swiper-slide-active .slide-kicker {
+.swiper-slide-active .slide-eyebrow {
   opacity: 1;
   transform: translateY(0);
-  transition-delay: 0.08s;
+  transition-delay: 0.06s;
 }
 
-.swiper-slide-active .slide-title-en {
+.swiper-slide-active .slide-title {
   opacity: 1;
   transform: translateY(0);
-  transition-delay: 0.16s;
+  transition-delay: 0.12s;
 }
 
-.swiper-slide-active .slide-title-loc {
+.swiper-slide-active .slide-desc {
   opacity: 1;
   transform: translateY(0);
-  transition-delay: 0.24s;
+  transition-delay: 0.18s;
 }
 
 .swiper-slide-active .slide-cta-row {
   opacity: 1;
   transform: translateY(0);
-  transition-delay: 0.32s;
+  transition-delay: 0.24s;
 }
 
-/* =========================================================
-   04. REFINED SINGLE CTAS
-========================================================= */
+.is-brand-banner .slide-cta-row {
+  opacity: 1;
+  transform: none;
+}
+
+/* ==========================================================================
+   05. SIGNATURE ORANGE CTA
+   ========================================================================== */
 .slide-cta-row {
   display: flex;
   align-items: center;
-  gap: 12px;
 }
 
 .slide-primary-cta {
@@ -251,27 +329,29 @@
   height: 44px;
   padding: 0 24px;
   border-radius: 9999px;
-  font-size: 0.88rem;
+  background-color: #E77936;
+  color: #FFFFFF;
+  border: 1px solid #E77936;
+  box-shadow: 0 6px 18px rgba(231, 121, 54, 0.3);
+  font-family: inherit;
+  font-size: 0.9rem;
   font-weight: 700;
   text-decoration: none;
-  font-family: inherit;
   white-space: nowrap;
   cursor: pointer;
-  transition: all 0.25s ease;
-}
-
-.slide-primary-cta {
-  background: #E66B37;
-  color: #FFFFFF;
-  border: 1px solid #E66B37;
-  box-shadow: 0 4px 16px rgba(230, 107, 55, 0.35);
+  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .slide-primary-cta:hover {
-  background: #D05A26;
-  border-color: #D05A26;
-  box-shadow: 0 6px 20px rgba(230, 107, 55, 0.45);
+  background-color: #D46726;
+  border-color: #D46726;
   transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(231, 121, 54, 0.38);
+}
+
+.slide-primary-cta:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
 }
 
 .slide-cta-arrow {
@@ -282,25 +362,31 @@
   transform: translateX(3px);
 }
 
-/* =========================================================
-   05. NAVIGATION CONTROLS (Below Center Stage)
-========================================================= */
+/* ==========================================================================
+   06. NAVIGATION CONTROLS & 10-DESTINATION QUICK SELECTOR
+   ========================================================================== */
 .hero-carousel-controls {
   width: 100%;
-  margin-top: 20px;
 }
 
 .hero-controls-container {
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 0 24px;
+  width: 100%;
+  max-width: var(--home-container-max, 1440px);
+  margin-inline: auto;
+  padding-inline: var(--home-container-px, 32px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hero-controls-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 20px;
 }
 
-/* Left: Counter & Destination Label */
 .hero-controls-left {
   display: flex;
   align-items: center;
@@ -310,50 +396,48 @@
 .hero-slide-counter {
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
+  gap: 3px;
   font-variant-numeric: tabular-nums;
 }
 
 .counter-current {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 800;
-  color: #24343B;
-  letter-spacing: -0.01em;
+  color: #173C62;
 }
 
 .counter-divider {
-  font-size: 0.85rem;
-  color: #B18B59;
+  font-size: 0.82rem;
+  color: #94A3B8;
   margin: 0 2px;
 }
 
 .counter-total {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 600;
-  color: #8E9BA1;
+  color: #64748B;
 }
 
 .hero-active-dest-name {
-  margin-left: 14px;
-  padding-left: 14px;
-  border-left: 1px solid #E7E3DC;
-  font-size: 0.82rem;
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 1px solid #E2E8F0;
+  font-size: 0.85rem;
   font-weight: 700;
-  color: #B18B59;
-  letter-spacing: 0.04em;
+  color: #173C62;
+  letter-spacing: 0.02em;
 }
 
-/* Center: Smooth Progress Indicator */
 .hero-controls-center {
   flex: 1;
-  max-width: 520px;
+  max-width: 640px;
 }
 
 .hero-progress-track {
   position: relative;
   width: 100%;
   height: 3px;
-  background-color: #E7E3DC;
+  background-color: #E2E8F0;
   border-radius: 9999px;
   overflow: hidden;
 }
@@ -364,7 +448,7 @@
   left: 0;
   height: 100%;
   width: 100%;
-  background: linear-gradient(90deg, #E66B37 0%, #D05A26 100%);
+  background-color: #E77936;
   border-radius: 9999px;
   transform: scaleX(0);
   transform-origin: left center;
@@ -372,7 +456,6 @@
   will-change: transform;
 }
 
-/* Right: Navigation Buttons */
 .hero-controls-right {
   flex-shrink: 0;
 }
@@ -384,148 +467,235 @@
 }
 
 .hero-control-btn {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background-color: #FFFFFF;
-  border: 1px solid #E7E3DC;
-  color: #24343B;
+  border: 1px solid #DCE5F0;
+  color: #173C62;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 6px rgba(36, 52, 59, 0.04);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
 .hero-control-btn:hover {
-  background-color: #E66B37;
-  border-color: #E66B37;
+  background-color: #173C62;
+  border-color: #173C62;
   color: #FFFFFF;
   transform: translateY(-1px);
 }
 
-/* =========================================================
-   06. RESPONSIVE BREAKPOINTS
-========================================================= */
-@media (min-width: 1280px) and (max-width: 1439px) {
-  .hero-carousel-wrapper {
-    height: 520px;
-  }
-  .slide-title-en {
-    font-size: 2.3rem;
-  }
+.hero-control-btn:focus-visible {
+  outline: 2px solid #E77936;
+  outline-offset: 2px;
 }
 
-@media (min-width: 1024px) and (max-width: 1279px) {
-  .hero-carousel-wrapper {
-    height: 480px;
-  }
-  .slide-editorial-content {
-    padding: 36px 36px 28px;
-  }
-  .slide-title-en {
-    font-size: 2.1rem;
-  }
-  .slide-title-loc {
-    font-size: 1.1rem;
-  }
+/* Compact 10-Destination Quick-Select Bar */
+.hero-quick-destinations {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 2px 0;
 }
 
-@media (min-width: 768px) and (max-width: 1023px) {
-  .hero-banner-section {
-    padding: 10px 0 24px;
-  }
+.hero-quick-destinations::-webkit-scrollbar {
+  display: none;
+}
+
+.hero-quick-pill {
+  flex-shrink: 0;
+  padding: 6px 13px;
+  border-radius: 9999px;
+  border: 1px solid #E2E8F0;
+  background-color: #F5F8FC;
+  color: #465B72;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.hero-quick-pill:hover {
+  border-color: #173C62;
+  background-color: #EAF3FA;
+  color: #173C62;
+}
+
+.hero-quick-pill.is-active {
+  background-color: #173C62;
+  border-color: #173C62;
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+.hero-quick-pill.is-brand.is-active {
+  background-color: #E77936;
+  border-color: #E77936;
+  color: #FFFFFF;
+}
+
+.hero-quick-pill:focus-visible {
+  outline: 2px solid #E77936;
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   07. RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+@media (max-width: 1439px) {
   .hero-carousel-wrapper {
-    height: 440px;
+    height: 454px;
   }
+
   .hero-stage-slide {
-    border-radius: 14px;
+    width: min(calc(100vw - 110px), 1180px) !important;
   }
+}
+
+@media (max-width: 1024px) {
+  .hero-carousel-wrapper {
+    height: 410px;
+  }
+
+  .hero-stage-slide {
+    width: calc(100vw - 72px) !important;
+    border-radius: 16px;
+  }
+
+  .brand-slide-layout {
+    padding: 26px 30px;
+    gap: 20px;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .brand-slide-mascot {
+    width: 82px;
+    height: 82px;
+    left: -18px;
+  }
+
   .slide-editorial-content {
-    padding: 28px 28px 24px;
-  }
-  .slide-title-en {
-    font-size: 1.85rem;
-  }
-  .slide-title-loc {
-    font-size: 1.05rem;
-  }
-  .slide-desc {
-    font-size: 0.82rem;
-    margin-bottom: 16px;
-  }
-  .hero-controls-container {
-    padding: 0 16px;
+    padding: 28px 32px 26px;
   }
 }
 
 @media (max-width: 767px) {
   .hero-banner-section {
-    padding: 8px 0 20px;
+    padding: 6px 0 10px;
   }
+
   .hero-carousel-wrapper {
-    height: 400px;
-    margin-bottom: 16px;
+    height: 368px;
+    margin-bottom: 12px;
   }
-  .hero-center-stage-swiper {
-    padding: 4px 0 8px;
-  }
+
   .hero-stage-slide {
+    width: calc(100vw - 32px) !important;
+    border-radius: 14px;
+  }
+
+  .brand-slide-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    padding: 18px 18px 16px;
+    gap: 12px;
+  }
+
+  .brand-slide-copy {
+    gap: 6px;
+  }
+
+  .brand-slide-identity {
+    padding: 4px 10px;
+  }
+
+  .brand-slide-name {
+    font-size: 1.5rem;
+  }
+
+  .brand-slide-slogan {
+    font-size: 0.96rem;
+  }
+
+  .brand-slide-sub {
+    font-size: 0.84rem;
+    margin-bottom: 2px;
+  }
+
+  .brand-artwork-frame {
+    max-height: 150px;
     border-radius: 12px;
   }
+
+  .brand-slide-mascot {
+    width: 62px;
+    height: 62px;
+    left: auto;
+    right: 6px;
+    bottom: 2px;
+  }
+
   .slide-editorial-content {
-    padding: 24px 20px 20px;
+    padding: 20px 18px 18px;
   }
-  .slide-kicker {
+
+  .slide-eyebrow {
     font-size: 0.68rem;
-    padding: 2px 10px;
+    margin-bottom: 5px;
+  }
+
+  .slide-title {
+    font-size: 1.48rem;
     margin-bottom: 6px;
   }
-  .slide-title-en {
-    font-size: 1.55rem;
-    line-height: 1.2;
-    margin-bottom: 4px;
-  }
-  .slide-title-loc {
-    font-size: 0.98rem;
-    margin-bottom: 6px;
-  }
+
   .slide-desc {
-    display: none; /* Keep clean on small mobile screens */
+    font-size: 0.84rem;
+    margin-bottom: 12px;
   }
+
   .slide-primary-cta {
     height: 40px;
     padding: 0 18px;
-    font-size: 0.82rem;
+    font-size: 0.84rem;
   }
-  .hero-carousel-controls {
-    margin-top: 14px;
-  }
-  .hero-controls-container {
-    padding: 0 16px;
-    gap: 14px;
-  }
+
   .hero-active-dest-name {
     display: none;
   }
+
+  .hero-controls-top {
+    gap: 12px;
+  }
 }
 
-/* =========================================================
-   07. ACCESSIBILITY: REDUCED MOTION
-========================================================= */
+/* ==========================================================================
+   08. ACCESSIBILITY — REDUCED MOTION
+   ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
   .hero-stage-slide,
   .slide-img,
-  .slide-kicker,
-  .slide-title-en,
-  .slide-title-loc,
+  .slide-eyebrow,
+  .slide-title,
   .slide-desc,
-  .slide-cta-row {
+  .slide-cta-row,
+  .slide-primary-cta,
+  .slide-cta-arrow,
+  .hero-control-btn,
+  .hero-quick-pill {
     transition: none !important;
     transform: none !important;
     opacity: 1 !important;
   }
+
   .hero-progress-fill {
     transform: scaleX(1) !important;
     transition: none !important;

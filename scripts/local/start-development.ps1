@@ -41,10 +41,12 @@ function Read-Response([string]$url) {
 function Test-Api([string]$base, [string]$healthPath) {
     $ready = Read-Response "$base$healthPath"
     $catalog = Read-Response "$base/api/v1/catalog/products?limit=1"
+    $inventory = Read-Response "$base/api/v1/admin/catalog/inventory"
     $sse = Read-Response "$base/api/v1/admin/notifications/stream"
     return $ready.status -eq 200 -and $ready.body -match '"status":"ready"' -and
         $catalog.status -eq 200 -and $catalog.type -match 'application/json' -and
-        $catalog.body -match '"items":\[' -and $sse.status -eq 401
+        $catalog.body -match '"items":\[' -and $sse.status -eq 401 -and
+        $inventory.status -eq 401 -and $inventory.body -match '"code":"AUTH_REQUIRED"'
 }
 
 function Test-Admin([string]$base) {
@@ -119,7 +121,7 @@ try {
         $settings = @{
             NODE_ENV = 'development'; HOST = '127.0.0.1'; PORT = '3103'; ADMIN_ENABLED = 'true'
             ADMIN_ORIGIN = $origin; ADMIN_LEADS_ENABLED = 'true'; ADMIN_NOTIFICATIONS_ENABLED = 'true'
-            DATABASE_SSL_MODE = 'disable'; CATALOG_ENABLED = 'true'; CATALOG_PREVIEW_ENABLED = 'true'
+            DATABASE_SSL_MODE = 'disable'; CATALOG_ENABLED = 'true'; CATALOG_PREVIEW_ENABLED = 'false'
             ADMIN_PRODUCTION_TUNNEL_ONLY = 'false'; ADMIN_PUBLIC_INGRESS = 'false'; TRUSTED_PROXY_IPV4 = ''
             LEAD_INTAKE_ENABLED = 'false'; OPENAPI_ENABLED = 'false'
         }

@@ -1,8 +1,14 @@
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Sparkles, ArrowRight } from 'lucide-react';
+import { Sparkles, ArrowRight, Check } from 'lucide-react';
 import { useLanguage } from '../../../../context/LanguageContext';
+import {
+  CompassTourIcon,
+  PrivateVehicleIcon,
+  LocalActivityExperienceIcon,
+  LocalGuideMapIcon,
+} from '../../../../components/common/SignatureIcons';
 import './WhyChooseUs.css';
 
 // Register ScrollTrigger once if available
@@ -18,6 +24,7 @@ const COMPARISON_CRITERIA = [
   {
     id: 'itinerary',
     num: '01',
+    Icon: CompassTourIcon,
     categoryVi: '01 / Lịch trình',
     categoryKr: '01 / 여행 일정',
     standardVi: 'Theo chương trình chung của đoàn.',
@@ -28,6 +35,7 @@ const COMPARISON_CRITERIA = [
   {
     id: 'transport',
     num: '02',
+    Icon: PrivateVehicleIcon,
     categoryVi: '02 / Không gian di chuyển',
     categoryKr: '02 / 이동 및 차량',
     standardVi: 'Di chuyển cùng những khách khác.',
@@ -38,6 +46,7 @@ const COMPARISON_CRITERIA = [
   {
     id: 'experiences',
     num: '03',
+    Icon: LocalActivityExperienceIcon,
     categoryVi: '03 / Trải nghiệm & Hoạt động',
     categoryKr: '03 / 여행 경험',
     standardVi: 'Các hoạt động theo lịch trình có sẵn.',
@@ -48,6 +57,7 @@ const COMPARISON_CRITERIA = [
   {
     id: 'guide',
     num: '04',
+    Icon: LocalGuideMapIcon,
     categoryVi: '04 / Hướng dẫn & Đồng hành',
     categoryKr: '04 / 전담 가이드 및 케어',
     standardVi: 'Hướng dẫn viên phục vụ cả đoàn.',
@@ -88,32 +98,32 @@ const WhyChooseUs = ({ onOpenQuoteModal }) => {
         // 1. Header fade + light translateY
         tl.from('.comparison-header-anim', {
           opacity: 0,
-          y: 16,
-          duration: 0.6,
+          y: 12,
+          duration: 0.4,
           ease: 'power2.out',
         })
         // 2. Center divider reveal from top down
         .from('.split-center-divider, .row-center-divider', {
           scaleY: 0,
           transformOrigin: 'top center',
-          duration: 0.65,
+          duration: 0.4,
           ease: 'power2.out',
-        }, '-=0.35')
+        }, '-=0.28')
         // 3. Staggered reveal of comparison rows
         .from('.split-criterion-row', {
           opacity: 0,
-          y: 12,
-          duration: 0.48,
-          stagger: 0.08,
+          y: 10,
+          duration: 0.34,
+          stagger: 0.05,
           ease: 'power2.out',
-        }, '-=0.4')
+        }, '-=0.28')
         // 4. Editorial footer quote and CTA
         .from('.comparison-footer-anim', {
           opacity: 0,
-          y: 14,
-          duration: 0.5,
+          y: 10,
+          duration: 0.34,
           ease: 'power2.out',
-        }, '-=0.2');
+        }, '-=0.18');
       }, sectionRef);
     } catch (err) {
       console.warn('WhyChooseUs GSAP animation warning:', err);
@@ -221,6 +231,8 @@ const WhyChooseUs = ({ onOpenQuoteModal }) => {
                 ? t(`home.whyUs.criteria.${criterion.id}.private`, criterion.privateKr)
                 : t(`home.whyUs.criteria.${criterion.id}.private`, criterion.privateVi);
 
+              const CriterionIcon = criterion.Icon;
+
               return (
                 <div
                   key={criterion.id}
@@ -228,8 +240,11 @@ const WhyChooseUs = ({ onOpenQuoteModal }) => {
                   role="listitem"
                   data-row={index}
                 >
-                  {/* Category Indicator Tag */}
+                  {/* Category Indicator Tag with Signature SVG Icon */}
                   <div className="row-category-bar">
+                    <span className="row-category-icon" aria-hidden="true">
+                      <CriterionIcon size={18} />
+                    </span>
                     <span className="row-category-label">{categoryLabel}</span>
                   </div>
 
@@ -251,7 +266,12 @@ const WhyChooseUs = ({ onOpenQuoteModal }) => {
                       <span className="mobile-party-label superez">
                         {t('home.whyUs.colSuperEzTitle', isKorean ? 'SUPER EZ TOUR' : 'TOUR RIÊNG')}
                       </span>
-                      <p className="criterion-text superez-text">{privateText}</p>
+                      <div className="superez-value-row">
+                        <span className="superez-check-badge" aria-hidden="true">
+                          <Check size={14} strokeWidth={2.75} />
+                        </span>
+                        <p className="criterion-text superez-text">{privateText}</p>
+                      </div>
                     </div>
                   </div>
                 </div>

@@ -1,4 +1,4 @@
-﻿import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, MapPin } from 'lucide-react';
 import ProductMediaGallery, { DemoDialog } from './ProductMediaGallery';
@@ -14,9 +14,10 @@ function ConfigurationPanel({ product, tr, locale, selection, onSelection, actio
       ? tr('차량 수', 'Số xe') : tr('수량', 'Số lượng');
   const caption = product.illustrative ? tr('예시 가격','Giá minh họa') : price.mode === 'starting'
     ? tr('최저가','Giá từ') : tr('가격','Giá cố định');
+  const hasVerifiedPrice = Number.isSafeInteger(price.amount) && price.amount > 0;
   return <aside className="pd-config" id="product-config">
-    <p className="pd-price-label">{price.amount === null ? tr('별도 견적','Yêu cầu báo giá') : caption}</p>
-    {price.amount !== null && <div className="pd-main-price"><strong>{amountText(price.amount, locale, price.currency)}</strong><small> / {formatPriceBasis(price, locale)}</small></div>}
+    <p className="pd-price-label">{!hasVerifiedPrice ? tr('별도 견적','Yêu cầu báo giá') : caption}</p>
+    {hasVerifiedPrice && <div className="pd-main-price"><strong>{amountText(price.amount, locale, price.currency)}</strong><small> / {formatPriceBasis(price, locale)}</small></div>}
     <h2>{tr('일정 및 옵션 선택','Chọn lịch và tùy chọn')}</h2>
     <div className="pd-fields">
       <label>{categoryId === 'accommodation' ? tr('체크인','Ngày nhận phòng') : tr('이용 날짜','Ngày sử dụng')}
@@ -80,40 +81,57 @@ export default function ProductDetailFoundation({
   const notice = useRef(null);
   useLayoutEffect(() => { if (actionType && !notice.current.open) notice.current.showModal(); }, [actionType]);
   const onSelection = (key, value) => setSelection(previous => ({ ...previous, [key]: value }));
+  const activeProduct = experience?.product ?? product;
   const Panel = experience?.ConfigurationPanel ?? ConfigurationPanel;
   const extraSections = experience?.sections ?? [];
-  const kinds = new Set(product.content.map(item => item.kind));
-  const sections = [
-    ['product-overview', tr('소개','Tổng quan')],
-    ...(kinds.has('section') || kinds.has('included') || kinds.has('excluded') ? [['product-content',config?.heading[locale] ?? tr('상품 구성','Nội dung dịch vụ')]] : []),
-    ...(kinds.has('policy') || kinds.has('faq') ? [['product-policies',tr('유의사항 및 FAQ','Chính sách & FAQ')]] : []),
-    ...extraSections.map(({ id, label }) => [id, label[locale]]),
-    ...(related.data?.items.length ? [['product-related',tr('관련 상품','Liên quan')]] : []),
-  ];
+  const replaceDefault = Boolean(experience?.replaceDefaultContent);
+  const fullWidthGallery = Boolean(experience?.fullWidthGallery);
+  const kinds = new Set((activeProduct.content ?? []).map(item => item.kind));
+  const sections = replaceDefault
+    ? [
+      ...extraSections.map(({ id, label }) => [id, label[locale]]),
+      ...(related.data?.items.length ? [['product-related', tr('관련 상품', 'Sản phẩm liên quan')]] : []),
+    ]
+    : [
+      ['product-overview', tr('소개', 'Tổng quan')],
+      ...(kinds.has('section') || kinds.has('included') || kinds.has('excluded') ? [['product-content', config?.heading[locale] ?? tr('상품 구성', 'Nội dung dịch vụ')]] : []),
+      ...(kinds.has('policy') || kinds.has('faq') ? [['product-policies', tr('유의사항 및 FAQ', 'Chính sách & FAQ')]] : []),
+      ...extraSections.map(({ id, label }) => [id, label[locale]]),
+      ...(related.data?.items.length ? [['product-related', tr('관련 상품', 'Liên quan')]] : []),
+    ];
+  const galleryEl = <ProductMediaGallery product={activeProduct} tr={tr} locale={locale} Image={Image} resolveMedia={resolveMedia} />;
+  const navEl = <nav className="pd-section-links" aria-label={tr('상품 정보', 'Thông tin sản phẩm')}>
+    {sections.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+  </nav>;
   return <>
-    <main className="market pd">
+    <main className={`market pd${fullWidthGallery ? ' pd-signature-editorial' : ''}`}>
       <div className="market-wrap">
         <nav className="market-breadcrumb" aria-label={tr('현재 위치', 'Đường dẫn')}>
-          <Link to="/">{tr('홈', 'Trang chủ')}</Link><span aria-hidden="true">/</span><Link to={returnTo}>Marketplace</Link><span aria-hidden="true">/</span><span aria-current="page">{categoryName ?? product.categoryId}</span>
+          <Link to="/">{tr('홈', 'Trang chủ')}</Link><span aria-hidden="true">/</span><Link to={returnTo}>Marketplace</Link><span aria-hidden="true">/</span><span aria-current="page">{categoryName ?? activeProduct.categoryId}</span>
         </nav>
         <div className="pd-heading">
-          <p className="market-demo">{product.illustrative ? tr('예시 상품 · 판매 준비 중','Sản phẩm minh họa · Chưa mở bán') : product.salesStatus === 'closed' ? tr('판매 준비 중','Chưa mở bán') : product.salesStatus === 'inquiry' ? tr('문의 가능','Có thể gửi yêu cầu') : tr('판매 공개','Đã mở bán')}</p>
-          <h1>{product.name[locale]}</h1>
-          <p className="market-place"><MapPin size={16} aria-hidden="true" />{place}<span>·</span>{categoryName ?? product.categoryId}</p>
-          <p>{product.summary[locale]}</p>
+          <p className="market-demo">{activeProduct.illustrative ? tr('예시 상품 · 판매 준비 중', 'Sản phẩm minh họa · Chưa mở bán') : activeProduct.salesStatus === 'paused' || activeProduct.salesStatus === 'closed' ? tr('판매 일시 중단', 'Tạm ngừng bán') : activeProduct.salesStatus === 'inquiry' ? tr('문의 가능', 'Có thể gửi yêu cầu') : tr('판매 공개', 'Đã mở bán')}</p>
+          <h1>{activeProduct.name[locale]}</h1>
+          <p className="market-place"><MapPin size={16} aria-hidden="true" />{place}<span>·</span>{categoryName ?? activeProduct.categoryId}</p>
+          <p>{activeProduct.summary[locale]}</p>
         </div>
+        {fullWidthGallery && <>
+          {galleryEl}
+          {navEl}
+        </>}
         <div className="pd-layout">
           <div className="pd-main">
-            <ProductMediaGallery product={product} tr={tr} locale={locale} Image={Image} resolveMedia={resolveMedia} />
-            <nav className="pd-section-links" aria-label={tr('상품 정보', 'Thông tin sản phẩm')}>
-              {sections.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
-            </nav>
-            <CategoryContent product={product} layout={config} tr={tr} locale={locale} />
-            {extraSections.map(({ id, label, Content }) => <section className="pd-section" key={id} id={id}>
-              <h2>{label[locale]}</h2><Content product={product} locale={locale} selection={selection} onSelection={onSelection} />
+            {!fullWidthGallery && <>
+              {galleryEl}
+              {navEl}
+            </>}
+            {!replaceDefault && <CategoryContent product={activeProduct} layout={config} tr={tr} locale={locale} />}
+            {extraSections.map(({ id, label, Content, hideHeading }) => <section className="pd-section" key={id} id={id}>
+              {!hideHeading && <h2>{label[locale]}</h2>}
+              <Content product={activeProduct} locale={locale} selection={selection} onSelection={onSelection} action={setActionType} />
             </section>)}
           </div>
-          <Panel product={product} extraFields={config?.fields ?? []} tr={tr} locale={locale} formatPriceBasis={formatPriceBasis}
+          <Panel product={activeProduct} extraFields={config?.fields ?? []} tr={tr} locale={locale} formatPriceBasis={formatPriceBasis}
             selection={selection} onSelection={onSelection} action={setActionType} />
         </div>
         <RelatedProducts related={related} tr={tr} locale={locale} listSearch={listSearch} Image={Image}

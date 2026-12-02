@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../../src/app.ts';
-import { createPool } from '../../src/database/pool.ts';
+import { createPool, transaction } from '../../src/database/pool.ts';
 import { migrate } from '../../src/database/migrate.ts';
 import { bootstrap } from '../../src/modules/admin/bootstrap.ts';
 import { synthetic, testConfig } from '../fixtures/setup.ts';
@@ -349,4 +349,125 @@ test('Admin availability, production gates and secure-cookie/OpenAPI contract', 
   assert.equal(docs.statusCode,200);
   assert.ok(docs.json().paths[base+'/auth/login'].post);
   assert.ok(docs.json().paths[base+'/employees/{employeeId}/reset-password'].post);
+});
+
+test('Catalog Admin drafts persist with restricted runtime permissions', {timeout:30000}, async t => {
+  const {record,config}=await disposableConfig('runtime',{
+    ADMIN_ENABLED:'true', ADMIN_ORIGIN:origin, ADMIN_SECURITY_KEY:key, CATALOG_ENABLED:'true',
+  });
+  const owner=createPool((await disposableConfig('migrator')).config,()=>{});
+  const runtime=createPool(config,()=>{});
+  t.after(async()=>{await Promise.all([owner.end(),runtime.end()]);});
+  await verifyPool(owner,record,'migrator');
+  await verifyPool(runtime,record,'runtime');
+  const {grantCatalogDraftRuntime}=await import('../../src/modules/admin/catalog-draft-grants.ts');
+  await transaction(owner,async db=>{
+    await grantCatalogDraftRuntime(db,roleFor(record,'runtime'));
+    await db.query(`GRANT SELECT ON superez_catalog.visible_categories, superez_catalog.published_products TO ${roleFor(record,'runtime')}`);
+  });
+  await bootstrap(owner,'catalog-admin@example.test','Synthetic Catalog Admin',permanent);
+  const app=await buildApp(config,{pool:runtime,logStream:{write(){}}});
+  try {
+    const {inj,signIn}=browser(app);
+    const auth=await signIn('catalog-admin@example.test',permanent);
+    const route='/catalog/drafts';
+    assert.equal((await inj('GET',route)).statusCode,401);
+    const fields={slug:'apm-disposable-draft',destination:'ha-noi',nameKo:null,nameVi:null,summaryKo:null,summaryVi:null};
+    const json={...fields,category:'accommodation'};
+    assert.equal((await inj('POST',route,{...auth,csrf:'invalid',json})).statusCode,403);
+    const created=await inj('POST',route,{...auth,json});
+    assert.equal(created.statusCode,201,created.body);
+    const {id,revision}=created.json();
+    assert.equal(revision,1);
+    assert.equal((await inj('POST',route,{...auth,json})).statusCode,409);
+    const content=[{id:'90dd6df1-2f7c-4e0b-b305-cea5507a0450',kind:'faq',headingKo:'FAQ (KO)',headingVi:'FAQ (VI)',bodyKo:'Answer (KO)',bodyVi:'Answer (VI)'}];
+    const updated=await inj('PATCH',route+'/'+id,{...auth,json:{...fields,nameVi:'Test',revision,overviewVi:'Overview',content}});
+    assert.equal(updated.statusCode,200,updated.body);
+    assert.equal(updated.json().revision,2);
+    const reopened=await inj('GET',route+'/'+id,auth);
+    assert.equal(reopened.statusCode,200,reopened.body);
+    assert.deepEqual(reopened.json().content,content);
+    assert.equal(reopened.json().overviewVi,'Overview');
+    const bad=await inj('PATCH',route+'/'+id,{...auth,json:{...fields,revision:2,content:[{...content[0],headingKo:null}]}});
+    assert.equal(bad.statusCode,422,bad.body);
+    assert.equal((await inj('GET',route+'/'+id,auth)).json().revision,2);
+    const list=await inj('GET',route+'?page=1&category=accommodation',auth);
+    assert.equal(list.statusCode,200,list.body);
+    assert.equal(list.json().items.find((item:{id:string})=>item.id===id)?.revision,2);
+    const inventory=await inj('GET','/catalog/inventory?category=accommodation&q=apm-disposable&publication=draft&sort=slug',auth);
+    assert.equal(inventory.statusCode,200,inventory.body);
+    assert.equal(inventory.json().total,1);
+    assert.equal(inventory.json().counts.draft,1);
+    assert.equal(inventory.json().items[0].id,id);
+    assert.equal(inventory.json().items[0].salesStatus,'closed');
+    await owner.query(`INSERT INTO superez_catalog.products
+      (id,category_id,slug,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,overview_ko,overview_vi,
+       cover_url,cover_alt_ko,cover_alt_vi,price_mode,publication,sales_status,verified_at,first_published_at)
+      VALUES(gen_random_uuid(),'accommodation','apm-disposable-published','ha-noi',
+       'Fixture','Fixture','Fixture','Fixture','Fixture','Fixture',
+       '/assets/test.jpg','Fixture','Fixture','quote-only','published','inquiry',now(),now())`);
+    const published=await inj('GET','/catalog/inventory?publication=published',auth);
+    assert.equal(published.statusCode,200,published.body);
+    assert.equal(published.json().total,1);
+    assert.equal(published.json().items[0].slug,'apm-disposable-published');
+    assert.equal(published.json().items[0].editable,true);
+    const start='/catalog/tours';
+    const attempt={attempt:randomBytes(16).toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5'),
+      name:'Disposable wizard tour',locale:'vi',destination:'ha-noi',format:'day',durationMinutes:180};
+    const wizard=await inj('POST',start,{...auth,json:attempt});
+    assert.equal(wizard.statusCode,201,wizard.body);
+    assert.equal((await inj('POST',start,{...auth,json:attempt})).json().id,wizard.json().id);
+    assert.equal((await inj('POST',start,{...auth,json:{...attempt,format:'multi-day'}})).statusCode,422);
+    const wizardId=wizard.json().id;
+    await owner.query("INSERT INTO superez_catalog.product_source_review(product_id,source_key,source_snapshot) VALUES($1,'test:tour','{}')",[wizardId]);
+    const denied=await inj('POST','/catalog/products/'+wizardId+'/publish',{...auth,json:{revision:1}});
+    assert.equal(denied.statusCode,422,denied.body);
+    assert.equal(denied.json().error.code,'TOUR_SOURCE_REVIEW_REQUIRED');
+    const {rows:[image]}=await owner.query(`INSERT INTO superez_catalog.product_media
+      (id,product_id,kind,url,alt_ko,alt_vi,position)
+      VALUES(gen_random_uuid(),$1,'image','/assets/test.jpg','Test','Test',0) RETURNING id`,[wizardId]);
+    const savedTour=await inj('PATCH',route+'/'+wizardId,{...auth,json:{...fields,slug:wizard.json().slug,revision:1,
+      nameVi:'Tour test VI',nameKo:'Tour test KO',summaryVi:'Summary VI',summaryKo:'Summary KO',overviewVi:'Details VI',overviewKo:'Details KO',
+      finance:{unit:'person',costAmount:60000,costCurrency:'KRW',saleAmount:100000,saleCurrency:'KRW'},
+      coverMediaId:image.id,
+      content:[{...content[0],kind:'section'}].map(item=>({...item,id:randomBytes(16).toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5')}))}});
+    assert.equal(savedTour.statusCode,200,savedTour.body);
+    assert.equal(savedTour.json().finance.profit,40000);
+    assert.equal(savedTour.json().coverUrl,'/assets/test.jpg');
+    assert.equal(savedTour.json().gallery[0].id,image.id);
+    assert.equal((await inj('GET',route+'/'+wizardId,auth)).json().finance.margin,40);
+    await owner.query(`UPDATE superez_catalog.products SET verified_at=now(),cover_url='/assets/test.jpg',
+      cover_alt_vi='Test',cover_alt_ko='Test',price_mode='quote-only' WHERE id=$1`,[wizardId]);
+    const publicPath='/api/v1/catalog/products/'+wizard.json().slug;
+    assert.equal((await app.inject({url:publicPath})).statusCode,404);
+    const live=await inj('POST','/catalog/products/'+wizardId+'/publish',{...auth,json:{revision:3}});
+    assert.equal(live.statusCode,200,live.body);
+    assert.equal(live.json().salesStatus,'inquiry');
+    const publicTour=await app.inject({url:publicPath});
+    assert.equal(publicTour.statusCode,200);
+    assert.equal(publicTour.json().finance,undefined);
+    assert.equal(publicTour.json().costAmount,undefined);
+    assert.equal((await inj('GET',route+'/'+wizardId,auth)).json().content.length,1);
+    const hidden=await inj('POST','/catalog/products/'+wizardId+'/unpublish',{...auth,json:{revision:4}});
+    assert.equal(hidden.statusCode,200,hidden.body);
+    assert.equal((await app.inject({url:publicPath})).statusCode,404);
+    const tour=await inj('POST',route,{...auth,json:{...fields,category:'private-tours',slug:'apm-disposable-bulk-tour'}});
+    assert.equal(tour.statusCode,201,tour.body);
+    const bulk='/catalog/tours/archive';
+    const selection={id:tour.json().id,revision:tour.json().revision};
+    assert.equal((await inj('POST',bulk,{...auth,csrf:'invalid',json:{items:[selection]}})).statusCode,403);
+    assert.equal((await inj('POST',bulk,{...auth,json:{items:[selection,{id,revision:2}]}})).statusCode,409);
+    assert.equal((await inj('GET',route+'/'+selection.id,auth)).json().publication,'draft');
+    const bulkResult=await inj('POST',bulk,{...auth,json:{items:[selection]}});
+    assert.equal(bulkResult.statusCode,200,bulkResult.body);
+    assert.equal(bulkResult.json().archived,1);
+    assert.equal((await inj('PATCH',route+'/'+id,{...auth,json:{...fields,revision}})).statusCode,409);
+    await assert.rejects(runtime.query("UPDATE superez_catalog.products SET publication='published' WHERE id=$1",[id]),{code:'23514'});
+    const archived=await inj('POST',route+'/'+id+'/archive',{...auth,json:{revision:2}});
+    assert.equal(archived.statusCode,200,archived.body);
+    assert.equal(archived.json().publication,'archived');
+    const {rows}=await owner.query('SELECT action FROM superez_catalog.admin_product_audit WHERE product_id=$1 ORDER BY revision',[id]);
+    assert.deepEqual(rows.map(row=>row.action),['created','updated','archived']);
+    assert.equal((await app.inject({url:'/api/v1/catalog/products/'+fields.slug})).statusCode,404);
+  }finally{await app.close();}
 });

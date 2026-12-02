@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import ErrorBoundary from './components/common/ErrorBoundary/ErrorBoundary';
 import { LanguageProvider } from './context/LanguageContext';
 import { ConsultationProvider, useConsultation } from './context/ConsultationContext';
+import FloatingActions from './components/layout/FloatingActions/FloatingActions';
 import { marketplaceEnabled, marketplacePath } from './pages/Marketplace/paths';
 
 const Marketplace = marketplaceEnabled ? lazy(() => import('./pages/Marketplace/Marketplace')) : null;
@@ -65,6 +66,10 @@ function AppContent() {
             </Suspense>
           </ErrorBoundary>
         )}
+
+        <ErrorBoundary isolated>
+          <FloatingActions />
+        </ErrorBoundary>
       </div>
     </Router>
   );

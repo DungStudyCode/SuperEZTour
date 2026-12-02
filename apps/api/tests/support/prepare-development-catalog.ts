@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import pg from 'pg';
 import { migrate } from '../../src/database/migrate.ts';
 import { transaction } from '../../src/database/pool.ts';
-import { insertCatalogFixtures } from './seed-catalog.ts';
+import { grantCatalogDraftRuntime } from '../../src/modules/admin/catalog-draft-grants.ts';
 import { grantManagedLeadRuntime } from './lead-role-grants.ts';
 
 const root = resolve(import.meta.dirname, '../../../../.local/postgres');
@@ -47,19 +47,17 @@ try {
     `);
     assert.deepEqual(identity, { db: 'superez_lead_dev', role, host: '127.0.0.1', port: 55431 });
   }
-  const applied = await migrate(owner, '007_product_catalog.sql');
+  const applied = await migrate(owner, '014_catalog_private_tour_finance.sql');
   await grantManagedLeadRuntime(owner, leadRole);
-  const inserted = await transaction(owner, async db => {
-    await db.query("SELECT pg_advisory_xact_lock(hashtextextended('superez-dev-catalog', 0))");
+  await transaction(owner, async db => {
+    await grantCatalogDraftRuntime(db,runtime);
     await db.query(`
       GRANT USAGE ON SCHEMA superez_catalog TO superez_dev_runtime;
       GRANT SELECT ON superez_catalog.visible_categories, superez_catalog.published_products,
         superez_catalog.preview_products TO superez_dev_runtime
     `);
-    const { rows: [existing] } = await db.query('SELECT EXISTS (SELECT 1 FROM superez_catalog.products) AS populated');
-    return existing.populated ? 0 : insertCatalogFixtures(db);
   });
-  console.log(JSON.stringify({ database: 'superez_lead_dev', applied, illustrativeFixturesInserted: inserted }));
+  console.log(JSON.stringify({ database: 'superez_lead_dev', applied }));
 } finally {
   await Promise.allSettled([control.end(), owner.end(), app.end(), leads.end()]);
 }

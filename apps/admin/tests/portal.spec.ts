@@ -16,6 +16,11 @@ import {createPool} from '../../api/src/database/pool.ts';
 const adminOrigin='http://127.0.0.1:'+(process.env.SUPEREZ_ADMIN_E2E_PORT??'4302');
 const apiOrigin='http://127.0.0.1:'+(process.env.SUPEREZ_ADMIN_API_PORT??'3103');
 
+async function logoutFromMenu(page:Page){
+ await page.getByLabel('Menu tài khoản').click();
+ await page.getByRole('button',{name:'Đăng xuất'}).click();
+}
+
 async function login(page:Page,email:string,password:string){
  await page.goto('login');
  await page.getByLabel('Email công việc').fill(email);
@@ -62,7 +67,7 @@ test('Vietnamese Admin and Consultant workflows on PostgreSQL',async({page,brows
  const temporary=await oneTime.locator('.secret').innerText();
  await oneTime.getByRole('button',{name:'Đã hiểu'}).click();
  await expect(oneTime).toHaveCount(0);
- await page.getByRole('link',{name:'Lead',exact:true}).click();
+ await page.getByRole('link',{name:'Khách hàng & Tư vấn',exact:true}).click();
  await page.getByLabel('Mã lead chính xác').fill(reference);
  await page.getByRole('button',{name:'Lọc',exact:true}).click();
  await page.getByRole('link',{name:reference}).click();
@@ -329,7 +334,7 @@ test('Vietnamese Admin and Consultant workflows on PostgreSQL',async({page,brows
       }else if(transition==='logout'){
        const peer=await recipient.newPage();
        await peer.goto('dashboard');
-       await peer.getByRole('button',{name:'Đăng xuất'}).click();
+       await logoutFromMenu(peer);
        await expect(peer.getByRole('heading',{name:'Đăng nhập quản trị'})).toBeVisible();
       }else if(transition==='expiry'){
        process.loadEnvFile(process.env.SUPEREZ_ADMIN_E2E_ENV!);
@@ -403,7 +408,7 @@ test('Vietnamese Admin and Consultant workflows on PostgreSQL',async({page,brows
     }
   } finally {await recipient.close();}
   await consultant.goto('dashboard');
-  await consultant.getByRole('button',{name:'Đăng xuất'}).click();
+  await logoutFromMenu(consultant);
   await expect(consultant.getByRole('heading',{name:'Đăng nhập quản trị'})).toBeVisible();
  }finally{await context.close();}
 });
@@ -422,7 +427,7 @@ test('Admin paging, stale version recovery, employee actions and cross-tab logou
  await expect(page.getByRole('heading',{name:'Tổng quan',exact:true})).toBeVisible();
  await page.reload();
  await expect(page.getByRole('heading',{name:'Tổng quan',exact:true})).toBeVisible();
- await page.getByRole('link',{name:'Lead',exact:true}).click();
+ await page.getByRole('link',{name:'Khách hàng & Tư vấn',exact:true}).click();
  await page.getByRole('combobox',{name:'Trạng thái'}).selectOption('NEW');
  await page.getByRole('combobox',{name:'Sắp xếp'}).selectOption('oldest');
  await page.getByRole('button',{name:'Lọc',exact:true}).click();
@@ -517,12 +522,12 @@ test('Admin paging, stale version recovery, employee actions and cross-tab logou
    status:429,headers:{'Retry-After':'60'},
    json:{error:{code:'RATE_LIMITED',requestId:'qa-final-rate-limit',fields:[]}},
   }),{times:1});
-  await page.getByRole('button',{name:'Đăng xuất'}).click();
+  await logoutFromMenu(page);
   await expect(page.getByText('Không thể xác minh phiên đăng nhập.')).toBeVisible();
-  await expect(page.getByRole('link',{name:'Lead',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('link',{name:'Khách hàng & Tư vấn',exact:true})).toHaveCount(0);
   await expect(page.getByRole('heading',{name:'Đăng nhập quản trị'})).toHaveCount(0);
   await page.getByRole('button',{name:'Thử lại'}).click();
-  await expect(page.getByRole('button',{name:'Đăng xuất'})).toBeVisible();
+  await expect(page.getByLabel('Menu tài khoản')).toBeVisible();
  }
  const oldSession=(await context.cookies(adminOrigin+'/api/v1/admin/auth/me')).find(cookie=>cookie.name==='sez_admin_local');
  expect(oldSession).toBeDefined();
@@ -538,7 +543,7 @@ test('Admin paging, stale version recovery, employee actions and cross-tab logou
   await frozen.goto('about:blank');
  }
  const logout=page.waitForResponse(response=>response.url().endsWith('/api/v1/admin/auth/logout'));
- await page.getByRole('button',{name:'Đăng xuất'}).click();
+ await logoutFromMenu(page);
  expect((await logout).status()).toBe(204);
  await expect(other.getByRole('heading',{name:'Đăng nhập quản trị'})).toBeVisible();
  const protectedRead=await other.request.get(adminOrigin+'/api/v1/admin/leads');

@@ -57,8 +57,8 @@ try {
   const target = upgrade ? '006_internal_notifications.sql' : undefined;
   const migrations = await migrate(owner,target);
   const initial = ['001_lead_foundation.sql','002_admin_identity.sql'];
-  const management = ['003_lead_management_state.sql','004_lead_management_history.sql','005_lead_management_indexes.sql','006_internal_notifications.sql','007_product_catalog.sql'];
-  assert.deepEqual(migrations,[...initial,...(upgrade ? management.slice(0,-1) : management)]);
+  const management = ['003_lead_management_state.sql','004_lead_management_history.sql','005_lead_management_indexes.sql','006_internal_notifications.sql','007_product_catalog.sql','008_catalog_admin_drafts.sql','009_catalog_admin_inventory.sql','010_catalog_source_review.sql','011_catalog_editor_content.sql','012_catalog_admin_publish.sql','013_catalog_tour_editor_read.sql','014_catalog_private_tour_finance.sql'];
+  assert.deepEqual(migrations,[...initial,...(upgrade ? management.slice(0,4) : management)]);
   assert.deepEqual(await migrate(owner,target),[]);
   await owner.query(`
     REVOKE ALL ON SCHEMA public FROM PUBLIC;

@@ -10,7 +10,8 @@ test('Live notifications reconcile across tabs and survive SSE fallback',async({
    console.log('T2 HTTP',response.request().method(),path,response.status());
  });
  const apiOrigin='http://127.0.0.1:'+(process.env.SUPEREZ_ADMIN_API_PORT??'3103');
- const bell=page.locator('summary[aria-label^="Thông báo"]');
+ const bellSelector='summary[aria-label^="Thông báo"]';
+ const bell=page.locator(bellSelector);
  await page.goto('login');
  await page.getByLabel('Email công việc').fill(process.env.SUPEREZ_ADMIN_E2E_EMAIL!);
  await page.getByLabel('Mật khẩu',{exact:true}).fill(process.env.SUPEREZ_ADMIN_E2E_PASSWORD!);
@@ -65,7 +66,7 @@ test('Live notifications reconcile across tabs and survive SSE fallback',async({
    await customer.close();
  }else await send();
  await expect(bell).toHaveAccessibleName('Thông báo, 1 chưa đọc',{timeout:15000});
- await expect(tab.locator('summary')).toHaveAccessibleName('Thông báo, 1 chưa đọc',{timeout:15000});
+ await expect(tab.locator(bellSelector)).toHaveAccessibleName('Thông báo, 1 chưa đọc',{timeout:15000});
  const screenshots=process.env.SUPEREZ_NOTIFICATION_SCREENSHOTS;
  if(screenshots)await page.locator('header').first().screenshot({path:resolve(screenshots,'header.png')});
  await bell.click();
@@ -81,20 +82,20 @@ test('Live notifications reconcile across tabs and survive SSE fallback',async({
  await expect(page.getByRole('dialog')).toBeVisible();
  await page.goto('notifications');
  await markAll.click();
- await expect(tab.locator('summary')).toHaveAccessibleName('Thông báo');
+ await expect(tab.locator(bellSelector)).toHaveAccessibleName('Thông báo');
  await tab.reload();
- await expect(tab.locator('summary')).toHaveAccessibleName('Thông báo');
+ await expect(tab.locator(bellSelector)).toHaveAccessibleName('Thông báo');
  await tab.route('**/api/v1/admin/notifications/stream',route=>route.abort());
  await tab.reload();
  const reconnecting=tab.locator('main').getByText('Đang kết nối lại.',{exact:false});
  await expect(reconnecting).toBeVisible();
  await send();
- await expect(tab.locator('summary')).toHaveAccessibleName('Thông báo, 1 chưa đọc',{timeout:35000});
+ await expect(tab.locator(bellSelector)).toHaveAccessibleName('Thông báo, 1 chưa đọc',{timeout:35000});
  await tab.unroute('**/api/v1/admin/notifications/stream');
  await expect(reconnecting).toHaveCount(0,{timeout:15000});
  for(const width of [820,390]){
    await tab.setViewportSize({width,height:844});
-   await tab.locator('summary').click();
+   await tab.locator(bellSelector).click();
    const panel=tab.getByRole('region',{name:'Thông báo'});
    await expect(panel).toBeVisible();
    const box=await panel.boundingBox();

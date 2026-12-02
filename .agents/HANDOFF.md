@@ -228,3 +228,23 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
   3. Đã bật `CATALOG_ENABLED="true"` trên `superez-api` (giữ `CATALOG_PREVIEW_ENABLED="false"`, `LEAD_INTAKE_ENABLED="false"`, `ADMIN_ENABLED="true"`, `ADMIN_NOTIFICATIONS_ENABLED="true"`), và deploy Web `20261201-165933-edac97f-92211059` với `VITE_MARKETPLACE_ENABLED=true`.
   4. Xác minh Chrome live: `https://superez.site/marketplace` gọi `/api/v1/catalog/categories` & `/products` (`200`), PDP xử lý graceful `404`, `POST /api/v1/leads` đóng (`503`), `https://admin.superez.site/admin/` (`200`, `/auth/me` `401`), ViVu (`200`), `0` page errors.
 - **Kết thúc quyền ownership tạm thời:** Bàn giao lại cho `ADMIN_AGENT`. Dữ liệu sản phẩm thật chưa có sẵn trong repo nên Catalog production đang có 10 danh mục chính thức và 0 sản phẩm synthetic; sẵn sàng nhập sản phẩm thật đã duyệt (`illustrative = false, verified_at = now()`).
+- **Remediation 2026-12-02:** Catalog published-only. Giữ preview rows trong PostgreSQL, API trả 10 danh mục và 0 sản phẩm, 3 featured placement trống, 10 slug illustrative không truy cập được qua detail/related. Giữ Consultation đóng.
+- Admin hoạt động ở apex bằng profile hiện tại `20261202T003130Z-admin-apex`, image `fae0040`; rollback về profile `20261202T002954Z-fae0040-preview-off`. Giữ subdomain cũ cho đến khi smoke Chrome với phiên ADMIN hoàn tất. Launcher local và dry-run deploy/rollback đạt. Không triển khai phần API/PDP chưa nghiệm thu.
+
+### APM-01
+
+- ADMIN_AGENT triển khai Product Management Standard V1 cho Tour riêng trước, bắt đầu với giá tham chiếu nội bộ và lợi nhuận. Giá public, preview PDP và renderer Customer cần phối hợp WEB_AGENT qua contract.
+
+- ADMIN_AGENT phụ trách TE01–TE12 trong Admin/API và Catalog local. WEB_AGENT tiếp tục giữ Customer rendering, đặc biệt preview bảo vệ, lịch trình, gói và giá. Cần thống nhất contract trước khi kết nối các trường mới vào Customer.
+
+- ADMIN_AGENT phụ trách redesign danh sách Tour riêng tại Admin và các bộ lọc Catalog phục vụ riêng trang này. Các trang ngành hàng khác và Customer giữ phạm vi hiện có.
+
+- ADMIN_AGENT đang mở rộng Product Editor tại Admin/API và Catalog local. WEB_AGENT tiếp tục sở hữu Customer PDP và ACC-W01–W04. Cần phối hợp mapping nội dung PostgreSQL trước khi đổi Customer DTO hoặc giao diện.
+
+- ADMIN_AGENT → WEB_AGENT. Đã nhập nguồn mẫu vào PostgreSQL local ở trạng thái nháp. Homepage, Marketplace và PDP đã có client Catalog; các commerce section Đà Nẵng còn đọc repository fixture trực tiếp. Cần WEB_AGENT thay nguồn runtime bằng public Catalog API và giữ thiết kế hiện hành. ADMIN_AGENT giữ phạm vi ghi ở Admin/API.
+
+- ADMIN_AGENT → Product Owner, REMEDIATION_REQUIRED. API local đã thay tiến trình cũ. Admin có inventory và nháp Tour riêng/Lưu trú trên PostgreSQL development. A06–A10 và tám ngành hàng còn lại có route Đang phát triển.
+- URL nghiệm thu dự kiến là http://localhost:3000/admin/. Xem [ma trận, kiểm thử và ảnh chụp](../docs/reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md).
+- ADMIN_AGENT → WEB_AGENT. Nháp dùng schema Catalog chung và vẫn nằm ngoài public projection. Phối hợp projection, Marketplace và PDP khi publish workflow sẵn sàng. Customer tiếp tục do WEB_AGENT quản lý.
+- ADMIN_AGENT phụ trách sửa tích hợp route Catalog trong API local. Phạm vi runtime chỉ gồm kiểm tra readiness của route Admin và tiến trình API :3103. Giữ các listener Customer và Admin Vite đang chạy.
+- Chờ Owner chốt các quy tắc giá Lưu trú trong đặc tả. Media, publish và giao diện VI/KO còn triển khai. Migration 008–009 đã chạy trên development và disposable. PROD-01 giữ trạng thái riêng.

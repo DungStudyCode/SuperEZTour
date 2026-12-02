@@ -1,1 +1,7 @@
 .canvas{min-height:100dvh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 30% 5%,#e3edff,transparent 58%),var(--bg)}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(20px,5vw,36px);width:min(100%,440px);box-shadow:0 12px 38px #142b5a14}.card h1{margin:14px 0 6px;font-size:1.5rem}.card p{color:var(--muted);margin:0 0 22px}.card form p{margin:0}.brand{display:flex;align-items:center;gap:8px;color:#1d3d76;font-weight:750;margin-bottom:26px}.lock{color:var(--accent)}
+.canvas{background:#fff;display:grid;grid-template-columns:minmax(235px,28%) minmax(0,1fr);padding:0;align-items:stretch}
+.identity{display:flex;flex-direction:column;align-items:flex-start;gap:14px;background:#f3f5f7;border-right:1px solid var(--line);padding:28px;min-height:100%;width:100%}
+.identity>span:last-child{font-size:.88rem;color:var(--muted)}
+.card{align-self:center;justify-self:center;width:min(400px,calc(100% - 40px));box-shadow:none;border:0;border-radius:0;padding:10px 0 30px}
+.card h1{font-size:1.55rem;margin:0 0 7px}
+@media(max-width:680px){.canvas{display:flex;flex-direction:column}.identity{min-height:0;border-right:0;border-bottom:1px solid var(--line);padding:13px 18px;flex-direction:row;justify-content:space-between;align-items:center}.card{margin:auto}}

@@ -1,19 +1,21 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    Homepage Travel Shopping Hub (PA10)
    Palette: Clean White (#FFFFFF) · Primary Navy (#173C62) · Brand Orange (#E77936)
    Layout: 5 columns x 2 rows desktop · 1:1 square photography · frameless tiles
    ========================================================================== */
 
 .product-collection {
-  background: #FFFFFF;
-  color: #173C62;
-  padding: clamp(56px, 6.5vw, 88px) 20px clamp(52px, 6vw, 84px);
+  background: var(--home-bg, #FFFFFF);
+  color: var(--home-navy, #173C62);
   scroll-margin-top: 80px;
 }
 
 .product-collection__inner {
-  max-width: 1180px;
+  width: 100%;
+  max-width: var(--home-container-max, 1440px);
   margin-inline: auto;
+  padding-inline: var(--home-container-px, 32px);
+  box-sizing: border-box;
 }
 
 /* Header */
@@ -78,7 +80,7 @@
   aspect-ratio: 1 / 1;
   overflow: hidden;
   border-radius: 18px;
-  background: #EEF4FA;
+  background: var(--home-surface-soft, #F5F8FC);
   transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -281,11 +283,7 @@
 }
 
 @media (max-width: 560px) {
-  .product-collection {
-    padding-inline: 16px;
-  }
-
-  .product-collection__grid {
+.product-collection__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px 14px;
   }

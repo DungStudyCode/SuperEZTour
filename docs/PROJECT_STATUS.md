@@ -21,7 +21,8 @@ Giới hạn đã biết: tra cứu phân công dùng danh sách nhân viên ph�
 
 - Release production `25c264b` (2026-12-01, tiếp quản tạm thời theo quyền Owner) · `Target All` đã cập nhật đồng bộ API (`20261201-164601-25c264b-67cdddb7`), Web (`20261201-164610-25c264b-b2b82a01`) và Admin (`20261201-164625-25c264b-c8e23cce`) với `VITE_MARKETPLACE_ENABLED=False`. Xác minh live: API `/health/live` & `/health/ready` HTTP 200, Web/Admin/Brand Assets HTTP 200, Catalog gate đóng 404, Admin auth/CRM/SSE từ chối ẩn danh 401, ViVu HTTP 200 (`healthy`). PostgreSQL giữ `001–006` (chưa chạy `007`), giữ nguyên feature gates và ingress. Quyền tiếp quản tạm thời đã kết thúc, bàn giao lại cho `ADMIN_AGENT`.
 
-- PROD-01 · **DONE (2026-12-01, mở Marketplace & PDP production ở chế độ xem sản phẩm).** Đã sao lưu và kiểm thử restore production DB (`20261201T095533Z-VYtLeDDo`), áp dụng `007_product_catalog.sql` + quyền chỉ-đọc `visible_categories` & `published_products` (`security_barrier=true`) cho `superez_api_runtime`, bật `CATALOG_ENABLED="true"` (giữ `CATALOG_PREVIEW_ENABLED="false"`, `LEAD_INTAKE_ENABLED="false"`), và deploy Web `20261201-165933-edac97f-92211059` với `VITE_MARKETPLACE_ENABLED=true`. Production hiện có **10 danh mục chính thức và 0 sản phẩm synthetic** (sẵn sàng nhập sản phẩm thật đã duyệt). Xác minh Chrome live: `https://superez.site/marketplace` & Catalog API HTTP 200, PDP 404 graceful, `POST /api/v1/leads` đóng (`503`), `https://admin.superez.site/admin/` HTTP 200 (`401` unauth), ViVu HTTP 200. [Runbook triển khai](operations/DEPLOYMENT.md).
+- PROD-01 · **REMEDIATION_REQUIRED (2026-12-02)**. Backup `20261201T095533Z-VYtLeDDo` đã được restore thử trước migration `007` trong rollout trước. Lượt remediation giữ Catalog bật, tắt preview và giữ Consultation đóng. API công khai trả 10 danh mục, 0 sản phẩm, cả ba featured placement trống và detail/related của 10 slug minh họa trả 404. Giữ dữ liệu minh họa trong PostgreSQL. Chrome xác minh 10 link Homepage và Marketplace empty state.
+- Admin production đã chuyển sang `https://superez.site/admin/`, profile `20261202T003130Z-admin-apex` dùng image `fae0040`. Xác minh đúng Admin bundle trên direct route, health apex, cookie challenge bảo mật, từ chối legacy Origin và bảo vệ route Admin ẩn danh. Còn chờ smoke Chrome bằng tài khoản ADMIN cho CRM, nhân viên, SSE và logout trước khi redirect subdomain. Web `edac97f`, Admin `25c264b`; source Web/Admin bằng các đường dẫn tương ứng ở `fae0040`. ViVu HTTP 200. [Runbook triển khai](operations/DEPLOYMENT.md).
 
 - Release production `c311c73` · Target All đã cập nhật Web, API và Admin sau khi kiểm thử Docker/SSH cô lập đạt. Production xác minh API live/ready, Web/Admin HTTP 200, CRM/SSE từ chối truy cập ẩn danh và ViVu HTTP 200. PostgreSQL giữ `001–006` và các feature gate giữ nguyên.
 
@@ -33,6 +34,10 @@ Giới hạn đã biết: tra cứu phân công dùng danh sách nhân viên ph�
 
 - COORDINATION-V1 thiết lập vai trò, registry, handoff và các mẫu. Lượt thiết lập đã lấy baseline SHA-256 cho 379 đường dẫn ứng dụng và cấu hình. Lỗi khởi tạo shell đã ngăn lần đối chiếu cuối của lượt đó.
 - DOC-GOV-V1 chuẩn hóa [chỉ mục tài liệu](README.md) và [quy tắc tài liệu](../AGENTS.md#quản-trị-tài-liệu). Ba tài liệu Hà Nội đã chuyển theo DOC-GOV-V1-WEB. Các tài liệu đang được chuỗi Commerce Đà Nẵng sử dụng tiếp tục ở vị trí hiện tại.
+
+## Admin UI Foundation
+
+- APM-01 · **REMEDIATION_REQUIRED**. Đã nạp lại API development và bổ sung inventory PostgreSQL. Nghiệp vụ Tour/Lưu trú, giao diện VI/KO toàn bộ và nghiệm thu còn mở. [Báo cáo và ảnh trước/sau](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md).
 
 ## TPMS Accommodation V1
 

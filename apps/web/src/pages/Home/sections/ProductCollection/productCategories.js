@@ -1,4 +1,4 @@
-﻿const categories = [
+const categories = [
   {
     id: 'private-tours',
     order: 10,
@@ -36,7 +36,7 @@
     order: 60,
     name: { ko: '현지 체험', vi: 'Trải nghiệm' },
     description: { ko: '여행 테마로 찾는 현지 체험', vi: 'Cảm hứng trải nghiệm theo chủ đề' },
-    navigation: { kind: 'anchor', href: '#travel-themes' },
+    navigation: { kind: 'anchor', href: '#signature-journeys' },
   },
   {
     id: 'dining',

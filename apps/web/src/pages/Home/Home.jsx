@@ -4,7 +4,6 @@ import HeroBanner from './sections/HeroBanner/HeroBanner';
 import ProductCollection from './sections/ProductCollection/ProductCollection';
 import DestinationNavigation from './sections/DestinationNavigation/DestinationNavigation';
 import SignatureJourneys from './sections/SignatureJourneys/SignatureJourneys';
-import TravelThemes from './sections/TravelThemes/TravelThemes';
 import PremiumServices from './sections/PremiumServices/PremiumServices';
 import WhyChooseUs from './sections/WhyChooseUs/WhyChooseUs';
 import TravelReviews from './sections/TravelReviews/TravelReviews';
@@ -48,10 +47,7 @@ const Home = ({ onOpenQuoteModal, onSelectDestination }) => {
       {/* 03. Signature Private Journeys (BOBTOUR & Guideman Curated Itineraries) */}
       <SignatureJourneys onOpenQuoteModal={onOpenQuoteModal} />
 
-      {/* 04. Travel by Theme (8 Curated Luxury Themes) */}
-      <TravelThemes onOpenQuoteModal={onOpenQuoteModal} />
-
-      {/* 05. The Art of Private Travel — Premium Services Editorial Experience */}
+      {/* 04. The Art of Private Travel — Premium Services Editorial Experience */}
       <PremiumServices onOpenQuoteModal={onOpenQuoteModal} />
 
       {/* 06. Why Super EZ Tour (BOBTOUR & Guideman Value Comparison Matrix) */}

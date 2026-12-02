@@ -10,12 +10,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import ErrorBoundary from '../../../../../components/common/ErrorBoundary/ErrorBoundary';
 import { useLanguage } from '../../../../../context/LanguageContext';
 import { useConsultation } from '../../../../../context/ConsultationContext';
-import { createCatalogRepository } from '../../../../commerce/catalog/catalogRepository.js';
-import { createInternalPreviewContext } from '../../../../commerce/catalog/publicationPolicy.js';
-import {
-  DA_NANG_FIXTURE_COLLECTIONS,
-  DA_NANG_FIXTURE_PRODUCTS,
-} from '../../../../commerce/catalog/fixtures/daNangCatalog.fixtures.js';
+import { createLiveCatalogRepository } from './catalogApiAdapter.js';
+import { catalogPaths, useCatalog } from '../../../../../pages/Marketplace/catalogClient.js';
 import {
   buildCollectionInquiryOptions,
   buildConsultationOptionsFromCommerce,
@@ -30,11 +26,6 @@ import DaNangDailyTours from './DaNangDailyTours.jsx';
 import DaNangVouchers from './DaNangVouchers.jsx';
 import DaNangEssentials from './DaNangEssentials.jsx';
 
-const defaultDaNangRepository = createCatalogRepository({
-  products: DA_NANG_FIXTURE_PRODUCTS,
-  collections: DA_NANG_FIXTURE_COLLECTIONS,
-});
-
 const COMMERCE_SECTION_IDS = Object.freeze([
   'private-packages',
   'daily-tours',
@@ -46,31 +37,20 @@ const COMMERCE_SECTION_IDS = Object.freeze([
 const DaNangCommerceContext = createContext(null);
 
 /**
- * Resolves Commerce publication visibility strictly from trusted build/dev environment flags.
- * - Production builds (`npm run build:web`, where `DEV === false` and `VITE_ENABLE_COMMERCE_PREVIEW` is unset)
- *   always resolve to `undefined` (`PUBLIC` fail-closed -> zero illustrative fixtures rendered).
- * - Internal preview (`DEV === true` or `VITE_ENABLE_COMMERCE_PREVIEW === 'true'`) enables
- *   `INTERNAL_PREVIEW` so labeled illustrative fixtures can be inspected safely.
- * - Never inspects URL query params, hashes, cookies, or `localStorage`.
+ * Public Catalog API enforces publication policy at PostgreSQL (`published_products` view).
+ * Runtime visibilityContext remains undefined (PUBLIC fail-closed) unless explicitly overridden in tests.
  */
 export function resolveDaNangCommerceVisibilityContext(overrideContext) {
   if (overrideContext !== undefined) {
     return overrideContext;
   }
-
-  const explicitPreviewFlag = import.meta.env.VITE_ENABLE_COMMERCE_PREVIEW;
-  const isInternalPreview =
-    explicitPreviewFlag === 'true' ||
-    (import.meta.env.DEV === true && explicitPreviewFlag !== 'false');
-
-  return isInternalPreview ? createInternalPreviewContext() : undefined;
+  return undefined;
 }
 
 /**
  * Isolated Commerce Host for `/destinations/da-nang`.
- * Keeps Quick Preview open/close & option selection state completely outside
- * `DaNangExperiencePage` so 3D WebGL & GSAP ScrollTrigger pinned scenes never
- * re-render or reset during Commerce interactions.
+ * Loads live published products from the official PostgreSQL Catalog API (`/api/v1/catalog/products?destination=da-nang`).
+ * Never falls back to illustrative fixture repositories on empty or error states.
  */
 const DaNangCommerceHost = ({
   children,
@@ -91,7 +71,17 @@ const DaNangCommerceHost = ({
   const openConsultRef = useRef(openConsultHandler);
   openConsultRef.current = openConsultHandler;
 
-  const activeRepository = repository || defaultDaNangRepository;
+  // Fetch live Da Nang products from official Catalog API unless a test repository is injected
+  const catalogRequest = useCatalog(
+    repository ? null : catalogPaths.products({ destination: 'da-nang', limit: '50' })
+  );
+
+  const liveRepository = useMemo(
+    () => createLiveCatalogRepository('da-nang', catalogRequest.data?.items ?? []),
+    [catalogRequest.data]
+  );
+
+  const activeRepository = repository || liveRepository;
   const visibilityContext = useMemo(
     () => resolveDaNangCommerceVisibilityContext(visibilityContextOverride),
     [visibilityContextOverride]

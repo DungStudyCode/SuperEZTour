@@ -5,6 +5,22 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 
 action=${1:-all}
 case "$action" in
+    admin-origin)
+        case "${2:-}" in
+            canonical|rollback) [[ $# == 2 ]] || exit 2 ;;
+            *) echo 'Specify admin-origin canonical or admin-origin rollback.' >&2; exit 2 ;;
+        esac
+        git diff --quiet HEAD -- scripts/production/admin-apex.sh &&
+            git ls-files --error-unmatch scripts/production/admin-apex.sh >/dev/null || {
+                echo 'Commit the reviewed Admin origin procedure before using it.' >&2
+                exit 1
+            }
+        git show HEAD:scripts/production/admin-apex.sh |
+            ssh -i "${SUPEREZ_DEPLOY_KEY:-$HOME/.ssh/superez_deploy}" -p 24700 \
+                -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+                -o UpdateHostKeys=no root@103.75.187.40 "bash -s -- $2"
+        exit
+        ;;
     database)
         case "${2:-}" in
             backup) [[ $# == 2 ]] || exit 2 ;;
@@ -58,7 +74,7 @@ case "$action" in
         [[ $# -le 3 ]] || exit 2
         ;;
     *)
-        echo 'Usage: deploy.sh [all|web|api|admin] [--marketplace] [--dry-run] | rollback web|api|admin [--dry-run] | database backup | database migrate <backup-id>' >&2
+        echo 'Usage: deploy.sh [all|web|api|admin] [--marketplace] [--dry-run] | rollback web|api|admin [--dry-run] | admin-origin canonical|rollback | database backup | database migrate <backup-id>' >&2
         exit 2
         ;;
 esac

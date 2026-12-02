@@ -1,6 +1,7 @@
 # Install as /etc/nginx/snippets/superez-apex-admin.conf for the planned apex cutover.
 # API must use one exact ADMIN_ORIGIN=https://superez.site before opening these routes.
 location = /admin { return 308 /admin/; }
+location = /admin/ { rewrite ^ /admin/index.html last; }
 location = /admin/index.html {
     alias /var/www/superez-admin/current/index.html;
     add_header Cache-Control "no-store" always;

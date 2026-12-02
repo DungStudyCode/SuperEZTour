@@ -1,11 +1,6 @@
 import React, { useMemo } from 'react';
 import { ArrowUpRight, ShieldCheck, Sparkles } from 'lucide-react';
 import { useLanguage } from '../../../../../context/LanguageContext';
-import { createCatalogRepository } from '../../../../commerce/catalog/catalogRepository.js';
-import {
-  DA_NANG_FIXTURE_COLLECTIONS,
-  DA_NANG_FIXTURE_PRODUCTS,
-} from '../../../../commerce/catalog/fixtures/daNangCatalog.fixtures.js';
 import { getProductStartingPrice } from '../../../../commerce/pricing/priceCalculator.js';
 import {
   formatCalculationOutcome,
@@ -18,10 +13,7 @@ import {
 import { getProductDetailRoute } from '../../../../commerce/booking/productRoutingPolicy.js';
 import './DaNangPrivatePackages.css';
 
-const defaultDaNangRepository = createCatalogRepository({
-  products: DA_NANG_FIXTURE_PRODUCTS,
-  collections: DA_NANG_FIXTURE_COLLECTIONS,
-});
+const emptyRepository = { getDestinationCollection: () => null };
 
 const SUBTYPE_RUBRICS = Object.freeze({
   LUXURY_RESORT: { ko: 'LUXURY ESCAPE', vi: 'NGHỈ DƯỠNG BIỂN RIÊNG TƯ' },
@@ -77,7 +69,7 @@ const DaNangPrivatePackages = ({
   const lang = language === 'vi' ? 'vi' : 'ko';
   const copy = SECTION_COPY[lang];
 
-  const activeRepository = repository || defaultDaNangRepository;
+  const activeRepository = repository || emptyRepository;
 
   const collection = useMemo(
     () => activeRepository.getDestinationCollection('da-nang', 'privatePackages', visibilityContext),

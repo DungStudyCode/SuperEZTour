@@ -477,5 +477,60 @@
       "itinerary": "Lịch trình",
       "tripBuilder": "Thiết kế tour"
     }
+  },
+  "travelAssistant": {
+    "mascotAlt": "Linh vật Super EZ Tour",
+    "speechBubble": "Bạn cần hỗ trợ chuyến đi?",
+    "dismissBubble": "Đóng thông báo",
+    "openAssistant": "Mở Super EZ Travel Assistant",
+    "closePanel": "Đóng",
+    "minimizePanel": "Thu nhỏ",
+    "backToMenu": "Quay lại menu hỗ trợ",
+    "backToTop": "Lên đầu trang",
+    "panelTitle": "Super EZ Travel Assistant",
+    "panelSubtitle": "Người bạn đồng hành tại Việt Nam.",
+    "welcomeTitle": "Xin chào! 👋",
+    "welcomeDesc": "Super EZ Tour có thể giúp gì cho chuyến đi của bạn?",
+    "comingSoon": "Sắp ra mắt",
+    "menu": {
+      "ai": {
+        "title": "Trò chuyện cùng Super EZ AI",
+        "desc": "Khám phá Việt Nam và nhận gợi ý cho chuyến đi của bạn."
+      },
+      "consult": {
+        "title": "Tư vấn hành trình",
+        "desc": "Trao đổi với đội ngũ tư vấn Super EZ Tour."
+      },
+      "trip": {
+        "title": "Chuyến đi của tôi",
+        "desc": "Xem và quản lý những dịch vụ đã lựa chọn.",
+        "countLabel": "{{count}} dịch vụ"
+      }
+    },
+    "footerBrand": "SUPER EZ TOUR",
+    "footerSlogan": "Travel Easy, Travel Your Way.",
+    "chat": {
+      "title": "Super EZ AI Assistant",
+      "statusComingSoon": "Sắp ra mắt",
+      "emptyTitle": "Super EZ AI Assistant sắp ra mắt",
+      "emptyDesc": "Trợ lý AI gợi ý tour riêng, khách sạn, golf, xe riêng và lịch trình Việt Nam sẽ sớm ra mắt.",
+      "suggestedLabel": "Câu hỏi gợi ý",
+      "suggestedQuestions": [
+        "Tôi nên du lịch Việt Nam vào thời điểm nào?",
+        "Gợi ý lịch trình Đà Nẵng 4 ngày 3 đêm.",
+        "Tôi muốn tìm tour riêng cho gia đình.",
+        "Gợi ý khách sạn phù hợp với ngân sách.",
+        "Tôi muốn xây dựng chuyến đi Golf.",
+        "Chi phí du lịch Việt Nam khoảng bao nhiêu?"
+      ],
+      "inputPlaceholder": "Super EZ AI sắp ra mắt...",
+      "sendLabel": "Gửi tin nhắn",
+      "comingSoonNotice": "Tính năng AI Chatbot đang được hoàn thiện. Bạn có thể trao đổi trực tiếp với đội ngũ tư vấn ngay.",
+      "consultFallbackCta": "Kết nối đội ngũ tư vấn",
+      "typingLabel": "Super EZ AI đang soạn phản hồi...",
+      "loadingLabel": "Đang tải cuộc trò chuyện...",
+      "errorLabel": "Đã xảy ra lỗi kết nối tạm thời. Vui lòng thử lại.",
+      "retryLabel": "Thử lại"
+    }
   }
 }

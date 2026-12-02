@@ -406,8 +406,22 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Task ID | PROD-01 |
 | Owner | ADMIN_AGENT, phối hợp WEB_AGENT |
 | Objective | Thống nhất runtime và quy trình triển khai local/production |
-| Status | DONE |
+| Status | REMEDIATION_REQUIRED |
 | Write Scope | Cờ Marketplace, launcher, gateway, công cụ release và tài liệu hiện có |
 | Shared Resources | Runtime 3000, 3103, 4302, PostgreSQL 55431/55432, VPS dùng chung ViVu |
-| Blockers | Đã hoàn tất theo cấp phép Owner (2026-12-01): backup & restore verified `20261201T095533Z-VYtLeDDo`, migration `007_product_catalog.sql` + least-privilege grants, `CATALOG_ENABLED=true` (`CATALOG_PREVIEW_ENABLED=false`, `LEAD_INTAKE_ENABLED=false`), Web `20261201-165933-edac97f-92211059` (`VITE_MARKETPLACE_ENABLED=true`). Production có 10 danh mục thật, 0 sản phẩm synthetic, Admin & ViVu bình thường. Quyền tiếp quản tạm thời đã kết thúc. |
-| Last Updated | 2026-12-01 |
+| Blockers | Preview public đã tắt. Admin apex đã chuyển bằng image fae0040 và qua probe kỹ thuật. Còn chờ smoke Chrome với phiên ADMIN cho CRM, nhân viên, Notification SSE và logout trước khi redirect subdomain. |
+| Last Updated | 2026-12-02 |
+
+### APM-01
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | APM-01 |
+| Owner | ADMIN_AGENT |
+| Objective | Product Management Standard V1 và A01–A10, R01–R15, EDIT-01–EDIT-09, TE01–TE12. Ưu tiên Tour riêng. |
+| Status | REMEDIATION_REQUIRED |
+| Write Scope | apps/admin, apps/api, migration local/disposable, báo cáo Admin và mục quản trị APM-01 |
+| Shared Resources | Runtime local :3000. Customer thuộc WEB_AGENT. Phối hợp trước khi thay đổi Customer hoặc restart runtime dùng chung. |
+| Dependencies | Catalog/PDP Foundation và Accommodation Master Specification |
+| Evidence | [Báo cáo APM-01](../docs/reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md). Đã nhập 45 hồ sơ Catalog chính thức trên development, chạy lại thêm 0. Còn nghiệm thu ADMIN trên runtime chính, xác minh dữ liệu công khai và tích hợp Customer với WEB_AGENT. |
+| Last Updated | 2026-12-02 |

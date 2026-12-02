@@ -1,430 +1,473 @@
 /* =========================================================
-   SUPER EZ TOUR — EDITORIAL DESTINATION STRIP
-   Design Direction: Light Luxury Korean Travel Editorial
-   Max-width: 1280px | 5-Column Discovery Grid | Responsive
+   SUPER EZ TOUR — PA3 CINEMATIC DESTINATION COLLECTION
+   Full-Width Editorial Portrait Carousel | Navy #173C62 & Orange #E77936
+   Zero layout shift | Hover/Click expand | Drag & Swipe | Reduced Motion
 ========================================================= */
 
-.editorial-dest-strip-section {
+.cinematic-dest-section {
   position: relative;
   width: 100%;
-  background-color: #FFFFFF;
-  border-top: 1px solid #EFECE6;
-  border-bottom: 1px solid #EFECE6;
-  padding: 56px 0 64px;
+  background-color: var(--home-bg, #FFFFFF);
+  overflow: hidden;
 }
 
-.dest-strip-container {
+.cinematic-dest-container {
   width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 24px;
+  max-width: var(--home-container-max, 1440px);
+  margin-inline: auto;
+  padding-inline: var(--home-container-px, 32px);
   box-sizing: border-box;
 }
 
-/* =========================================================
-   01. SECTION HEADER: Editorial Left & Right
-========================================================= */
-.dest-strip-header {
+/* 01. Section Header */
+.cinematic-dest-header {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 24px;
+  gap: 20px;
   margin-bottom: 24px;
 }
 
-.dest-strip-header-left {
-  max-width: 680px;
-}
-
-.dest-strip-eyebrow {
+.cinematic-dest-eyebrow {
   display: block;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: #E66B37;
-  text-transform: uppercase;
-  margin-bottom: 6px;
-}
-
-.dest-strip-title {
-  font-size: 1.85rem;
+  font-size: 0.74rem;
   font-weight: 800;
-  color: #1A2B32;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-  margin: 0 0 6px;
+  letter-spacing: 0.16em;
+  color: #E77936;
+  text-transform: uppercase;
+  margin-bottom: 8px;
 }
 
-.dest-strip-subtitle {
-  font-size: 0.925rem;
-  color: #64747B;
-  font-weight: 400;
-  line-height: 1.5;
+.cinematic-dest-title {
+  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-size: clamp(1.75rem, 2.8vw, 2.35rem);
+  font-weight: 800;
+  color: #173C62;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
   margin: 0;
 }
 
-.dest-strip-header-right {
-  flex-shrink: 0;
-}
-
-.dest-strip-viewall-btn {
+.cinematic-dest-viewall {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   background: none;
   border: none;
   padding: 6px 0;
   font-family: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #1A2B32;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #173C62;
   cursor: pointer;
-  transition: color 0.2s ease;
   white-space: nowrap;
+  transition: color 0.2s ease;
 }
 
-.viewall-arrow {
-  color: #E66B37;
-  transition: transform 0.2s ease;
+.cinematic-dest-arrow {
+  color: #E77936;
+  transition: transform 0.25s ease;
 }
 
-.dest-strip-viewall-btn:hover {
-  color: #E66B37;
+.cinematic-dest-viewall:hover {
+  color: #E77936;
 }
 
-.dest-strip-viewall-btn:hover .viewall-arrow {
-  transform: translateX(3px);
+.cinematic-dest-viewall:hover .cinematic-dest-arrow {
+  transform: translateX(4px);
 }
 
-/* =========================================================
-   02. REGION FILTER TABS: Clean Horizontal Underline
-========================================================= */
-.dest-region-tabs-nav {
+/* 02. Region Filter Tabs & Carousel Controls */
+.cinematic-dest-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 1px solid #E8EDF3;
+  margin-bottom: 28px;
+}
+
+.cinematic-region-tabs {
   display: flex;
   align-items: center;
   gap: 28px;
-  border-bottom: 1px solid #EBE7DF;
-  margin-bottom: 28px;
   overflow-x: auto;
   scrollbar-width: none;
-  -ms-overflow-style: none;
 }
 
-.dest-region-tabs-nav::-webkit-scrollbar {
+.cinematic-region-tabs::-webkit-scrollbar {
   display: none;
 }
 
-.region-tab-item {
+.cinematic-region-tab {
   position: relative;
   background: none;
   border: none;
-  padding: 10px 4px 14px;
+  padding: 10px 2px 15px;
   font-family: inherit;
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: #64747B;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: #62748A;
   cursor: pointer;
-  transition: color 0.2s ease;
   white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  transition: color 0.2s ease;
 }
 
-.region-tab-item:hover {
-  color: #1A2B32;
+.cinematic-region-tab:hover,
+.cinematic-region-tab.is-active {
+  color: #173C62;
 }
 
-.region-tab-item.is-active {
-  color: #1A2B32;
-  font-weight: 700;
+.cinematic-region-tab.is-active {
+  font-weight: 800;
 }
 
-.tab-active-indicator {
+.cinematic-tab-bar {
   position: absolute;
-  bottom: -1px;
   left: 0;
   right: 0;
+  bottom: -1px;
   height: 2.5px;
-  background-color: #E66B37;
+  background-color: #E77936;
   border-radius: 2px 2px 0 0;
 }
 
-/* =========================================================
-   03. DESTINATION CARDS GRID (5-Column Desktop)
-========================================================= */
-.dest-strip-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 20px;
-}
-
-/* Destination Card */
-.dest-strip-card {
+.cinematic-dest-controls {
   display: flex;
-  flex-direction: column;
-  background-color: #FFFFFF;
-  border: 1px solid #EAE6DF;
-  border-radius: 14px;
-  overflow: hidden;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 10px;
+  flex-shrink: 0;
+}
+
+.cinematic-dest-counter {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  color: #7D8FA3;
+  letter-spacing: 0.04em;
+}
+
+.cinematic-dest-counter strong {
+  color: #173C62;
+  font-weight: 800;
+}
+
+.cinematic-dest-counter .counter-sep {
+  margin: 0 4px;
+  opacity: 0.5;
+}
+
+.cinematic-nav-arrows {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cinematic-arrow-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid #D9E2EC;
+  background: #FFFFFF;
+  color: #173C62;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1),
-              box-shadow 0.3s cubic-bezier(0.2, 0, 0, 1),
-              border-color 0.3s ease;
-  outline: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
-.dest-strip-card:focus-visible {
-  border-color: #E66B37;
-  box-shadow: 0 0 0 3px rgba(230, 107, 55, 0.2);
+.cinematic-arrow-btn:hover {
+  border-color: #173C62;
+  background: #173C62;
+  color: #FFFFFF;
 }
 
-.dest-strip-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 24px rgba(26, 43, 50, 0.08);
-  border-color: #DDD7CB;
+/* 03. Horizontal Cinematic Track (~5 cards visible on desktop, active expanded) */
+.cinematic-dest-track {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 16px;
+  height: 500px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
+  padding: 4px 2px 8px;
 }
 
-/* Media Wrap: 4:3 Ratio */
-.card-media-wrap {
+.cinematic-dest-track::-webkit-scrollbar {
+  display: none;
+}
+
+.cinematic-dest-track.is-dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+}
+
+/* Portrait Destination Card */
+.cinematic-dest-card {
   position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  background-color: #F5F3EF;
+  flex: 0 0 15.8%;
+  min-width: 196px;
+  height: 100%;
+  border-radius: 18px;
   overflow: hidden;
+  background-color: #132A45;
+  cursor: pointer;
+  scroll-snap-align: start;
+  outline: none;
+  transition: flex-basis 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+              min-width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: flex-basis;
 }
 
-.card-media-img {
+.cinematic-dest-card.is-active {
+  flex: 0 0 32.5%;
+  min-width: 380px;
+}
+
+.cinematic-dest-card:focus-visible {
+  box-shadow: 0 0 0 3px #E77936;
+}
+
+.cinematic-card-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cinematic-card-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.45s cubic-bezier(0.2, 0, 0, 1);
+  transform: scale(1.01);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.dest-strip-card:hover .card-media-img {
-  transform: scale(1.04);
+.cinematic-dest-card.is-active .cinematic-card-img {
+  transform: scale(1.05);
 }
 
-/* Gentle, non-intrusive vignette */
-.card-media-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    rgba(26, 43, 50, 0.08) 0%,
-    transparent 50%
-  );
-  pointer-events: none;
-}
-
-/* Safe Neutral Fallback Placeholder */
-.card-media-fallback {
+.cinematic-card-fallback {
   width: 100%;
   height: 100%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  background-color: #F8F6F1;
-  border-bottom: 1px solid #EAE6DF;
-  padding: 16px;
-  box-sizing: border-box;
-  text-align: center;
-}
-
-.fallback-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-}
-
-.fallback-icon {
-  color: #E66B37;
-  opacity: 0.85;
-}
-
-.fallback-title {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #1A2B32;
-  line-height: 1.2;
-}
-
-.fallback-sub {
-  font-size: 0.72rem;
-  color: #8C7D70;
-  font-weight: 500;
-}
-
-/* Card Body */
-.card-content-body {
-  padding: 14px 16px 16px;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-
-.card-title-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
   gap: 8px;
+  background: #173C62;
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+/* Subtle bottom gradient for legibility without muddying photography */
+.cinematic-card-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(14, 30, 50, 0.04) 0%,
+    rgba(14, 30, 50, 0.14) 48%,
+    rgba(14, 30, 50, 0.62) 78%,
+    rgba(11, 24, 42, 0.88) 100%
+  );
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+/* Overlay Content Directly on Photography */
+.cinematic-card-overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  padding: 24px 20px;
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.cinematic-dest-card.is-active .cinematic-card-overlay {
+  padding: 28px 26px;
+}
+
+.cinematic-card-index {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.72);
   margin-bottom: 6px;
 }
 
-.card-primary-name {
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: #1A2B32;
+.cinematic-dest-card.is-active .cinematic-card-index {
+  color: #F6A673;
+}
+
+.cinematic-card-name {
   margin: 0;
-  line-height: 1.3;
+  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-size: 1.28rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: #FFFFFF;
+  text-shadow: 0 2px 10px rgba(10, 22, 38, 0.35);
+  transition: font-size 0.35s ease;
 }
 
-.card-sub-name {
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: #8C7D70;
-  white-space: nowrap;
+.cinematic-dest-card.is-active .cinematic-card-name {
+  font-size: clamp(1.55rem, 2vw, 1.9rem);
 }
 
-.card-tagline-text {
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: #5A6E75;
-  margin: 0 0 12px;
+/* Active-only Short Description & Explore CTA */
+.cinematic-card-active-detail {
+  margin-top: 10px;
+  max-width: 340px;
+  animation: cinematicDetailReveal 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes cinematicDetailReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cinematic-card-desc {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.9);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  flex: 1;
+  word-break: keep-all;
 }
 
-/* Footer Action */
-.card-footer-action {
+.cinematic-card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: none;
+  background-color: #E77936;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.cinematic-card-cta:hover {
+  background-color: #D46523;
+  transform: translateX(2px);
+}
+
+/* 04. Position Indicators */
+.cinematic-dest-indicators {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding-top: 10px;
-  border-top: 1px solid #F0EDE6;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: #E66B37;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
 }
 
-.card-action-arrow {
-  transition: transform 0.2s ease;
+.cinematic-indicator-dot {
+  width: 24px;
+  height: 3.5px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background-color: #DCE4EE;
+  cursor: pointer;
+  transition: width 0.3s ease, background-color 0.3s ease;
 }
 
-.dest-strip-card:hover .card-action-arrow {
-  transform: translateX(3px);
+.cinematic-indicator-dot:hover {
+  background-color: #9EB3CA;
 }
 
-/* =========================================================
-   04. RESPONSIVE BREAKPOINTS
-========================================================= */
-
-/* 1024px – 1279px (Laptops): 4 Columns */
-@media (min-width: 1024px) and (max-width: 1279px) {
-  .dest-strip-grid {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-  }
-  .dest-strip-title {
-    font-size: 1.7rem;
-  }
+.cinematic-indicator-dot.is-active {
+  width: 44px;
+  background-color: #E77936;
 }
 
-/* 768px – 1023px (Tablets): 3 Columns */
-@media (min-width: 768px) and (max-width: 1023px) {
-  .editorial-dest-strip-section {
-    padding: 44px 0 52px;
+/* Responsive: Tablet */
+@media (max-width: 1120px) {
+  .cinematic-dest-track {
+    height: 440px;
   }
-  .dest-strip-grid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
+
+  .cinematic-dest-card {
+    flex: 0 0 24%;
+    min-width: 180px;
   }
-  .dest-strip-title {
-    font-size: 1.55rem;
-  }
-  .dest-region-tabs-nav {
-    gap: 20px;
+
+  .cinematic-dest-card.is-active {
+    flex: 0 0 44%;
+    min-width: 310px;
   }
 }
 
-/* Under 768px (Mobile Devices): 2 Columns */
-@media (max-width: 767px) {
-  .editorial-dest-strip-section {
-    padding: 36px 0 44px;
+/* Responsive: Mobile */
+@media (max-width: 720px) {
+  .cinematic-dest-section {
+    padding: 52px 0 60px;
   }
 
-  .dest-strip-container {
-    padding: 0 16px;
-  }
-
-  .dest-strip-header {
+  .cinematic-dest-header {
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
     margin-bottom: 18px;
   }
 
-  .dest-strip-title {
-    font-size: 1.45rem;
-  }
-
-  .dest-strip-subtitle {
-    font-size: 0.85rem;
-  }
-
-  .dest-region-tabs-nav {
-    gap: 18px;
+  .cinematic-dest-toolbar {
     margin-bottom: 20px;
   }
 
-  .region-tab-item {
-    font-size: 0.88rem;
-    padding: 8px 2px 12px;
+  .cinematic-dest-controls {
+    display: none;
   }
 
-  .dest-strip-grid {
-    grid-template-columns: repeat(2, 1fr);
+  .cinematic-dest-track {
+    height: 410px;
     gap: 12px;
+    scroll-snap-type: x mandatory;
   }
 
-  .card-content-body {
-    padding: 10px 12px 12px;
+  .cinematic-dest-card {
+    flex: 0 0 68%;
+    min-width: 240px;
+    scroll-snap-align: center;
   }
 
-  .card-primary-name {
-    font-size: 0.95rem;
-  }
-
-  .card-sub-name {
-    font-size: 0.72rem;
-  }
-
-  .card-tagline-text {
-    font-size: 0.74rem;
-    -webkit-line-clamp: 2;
-    margin-bottom: 8px;
-  }
-
-  .card-footer-action {
-    font-size: 0.72rem;
-    padding-top: 8px;
+  .cinematic-dest-card.is-active {
+    flex: 0 0 82%;
+    min-width: 290px;
   }
 }
 
-/* =========================================================
-   05. ACCESSIBILITY: REDUCED MOTION
-========================================================= */
+/* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
-  .dest-strip-card,
-  .card-media-img,
-  .viewall-arrow,
-  .card-action-arrow {
-    transition: none !important;
-    transform: none !important;
+  .cinematic-dest-card,
+  .cinematic-card-img,
+  .cinematic-indicator-dot,
+  .cinematic-card-active-detail {
+    transition: none;
+    animation: none;
   }
 }

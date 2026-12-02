@@ -107,7 +107,7 @@ function ProductCard({ product, locale, text, listSearch, categories }) {
 
         <div className="market-card-bottom">
           <div className="market-price-block">
-            {price.amount !== null ? (
+            {Number.isSafeInteger(price.amount) && price.amount > 0 ? (
               <>
                 <span className="market-price-caption">
                   {product.illustrative ? text('예시 가격', 'Giá minh họa') : price.mode === 'starting' ? text('최저가', 'Giá từ') : text('가격', 'Giá cố định')}
@@ -135,7 +135,13 @@ function ProductCard({ product, locale, text, listSearch, categories }) {
           </div>
 
           {(product.illustrative || product.salesStatus !== 'open') && <small className="market-price-basis">
-            {product.illustrative ? text('예시 · 판매 중 아님','Minh họa · Chưa mở bán') : product.salesStatus === 'inquiry' ? text('문의 가능','Có thể gửi yêu cầu') : text('판매 준비 중','Chưa mở bán')}
+            {product.illustrative
+              ? text('예시 · 판매 중 아님', 'Minh họa · Chưa mở bán')
+              : product.salesStatus === 'paused' || product.salesStatus === 'closed'
+              ? text('판매 일시 중단', 'Tạm ngừng bán')
+              : product.salesStatus === 'inquiry'
+              ? text('문의 가능', 'Có thể gửi yêu cầu')
+              : text('판매 준비 중', 'Chưa mở bán')}
           </small>}
           <span className="market-card-cta">
             <span>{text('상세 보기', 'Xem chi tiết')}</span>
@@ -611,7 +617,22 @@ export default function Marketplace() {
               {listing.data && (visible.length ? (
                 <div className="market-grid">{visible.map(item =>
                   <ProductCard key={item.id} product={item} locale={locale} text={text} listSearch={location.search} categories={categories} />)}</div>
-              ) : <div className="market-empty"><h3>{text('조건에 맞는 상품이 없습니다.', 'Không tìm thấy sản phẩm phù hợp.')}</h3><button className="market-reset-btn" onClick={resetFilters}>{text('필터 초기화', 'Xóa bộ lọc')}</button></div>)}
+              ) : activeChips.length > 0 ? (
+                <div className="market-empty">
+                  <h3>{text('선택한 조건에 맞는 상품이 없습니다.', 'Không tìm thấy sản phẩm phù hợp với bộ lọc.')}</h3>
+                  <button type="button" className="market-reset-btn" onClick={resetFilters}>{text('필터 초기화', 'Xóa bộ lọc')}</button>
+                </div>
+              ) : query.category ? (
+                <div className="market-empty">
+                  <h3>{text('이 카테고리에 공개된 상품이 아직 없습니다.', 'Hiện chưa có sản phẩm công khai trong danh mục này.')}</h3>
+                  <button type="button" className="market-reset-btn" onClick={() => setCategory('')}>{text('전체 카테고리 보기', 'Xem tất cả danh mục')}</button>
+                </div>
+              ) : (
+                <div className="market-empty">
+                  <h3>{text('현재 공개된 상품이 준비 중입니다.', 'Hiện chưa có sản phẩm công khai trong Catalog.')}</h3>
+                  <button type="button" className="market-reset-btn" onClick={() => openNewConsultation({ source: 'marketplace' })}>{text('1:1 맞춤 여행 상담', 'Tư vấn hành trình riêng')}</button>
+                </div>
+              ))}
               {listing.data && (page > 1 || listing.data.hasMore) && <nav className="catalog-pages" aria-label={text('페이지', 'Phân trang')}>
                 <button className="market-reset-btn" disabled={page === 1} onClick={() => update({ page: page === 2 ? '' : String(page - 1) }, false)}>{text('이전', 'Trang trước')}</button>
                 <span>{page}</span>

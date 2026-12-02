@@ -1,11 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { useLanguage } from '../../../../../context/LanguageContext';
-import { createCatalogRepository } from '../../../../commerce/catalog/catalogRepository.js';
-import {
-  DA_NANG_FIXTURE_COLLECTIONS,
-  DA_NANG_FIXTURE_PRODUCTS,
-} from '../../../../commerce/catalog/fixtures/daNangCatalog.fixtures.js';
 import { getProductStartingPrice } from '../../../../commerce/pricing/priceCalculator.js';
 import {
   formatCalculationOutcome,
@@ -18,10 +13,7 @@ import {
 import { getProductDetailRoute } from '../../../../commerce/booking/productRoutingPolicy.js';
 import './DaNangDailyTours.css';
 
-const defaultDaNangRepository = createCatalogRepository({
-  products: DA_NANG_FIXTURE_PRODUCTS,
-  collections: DA_NANG_FIXTURE_COLLECTIONS,
-});
+const emptyRepository = { getDestinationCollection: () => null };
 
 const FILTER_LABELS = Object.freeze({
   ALL: { ko: '전체', vi: 'Tất cả' },
@@ -86,7 +78,7 @@ const DaNangDailyTours = ({
   const [activeSubtype, setActiveSubtype] = useState('ALL');
   const trackRef = useRef(null);
 
-  const activeRepository = repository || defaultDaNangRepository;
+  const activeRepository = repository || emptyRepository;
 
   const collection = useMemo(
     () => activeRepository.getDestinationCollection('da-nang', 'dailyTours', visibilityContext),

@@ -1,0 +1,23 @@
+import type { PoolClient } from 'pg';
+
+export async function grantCatalogDraftRuntime(db:PoolClient,role:string) {
+  if(!/^superez_dev_runtime$|^sez_it_[a-f0-9]{16}_runtime$/.test(role))throw new Error('Expected a local Catalog runtime role');
+  await db.query(`
+    GRANT USAGE ON SCHEMA superez_catalog TO ${role};
+    GRANT SELECT (id,category_id,slug,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,
+      publication,sales_status,revision,updated_at,illustrative,first_published_at,verified_at,cover_url,
+      cover_alt_ko,cover_alt_vi,overview_ko,overview_vi,service_format,duration_minutes,price_mode,price_amount,price_unit)
+      ON superez_catalog.products TO ${role};
+    GRANT INSERT (id,category_id,slug,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,
+        overview_ko,overview_vi,service_format,duration_minutes),
+      UPDATE (slug,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,publication,
+        sales_status,verified_at,first_published_at,overview_ko,overview_vi,service_format,duration_minutes,cover_url,cover_alt_ko,cover_alt_vi)
+      ON superez_catalog.products TO ${role};
+    GRANT INSERT (product_id,revision,actor_id,action) ON superez_catalog.admin_product_audit TO ${role};
+    GRANT SELECT,INSERT,DELETE ON superez_catalog.product_content TO ${role};
+    GRANT SELECT (product_id,style) ON superez_catalog.product_styles TO ${role};
+    GRANT SELECT (product_id) ON superez_catalog.product_source_review TO ${role};
+    GRANT SELECT,INSERT,UPDATE ON superez_catalog.private_tour_finance TO ${role};
+    GRANT SELECT (id,product_id,kind,url,alt_ko,alt_vi,position) ON superez_catalog.product_media TO ${role};
+  `);
+}

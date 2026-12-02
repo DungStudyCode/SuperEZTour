@@ -24,7 +24,7 @@ try {
   const {rows:[existing]}=await control.query('SELECT EXISTS(SELECT 1 FROM pg_roles WHERE rolname=$1) AS found',[name]);
   assert.equal(existing.found,false);
   const applied=await migrate(owner);
-  const expected=['003_lead_management_state.sql','004_lead_management_history.sql','005_lead_management_indexes.sql','006_internal_notifications.sql','007_product_catalog.sql'];
+  const expected=['003_lead_management_state.sql','004_lead_management_history.sql','005_lead_management_indexes.sql','006_internal_notifications.sql','007_product_catalog.sql','008_catalog_admin_drafts.sql','009_catalog_admin_inventory.sql','010_catalog_source_review.sql','011_catalog_editor_content.sql','012_catalog_admin_publish.sql','013_catalog_tour_editor_read.sql','014_catalog_private_tour_finance.sql'];
   assert.deepEqual(applied,expected.slice(expected.length-applied.length));
   const {rows:history}=await owner.query('SELECT name FROM superez_leads.migration_history ORDER BY name');
   assert.deepEqual(history.map(row=>row.name),['001_lead_foundation.sql','002_admin_identity.sql',...expected]);

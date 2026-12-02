@@ -161,15 +161,6 @@ const Footer = ({ onOpenQuoteModal }) => {
                   {t('footer.linkJourneys', isKorean ? '프라이빗 여행' : 'Hành trình tour riêng')}
                 </button>
               </li>
-              <li>
-                <button
-                  type="button"
-                  className="footer-link-btn"
-                  onClick={(e) => handleScrollToSection('travel-themes', e)}
-                >
-                  {t('footer.linkThemes', isKorean ? '테마 여행' : 'Chủ đề du lịch')}
-                </button>
-              </li>
             </ul>
           </div>
 
