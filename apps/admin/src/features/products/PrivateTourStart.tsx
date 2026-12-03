@@ -3,7 +3,7 @@ import {useQueryClient} from '@tanstack/react-query';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
 import {useLocale} from '../../app/locale';
 import {useSession} from '../../app/session';
-import {ErrorMessage,Heading,Panel} from '../../ui/components';
+import {ErrorMessage,Heading,Modal,Panel} from '../../ui/components';
 import type {CatalogDraft} from './drafts';
 import {destinations} from './model';
 import css from './products.module.css';
@@ -11,18 +11,16 @@ import css from './products.module.css';
 export const tourDestinations=['ha-noi','da-nang','sa-pa','ha-long','ninh-binh','hue','nha-trang','da-lat','ho-chi-minh','phu-quoc'];
 const korean=['하노이','다낭','사파','하롱','닌빈','후에','나트랑','달랏','호찌민','푸꾸옥'];
 
-export function PrivateTourStart(){
+export function PrivateTourStart({close,listContext}:{close?:()=>void;listContext?:Record<string,unknown>}={}){
   const {t,locale}=useLocale(),{api,state}=useSession(),navigate=useNavigate(),cache=useQueryClient();
-  const listState=useLocation().state;
+  const routeState=useLocation().state;
+  const listState=listContext??routeState;
   const [attempt]=useState(()=>crypto.randomUUID());
   const [nameLocale,setNameLocale]=useState(locale);
   const [format,setFormat]=useState('day');
   const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>();
-  return <div className={css.tourEditor}>
-    <Link to="/products/private-tours" state={listState}>{t('Về danh sách tour','투어 목록으로')}</Link>
-    <Heading title={t('Thêm tour mới','새 투어 추가')}/>
-    <Panel title={t('Thông tin cơ bản','기본 정보')}>
-      <form className="pad stack" onSubmit={async event=>{
+  const title=t('Thêm tour mới','새 투어 추가');
+  const formContent=<form className={close?'stack':'pad stack'} onSubmit={async event=>{
         event.preventDefault();
         if(busy)return;
         const form=new FormData(event.currentTarget);
@@ -34,7 +32,7 @@ export function PrivateTourStart(){
           });
           cache.setQueryData(['catalog-draft',state.kind==='ready'?state.identity.id:null,result.data.id],result.data);
           void cache.invalidateQueries({queryKey:['catalog-inventory']});
-          navigate('/products/private-tours/'+result.data.id,{replace:true,state:{...listState,editorSection:'intro'}});
+          navigate('/products/private-tours/'+result.data.id,{replace:!close,state:listState});
         }catch(cause){setError(cause);}finally{setBusy(false);}
       }}>
         <fieldset className={css.fields} disabled={busy}>
@@ -56,8 +54,19 @@ export function PrivateTourStart(){
               <label>{t('Số phút bổ sung','추가 분')}<input name="minutes" type="number" min="0" max="59"/></label></>}
         </fieldset>
         <ErrorMessage error={error}/>
-        <div><button className="primary" disabled={busy}>{busy?t('Đang lưu…','저장 중…'):t('Tạo tour và tiếp tục','투어를 만들고 계속')}</button></div>
-      </form>
-    </Panel>
+        <div className={css.dialogActions}>
+          {close&&<button type="button" disabled={busy} onClick={close}>{t('Hủy','취소')}</button>}
+          <button className="primary" disabled={busy}>{busy?t('Đang lưu…','저장 중…'):t('Tạo tour và tiếp tục','투어를 만들고 계속')}</button>
+        </div>
+      </form>;
+  if(close)return <Modal drawer title={title}
+    description={t('Nhập thông tin cơ bản để tạo tour nháp.','기본 정보를 입력하여 투어 초안을 만드세요.')}
+    close={()=>{if(!busy)close();}}>
+    <div className={css.drawerBody}>{formContent}</div>
+  </Modal>;
+  return <div className={css.tourEditor}>
+    <Link to="/products/private-tours" state={listState}>{t('Về danh sách tour','투어 목록으로')}</Link>
+    <Heading title={title}/>
+    <Panel title={t('Thông tin cơ bản','기본 정보')}>{formContent}</Panel>
   </div>;
 }

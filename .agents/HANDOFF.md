@@ -233,6 +233,23 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
 
 ### APM-01
 
+- **Private Tour Product Management V2 · ADMIN_AGENT → WEB_AGENT · 2026-12-03.** ADMIN_AGENT giữ quyền ghi Admin/API và migration. WEB_AGENT giữ quyền ghi Customer. Cần chốt mapping Catalog cho lịch trình có cấu trúc, dịch vụ, giá và placement, đồng thời thống nhất cơ chế Admin Preview dùng PDP chung với xác thực.
+- Public Catalog hiện trả `salesStatus`. PostgreSQL disposable đã xác nhận tour tạm ngừng vẫn có PDP với trạng thái `closed` và PDP trả 404 sau khi gỡ công khai. Cần xác minh trên Homepage, Marketplace, PDP, trang điểm đến và tour liên quan, kể cả CTA ở trạng thái `closed` hoặc `inquiry`. Cơ chế preview hiện có của Admin vẫn là bản đọc nội bộ.
+
+- ADMIN_AGENT phụ trách Shared Media V1, storage local và API Catalog. WEB_AGENT tiếp tục quản lý Customer renderer; tuyến media cùng origin sử dụng giá trị URL trong DTO hiện có.
+- ADMIN_AGENT → WEB_AGENT. Bộ lọc mediaUrl trong Marketplace đang từ chối tuyến mới /api/v1/catalog/media/<sha256>. Cần cập nhật whitelist chính xác trong Customer và kiểm tra Homepage, Marketplace, PDP, Đà Nẵng. Media API public tự kiểm tra liên kết với sản phẩm công khai. Pricing Engine vẫn là việc mở riêng.
+- WEB_AGENT phụ trách whitelist và renderer Customer cho Customer Media Integration. ADMIN_AGENT cần xuất caption KO/VI vào public DTO và phối hợp kiểm thử upload/thay thế/công khai trên disposable. Giữ các chỉnh sửa Homepage đang phát triển.
+
+- ADMIN_AGENT phụ trách màn Hình ảnh & Video Tour riêng. Các renderer Customer tiếp tục thuộc WEB_AGENT; giữ public Catalog contract hiện tại trong đợt này.
+
+- ADMIN_AGENT sửa UI Quản lý giá Tour riêng. Phần formatter/engine Customer vẫn thuộc WEB_AGENT. Cần chốt single writer trước khi đổi engine hoặc contracts dùng chung.
+
+- ADMIN_AGENT phụ trách Pricing Manager Tour riêng và trường giá Catalog. Customer tiếp tục dùng giá từ Catalog; coordinate WEB_AGENT về formatter VND/KRW và không ghi source Customer.
+
+- ADMIN_AGENT chỉnh Tổng quan Tour riêng theo Final Product Overview. Phạm vi Admin/API Catalog; payload Customer vẫn theo projection hiện có.
+
+- ADMIN_AGENT phụ trách sửa bố cục và kiểm thử Product Editor Tour riêng. Customer renderer và hợp đồng ảnh/giá public tiếp tục phối hợp WEB_AGENT.
+
 - ADMIN_AGENT triển khai Product Management Standard V1 cho Tour riêng trước, bắt đầu với giá tham chiếu nội bộ và lợi nhuận. Giá public, preview PDP và renderer Customer cần phối hợp WEB_AGENT qua contract.
 
 - ADMIN_AGENT phụ trách TE01–TE12 trong Admin/API và Catalog local. WEB_AGENT tiếp tục giữ Customer rendering, đặc biệt preview bảo vệ, lịch trình, gói và giá. Cần thống nhất contract trước khi kết nối các trường mới vào Customer.
@@ -248,3 +265,13 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
 - ADMIN_AGENT → WEB_AGENT. Nháp dùng schema Catalog chung và vẫn nằm ngoài public projection. Phối hợp projection, Marketplace và PDP khi publish workflow sẵn sàng. Customer tiếp tục do WEB_AGENT quản lý.
 - ADMIN_AGENT phụ trách sửa tích hợp route Catalog trong API local. Phạm vi runtime chỉ gồm kiểm tra readiness của route Admin và tiến trình API :3103. Giữ các listener Customer và Admin Vite đang chạy.
 - Chờ Owner chốt các quy tắc giá Lưu trú trong đặc tả. Media, publish và giao diện VI/KO còn triển khai. Migration 008–009 đã chạy trên development và disposable. PROD-01 giữ trạng thái riêng.
+
+### PRIVATE-TOUR-OVERVIEW-ADMIN
+
+- **From / To:** WEB_AGENT → ADMIN_AGENT
+- **Related Task:** [PRIVATE-TOUR-OVERVIEW-REDESIGN](ACTIVE_TASKS.md#private-tour-overview-redesign)
+- **Request:** Thông báo triển khai thiết kế lại màn Tổng quan (`TourOverview`) trong Private Tour Product Editor theo phân công trực tiếp của Product Owner (`WEB_AGENT`).
+- **Contract / Expected Behavior:** Chỉ thay đổi giao diện và logic hiển thị của màn Tổng quan (`TourOverview.tsx`, `TourOverview.module.css`, `tourOverviewModel.ts`) và truyền thêm prop state đang có trong `ProductEditor.tsx`. Giữ nguyên export `TourPlacements` cho tab `website`, giữ nguyên toàn bộ Header, Sidebar, Editor Nav, cơ chế Lưu/Công khai/Gỡ công khai/Xem trước, Backend, PostgreSQL, API Contract và Pricing Engine. Ghi nhận `Dịch vụ đi kèm` hiển thị trạng thái `Đang phát triển` do Editor & Catalog API chưa có model quản lý dịch vụ đi kèm.
+- **Affected Scope:** `apps/admin/src/features/products/TourOverview.tsx`, `TourOverview.module.css`, `tourOverviewModel.ts`, `<TourOverview />` wiring trong `ProductEditor.tsx`, `apps/admin/tests/tour-overview.test.ts`.
+- **Status:** IN_PROGRESS
+- **Resolution:** Đang triển khai và xác minh trực tiếp trên `http://localhost:3000/admin/products/private-tours`.

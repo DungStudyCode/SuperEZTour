@@ -1,3 +1,4 @@
+import {adminMediaUrl} from './MediaLibrary';
 import {useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import {categoryKo,useLocale} from '../../app/locale';
@@ -69,9 +70,9 @@ function DraftList({category}:{category?:string}){
           <tbody>{records.map(item=><tr key={item.id}>
             <td><div style={{display:'flex',alignItems:'center',gap:8}}>
               {item.editable?<Link to={'/products/'+item.category+'/'+item.id} style={{display:'inline-flex',alignItems:'center',gap:8}}>
-                {item.coverUrl&&<img src={item.coverUrl} alt="" width="64" height="42" loading="lazy" style={{objectFit:'cover'}}/>}
+                {item.coverUrl&&<img src={adminMediaUrl(item.coverUrl)} alt="" width="64" height="42" loading="lazy" style={{objectFit:'cover'}}/>}
                 <span>{item.nameVi||item.nameKo||item.slug}</span>
-              </Link>:<span>{item.coverUrl&&<img src={item.coverUrl} alt="" width="64" height="42" loading="lazy" style={{objectFit:'cover'}}/>}
+              </Link>:<span>{item.coverUrl&&<img src={adminMediaUrl(item.coverUrl)} alt="" width="64" height="42" loading="lazy" style={{objectFit:'cover'}}/>}
                 {item.nameVi||item.nameKo||item.slug}</span>}
               {item.needsReview&&<small>{t('Cần hoàn thiện','검토 필요')}</small>}
               </div>

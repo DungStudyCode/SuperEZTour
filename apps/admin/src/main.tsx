@@ -12,6 +12,7 @@ import {Account,Login,PasswordForm} from './features/auth/Access';
 import {StateView} from './ui/components';
 import {deferred} from './app/navigation';
 import {ComingSoon} from './features/products/ProductWorkspace';
+import {MediaLibraryPage} from './features/products/MediaLibrary';
 import './app/styles.css';
 const DashboardPage=lazy(()=>import('./features/dashboard/Dashboard').then(m=>({default:m.DashboardPage})));
 const LeadsPage=lazy(()=>import('./features/leads/Leads').then(m=>({default:m.LeadsPage})));
@@ -41,6 +42,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(<QueryClientProvide
  <Route path="products/:category" element={<AdminOnly><ProductList/></AdminOnly>}/>
  <Route path="products/:category/new" element={<AdminOnly><ProductEditor/></AdminOnly>}/>
  <Route path="products/:category/:productId" element={<AdminOnly><ProductEditor/></AdminOnly>}/>
- {deferred.map(item=><Route key={item.path} path={item.path.slice(1)} element={<AdminOnly><ComingSoon title={item.label} description={item.description}/></AdminOnly>}/>)}
+ <Route path="media" element={<AdminOnly><MediaLibraryPage/></AdminOnly>}/>
+ {deferred.filter(item=>item.path!=='/media').map(item=><Route key={item.path} path={item.path.slice(1)} element={<AdminOnly><ComingSoon title={item.label} description={item.description}/></AdminOnly>}/>)}
  <Route path="forbidden" element={<StateView kind="error" message="Bạn không có quyền xem trang này."/>}/><Route path="*" element={<StateView kind="error" message="Không tìm thấy trang."/>}/></Route></Route>
  </Routes></Suspense></BrowserRouter></SessionProvider></LocaleProvider></QueryClientProvider>);

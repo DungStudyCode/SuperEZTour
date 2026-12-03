@@ -98,31 +98,52 @@ const WhyChooseUs = ({ onOpenQuoteModal }) => {
         // 1. Header fade + light translateY
         tl.from('.comparison-header-anim', {
           opacity: 0,
-          y: 12,
-          duration: 0.4,
+          y: 14,
+          duration: 0.48,
           ease: 'power2.out',
+          clearProps: 'transform,opacity',
         })
+        // 1b. Table headers fade in + subtle Super EZ Tour column highlight
+        .from('.split-frame-header', {
+          opacity: 0,
+          y: 10,
+          duration: 0.42,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+        }, '-=0.26')
         // 2. Center divider reveal from top down
         .from('.split-center-divider, .row-center-divider', {
           scaleY: 0,
           transformOrigin: 'top center',
-          duration: 0.4,
+          duration: 0.45,
           ease: 'power2.out',
+          clearProps: 'transform',
         }, '-=0.28')
         // 3. Staggered reveal of comparison rows
         .from('.split-criterion-row', {
           opacity: 0,
-          y: 10,
-          duration: 0.34,
-          stagger: 0.05,
+          y: 12,
+          duration: 0.42,
+          stagger: 0.06,
           ease: 'power2.out',
+          clearProps: 'transform,opacity',
         }, '-=0.28')
+        // 3b. Check icons scale in subtly
+        .from('.superez-check-badge', {
+          scale: 0.72,
+          opacity: 0,
+          duration: 0.3,
+          stagger: 0.06,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+        }, '-=0.32')
         // 4. Editorial footer quote and CTA
         .from('.comparison-footer-anim', {
           opacity: 0,
-          y: 10,
-          duration: 0.34,
+          y: 12,
+          duration: 0.42,
           ease: 'power2.out',
+          clearProps: 'transform,opacity',
         }, '-=0.18');
       }, sectionRef);
     } catch (err) {

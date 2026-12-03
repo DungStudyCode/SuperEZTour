@@ -1,3 +1,5 @@
+import {previewPricing,pricingPreviewResult,pricingPreviewSchema} from './tour-pricing.ts';
+import type {TourPricing} from './tour-pricing.ts';
 import type {TourStart} from './catalog-drafts.ts';
 import { createHmac, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -14,7 +16,10 @@ import { audit, csrfFor, digest, displayName, employeeDto, findIdentity, identit
 import type { Employee, Identity } from './store.ts';
 import type { InventoryQuery } from './catalog-drafts.ts';
 import { archiveTours, bulkArchiveResult, bulkArchiveSchema, createDraft, createSchema, createTourSchema, startPrivateTour, inventoryParams, inventorySchema, listInventory, listDrafts, listSchema, pageSchema, productParams, publishProduct, publishSchema, readDraft, recordSchema, revisionSchema, unpublishProduct, updateDraft, updateSchema } from './catalog-drafts.ts';
+import { duplicatePrivateTour, setPrivateTourSales, tourSalesSchema } from './catalog-drafts.ts';
 import type { DraftInput } from './catalog-drafts.ts';
+import {maxUploadBytes,mediaKey,prepareMedia,readDisplay,saveMedia} from '../catalog/media-storage.ts';
+import type {SupportedMediaMime} from '../catalog/media-storage.ts';
 
 const path = '/api/v1/admin/';
 const schema = JSON.parse(readFileSync(new URL(import.meta.resolve('@superez/contracts/admin/v1/schemas.json')), 'utf8'));
@@ -163,9 +168,9 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
 
   type Handler = (request: FastifyRequest, reply: FastifyReply, identity?: Identity) => Promise<unknown>;
   function route(method: RouteOptions['method'], url: string, access: Access,
-    input: Record<string, unknown>, response: Record<number, unknown>, handler: Handler) {
+    input: Record<string, unknown>, response: Record<number, unknown>, handler: Handler, bodyLimit?:number) {
     app.route({
-      method, url,
+      method, url,...(bodyLimit?{bodyLimit}:{}),
       schema: { tags: ['Admin'], ...input, response: { ...response, '4xx': schema.error, '5xx': schema.error } },
       preHandler: request => authenticate(request, access),
       handler: (request, reply) => handler(request, reply, requestIdentity.get(request)),
@@ -183,6 +188,39 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
   }
 
   if (catalogDrafts) {
+    const mediaParams={type:'object',required:['key'],additionalProperties:false,properties:{key:mediaKey}};
+    route('POST','/catalog/media','admin',{body:{type:'object',additionalProperties:false,required:['filename','data'],properties:{
+      filename:{type:'string',minLength:1,maxLength:180},data:{type:'string',maxLength:Math.ceil(maxUploadBytes/3)*4+4},
+    }}},{201:{type:'object',required:['id','duplicate','filename','mime','width','height','bytes'],properties:{
+      id:mediaKey,duplicate:{type:'boolean'},filename:{type:'string'},mime:{type:'string'},width:{type:'integer'},height:{type:'integer'},bytes:{type:'integer'},
+    }}},async(request,reply,actor)=>{
+      limit('media-upload:'+request.ip,24);
+      const {filename,data}=request.body as {filename:string;data:string};
+      const upload=await prepareMedia(filename,data);
+      const saved=await inside(request,actor!,true,(db,current)=>saveMedia(db,current.id,upload));
+      return reply.code(201).send(saved);
+    },Math.ceil(maxUploadBytes/3)*4+4096);
+    route('GET','/catalog/media','admin',{querystring:{type:'object',additionalProperties:false,properties:{
+      q:{type:'string',maxLength:100},page:{type:'string',pattern:'^[1-9][0-9]{0,3}$'},kind:{type:'string',enum:['image','video']}}}},{},async request=>{
+      const {q='',page='1',kind}=request.query as {q?:string;page?:string;kind?:string};
+      const kindClause=kind==='image'?"AND mime LIKE 'image/%'":kind==='video'?"AND mime LIKE 'video/%'":'';
+      const {rows}=await pool.query(`SELECT id,filename,mime,width,height,byte_size AS "bytes",created_at AS "createdAt"
+        FROM superez_catalog.media_assets WHERE strpos(lower(filename),lower($1))>0 ${kindClause} ORDER BY created_at DESC,id LIMIT 31 OFFSET $2`,
+        [q,(Number(page)-1)*30]);
+      const {rows:[totals]}=await pool.query(`SELECT count(*)::int AS count,coalesce(sum(byte_size),0)::text AS bytes FROM superez_catalog.media_assets WHERE 1=1 ${kindClause}`);
+      return {items:rows.slice(0,30),hasMore:rows.length>30,totals};
+    });
+    route('GET','/catalog/media/:key','admin',{params:mediaParams},{},async(request,reply)=>{
+      const {key}=request.params as {key:string};
+      const {rows:[asset]}=await pool.query<{mime:SupportedMediaMime}>('SELECT mime FROM superez_catalog.media_assets WHERE id=$1',[key]);
+      if(!asset)throw new ApiError(404,'NOT_FOUND');
+      const file=await readDisplay(key,asset.mime).catch(()=>{throw new ApiError(404,'NOT_FOUND');});
+      return reply.header('Cache-Control','no-store').header('X-Content-Type-Options','nosniff').header('Accept-Ranges','bytes').type(asset.mime).send(file);
+    });
+    route('POST','/catalog/tours/pricing-preview','admin',{body:pricingPreviewSchema},{200:pricingPreviewResult},async request=>{
+      const {pricing,guests}=request.body as {pricing:TourPricing;guests:number};
+      return previewPricing(pricing,guests);
+    });
     route('POST','/catalog/tours','admin',{body:createTourSchema},{201:recordSchema},async(request,reply,actor)=>{
       const result=await inside(request,actor!,true,(db,current)=>startPrivateTour(db,current.id,request.body as TourStart));
       return reply.code(201).send(result);
@@ -194,6 +232,17 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
     route('GET','/catalog/inventory','admin',{querystring:inventoryParams},{200:inventorySchema},request=>
       listInventory(pool,request.query as InventoryQuery));
     const id = (request: FastifyRequest) => (request.params as {productId:string}).productId;
+    route('POST','/catalog/tours/:productId/duplicate','admin',{params:productParams,body:revisionSchema},{201:recordSchema},
+      async(request,reply,actor)=>{
+        const {revision}=request.body as {revision:number};
+        const draft=await inside(request,actor!,true,(db,current)=>duplicatePrivateTour(db,current.id,id(request),revision));
+        return reply.code(201).send(draft);
+      });
+    route('POST','/catalog/tours/:productId/sales','admin',{params:productParams,body:tourSalesSchema},{200:recordSchema},
+      (request,_reply,actor)=>inside(request,actor!,true,(db,current)=>{
+        const {revision,active}=request.body as {revision:number;active:boolean};
+        return setPrivateTourSales(db,current.id,id(request),revision,active);
+      }));
     route('GET','/catalog/drafts','admin',{querystring:listSchema},{200:pageSchema},request=>{
       const {page='1',category}=request.query as {page?:string;category?:string};
       return listDrafts(pool,Number(page),category);

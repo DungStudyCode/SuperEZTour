@@ -37,7 +37,7 @@ Giới hạn đã biết: tra cứu phân công dùng danh sách nhân viên ph�
 
 ## Admin UI Foundation
 
-- APM-01 · **REMEDIATION_REQUIRED**. Đã nạp lại API development và bổ sung inventory PostgreSQL. Nghiệp vụ Tour/Lưu trú, giao diện VI/KO toàn bộ và nghiệm thu còn mở. [Báo cáo và ảnh trước/sau](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md).
+- APM-01 · **IN_PROGRESS**. Tour riêng V2 đã có drawer tạo nháp, màn Thông tin & phân loại riêng, nhân bản và điều khiển trạng thái kinh doanh. Nhân bản và tạm ngừng/mở lại đạt kiểm thử trên PostgreSQL disposable. Editor, đồng bộ Customer và nghiệm thu Chrome có phiên Admin còn mở. [Báo cáo APM-01](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md).
 
 ## TPMS Accommodation V1
 

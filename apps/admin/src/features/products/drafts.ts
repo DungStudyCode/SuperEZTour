@@ -6,6 +6,8 @@ export type CatalogContent={
   headingKo:string|null;headingVi:string|null;bodyKo:string;bodyVi:string;
 };
 export type Publication='draft'|'published'|'unpublished'|'archived';
+export type TourPricing={mode:'fixed'|'tiered'|'quote-only';currency:'KRW'|'VND';minGuests:number|null;maxGuests:number|null;fixed:number|null;
+  tiers:{from:number;to:number;amount:number}[]};
 export type TourFinance={
   unit:'person'|'group';costAmount:number|null;costCurrency:'KRW'|'VND';saleAmount:number|null;saleCurrency:'KRW'|'VND';
 };
@@ -16,8 +18,20 @@ export type CatalogDraft = {
   overviewKo?:string|null;overviewVi?:string|null;serviceFormat?:string|null;durationMinutes?:number|null;
   content?:CatalogContent[];
   finance?:TourFinance&{profit:number|null;margin:number|null};
-  gallery?:{id:string;url:string;altKo:string;altVi:string}[];
+  gallery?:CatalogImage[];
+  videos?:CatalogVideo[];
+  styles?:string[];
+  placements?:string[];
+  priceMode?:string|null;
+  priceAmount?:number|null;
+  priceCurrency?:'KRW'|'VND';
+  pricing?:TourPricing;
+  priceGroupSize?:number|null;
 };
+export type CatalogImage={id:string;url:string;altKo:string;altVi:string;captionKo?:string|null;captionVi?:string|null;
+  assetId?:string|null;filename?:string|null;mime?:string|null;bytes?:number|null;width?:number|null;height?:number|null};
+export type CatalogVideo={id:string;url:string;altKo:string;altVi:string;
+  assetId?:string|null;filename?:string|null;mime?:string|null;bytes?:number|null;durationSeconds?:number|null};
 export type DraftPage={items:CatalogDraft[];hasMore:boolean};
 export type InventoryItem=Omit<CatalogDraft,'publication'|'category'>&{
   publication:Publication;category:string;salesStatus:'closed'|'inquiry'|'open';editable:boolean;needsReview:boolean;

@@ -80,6 +80,7 @@ function mapCatalogDtoToCommerceProduct(dto, collectionCategory) {
     Number.isSafeInteger(dto.price?.amount) && dto.price.amount > 0;
   const isPaused = dto.salesStatus === 'paused' || dto.salesStatus === 'closed';
   const coverSrc = mediaUrl(dto.cover?.url) || '';
+  const coverAlt={ko:dto.cover?.alt?.ko||dto.name?.ko||'',vi:dto.cover?.alt?.vi||dto.name?.vi||''};
   const durationHours =
     Number.isFinite(dto.durationMinutes) && dto.durationMinutes > 0
       ? Math.round(dto.durationMinutes / 60)
@@ -117,12 +118,10 @@ function mapCatalogDtoToCommerceProduct(dto, collectionCategory) {
     },
     duration: durationLabel,
     highlights: { ko: [], vi: [] },
+    images:coverSrc?[{src:coverSrc,alt:coverAlt}]:[],
     media: {
       hero: coverSrc,
-      alt: {
-        ko: dto.cover?.alt?.ko || dto.name?.ko || '',
-        vi: dto.cover?.alt?.vi || dto.name?.vi || '',
-      },
+      alt: coverAlt,
     },
     pricing: hasVerifiedPrice
       ? {

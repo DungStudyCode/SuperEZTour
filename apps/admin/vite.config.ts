@@ -1,3 +1,4 @@
+import {pricingPreviewResult} from '../api/src/modules/admin/tour-pricing.ts';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import Ajv from 'ajv';
@@ -22,6 +23,15 @@ function schemas() {
         ...Object.fromEntries(Object.entries(schemaFile('lead-schemas.json')).map(([key,schema])=>['lead_'+key,schema])),
         notifications:JSON.parse(readFileSync(new URL('../api/src/modules/notifications/response.json',import.meta.url),'utf8')) as AnySchema,
         catalog_draft:recordSchema as AnySchema,
+        media_uploaded:{type:'object',required:['id'],properties:{
+          id:{type:'string',pattern:'^[a-f0-9]{64}$'},duplicate:{type:'boolean'},filename:{type:'string'},
+          mime:{type:'string'},width:{type:'integer'},height:{type:'integer'},bytes:{type:'integer'}}},
+        media_library:{type:'object',required:['items','hasMore','totals'],properties:{
+          items:{type:'array',items:{type:'object',required:['id','filename','width','height','bytes'],properties:{
+            id:{type:'string',pattern:'^[a-f0-9]{64}$'},filename:{type:'string'},mime:{type:'string'},
+            width:{type:'integer'},height:{type:'integer'},bytes:{type:'integer'},createdAt:{type:'string'}}}},
+          hasMore:{type:'boolean'},totals:{type:'object',required:['count','bytes'],properties:{count:{type:'integer'},bytes:{type:'string'}}}}},
+        tour_pricing_preview:pricingPreviewResult as AnySchema,
         catalog_draft_page:pageSchema as AnySchema,
         catalog_inventory:inventorySchema as AnySchema,
         catalog_bulk_archive:bulkArchiveResult as AnySchema,

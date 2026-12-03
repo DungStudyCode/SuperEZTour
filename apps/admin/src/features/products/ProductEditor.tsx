@@ -1,4 +1,6 @@
+import {adminMediaUrl} from './MediaLibrary';
 import {useEffect,useState} from 'react';
+import {Ellipsis} from 'lucide-react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {Link,Navigate,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {useSession} from '../../app/session';
@@ -6,18 +8,22 @@ import {useLocale} from '../../app/locale';
 import {ErrorMessage,Heading,Modal,Panel,StateView} from '../../ui/components';
 import {categoryName,destinations,isEditorKind} from './model';
 import {ComingSoon} from './ProductWorkspace';
+import {TourOverview,TourPlacements} from './TourOverview';
 import {ProductContent} from './ProductContent';
+import {ProductContentEditor} from './content/ProductContentEditor';
+import {ProductMediaManager} from './media/ProductMediaManager';
+import type {MediaAsset,MediaImageItem,MediaVideoItem,VideoInputFields} from './media/types';
+import {TourPricingManager} from './TourPricingManager';
 import {PrivateTourStart} from './PrivateTourStart';
-import type {CatalogDraft,TourFinance} from './drafts';
+import {DuplicateTourDialog} from './DuplicateTourDialog';
+import type {CatalogDraft,TourPricing} from './drafts';
 import css from './products.module.css';
 
 const placeIds=['ha-noi','da-nang','sa-pa','ha-long','ninh-binh','hue','nha-trang','da-lat','ho-chi-minh','phu-quoc'];
-const labels={nameKo:'Tên tiếng Hàn',nameVi:'Tên tiếng Việt',summaryKo:'Mô tả ngắn tiếng Hàn',summaryVi:'Mô tả ngắn tiếng Việt',
-  overviewKo:'Mô tả chi tiết tiếng Hàn',overviewVi:'Mô tả chi tiết tiếng Việt'};
-const labelsKo={nameKo:'한국어 상품명',nameVi:'베트남어 상품명',summaryKo:'한국어 요약',summaryVi:'베트남어 요약',
-  overviewKo:'한국어 상세 설명',overviewVi:'베트남어 상세 설명'};
 const formats=[['multi-day','Nhiều ngày','여러 날'],['day','Trong ngày','당일'],['half-day','Nửa ngày','반일'],
   ['single-use','Một lần','1회'],['flexible','Linh hoạt','유연']] as const;
+const styles:Record<string,[string,string]>={family:['Gia đình','가족'],couple:['Cặp đôi','커플'],wellness:['Nghỉ dưỡng','웰니스'],
+  culture:['Văn hóa','문화'],outdoor:['Ngoài trời','야외'],luxury:['Cao cấp','럭셔리'],food:['Ẩm thực','미식']};
 
 export function ProductEditor(){
   const {category,productId}=useParams(),{api,state}=useSession();
@@ -38,15 +44,27 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
   const tour=category==='private-tours';
   const [section,setSection]=useState<string>(location.state?.editorSection==='intro'?'intro':'general');
   const [record,setRecord]=useState(existing);
-  const [coverChoice,setCoverChoice]=useState<string>();
-  const [finance,setFinance]=useState<TourFinance>(()=>({
-    unit:existing?.finance?.unit??'person',costAmount:existing?.finance?.costAmount??null,
-    costCurrency:existing?.finance?.costCurrency??'KRW',saleAmount:existing?.finance?.saleAmount??null,
-    saleCurrency:existing?.finance?.saleCurrency??'KRW',
-  }));
-  const [financeBaseline,setFinanceBaseline]=useState(finance);
-  const financeDirty=JSON.stringify(finance)!==JSON.stringify(financeBaseline);
-  const [contentLocale,setContentLocale]=useState<'Vi'|'Ko'>('Vi');
+  const [queuedAssets,setQueuedAssets]=useState<MediaAsset[]>([]);
+  const [pendingVideos,setPendingVideos]=useState<VideoInputFields[]>([]);
+  const [videos,setVideos]=useState<MediaVideoItem[]>(()=>existing?.videos??[]);
+  const [videosBaseline,setVideosBaseline]=useState<MediaVideoItem[]>(()=>existing?.videos??[]);
+  const videosDirty=JSON.stringify(videos)!==JSON.stringify(videosBaseline);
+  const [placements,setPlacements]=useState(()=>existing?.placements??[]);
+  const [placementBaseline,setPlacementBaseline]=useState(placements);
+  const placementDirty=JSON.stringify([...placements].sort())!==JSON.stringify([...placementBaseline].sort());
+  const [tourStyles,setTourStyles]=useState(()=>existing?.styles??[]);
+  const [styleBaseline,setStyleBaseline]=useState(tourStyles);
+  const stylesDirty=JSON.stringify([...tourStyles].sort())!==JSON.stringify([...styleBaseline].sort());
+  const [gallery,setGallery]=useState<MediaImageItem[]>(()=>existing?.gallery??[]);
+  const [galleryBaseline,setGalleryBaseline]=useState<MediaImageItem[]>(()=>existing?.gallery??[]);
+  const galleryDirty=JSON.stringify(gallery)!==JSON.stringify(galleryBaseline);
+  const [coverChoice,setCoverChoice]=useState<{mediaId?:string;assetId?:string;url:string}>();
+  const [pricing,setPricing]=useState<TourPricing>(()=>existing?.pricing??{
+    mode:existing?.priceMode==='fixed'?'fixed':'quote-only',currency:existing?.priceCurrency??'KRW',
+    minGuests:null,maxGuests:null,fixed:existing?.priceMode==='fixed'?existing.priceAmount??null:null,tiers:[],
+  });
+  const [pricingBaseline,setPricingBaseline]=useState(pricing);
+  const pricingDirty=JSON.stringify(pricing)!==JSON.stringify(pricingBaseline);
   const [content,setContent]=useState(()=>existing?.content??[]);
   const [contentBaseline,setContentBaseline]=useState(()=>JSON.stringify(content));
   const [preview,setPreview]=useState(false);
@@ -58,9 +76,11 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
   }));
   const [baseline,setBaseline]=useState(()=>JSON.stringify(fields));
   const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>(null),[saved,setSaved]=useState(false),[archive,setArchive]=useState(false);
+  const [duplicating,setDuplicating]=useState(false);
   const [publishAction,setPublishAction]=useState<'publish'|'unpublish'|null>(null);
+  const [actionMenu,setActionMenu]=useState(false);
   const contentDirty=contentBaseline!==JSON.stringify(content);
-  const dirty=baseline!==JSON.stringify(fields)||contentDirty||financeDirty||Boolean(coverChoice);
+  const dirty=baseline!==JSON.stringify(fields)||contentDirty||pricingDirty||Boolean(coverChoice)||galleryDirty||videosDirty||placementDirty||stylesDirty||Boolean(pendingVideos.length||queuedAssets.length);
   const locked=busy||record?.publication==='archived';
   useEffect(()=>{
     if(!dirty)return;
@@ -80,13 +100,32 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
         ? await api.write<CatalogDraft>('/catalog/drafts/'+record.id+'/archive','catalog_draft',{revision:record.revision})
         : record
           ? await api.write<CatalogDraft>('/catalog/drafts/'+record.id,'catalog_draft',
-            {...body,revision:record.revision,...(contentDirty?{content}:{}),...(financeDirty?{finance}:{}),
-              ...(coverChoice?{coverMediaId:coverChoice}:{})},{method:'PATCH'})
+            {...body,revision:record.revision,...(contentDirty?{content}:{}),...(pricingDirty?{pricing}:{}),
+              ...(coverChoice?.mediaId?{coverMediaId:coverChoice.mediaId}:{}),
+              ...(coverChoice?.assetId&&!coverChoice.mediaId?{coverAssetId:coverChoice.assetId}:{}),
+              ...(galleryDirty?{galleryEdit:gallery.map(({id,altKo,altVi,captionKo,captionVi,replaceAssetId})=>({
+                id,altKo,altVi,captionKo:captionKo?.trim()||null,captionVi:captionVi?.trim()||null,
+                ...(replaceAssetId?{replaceAssetId}:{}),
+              }))}:{}),
+              ...(videosDirty?{videoEdit:videos.map(({id,altKo,altVi,url,assetId})=>({
+                id,altKo,altVi,...(assetId?{assetId}:{url}),
+              }))}:{}),
+              ...(placementDirty?{placements}:{}),...(stylesDirty?{styles:tourStyles}:{}),
+              ...(pendingVideos.length?{addVideos:pendingVideos.map(({url,assetId,titleVi,titleKo})=>({...(assetId?{assetId}:{url}),titleVi,titleKo}))}:{}),
+              ...(queuedAssets.length?{attachAssetIds:queuedAssets.map(a=>a.id)}:{})},{method:'PATCH'})
           : await api.write<CatalogDraft>('/catalog/drafts','catalog_draft',{...body,category});
       setRecord(result.data);setBaseline(JSON.stringify(fields));setSaved(true);setArchive(false);
       setContentBaseline(JSON.stringify(content));
-      setFinanceBaseline(finance);
+      setPricingBaseline(pricing);
+      setPlacementBaseline(placements);
+      setStyleBaseline(tourStyles);
       setCoverChoice(undefined);
+      setPendingVideos([]);
+      setQueuedAssets([]);
+      const savedGallery=result.data.gallery??[];
+      setGallery(savedGallery);setGalleryBaseline(savedGallery);
+      const savedVideos=result.data.videos??[];
+      setVideos(savedVideos);setVideosBaseline(savedVideos);
       cache.setQueryData(['catalog-draft',state.kind==='ready'?state.identity.id:null,result.data.id],result.data);
       void cache.invalidateQueries({queryKey:['catalog-drafts']});
       void cache.invalidateQueries({queryKey:['catalog-inventory']});
@@ -107,28 +146,120 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     }catch(e){setError(e);setPublishAction(null);}
     finally{setBusy(false);}
   }
-  return <div className={tour?css.tourEditor:undefined}>
+  const status=record?.publication==='archived'?t('Đã lưu trữ','보관됨'):record?.publication==='published'?t('Đã công khai','공개됨'):
+    record?.publication==='unpublished'?t('Đã gỡ công khai','비공개'):t('Nháp','초안');
+  const actions=<>
+    {record&&<button type="button" onClick={()=>setPreview(true)}>{t('Xem trước','미리 보기')}</button>}
+    <button form="product-editor-form" className="primary" disabled={locked}>{busy?t('Đang lưu…','저장 중…'):
+      record?.publication==='draft'?t('Lưu nháp','초안 저장'):t('Lưu thay đổi','변경 저장')}</button>
+    {record&&record.publication!=='archived'&&<div className={css.editorActionMenu}>
+      <button type="button" aria-label={t('Thao tác sản phẩm','상품 작업')} aria-expanded={actionMenu} onClick={()=>setActionMenu(!actionMenu)}><Ellipsis size={18}/></button>
+      {actionMenu&&<div className={css.editorActions} onKeyDown={e=>{if(e.key==='Escape')setActionMenu(false);}}>
+        <button type="button" disabled={busy||dirty} onClick={()=>{setActionMenu(false);setPublishAction(record.publication==='published'?'unpublish':'publish');}}>
+          {record.publication==='published'?t('Gỡ công khai','비공개 전환'):t('Công khai','공개')}
+        </button>
+        {category==='private-tours'&&<button type="button" disabled={busy||dirty}
+          onClick={()=>{setActionMenu(false);setDuplicating(true);}}>{t('Nhân bản tour','투어 복제')}</button>}
+        {record.publication==='draft'&&<button type="button" disabled={busy||dirty} onClick={()=>{setActionMenu(false);setArchive(true);}}>{t('Lưu trữ sản phẩm','상품 보관')}</button>}
+      </div>}
+    </div>}
+  </>;
+  const overviewCover=coverChoice?.url??record?.coverUrl;
+  const displayedGallery:MediaImageItem[]=[
+    ...gallery,
+    ...queuedAssets
+      .filter(a=>!gallery.some(g=>g.assetId===a.id||g.url==='/api/v1/catalog/media/'+a.id))
+      .map(a=>({
+        id:'pending-asset-'+a.id,
+        url:'/api/v1/catalog/media/'+a.id,
+        altKo:a.filename,
+        altVi:a.filename,
+        assetId:a.id,
+        filename:a.filename,
+        mime:a.mime,
+        bytes:a.bytes,
+        width:a.width,
+        height:a.height,
+        isPendingAttach:true,
+      })),
+  ];
+  const displayedVideos:MediaVideoItem[]=[
+    ...videos,
+    ...pendingVideos.map((v,idx)=>({
+      id:'pending-video-'+idx+'-'+(v.assetId??v.url??''),
+      url:v.assetId?'/api/v1/catalog/media/'+v.assetId:(v.url??''),
+      altKo:v.titleKo,
+      altVi:v.titleVi,
+      assetId:v.assetId??null,
+      filename:v.filename??null,
+      mime:v.mime??null,
+      isPendingAdd:true,
+    })),
+  ];
+  const handleGalleryChange=(next:MediaImageItem[])=>{
+    const nextPendingIds=new Set(next.filter(i=>i.isPendingAttach&&i.assetId).map(i=>i.assetId!));
+    setQueuedAssets(prev=>prev.filter(a=>nextPendingIds.has(a.id)));
+    setGallery(next.filter(i=>!i.isPendingAttach));
+  };
+  const handleVideosChange=(next:MediaVideoItem[])=>{
+    const keptPendingKeys=new Set(next.filter(v=>v.isPendingAdd).map(v=>v.id));
+    setPendingVideos(prev=>prev.filter((v,idx)=>keptPendingKeys.has('pending-video-'+idx+'-'+(v.assetId??v.url??''))));
+    setVideos(next.filter(v=>!v.isPendingAdd));
+  };
+  const handleAttachAssets=(assets:MediaAsset[])=>{
+    setQueuedAssets(prev=>{
+      const map=new Map(prev.map(a=>[a.id,a]));
+      for(const a of assets){
+        if(!gallery.some(g=>g.assetId===a.id)&&!map.has(a.id))map.set(a.id,a);
+      }
+      return Array.from(map.values()).slice(0,30);
+    });
+  };
+  const handleAddVideo=(video:VideoInputFields)=>{
+    setPendingVideos(prev=>[...prev,video].slice(0,10));
+  };
+  const overview=<TourOverview category={category} cover={overviewCover} gallery={displayedGallery} videos={displayedVideos}
+    pricing={pricing} pricingDirty={pricingDirty} hasSavedPricing={Boolean(record?.pricing)}
+    priceAmount={record?.priceAmount} priceCurrency={record?.priceCurrency} priceMode={record?.priceMode}
+    fields={fields} styles={tourStyles} contentItems={content} placements={placements}
+    publication={record?.publication??'draft'} salesStatus={record?.salesStatus} open={setSection}/>;
+  const sections=[
+    ['general','Tổng quan','개요'],['classification','Thông tin & phân loại','정보 및 분류'],
+    ['finance','Quản lý giá','가격 관리'],['media','Hình ảnh & Video','이미지 및 영상'],['intro','Nội dung giới thiệu','소개 콘텐츠'],
+    ['program','Lịch trình','일정'],['services','Bao gồm / Không gồm','포함 / 불포함'],
+    ['policy','Chính sách & FAQ','정책 및 FAQ'],['website','Hiển thị website','웹사이트 표시'],
+  ] as const;
+  const activeSection=sections.find(([id])=>id===section);
+  return <div className={tour?css.tourWorkspace:undefined}>
+    <div className={tour?css.tourHeader:undefined}>
     <Link className={css.back} to={'/products/'+category} state={tour?location.state:undefined} onClick={event=>{
-      if(dirty&&!window.confirm('Rời trình chỉnh sửa và bỏ thay đổi chưa lưu?'))event.preventDefault();
-    }}>Về danh sách {categoryName(category).toLowerCase()}</Link>
-    <Heading action={record&&<button type="button" onClick={()=>setPreview(true)}>{t('Xem nội dung đã lưu','저장된 콘텐츠 미리 보기')}</button>}
+      if(dirty&&!window.confirm(t('Rời trình chỉnh sửa và bỏ thay đổi chưa lưu?','저장하지 않은 변경 사항을 취소할까요?')))event.preventDefault();
+    }}>{tour?t('Về danh sách tour','투어 목록으로'):'Về danh sách '+categoryName(category).toLowerCase()}</Link>
+    <Heading action={tour?<div className="actions">{actions}</div>:record&&<button type="button" onClick={()=>setPreview(true)}>{t('Xem nội dung đã lưu','저장된 콘텐츠 미리 보기')}</button>}
       title={record?.nameVi||record?.nameKo||'Hồ sơ '+categoryName(category).toLowerCase()}
-      subtitle={record?.publication==='archived'?t('Đã lưu trữ','보관됨'):record?.publication==='published'?t('Đã công khai','공개됨'):
-        record?.publication==='unpublished'?t('Đã gỡ công khai','비공개'):t('Nháp','초안')}/>
-    {tour&&<nav className={css.editorTabs} aria-label={t('Các nhóm chỉnh sửa','편집 항목')}>
-      {([['general','Thông tin chung','기본 정보'],['finance','Giá bán và lợi nhuận','판매가 및 이익'],['media','Hình ảnh','이미지'],['intro','Nội dung giới thiệu','소개'],
-        ['program','Nội dung hành trình','일정 콘텐츠'],['services','Bao gồm và không bao gồm','포함 및 불포함'],
-        ['policy','Chính sách và FAQ','정책 및 FAQ']] as const).map(([key,vi,ko])=>
+      subtitle={status}/>
+    {tour&&dirty&&<p className="muted">{t('Thay đổi chưa lưu','저장하지 않은 변경 사항')}</p>}
+    </div>
+    <div className={tour?css.editorColumns:undefined}>
+    {tour&&<nav className={css.editorNav} aria-label={t('Các nhóm chỉnh sửa','편집 항목')}>
+      {sections.map(([key,vi,ko])=>
         <button key={key} type="button" aria-pressed={section===key} onClick={()=>setSection(key)}>{t(vi,ko)}</button>)}
     </nav>}
-    <Panel title={t('Thông tin sản phẩm','상품 정보')}>
-      {record?.coverUrl&&(!tour||section==='general'||section==='media')&&
-        <img src={record.coverUrl} alt={t('Ảnh đại diện','대표 이미지')} width="240" loading="lazy"/>}
-      <form className="pad" onInvalidCapture={event=>{
+    <div className={tour?css.editorMain:undefined}>
+    <Panel title={tour&&activeSection?t(activeSection[1],activeSection[2]):t('Thông tin sản phẩm','상품 정보')}>
+      {record?.coverUrl&&!tour&&
+        <img src={adminMediaUrl(record.coverUrl)} alt={t('Ảnh đại diện','대표 이미지')} width="240" loading="lazy"/>}
+      <form id="product-editor-form" className="pad" onInvalidCapture={event=>{
         let panel=event.target instanceof HTMLElement?event.target.closest('details'):null;
         if(panel instanceof HTMLDetailsElement)panel.open=true;
       }} onSubmit={event=>{event.preventDefault();void persist();}}>
-        {(!tour||section==='general')&&<div className={css.fields}>
+        {(!tour||section==='classification')&&<div className={css.fields}>
+          {tour&&<>
+            <label>{t('Tên tiếng Việt','베트남어 상품명')}<input maxLength={180} disabled={locked} value={fields.nameVi}
+              onChange={e=>setFields({...fields,nameVi:e.target.value})}/></label>
+            <label>{t('Tên tiếng Hàn','한국어 상품명')}<input maxLength={180} disabled={locked} value={fields.nameKo}
+              onChange={e=>setFields({...fields,nameKo:e.target.value})}/></label>
+          </>}
           {tour?<details><summary>{t('Thiết lập nâng cao','고급 설정')}</summary>
             <label>{t('Đường dẫn sản phẩm','상품 경로')}<input value={fields.slug} readOnly/></label>
           </details>:<label>Slug<input required maxLength={80} pattern="[a-z][a-z0-9-]*" value={fields.slug} disabled={locked} onChange={e=>setFields({...fields,slug:e.target.value})}/></label>}
@@ -146,65 +277,55 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
               : <label>{t('Thời lượng (giờ)','소요 시간 (시간)')}<input type="number" min="0" max="24" step="any"
                 value={fields.durationMinutes?Number((Number(fields.durationMinutes)/60).toFixed(4)):''}
                 disabled={locked} onChange={e=>setFields({...fields,durationMinutes:e.target.value?String(Math.round(Number(e.target.value)*60)):''})}/></label>}
+            <div className={css.wide}><fieldset className={css.placementOptions} disabled={locked}>
+              <legend>{t('Phong cách du lịch','여행 스타일')}</legend>
+              {Object.entries(styles).map(([key,names])=><label key={key}><input type="checkbox" checked={tourStyles.includes(key)}
+                onChange={e=>setTourStyles(e.target.checked?[...tourStyles,key]:tourStyles.filter(style=>style!==key))}/>{t(...names)}</label>)}
+            </fieldset></div>
+            {(['minGuests','maxGuests'] as const).map(key=><label key={key}>
+              {key==='minGuests'?t('Số khách tối thiểu','최소 인원'):t('Số khách tối đa','최대 인원')}
+              <input type="number" min={1} max={1000} step={1} disabled={locked} value={pricing[key]??''}
+                onChange={e=>setPricing({...pricing,[key]:e.target.value===''?null:Number(e.target.value)})}/>
+            </label>)}
           </>}
         </div>}
-        {(!tour||section==='intro')&&<div className={css.fields}>
-          <div className={css.wide} role="group" aria-label={t('Ngôn ngữ nội dung','상품 콘텐츠 언어')}>
-            <button type="button" aria-pressed={contentLocale==='Vi'} onClick={()=>setContentLocale('Vi')}>Tiếng Việt</button>
-            <button type="button" aria-pressed={contentLocale==='Ko'} onClick={()=>setContentLocale('Ko')}>한국어</button>
-          </div>
-          {(Object.keys(labels) as (keyof typeof labels)[]).filter(key=>key.endsWith(contentLocale)).map(key=><label className={css.wide} key={key}>{t(labels[key],labelsKo[key])}
-            {tour&&key.startsWith('name')?<input maxLength={180} disabled={locked} value={fields[key]} onChange={e=>setFields({...fields,[key]:e.target.value})}/>:
-              <textarea maxLength={12000} disabled={locked} value={fields[key]} onChange={e=>setFields({...fields,[key]:e.target.value})}/>}
-          </label>)}
-        </div>}
-        {tour&&section==='finance'&&<fieldset className={css.fields} disabled={locked}>
-          <legend>{t('Giá tham chiếu nội bộ','내부 참고 가격')}</legend>
-          <label>{t('Đơn vị tính','가격 단위')}<select value={finance.unit} onChange={e=>setFinance({...finance,unit:e.target.value==='group'?'group':'person'})}>
-            <option value="person">{t('Theo người','1인 기준')}</option><option value="group">{t('Theo nhóm','팀 기준')}</option>
-          </select></label>
-          {(['cost','sale'] as const).map(field=><div key={field}>
-            <label>{field==='cost'?t('Giá vốn','원가'):t('Giá bán dự kiến','예상 판매가')}
-              <input type="number" min={field==='cost'?0:1} max={2147483647} step="1" value={finance[field+'Amount' as 'costAmount'|'saleAmount']??''}
-                onChange={e=>setFinance({...finance,[field+'Amount']:e.target.value===''?null:Number(e.target.value)})}/>
-            </label>
-            <label>{t('Tiền tệ','통화')}<select value={finance[field+'Currency' as 'costCurrency'|'saleCurrency']}
-              onChange={e=>setFinance({...finance,[field+'Currency']:e.target.value})}><option>KRW</option><option>VND</option></select></label>
-          </div>)}
-          {!financeDirty&&record?.finance&&<p className={css.wide}>{record.finance.profit===null||record.finance.margin===null
-            ?t('Chưa tính được lợi nhuận. Cần giá vốn và giá bán cùng tiền tệ.','이익을 계산하려면 같은 통화의 원가와 판매가가 필요합니다.')
-            :t('Lợi nhuận gộp dự kiến','예상 매출총이익')+' '+new Intl.NumberFormat(undefined,{style:'currency',currency:record.finance.saleCurrency}).format(record.finance.profit)+' · '+record.finance.margin.toFixed(2)+'%'}</p>}
-        </fieldset>}
-        {tour&&section==='media'&&<section aria-label={t('Ảnh hiện có','저장된 이미지')}>
-          <h3>{t('Ảnh hiện có','저장된 이미지')} ({record?.gallery?.length??0})</h3>
-          <div className={css.editorGallery}>{record?.gallery?.map(image=>
-            <div key={image.id}><a href={image.url} target="_blank" rel="noreferrer">
-              <img src={image.url} alt={t(image.altVi,image.altKo)} loading="lazy"/>
-            </a><button type="button" disabled={locked||image.url===record.coverUrl}
-              aria-pressed={coverChoice===image.id} onClick={()=>setCoverChoice(coverChoice===image.id?undefined:image.id)}>
-              {image.url===record.coverUrl?t('Ảnh hiện tại','현재 이미지'):t('Chọn ảnh đại diện','대표 이미지 선택')}
-            </button></div>)}</div>
-        </section>}
-        {record&&(!tour||!['general','finance','media'].includes(section))&&<ProductContent items={content} onChange={setContent} locked={locked}
-          kinds={tour?({intro:['highlight'],program:['section'],services:['included','excluded'],policy:['policy','faq']} as const)[section as 'intro'|'program'|'services'|'policy']:undefined}/>}
+        {tour&&section==='general'&&overview}
+        {tour&&section==='website'&&<TourPlacements placements={placements} onPlacements={setPlacements} locked={locked}/>}
+        {(!tour||section==='intro')&&<ProductContentEditor productId={record?.id} category={category}
+          fields={{nameVi:fields.nameVi,nameKo:fields.nameKo,summaryVi:fields.summaryVi,summaryKo:fields.summaryKo,overviewVi:fields.overviewVi,overviewKo:fields.overviewKo}}
+          highlights={content.filter(item=>item.kind==='highlight')} locked={locked}
+          onFieldsChange={patch=>setFields(prev=>({...prev,...patch}))}
+          onHighlightsChange={nextHighlights=>setContent(prev=>[...nextHighlights,...prev.filter(item=>item.kind!=='highlight')])}/>}
+        {tour&&section==='finance'&&<TourPricingManager value={pricing} change={setPricing} locked={locked} openClassification={()=>setSection('classification')}/>}
+        {((tour&&section==='media')||(!tour&&Boolean(record)))&&<ProductMediaManager productId={record?.id} category={category}
+          gallery={displayedGallery} videos={displayedVideos} coverUrl={overviewCover}
+          coverMediaId={coverChoice?.mediaId} coverAssetId={coverChoice?.assetId}
+          locked={locked} onGalleryChange={handleGalleryChange} onVideosChange={handleVideosChange}
+          onSelectCover={setCoverChoice} onAttachAssets={handleAttachAssets} onAddVideo={handleAddVideo}/>}
+        {record&&(!tour||['program','services','policy'].includes(section))&&<ProductContent items={content} onChange={setContent} locked={locked}
+          kinds={tour?({program:['section'],services:['included','excluded'],policy:['policy','faq']} as const)[section as 'program'|'services'|'policy']:(['included','excluded','section','policy','faq'] as const)}/>}
         <ErrorMessage error={error}/>
-        {saved&&!dirty&&<p role="status">Đã lưu vào Catalog.</p>}
-        {dirty&&<p className="muted">Thay đổi chưa lưu</p>}
+        {saved&&!dirty&&<p role="status">{t('Đã lưu thay đổi.','변경 사항을 저장했습니다.')}</p>}
+        {!tour&&dirty&&<p className="muted">Thay đổi chưa lưu</p>}
         <div className="actions">
-          <button className="primary" disabled={locked}>{t('Lưu thay đổi','변경 저장')}</button>
+          {!tour&&<button className="primary" disabled={locked}>{t('Lưu thay đổi','변경 저장')}</button>}
+          {!tour&&<>
           {record&&(record.publication==='draft'||record.publication==='unpublished')&&
             <button type="button" disabled={busy||dirty} onClick={()=>setPublishAction('publish')}>{t('Công khai','공개')}</button>}
           {record&&record.publication==='published'&&
             <button type="button" disabled={busy||dirty} onClick={()=>setPublishAction('unpublish')}>{t('Gỡ công khai','비공개 전환')}</button>}
-          {record&&record.publication==='draft'&&<button type="button" disabled={busy||dirty} onClick={()=>setArchive(true)}>{t('Lưu trữ','보관')}</button>}
+          </>}
+          {!tour&&record&&record.publication==='draft'&&<button type="button" disabled={busy||dirty} onClick={()=>setArchive(true)}>{t('Lưu trữ','보관')}</button>}
         </div>
       </form>
     </Panel>
-    <ComingSoon title="Nội dung mở rộng" description="Media, bảng giá, công khai và cấu hình theo ngành hàng đang phát triển." product/>
+    {!tour&&<ComingSoon title="Nội dung mở rộng" description="Media, bảng giá, công khai và cấu hình theo ngành hàng đang phát triển." product/>}
+    </div></div>
+    {duplicating&&record&&<DuplicateTourDialog source={record} listContext={location.state} close={()=>setDuplicating(false)}/>}
     {preview&&record&&<Modal title={t('Xem nội dung đã lưu','저장된 콘텐츠 미리 보기')}
       description={t('Bản đọc nội bộ tiếng Hàn.','내부 한국어 콘텐츠 보기.')} close={()=>setPreview(false)}>
       <article lang="ko">
-        {record.coverUrl&&<img src={record.coverUrl} alt="" width="240"/>}
+        {record.coverUrl&&<img src={adminMediaUrl(record.coverUrl)} alt="" width="240"/>}
         <h3>{record.nameKo}</h3><p>{record.summaryKo}</p><p>{record.overviewKo}</p>
         {record.content?.map(item=><section key={item.id}>{item.headingKo&&<h4>{item.headingKo}</h4>}<p>{item.bodyKo}</p></section>)}
       </article>

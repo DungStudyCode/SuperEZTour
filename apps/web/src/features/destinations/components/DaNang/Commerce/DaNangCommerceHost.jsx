@@ -239,16 +239,18 @@ export const DaNangCommerceSectionSlot = React.memo(({ slot }) => {
   }
 
   return (
-    <ErrorBoundary isolated>
-      <SectionComponent
-        repository={ctx.repository}
-        visibilityContext={ctx.visibilityContext}
-        entryRoute={ctx.entryRoute}
-        onSelectProduct={ctx.onSelectProduct}
-        onRequestConsultation={ctx.onRequestConsultation}
-        onRequestCollectionInquiry={ctx.onRequestCollectionInquiry}
-      />
-    </ErrorBoundary>
+    <div style={{ display: 'contents' }}>
+      <ErrorBoundary isolated>
+        <SectionComponent
+          repository={ctx.repository}
+          visibilityContext={ctx.visibilityContext}
+          entryRoute={ctx.entryRoute}
+          onSelectProduct={ctx.onSelectProduct}
+          onRequestConsultation={ctx.onRequestConsultation}
+          onRequestCollectionInquiry={ctx.onRequestCollectionInquiry}
+        />
+      </ErrorBoundary>
+    </div>
   );
 });
 

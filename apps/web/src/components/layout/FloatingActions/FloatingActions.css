@@ -164,7 +164,7 @@
 }
 
 .seza-mascot-trigger:hover {
-  transform: translateY(-4px) rotate(-2deg);
+  transform: translateY(-4px) rotate(-4deg);
 }
 
 .seza-mascot-trigger:hover .seza-mascot-image {
@@ -869,5 +869,97 @@
   .seza-mascot-trigger:active,
   .seza-back-to-top:hover {
     transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   HOME-MOTION-01: Mascot Fade+Scale, Menu Stagger & Horizontal View Switch
+   ========================================================================== */
+@keyframes sezaMascotEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.88) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes sezaBubbleEnter {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sezaMenuItemIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sezaSlideFromRight {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sezaSlideFromLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.seza-mascot-trigger {
+  animation: sezaMascotEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.seza-speech-bubble {
+  animation: sezaBubbleEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.seza-menu-view {
+  animation: sezaSlideFromLeft 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.seza-chat-view {
+  animation: sezaSlideFromRight 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.seza-menu-item {
+  animation: sezaMenuItemIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.seza-menu-item:nth-child(1) { animation-delay: 40ms; }
+.seza-menu-item:nth-child(2) { animation-delay: 95ms; }
+.seza-menu-item:nth-child(3) { animation-delay: 150ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .seza-mascot-trigger,
+  .seza-speech-bubble,
+  .seza-menu-view,
+  .seza-chat-view,
+  .seza-menu-item {
+    animation: none !important;
   }
 }

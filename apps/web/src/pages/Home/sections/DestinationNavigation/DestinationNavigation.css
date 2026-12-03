@@ -471,3 +471,28 @@
     animation: none;
   }
 }
+
+/* HOME-MOTION-01: Animated underline for Region filter tabs */
+.cinematic-region-tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background-color: #E77936;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cinematic-region-tab:hover::after,
+.cinematic-region-tab.is-active::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinematic-region-tab::after {
+    transition: none !important;
+  }
+}

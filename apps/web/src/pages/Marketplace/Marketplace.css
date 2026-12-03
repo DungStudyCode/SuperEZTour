@@ -1117,3 +1117,253 @@ body:has(.market-dialog[open]) {
 .catalog-pages { display: flex; align-items: center; justify-content: center; gap: 14px; margin-block: 18px; }
 .catalog-featured { margin-top: 28px; }
 .catalog-featured h2 { font-size: 1.28rem; }
+
+/* ==========================================================================
+   MARKETPLACE-MOTION-02 — Premium Motion & Micro-Interactions
+   Duration scale: micro-interactions 150–300ms | reveals 400–600ms
+   Transform + Opacity only | Zero layout shift | Reduced-motion compliant
+   ========================================================================== */
+@keyframes mpFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mpGridFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mpChipIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mpFilterBodyIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mpDrawerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes mpBackdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 01. Marketplace Header — 80ms staggered fade up + smooth search focus */
+.market-hero-center > .market-eyebrow,
+.market-hero-center > h1,
+.market-hero-center > .market-hero-desc,
+.market-hero-center > .market-search {
+  animation: mpFadeUp 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.market-hero-center > .market-eyebrow { animation-delay: 0ms; }
+.market-hero-center > h1 { animation-delay: 80ms; }
+.market-hero-center > .market-hero-desc { animation-delay: 160ms; }
+.market-hero-center > .market-search { animation-delay: 240ms; }
+
+.market-search {
+  transition: border-color 200ms ease, box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 200ms ease;
+}
+
+.market-search-submit,
+.market-reset-btn,
+.market-clear-all,
+.market-filter-btn {
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease,
+              transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.market-search-submit:active,
+.market-reset-btn:active,
+.market-clear-all:active,
+.market-filter-btn:active {
+  transform: scale(0.97);
+}
+
+/* 02. Product Categories — icon lift, animated active bar, 0.97 press */
+.market-cat-tab {
+  transition: color 180ms ease, background-color 180ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.market-cat-tab:active {
+  transform: scale(0.97);
+}
+
+.market-cat-icon {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.market-cat-tab:hover .market-cat-icon {
+  transform: translateY(-3px);
+}
+
+.market-cat-label {
+  transition: color 180ms ease;
+}
+
+.market-cat-tab::after {
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+}
+
+.market-cat-tab[aria-pressed="true"]::after {
+  transform: scaleX(1);
+}
+
+/* 03. Filter Sidebar — smooth expand, chevron rotation, radio/checkbox & chip fade */
+.market-filter-chevron {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.market-filter-group[open] .market-filter-body {
+  animation: mpFilterBodyIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.market-filter-body label,
+.market-filter-body input[type="radio"],
+.market-filter-body input[type="checkbox"] {
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.market-chip {
+  animation: mpChipIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 160ms ease;
+}
+
+.market-chip:active {
+  transform: scale(0.97);
+}
+
+/* 04 & 05. Product Grid & Cards — gentle grid fade, 60ms stagger, -4px hover, 1.05 zoom, +4px arrow */
+.market-grid {
+  animation: mpGridFade 240ms ease both;
+}
+
+.market-card {
+  animation: mpFadeUp 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: border-color 260ms ease,
+              transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 260ms ease;
+}
+
+.market-card:nth-child(1) { animation-delay: 0ms; }
+.market-card:nth-child(2) { animation-delay: 60ms; }
+.market-card:nth-child(3) { animation-delay: 120ms; }
+.market-card:nth-child(4) { animation-delay: 180ms; }
+.market-card:nth-child(5) { animation-delay: 240ms; }
+.market-card:nth-child(6) { animation-delay: 300ms; }
+.market-card:nth-child(7) { animation-delay: 360ms; }
+.market-card:nth-child(8) { animation-delay: 420ms; }
+
+.market-card:hover {
+  border-color: #BFD4E8;
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px rgba(23, 60, 98, 0.1);
+}
+
+.market-card:active {
+  transform: translateY(-1px) scale(0.985);
+}
+
+.market-card-media img {
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.market-card:hover .market-card-media img {
+  transform: scale(1.05);
+}
+
+.market-card-cta svg {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.market-card:hover .market-card-cta svg {
+  transform: translateX(4px);
+}
+
+/* 06. Dropdown & Mobile Filter Drawer */
+.market-sort select {
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.market-filter-drawer[open] {
+  animation: mpDrawerSlideIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.market-filter-drawer[open]::backdrop {
+  animation: mpBackdropFade 220ms ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .market-hero-center > .market-eyebrow,
+  .market-hero-center > h1,
+  .market-hero-center > .market-hero-desc,
+  .market-hero-center > .market-search,
+  .market-grid,
+  .market-card,
+  .market-chip,
+  .market-filter-group[open] .market-filter-body,
+  .market-filter-drawer[open],
+  .market-filter-drawer[open]::backdrop {
+    animation: none !important;
+  }
+
+  .market-search,
+  .market-search-submit,
+  .market-reset-btn,
+  .market-clear-all,
+  .market-filter-btn,
+  .market-cat-tab,
+  .market-cat-tab::after,
+  .market-cat-icon,
+  .market-cat-label,
+  .market-filter-chevron,
+  .market-filter-body label,
+  .market-filter-body input,
+  .market-chip,
+  .market-card,
+  .market-card-media img,
+  .market-card-cta svg,
+  .market-sort select {
+    transition: none !important;
+    transform: none !important;
+  }
+}

@@ -1,3 +1,5 @@
+import {mediaKey,readDisplay} from './media-storage.ts';
+import type {SupportedMediaMime} from './media-storage.ts';
 ﻿import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { KNOWN_DESTINATIONS } from '@superez/contracts';
@@ -42,7 +44,7 @@ interface ProductRow {
   id: string; slug: string; category_id: string; name_ko: string; name_vi: string;
   summary_ko: string; summary_vi: string; overview_ko: string; overview_vi: string;
   cover_url: string; cover_alt_ko: string; cover_alt_vi: string; destination_ids: string[]; styles: string[];
-  price_mode: string; price_amount: number | null; price_unit: string | null; price_group_size: number | null;
+  price_currency: string; price_mode: string; price_amount: number | null; price_unit: string | null; price_group_size: number | null;
   service_format: string | null; duration_minutes: number | null; sales_status: string; illustrative: boolean;
   revision: number; updated_at: Date; related_ids: string[];
   media: { id: string; kind: string; url: string; alt: Pair }[];
@@ -51,7 +53,7 @@ interface ProductRow {
 }
 
 const cardColumns = `id,slug,category_id,name_ko,name_vi,summary_ko,summary_vi,cover_url,cover_alt_ko,cover_alt_vi,
-  destination_ids,styles,price_mode,price_amount,price_unit,price_group_size,service_format,duration_minutes,sales_status,illustrative`;
+  destination_ids,styles,price_mode,price_amount,price_unit,price_group_size,service_format,duration_minutes,sales_status,illustrative,COALESCE(to_jsonb(catalog)->>'price_currency','KRW') AS price_currency`;
 const detailColumns = `${cardColumns},overview_ko,overview_vi,revision,updated_at,media,content,placements,related_ids`;
 const pair = (ko: string, vi: string): Pair => ({ ko, vi });
 
@@ -61,7 +63,7 @@ function card(row: ProductRow) {
     name: pair(row.name_ko, row.name_vi), summary: pair(row.summary_ko, row.summary_vi),
     cover: { url: row.cover_url, alt: pair(row.cover_alt_ko, row.cover_alt_vi) },
     styles: row.styles, serviceFormat: row.service_format, durationMinutes: row.duration_minutes,
-    price: { mode: row.price_mode, currency: 'KRW', amount: row.price_amount, unit: row.price_unit, groupSize: row.price_group_size },
+    price: { mode: row.price_mode, currency: row.price_currency, amount: row.price_amount, unit: row.price_unit, groupSize: row.price_group_size },
     salesStatus: row.sales_status, illustrative: row.illustrative,
   };
 }
@@ -112,8 +114,22 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
   const prefix = '/api/v1/catalog';
   const source = preview
     ? '(SELECT * FROM superez_catalog.published_products UNION ALL SELECT * FROM superez_catalog.preview_products) catalog'
-    : 'superez_catalog.published_products';
+    : 'superez_catalog.published_products catalog';
   const rate = { rateLimit: { max: 120, timeWindow: 60000 } };
+  app.get<{Params:{key:string}}>(prefix+'/media/:key',{schema:{params:{type:'object',required:['key'],properties:{key:mediaKey}}},config:rate},async(request,reply)=>{
+    const url=prefix+'/media/'+request.params.key;
+    const {rowCount}=await pool.query(`SELECT 1 FROM superez_catalog.published_products p
+      WHERE p.cover_url=$1
+        OR p.media @> jsonb_build_array(jsonb_build_object('url',$1::text))
+        OR strpos(coalesce(p.overview_ko,''),$1)>0
+        OR strpos(coalesce(p.overview_vi,''),$1)>0
+      LIMIT 1`,[url]);
+    if(!rowCount)throw new ApiError(404,'NOT_FOUND');
+    const {rows:[asset]}=await pool.query<{mime:SupportedMediaMime}>('SELECT mime FROM superez_catalog.media_assets WHERE id=$1',[request.params.key]);
+    const mime:SupportedMediaMime=asset?.mime??'image/png';
+    const file=await readDisplay(request.params.key,mime).catch(()=>{throw new ApiError(404,'NOT_FOUND');});
+    return reply.header('Cache-Control','no-store').header('X-Content-Type-Options','nosniff').header('Accept-Ranges','bytes').type(mime).send(file);
+  });
   app.get(prefix + '/categories', { schema: { querystring: emptyQuery }, config: rate }, async () => {
     const { rows } = await pool.query(`SELECT id,name_ko,name_vi,description_ko,description_vi,cover_url,display_order,sales_open
       FROM superez_catalog.visible_categories ORDER BY display_order,id`);

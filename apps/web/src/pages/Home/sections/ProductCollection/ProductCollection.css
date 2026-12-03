@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Homepage Travel Shopping Hub (PA10)
+   Homepage Travel Shopping Hub (PA10) — MOTION-03 Interactive 3D Collection
    Palette: Clean White (#FFFFFF) · Primary Navy (#173C62) · Brand Orange (#E77936)
    Layout: 5 columns x 2 rows desktop · 1:1 square photography · frameless tiles
    ========================================================================== */
@@ -18,11 +18,16 @@
   box-sizing: border-box;
 }
 
-/* Header */
+/* Header & P01 Masked Line Reveal */
 .product-collection__intro {
   text-align: center;
   max-width: 680px;
   margin: 0 auto clamp(28px, 3.8vw, 44px);
+}
+
+.product-collection__mask-clip {
+  display: block;
+  overflow: hidden;
 }
 
 .product-collection__eyebrow {
@@ -43,8 +48,18 @@
   letter-spacing: -0.025em;
 }
 
+/* Stage wrapper anchors the single shared WebGL overlay without affecting grid flow */
+.product-collection__grid-stage {
+  position: relative;
+  --active-rx: 0deg;
+  --active-ry: 0deg;
+  --active-ty: 0px;
+}
+
 /* 5 Columns x 2 Rows Product Grid */
 .product-collection__grid {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: clamp(22px, 2.6vw, 32px) clamp(16px, 2.2vw, 26px);
@@ -55,6 +70,7 @@
 
 .product-collection__item {
   min-width: 0;
+  perspective: 900px;
 }
 
 /* Entire item is a clean frameless interactive surface */
@@ -71,9 +87,14 @@
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Uniform 1:1 Square Real Photography */
+.product-collection__card:active {
+  transform: scale(0.97);
+}
+
+/* Uniform 1:1 Square Real Photography + P02 Interactive 3D Perspective */
 .product-collection__media {
   position: relative;
   width: 100%;
@@ -81,8 +102,20 @@
   overflow: hidden;
   border-radius: 18px;
   background: var(--home-surface-soft, #F5F8FC);
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  --rx: 0deg;
+  --ry: 0deg;
+  --ty: 0px;
+  --img-x: 0px;
+  --img-y: 0px;
+  --glare-x: 50%;
+  --glare-y: 50%;
+  --glare-op: 0;
+  --shadow-x: 0px;
+  --shadow-y: 10px;
+  transform-style: preserve-3d;
+  transform: translate3d(0, var(--ty), 0) rotateX(var(--rx)) rotateY(var(--ry));
+  will-change: transform;
+  transition: box-shadow 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .product-collection__media img {
@@ -91,20 +124,69 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
+  transform: translate3d(var(--img-x), var(--img-y), 0) scale(1);
   transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Subtle tactile product-selection hover (no card border, no heavy shadow) */
+/* P02 Dynamic Cursor Specular Lighting Overlay */
+.product-collection__glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  opacity: var(--glare-op);
+  background: radial-gradient(
+    circle at var(--glare-x) var(--glare-y),
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.1) 36%,
+    rgba(23, 60, 98, 0) 70%
+  );
+  mix-blend-mode: soft-light;
+  transition: opacity 0.25s ease;
+}
+
+/* Tactile perspective hover & dynamic depth shadow */
 .product-collection__card:is(:hover, :focus-visible) .product-collection__media {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 24px rgba(23, 60, 98, 0.09);
+  box-shadow: var(--shadow-x) var(--shadow-y) 26px rgba(23, 60, 98, 0.16),
+    0 4px 12px rgba(23, 60, 98, 0.08);
 }
 
 .product-collection__card:is(:hover, :focus-visible) .product-collection__media img {
-  transform: scale(1.04);
+  transform: translate3d(var(--img-x), var(--img-y), 0) scale(1.06);
 }
 
-/*Centered Category Title Below Image */
+/* Single-Renderer WebGL Overlay (P03 Liquid Image + P04 3D Travel Objects) */
+.product-collection__webgl-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0;
+  transform: perspective(900px) translate3d(0, var(--active-ty), 2px)
+    rotateX(var(--active-rx)) rotateY(var(--active-ry));
+  transform-origin: center center;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
+.product-collection__webgl-overlay.is-active {
+  opacity: 1;
+}
+
+.product-collection__webgl-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Centered Category Title Below Image */
 .product-collection__label {
   display: block;
   margin-top: 12px;
@@ -113,11 +195,12 @@
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: -0.01em;
-  transition: color 0.2s ease;
+  transition: color 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .product-collection__card:is(:hover, :focus-visible) .product-collection__label {
   color: #E77936;
+  transform: translateY(-1px);
 }
 
 /* Honest status badge when a category has no active route in production */
@@ -134,6 +217,7 @@
   font-weight: 600;
   white-space: nowrap;
   backdrop-filter: blur(4px);
+  z-index: 3;
 }
 
 .product-collection__notice {
@@ -150,7 +234,7 @@
 }
 
 /* ==========================================================================
-   Marketplace Entry Strip (Bottom of Section)
+   Marketplace Entry Strip (Bottom of Section) — P05 Magnetic CTA
    ========================================================================== */
 .product-collection__marketplace {
   margin-top: clamp(34px, 4.5vw, 50px);
@@ -206,6 +290,8 @@
 }
 
 .product-collection__mp-cta {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -222,20 +308,53 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.2s ease;
+  will-change: transform;
+  transition: background-color 0.24s ease, box-shadow 0.24s ease;
 }
 
 .product-collection__mp-cta:hover:not(:disabled) {
   background: #D46624;
-  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(231, 121, 54, 0.3);
+}
+
+.product-collection__mp-cta:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.product-collection__mp-cta-text,
+.product-collection__mp-arrow {
+  position: relative;
+  z-index: 1;
+}
+
+/* P05 Light Sweep on Hover */
+.product-collection__mp-sweep {
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 80%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.36) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: skewX(-20deg);
+  pointer-events: none;
+  transition: left 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.product-collection__mp-cta:hover:not(:disabled) .product-collection__mp-sweep {
+  left: 150%;
 }
 
 .product-collection__mp-arrow {
-  transition: transform 0.2s ease;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.product-collection__mp-cta:hover .product-collection__mp-arrow {
-  transform: translateX(3px);
+.product-collection__mp-cta:hover:not(:disabled) .product-collection__mp-arrow {
+  transform: translateX(4px);
 }
 
 .product-collection__mp-cta--disabled {
@@ -263,6 +382,17 @@
   }
 }
 
+@media (max-width: 767px) {
+  .product-collection__webgl-overlay,
+  .product-collection__glare {
+    display: none !important;
+  }
+
+  .product-collection__media {
+    transform: none !important;
+  }
+}
+
 @media (max-width: 720px) {
   .product-collection__marketplace {
     flex-direction: column;
@@ -283,7 +413,7 @@
 }
 
 @media (max-width: 560px) {
-.product-collection__grid {
+  .product-collection__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px 14px;
   }
@@ -298,10 +428,20 @@
   }
 }
 
+/* ==========================================================================
+   Reduced Motion Fallback
+   ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
+  .product-collection__webgl-overlay,
+  .product-collection__glare,
+  .product-collection__mp-sweep {
+    display: none !important;
+  }
 
+  .product-collection__card,
   .product-collection__media,
   .product-collection__media img,
+  .product-collection__label,
   .product-collection__mp-cta,
   .product-collection__mp-arrow {
     transition: none !important;

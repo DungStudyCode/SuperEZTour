@@ -1,5 +1,106 @@
 # APM-01 — Admin UI Foundation
 
+## Private Tour Product Management V2 · 2026-12-03
+
+**IN_PROGRESS.** Danh sách có bốn nhóm thống kê từ inventory, nhãn giá bắt đầu và tiền tệ từ Catalog, drawer tạo nháp, xác nhận công khai/gỡ công khai, nhân bản và điều khiển trạng thái kinh doanh. Editor tách Thông tin & phân loại khỏi Tổng quan và mở bản nháp sau khi nhân bản. Chế độ báo giá mở lại ở trạng thái tiếp nhận yêu cầu báo giá.
+
+API nhân bản tái sử dụng quyền Admin, CSRF, kiểm tra revision và transaction hiện có. Bản sao dùng định danh, đường dẫn và liên kết media riêng, cùng tham chiếu tài sản dùng chung. Transaction sao chép nội dung, hình ảnh/video, điểm đến bổ sung, phong cách và cấu hình giá, ghi audit tạo sản phẩm và khởi tạo nháp đóng bán. Placement phải được cấu hình cho bản sao. Migration 020 bổ sung chính sách liên kết cho ảnh Catalog cũ. Migration và grants mới đã chạy trong disposable.
+
+| Màn hình | Trạng thái theo phạm vi V2 |
+|---|---|
+| Tổng quan | Có ảnh, giá và liên kết các mục. Còn tóm tắt thuộc tính và checklist công khai đầy đủ. |
+| Thông tin & phân loại | Có màn riêng, tên VI/KO, loại tour, thời lượng và quy mô đoàn. Còn mã sản phẩm, số đêm, hình thức dịch vụ riêng và điểm đến bổ sung trong Editor. |
+| Quản lý giá | Có ba chế độ và phép tính thử Backend hiện có. Còn phụ thu, giá trẻ em, thời gian hiệu lực, gói và đồng bộ engine Customer. |
+| Hình ảnh & Video | Tái sử dụng Media Manager. Còn nghiệm thu đầy đủ trên Chrome qua runtime chung. |
+| Nội dung giới thiệu | Tái sử dụng trình soạn thảo song ngữ và sanitizer. Còn nghiệm thu toàn bộ hành vi V2 trên Chrome. |
+| Lịch trình | Có nội dung dạng mục. Còn timeline cấu trúc theo ngày và theo giờ. |
+| Dịch vụ đi kèm | Còn cấu trúc dữ liệu, liên kết sản phẩm và màn quản lý. |
+| Bao gồm / Không gồm | Có nội dung VI/KO theo mục. Còn đối chiếu quyền lợi với dịch vụ và phụ thu. |
+| Chính sách & FAQ | Có nội dung VI/KO theo mục. Còn chính sách chung lưu bằng dữ liệu và luồng kế thừa. |
+| Hiển thị website | Có placement, trạng thái và kiểm tra công khai hiện hành. Còn SEO, checklist điều hướng và nghiệm thu Customer. |
+
+Build Admin/API và typecheck đạt. Unit test Admin 4/4, API 22/22. Kịch bản Catalog Admin trên PostgreSQL disposable đạt với role runtime giới hạn, gồm nhân bản bảng giá và album có ảnh cũ/ảnh upload, giữ thứ tự và caption, kiểm tra lỗi revision, áp dụng bộ lọc inventory và tiền tệ VND, tạm ngừng/mở lại trong public DTO và gỡ công khai trả 404. Chrome mở route Admin trên cổng 3000 và chuyển về Login, HTTP 401 với phiên kiểm thử hiện tại. Chưa có ảnh sau đăng nhập và chưa chạy đủ 30 kịch bản. Mapping chính thức theo từng mã T01–T14 chưa xác định từ tài liệu đính kèm.
+
+Demo sử dụng `./scripts/local/start-development.ps1` và [Danh sách Tour riêng](http://localhost:3000/admin/products/private-tours). Khi có phiên Admin cho Chrome, kiểm tra drawer, chuyển mục và ngôn ngữ, nhân bản, xác nhận trạng thái và refresh. Customer dùng [Homepage](http://localhost:3000/) và [Marketplace](http://localhost:3000/marketplace). Kết quả Customer hiện xác minh ở mức API, phần render và preview có xác thực tiếp tục theo handoff WEB_AGENT. Production chưa triển khai.
+
+## Customer Media Integration · 2026-12-02
+
+PostgreSQL development có 3 tệp upload và 124 liên kết ảnh Tour riêng ở thời điểm kiểm tra, 0 video và 0 ảnh có caption. PDP Catalog trả ảnh đại diện qua tuyến media có checksum và gallery bốn ảnh, với Cache-Control no-store. Chrome đã tải và giải mã ảnh có checksum qua HTTP 200 trên Homepage/Signature Journeys, Marketplace, PDP và Đà Nẵng. PDP Lightbox khớp thứ tự gallery từ API, sau khi đưa cover lên đầu, và giữ đủ bốn ảnh khi chuyển KO/VI.
+
+Nguyên nhân gồm whitelist mediaUrl chỉ chấp nhận assets/HTTPS và adapter Đà Nẵng chỉ điền media.hero trong khi thẻ/Quick Preview đọc images. Slot thương mại Đà Nẵng còn lỗi insertBefore khi Catalog nạp và React chèn section cạnh các scene hoạt ảnh. Đã mở rộng whitelist đúng đường dẫn checksum, map cover sang images và giữ parent DOM ổn định cho slot bằng display contents. Gallery xử lý video file hoặc liên kết YouTube và hiển thị caption nếu có trong DTO.
+
+Build Web và 39 unit test đạt. Chưa xác minh toàn bộ vòng đời đổi ảnh/gỡ/thay thế/video từ Chrome Admin trên runtime chính. Tour dùng để kiểm tra hiện không cho mở Quick Preview ở Đà Nẵng. Public DTO còn thiếu caption KO/VI và không có video live để nghiệm thu trên tour này. Handoff đã ghi các mục cần ADMIN_AGENT xử lý. Trạng thái vẫn REMEDIATION_REQUIRED. Không thay đổi Backend, dữ liệu hay deploy production.
+
+## Shared Media Management V1 · M01–M14 · 2026-12-02
+
+**REMEDIATION_REQUIRED.** Migration 017 thêm thư viện tệp dùng chung và khóa liên kết vào Catalog hiện có. 015–016 giữ nguyên. Storage adapter filesystem ghi theo SHA-256, tách bản gốc riêng và bản hiển thị loại bỏ ancillary chunks. Development mặc định lưu dưới .local/media-storage, có thể cấu hình SUPEREZ_MEDIA_DIRECTORY và SUPEREZ_MEDIA_QUOTA_BYTES. Chưa triển khai VPS hoặc xác minh backup VPS.
+
+| Mã | Kết quả |
+|---|---|
+| M01 | Upload nhiều PNG RGB/RGBA 8-bit không interlace, giới hạn 2 MiB và 2048px. Còn JPEG, WebP và AVIF. |
+| M02 | Chọn nhiều tệp, drop, trạng thái từng tệp, tổng hoàn tất, retry và hủy phía client. Còn tiến trình theo byte. |
+| M03 | Đọc lại tệp từ filesystem độc lập với bộ nhớ tiến trình. Chưa kiểm thử restart sau upload qua Chrome. |
+| M04 | Bản hiển thị bỏ metadata phụ. Còn WebP, thumbnail và biến thể Card/PDP. |
+| M05 | /admin/media đọc metadata, tổng số/dung lượng, tìm kiếm, phân trang, upload. Còn bộ lọc sử dụng, Drawer metadata thư viện và lifecycle xóa. |
+| M06 | Chọn và liên kết ảnh từ thư viện qua revision của sản phẩm. Không tạo bản sao tệp vật lý. |
+| M07 | Có đặt ảnh đại diện và gỡ liên kết. Còn thay file trực tiếp. |
+| M08 | Gallery kéo thả và lưu thứ tự theo revision. |
+| M09 | Drawer caption và alt KO/VI cho liên kết. Còn metadata tệp đầy đủ trong Drawer. |
+| M10 | Có liên kết YouTube. Còn upload, metadata và sắp xếp video. |
+| M11 | Có ADMIN/CSRF, rate limit, giới hạn request, decoder concurrency, kiểm tra CRC/decode, quota và disk space. Còn audit upload/dedupe chuyên biệt, cleanup orphan và quy trình xóa an toàn. |
+| M12 | Public media route chỉ trả tệp có liên kết với sản phẩm đã công khai. Bộ lọc URL WEB_AGENT hiện từ chối đường dẫn mới, chưa nghiệm thu Customer UI. |
+| M13 | Gallery 4/3/2 cột và Drawer. Chưa nghiệm thu đủ viewport và demo. |
+| M14 | Thư viện và storage không phụ thuộc ngành hàng. Media Picker hiện liên kết vào Tour riêng. |
+
+- API mới GET/POST /api/v1/admin/catalog/media, GET /api/v1/admin/catalog/media/:key và GET /api/v1/catalog/media/:key. PATCH Editor nhận attachAssetIds. Source chính là media-storage.ts, MediaLibrary.tsx, TourMediaManager.tsx và migration 017.
+- PostgreSQL disposable kiểm tra upload/mime, checksum trùng, file lỗi, CSRF, liên kết Gallery và public 404 → 200 → 404 khi chưa công khai, công khai rồi gỡ. Bản gốc không có đường dẫn public. Handoff WEB_AGENT nêu bộ lọc URL và các màn cần kiểm thử. Pricing Engine vẫn là hạng mục mở riêng. Không deploy production.
+- Chrome disposable đạt tải tệp PNG, chọn từ Media Picker, lưu vào Tour và mở Drawer. Ảnh chụp nằm trong .local/apm-01-redesign với tên shared-media-library.png, shared-media-drawer.png và private-tour-media-vi.png. Build Admin/API và 26 unit test đạt. Launcher local ready sau 017. Database development vẫn có 45 hồ sơ, 29 Tour riêng và 0 tệp upload mới từ kiểm thử.
+
+## Pricing Manager UI Correction · kiểm tra lại · 2026-12-02
+
+Cột 65/35 chuyển xuống một cột theo chiều rộng vùng Editor, kể cả khi sidebar chiếm chỗ. Radio giữ kích thước 16px và cả hàng có thể bấm. Tính thử dùng danh sách số khách và hiển thị tổng nổi bật. Giá website tách tiền tố, giá và đơn vị theo kiểu thẻ sản phẩm. Giới hạn khách dùng chung cấu hình với Tổng quan. Backend, PostgreSQL và migration 015 giữ nguyên.
+
+API Admin tính từ cấu hình private_tour_pricing và public Catalog chỉ chiếu giá tham chiếu. Customer Commerce Engine chọn adultTiers từ model riêng, có option, phụ phí và quy tắc trẻ em. Public DTO hiện không có bảng giá theo khách. Marketplace và PDP đọc currency của DTO, còn preset lọc giá Marketplace dùng KRW và adapter Đà Nẵng ánh xạ giá vào các trường có hậu tố Krw. Cần phối hợp WEB_AGENT để thay hợp đồng và thống nhất engine trước khi nghiệm thu giá số trên toàn bộ Customer.
+
+Chrome runtime chính ở zoom 100% tải Homepage/Signature Journeys, Marketplace, PDP và Đà Nẵng. Các màn hình gọi Catalog, kiểm tra DOM không thấy giá 0. API public có 20 Tour riêng, 0 tour có giá số. Chưa có bằng chứng cập nhật giá số Admin sang Customer. Trạng thái APM-01 giữ REMEDIATION_REQUIRED.
+
+## Media Manager Tour riêng · 2026-12-02
+
+**REMEDIATION_REQUIRED.** Editor hiện có ba khu vực Ảnh đại diện, Gallery và Video. Gallery ba cột desktop có nút mở Drawer, menu ảnh, kéo thả và phím mũi tên. Drawer lưu caption/alt KO/VI vào thay đổi đang chờ lưu của Editor. Tổng quan và màn Media dùng cùng dữ liệu gallery. Chọn ảnh đại diện từ Gallery, gỡ liên kết ảnh và thêm/gỡ liên kết YouTube HTTPS đã có trong luồng lưu sản phẩm.
+
+- Migration 016 thêm caption và RLS cho media. API chỉ cho sửa media thuộc Tour riêng hợp lệ, lưu theo revision, cùng giao dịch và audit của Editor. Gỡ ảnh chỉ xóa liên kết, giữ ảnh đại diện cho tới khi chọn ảnh thay thế. Video được chuẩn hóa về URL YouTube; kiểm thử từ chối hostname giả mạo.
+- Migration 016 đã chạy local và readiness tại cổng 3000 đạt. Chưa có upload ảnh/video, storage, thư viện dùng chung, thay file, tối ưu ảnh/thumbnail hoặc video reorder. Caption chưa được chiếu sang Customer; chưa nghiệm thu đồng bộ Customer đầu-cuối. Build và kiểm thử chạy trên database disposable. Chưa deploy production.
+
+## Pricing Manager UI Correction · 2026-12-02
+
+Quản lý giá dùng lưới 65/35 ở desktop và một cột khi hẹp. Radio nằm bên trái trong hàng có vùng bấm, CSS chỉ áp dụng màn hình này. Ô giá hiển thị phân cách hàng nghìn và ký hiệu tiền. Giới hạn khách chỉnh ở Tổng quan và được dùng lại trong tính thử. Hai màn hình dùng cùng cấu hình hiện có. Giữ nguyên Backend calculation và migration 015.
+
+Build Admin, 26 unit test và Chrome disposable đạt. Đã chụp lại ba trạng thái fixed, tiered và quote. Chrome trên cổng 3000 tại zoom 100% kiểm tra Homepage/Signature Journeys, Marketplace, PDP và Đà Nẵng lấy Catalog. Không thấy giá 0. Homepage và PDP hiển thị trạng thái báo giá trên DOM. Dữ liệu local hiện có 20 tour công khai và tất cả ở chế độ báo giá, nên chưa có bằng chứng đổi giá số Admin → Customer trên runtime chính. Shared engine và formatter liên ứng dụng vẫn chờ phối hợp WEB_AGENT. APM-01 giữ REMEDIATION_REQUIRED.
+
+## Private Tour Pricing Manager · 2026-12-02
+
+Quản lý giá Tour riêng có ba chế độ cố định theo khách, theo khoảng khách và liên hệ báo giá. Hỗ trợ KRW/VND, xác nhận khi đổi tiền tệ đã có giá, giữ cấu hình khi đổi chế độ và tính thử qua Admin API. Giá vốn hiện có nằm trong bảng riêng, giữ nguyên. Tổng quan đọc giá tham chiếu từ Catalog.
+
+- Migration 015 thêm cấu hình giá Tour riêng và tiền tệ vào projection Catalog. Lưu giá qua `PATCH /api/v1/admin/catalog/drafts/:productId` theo revision, dùng ADMIN/CSRF và audit. `POST /api/v1/admin/catalog/tours/pricing-preview` tính giá từng khách và tổng. Backend từ chối khoảng chồng lấn, giá không hợp lệ, và khoảng trống khi lưu tour đang công khai hoặc khi công khai.
+- Giá cố định và giá từ mức thấp nhất chiếu qua public listing/PDP. Chế độ báo giá xóa giá số khỏi projection và giữ cấu hình cũ nội bộ. Các bản ghi cũ giữ KRW từ mặc định migration và giữ giá cũ cho đến lúc lưu cấu hình mới.
+- Pricing preview và projection dùng chung validator Backend của đợt này. Chưa dùng chung với calculator hiện có trong Customer. Cần phối hợp WEB_AGENT để dùng chung engine, kiểm tra bộ lọc Marketplace còn ghi KRW và xác nhận toàn bộ Customer renderer. Hạng mục tích hợp Customer vẫn mở. Chưa deploy production.
+
+## Final Product Overview · 2026-12-02
+
+**REMEDIATION_REQUIRED.** Tổng quan Tour riêng hiện theo thứ tự Thông tin cơ bản, Hình ảnh sản phẩm, Giá bán, Cấu hình sản phẩm và Hiển thị trên website. Header sticky chứa xem trước, lưu và menu ba chấm. Menu dọc dùng tên nghiệp vụ đã cập nhật. Giá vốn, lợi nhuận và biên lợi nhuận chuyển về Quản lý giá; Tổng quan sửa giá bán dự kiến và tiền tệ từ cùng cấu hình nội bộ.
+
+- Tổng quan đọc gallery hiện có, giới hạn kích thước ảnh đại diện và bỏ URL trùng trong lưới. Có xem ảnh đầy đủ, chọn ảnh đại diện và mở Media Manager hiện có. Media Manager tiếp tục quản lý alt KO/VI và thứ tự.
+- Admin lưu phong cách và các vị trí Marketplace, Homepage và Destination vào bảng Catalog hiện có. Backend kiểm tra loại sản phẩm, revision, ADMIN và CSRF. Giá trị mới không thay rank cũ của vị trí được giữ. Public projection vẫn yêu cầu công khai trước khi có thể hiển thị.
+- Còn thiếu số đêm và giới hạn khách riêng, upload/storage/thư viện, thay/gỡ ảnh và cover độc lập, nhân bản, tạm ngừng bán, tùy chọn featured riêng, các nhóm dịch vụ/phụ thu/nhà cung cấp, Customer E2E. Giá bán dự kiến là giá nội bộ, chưa nối sang giá công khai. Chrome ở cổng 3000 chuyển về Login; kiểm thử có phiên dùng PostgreSQL disposable. Không thêm migration hoặc deploy production.
+
+## Product Editor Redesign Correction · 2026-12-02
+
+**REMEDIATION_REQUIRED.** Tour riêng dùng header sticky, menu dọc, khu vực nội dung rộng và tổng quan có ảnh đại diện, gallery, giá và lợi nhuận, publication, sales status và phong cách lưu thật. Giá và đơn vị tiền tệ lấy từ cấu hình nội bộ. Số khách hiển thị khi có cơ sở giá xác định. Có thể sửa tên, điểm đến, loại và thời lượng ngay tại tổng quan. Gỡ panel Nội dung mở rộng trên Tour riêng. Form giữ state khi đổi nhóm hoặc ngôn ngữ.
+
+Gallery hiện có hỗ trợ xem ảnh, chọn ảnh đại diện, đổi thứ tự bằng nút và sửa alt KO/VI. PATCH kiểm tra revision, CSRF, ADMIN và toàn bộ ID gallery thuộc đúng tour trước khi ghi. Thứ tự và alt text được lưu cùng audit trong giao dịch PostgreSQL. Không thêm migration trong đợt này.
+
+Còn thiếu upload/storage, thay và gỡ ảnh, thư viện, caption, cover độc lập, giá khuyến mãi, tier, giá trẻ em, phụ thu và simulator. Menu gói, nhà cung cấp, phụ thu và hiển thị website còn thiếu workflow. Preview vẫn là bản đọc nội bộ. Còn xác minh ảnh đúng địa danh và Customer E2E. Chrome unified runtime chuyển về Login, kiểm thử sau đăng nhập dùng database disposable. Không triển khai production.
+
 ## Product Management Standard V1 · 2026-12-02
 
 **REMEDIATION_REQUIRED.** Phạm vi đợt này là lưu giá tham chiếu nội bộ, lợi nhuận dự kiến và chọn ảnh đã có cho Tour riêng.

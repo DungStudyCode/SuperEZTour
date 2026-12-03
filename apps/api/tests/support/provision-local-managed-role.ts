@@ -41,7 +41,7 @@ try {
     WHERE assignee_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM superez_admin.employees e WHERE e.id=l.assignee_id)`);
   assert.equal(orphan.count,0);
   const applied=await migrate(owner);
-  const expected=['003_lead_management_state.sql','004_lead_management_history.sql','005_lead_management_indexes.sql','006_internal_notifications.sql','007_product_catalog.sql','008_catalog_admin_drafts.sql','009_catalog_admin_inventory.sql','010_catalog_source_review.sql','011_catalog_editor_content.sql','012_catalog_admin_publish.sql','013_catalog_tour_editor_read.sql','014_catalog_private_tour_finance.sql'];
+  const expected=['003_lead_management_state.sql','004_lead_management_history.sql','005_lead_management_indexes.sql','006_internal_notifications.sql','007_product_catalog.sql','008_catalog_admin_drafts.sql','009_catalog_admin_inventory.sql','010_catalog_source_review.sql','011_catalog_editor_content.sql','012_catalog_admin_publish.sql','013_catalog_tour_editor_read.sql','014_catalog_private_tour_finance.sql','015_private_tour_pricing.sql','016_catalog_media_captions.sql','017_shared_media.sql','018_shared_product_media_v2.sql','019_shared_product_rich_content.sql','020_private_tour_draft_media.sql'];
   assert.deepEqual(applied,expected.slice(expected.length-applied.length));
   assert.deepEqual(await migrate(owner),[]);
   const secret=randomBytes(32).toString('hex');

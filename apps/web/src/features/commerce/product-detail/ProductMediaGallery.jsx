@@ -8,24 +8,37 @@ export function DemoDialog({ dialogRef, label, closeLabel, wide, onClose, childr
   </dialog>;
 }
 
-function ProductMedia({ media, alt, Image, resolveMedia, lazy }) {
-  if (media.kind === 'video' && resolveMedia(media.url)) {
-    return <video controls preload="metadata" src={resolveMedia(media.url)} aria-label={alt} />;
+function ProductMedia({ media, alt, Image, resolveMedia, lazy, tr }) {
+  const [failed, setFailed] = useState(false);
+  if (media.kind === 'video') {
+    const url = resolveMedia(media.url);
+    if (!url || failed) return <p role="status">{tr('영상을 재생할 수 없습니다.', 'Video không khả dụng.')}</p>;
+    if (/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(url)) {
+      return <a href={url} target="_blank" rel="noopener noreferrer">{alt} · {tr('YouTube에서 보기', 'Xem trên YouTube')}</a>;
+    }
+    return <video controls preload="metadata" src={url} aria-label={alt} onError={() => setFailed(true)} />;
   }
   return <Image url={media.url} alt={alt} lazy={lazy} />;
 }
 
 export default function ProductMediaGallery({ product, tr, locale, Image, resolveMedia }) {
-  const cover = product.cover?.url ? [{ ...product.cover, kind: 'image' }] : [];
-  const items = [...cover, ...(product.media ?? []).filter(item => !cover.some(entry => entry.url === item.url))];
+  const assets = (product.media ?? []).filter(item => resolveMedia(item.url));
+  const coverAsset = assets.find(item => item.kind === 'image' && item.url === product.cover?.url);
+  const cover = resolveMedia(product.cover?.url) ? [{ ...product.cover, ...coverAsset, kind: 'image' }] : [];
+  const items = [...cover, ...assets.filter(item => !cover.some(entry => entry.url === item.url))];
   if (!items.length) items.push({ kind: 'image' });
-  const [active, setActive] = useState(0);
+  const [selected, setActive] = useState(0);
+  const active = Math.min(selected, items.length - 1);
+  const selectedMedia = items[active];
   const album = useRef(null);
   const touch = useRef(null);
   const title = tr('상품 이미지', 'Ảnh sản phẩm');
   const close = tr('닫기', 'Đóng');
-  const label = (index) => `${tr('예시 이미지', 'Ảnh minh họa')} ${index + 1}/${items.length} · ${product.name[locale]}`;
-  const step = amount => setActive(index => (index + amount + items.length) % items.length);
+  const label = (index) => `${items[index].kind === 'video' ? tr('영상', 'Video') : tr('이미지', 'Ảnh')} ${index + 1}/${items.length} · ${product.name[locale]}`;
+  const step = amount => setActive(index => (Math.min(index, items.length - 1) + amount + items.length) % items.length);
+  const renderActive = () => <ProductMedia key={selectedMedia.url ?? 'empty'} Image={Image} resolveMedia={resolveMedia}
+    media={selectedMedia} alt={selectedMedia.alt?.[locale] || label(active)} tr={tr} />;
+  const caption = selectedMedia.caption?.[locale];
   const handlers = {
     onTouchStart: event => { touch.current = event.touches[0].clientX; },
     onTouchEnd: event => {
@@ -50,20 +63,22 @@ export default function ProductMediaGallery({ product, tr, locale, Image, resolv
   );
   return <section aria-label={title} className="pd-gallery">
     <div className="pd-photo" {...handlers}>
-      {items[active].kind === 'video'
-        ? <ProductMedia Image={Image} resolveMedia={resolveMedia} media={items[active]} alt={items[active].alt?.[locale] || label(active)} />
+      {selectedMedia.kind === 'video'
+        ? renderActive()
         : <button type="button" className="pd-photo-open" onClick={() => album.current.showModal()} aria-label={tr('앨범 열기', 'Mở album')}>
-        <ProductMedia Image={Image} resolveMedia={resolveMedia} key={active} media={items[active]} alt={items[active].alt?.[locale] || label(active)} />
+        {renderActive()}
       </button>}
       <button type="button" className="pd-album" onClick={() => album.current.showModal()}><Images size={17} />{tr('전체 사진', 'Xem album')}</button>
     </div>
+    {caption && <p>{caption}</p>}
     <div className="pd-thumbs" {...handlers}>{items.map((item, index) =>
       <button type="button" aria-pressed={active === index} aria-label={label(index)} key={item.id ?? item.url ?? index} onClick={() => setActive(index)}>
-        <Image url={item.kind === 'video' ? undefined : item.url} />
+        {item.kind === 'video' ? <span>{tr('영상', 'Video')}</span> : <Image url={item.url} />}
       </button>)}</div>
     <DemoDialog dialogRef={album} label={title} closeLabel={close} wide>
       <div className="pd-album-image" {...handlers}>
-        <ProductMedia Image={Image} resolveMedia={resolveMedia} key={active} media={items[active]} alt={items[active].alt?.[locale] || label(active)} />
+        {renderActive()}
+        {caption && <p>{caption}</p>}
         {arrows}
       </div>
     </DemoDialog>

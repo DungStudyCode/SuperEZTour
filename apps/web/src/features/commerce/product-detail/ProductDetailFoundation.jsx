@@ -4,6 +4,7 @@ import { ArrowLeft, MapPin } from 'lucide-react';
 import ProductMediaGallery, { DemoDialog } from './ProductMediaGallery';
 import { categoryDetail, fields } from './productDetailPresentation';
 import './ProductDetailFoundation.css';
+import { SafeRichTextOverview } from './SafeRichTextOverview';
 
 const amountText = (amount, locale, currency) => `${new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN').format(amount)} ${currency}`;
 
@@ -41,7 +42,7 @@ function CategoryContent({ product, layout, tr, locale }) {
   return <>
     <section className="pd-section" id="product-overview">
       <h2>{tr('상품 소개','Tổng quan')}</h2>
-      <p>{product.overview?.[locale] || product.summary[locale]}</p>
+      <SafeRichTextOverview text={product.overview?.[locale] || product.summary[locale]} />
       {!!blocks('highlight').length && <ul>{blocks('highlight').map(item => <li key={item.id}>{item.body[locale]}</li>)}</ul>}
     </section>
     {(editorial.length > 0 || blocks('included').length > 0 || blocks('excluded').length > 0) && <section className="pd-section" id="product-content">

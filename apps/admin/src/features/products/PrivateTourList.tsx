@@ -1,3 +1,4 @@
+import {adminMediaUrl} from './MediaLibrary';
 import {useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import {Download,Ellipsis,Pencil,Plus,SlidersHorizontal} from 'lucide-react';
@@ -6,6 +7,8 @@ import {useLocale} from '../../app/locale';
 import {useSession} from '../../app/session';
 import {ErrorMessage,Heading,Modal,StateView} from '../../ui/components';
 import {useInventory} from './drafts';
+import {PrivateTourStart} from './PrivateTourStart';
+import {DuplicateTourDialog} from './DuplicateTourDialog';
 import type {InventoryItem,InventoryPage} from './drafts';
 import css from './products.module.css';
 
@@ -44,6 +47,10 @@ export function PrivateTourList(){
     [advanced,setAdvanced]=useState<boolean>(()=>restore?.advanced??false);
   const editorState={tourList:{query,search,page,limit,advanced}};
   const [selected,setSelected]=useState<Map<string,InventoryItem>>(()=>new Map());
+  const [creating,setCreating]=useState(false);
+  const [duplicateSource,setDuplicateSource]=useState<InventoryItem|null>(null);
+  const [publicationChange,setPublicationChange]=useState<{rows:InventoryItem[];action:'publish'|'unpublish'}|null>(null);
+  const [salesChange,setSalesChange]=useState<InventoryItem|null>(null);
   const [menu,setMenu]=useState<string|null>(null),[preview,setPreview]=useState<InventoryItem|null>(null);
   const [archive,setArchive]=useState<InventoryItem[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState<unknown>();
   const filters={...query,category:'private-tours',page:String(page),limit:String(limit)};
@@ -51,9 +58,11 @@ export function PrivateTourList(){
   const label=(entries:string[][],value:string)=>{const row=entries.find(item=>item[0]===value);return row?t(row[1],row[2]):value;};
   const name=(row:InventoryItem)=>t(row.nameVi||row.nameKo||row.slug,row.nameKo||row.nameVi||row.slug);
   const unset=t('Chưa thiết lập','미설정');
-  const money=new Intl.NumberFormat(locale==='ko'?'ko-KR':'vi-VN',{style:'currency',currency:'KRW'});
+  const money=(row:InventoryItem)=>new Intl.NumberFormat(locale==='ko'?'ko-KR':'vi-VN',{
+    style:'currency',currency:row.priceCurrency??'KRW',
+  }).format(row.priceAmount!);
   const price=(row:InventoryItem)=>row.priceMode==='quote-only'?t('Liên hệ báo giá','요금 문의'):
-    row.priceAmount?money.format(row.priceAmount)+(row.priceUnit==='person'?t(' / người',' / 인'):row.priceUnit==='group'?t(' / nhóm',' / 팀'):''):unset;
+    row.priceAmount?(row.priceMode==='starting'?t('Từ ','최저 '):'')+money(row)+(row.priceUnit==='person'?t(' / khách',' / 인'):row.priceUnit==='group'?t(' / nhóm',' / 팀'):''):unset;
   const duration=(row:InventoryItem)=>{
     const minutes=row.durationMinutes;
     if(!minutes)return row.serviceFormat==='day'?t('Trong ngày','당일'):unset;
@@ -61,8 +70,8 @@ export function PrivateTourList(){
     return [Math.floor(minutes/60)?t(`${Math.floor(minutes/60)} giờ`,`${Math.floor(minutes/60)}시간`):'',minutes%60?t(`${minutes%60} phút`,`${minutes%60}분`):''].filter(Boolean).join(' ');
   };
   const updated=(row:InventoryItem)=>new Intl.DateTimeFormat(locale==='ko'?'ko-KR':'vi-VN',{dateStyle:'short',timeZone:'Asia/Seoul'}).format(new Date(row.updatedAt));
-  const change=(key:string,value:string)=>{setQuery(previous=>({...previous,[key]:value,...(key==='publication'?{closedPublished:''}:{})}));setPage(1);};
-  const choose=(publication='',closedPublished='')=>{setQuery(previous=>({...previous,publication,closedPublished}));setPage(1);};
+  const change=(key:string,value:string)=>{setQuery(previous=>({...previous,[key]:value,...(key==='publication'?{closedPublished:'',nonPublic:''}:{})}));setPage(1);};
+  const choose=(publication='',closedPublished='')=>{setQuery(previous=>({...previous,publication,closedPublished,nonPublic:''}));setPage(1);};
   const toggle=(items:InventoryItem[],checked:boolean)=>setSelected(previous=>{
     const next=new Map(previous);for(const row of items)if(checked)next.set(row.id,row);else next.delete(row.id);
     return next;
@@ -100,33 +109,61 @@ export function PrivateTourList(){
       await cache.invalidateQueries({queryKey:['catalog-draft']});
     }catch(cause){setError(cause);}finally{setBusy(false);}
   }
-  async function setTourPublication(rowsToUpdate:InventoryItem[],action:'publish'|'unpublish'){
-    if(!rowsToUpdate.length)return;
+  function confirmPublication(rows:InventoryItem[],action:'publish'|'unpublish'){
+    setMenu(null);
+    setError(undefined);
+    setPublicationChange({rows,action});
+  }
+  async function setTourPublication(){
+    if(!publicationChange||busy)return;
+    const {rows:rowsToUpdate,action}=publicationChange;
     setBusy(true);setError(undefined);
+    const updatedRows:InventoryItem[]=[];
     try{
       for(const row of rowsToUpdate){
         const endpoint=action==='publish'?'/catalog/products/'+row.id+'/publish':'/catalog/products/'+row.id+'/unpublish';
         await api.write(endpoint,'catalog_draft',{revision:row.revision});
+        updatedRows.push(row);
       }
-      toggle(rowsToUpdate,false);setMenu(null);
+    }catch(cause){setError(cause);}finally{
+      toggle(updatedRows,false);
+      setPublicationChange(null);
       await cache.invalidateQueries({queryKey:['catalog-inventory']});
       await cache.invalidateQueries({queryKey:['catalog-draft']});
-    }catch(cause){setError(cause);}finally{setBusy(false);}
+      setBusy(false);
+    }
   }
+  async function updateSales(){
+    if(!salesChange||busy)return;
+    const {id,revision,salesStatus}=salesChange;
+    setBusy(true);setError(undefined);
+    try{
+      await api.write('/catalog/tours/'+id+'/sales','catalog_draft',{revision,active:salesStatus==='closed'});
+      toggle([salesChange],false);
+    }catch(cause){setError(cause);}finally{
+      setSalesChange(null);
+      await cache.invalidateQueries({queryKey:['catalog-inventory']});
+      await cache.invalidateQueries({queryKey:['catalog-draft']});
+      setBusy(false);
+    }
+  }
+  const salesAction=(row:InventoryItem)=>row.salesStatus==='closed'?t('Mở lại kinh doanh','판매 재개'):t('Tạm ngừng kinh doanh','판매 중지');
   const total=data?.total??0,pages=Math.max(1,Math.ceil(total/limit));
   return <>
-    <Heading title={t('Tour riêng','프라이빗 투어')} subtitle={t('Quản lý các chương trình tour thiết kế theo yêu cầu, tour trong ngày và nhiều ngày.','맞춤형 투어, 당일 투어 및 다일 투어를 관리합니다.')}
+    <Heading title={t('Quản lý tour riêng','프라이빗 투어 관리')} subtitle={t('Quản lý các chương trình tour thiết kế theo yêu cầu, tour trong ngày và nhiều ngày.','맞춤형 투어, 당일 투어 및 다일 투어를 관리합니다.')}
       action={<div className="actions"><button disabled={busy||result.isPending||result.isError} onClick={()=>void exportRows(false)}><Download size={16}/> {t('Xuất Excel','엑셀 내보내기')}</button>
-        <Link className="link-button" to={tourPath+'/new'} state={editorState}><Plus size={16}/> {t('Thêm tour mới','새 투어 추가')}</Link></div>}/>
+        <button type="button" className="primary" onClick={()=>setCreating(true)}><Plus size={16}/> {t('Thêm tour mới','새 투어 추가')}</button></div>}/>
+    {creating&&<PrivateTourStart listContext={editorState} close={()=>setCreating(false)}/>}
+    {duplicateSource&&<DuplicateTourDialog source={duplicateSource} listContext={editorState} close={()=>setDuplicateSource(null)}/>}
     {data?.metrics&&<div className={css.tourMetrics}>{[
       [t('Tổng tour riêng','전체 투어'),data.metrics.all,()=>{setQuery({});setSearch('');setPage(1);}],
-      [t('Đang công khai','공개 중'),data.counts.published,()=>{setQuery({publication:'published'});setSearch('');setPage(1);}],
-      [t('Cần hoàn thiện','검토 필요'),data.metrics.needsReview,()=>{setQuery({review:'needed'});setSearch('');setPage(1);}],
-      [t('Đang mở bán','판매 중'),data.metrics.open,()=>{setQuery({sales:'open'});setSearch('');setPage(1);}],
+      [t('Đang kinh doanh','판매 중'),data.metrics.open,()=>{setQuery({sales:'open'});setSearch('');setPage(1);}],
+      [t('Chưa công khai','비공개'),data.counts.draft+data.counts.unpublished,()=>{setQuery({nonPublic:'true'});setSearch('');setPage(1);}],
+      [t('Tạm ngừng kinh doanh','판매 중지'),data.metrics.closedPublished,()=>{setQuery({closedPublished:'true'});setSearch('');setPage(1);}],
     ].map(([title,count,action])=><button key={String(title)} onClick={action as ()=>void}><span>{String(title)}</span><strong>{String(count)}</strong></button>)}</div>}
     <section className={css.tourPanel}>
       <div className={css.tabs} aria-label={t('Trạng thái','상태')}>
-        <button onClick={()=>choose()} aria-pressed={!query.publication&&!query.closedPublished}>{t('Tất cả','전체')} {data?.metrics?data.metrics.all:''}</button>
+        <button onClick={()=>choose()} aria-pressed={!query.publication&&!query.closedPublished&&!query.nonPublic}>{t('Tất cả','전체')} {data?.metrics?data.metrics.all:''}</button>
         {['draft','published','paused','archived'].map(status=><button key={status}
           aria-pressed={status==='paused'?Boolean(query.closedPublished):query.publication===status&&!query.closedPublished}
           onClick={()=>status==='paused'?choose('','true'):choose(status)}>
@@ -157,9 +194,9 @@ export function PrivateTourList(){
       {selected.size>0&&<div className={css.bulk}><strong>{t('Đã chọn','선택됨')} {selected.size}</strong>
         <button disabled={busy} onClick={()=>void exportRows(true)}>{t('Xuất danh sách đã chọn','선택 항목 내보내기')}</button>
         {[...selected.values()].some(row=>row.publication==='draft'||row.publication==='unpublished')&&
-          <button disabled={busy} onClick={()=>void setTourPublication([...selected.values()].filter(row=>row.publication==='draft'||row.publication==='unpublished'),'publish')}>{t('Công khai đã chọn','선택 항목 공개')}</button>}
+          <button disabled={busy} onClick={()=>confirmPublication([...selected.values()].filter(row=>row.publication==='draft'||row.publication==='unpublished'),'publish')}>{t('Công khai đã chọn','선택 항목 공개')}</button>}
         {[...selected.values()].some(row=>row.publication==='published')&&
-          <button disabled={busy} onClick={()=>void setTourPublication([...selected.values()].filter(row=>row.publication==='published'),'unpublish')}>{t('Gỡ công khai đã chọn','선택 항목 비공개')}</button>}
+          <button disabled={busy} onClick={()=>confirmPublication([...selected.values()].filter(row=>row.publication==='published'),'unpublish')}>{t('Gỡ công khai đã chọn','선택 항목 비공개')}</button>}
         {[...selected.values()].every(row=>row.editable&&row.publication==='draft')&&selected.size<=100&&
           <button disabled={busy} onClick={()=>{setError(undefined);setArchive([...selected.values()]);}}>{t('Lưu trữ đã chọn','선택 항목 보관')}</button>}
         <button onClick={()=>setSelected(new Map())}>{t('Bỏ chọn','선택 해제')}</button></div>}
@@ -172,7 +209,7 @@ export function PrivateTourList(){
             onChange={event=>toggle(rows,event.target.checked)}/></th>{columns.map(column=><th key={column}>{column}</th>)}<th>{t('Thao tác','작업')}</th></tr></thead>
           <tbody>{rows.map(row=>{
             const edit=tourPath+'/'+row.id;
-            const title=<>{row.coverUrl&&<img src={row.coverUrl} alt="" loading="lazy"/>}<span>{name(row)}
+            const title=<>{row.coverUrl&&<img src={adminMediaUrl(row.coverUrl)} alt="" loading="lazy"/>}<span>{name(row)}
               {row.needsReview&&<small>{t('Cần hoàn thiện','검토 필요')}</small>}</span></>;
             return <tr key={row.id}><td><input type="checkbox" aria-label={t('Chọn ','선택 ')+name(row)}
               checked={selected.has(row.id)} onChange={event=>toggle([row],event.target.checked)}/></td>
@@ -187,10 +224,16 @@ export function PrivateTourList(){
                 {menu===row.id&&<div className={css.rowMenu} onKeyDown={event=>{if(event.key==='Escape')setMenu(null);}}>
                   {row.editable&&<Link to={edit} state={editorState}>{t('Chỉnh sửa','수정')}</Link>}
                   {(row.publication==='draft'||row.publication==='unpublished')&&
-                    <button disabled={busy} onClick={()=>void setTourPublication([row],'publish')}>{t('Công khai','공개')}</button>}
+                    <button disabled={busy} onClick={()=>confirmPublication([row],'publish')}>{t('Công khai','공개')}</button>}
                   {row.publication==='published'&&
-                    <button disabled={busy} onClick={()=>void setTourPublication([row],'unpublish')}>{t('Gỡ công khai','비공개 전환')}</button>}
+                    <button disabled={busy} onClick={()=>confirmPublication([row],'unpublish')}>{t('Gỡ công khai','비공개 전환')}</button>}
+                  {row.publication==='published'&&<a href={'/marketplace/products/'+encodeURIComponent(row.slug)} target="_blank" rel="noopener noreferrer"
+                    onClick={()=>setMenu(null)}>{t('Xem trên website','웹사이트에서 보기')}</a>}
+                  {row.publication==='published'&&<button disabled={busy} onClick={()=>{setSalesChange(row);setError(undefined);setMenu(null);}}>
+                    {salesAction(row)}
+                  </button>}
                   <button onClick={()=>{setPreview(row);setMenu(null);}}>{t('Xem thông tin','정보 보기')}</button>
+                  <button disabled={busy} onClick={()=>{setDuplicateSource(row);setMenu(null);}}>{t('Nhân bản tour','투어 복제')}</button>
                   {row.editable&&row.publication==='draft'&&<button onClick={()=>{setArchive([row]);setMenu(null);setError(undefined);}}>{t('Lưu trữ','보관')}</button>}
                 </div>}
               </div></td></tr>;
@@ -205,8 +248,25 @@ export function PrivateTourList(){
       </div>
     </section>
     {preview&&<Modal title={name(preview)} description={t('Thông tin lưu trong Catalog','저장된 상품 정보')} close={()=>setPreview(null)}>
-      {preview.coverUrl&&<img src={preview.coverUrl} width="240" alt=""/>}
+      {preview.coverUrl&&<img src={adminMediaUrl(preview.coverUrl)} width="240" alt=""/>}
       <p>{t(preview.summaryVi??'',preview.summaryKo??'')}</p><p>{t(preview.overviewVi??'',preview.overviewKo??'')}</p>
+    </Modal>}
+    {salesChange&&<Modal title={salesAction(salesChange)} description={name(salesChange)}
+      close={()=>{if(!busy)setSalesChange(null);}}>
+      <div className={css.dialogActions}>
+        <button disabled={busy} onClick={()=>setSalesChange(null)}>{t('Hủy','취소')}</button>
+        <button className="primary" disabled={busy} onClick={()=>void updateSales()}>{busy?t('Đang lưu…','저장 중…'):t('Xác nhận','확인')}</button>
+      </div>
+    </Modal>}
+    {publicationChange&&<Modal
+      title={publicationChange.action==='publish'?t('Công khai tour','투어 공개'):t('Gỡ công khai tour','투어 비공개 전환')}
+      description={publicationChange.rows.length===1?name(publicationChange.rows[0]):
+        t(`${publicationChange.rows.length} tour đã chọn`,`선택한 투어 ${publicationChange.rows.length}개`)}
+      close={()=>{if(!busy)setPublicationChange(null);}}>
+      <div className={css.dialogActions}>
+        <button disabled={busy} onClick={()=>setPublicationChange(null)}>{t('Hủy','취소')}</button>
+        <button className="primary" disabled={busy} onClick={()=>void setTourPublication()}>{busy?t('Đang lưu…','저장 중…'):t('Xác nhận','확인')}</button>
+      </div>
     </Modal>}
     {archive.length>0&&<Modal title={t('Lưu trữ tour','투어 보관')}
       description={archive.length===1?name(archive[0]):t(`Lưu trữ ${archive.length} tour đã chọn?`,`선택한 투어 ${archive.length}개를 보관할까요?`)}

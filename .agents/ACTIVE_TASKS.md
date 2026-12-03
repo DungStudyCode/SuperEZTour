@@ -418,10 +418,25 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 |---|---|
 | Task ID | APM-01 |
 | Owner | ADMIN_AGENT |
-| Objective | Product Management Standard V1 và A01–A10, R01–R15, EDIT-01–EDIT-09, TE01–TE12. Ưu tiên Tour riêng. |
-| Status | REMEDIATION_REQUIRED |
-| Write Scope | apps/admin, apps/api, migration local/disposable, báo cáo Admin và mục quản trị APM-01 |
+| Objective | Private Tour Product Management V2, T01–T14 và 10 màn hình Editor đã được Product Owner duyệt. |
+| Status | IN_PROGRESS |
+| Write Scope | ADMIN_AGENT ghi Admin/API Tour riêng, migration additive local/disposable và phần APM-01 trong tài liệu quản trị. WEB_AGENT giữ quyền ghi Customer. |
 | Shared Resources | Runtime local :3000. Customer thuộc WEB_AGENT. Phối hợp trước khi thay đổi Customer hoặc restart runtime dùng chung. |
 | Dependencies | Catalog/PDP Foundation và Accommodation Master Specification |
 | Evidence | [Báo cáo APM-01](../docs/reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md). Đã nhập 45 hồ sơ Catalog chính thức trên development, chạy lại thêm 0. Còn nghiệm thu ADMIN trên runtime chính, xác minh dữ liệu công khai và tích hợp Customer với WEB_AGENT. |
-| Last Updated | 2026-12-02 |
+| Last Updated | 2026-12-03 |
+
+
+### PRIVATE-TOUR-OVERVIEW-REDESIGN
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | PRIVATE-TOUR-OVERVIEW-REDESIGN |
+| Owner | WEB_AGENT |
+| Objective | Thiết kế lại màn Tổng quan (Overview) trong trang chỉnh sửa sản phẩm Tour riêng của Admin Super EZ Tour theo 3 khu vực nghiệp vụ, song ngữ VI/KO và dữ liệu thực tế |
+| Status | IN_PROGRESS |
+| Write Scope | `apps/admin/src/features/products/TourOverview.tsx`, `apps/admin/src/features/products/TourOverview.module.css`, `apps/admin/src/features/products/tourOverviewModel.ts`, truyền prop `<TourOverview />` trong `apps/admin/src/features/products/ProductEditor.tsx`, và `apps/admin/tests/tour-overview.test.ts` |
+| Shared Resources | Dùng chung runtime `http://localhost:3000/admin/`; giữ nguyên `TourPlacements`, Header, Sidebar, Editor Nav, save/publish/unpublish/preview và các tab Admin khác thuộc quyền `ADMIN_AGENT`; không thay đổi API, PostgreSQL, Pricing Engine hoặc Customer Website |
+| Dependencies | Private Tour Product Editor (`APM-01`) và Pricing Preview API `/api/v1/catalog/tours/pricing-preview` |
+| Blockers | Không ghi nhận (phối hợp `PRIVATE-TOUR-OVERVIEW-ADMIN` đã ghi trong `HANDOFF.md`) |
+| Last Updated | 2026-12-03 |

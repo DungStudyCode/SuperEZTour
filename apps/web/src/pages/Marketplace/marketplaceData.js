@@ -57,5 +57,6 @@ export function listingQuery(params, locale) {
 }
 
 export function mediaUrl(url) {
-  return typeof url === 'string' && (/^\/assets\//.test(url) || /^https:\/\//.test(url)) ? url : undefined;
+  return typeof url === 'string' &&
+    (/^\/assets\//.test(url) || /^https:\/\//.test(url) || /^\/api\/v1\/catalog\/media\/[a-f0-9]{64}$/.test(url)) ? url : undefined;
 }

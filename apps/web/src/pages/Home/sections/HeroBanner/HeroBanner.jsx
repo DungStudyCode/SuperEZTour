@@ -2,16 +2,19 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation, Autoplay, Keyboard, A11y } from 'swiper/modules';
 import { Link, useNavigate } from 'react-router-dom';
+import gsap from 'gsap';
 import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { BRAND_CONFIG } from '../../../../constants/brand.config';
 import { VIETNAM_DESTINATIONS } from '../../../../data/vietnamDestinations';
 import BrandLogo from '../../../../components/common/BrandLogo/BrandLogo';
+import HeroWebGLStage from './HeroWebGLStage';
+import { useMagnetic } from './useMagnetic';
 import './HeroBanner.css';
 
 /**
  * Editorial KO/VI copy for the 10 Vietnam Destination hero slides.
- * Concise, destination-focused headlines (no generic English slogans), max 2-line descriptions.
+ * Preserved 100% verbatim from approved Hero Banner V2.
  */
 const DESTINATION_HERO_COPY = {
   'da-nang': {
@@ -23,7 +26,15 @@ const DESTINATION_HERO_COPY = {
     descKr: '푸른 해변, 프리미엄 리조트, 오직 우리 일행만을 위한 맞춤 일정.',
     ctaVi: 'Khám phá Đà Nẵng',
     ctaKr: '다낭 둘러보기',
-    objectPosition: 'center 42%',
+    imageSrc: '/assets/home/hero/da-nang.webp',
+    objectPosition: 'center 46%',
+    mobileObjectPosition: '62% 46%',
+    overlayStrength: 0.56,
+    overlayDirection: '90deg',
+    overlayColor: '12, 30, 48',
+    brightness: 1,
+    saturation: 1.02,
+    contrast: 1,
   },
   'ha-noi': {
     eyebrowVi: 'HÀ NỘI · VIỆT NAM',
@@ -34,7 +45,15 @@ const DESTINATION_HERO_COPY = {
     descKr: '고즈넉한 구시가지와 정통 미식, 깊이 있는 로컬 문화를 프라이빗하게.',
     ctaVi: 'Khám phá Hà Nội',
     ctaKr: '하노이 둘러보기',
-    objectPosition: 'center 38%',
+    imageSrc: '/assets/home/hero/ha-noi.webp',
+    objectPosition: 'center 42%',
+    mobileObjectPosition: '58% 42%',
+    overlayStrength: 0.46,
+    overlayDirection: '90deg',
+    overlayColor: '12, 30, 48',
+    brightness: 1,
+    saturation: 1.02,
+    contrast: 1,
   },
   'ha-long': {
     eyebrowVi: 'HẠ LONG · VIỆT NAM',
@@ -45,7 +64,15 @@ const DESTINATION_HERO_COPY = {
     descKr: '에메랄드빛 바다와 기암괴석 사이를 항해하는 럭셔리 휴양.',
     ctaVi: 'Khám phá Hạ Long',
     ctaKr: '하롱베이 둘러보기',
-    objectPosition: 'center 45%',
+    imageSrc: '/assets/home/hero/ha-long.webp',
+    objectPosition: 'center 46%',
+    mobileObjectPosition: '58% 48%',
+    overlayStrength: 0.50,
+    overlayDirection: '90deg',
+    overlayColor: '12, 30, 48',
+    brightness: 1,
+    saturation: 1.02,
+    contrast: 1,
   },
   'sa-pa': {
     eyebrowVi: 'SA PA · VIỆT NAM',
@@ -56,7 +83,15 @@ const DESTINATION_HERO_COPY = {
     descKr: '웅장한 계단식 논과 판시판의 비경, 여유로운 산악 리조트 스테이.',
     ctaVi: 'Khám phá Sa Pa',
     ctaKr: '사파 둘러보기',
-    objectPosition: 'center 45%',
+    imageSrc: '/assets/home/hero/sa-pa.webp',
+    objectPosition: 'center 48%',
+    mobileObjectPosition: '56% 50%',
+    overlayStrength: 0.50,
+    overlayDirection: '90deg',
+    overlayColor: '12, 30, 48',
+    brightness: 1,
+    saturation: 1.02,
+    contrast: 1,
   },
   'ninh-binh': {
     eyebrowVi: 'NINH BÌNH · VIỆT NAM',
@@ -67,7 +102,15 @@ const DESTINATION_HERO_COPY = {
     descKr: '짱안 프라이빗 나룻배 유람과 천년 고도의 고요한 풍경.',
     ctaVi: 'Khám phá Ninh Bình',
     ctaKr: '닌빈 둘러보기',
-    objectPosition: 'center 50%',
+    imageSrc: '/assets/home/hero/ninh-binh.webp',
+    objectPosition: 'center 48%',
+    mobileObjectPosition: '58% 50%',
+    overlayStrength: 0.46,
+    overlayDirection: '90deg',
+    overlayColor: '12, 30, 48',
+    brightness: 1,
+    saturation: 1.02,
+    contrast: 1,
   },
   hue: {
     eyebrowVi: 'HUẾ · VIỆT NAM',
@@ -78,7 +121,15 @@ const DESTINATION_HERO_COPY = {
     descKr: '웅장한 황성과 흐엉강의 정취, 품격 있는 궁중 미식 여정.',
     ctaVi: 'Khám phá Huế',
     ctaKr: '후에 둘러보기',
-    objectPosition: 'center 45%',
+    imageSrc: '/assets/home/hero/hue.webp',
+    objectPosition: 'center 44%',
+    mobileObjectPosition: '60% 44%',
+    overlayStrength: 0.50,
+    overlayDirection: '90deg',
+    overlayColor: '12, 30, 48',
+    brightness: 1,
+    saturation: 1.02,
+    contrast: 1,
   },
   'nha-trang': {
     eyebrowVi: 'NHA TRANG · VIỆT NAM',
@@ -89,7 +140,15 @@ const DESTINATION_HERO_COPY = {
     descKr: '프라이빗 풀빌라 리조트와 요트 투어로 완성하는 여유로운 휴가.',
     ctaVi: 'Khám phá Nha Trang',
     ctaKr: '나트랑 둘러보기',
+    imageSrc: '/assets/home/hero/nha-trang.webp',
     objectPosition: 'center 48%',
+    mobileObjectPosition: '58% 50%',
+    overlayStrength: 0.56,
+    overlayDirection: '90deg',
+    overlayColor: '12, 30, 48',
+    brightness: 1,
+    saturation: 1.02,
+    contrast: 1,
   },
   'da-lat': {
     eyebrowVi: 'ĐÀ LẠT · VIỆT NAM',
@@ -100,7 +159,15 @@ const DESTINATION_HERO_COPY = {
     descKr: '안개 낀 숲속 부티크 스테이와 감성적인 하이랜드 프라이빗 투어.',
     ctaVi: 'Khám phá Đà Lạt',
     ctaKr: '달랏 둘러보기',
-    objectPosition: 'center 48%',
+    imageSrc: '/assets/home/hero/da-lat.webp',
+    objectPosition: 'center 46%',
+    mobileObjectPosition: '60% 46%',
+    overlayStrength: 0.46,
+    overlayDirection: '90deg',
+    overlayColor: '12, 30, 48',
+    brightness: 1,
+    saturation: 1.02,
+    contrast: 1,
   },
   'ho-chi-minh': {
     eyebrowVi: 'TP. HỒ CHÍ MINH · VIỆT NAM',
@@ -111,7 +178,15 @@ const DESTINATION_HERO_COPY = {
     descKr: '세련된 파인다이닝, 헤리티지 건축, 맞춤형 시티 & 골프 여정.',
     ctaVi: 'Khám phá TP. Hồ Chí Minh',
     ctaKr: '호치민 둘러보기',
-    objectPosition: 'center 45%',
+    imageSrc: '/assets/home/hero/ho-chi-minh.webp',
+    objectPosition: 'center 44%',
+    mobileObjectPosition: '62% 44%',
+    overlayStrength: 0.55,
+    overlayDirection: '90deg',
+    overlayColor: '12, 30, 48',
+    brightness: 1,
+    saturation: 1.02,
+    contrast: 1,
   },
   'phu-quoc': {
     eyebrowVi: 'PHÚ QUỐC · VIỆT NAM',
@@ -122,7 +197,15 @@ const DESTINATION_HERO_COPY = {
     descKr: '순백의 해변과 오션뷰 풀빌라에서 누리는 완벽한 프라이빗 휴양.',
     ctaVi: 'Khám phá Phú Quốc',
     ctaKr: '푸꾸옥 둘러보기',
-    objectPosition: 'center 52%',
+    imageSrc: '/assets/home/hero/phu-quoc.webp',
+    objectPosition: 'center 50%',
+    mobileObjectPosition: '58% 50%',
+    overlayStrength: 0.56,
+    overlayDirection: '90deg',
+    overlayColor: '12, 30, 48',
+    brightness: 1,
+    saturation: 1.02,
+    contrast: 1,
   },
 };
 
@@ -144,8 +227,47 @@ function upgradeHeroImageUrl(url) {
   return url.replace(/w=1200/, 'w=1920');
 }
 
+/** H04 — Magnetic Primary CTA Wrapper (Link or Button) */
+function MagneticHeroCta({ to, onClick, label, disabled }) {
+  const magneticRef = useMagnetic({ strength: 0.24, maxOffset: 8, disabled });
+  const content = (
+    <>
+      <span className="cta-light-sweep" aria-hidden="true" />
+      <span className="cta-label-text">{label}</span>
+      <ArrowRight size={15} className="slide-cta-arrow" aria-hidden="true" />
+    </>
+  );
+
+  if (to) {
+    return (
+      <Link
+        ref={magneticRef}
+        to={to}
+        className="slide-primary-cta"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <button
+      ref={magneticRef}
+      type="button"
+      className="slide-primary-cta"
+      onClick={onClick}
+    >
+      {content}
+    </button>
+  );
+}
+
 const HeroBanner = ({ onOpenQuoteModal }) => {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const [isHeroVisible, setIsHeroVisible] = useState(true);
+  const [webglActive, setWebglActive] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
     if (typeof window !== 'undefined' && window.matchMedia) {
       return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -156,8 +278,17 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
   const swiperRef = useRef(null);
   const sectionRef = useRef(null);
   const progressFillRef = useRef(null);
+  const quickNavRef = useRef(null);
+  const quickIndicatorRef = useRef(null);
+  const quickPillRefs = useRef([]);
+  const mouseRef = useRef({ x: 0, y: 0 });
+  const prevIndexRef = useRef(0);
+  const typoTlRef = useRef(null);
   const isVisibleRef = useRef(true);
   const isTabActiveRef = useRef(true);
+
+  const prevBtnRef = useMagnetic({ strength: 0.3, maxOffset: 6, disabled: prefersReducedMotion });
+  const nextBtnRef = useMagnetic({ strength: 0.3, maxOffset: 6, disabled: prefersReducedMotion });
 
   const navigate = useNavigate();
   const { t, isKorean } = useLanguage();
@@ -195,8 +326,15 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
         descVi: copy.descVi || dest.stripDescVi,
         ctaKr: copy.ctaKr || `${dest.nameKr} 둘러보기`,
         ctaVi: copy.ctaVi || `Khám phá ${dest.nameVi}`,
-        image: upgradeHeroImageUrl(dest.image),
+        image: copy.imageSrc || upgradeHeroImageUrl(dest.image),
         objectPosition: copy.objectPosition || dest.objectPosition || 'center center',
+        mobileObjectPosition: copy.mobileObjectPosition || copy.objectPosition || 'center center',
+        overlayStrength: copy.overlayStrength ?? 0.52,
+        overlayDirection: copy.overlayDirection || '90deg',
+        overlayColor: copy.overlayColor || '12, 30, 48',
+        brightness: copy.brightness ?? 1,
+        saturation: copy.saturation ?? 1.02,
+        contrast: copy.contrast ?? 1,
         route: dest.route,
         isAvailable: Boolean(dest.isAvailable),
       };
@@ -211,6 +349,16 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
   );
 
   const activeSlide = heroSlides[activeIndex] || heroSlides[0];
+
+  // B06: Selectively preload only the upcoming destination slide (zero bulk eager load)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !heroSlides.length) return;
+    const nextSlide = heroSlides[(activeIndex + 1) % heroSlides.length];
+    if (nextSlide?.type === 'destination' && nextSlide.image) {
+      const preloader = new window.Image();
+      preloader.src = nextSlide.image;
+    }
+  }, [activeIndex, heroSlides]);
 
   const pauseAutoplay = useCallback(() => {
     if (
@@ -237,6 +385,7 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
     }
   }, [prefersReducedMotion]);
 
+  // Reduced-motion listener
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return undefined;
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -255,6 +404,7 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
     return undefined;
   }, [resumeAutoplay]);
 
+  // Tab visibility pause/resume
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.hidden) {
@@ -269,6 +419,7 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [pauseAutoplay, resumeAutoplay]);
 
+  // Viewport visibility pause/resume (for both autoplay & WebGL renderer)
   useEffect(() => {
     const sectionEl = sectionRef.current;
     if (!sectionEl || typeof IntersectionObserver === 'undefined') return undefined;
@@ -276,18 +427,177 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
     const observer = new IntersectionObserver(
       ([entry]) => {
         isVisibleRef.current = entry.isIntersecting;
+        setIsHeroVisible(entry.isIntersecting);
         if (entry.isIntersecting) {
           resumeAutoplay();
         } else {
           pauseAutoplay();
         }
       },
-      { threshold: 0.2 }
+      { threshold: 0.15 }
     );
 
     observer.observe(sectionEl);
     return () => observer.disconnect();
   }, [pauseAutoplay, resumeAutoplay]);
+
+  // H01 — Mouse-driven parallax tracker (drives both WebGL stage & Brand Banner depth planes)
+  const handleCarouselPointerMove = useCallback((event) => {
+    if (prefersReducedMotion || window.innerWidth < 768) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2; // -1..1
+    const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2; // -1..1
+    mouseRef.current = { x: nx, y: ny };
+
+    // Apply multi-plane 3D parallax to Brand Banner showcase when active
+    if (activeIndex === 0 && sectionRef.current) {
+      const artwork = sectionRef.current.querySelector('.swiper-slide-active .brand-artwork-frame');
+      const mascot = sectionRef.current.querySelector('.swiper-slide-active .brand-slide-mascot');
+      if (artwork) {
+        gsap.to(artwork, {
+          x: nx * -8,
+          y: ny * -5,
+          rotateY: nx * 2.5,
+          rotateX: ny * -2,
+          duration: 0.45,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
+      }
+      if (mascot) {
+        gsap.to(mascot, {
+          x: nx * 16,
+          y: ny * 10,
+          rotate: nx * 3,
+          duration: 0.45,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
+      }
+    }
+  }, [activeIndex, prefersReducedMotion]);
+
+  const handleCarouselPointerLeave = useCallback(() => {
+    mouseRef.current = { x: 0, y: 0 };
+    if (sectionRef.current) {
+      const targets = sectionRef.current.querySelectorAll('.brand-artwork-frame, .brand-slide-mascot');
+      if (targets.length) {
+        gsap.to(targets, {
+          x: 0,
+          y: 0,
+          rotate: 0,
+          rotateX: 0,
+          rotateY: 0,
+          duration: 0.7,
+          ease: 'power3.out',
+          overwrite: 'auto',
+        });
+      }
+    }
+  }, []);
+
+  // H03 — Choreographed GSAP Cinematic Typography Timeline on every slide change
+  useEffect(() => {
+    if (prefersReducedMotion || !sectionRef.current) return undefined;
+
+    typoTlRef.current?.kill();
+
+    const frameId = window.requestAnimationFrame(() => {
+      if (!sectionRef.current) return;
+      const activeEl = sectionRef.current.querySelector('.hero-stage-slide.swiper-slide-active');
+      if (!activeEl) return;
+
+      // Reset non-active slides cleanly
+      const inactiveItems = sectionRef.current.querySelectorAll(
+        '.hero-stage-slide:not(.swiper-slide-active) .hero-anim-line, .hero-stage-slide:not(.swiper-slide-active) .hero-anim-cta'
+      );
+      if (inactiveItems.length) {
+        gsap.set(inactiveItems, { opacity: 0, yPercent: 105, y: 0, skewY: 0 });
+      }
+
+      const eyebrow = activeEl.querySelector('.hero-anim-eyebrow');
+      const title = activeEl.querySelector('.hero-anim-title');
+      const desc = activeEl.querySelector('.hero-anim-desc');
+      const cta = activeEl.querySelector('.hero-anim-cta');
+
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+      if (eyebrow) {
+        tl.fromTo(
+          eyebrow,
+          { yPercent: 115, opacity: 0 },
+          { yPercent: 0, opacity: 1, duration: 0.48, clearProps: 'transform' },
+          0.08
+        );
+      }
+      if (title) {
+        tl.fromTo(
+          title,
+          { yPercent: 112, skewY: 1.8, opacity: 0 },
+          { yPercent: 0, skewY: 0, opacity: 1, duration: 0.64, clearProps: 'transform' },
+          0.16
+        );
+      }
+      if (desc) {
+        tl.fromTo(
+          desc,
+          { yPercent: 108, opacity: 0 },
+          { yPercent: 0, opacity: 1, duration: 0.52, clearProps: 'transform' },
+          0.26
+        );
+      }
+      if (cta) {
+        tl.fromTo(
+          cta,
+          { y: 18, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.46, clearProps: 'transform' },
+          0.35
+        );
+      }
+
+      typoTlRef.current = tl;
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      typoTlRef.current?.kill();
+    };
+  }, [activeIndex, prefersReducedMotion]);
+
+  // H05 — Fluid Sliding Active Pill Indicator
+  const positionQuickIndicator = useCallback((instant = false) => {
+    const indicator = quickIndicatorRef.current;
+    const pill = quickPillRefs.current[activeIndex];
+    if (!indicator || !pill) return;
+
+    const targetBg = activeIndex === 0 ? '#E77936' : '#173C62';
+    const x = pill.offsetLeft;
+    const width = pill.offsetWidth;
+    const height = pill.offsetHeight;
+
+    if (instant || prefersReducedMotion) {
+      gsap.set(indicator, { x, width, height, backgroundColor: targetBg, opacity: 1 });
+    } else {
+      gsap.to(indicator, {
+        x,
+        width,
+        height,
+        backgroundColor: targetBg,
+        opacity: 1,
+        duration: 0.42,
+        ease: 'power3.out',
+        overwrite: 'auto',
+      });
+    }
+  }, [activeIndex, prefersReducedMotion]);
+
+  useEffect(() => {
+    positionQuickIndicator(false);
+    const onResize = () => positionQuickIndicator(true);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [positionQuickIndicator, isKorean]);
 
   const handleCtaClick = (slide) => {
     if (slide.route && slide.isAvailable) {
@@ -311,10 +621,31 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
 
   const handleSelectSlide = (slideIndex) => {
     if (!swiperRef.current) return;
+    if (slideIndex !== activeIndex) {
+      setDirection(slideIndex > activeIndex ? 1 : -1);
+    }
     if (typeof swiperRef.current.slideToLoop === 'function') {
       swiperRef.current.slideToLoop(slideIndex);
     } else {
       swiperRef.current.slideTo(slideIndex);
+    }
+  };
+
+  const handleSlideChange = (swiper) => {
+    const nextIdx = swiper.realIndex;
+    const prevIdx = prevIndexRef.current;
+    const total = heroSlides.length;
+
+    if (nextIdx !== prevIdx) {
+      const forwardDist = (nextIdx - prevIdx + total) % total;
+      const backwardDist = (prevIdx - nextIdx + total) % total;
+      setDirection(forwardDist <= backwardDist ? 1 : -1);
+      prevIndexRef.current = nextIdx;
+    }
+
+    setActiveIndex(nextIdx);
+    if (progressFillRef.current) {
+      progressFillRef.current.style.transform = 'scaleX(0)';
     }
   };
 
@@ -324,14 +655,29 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
       className="hero-banner-section"
       aria-label={isKorean ? '베트남 시그니처 여행지 배너' : 'Hero Banner Super EZ Tour'}
     >
-      {/* Center-Stage Carousel Wrapper */}
-      <div className="hero-carousel-wrapper">
+      {/* Center-Stage Carousel Wrapper with Mouse Depth Parallax */}
+      <div
+        className="hero-carousel-wrapper"
+        onPointerMove={handleCarouselPointerMove}
+        onPointerLeave={handleCarouselPointerLeave}
+      >
+        {/* H01 + H02 Single-Renderer WebGL Stage synced behind active slide editorial overlay */}
+        <HeroWebGLStage
+          slides={heroSlides}
+          activeIndex={activeIndex}
+          direction={direction}
+          mouseRef={mouseRef}
+          isHeroVisible={isHeroVisible}
+          prefersReducedMotion={prefersReducedMotion}
+          onReadyChange={setWebglActive}
+        />
+
         <Swiper
           modules={[Navigation, Autoplay, Keyboard, A11y]}
           centeredSlides={true}
           loop={true}
           loopAdditionalSlides={2}
-          speed={prefersReducedMotion ? 260 : 600}
+          speed={prefersReducedMotion ? 260 : 750}
           initialSlide={0}
           slideToClickedSlide={true}
           slidesPerView="auto"
@@ -353,14 +699,10 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
           a11y={{ enabled: true }}
           onSwiper={(swiper) => {
             swiperRef.current = swiper;
+            prevIndexRef.current = swiper.realIndex;
             setActiveIndex(swiper.realIndex);
           }}
-          onSlideChange={(swiper) => {
-            setActiveIndex(swiper.realIndex);
-            if (progressFillRef.current) {
-              progressFillRef.current.style.transform = 'scaleX(0)';
-            }
-          }}
+          onSlideChange={handleSlideChange}
           onAutoplayTimeLeft={(swiper, timeLeft, progress) => {
             if (progressFillRef.current && !prefersReducedMotion) {
               const scale = Math.min(1, Math.max(0, 1 - progress));
@@ -386,39 +728,40 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
                   <div className="brand-slide-layout">
                     {/* Left: Intentional Brand Story & Mascot */}
                     <div className="brand-slide-copy">
-                      <div className="brand-slide-identity">
-                        <BrandLogo size="sm" />
+                      <div className="hero-mask-clip">
+                        <div className="brand-slide-identity hero-anim-line hero-anim-eyebrow">
+                          <BrandLogo size="sm" />
+                        </div>
                       </div>
 
-                      <h1 className="brand-slide-headline">
-                        <span className="brand-slide-name">SUPER EZ TOUR</span>
-                        <span className="brand-slide-slogan">Travel Easy, Travel Your Way.</span>
-                      </h1>
+                      <div className="hero-mask-clip">
+                        <h1 className="brand-slide-headline hero-anim-line hero-anim-title">
+                          <span className="brand-slide-name">SUPER EZ TOUR</span>
+                          <span className="brand-slide-slogan">Travel Easy, Travel Your Way.</span>
+                        </h1>
+                      </div>
 
-                      <p className="brand-slide-sub">
-                        {isKorean
-                          ? '100% 프라이빗 투어 · 단체 합류 없는 우리만의 베트남 여행.'
-                          : 'Tour riêng 100% · Không ghép đoàn.'}
-                      </p>
+                      <div className="hero-mask-clip">
+                        <p className="brand-slide-sub hero-anim-line hero-anim-desc">
+                          {isKorean
+                            ? '100% 프라이빗 투어 · 단체 합류 없는 우리만의 베트남 여행.'
+                            : 'Tour riêng 100% · Không ghép đoàn.'}
+                        </p>
+                      </div>
 
-                      <div className="slide-cta-row">
-                        <button
-                          type="button"
-                          className="slide-primary-cta"
+                      <div className="slide-cta-row hero-anim-cta">
+                        <MagneticHeroCta
+                          label={isKorean ? 'Super EZ Tour 알아보기' : 'Khám phá Super EZ Tour'}
+                          disabled={prefersReducedMotion}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleCtaClick(slide);
                           }}
-                        >
-                          <span>
-                            {isKorean ? 'Super EZ Tour 알아보기' : 'Khám phá Super EZ Tour'}
-                          </span>
-                          <ArrowRight size={15} className="slide-cta-arrow" aria-hidden="true" />
-                        </button>
+                        />
                       </div>
                     </div>
 
-                    {/* Right: Official Brand Identity Showcase + Mascot */}
+                    {/* Right: Official Brand Identity Showcase + Mascot (Multi-plane Parallax) */}
                     <div className="brand-slide-showcase">
                       <div className="brand-artwork-frame">
                         <img
@@ -448,47 +791,63 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
             return (
               <SwiperSlide
                 key={slide.id}
-                className="hero-stage-slide is-destination"
+                className={`hero-stage-slide is-destination${webglActive && activeIndex === idx ? ' is-webgl-backed' : ''}`}
               >
-                <div className="slide-media-wrap">
+                <div
+                  className="slide-media-wrap"
+                  style={{
+                    '--hero-pos': slide.objectPosition,
+                    '--hero-mobile-pos': slide.mobileObjectPosition,
+                    '--hero-overlay-color': slide.overlayColor,
+                    '--hero-overlay-strength': slide.overlayStrength,
+                    '--hero-overlay-dir': slide.overlayDirection,
+                    '--hero-brightness': slide.brightness,
+                    '--hero-contrast': slide.contrast,
+                    '--hero-saturation': slide.saturation,
+                  }}
+                >
                   <img
                     src={slide.image}
                     alt={`${isKorean ? slide.nameKr : slide.nameVi} - Super EZ Tour`}
                     className="slide-img"
-                    style={{ objectPosition: slide.objectPosition }}
-                    loading={idx <= 2 ? 'eager' : 'lazy'}
+                    loading={idx <= 1 ? 'eager' : 'lazy'}
+                    decoding="async"
                   />
-                  {/* Localized readability gradient only behind bottom-left text */}
+                  {/* Localized gradient only behind editorial text area */}
                   <div className="slide-text-scrim" aria-hidden="true" />
                 </div>
 
                 <div className="slide-editorial-content">
-                  <span className="slide-eyebrow">{eyebrow}</span>
-                  <h2 className="slide-title">{title}</h2>
-                  <p className="slide-desc">{desc}</p>
+                  <div className="hero-mask-clip">
+                    <span className="slide-eyebrow hero-anim-line hero-anim-eyebrow">
+                      {eyebrow}
+                    </span>
+                  </div>
 
-                  <div className="slide-cta-row">
+                  <div className="hero-mask-clip">
+                    <h2 className="slide-title hero-anim-line hero-anim-title">{title}</h2>
+                  </div>
+
+                  <div className="hero-mask-clip">
+                    <p className="slide-desc hero-anim-line hero-anim-desc">{desc}</p>
+                  </div>
+
+                  <div className="slide-cta-row hero-anim-cta">
                     {slide.isAvailable && slide.route ? (
-                      <Link
+                      <MagneticHeroCta
                         to={slide.route}
-                        className="slide-primary-cta"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <span>{ctaText}</span>
-                        <ArrowRight size={15} className="slide-cta-arrow" aria-hidden="true" />
-                      </Link>
+                        label={ctaText}
+                        disabled={prefersReducedMotion}
+                      />
                     ) : (
-                      <button
-                        type="button"
-                        className="slide-primary-cta"
+                      <MagneticHeroCta
+                        label={ctaText}
+                        disabled={prefersReducedMotion}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleCtaClick(slide);
                         }}
-                      >
-                        <span>{ctaText}</span>
-                        <ArrowRight size={15} className="slide-cta-arrow" aria-hidden="true" />
-                      </button>
+                      />
                     )}
                   </div>
                 </div>
@@ -498,22 +857,32 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
         </Swiper>
       </div>
 
-      {/* Unified Controls & 10-Destination Quick-Select Bar (Aligned to Homepage Container) */}
+      {/* H05 — Fluid Carousel Navigation & 10-Destination Quick-Select Bar */}
       <div className="hero-carousel-controls">
         <div className="hero-controls-container">
-          {/* Row 1: Counter, Active Name, Autoplay Progress Bar, Prev / Next */}
+          {/* Row 1: Rolling Counter, Animated Active Name, Progress Bar, Magnetic Prev / Next */}
           <div className="hero-controls-top">
             <div className="hero-controls-left">
-              <div className="hero-slide-counter">
-                <span className="counter-current">
-                  {String(activeIndex + 1).padStart(2, '0')}
+              <div className="hero-slide-counter" aria-live="polite">
+                <span className="counter-roll-viewport">
+                  <span
+                    className="counter-roll-track"
+                    style={{ transform: `translateY(-${activeIndex * 1.35}em)` }}
+                  >
+                    {heroSlides.map((s, i) => (
+                      <span key={s.id} className="counter-current">
+                        {String(i + 1).padStart(2, '0')}
+                      </span>
+                    ))}
+                  </span>
                 </span>
                 <span className="counter-divider">/</span>
                 <span className="counter-total">
                   {String(heroSlides.length).padStart(2, '0')}
                 </span>
               </div>
-              <span className="hero-active-dest-name">
+
+              <span key={activeSlide.id} className="hero-active-dest-name is-animated">
                 {isKorean ? activeSlide.nameKr : activeSlide.nameVi}
               </span>
             </div>
@@ -534,6 +903,7 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
             <div className="hero-controls-right">
               <div className="hero-nav-arrow-group">
                 <button
+                  ref={prevBtnRef}
                   type="button"
                   className="hero-control-btn prev"
                   aria-label={t('common.prevSlide', isKorean ? '이전 슬라이드' : 'Slide trước')}
@@ -541,6 +911,7 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
                   <ChevronLeft size={18} aria-hidden="true" />
                 </button>
                 <button
+                  ref={nextBtnRef}
                   type="button"
                   className="hero-control-btn next"
                   aria-label={t('common.nextSlide', isKorean ? '다음 슬라이드' : 'Slide tiếp theo')}
@@ -551,12 +922,19 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
             </div>
           </div>
 
-          {/* Row 2: Compact 10-Destination Quick-Select Bar */}
+          {/* Row 2: Compact 10-Destination Quick-Select Bar with Sliding Active Pill */}
           <nav
+            ref={quickNavRef}
             className="hero-quick-destinations"
             aria-label={isKorean ? '베트남 10대 여행지 바로가기' : 'Chọn nhanh 10 điểm đến Việt Nam'}
           >
+            <span
+              ref={quickIndicatorRef}
+              className="hero-quick-indicator"
+              aria-hidden="true"
+            />
             <button
+              ref={(el) => { quickPillRefs.current[0] = el; }}
               type="button"
               className={`hero-quick-pill is-brand ${activeIndex === 0 ? 'is-active' : ''}`}
               onClick={() => handleSelectSlide(0)}
@@ -569,6 +947,7 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
               return (
                 <button
                   key={slide.id}
+                  ref={(el) => { quickPillRefs.current[slideIndex] = el; }}
                   type="button"
                   className={`hero-quick-pill ${isActive ? 'is-active' : ''}`}
                   onClick={() => handleSelectSlide(slideIndex)}

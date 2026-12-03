@@ -17,6 +17,7 @@ import {
   selectedPackage,
   verifiedReviews,
 } from './privateTourPresentation';
+import { SafeRichTextOverview } from '../SafeRichTextOverview';
 import './PrivateTourExperience.css';
 
 const SERVICE_META = [
@@ -42,7 +43,10 @@ function TourOverview({ product, locale }) {
   const highlights = contentOf(product, 'highlight');
   return (
     <div className="pt-overview">
-      <p className="pt-lead">{product.overview?.[locale] || product.summary?.[locale]}</p>
+      <SafeRichTextOverview
+        text={product.overview?.[locale] || product.summary?.[locale]}
+        className="pt-lead"
+      />
       <div className="pt-pillars">
         {SIGNATURE_PILLARS.map(({ Icon, ko, vi }, idx) => (
           <div className="pt-pillar" key={idx}>

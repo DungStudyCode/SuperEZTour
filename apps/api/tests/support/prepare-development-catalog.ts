@@ -47,7 +47,7 @@ try {
     `);
     assert.deepEqual(identity, { db: 'superez_lead_dev', role, host: '127.0.0.1', port: 55431 });
   }
-  const applied = await migrate(owner, '014_catalog_private_tour_finance.sql');
+  const applied = await migrate(owner, '020_private_tour_draft_media.sql');
   await grantManagedLeadRuntime(owner, leadRole);
   await transaction(owner, async db => {
     await grantCatalogDraftRuntime(db,runtime);

@@ -99,21 +99,24 @@ try {
 $started = @()
 Push-Location $repo
 try {
+    if (!(Test-Port 55431)) {
+        & $pgCtl start -D $cluster -l (Join-Path $logDir 'postgres.log') -w -t 60
+        if ($LASTEXITCODE) { throw 'Development PostgreSQL startup failed.' }
+    }
     $apiRunning = Test-Port 3103
     $adminRunning = Test-Port 4302
     $webRunning = Test-Port 3000
     if ($apiRunning -and !(Test-Api 'http://127.0.0.1:3103' '/health/ready')) {
-        throw 'Port 3103 is occupied by a runtime that does not pass unified readiness. Coordinate with its owner.'
+        Start-Sleep -Milliseconds 600
+        if (!(Test-Api 'http://127.0.0.1:3103' '/health/ready')) {
+            throw 'Port 3103 is occupied by a runtime that does not pass unified readiness. Coordinate with its owner.'
+        }
     }
     if ($adminRunning -and !(Test-Admin 'http://127.0.0.1:4302')) {
         throw 'Port 4302 is occupied by an incompatible listener. Coordinate with its owner.'
     }
     if ($webRunning -and !(Test-CustomerVite)) {
         throw 'Port 3000 is occupied by an incompatible listener. Coordinate with its owner.'
-    }
-    if (!(Test-Port 55431)) {
-        & $pgCtl start -D $cluster -l (Join-Path $logDir 'postgres.log') -w -t 60
-        if ($LASTEXITCODE) { throw 'Development PostgreSQL startup failed.' }
     }
     if (!$apiRunning) {
         & $node --env-file=.local/postgres/dev.env --env-file=.local/postgres/dev-managed.env apps/api/tests/support/prepare-development-catalog.ts

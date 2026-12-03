@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp,readFile,rmdir,unlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -419,6 +419,31 @@ test('Catalog Admin drafts persist with restricted runtime permissions', {timeou
     assert.equal((await inj('POST',start,{...auth,json:attempt})).json().id,wizard.json().id);
     assert.equal((await inj('POST',start,{...auth,json:{...attempt,format:'multi-day'}})).statusCode,422);
     const wizardId=wizard.json().id;
+    const fixture=await readFile(new URL('../../../web/public/assets/brand/zizi-mascot.png',import.meta.url));
+    const mediaDir=await mkdtemp(resolve(testClusterDir,'../shared-media-test-'));
+    const previousMediaDir=process.env.SUPEREZ_MEDIA_DIRECTORY;
+    process.env.SUPEREZ_MEDIA_DIRECTORY=mediaDir;
+    const checksum=createHash('sha256').update(fixture).digest('hex');
+    t.after(async()=>{
+      if(previousMediaDir===undefined)delete process.env.SUPEREZ_MEDIA_DIRECTORY;
+      else process.env.SUPEREZ_MEDIA_DIRECTORY=previousMediaDir;
+      for(const sub of ['original','display']){
+        await unlink(resolve(mediaDir,sub,checksum+'.png')).catch(()=>{});
+        await rmdir(resolve(mediaDir,sub)).catch(()=>{});
+      }
+      await rmdir(mediaDir);
+    });
+    const uploaded=await inj('POST','/catalog/media',{...auth,json:{filename:'fixture.png',data:fixture.toString('base64')}});
+    assert.equal(uploaded.statusCode,201,uploaded.body);
+    assert.equal(uploaded.json().id,checksum);
+    assert.equal((await inj('POST','/catalog/media',{...auth,json:{filename:'duplicate.png',data:fixture.toString('base64')}})).json().id,checksum);
+    assert.equal((await inj('POST','/catalog/media',{...auth,json:{filename:'bad.png',data:'AAAA'}})).statusCode,422);
+    assert.equal((await inj('POST','/catalog/media',{...auth,csrf:'invalid',json:{filename:'bad.png',data:'AAAA'}})).statusCode,403);
+    const mediaPath='/api/v1/catalog/media/'+checksum;
+    assert.equal((await app.inject({url:mediaPath})).statusCode,404);
+    const privateImage=await inj('GET','/catalog/media/'+checksum,auth);
+    assert.equal(privateImage.statusCode,200);
+    assert.equal(privateImage.headers['content-type'],'image/png');
     await owner.query("INSERT INTO superez_catalog.product_source_review(product_id,source_key,source_snapshot) VALUES($1,'test:tour','{}')",[wizardId]);
     const denied=await inj('POST','/catalog/products/'+wizardId+'/publish',{...auth,json:{revision:1}});
     assert.equal(denied.statusCode,422,denied.body);
@@ -426,31 +451,100 @@ test('Catalog Admin drafts persist with restricted runtime permissions', {timeou
     const {rows:[image]}=await owner.query(`INSERT INTO superez_catalog.product_media
       (id,product_id,kind,url,alt_ko,alt_vi,position)
       VALUES(gen_random_uuid(),$1,'image','/assets/test.jpg','Test','Test',0) RETURNING id`,[wizardId]);
+    const {rows:[secondImage]}=await owner.query(`INSERT INTO superez_catalog.product_media
+      (id,product_id,kind,url,alt_ko,alt_vi,position)
+      VALUES(gen_random_uuid(),$1,'image','/assets/test-2.jpg','Second','Second',1) RETURNING id`,[wizardId]);
     const savedTour=await inj('PATCH',route+'/'+wizardId,{...auth,json:{...fields,slug:wizard.json().slug,revision:1,
       nameVi:'Tour test VI',nameKo:'Tour test KO',summaryVi:'Summary VI',summaryKo:'Summary KO',overviewVi:'Details VI',overviewKo:'Details KO',
       finance:{unit:'person',costAmount:60000,costCurrency:'KRW',saleAmount:100000,saleCurrency:'KRW'},
+      pricing:{mode:'tiered',currency:'VND',minGuests:1,maxGuests:4,fixed:100000,tiers:[{from:3,to:4,amount:80000},{from:1,to:2,amount:100000}]},
       coverMediaId:image.id,
+      attachAssetIds:[checksum],
+      addVideo:{url:'https://youtu.be/aaaaaaaaaaa',titleVi:'Video VI',titleKo:'Video KO'},
+      placements:['homepage','marketplace'],styles:['family'],
+      galleryEdit:[{id:secondImage.id,altKo:'Second KO',altVi:'Second VI',captionKo:'Caption KO',captionVi:'Caption VI'},{id:image.id,altKo:'First KO',altVi:'First VI'}],
       content:[{...content[0],kind:'section'}].map(item=>({...item,id:randomBytes(16).toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5')}))}});
     assert.equal(savedTour.statusCode,200,savedTour.body);
     assert.equal(savedTour.json().finance.profit,40000);
+    assert.equal(savedTour.json().priceAmount,80000);
+    assert.equal(savedTour.json().pricing.tiers[0].from,1);
+    const simulation=await inj('POST','/catalog/tours/pricing-preview',{...auth,json:{pricing:savedTour.json().pricing,guests:3}});
+    assert.deepEqual(simulation.json(),{reference:80000,each:80000,total:240000});
+    const invalidPricing=await inj('POST','/catalog/tours/pricing-preview',{...auth,json:{
+      pricing:{...savedTour.json().pricing,tiers:[{from:1,to:3,amount:10},{from:3,to:4,amount:10}]},guests:3,
+    }});
+    assert.equal(invalidPricing.statusCode,422);
+    assert.deepEqual(savedTour.json().placements,['homepage','marketplace']);
+    assert.deepEqual(savedTour.json().styles,['family']);
     assert.equal(savedTour.json().coverUrl,'/assets/test.jpg');
-    assert.equal(savedTour.json().gallery[0].id,image.id);
+    assert.equal(savedTour.json().gallery[0].id,secondImage.id);
+    assert.equal(savedTour.json().gallery[0].captionVi,'Caption VI');
+    assert.equal(savedTour.json().videos[0].url,'https://www.youtube.com/watch?v=aaaaaaaaaaa');
+    const duplicateRoute='/catalog/tours/'+wizardId+'/duplicate';
+    const copied=await inj('POST',duplicateRoute,{...auth,json:{revision:savedTour.json().revision}});
+    assert.equal(copied.statusCode,201,copied.body);
+    const clone=copied.json(),source=savedTour.json();
+    assert.notEqual(clone.id,source.id);
+    assert.notEqual(clone.slug,source.slug);
+    assert.equal(clone.publication,'draft');
+    assert.equal(clone.salesStatus,'closed');
+    assert.equal(clone.coverUrl,source.coverUrl);
+    assert.deepEqual(clone.styles,source.styles);
+    assert.deepEqual(clone.pricing,source.pricing);
+    assert.deepEqual(clone.placements,[]);
+    assert.deepEqual(clone.gallery.map((item:{url:string})=>item.url),source.gallery.map((item:{url:string})=>item.url));
+    assert.equal(clone.gallery[0].captionVi,'Caption VI');
+    assert.notEqual(clone.gallery[0].id,source.gallery[0].id);
+    assert.notEqual(clone.content[0].id,source.content[0].id);
+    assert.equal(clone.videos[0].url,source.videos[0].url);
+    assert.equal((await inj('POST',duplicateRoute,{...auth,json:{revision:1}})).statusCode,409);
+    const refusedVideo=await inj('PATCH',route+'/'+wizardId,{...auth,json:{...fields,slug:wizard.json().slug,revision:2,
+      addVideo:{url:'https://www.youtube.com.example.test/watch?v=aaaaaaaaaaa',titleVi:'Video VI',titleKo:'Video KO'},
+    }});
+    assert.equal(refusedVideo.statusCode,422,refusedVideo.body);
+    const refusedCover=await inj('PATCH',route+'/'+wizardId,{...auth,json:{...fields,slug:wizard.json().slug,revision:2,
+      galleryEdit:[{id:secondImage.id,altKo:'Second KO',altVi:'Second VI'}],
+    }});
+    assert.equal(refusedCover.statusCode,422,refusedCover.body);
+    assert.equal(refusedCover.json().error.code,'CATALOG_COVER_MUST_BE_REPLACED');
+    assert.equal(savedTour.json().gallery[1].altVi,'First VI');
+    assert.equal(savedTour.json().gallery[2].url,mediaPath);
     assert.equal((await inj('GET',route+'/'+wizardId,auth)).json().finance.margin,40);
     await owner.query(`UPDATE superez_catalog.products SET verified_at=now(),cover_url='/assets/test.jpg',
-      cover_alt_vi='Test',cover_alt_ko='Test',price_mode='quote-only' WHERE id=$1`,[wizardId]);
+      cover_alt_vi='Test',cover_alt_ko='Test' WHERE id=$1`,[wizardId]);
     const publicPath='/api/v1/catalog/products/'+wizard.json().slug;
     assert.equal((await app.inject({url:publicPath})).statusCode,404);
     const live=await inj('POST','/catalog/products/'+wizardId+'/publish',{...auth,json:{revision:3}});
     assert.equal(live.statusCode,200,live.body);
-    assert.equal(live.json().salesStatus,'inquiry');
+    assert.equal(live.json().salesStatus,'open');
     const publicTour=await app.inject({url:publicPath});
     assert.equal(publicTour.statusCode,200);
+    assert.equal((await app.inject({url:mediaPath})).statusCode,200);
+    assert.equal(publicTour.json().price.currency,'VND');
+    assert.equal(publicTour.json().price.amount,80000);
     assert.equal(publicTour.json().finance,undefined);
     assert.equal(publicTour.json().costAmount,undefined);
     assert.equal((await inj('GET',route+'/'+wizardId,auth)).json().content.length,1);
-    const hidden=await inj('POST','/catalog/products/'+wizardId+'/unpublish',{...auth,json:{revision:4}});
+    const salesRoute='/catalog/tours/'+wizardId+'/sales';
+    const paused=await inj('POST',salesRoute,{...auth,json:{revision:live.json().revision,active:false}});
+    assert.equal(paused.statusCode,200,paused.body);
+    assert.equal(paused.json().salesStatus,'closed');
+    assert.equal((await app.inject({url:publicPath})).json().salesStatus,'closed');
+    const pausedInventory=await inj('GET','/catalog/inventory?category=private-tours&closedPublished=true',auth);
+    assert.equal(pausedInventory.statusCode,200,pausedInventory.body);
+    assert.equal(pausedInventory.json().metrics.closedPublished,1);
+    assert.equal(pausedInventory.json().items[0].priceCurrency,'VND');
+    const privateInventory=await inj('GET','/catalog/inventory?category=private-tours&nonPublic=true',auth);
+    assert.equal(privateInventory.statusCode,200,privateInventory.body);
+    assert.deepEqual(privateInventory.json().items.map((item:{id:string})=>item.id),[clone.id]);
+    assert.equal((await inj('POST',salesRoute,{...auth,json:{revision:live.json().revision,active:true}})).statusCode,409);
+    const resumed=await inj('POST',salesRoute,{...auth,json:{revision:paused.json().revision,active:true}});
+    assert.equal(resumed.statusCode,200,resumed.body);
+    assert.equal(resumed.json().salesStatus,'open');
+    const hidden=await inj('POST','/catalog/products/'+wizardId+'/unpublish',{...auth,json:{revision:resumed.json().revision}});
     assert.equal(hidden.statusCode,200,hidden.body);
     assert.equal((await app.inject({url:publicPath})).statusCode,404);
+    assert.equal((await app.inject({url:mediaPath})).statusCode,404);
     const tour=await inj('POST',route,{...auth,json:{...fields,category:'private-tours',slug:'apm-disposable-bulk-tour'}});
     assert.equal(tour.statusCode,201,tour.body);
     const bulk='/catalog/tours/archive';

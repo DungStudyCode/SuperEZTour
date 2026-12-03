@@ -36,7 +36,8 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
   // Panel & bubble state (preserved across KO/VI language switches)
   const [panelOpen, setPanelOpen] = useState(false);
   const [activeView, setActiveView] = useState('menu'); // 'menu' | 'ai-chat'
-  const [showBubble, setShowBubble] = useState(true);
+  const [showBubble, setShowBubble] = useState(false);
+  const [bubbleDismissed, setBubbleDismissed] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [tripCount, setTripCount] = useState(() => readTripSelectionCount());
   const [viewportMaxHeight, setViewportMaxHeight] = useState(null);
@@ -62,14 +63,20 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Auto-collapse speech bubble gently after 9 seconds
+  // Show speech bubble gently after 3.5s and auto-collapse cleanly after 9s
   useEffect(() => {
-    if (!showBubble || panelOpen) return undefined;
-    const timer = window.setTimeout(() => {
+    if (bubbleDismissed || panelOpen) return undefined;
+    const showTimer = window.setTimeout(() => {
+      setShowBubble(true);
+    }, 3500);
+    const hideTimer = window.setTimeout(() => {
       setShowBubble(false);
-    }, 9000);
-    return () => window.clearTimeout(timer);
-  }, [showBubble, panelOpen]);
+    }, 12500);
+    return () => {
+      window.clearTimeout(showTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, [bubbleDismissed, panelOpen]);
 
   // Sync persisted Trip Builder selection count on focus/storage/route changes
   useEffect(() => {
@@ -170,6 +177,7 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
 
   const handleTogglePanel = () => {
     setShowBubble(false);
+    setBubbleDismissed(true);
     setPanelOpen((prev) => !prev);
   };
 
@@ -430,7 +438,10 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
             <button
               type="button"
               className="seza-speech-dismiss"
-              onClick={() => setShowBubble(false)}
+              onClick={() => {
+                setShowBubble(false);
+                setBubbleDismissed(true);
+              }}
               aria-label={t('travelAssistant.dismissBubble')}
               title={t('travelAssistant.dismissBubble')}
             >

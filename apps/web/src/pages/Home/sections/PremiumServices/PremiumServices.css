@@ -75,6 +75,8 @@
   border-top: 1.5px dashed #C7D8EA;
   z-index: 0;
   pointer-events: none;
+  transform: scaleX(var(--line-scale, 1));
+  transform-origin: left center;
 }
 
 .how-step-item {
@@ -84,8 +86,6 @@
   flex-direction: column;
   align-items: center;
   padding: 0 12px;
-  animation: howStepReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: var(--step-delay, 0ms);
 }
 
 @keyframes howStepReveal {
