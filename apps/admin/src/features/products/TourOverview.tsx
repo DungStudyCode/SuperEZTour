@@ -38,6 +38,7 @@ import {
   formatTourDuration,
   getDestinationLabel,
   getServiceFormatLabel,
+  getServiceModeLabel,
   getStyleLabels,
   resolveOverviewPricing,
   type CompletenessItem,
@@ -56,6 +57,8 @@ type OverviewFields = {
   overviewKo: string;
   serviceFormat: string;
   durationMinutes: string;
+  durationNights?: string;
+  serviceMode?: string;
 };
 
 type TourPlacementsProps = {
@@ -93,7 +96,6 @@ export function TourPlacements({ placements, onPlacements, locked }: TourPlaceme
 }
 
 type OverviewProps = {
-  category?: CatalogDraft['category'];
   cover?: string | null;
   gallery: MediaImageItem[];
   videos: MediaVideoItem[];
@@ -103,7 +105,9 @@ type OverviewProps = {
   priceAmount?: number | null;
   priceCurrency?: 'KRW' | 'VND';
   priceMode?: string | null;
+  priceUnit?: string | null;
   fields: OverviewFields;
+  additionalDestinations?: string[];
   styles: string[];
   contentItems: CatalogContent[];
   placements: string[];
@@ -130,7 +134,6 @@ const PLACEMENT_ICONS: Record<PlacementKey, typeof Store> = {
 };
 
 export function TourOverview({
-  category = 'private-tours',
   cover,
   gallery,
   videos,
@@ -140,7 +143,9 @@ export function TourOverview({
   priceAmount,
   priceCurrency,
   priceMode,
+  priceUnit,
   fields,
+  additionalDestinations = [],
   styles,
   contentItems,
   placements,
@@ -198,11 +203,12 @@ export function TourOverview({
         hasSavedPricing,
         savedPriceMode: priceMode,
         savedPriceAmount: priceAmount,
+        savedPriceUnit: priceUnit,
         savedPriceCurrency: priceCurrency,
         previewReference: previewRef,
         previewInvalid,
       }),
-    [pricing, pricingDirty, hasSavedPricing, priceMode, priceAmount, priceCurrency, previewRef, previewInvalid]
+    [pricing, pricingDirty, hasSavedPricing, priceMode, priceAmount, priceUnit, priceCurrency, previewRef, previewInvalid]
   );
 
   const completeness = useMemo(
@@ -284,10 +290,14 @@ export function TourOverview({
         ? 'Chưa có tên tiếng Việt (đang hiển thị tên tiếng Hàn)'
         : '';
 
-  const destinationText = getDestinationLabel(fields.destination, locale);
+  const primaryDestText = getDestinationLabel(fields.destination, locale);
+  const combinedDestLabels = additionalDestinations
+    .filter((id) => id && id !== fields.destination)
+    .map((id) => getDestinationLabel(id, locale))
+    .filter((label): label is string => Boolean(label));
   const tourFormatText = getServiceFormatLabel(fields.serviceFormat, locale);
-  const durationText = formatTourDuration(fields.serviceFormat, fields.durationMinutes, locale);
-  const serviceDeliveryText = category === 'private-tours' ? t('Tour riêng tư', '프라이빗 단독 투어') : null;
+  const durationText = formatTourDuration(fields.serviceFormat, fields.durationMinutes, locale, fields.durationNights);
+  const serviceDeliveryText = getServiceModeLabel(fields.serviceMode, locale);
   const guestRangeText = formatGuestRange(pricing.minGuests, pricing.maxGuests, locale);
   const styleLabels = getStyleLabels(styles, locale);
 
@@ -471,7 +481,18 @@ export function TourOverview({
               <div className={css.specRow}>
                 <dt className={css.specLabel}>{t('Điểm đến', '여행지')}</dt>
                 <dd className={css.specValue}>
-                  {destinationText ?? <span className={css.unsetValue}>{unsetLabel}</span>}
+                  {primaryDestText ? (
+                    <>
+                      <span>{primaryDestText}</span>
+                      {combinedDestLabels.length > 0 && (
+                        <span className={css.specSubValue}>
+                          {t('Kết hợp:', '연계:')} {combinedDestLabels.join(' · ')}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className={css.unsetValue}>{unsetLabel}</span>
+                  )}
                 </dd>
               </div>
 

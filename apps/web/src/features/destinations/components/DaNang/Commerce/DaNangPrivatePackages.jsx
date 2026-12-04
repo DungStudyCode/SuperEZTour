@@ -1,4 +1,6 @@
 import React, { useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { TRAVEL_STYLE_LABELS } from '@superez/contracts';
 import { ArrowUpRight, ShieldCheck, Sparkles } from 'lucide-react';
 import { useLanguage } from '../../../../../context/LanguageContext';
 import { getProductStartingPrice } from '../../../../commerce/pricing/priceCalculator.js';
@@ -11,6 +13,7 @@ import {
   resolveBookingCapability,
 } from '../../../../commerce/booking/bookingModeResolver.js';
 import { getProductDetailRoute } from '../../../../commerce/booking/productRoutingPolicy.js';
+import { basisLabel, formatCatalogPriceAmount, privateTourSalesLabel } from '../../../../../pages/Marketplace/marketplaceData.js';
 import './DaNangPrivatePackages.css';
 
 const emptyRepository = { getDestinationCollection: () => null };
@@ -21,6 +24,14 @@ const SUBTYPE_RUBRICS = Object.freeze({
   GOLF: { ko: 'GOLF & LEISURE', vi: 'GOLF & NGHỈ DƯỠNG' },
   HONEYMOON: { ko: 'COUPLE & HONEYMOON', vi: 'CẶP ĐÔI & TRĂNG MẬT' },
 });
+
+function productRubric(product, locale) {
+  if (Array.isArray(product.styles)) {
+    return product.styles.map(id => TRAVEL_STYLE_LABELS[id]?.[locale]).filter(Boolean).join(' · ')
+      || (locale === 'ko' ? '프라이빗 투어' : 'Tour riêng');
+  }
+  return SUBTYPE_RUBRICS[product.subtype]?.[locale] ?? product.subtype;
+}
 
 const SECTION_COPY = Object.freeze({
   ko: {
@@ -82,13 +93,23 @@ const DaNangPrivatePackages = ({
     }
 
     return collection.products.map((product) => {
-      const startingOutcome = getProductStartingPrice(product);
-      const priceDisplay = formatCalculationOutcome(startingOutcome, lang);
+      const price = product.catalogPrice;
+      const paused = ['paused', 'closed'].includes(product.salesStatus);
+      const salesLabel = privateTourSalesLabel(product.salesStatus, lang);
+      const amount = paused ? null : formatCatalogPriceAmount(price, lang);
+      const priceDisplay = price ? {
+        primaryText: paused ? salesLabel
+          : amount ? (price.mode === 'starting' ? `${lang === 'ko' ? '최저가' : 'Từ'} ${amount}` : amount)
+            : (lang === 'ko' ? '별도 견적 문의' : 'Liên hệ báo giá'),
+        basisText: amount && price.unit ? `/ ${basisLabel(price, lang)}` : '',
+        isQuoteRequired: !amount,
+        statusText: product.salesStatus === 'inquiry' ? salesLabel : '',
+      } : formatCalculationOutcome(getProductStartingPrice(product), lang);
       const capability = resolveBookingCapability(product, {
         visibilityContext,
         entryRoute,
       });
-      const detailHref = getProductDetailRoute(product, { visibilityContext });
+      const detailHref = price ? product.detailRoute : getProductDetailRoute(product, { visibilityContext });
 
       return {
         product,
@@ -172,10 +193,23 @@ const DaNangPrivatePackages = ({
     return entry.priceDisplay.isQuoteRequired ? copy.quoteOnlyCta : copy.viewDetailsCta;
   };
 
+  const renderCardAction = (entry, primary = false) => {
+    const className = `dn-commerce-packages__card-btn${primary ? ' dn-commerce-packages__card-btn--primary' : ''}`;
+    if (entry.product.catalogPrice && entry.detailHref) {
+      return <Link className={className} to={entry.detailHref}>
+        <span>{copy.viewDetailsCta}</span><ArrowUpRight size={16} aria-hidden="true" />
+      </Link>;
+    }
+    return <button type="button" className={className}
+      disabled={entry.capability.actionAvailability === ACTION_AVAILABILITY.UNAVAILABLE}
+      onClick={event => handleProductActivation(entry, event)}>
+      <span>{renderCardCtaLabel(entry)}</span><ArrowUpRight size={16} aria-hidden="true" />
+    </button>;
+  };
+
   const featuredProduct = featuredEntry.product;
   const featuredImage = featuredProduct.images?.[0];
-  const featuredRubric =
-    SUBTYPE_RUBRICS[featuredProduct.subtype]?.[lang] || featuredProduct.subtype;
+  const featuredRubric = productRubric(featuredProduct, lang);
   const featuredDuration = resolveLocalized(featuredProduct.duration?.label, lang);
   const featuredHighlights = resolveLocalizedList(featuredProduct.highlights, lang).slice(0, 2);
 
@@ -255,19 +289,10 @@ const DaNangPrivatePackages = ({
                       {featuredEntry.priceDisplay.basisText}
                     </span>
                   )}
+                  {featuredEntry.priceDisplay.statusText && <small>{featuredEntry.priceDisplay.statusText}</small>}
                 </div>
 
-                <button
-                  type="button"
-                  className="dn-commerce-packages__card-btn dn-commerce-packages__card-btn--primary"
-                  disabled={
-                    featuredEntry.capability.actionAvailability === ACTION_AVAILABILITY.UNAVAILABLE
-                  }
-                  onClick={(e) => handleProductActivation(featuredEntry, e)}
-                >
-                  <span>{renderCardCtaLabel(featuredEntry)}</span>
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </button>
+                {renderCardAction(featuredEntry, true)}
               </div>
             </div>
           </article>
@@ -276,9 +301,9 @@ const DaNangPrivatePackages = ({
           {effectiveSecondary.length > 0 && (
             <div className="dn-commerce-packages__secondary-stack">
               {effectiveSecondary.map((entry) => {
-                const { product, priceDisplay, capability } = entry;
+                const { product, priceDisplay } = entry;
                 const img = product.images?.[0];
-                const rubric = SUBTYPE_RUBRICS[product.subtype]?.[lang] || product.subtype;
+                const rubric = productRubric(product, lang);
                 const durationLabel = resolveLocalized(product.duration?.label, lang);
 
                 return (
@@ -321,19 +346,10 @@ const DaNangPrivatePackages = ({
                               {priceDisplay.basisText}
                             </span>
                           )}
+                          {priceDisplay.statusText && <small>{priceDisplay.statusText}</small>}
                         </div>
 
-                        <button
-                          type="button"
-                          className="dn-commerce-packages__card-btn"
-                          disabled={
-                            capability.actionAvailability === ACTION_AVAILABILITY.UNAVAILABLE
-                          }
-                          onClick={(e) => handleProductActivation(entry, e)}
-                        >
-                          <span>{renderCardCtaLabel(entry)}</span>
-                          <ArrowUpRight size={15} aria-hidden="true" />
-                        </button>
+                        {renderCardAction(entry)}
                       </div>
                     </div>
                   </article>
@@ -347,9 +363,9 @@ const DaNangPrivatePackages = ({
         {additionalEntries.length > 0 && (
           <div className="dn-commerce-packages__spotlights">
             {additionalEntries.map((entry) => {
-              const { product, priceDisplay, capability } = entry;
+              const { product, priceDisplay } = entry;
               const durationLabel = resolveLocalized(product.duration?.label, lang);
-              const rubric = SUBTYPE_RUBRICS[product.subtype]?.[lang] || copy.spotlightTag;
+              const rubric = productRubric(product, lang) || copy.spotlightTag;
 
               return (
                 <div key={product.id} className="dn-commerce-packages__spotlight-bar">
@@ -377,17 +393,10 @@ const DaNangPrivatePackages = ({
                           {priceDisplay.basisText}
                         </span>
                       )}
+                      {priceDisplay.statusText && <small>{priceDisplay.statusText}</small>}
                     </div>
 
-                    <button
-                      type="button"
-                      className="dn-commerce-packages__card-btn"
-                      disabled={capability.actionAvailability === ACTION_AVAILABILITY.UNAVAILABLE}
-                      onClick={(e) => handleProductActivation(entry, e)}
-                    >
-                      <span>{renderCardCtaLabel(entry)}</span>
-                      <ArrowUpRight size={15} aria-hidden="true" />
-                    </button>
+                    {renderCardAction(entry)}
                   </div>
                 </div>
               );

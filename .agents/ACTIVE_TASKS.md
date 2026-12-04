@@ -417,6 +417,7 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Trường | Giá trị |
 |---|---|
 | Task ID | APM-01 |
+| Hình ảnh & Video Tour riêng | ADMIN_AGENT sửa Admin/API Media, phối hợp phạm vi Customer với WEB_AGENT. Ghi riêng luồng Hình ảnh & Video, không sửa Tổng quan hay phân loại. Kiểm thử bằng runtime và PostgreSQL disposable. |
 | Owner | ADMIN_AGENT |
 | Objective | Private Tour Product Management V2, T01–T14 và 10 màn hình Editor đã được Product Owner duyệt. |
 | Status | IN_PROGRESS |
@@ -424,7 +425,104 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Shared Resources | Runtime local :3000. Customer thuộc WEB_AGENT. Phối hợp trước khi thay đổi Customer hoặc restart runtime dùng chung. |
 | Dependencies | Catalog/PDP Foundation và Accommodation Master Specification |
 | Evidence | [Báo cáo APM-01](../docs/reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md). Đã nhập 45 hồ sơ Catalog chính thức trên development, chạy lại thêm 0. Còn nghiệm thu ADMIN trên runtime chính, xác minh dữ liệu công khai và tích hợp Customer với WEB_AGENT. |
+| Điểm đến Tour riêng | ADMIN_AGENT xác minh endpoint development trả đúng 10 mục với phiên Admin. Chrome trên PostgreSQL disposable đạt chọn, lưu, tải lại, đổi VI/KO và thử lại sau lỗi danh mục. |
 | Last Updated | 2026-12-03 |
+
+### PRIVATE-TOUR-05-2
+
+| Trường | Giá trị |
+|---|---|
+| Owner | ADMIN_AGENT |
+| Objective | F01, chia sẻ Pricing Engine cho Admin và Public Catalog API Tour riêng. |
+| Status | READY_FOR_OWNER_REVIEW |
+| Write Scope | Admin pricing engine, Public Catalog API, migration/grant Catalog cùng kiểm thử và báo cáo APM-01. Customer UI chỉ đọc. |
+| Shared Resources | Unified runtime localhost:3000, PostgreSQL development/disposable và tour mẫu 5N4Đ. |
+| Evidence | Admin/Public khớp hai tình huống mẫu, đủ 11 số khách và thử đổi/khôi phục giá qua Admin. Hợp đồng 05.3 ở APM-01. |
+| Last Updated | 2026-12-04 |
+
+### PRIVATE-TOUR-05-1
+
+| Trường | Giá trị |
+|---|---|
+| Owner | ADMIN_AGENT |
+| Objective | F06/F07: validation cấu hình và ổn định lưu Editor Tour riêng. |
+| Status | READY_FOR_OWNER_REVIEW |
+| Write Scope | Admin Tour riêng, Admin Catalog API, kiểm thử liên quan, báo cáo APM-01. |
+| Shared Resources | API/Admin localhost:3000 và PostgreSQL disposable; tour mẫu chỉ đọc. |
+| Evidence | Chrome và PostgreSQL disposable đạt các phép thử F06/F07. Bản sao đã gỡ công khai, tour mẫu khớp trước và sau. |
+| Last Updated | 2026-12-04 |
+
+### PRIVATE-TOUR-PHASE-03
+
+| Trường | Giá trị |
+|---|---|
+| Owner | ADMIN_AGENT, kiểm tra Customer trong phạm vi Owner duyệt |
+| Objective | Kiểm tra W01–W12 trên Chrome, đối chiếu Admin và giữ dữ liệu tour mẫu. |
+| Status | READY_FOR_OWNER_REVIEW |
+| Write Scope | Thao tác kiểm thử local qua UI, ảnh Chrome và phần Giai đoạn 03 trong báo cáo APM-01. |
+| Shared Resources | Tour mẫu và unified runtime localhost:3000. |
+| Evidence | W01–W12 đã kiểm tra, dữ liệu tour mẫu khớp sau khôi phục. [Kết quả](../docs/reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md). |
+| Last Updated | 2026-12-04 |
+
+### PRIVATE-TOUR-PHASE-02
+
+| Trường | Giá trị |
+|---|---|
+| Owner | ADMIN_AGENT |
+| Objective | Kiểm tra chín màn Admin của Tour riêng qua Chrome và xác nhận dữ liệu mẫu sau kiểm thử. |
+| Status | READY_FOR_OWNER_REVIEW |
+| Write Scope | Thao tác qua Admin trên localhost, bằng chứng Chrome và báo cáo hiện có. |
+| Shared Resources | Tour mẫu Giai đoạn 01 và runtime localhost:3000. |
+| Evidence | Chín màn đã kiểm tra. Tour gốc đã công khai lại và dữ liệu khớp bản chụp ban đầu. [Kết quả](../docs/reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md). |
+| Last Updated | 2026-12-04 |
+
+### PRIVATE-TOUR-PHASE-01
+
+| Trường | Giá trị |
+|---|---|
+| Owner | ADMIN_AGENT |
+| Objective | Tạo và nghiệm thu tour mẫu Đà Nẵng – Hội An – Bà Nà Hills, 5N4Đ, qua Chrome Admin. |
+| Status | READY_FOR_OWNER_REVIEW |
+| Write Scope | Dữ liệu của tour mới qua giao diện Admin và bằng chứng Chrome trong workspace. |
+| Shared Resources | Unified runtime localhost:3000 và PostgreSQL development. |
+| Evidence | Tour công khai local, đủ nội dung VI/KO và 5 ngày, xác minh PDP/Marketplace/Homepage qua Chrome. Ảnh trong `.local/phase01/`. |
+| Last Updated | 2026-12-04 |
+
+### TRAVEL-STYLE-SYNC
+
+| Trường | Giá trị |
+|---|---|
+| Owner | ADMIN_AGENT phối hợp WEB_AGENT, một lượt ghi theo phạm vi Owner cho phép |
+| Objective | Đồng bộ taxonomy phong cách KO/VI từ Admin đến Catalog, Marketplace, Home, điểm đến và PDP. |
+| Status | READY_FOR_OWNER_REVIEW |
+| Write Scope | Taxonomy trong packages/contracts, Admin phân loại, Catalog validation và các vị trí hiển thị phong cách Customer. |
+| Shared Resources | Unified runtime localhost:3000 và PostgreSQL development. |
+| Evidence | Chrome xác minh chọn/bỏ Golf, lọc Catalog/Marketplace và hiển thị Home, Đà Nẵng, PDP. Kiểm tra nhãn KO/VI đạt. |
+| Last Updated | 2026-12-04 |
+
+### APM-01-EDITOR-FINAL
+
+| Trường | Giá trị |
+|---|---|
+| Owner | ADMIN_AGENT |
+| Objective | Đồng nhất Itinerary, Bao gồm/Không gồm, Chính sách/FAQ và Hiển thị website. |
+| Status | READY_FOR_OWNER_REVIEW |
+| Write Scope | Editor Tour riêng và các component Admin trực tiếp phục vụ bốn tab. |
+| Shared Resources | Unified runtime localhost:3000, API và dữ liệu hiện có. |
+| Evidence | Chrome 1280/1440/1920 và kiểm thử lưu/reload trên localhost:3000 đạt. [Báo cáo APM-01](../docs/reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md). |
+| Last Updated | 2026-12-04 |
+
+### APM-01-INTRO-SAVE
+
+| Trường | Giá trị |
+|---|---|
+| Owner | ADMIN_AGENT |
+| Objective | Sửa lỗi lưu Nội dung giới thiệu Tour riêng và kiểm tra Customer PDP trên localhost:3000. |
+| Status | REVIEW |
+| Write Scope | Validation và lưu nội dung Admin/API, migration giới hạn cho product_content, kiểm thử liên quan. |
+| Shared Resources | Unified runtime localhost:3000 và PostgreSQL development. Customer chỉ đọc để xác minh. |
+| Evidence | Chrome localhost:3000 đạt lưu VI/KO, báo lỗi tại ô, giữ dữ liệu khi PATCH lỗi, refresh và Customer PDP nhận nội dung cập nhật. API mới đạt trên disposable. |
+| Last Updated | 2026-12-04 |
 
 
 ### PRIVATE-TOUR-OVERVIEW-REDESIGN
@@ -434,9 +532,185 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Task ID | PRIVATE-TOUR-OVERVIEW-REDESIGN |
 | Owner | WEB_AGENT |
 | Objective | Thiết kế lại màn Tổng quan (Overview) trong trang chỉnh sửa sản phẩm Tour riêng của Admin Super EZ Tour theo 3 khu vực nghiệp vụ, song ngữ VI/KO và dữ liệu thực tế |
-| Status | IN_PROGRESS |
+| Status | REVIEW |
 | Write Scope | `apps/admin/src/features/products/TourOverview.tsx`, `apps/admin/src/features/products/TourOverview.module.css`, `apps/admin/src/features/products/tourOverviewModel.ts`, truyền prop `<TourOverview />` trong `apps/admin/src/features/products/ProductEditor.tsx`, và `apps/admin/tests/tour-overview.test.ts` |
 | Shared Resources | Dùng chung runtime `http://localhost:3000/admin/`; giữ nguyên `TourPlacements`, Header, Sidebar, Editor Nav, save/publish/unpublish/preview và các tab Admin khác thuộc quyền `ADMIN_AGENT`; không thay đổi API, PostgreSQL, Pricing Engine hoặc Customer Website |
 | Dependencies | Private Tour Product Editor (`APM-01`) và Pricing Preview API `/api/v1/catalog/tours/pricing-preview` |
 | Blockers | Không ghi nhận (phối hợp `PRIVATE-TOUR-OVERVIEW-ADMIN` đã ghi trong `HANDOFF.md`) |
 | Last Updated | 2026-12-03 |
+
+
+### PRIVATE-TOUR-CLASSIFICATION-REDESIGN
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | PRIVATE-TOUR-CLASSIFICATION-REDESIGN |
+| Owner | WEB_AGENT (phối hợp ADMIN_AGENT trên `apps/api` & `apps/admin`) |
+| Objective | Thiết kế lại và hoàn thiện toàn bộ chức năng màn Thông tin & phân loại Tour riêng theo dữ liệu PostgreSQL và API thực tế, đồng bộ toàn bộ Admin & Customer Website |
+| Status | REVIEW |
+| Write Scope | `apps/api/migrations/021_private_tour_classification.sql`, `apps/api/src/modules/admin/{catalog-draft-grants.ts,catalog-drafts.ts,routes.ts}`, `apps/api/src/modules/catalog/routes.ts`, `apps/api/tests/support/{prepare-development-catalog.ts,provision-disposable.ts,provision-local-managed-role.ts,provision-managed-lead-role.ts}`, `apps/admin/{vite.config.ts,src/ui/format.ts}`, `apps/admin/src/features/products/{drafts.ts,TourClassificationEditor.tsx,TourClassificationEditor.module.css,tourClassificationModel.ts,ProductEditor.tsx,TourOverview.tsx,tourOverviewModel.ts,PrivateTourList.tsx}`, `apps/admin/tests/tour-classification.test.ts`, `apps/web/src/pages/{Marketplace/marketplaceData.js,Marketplace/Marketplace.jsx,Home/sections/SignatureJourneys/SignatureJourneys.jsx}`, `apps/web/src/features/commerce/product-detail/ProductDetailFoundation.jsx` |
+| Shared Resources | Runtime dùng chung `:3000/:3103/:4302` và PostgreSQL development (`superez_lead_dev`); giữ nguyên Admin Layout, Header, Sidebar, Editor Nav, save/publish/unpublish/preview và toàn bộ dữ liệu sản phẩm hiện có (migration additive 021, không suy diễn giá trị chưa xác nhận) |
+| Dependencies | Migration `020_private_tour_draft_media.sql` và `PRIVATE-TOUR-OVERVIEW-REDESIGN` |
+| Blockers | Không ghi nhận (phối hợp `PRIVATE-TOUR-CLASSIFICATION-SYNC` đã ghi trong `HANDOFF.md`) |
+| Last Updated | 2026-12-03 |
+
+
+### PRIVATE-TOUR-PRICING-V2
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | PRIVATE-TOUR-PRICING-V2 |
+| Sửa lưu cấu hình | ADMIN_AGENT xác minh API development cũ từ chối trường giá V2. API hiện tại đã nhận schema V2. Chrome và truy vấn JSONB trên PostgreSQL disposable xác minh lưu, lỗi theo trường, giữ dữ liệu và đọc lại cả 5 nhóm. |
+| Owner | WEB_AGENT (phối hợp ADMIN_AGENT trên `apps/api` & `apps/admin`) |
+| Objective | Hoàn thiện màn Quản lý giá — Tour riêng với 4 hình thức giá (`fixed`, `tiered`, `group`, `quote-only`), cấu hình bổ sung thu gọn (trẻ em, phụ thu, gói dịch vụ, mùa, điều kiện/thuế), tái sử dụng Pricing Engine, đồng bộ Overview và Customer Website |
+| Status | REVIEW |
+| Write Scope | `apps/api/src/modules/admin/{tour-pricing.ts,catalog-drafts.ts,routes.ts}`, `apps/api/tests/unit/tour-pricing.test.ts`, `apps/admin/src/ui/format.ts`, `apps/admin/src/features/products/{drafts.ts,TourPricingManager.tsx,TourPricingManager.module.css,ProductEditor.tsx,tourOverviewModel.ts,TourOverview.tsx}`, `apps/admin/tests/tour-overview.test.ts` |
+| Shared Resources | Runtime dùng chung `:3000/:3103/:4302`; giữ nguyên schema DB hiện tại (mở rộng `private_tour_pricing.configuration` JSONB tương thích ngược + `products.price_unit` đã cho phép `'group'`), không tạo bộ tính giá riêng, không hiển thị giá vốn/lợi nhuận |
+| Dependencies | `PRIVATE-TOUR-CLASSIFICATION-REDESIGN`, `private_tour_pricing` (`015`), `/api/v1/admin/catalog/tours/pricing-preview` |
+| Blockers | Không ghi nhận (phối hợp `PRIVATE-TOUR-PRICING-SYNC` đã ghi trong `HANDOFF.md`) |
+| Last Updated | 2026-12-03 |
+
+
+### PDP-GALLERY-UPGRADE
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | PDP-GALLERY-UPGRADE |
+| Owner | WEB_AGENT |
+| Objective | Nâng cấp bố cục Shared Product Gallery trên Product Detail thành Premium Mosaic Gallery (adaptive 0/1/2/3/4/5/>5 ảnh, Album Viewer, responsive Tablet & Mobile carousel), giữ nguyên ảnh, dữ liệu và business logic |
+| Status | REVIEW |
+| Write Scope | `apps/web/src/features/commerce/product-detail/{ProductMediaGallery.jsx,ProductDetailFoundation.css}`, `apps/web/src/features/commerce/product-detail/private-tour/PrivateTourExperience.css` |
+| Shared Resources | Customer runtime `http://localhost:3000/`; dùng chung cho cả 10 danh mục sản phẩm; không chạm Admin, Backend, DB, API hay dữ liệu Catalog |
+| Dependencies | `ProductDetailFoundation.jsx`, `ProductDetail.jsx`, `PrivateTourExperience.jsx` |
+| Blockers | Không |
+| Last Updated | 2026-12-03 |
+
+
+### PRIVATE-TOUR-ITINERARY-REDESIGN
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | PRIVATE-TOUR-ITINERARY-REDESIGN |
+| Owner | WEB_AGENT (phối hợp ADMIN_AGENT trên `apps/api` & `apps/admin`) |
+| Objective | Thiết kế lại màn Lịch trình Tour riêng thành Itinerary Builder 2 cột (25%/75%), thích ứng 3 loại tour, đầy đủ hoạt động/kéo thả/bữa ăn/lưu trú/phương tiện/Media Library, lưu PostgreSQL và map hiển thị Customer PDP |
+| Status | REVIEW |
+| Write Scope | `apps/api/migrations/023_private_tour_itinerary.sql`, `apps/api/src/modules/admin/{tour-itinerary.ts,catalog-drafts.ts,catalog-draft-grants.ts}`, `apps/api/src/modules/catalog/routes.ts`, `apps/api/tests/unit/tour-itinerary.test.ts`, `apps/admin/src/features/products/{drafts.ts,ProductEditor.tsx,tourOverviewModel.ts,itinerary/*}`, `apps/admin/src/ui/format.ts`, `apps/web/src/features/commerce/product-detail/private-tour/PrivateTourExperience.{jsx,css}` |
+| Shared Resources | Runtime dùng chung `http://localhost:3000/`, `superez_lead_dev` PostgreSQL (`023` additive), tái sử dụng `MediaLibraryPicker`; giữ nguyên các màn Admin khác và dữ liệu `product_content` cũ |
+| Dependencies | `021_private_tour_classification.sql`, `022_private_tour_content_write.sql`, `MediaLibraryPicker.tsx` |
+| Blockers | Không |
+| Last Updated | 2026-12-04 |
+
+
+### PRIVATE-TOUR-EDITOR-FINAL-UX
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | PRIVATE-TOUR-EDITOR-FINAL-UX |
+| Owner | WEB_AGENT |
+| Objective | Hoàn thiện đồng bộ 4 tab còn lại của Private Tour Product Editor (E01 Itinerary Builder polish, E02 Inclusions/Exclusions, E03 Policies & FAQ, E04 Website Distribution Manager) thuần Frontend Admin, không sửa Backend/DB/API Contracts |
+| Status | REVIEW |
+| Write Scope | `apps/admin/src/features/products/{ProductEditor.tsx,tourOverviewModel.ts,itinerary/*,services/*,policy/*,distribution/*}`, `apps/admin/tests/tour-editor-final.test.ts` |
+| Shared Resources | Runtime `http://localhost:3000/admin/`; tái sử dụng API, Design System, MediaLibraryPicker, Product Preview và cơ chế Lưu hiện có; tuyệt đối không sửa `apps/api/` hay `apps/web/` |
+| Dependencies | `PRIVATE-TOUR-ITINERARY-REDESIGN`, `PRIVATE-TOUR-PRICING-V2`, `PRIVATE-TOUR-CLASSIFICATION-REDESIGN`, `PRIVATE-TOUR-OVERVIEW-REDESIGN` |
+| Blockers | Không |
+| Last Updated | 2026-12-04 |
+
+
+### SHARED-PRODUCT-CARD-V2
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | SHARED-PRODUCT-CARD-V2 |
+| Owner | WEB_AGENT |
+| Objective | Nâng cấp Shared Product Card V2 (PC01–PC10) theo phong cách Premium Travel Commerce, đồng bộ Homepage Signature Journeys, Marketplace và Related Products trên cả 10 danh mục |
+| Status | REVIEW |
+| Write Scope | `apps/web/src/features/commerce/components/{PremiumProductCard.jsx,PremiumProductCard.css}`, `apps/web/src/pages/Home/sections/SignatureJourneys/SignatureJourneys.jsx`, `apps/web/src/pages/Marketplace/Marketplace.jsx`, `apps/web/src/features/commerce/product-detail/ProductDetailFoundation.{jsx,css}` |
+| Shared Resources | Customer runtime `http://localhost:3000/`; giữ nguyên hình ảnh, dữ liệu Catalog, Pricing Engine, Navbar, Hero Banner và các animation đã duyệt; không chạm Admin/Backend/DB/API |
+| Dependencies | `marketplaceData.js`, `SignatureJourneys.jsx`, `Marketplace.jsx`, `ProductDetailFoundation.jsx` |
+| Blockers | Không |
+| Last Updated | 2026-12-04 |
+
+
+### PDP-LAYOUT-V3
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | PDP-LAYOUT-V3 |
+| Owner | WEB_AGENT |
+| Objective | Nâng cấp phần đầu trang Product Detail (PG01–PG10): bố cục 2 cột 66/34 (Asymmetric Gallery 67/33 + Sticky Configuration Panel cùng hàng), Header gọn với Signature Icons, chống upscale ảnh vỡ nét, Video Preview Card & responsive 6 viewport |
+| Status | REVIEW |
+| Write Scope | `apps/web/src/features/commerce/product-detail/{ProductDetailFoundation.jsx,ProductDetailFoundation.css,ProductMediaGallery.jsx,private-tour/PrivateTourExperience.jsx,private-tour/PrivateTourExperience.css}` |
+| Shared Resources | Customer runtime `http://localhost:3000/`; giữ nguyên dữ liệu Admin/Catalog, Pricing Engine, Booking Resolver, Trip Builder, Consultation, Backend/DB/API |
+| Dependencies | `PDP-GALLERY-UPGRADE`, `SHARED-PRODUCT-CARD-V2` |
+| Blockers | Không |
+| Last Updated | 2026-12-04 |
+
+
+### SIGNATURE-PRIVATE-TOUR-CONFIG-PA3
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | SIGNATURE-PRIVATE-TOUR-CONFIG-PA3 |
+| Owner | WEB_AGENT |
+| Objective | Thay thế Tour Configuration Panel bằng thiết kế PA3 — Signature Private Tour: đưa panel ngang hàng với Product Heading (66/34), Signature Navy Header, Compact Calendar DatePicker, Travelers 2 hàng rolling numbers, Price Summary divider, CTA cam và animation tôn trọng prefers-reduced-motion |
+| Status | REVIEW |
+| Write Scope | `apps/web/src/features/commerce/product-detail/{ProductDetailFoundation.jsx,ProductDetailFoundation.css,private-tour/PrivateTourExperience.jsx,private-tour/PrivateTourExperience.css,private-tour/SignatureDatePicker.jsx}` |
+| Shared Resources | Customer runtime `http://localhost:3000/`; giữ nguyên Gallery, media, Catalog data, Pricing Engine, Booking Resolver, Trip Builder, Consultation, Navbar, Backend/DB/API |
+| Dependencies | `PDP-LAYOUT-V3` |
+| Blockers | Không |
+| Last Updated | 2026-12-04 |
+
+### PRIVATE-TOUR-05-3
+
+| Trường | Giá trị |
+|---|---|
+| Owner | WEB_AGENT · người sửa duy nhất cho Pricing Panel 05.3 theo chỉ định Owner |
+| Status | READY_FOR_OWNER_REVIEW · Pricing Panel tinh giản đã kiểm thử Chrome |
+| Write Scope | Customer PDP Pricing Panel, điểm tích hợp PDP riêng, mục 05.3 APM-01 |
+| Shared Resources | localhost:3000 và tour mẫu. Giá Admin chỉ dùng kiểm thử có khôi phục |
+| Dependencies | PRIVATE-TOUR-05-2; kế thừa bố cục SIGNATURE-PRIVATE-TOUR-CONFIG-PA3 |
+| Last Updated | 2026-12-04 |
+
+### PRIVATE-TOUR-05-4
+
+| Trường | Giá trị |
+|---|---|
+| Owner | ADMIN_AGENT / WEB_AGENT · cùng phiên triển khai F05, một người ghi |
+| Status | READY_FOR_OWNER_REVIEW |
+| Write Scope | Catalog projection và placement, Customer product card Homepage/Marketplace/Đà Nẵng, APM-01 |
+| Shared Resources | localhost:3000, tour mẫu có khôi phục |
+| Dependencies | PRIVATE-TOUR-05-3 |
+| Last Updated | 2026-12-04 |
+
+### PRIVATE-TOUR-05-5
+
+| Trường | Giá trị |
+|---|---|
+| Owner | ADMIN_AGENT · single writer cho tích hợp API/Admin/Web và phần mở rộng contract Tour riêng |
+| Status | READY_FOR_OWNER_REVIEW |
+| Write Scope | Trip Builder, Shared Consultation và CRM hiện có, APM-01 |
+| Shared Resources | Runtime development localhost, synthetic intake với các gate hiện có |
+| Dependencies | PRIVATE-TOUR-05-4 |
+| Last Updated | 2026-12-04 |
+
+### PRIVATE-TOUR-05-6
+
+| Trường | Giá trị |
+|---|---|
+| Owner | ADMIN_AGENT · single writer F08 Admin/API/PostgreSQL và Customer preview theo Owner |
+| Status | READY_FOR_OWNER_REVIEW |
+| Write Scope | Preview, checklist công khai, placement thực tế, Hội An phụ thuộc Đà Nẵng và APM-01 |
+| Shared Resources | Runtime localhost và schema Catalog |
+| Dependencies | PRIVATE-TOUR-05-5 |
+| Last Updated | 2026-12-04 |
+
+### PRIVATE-TOUR-06
+
+| Trường | Giá trị |
+|---|---|
+| Owner | ADMIN_AGENT · nghiệm thu Private Tour V1 |
+| Status | READY_FOR_FINAL_OWNER_ACCEPTANCE |
+| Write Scope | Test ingress Admin tồn đọng 05.1 và tổng hợp APM-01/Registry/Handoff/Project Status |
+| Shared Resources | localhost:3000, một tour synthetic mới và PostgreSQL disposable cho test ingress |
+| Dependencies | PRIVATE-TOUR-05-1 đến PRIVATE-TOUR-05-6 |
+| Last Updated | 2026-12-04 |

@@ -100,13 +100,13 @@ export function MediaGallery({
                   setDraggedId(image.id);
                 }}
                 onDragOver={(e) => {
-                  if (!draggedId || image.isPendingAttach) return;
+                  if (!draggedId) return;
                   e.preventDefault();
                   if (overId !== image.id) setOverId(image.id);
                 }}
                 onDrop={(e) => {
                   e.preventDefault();
-                  if (draggedId && !image.isPendingAttach) {
+                  if (draggedId) {
                     onReorder(reorderById(items, draggedId, image.id));
                   }
                   setDraggedId(null);

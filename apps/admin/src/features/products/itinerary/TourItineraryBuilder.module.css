@@ -1,0 +1,507 @@
+.builder {
+  display: grid;
+  gap: 16px;
+}
+
+.topBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-alt, #faf8f5);
+}
+
+.topMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 0.9rem;
+}
+
+.typeBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(168, 65, 22, 0.1);
+  color: var(--brand, #a84116);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.linkBtn {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--brand, #a84116);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.progressWrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 210px;
+}
+
+.progressTrack {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  min-width: 90px;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--brand, #a84116);
+  transition: width 0.2s ease;
+}
+
+.progressLabel {
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.warningBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #e7b97c;
+  border-radius: 9px;
+  background: #fff9f0;
+  color: #7c4200;
+  font-size: 0.88rem;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(210px, 25%) minmax(0, 75%);
+  gap: 16px;
+  align-items: start;
+}
+
+.dayListPanel {
+  position: sticky;
+  top: 16px;
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+}
+
+.dayListHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dayListHeader h3 {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.dayItems {
+  display: grid;
+  gap: 6px;
+}
+
+.dayCard {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: var(--ink);
+}
+
+.dayCard[data-active="true"] {
+  border-color: var(--brand, #a84116);
+  background: rgba(168, 65, 22, 0.06);
+}
+
+.dayCard[data-excess="true"] {
+  border-style: dashed;
+  border-color: #d98c2b;
+}
+
+.dayCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.dayLabel {
+  font-size: 0.8rem;
+  font-weight: 750;
+  color: var(--brand, #a84116);
+}
+
+.statusDot {
+  font-size: 0.72rem;
+  font-weight: 650;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.statusComplete {
+  background: #e6f5ec;
+  color: #166534;
+}
+
+.statusPartial {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.statusEmpty {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.dayTitlePreview {
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dayMetaLine {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.timeSlotList {
+  display: grid;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.timeSlotChip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--surface-alt, #faf8f5);
+  font-size: 0.78rem;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dayListActions {
+  display: grid;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.editorColumn {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.sectionCard {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sectionHeader h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.dayHeaderTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.copySelect {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  font: inherit;
+  font-size: 0.84rem;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.field {
+  display: grid;
+  gap: 5px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.field input,
+.field textarea,
+.field select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-weight: 400;
+}
+
+.fieldError {
+  color: var(--danger, #b42318);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.activityList {
+  display: grid;
+  gap: 12px;
+}
+
+.activityCard {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-alt, #faf8f5);
+}
+
+.activityCard[data-drag-over="true"] {
+  border-color: var(--brand, #a84116);
+  box-shadow: 0 0 0 2px rgba(168, 65, 22, 0.14);
+}
+
+.activityTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.activityDragGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dragHandle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface, #fff);
+  color: var(--muted);
+  cursor: grab;
+}
+
+.activityBadge {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.activityActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.smallBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.smallBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dangerBtn {
+  color: var(--danger, #b42318);
+}
+
+.activityTimeRow {
+  display: grid;
+  grid-template-columns: 130px 130px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.activityMediaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.activityThumb {
+  width: 84px;
+  height: 56px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  display: block;
+}
+
+.mealGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mealBox {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-alt, #faf8f5);
+}
+
+.checkLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.checkLabel input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.dayGalleryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 10px;
+}
+
+.dayGalleryCard {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface-alt, #faf8f5);
+}
+
+.dayGalleryCard img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+}
+
+.dayGalleryRemove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--danger, #b42318);
+  cursor: pointer;
+}
+
+.emptyHint {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+@media (max-width: 960px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+  .dayListPanel {
+    position: static;
+  }
+  .grid2,
+  .grid3,
+  .mealGrid,
+  .activityTimeRow {
+    grid-template-columns: 1fr;
+  }
+}

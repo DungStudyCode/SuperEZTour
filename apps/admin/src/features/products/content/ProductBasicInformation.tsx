@@ -8,6 +8,8 @@ interface ProductBasicInformationProps {
   config: CategoryContentConfig;
   name: string;
   summary: string;
+  nameError?: string;
+  summaryError?: string;
   locked: boolean;
   onNameChange: (val: string) => void;
   onSummaryChange: (val: string) => void;
@@ -18,6 +20,8 @@ export function ProductBasicInformation({
   config,
   name,
   summary,
+  nameError,
+  summaryError,
   locked,
   onNameChange,
   onSummaryChange,
@@ -56,11 +60,12 @@ export function ProductBasicInformation({
           disabled={locked}
           placeholder={isKo ? config.namePlaceholderKo : config.namePlaceholderVi}
           value={name}
+          aria-invalid={Boolean(nameError||nameCheck.errorVi)}
           onChange={(e) => onNameChange(e.target.value)}
         />
-        {nameCheck.errorVi && (
+        {(nameError||nameCheck.errorVi) && (
           <p role="alert" className={css.fieldError}>
-            {t(nameCheck.errorVi, nameCheck.errorKo ?? nameCheck.errorVi)}
+            {nameError??t(nameCheck.errorVi!,nameCheck.errorKo??nameCheck.errorVi!)}
           </p>
         )}
       </label>
@@ -84,12 +89,13 @@ export function ProductBasicInformation({
           disabled={locked}
           placeholder={isKo ? config.summaryHintKo : config.summaryHintVi}
           value={summary}
+          aria-invalid={Boolean(summaryError||summaryCheck.errorVi)}
           onChange={(e) => onSummaryChange(e.target.value)}
         />
         <p className={css.fieldHint}>{isKo ? config.summaryHintKo : config.summaryHintVi}</p>
-        {summaryCheck.errorVi && (
+        {(summaryError||summaryCheck.errorVi) && (
           <p role="alert" className={css.fieldError}>
-            {t(summaryCheck.errorVi, summaryCheck.errorKo ?? summaryCheck.errorVi)}
+            {summaryError??t(summaryCheck.errorVi!,summaryCheck.errorKo??summaryCheck.errorVi!)}
           </p>
         )}
       </label>

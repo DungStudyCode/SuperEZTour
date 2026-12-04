@@ -1,3 +1,4 @@
+import {TRAVEL_STYLE_LABELS} from '@superez/contracts';
 import { computeContentCompleteness } from './content/ContentValidation.ts';
 import { getCategoryContentConfig } from './content/contentConfig.ts';
 import type { CatalogContent, CatalogDraft, Publication, TourPricing } from './drafts.ts';
@@ -98,22 +99,20 @@ export const DESTINATION_LABELS: Record<string, { vi: string; ko: string }> = {
 };
 
 export const SERVICE_FORMAT_LABELS: Record<string, { vi: string; ko: string }> = {
-  'multi-day': { vi: 'Nhiều ngày', ko: '여러 날' },
-  day: { vi: 'Trong ngày', ko: '당일' },
+  'multi-day': { vi: 'Tour nhiều ngày', ko: '다일 투어' },
+  day: { vi: 'Tour trong ngày', ko: '당일 투어' },
+  flexible: { vi: 'Tour thiết kế theo yêu cầu', ko: '맞춤 일정 투어' },
   'half-day': { vi: 'Nửa ngày', ko: '반일' },
   'single-use': { vi: 'Một lần', ko: '1회' },
-  flexible: { vi: 'Linh hoạt', ko: '유연' },
 };
 
-export const TOUR_STYLE_LABELS: Record<string, { vi: string; ko: string }> = {
-  family: { vi: 'Gia đình', ko: '가족' },
-  couple: { vi: 'Cặp đôi', ko: '커플' },
-  wellness: { vi: 'Nghỉ dưỡng', ko: '웰니스' },
-  culture: { vi: 'Văn hóa', ko: '문화' },
-  outdoor: { vi: 'Ngoài trời', ko: '야외' },
-  luxury: { vi: 'Cao cấp', ko: '럭셔리' },
-  food: { vi: 'Ẩm thực', ko: '미식' },
+export const SERVICE_MODE_LABELS: Record<string, { vi: string; ko: string }> = {
+  package: { vi: 'Tour trọn gói', ko: '올인클루시브 패키지' },
+  'land-tour': { vi: 'Land tour (Không gồm vé máy bay)', ko: '랜드 투어 (항공권 미포함)' },
+  custom: { vi: 'Dịch vụ linh hoạt theo yêu cầu', ko: '맞춤형 유연 서비스' },
 };
+
+export const TOUR_STYLE_LABELS = TRAVEL_STYLE_LABELS;
 
 const nonEmpty = (value: string | null | undefined): boolean => typeof value === 'string' && value.trim().length > 0;
 
@@ -131,6 +130,13 @@ export function getServiceFormatLabel(serviceFormat: string | null | undefined, 
   return locale === 'ko' ? entry.ko : entry.vi;
 }
 
+export function getServiceModeLabel(serviceMode: string | null | undefined, locale: Locale): string | null {
+  if (!nonEmpty(serviceMode)) return null;
+  const entry = SERVICE_MODE_LABELS[serviceMode!];
+  if (!entry) return serviceMode!;
+  return locale === 'ko' ? entry.ko : entry.vi;
+}
+
 export function getStyleLabels(styles: string[] | undefined, locale: Locale): string[] {
   if (!styles?.length) return [];
   return styles.map((key) => {
@@ -142,9 +148,19 @@ export function getStyleLabels(styles: string[] | undefined, locale: Locale): st
 export function formatTourDuration(
   serviceFormat: string | null | undefined,
   durationMinutes: string | number | null | undefined,
-  locale: Locale
+  locale: Locale,
+  durationNights?: string | number | null
 ): string | null {
+  if (serviceFormat === 'flexible') {
+    return locale === 'ko' ? '맞춤 일정' : 'Thời lượng theo yêu cầu';
+  }
   const minutes = typeof durationMinutes === 'string' ? (durationMinutes.trim() ? Number(durationMinutes) : NaN) : Number(durationMinutes);
+  const nightsVal =
+    durationNights === undefined || durationNights === null || durationNights === ''
+      ? null
+      : Number(durationNights);
+  const hasExplicitNights = nightsVal !== null && Number.isInteger(nightsVal) && nightsVal >= 0;
+
   if (!Number.isFinite(minutes) || minutes <= 0) {
     if (serviceFormat === 'day') return locale === 'ko' ? '당일' : 'Trong ngày';
     if (serviceFormat === 'half-day') return locale === 'ko' ? '반일' : 'Nửa ngày';
@@ -154,8 +170,10 @@ export function formatTourDuration(
   if (serviceFormat === 'multi-day' || (minutes >= 1440 && minutes % 1440 === 0)) {
     const days = Math.max(1, Math.round(minutes / 1440));
     if (days >= 2) {
-      const nights = days - 1;
-      return locale === 'ko' ? `${nights}박 ${days}일` : `${days} ngày ${nights} đêm (${days}N${nights}Đ)`;
+      if (hasExplicitNights) {
+        return locale === 'ko' ? `${nightsVal}박 ${days}일` : `${days} ngày ${nightsVal} đêm (${days}N${nightsVal}Đ)`;
+      }
+      return locale === 'ko' ? `${days}일` : `${days} ngày`;
     }
     return locale === 'ko' ? '당일 (1일)' : '1 ngày (Trong ngày)';
   }
@@ -281,6 +299,15 @@ export function isStructuredPricingValid(
     };
   }
 
+  if (pricing.mode === 'group') {
+    const hasGroupAmount = pricing.groupAmount != null && Number.isInteger(pricing.groupAmount) && pricing.groupAmount > 0;
+    return {
+      configured: hasGroupAmount || min !== null || max !== null,
+      valid: hasBounds && hasGroupAmount,
+      isQuoteOnly: false,
+    };
+  }
+
   const tiers = [...pricing.tiers].sort((a, b) => a.from - b.from);
   const anyInput = tiers.length > 0 || min !== null || max !== null;
   if (!hasBounds || !tiers.length) {
@@ -307,24 +334,26 @@ export function resolveOverviewPricing(input: {
   hasSavedPricing: boolean;
   savedPriceMode?: string | null;
   savedPriceAmount?: number | null;
+  savedPriceUnit?: string | null;
   savedPriceCurrency?: 'KRW' | 'VND';
   previewReference?: number | null;
   previewInvalid?: boolean;
 }): OverviewPriceSummary {
-  const { pricing, pricingDirty, hasSavedPricing, savedPriceMode, savedPriceAmount, savedPriceCurrency, previewReference, previewInvalid } = input;
+  const { pricing, pricingDirty, hasSavedPricing, savedPriceMode, savedPriceAmount, savedPriceUnit, savedPriceCurrency, previewReference, previewInvalid } = input;
   const currency = !hasSavedPricing && !pricingDirty ? (savedPriceCurrency ?? pricing.currency) : pricing.currency;
 
   if (!pricingDirty && !hasSavedPricing && savedPriceMode && savedPriceMode !== 'quote-only' && typeof savedPriceAmount === 'number' && savedPriceAmount > 0) {
     const isStarting = savedPriceMode === 'starting';
+    const isGroup = savedPriceUnit === 'group';
     return {
       kind: 'priced',
       amount: savedPriceAmount,
       currency,
       isStarting,
-      unitVi: 'mỗi khách',
-      unitKo: '1인 기준',
-      modeVi: isStarting ? 'Giá theo số lượng khách' : 'Giá cố định trên mỗi khách',
-      modeKo: isStarting ? '인원별 요금' : '1인 고정 요금',
+      unitVi: isGroup ? 'trọn đoàn' : 'mỗi khách',
+      unitKo: isGroup ? '단체' : '1인 기준',
+      modeVi: isStarting ? 'Giá theo số lượng khách' : isGroup ? 'Giá trọn đoàn' : 'Giá cố định trên mỗi khách',
+      modeKo: isStarting ? '인원별 요금' : isGroup ? '단체 총 요금' : '1인 고정 요금',
       tierCount: pricing.tiers.length,
       noteVi: null,
       noteKo: null,
@@ -350,7 +379,8 @@ export function resolveOverviewPricing(input: {
   const check = isStructuredPricingValid(pricing, { hasSavedPricing, pricingDirty, savedPriceMode, savedPriceAmount });
   const fallbackSaved = !pricingDirty && typeof savedPriceAmount === 'number' && savedPriceAmount > 0 ? savedPriceAmount : null;
   const fixedAmount = pricing.mode === 'fixed' ? (pricing.fixed && pricing.fixed > 0 ? pricing.fixed : null) : null;
-  const resolvedAmount = previewInvalid ? null : (previewReference ?? fallbackSaved ?? fixedAmount);
+  const groupAmount = pricing.mode === 'group' ? (pricing.groupAmount && pricing.groupAmount > 0 ? pricing.groupAmount : null) : null;
+  const resolvedAmount = previewInvalid ? null : (previewReference ?? fallbackSaved ?? fixedAmount ?? groupAmount);
 
   if (pricing.mode === 'fixed') {
     if (resolvedAmount && resolvedAmount > 0) {
@@ -380,6 +410,37 @@ export function resolveOverviewPricing(input: {
       tierCount: 0,
       noteVi: 'Chưa có giá bán hợp lệ — đang hiển thị trạng thái Liên hệ báo giá.',
       noteKo: '유효한 판매가가 없어 요금 문의 상태로 표시됩니다.',
+    };
+  }
+
+  if (pricing.mode === 'group') {
+    if (resolvedAmount && resolvedAmount > 0) {
+      return {
+        kind: 'priced',
+        amount: resolvedAmount,
+        currency,
+        isStarting: false,
+        unitVi: 'trọn đoàn',
+        unitKo: '단체',
+        modeVi: 'Giá trọn đoàn',
+        modeKo: '단체 총 요금',
+        tierCount: 0,
+        noteVi: check.valid ? null : 'Cần hoàn thiện quy mô đoàn tại Thông tin & phân loại.',
+        noteKo: check.valid ? null : '정보 및 분류에서 인원 범위를 완료해 주세요.',
+      };
+    }
+    return {
+      kind: 'invalid-quote',
+      amount: null,
+      currency,
+      isStarting: false,
+      unitVi: 'trọn đoàn',
+      unitKo: '단체',
+      modeVi: 'Giá trọn đoàn',
+      modeKo: '단체 총 요금',
+      tierCount: 0,
+      noteVi: 'Chưa có giá trọn đoàn hợp lệ — đang hiển thị trạng thái Liên hệ báo giá.',
+      noteKo: '유효한 단체 총 요금이 없어 요금 문의 상태로 표시됩니다.',
     };
   }
 
@@ -457,7 +518,7 @@ export function evaluateProductCompleteness(input: {
 
   // 1. Thông tin & phân loại
   const durVal = durationMinutes.trim() ? Number(durationMinutes) : NaN;
-  const hasDuration = Number.isFinite(durVal) && durVal > 0;
+  const hasDuration = serviceFormat === 'flexible' || (Number.isFinite(durVal) && durVal > 0);
   const hasGuestBounds =
     pricing.minGuests !== null &&
     pricing.maxGuests !== null &&
@@ -690,6 +751,8 @@ export function evaluateProductCompleteness(input: {
 }
 
 export function evaluateWebsiteVisibility(input: {
+  hasStructuredItinerary?: boolean;
+  itineraryExceedsDuration?: boolean;
   publication: Publication;
   salesStatus?: CatalogDraft['salesStatus'];
   placements: string[];
@@ -751,12 +814,16 @@ export function evaluateWebsiteVisibility(input: {
   }
 
   const dur = durationMinutes.trim() ? Number(durationMinutes) : NaN;
-  if (!nonEmpty(serviceFormat) || !Number.isFinite(dur) || dur <= 0) {
+  const durationValid = serviceFormat === 'flexible' || (Number.isFinite(dur) && dur > 0);
+  if (!nonEmpty(serviceFormat) || !durationValid) {
     missingRequirements.push({ vi: 'Loại tour & thời lượng', ko: '투어 유형 및 소요 시간' });
   }
 
-  if (!contentItems.some((item) => item.kind === 'section')) {
+  if (!input.hasStructuredItinerary && !contentItems.some((item) => item.kind === 'section')) {
     missingRequirements.push({ vi: 'Lịch trình tối thiểu 1 mục', ko: '최소 1개 이상의 일정 항목' });
+  }
+  if (input.itineraryExceedsDuration) {
+    missingRequirements.push({ vi: 'Lịch trình vượt thời lượng', ko: '일정이 투어 기간을 초과합니다' });
   }
 
   const priceEval = isStructuredPricingValid(pricing, { hasSavedPricing, pricingDirty, savedPriceMode, savedPriceAmount });

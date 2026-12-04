@@ -218,12 +218,7 @@ export function MediaDetailModal({
         <button
           type="button"
           className={css.dangerBtn}
-          disabled={locked || isCover}
-          title={
-            isCover
-              ? t('Không thể gỡ ảnh đang làm ảnh đại diện. Hãy đổi ảnh đại diện khác trước.', '대표 이미지는 제거할 수 없습니다.')
-              : undefined
-          }
+          disabled={locked}
           onClick={() => {
             if (
               window.confirm(
@@ -242,17 +237,15 @@ export function MediaDetailModal({
         </button>
 
         <div className={css.detailFooterRight}>
-          {!draft.isPendingAttach && (
-            <button
-              type="button"
-              className={css.secondaryBtn}
-              disabled={locked}
-              onClick={() => onReplaceRequest(draft)}
-            >
-              <RefreshCw size={14} />
-              {t('Thay ảnh', '이미지 교체')}
-            </button>
-          )}
+          <button
+            type="button"
+            className={css.secondaryBtn}
+            disabled={locked}
+            onClick={() => onReplaceRequest(draft)}
+          >
+            <RefreshCw size={14} />
+            {t('Thay ảnh', '이미지 교체')}
+          </button>
           <button
             type="button"
             className="primary"

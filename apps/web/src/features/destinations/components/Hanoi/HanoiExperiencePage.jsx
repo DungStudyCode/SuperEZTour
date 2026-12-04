@@ -12,6 +12,7 @@ import TripBuilderMorph from '../TripBuilderMorph/TripBuilderMorph';
 import CustomerStories from '../CustomerStories/CustomerStories';
 import CinematicEndingScene from '../CinematicEnding/CinematicEndingScene';
 import DestinationFooter from '../DestinationFooter/DestinationFooter';
+import TravelStyleDiscovery from '../../../commerce/TravelStyleDiscovery';
 
 /**
  * Super EZ Tour — HANOI: A LIVING MEMORY
@@ -80,6 +81,7 @@ const HanoiExperiencePage = ({ destination, onOpenConsultModal }) => {
       </ErrorBoundary>
 
       {/* Destination Footer */}
+      <TravelStyleDiscovery destination={destination.id} />
       <DestinationFooter destination={destination} />
     </div>
   );

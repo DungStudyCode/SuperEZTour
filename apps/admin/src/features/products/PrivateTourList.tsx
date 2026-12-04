@@ -1,3 +1,4 @@
+import {TRAVEL_STYLES} from '@superez/contracts';
 import {adminMediaUrl} from './MediaLibrary';
 import {useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
@@ -21,11 +22,10 @@ const tourPath='/products/private-tours';
 const options:{[key:string]:string[][]}={
   publication:[['draft','Nháp','초안'],['published','Công khai','공개'],['unpublished','Đã gỡ','비공개'],['archived','Lưu trữ','보관']],
   sales:[['open','Mở bán','판매 중'],['inquiry','Nhận tư vấn','상담 가능'],['closed','Đóng bán','판매 종료']],
-  format:[['day','Trong ngày','당일'],['half-day','Nửa ngày','반일'],['multi-day','Nhiều ngày','여러 날']],
+  format:[['day','Tour trong ngày','당일 투어'],['multi-day','Tour nhiều ngày','다일 투어'],['flexible','Theo yêu cầu','맞춤 일정'],['half-day','Nửa ngày','반일']],
   review:[['needed','Cần hoàn thiện','검토 필요'],['verified','Đã xác minh','검증 완료']],
   sort:[['recent','Mới cập nhật','최근 수정순'],['oldest','Cũ nhất','오래된 순'],['title','Tên VI A–Z','베트남어 이름순']],
-  style:[['family','Gia đình','가족'],['couple','Cặp đôi','커플'],['wellness','Nghỉ dưỡng','웰니스'],
-    ['culture','Văn hóa','문화'],['outdoor','Ngoài trời','야외'],['luxury','Cao cấp','럭셔리'],['food','Ẩm thực','미식']],
+  style:TRAVEL_STYLES.map(({id,vi,ko})=>[id,vi,ko]),
 };
 const xml=(value:string)=>value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]??c));
 function downloadWorkbook(rows:string[][]){
@@ -64,9 +64,14 @@ export function PrivateTourList(){
   const price=(row:InventoryItem)=>row.priceMode==='quote-only'?t('Liên hệ báo giá','요금 문의'):
     row.priceAmount?(row.priceMode==='starting'?t('Từ ','최저 '):'')+money(row)+(row.priceUnit==='person'?t(' / khách',' / 인'):row.priceUnit==='group'?t(' / nhóm',' / 팀'):''):unset;
   const duration=(row:InventoryItem)=>{
+    if(row.serviceFormat==='flexible')return t('Theo yêu cầu','맞춤 일정');
     const minutes=row.durationMinutes;
     if(!minutes)return row.serviceFormat==='day'?t('Trong ngày','당일'):unset;
-    if(minutes>=1440&&minutes%1440===0){const days=minutes/1440;return days===1?t('1 ngày','1일'):t(`${days} ngày`,`${days}일`);}
+    if(minutes>=1440&&minutes%1440===0){
+      const days=minutes/1440;
+      if(days>=2&&row.durationNights!=null)return t(`${days} ngày ${row.durationNights} đêm`,`${row.durationNights}박 ${days}일`);
+      return days===1?t('1 ngày','1일'):t(`${days} ngày`,`${days}일`);
+    }
     return [Math.floor(minutes/60)?t(`${Math.floor(minutes/60)} giờ`,`${Math.floor(minutes/60)}시간`):'',minutes%60?t(`${minutes%60} phút`,`${minutes%60}분`):''].filter(Boolean).join(' ');
   };
   const updated=(row:InventoryItem)=>new Intl.DateTimeFormat(locale==='ko'?'ko-KR':'vi-VN',{dateStyle:'short',timeZone:'Asia/Seoul'}).format(new Date(row.updatedAt));
@@ -214,7 +219,7 @@ export function PrivateTourList(){
             return <tr key={row.id}><td><input type="checkbox" aria-label={t('Chọn ','선택 ')+name(row)}
               checked={selected.has(row.id)} onChange={event=>toggle([row],event.target.checked)}/></td>
               <td>{row.editable?<Link className={css.tourProduct} to={edit} state={editorState}>{title}</Link>:<span className={css.tourProduct}>{title}</span>}</td>
-              <td>{label(places,row.destination)}</td><td>{duration(row)}</td><td>{price(row)}</td>
+              <td>{label(places,row.destination)}{row.additionalDestinations?.length?` (+${row.additionalDestinations.length})`:''}</td><td>{duration(row)}</td><td>{price(row)}</td>
               <td><span className={css.status} data-value={row.publication}>{label(options.publication,row.publication)}</span></td>
               <td><span className={css.status} data-value={row.salesStatus}>{label(options.sales,row.salesStatus)}</span></td>
               <td>{updated(row)}</td><td><div className={css.rowTools}>

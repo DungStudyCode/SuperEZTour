@@ -1,0 +1,354 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { TRAVEL_STYLE_LABELS } from '@superez/contracts';
+import {
+  ArrowRight,
+  Car,
+  Check,
+  Clock,
+  MapPin,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from 'lucide-react';
+import {
+  basisLabel,
+  destinations,
+  formatCatalogDuration,
+  formatCatalogPriceAmount,
+  privateTourSalesLabel,
+  mediaUrl,
+  serviceModes,
+} from '../../../pages/Marketplace/marketplaceData';
+import { productDetailPath } from '../../../pages/Marketplace/paths';
+import './PremiumProductCard.css';
+
+function pickHighlightIcon(text, index) {
+  const lower = String(text ?? '').toLowerCase();
+  if (/riêng tư|độc lập|không ghép|단독|프라이빗|private|100%/.test(lower)) return ShieldCheck;
+  if (/xe riêng|limousine|tài xế|차량|기사|픽업|hdv|hướng dẫn|가이드/.test(lower)) return Car;
+  if (/khách|nhóm|인원|명|đoàn/.test(lower)) return Users;
+  return index === 0 ? ShieldCheck : Sparkles;
+}
+
+function resolveRealHighlights(product, locale) {
+  const results = [];
+  const pushUnique = (text) => {
+    const clean = typeof text === 'string' ? text.trim() : '';
+    if (clean && !results.includes(clean)) results.push(clean);
+  };
+
+  if (Array.isArray(product.highlights?.[locale])) {
+    for (const entry of product.highlights[locale]) pushUnique(entry);
+  }
+
+  if (results.length < 2 && Array.isArray(product.content)) {
+    for (const entry of product.content) {
+      if (entry.kind === 'highlight') pushUnique(entry.body?.[locale]);
+      if (results.length >= 2) break;
+    }
+  }
+
+  if (results.length < 2 && product.serviceMode && serviceModes[product.serviceMode]) {
+    pushUnique(serviceModes[product.serviceMode][locale === 'ko' ? 0 : 1]);
+  }
+
+  if (
+    results.length < 2 &&
+    Number.isInteger(product.minGuests) &&
+    Number.isInteger(product.maxGuests) &&
+    product.minGuests > 0
+  ) {
+    pushUnique(
+      locale === 'ko'
+        ? `프라이빗 ${product.minGuests}~${product.maxGuests}명`
+        : `Đoàn riêng ${product.minGuests}–${product.maxGuests} khách`
+    );
+  }
+
+  if (results.length === 0 && product.summary?.[locale]) {
+    pushUnique(product.summary[locale]);
+  }
+
+  return results.slice(0, 2);
+}
+
+function resolveTags(product, locale, categoryName) {
+  const tags = [];
+  const pushUnique = (label) => {
+    const clean = typeof label === 'string' ? label.trim() : '';
+    if (clean && !tags.includes(clean)) tags.push(clean);
+  };
+
+  if (Array.isArray(product.styles) && product.styles.length > 0) {
+    for (const id of product.styles) {
+      const label = TRAVEL_STYLE_LABELS[id]?.[locale];
+      if (label) pushUnique(label);
+    }
+  }
+
+  if (tags.length === 0 && categoryName) {
+    pushUnique(categoryName);
+  }
+
+  return tags;
+}
+
+export default function PremiumProductCard({
+  product,
+  locale = 'vi',
+  categoryName,
+  to,
+  linkState,
+  onClick,
+  className = '',
+  revealIndex,
+  enableScrollReveal = false,
+  dataFlipId,
+  onPointerMove,
+  onPointerLeave,
+  childrenInMedia,
+}) {
+  const isKo = locale === 'ko';
+  const [imgFailed, setImgFailed] = useState(false);
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const [revealed, setRevealed] = useState(!enableScrollReveal);
+  const cardRef = useRef(null);
+  const popoverRef = useRef(null);
+
+  const imgUrl = mediaUrl(product.cover?.url);
+  const title = product.name?.[locale] || product.name?.vi || product.name?.ko || '';
+  const placeName = useMemo(
+    () =>
+      (product.destinationIds ?? [])
+        .map((id) => destinations.find((d) => d.id === id))
+        .filter(Boolean)
+        .map((d) => (isKo ? d.nameKr : d.nameVi))
+        .join(' · '),
+    [product.destinationIds, isKo]
+  );
+
+  // PC01: Real duration only (never fabricate duration for non-tour products without it)
+  const durationText = useMemo(() => {
+    if (product.durationLabel?.[locale]) return product.durationLabel[locale];
+    return formatCatalogDuration(product, locale);
+  }, [product, locale]);
+
+  // PC02: Compact category / style tags (max 2 visible + +N popover)
+  const allTags = useMemo(() => resolveTags(product, locale, categoryName), [product, locale, categoryName]);
+  const visibleTags = allTags.slice(0, 2);
+  const extraCount = Math.max(0, allTags.length - 2);
+
+  // PC05: Max 2 real icon-based highlights
+  const highlights = useMemo(() => resolveRealHighlights(product, locale), [product, locale]);
+
+  // PC06: Existing price formatter & quote-only status
+  const price = product.price;
+  const isPaused = product.salesStatus === 'paused' || product.salesStatus === 'closed';
+  const hidePrice = product.categoryId === 'private-tours' && isPaused;
+  const salesLabel = product.categoryId === 'private-tours' || isPaused
+    ? privateTourSalesLabel(product.salesStatus, locale) : '';
+  const priceText = hidePrice ? null : formatCatalogPriceAmount(price, locale);
+  const unitText = price?.unit ? basisLabel(price, locale) : '';
+  const isStarting = price?.mode === 'starting';
+
+  // PC08: One-shot IntersectionObserver stagger reveal (when not controlled by GSAP Flip)
+  useEffect(() => {
+    if (!enableScrollReveal || revealed || !cardRef.current) return undefined;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setRevealed(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setRevealed(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.08 }
+    );
+    observer.observe(cardRef.current);
+    return () => observer.disconnect();
+  }, [enableScrollReveal, revealed]);
+
+  // Dismiss +N popover on outside click or Escape
+  useEffect(() => {
+    if (!popoverOpen) return undefined;
+    const onDocClick = (e) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target)) {
+        setPopoverOpen(false);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setPopoverOpen(false);
+    };
+    document.addEventListener('pointerdown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [popoverOpen]);
+
+  const targetTo = to ?? productDetailPath(product.slug);
+
+  return (
+    <Link
+      ref={cardRef}
+      to={targetTo}
+      state={linkState}
+      onClick={onClick}
+      className={`ppc-card ${enableScrollReveal ? (revealed ? 'is-revealed' : 'is-pre-reveal') : ''} ${className}`.trim()}
+      style={typeof revealIndex === 'number' ? { '--ppc-i': revealIndex } : undefined}
+      data-flip-id={dataFlipId}
+      aria-label={title}
+      onPointerMove={onPointerMove}
+      onPointerLeave={onPointerLeave}
+    >
+      {/* PC03: Clean 4:3 Product Image (no dark overlay) */}
+      <div className="ppc-media">
+        {imgUrl && !imgFailed ? (
+          <img
+            src={imgUrl}
+            alt={product.cover?.alt?.[locale] || title}
+            className="ppc-img"
+            loading="lazy"
+            decoding="async"
+            onError={() => setImgFailed(true)}
+          />
+        ) : (
+          <div className="ppc-fallback">
+            <MapPin size={22} aria-hidden="true" />
+            <span>{placeName || title}</span>
+          </div>
+        )}
+
+        {childrenInMedia}
+
+        {/* PC01: Duration Badge (top-right, hidden when product has no duration) */}
+        {durationText && (
+          <span className="ppc-duration-badge">
+            <Clock size={13} className="ppc-duration-icon" aria-hidden="true" />
+            <span>{durationText}</span>
+          </span>
+        )}
+
+        {salesLabel ? (
+          <span className="ppc-status-tag">
+            {salesLabel}
+          </span>
+        ) : product.illustrative ? (
+          <span className="ppc-status-tag">
+            {isKo ? '예시' : 'Minh họa'}
+          </span>
+        ) : null}
+
+        {/* PC02: Compact Category/Style Tags (bottom-left, max 2 + +N interactive popover) */}
+        {visibleTags.length > 0 && (
+          <div className="ppc-tags-wrap" ref={popoverRef}>
+            <div className="ppc-tags-row">
+              {visibleTags.map((tag) => (
+                <span key={tag} className="ppc-tag-pill">
+                  {tag}
+                </span>
+              ))}
+              {extraCount > 0 && (
+                <button
+                  type="button"
+                  className="ppc-tag-more"
+                  aria-expanded={popoverOpen}
+                  aria-label={
+                    isKo
+                      ? `카테고리 ${extraCount}개 더 보기: ${allTags.join(', ')}`
+                      : `Xem thêm ${extraCount} phân loại: ${allTags.join(', ')}`
+                  }
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setPopoverOpen((prev) => !prev);
+                  }}
+                >
+                  +{extraCount}
+                </button>
+              )}
+            </div>
+
+            {extraCount > 0 && (
+              <div
+                className={`ppc-tags-popover${popoverOpen ? ' is-open' : ''}`}
+                role="tooltip"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+              >
+                {allTags.map((tag) => (
+                  <span key={tag} className="ppc-popover-tag">
+                    <Check size={11} aria-hidden="true" />
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* PC04–PC06, PC09: Equal-height card body */}
+      <div className="ppc-body">
+        {placeName && (
+          <div className="ppc-location">
+            <MapPin size={13} className="ppc-location-icon" aria-hidden="true" />
+            <span>{placeName}</span>
+          </div>
+        )}
+
+        <h3 className="ppc-title">{title}</h3>
+
+        {highlights.length > 0 && (
+          <ul className="ppc-highlights">
+            {highlights.map((text, idx) => {
+              const Icon = pickHighlightIcon(text, idx);
+              return (
+                <li key={idx} className="ppc-highlight-item">
+                  <Icon size={15} className="ppc-highlight-icon" aria-hidden="true" />
+                  <span>{text}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {/* PC06: Footer with thin divider, prominent price left & CTA right */}
+        <div className="ppc-footer">
+          <div className="ppc-price-block">
+            {priceText ? (
+              <>
+                <div className="ppc-price-line">
+                  {isStarting && (
+                    <span className="ppc-price-prefix">{isKo ? '최저가' : 'Từ'}</span>
+                  )}
+                  <strong className="ppc-price-amount">{priceText}</strong>
+                </div>
+                {unitText && <small className="ppc-price-unit">/ {unitText}</small>}
+              </>
+            ) : (
+              <>
+                <strong className="ppc-price-quote">
+                  {hidePrice ? salesLabel : (isKo ? '별도 견적 문의' : 'Liên hệ báo giá')}
+                </strong>
+                {!hidePrice && unitText && <small className="ppc-price-unit">{unitText}</small>}
+              </>
+            )}
+          </div>
+
+          <span className="ppc-cta">
+            <span>{isKo ? '자세히 보기' : 'Xem chi tiết'}</span>
+            <ArrowRight size={15} className="ppc-cta-arrow" aria-hidden="true" />
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}

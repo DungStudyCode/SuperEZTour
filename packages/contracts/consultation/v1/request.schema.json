@@ -11,6 +11,18 @@
     "privacy"
   ],
   "properties": {
+    "privateTour": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["productId", "slug", "childAges", "packageId", "surchargeIds"],
+      "properties": {
+        "productId": { "type": "string", "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$" },
+        "slug": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,79}$" },
+        "childAges": { "type": "array", "maxItems": 999, "items": { "type": "integer", "minimum": 0, "maximum": 17 } },
+        "packageId": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+        "surchargeIds": { "type": "array", "maxItems": 20, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" } }
+      }
+    },
     "schemaVersion": {
       "type": "integer",
       "const": 1

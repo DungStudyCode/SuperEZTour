@@ -99,8 +99,8 @@ export function MediaGalleryCard({
         <button
           type="button"
           className={css.dragHandle}
-          draggable={!locked && !image.isPendingAttach}
-          disabled={locked || Boolean(image.isPendingAttach)}
+          draggable={!locked}
+          disabled={locked}
           aria-label={t('Kéo để sắp xếp thứ tự ảnh', '드래그하여 이미지 순서 변경')}
           title={t(
             'Kéo thả để sắp xếp hoặc dùng phím mũi tên trái/phải',
@@ -127,7 +127,7 @@ export function MediaGalleryCard({
 
         <span className={css.orderNum}>#{index + 1}</span>
 
-        {!locked && total > 1 && !image.isPendingAttach && (
+        {!locked && total > 1 && (
           <span className={css.moveArrows}>
             <button
               type="button"
@@ -183,22 +183,15 @@ export function MediaGalleryCard({
                   {t('Đặt làm ảnh đại diện', '대표 이미지로 설정')}
                 </button>
               )}
-              {!image.isPendingAttach && (
-                <button type="button" role="menuitem" disabled={locked} onClick={onReplace}>
-                  <RefreshCw size={14} />
-                  {t('Thay thế ảnh', '이미지 교체')}
-                </button>
-              )}
+              <button type="button" role="menuitem" disabled={locked} onClick={onReplace}>
+                <RefreshCw size={14} />
+                {t('Thay thế ảnh', '이미지 교체')}
+              </button>
               <button
                 type="button"
                 role="menuitem"
                 className={css.menuDanger}
-                disabled={locked || isCover}
-                title={
-                  isCover
-                    ? t('Hãy đổi ảnh đại diện khác trước khi gỡ ảnh này', '다른 대표 이미지를 먼저 설정하세요')
-                    : undefined
-                }
+                disabled={locked}
                 onClick={onRemove}
               >
                 <Trash2 size={14} />

@@ -418,6 +418,33 @@
           }
         ]
       },
+      "privateTour": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "productId": { "type": "string" },
+          "slug": { "type": "string" },
+          "revision": { "type": "integer" },
+          "name": { "type": "object", "properties": { "ko": { "type": "string" }, "vi": { "type": "string" } } },
+          "departureDate": { "type": ["string", "null"] },
+          "adults": { "type": "integer" },
+          "childAges": { "type": "array", "items": { "type": "integer" } },
+          "packageId": { "type": ["string", "null"] },
+          "surchargeIds": { "type": "array", "items": { "type": "string" } },
+          "package": { "type": ["object", "null"], "properties": {
+            "id": { "type": "string" },
+            "name": { "type": "object", "properties": { "ko": { "type": "string" }, "vi": { "type": "string" } } }
+          } },
+          "surcharges": { "type": "array", "items": { "type": "object", "properties": {
+            "id": { "type": "string" },
+            "name": { "type": "object", "properties": { "ko": { "type": "string" }, "vi": { "type": "string" } } }
+          } } },
+          "currency": { "type": "string", "enum": ["KRW", "VND"] },
+          "total": { "type": ["integer", "null"] },
+          "mode": { "type": "string", "enum": ["fixed", "tiered", "group", "quote-only"] },
+          "quoteReason": { "type": ["string", "null"], "enum": ["large-group", "quote-only", null] }
+        }
+      },
       "hasSpecialRequests": {
         "type": "boolean"
       },

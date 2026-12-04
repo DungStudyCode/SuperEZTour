@@ -4,19 +4,21 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useLocale } from '../../../app/locale';
 import { useSession } from '../../../app/session';
 import type { MediaAsset, UploadQueueEntry } from './types';
-import { IMAGE_ACCEPT, uploadMediaFile } from './uploadService';
+import { IMAGE_ACCEPT, uploadErrorMessage, uploadMediaFile } from './uploadService';
 import css from './mediaManager.module.css';
 
 interface MediaUploadDropzoneProps {
   locked: boolean;
   onUploadedAssets: (assets: MediaAsset[]) => void;
   onOpenLibrary: () => void;
+  onUploadingChange: (uploading:boolean) => void;
 }
 
 export function MediaUploadDropzone({
   locked,
   onUploadedAssets,
   onOpenLibrary,
+  onUploadingChange,
 }: MediaUploadDropzoneProps) {
   const { t } = useLocale();
   const { api } = useSession();
@@ -33,8 +35,9 @@ export function MediaUploadDropzone({
     const controller = new AbortController();
     controllerRef.current = controller;
     setBusy(true);
+    onUploadingChange(true);
 
-    const batch: UploadQueueEntry[] = files.slice(0, 16).map((file, idx) => ({
+    const batch: UploadQueueEntry[] = files.map((file, idx) => ({
       key: `${file.name}-${file.size}-${idx}-${Date.now()}`,
       file,
       kind: 'image',
@@ -52,10 +55,12 @@ export function MediaUploadDropzone({
           continue;
         }
         row.status = 'uploading';
-        row.progress = 35;
         setQueue([...batch]);
         try {
-          const result = await uploadMediaFile(api, row.file, 'image', controller.signal);
+          const result = await uploadMediaFile(api, row.file, 'image', controller.signal, progress => {
+            row.progress = progress;
+            setQueue([...batch]);
+          });
           row.progress = 100;
           row.status = result.duplicate ? 'duplicate' : 'done';
           row.asset = result;
@@ -75,14 +80,8 @@ export function MediaUploadDropzone({
     } finally {
       controllerRef.current = null;
       setBusy(false);
+      onUploadingChange(false);
     }
-  }
-
-  function formatError(code?: string) {
-    if (code === 'LIMIT_IMAGE') return t('Vượt quá giới hạn 5 MB', '5 MB 용량 초과');
-    if (code === 'INVALID_TYPE') return t('Định dạng không hỗ trợ (chỉ PNG, JPG, WebP)', '지원하지 않는 형식 (PNG, JPG, WebP)');
-    if (code === 'INVALID_NAME') return t('Tên tệp không hợp lệ', '잘못된 파일 이름');
-    return t('Tải ảnh thất bại', '업로드 실패');
   }
 
   const failedFiles = queue.filter((q) => q.status === 'failed').map((q) => q.file);
@@ -209,10 +208,10 @@ export function MediaUploadDropzone({
                   <span className="muted">{t('Đã hủy', '취소됨')}</span>
                 )}
                 {row.status === 'failed' && (
-                  <span className={css.statusErr}>{formatError(row.errorCode)}</span>
+                  <span className={css.statusErr} role="alert">{t(...uploadErrorMessage(row.errorCode))}</span>
                 )}
                 {(row.status === 'uploading' || row.status === 'done' || row.status === 'duplicate') && (
-                  <div className={css.progressTrack}>
+                  <div className={css.progressTrack} role="progressbar" aria-label={row.file.name} aria-valuenow={row.progress}>
                     <div className={css.progressFill} style={{ width: `${row.progress}%` }} />
                   </div>
                 )}

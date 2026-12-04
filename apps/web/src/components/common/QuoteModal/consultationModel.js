@@ -101,6 +101,7 @@ export function buildConsultationPayload(draft, { config, locale, today }) {
   return {
     status: 'valid',
     payload: {
+      ...(draft.privateTour ? { privateTour: draft.privateTour } : {}),
       schemaVersion: CONSULTATION_SCHEMA_VERSION,
       requestId: draft.requestId,
       destinationId: draft.destinationId,
@@ -134,13 +135,15 @@ export function quickSeed(legacy, options = {}) {
     requestId: legacy.sessionId, destinationId: legacy.destinationId,
     entry: { source: legacy.source, route: legacy.route },
     latestSource: legacy.source,
-    departure: { status: 'undecided', date: null },
+    departure: options.privateTour && snapshot?.departureDate
+      ? { status: 'exact', date: snapshot.departureDate } : { status: 'undecided', date: null },
     duration: integer(days, 1) ? { status: 'fixed', days } : { status: 'undecided', days: null },
     guests, name: '', method: consultationConfig[legacy.destinationId]?.verified.kakao ? 'kakao' : 'phone',
     phone: '', email: '', kakao: '', notes: legacy.specialRequests || '', acceptedPolicy: null,
     itineraryId: options.itinerary?.id ?? legacy.journeyId ?? null,
     preferences: { attractionIds: ids(snapshot?.preferences?.attractionIds), culinaryIds: ids(snapshot?.preferences?.culinaryIds) },
     legacyGroup: legacy.travelers, themeId: legacy.themeId, edited: {},
+    ...(options.privateTour ? { privateTour: options.privateTour, tourDisplay: options.tourDisplay } : {}),
   };
 }
 

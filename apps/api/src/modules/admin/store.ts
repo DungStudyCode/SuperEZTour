@@ -65,20 +65,26 @@ export async function findIdentity(db: PoolClient, token: string): Promise<Ident
   return { ...rows[0], token };
 }
 
-export async function touch(db: PoolClient, id: string) {
+export async function touch(db: PoolClient, id: string, idleSeconds = 1800) {
   await db.query(`UPDATE superez_admin.employee_sessions
-    SET last_activity_at=statement_timestamp(), idle_until=LEAST(absolute_until, statement_timestamp()+interval '30 minutes')
+    SET last_activity_at=statement_timestamp(), idle_until=LEAST(absolute_until, statement_timestamp()+make_interval(secs => $2))
     WHERE id=$1 AND revoked_at IS NULL AND idle_until>statement_timestamp() AND absolute_until>statement_timestamp()
-    AND last_activity_at<statement_timestamp()-interval '1 minute'`, [id]);
+    AND last_activity_at<statement_timestamp()-interval '1 minute'`, [id, idleSeconds]);
 }
 
-export async function session(db: PoolClient, key: Buffer, employee: Employee, restricted: boolean) {
+export async function session(
+  db: PoolClient,
+  key: Buffer,
+  employee: Employee,
+  restricted: boolean,
+  ttl: { idleSeconds: number; absoluteSeconds: number } = { idleSeconds: 1800, absoluteSeconds: 28800 },
+) {
   const token = opaque();
   await db.query(`INSERT INTO superez_admin.employee_sessions
     (id,employee_id,token_digest,csrf_digest,restricted,credential_generation,created_at,last_activity_at,idle_until,absolute_until)
     VALUES($1,$2,$3,$4,$5,$6,statement_timestamp(),statement_timestamp(),
-      statement_timestamp()+interval '30 minutes',statement_timestamp()+interval '8 hours')`,
-  [randomUUID(), employee.id, digest(token), digest(csrfFor(key, token)), restricted, employee.credential_generation]);
+      statement_timestamp()+make_interval(secs => $7),statement_timestamp()+make_interval(secs => $8))`,
+  [randomUUID(), employee.id, digest(token), digest(csrfFor(key, token)), restricted, employee.credential_generation, ttl.idleSeconds, ttl.absoluteSeconds]);
   return token;
 }
 

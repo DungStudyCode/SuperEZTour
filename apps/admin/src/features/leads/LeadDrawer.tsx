@@ -52,6 +52,7 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
  const detail=useQuery({queryKey:['lead',state.kind==='ready'?state.identity.id:'',id],queryFn:({signal})=>api.get<Detail>(path,'lead_detail',signal)});
  const [tab,setTab]=useState<'summary'|'notes'|'activity'>('summary'),[flow,setFlow]=useState<Flow>(),[draft,setDraft]=useState(false);
  const lead=detail.data;
+ const tour=lead?.privateTour;
  useEffect(()=>{
   if(!detail.isError)return;
   setFlow(undefined);
@@ -76,6 +77,15 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
  <div className={style.tabs} aria-label="Nội dung lead">{(['summary','notes','activity'] as const).map((value,i)=><button key={value} aria-pressed={tab===value} onClick={()=>{if(value!==tab&&discard()){setDraft(false);setFlow(undefined);setTab(value);}}}>{['Tổng quan','Ghi chú','Hoạt động'][i]}</button>)}</div>
  {tab==='summary'&&<><div className={style.summary}><section><h3>Khách hàng</h3><dl><dt>Họ tên</dt><dd>{lead.nameMasked??'—'}</dd><dt>Liên hệ</dt><dd>{lead.contactMasked??'—'}</dd><dt>Ngôn ngữ</dt><dd>{lead.locale==='ko'?'Tiếng Hàn':'Tiếng Việt'}</dd><dt>Đồng ý lưu dữ liệu</dt><dd>{lead.consent?dateTime(lead.consent.acceptedAt):'—'}</dd></dl></section>
  <section><h3>Chuyến đi</h3><dl><dt>Điểm đến</dt><dd>{destinations[lead.destination]??lead.destination}</dd><dt>Ngày đi</dt><dd>{lead.departureDate??'Chưa chốt'}</dd><dt>Số ngày</dt><dd>{lead.durationDays??'Chưa chốt'}</dd><dt>Khách</dt><dd>{lead.adults} người lớn · {lead.children} trẻ em</dd><dt>Sở thích</dt><dd>{[...lead.preferences.attractionIds,...lead.preferences.culinaryIds].join(', ')||'—'}</dd><dt>Phân công</dt><dd>{lead.assigneeId?'Đã phân công':'Chưa phân công'}</dd></dl></section></div>
+ {tour&&<div className={style.summary}><section><h3>Tour riêng tại thời điểm gửi</h3><dl>
+ <dt>Tour</dt><dd>{tour.name.vi} · {tour.name.ko}</dd>
+ <dt>Ngày khởi hành</dt><dd>{tour.departureDate??'Chưa chốt'}</dd>
+ <dt>Đoàn khách</dt><dd>{tour.adults} người lớn · {tour.childAges.length} trẻ em{tour.childAges.length>0&&` (tuổi ${tour.childAges.join(', ')})`}</dd>
+ <dt>Gói dịch vụ</dt><dd>{tour.package?.name.vi??'Mặc định'}</dd>
+ <dt>Phụ thu</dt><dd>{tour.surcharges.map(option=>option.name.vi).join(', ')||'—'}</dd>
+ <dt>Giá dự kiến</dt><dd>{tour.total===null?(tour.quoteReason==='large-group'?'Cần báo giá · đoàn vượt giới hạn':'Cần báo giá riêng')
+   :new Intl.NumberFormat('vi-VN',{style:'currency',currency:tour.currency}).format(tour.total)}</dd>
+ </dl></section></div>}
  <div className={style.actions}>{lead.permissions.reveal&&choice('contact','Mở thông tin liên hệ')}{lead.permissions.reveal&&lead.hasSpecialRequests&&choice('special','Mở yêu cầu đặc biệt')}</div></>}
  {tab==='notes'&&<Notes path={path} canWrite={lead.permissions.addNote} dirty={setDraft} changed={()=>void cache.invalidateQueries({queryKey:['activity']})}/>}
  {tab==='activity'&&<History path={path}/>}

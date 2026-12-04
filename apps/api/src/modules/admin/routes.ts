@@ -15,8 +15,9 @@ import { audit, csrfFor, digest, displayName, employeeDto, findIdentity, identit
   normalizeEmail, opaque, revoke, session, touch, validToken } from './store.ts';
 import type { Employee, Identity } from './store.ts';
 import type { InventoryQuery } from './catalog-drafts.ts';
-import { archiveTours, bulkArchiveResult, bulkArchiveSchema, createDraft, createSchema, createTourSchema, startPrivateTour, inventoryParams, inventorySchema, listInventory, listDrafts, listSchema, pageSchema, productParams, publishProduct, publishSchema, readDraft, recordSchema, revisionSchema, unpublishProduct, updateDraft, updateSchema } from './catalog-drafts.ts';
+import { archiveTours, bulkArchiveResult, bulkArchiveSchema, checkSlugAvailability, createDraft, createSchema, createTourSchema, destinationsSchema, startPrivateTour, inventoryParams, inventorySchema, listCatalogDestinations, listInventory, listDrafts, listSchema, pageSchema, productParams, publishProduct, publishSchema, readDraft, recordSchema, revisionSchema, slugAvailabilityParams, slugAvailabilityResult, unpublishProduct, updateDraft, updateSchema } from './catalog-drafts.ts';
 import { duplicatePrivateTour, setPrivateTourSales, tourSalesSchema } from './catalog-drafts.ts';
+import { readTourPreview, readTourWebsiteStatus, websiteStatusSchema } from './catalog-drafts.ts';
 import type { DraftInput } from './catalog-drafts.ts';
 import {maxUploadBytes,mediaKey,prepareMedia,readDisplay,saveMedia} from '../catalog/media-storage.ts';
 import type {SupportedMediaMime} from '../catalog/media-storage.ts';
@@ -81,6 +82,10 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
   const challengeName = prefix + '_login';
   const buckets = new Map<string, { end: number; count: number }>();
   const requestIdentity = new WeakMap<FastifyRequest, Identity>();
+  class AdminRateLimitError extends ApiError {
+    readonly retryAfter:number;
+    constructor(retryAfter:number){super(429,'RATE_LIMITED');this.retryAfter=retryAfter;}
+  }
 
   function limit(key: string, max: number) {
     const now = Date.now();
@@ -93,12 +98,13 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       bucket = { end: now + 60000, count: 0 };
       buckets.set(key, bucket);
     }
-    if (bucket.count >= max) throw new ApiError(429, 'RATE_LIMITED');
+    if (bucket.count >= max) throw new AdminRateLimitError(Math.max(1,Math.ceil((bucket.end-now)/1000)));
     bucket.count++;
   }
 
+  const sessionTtl = { idleSeconds: auth.sessionIdleSeconds, absoluteSeconds: auth.sessionAbsoluteSeconds };
   function sessionCookie(reply: FastifyReply, token = '') {
-    reply.header('Set-Cookie', cookie(auth, prefix, token, token ? 28800 : 0));
+    reply.header('Set-Cookie', cookie(auth, prefix, token, token ? auth.sessionAbsoluteSeconds : 0));
   }
 
   app.addHook('onRequest', async (request, reply) => {
@@ -127,14 +133,40 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
   app.setErrorHandler<FastifyError>(async (error, request, reply) => {
     let status = 500;
     let code = 'INTERNAL_ERROR';
+    let fields: ApiError['fields'] = [];
     if (error instanceof ApiError) ({ status, code } = error);
     else if (databaseError(error) || ['42P01','42501','55P03','40P01'].includes(String(error.code))) { status = 503; code = 'DATABASE_UNAVAILABLE'; }
-    else if (error.code === '23505') { status = 409; code = request.routeOptions.url?.includes('/catalog/drafts') ? 'DUPLICATE_PRODUCT_SLUG' : 'DUPLICATE_EMPLOYEE'; }
+    else if (error.code === '23505') {
+      status = 409;
+      const constraint = String((error as { constraint?: string }).constraint ?? '');
+      code = constraint === 'catalog_product_code_unique'
+        ? 'DUPLICATE_PRODUCT_CODE'
+        : request.routeOptions.url?.includes('/catalog/drafts')
+          ? 'DUPLICATE_PRODUCT_SLUG'
+          : 'DUPLICATE_EMPLOYEE';
+    }
     else if (error.code === '23503' && request.routeOptions.url?.includes('/catalog/drafts')) { status = 422; code = 'INVALID_CATALOG_REFERENCE'; }
     else if (error.validation) { status = 422; code = 'VALIDATION_FAILED'; }
     else if (error.statusCode && [400,413,415].includes(error.statusCode)) {
       status = error.statusCode;
       code = status === 400 ? 'MALFORMED_REQUEST' : status === 413 ? 'BODY_TOO_LARGE' : 'UNSUPPORTED_CONTENT_TYPE';
+    }
+    if (request.routeOptions.url === '/api/v1/admin/catalog/products/:productId/publish' && error instanceof ApiError) {
+      fields = error.fields;
+    }
+    if (request.method === 'PATCH' && request.routeOptions.url === '/api/v1/admin/catalog/drafts/:productId') {
+      if (error instanceof ApiError) fields = error.fields;
+      else if (error.validationContext === 'body') {
+        fields = (error.validation ?? []).flatMap(issue => {
+          const path = issue.instancePath.split('/').slice(1);
+          if (issue.keyword === 'required') path.push(String(issue.params.missingProperty));
+          const contentField = /^(name|summary|overview)(Ko|Vi)$/.test(path.join('.'))
+            || /^content\.\d+\.(body|heading)(Ko|Vi)$/.test(path.join('.'));
+          if (!['pricing','durationMinutes','durationNights','itinerary'].includes(path[0]) && !contentField) return [];
+          return [{ path: path.join('.'), code: issue.keyword === 'required' || issue.keyword === 'minLength'
+            ? 'REQUIRED' : contentField && issue.keyword === 'maxLength' ? 'TOO_LONG' : 'SCHEMA_MISMATCH' }];
+        });
+      }
     }
     if (['INVALID_ORIGIN','INVALID_CSRF_TOKEN','INVALID_CSRF_CHALLENGE','PERMISSION_DENIED','PASSWORD_CHANGE_REQUIRED','LAST_ACTIVE_ADMIN','STALE_EMPLOYEE_VERSION','INVALID_ACCOUNT_TRANSITION'].includes(code)) {
       try {
@@ -143,10 +175,11 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
         await transaction(pool, db => audit(db, request.id, code, actor, null, 'REJECTED'));
       } catch { /* Rejections stay denied if their bounded audit cannot be recorded. */ }
     }
-    if (status === 503 || status === 429) reply.header('Retry-After', status === 429 ? '60' : '5');
+    if (status === 503 || status === 429) reply.header('Retry-After',
+      status === 503 ? '5' : String(error instanceof AdminRateLimitError ? error.retryAfter : 60));
     if (status >= 500) request.log.warn({ requestId: request.id, code }, 'Admin request failed');
     if (code === 'SESSION_INVALID') sessionCookie(reply);
-    return reply.code(status).send({ error: { code, requestId: request.id, fields: [] } });
+    return reply.code(status).send({ error: { code, requestId: request.id, fields } });
   });
 
   async function authenticate(request: FastifyRequest, mode: Access) {
@@ -162,7 +195,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       // Notification and open-drawer revalidation may run without user activity.
       const passiveRead=request.method==='GET'&&(request.routeOptions.url?.startsWith('/api/v1/admin/notifications')
         || request.routeOptions.url==='/api/v1/admin/leads/:leadId');
-      if(!passiveRead)await touch(db, row.session_id);
+      if(!passiveRead)await touch(db, row.session_id, auth.sessionIdleSeconds);
     });
   }
 
@@ -218,8 +251,11 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       return reply.header('Cache-Control','no-store').header('X-Content-Type-Options','nosniff').header('Accept-Ranges','bytes').type(asset.mime).send(file);
     });
     route('POST','/catalog/tours/pricing-preview','admin',{body:pricingPreviewSchema},{200:pricingPreviewResult},async request=>{
-      const {pricing,guests}=request.body as {pricing:TourPricing;guests:number};
-      return previewPricing(pricing,guests);
+      const {pricing,guests,children,departureDate,packageId,surchargeIds}=request.body as {
+        pricing:TourPricing;guests:number;children?:{ruleId:string;count:number}[];
+        departureDate?:string|null;packageId?:string|null;surchargeIds?:string[];
+      };
+      return previewPricing(pricing,guests,{children,departureDate,packageId,surchargeIds});
     });
     route('POST','/catalog/tours','admin',{body:createTourSchema},{201:recordSchema},async(request,reply,actor)=>{
       const result=await inside(request,actor!,true,(db,current)=>startPrivateTour(db,current.id,request.body as TourStart));
@@ -229,6 +265,11 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       (request,_reply,actor)=>inside(request,actor!,true,(db,current)=>
         archiveTours(db,current.id,(request.body as {items:{id:string;revision:number}[]}).items)));
 
+    route('GET','/catalog/destinations','admin',{},{200:destinationsSchema},()=>listCatalogDestinations(pool));
+    route('GET','/catalog/slug-availability','admin',{querystring:slugAvailabilityParams},{200:slugAvailabilityResult},request=>{
+      const {slug,excludeId}=request.query as {slug:string;excludeId?:string};
+      return checkSlugAvailability(pool,slug,excludeId);
+    });
     route('GET','/catalog/inventory','admin',{querystring:inventoryParams},{200:inventorySchema},request=>
       listInventory(pool,request.query as InventoryQuery));
     const id = (request: FastifyRequest) => (request.params as {productId:string}).productId;
@@ -248,6 +289,11 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       return listDrafts(pool,Number(page),category);
     });
     route('GET','/catalog/drafts/:productId','admin',{params:productParams},{200:recordSchema},request=>readDraft(pool,id(request)));
+    route('GET','/catalog/drafts/:productId/preview','admin',{params:productParams},{},(request,reply)=>{
+      reply.header('X-Robots-Tag','noindex, nofollow');
+      return readTourPreview(pool,id(request));
+    });
+    route('GET','/catalog/drafts/:productId/website-status','admin',{params:productParams},{200:websiteStatusSchema},request=>readTourWebsiteStatus(pool,id(request)));
     route('POST','/catalog/drafts','admin',{body:createSchema},{201:recordSchema},async(request,reply,actor)=>{
       const result=await inside(request,actor!,true,(db,current)=>createDraft(db,current.id,request.body as DraftInput&{category:string}));
       return reply.code(201).send(result);
@@ -339,17 +385,19 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       const oldToken = readCookie(request.headers.cookie, prefix);
       if (oldToken) await db.query(`UPDATE superez_admin.employee_sessions SET revoked_at=clock_timestamp(),revoke_reason='LOGIN_ROTATION'
         WHERE token_digest=$1 AND revoked_at IS NULL`, [digest(oldToken)]);
-      const token = await session(db, auth.key, fresh, restricted);
+      const token = await session(db, auth.key, fresh, restricted, sessionTtl);
       await audit(db, request.id, 'LOGIN', fresh.id);
       return { token, dto: identityDto(fresh, restricted) };
     });
     if (!result) throw new ApiError(401, 'INVALID_CREDENTIALS');
-    reply.header('Set-Cookie', [cookie(auth, challengeName, '', 0),cookie(auth, prefix, result.token, 28800)]);
+    reply.header('Set-Cookie', [cookie(auth, challengeName, '', 0),cookie(auth, prefix, result.token, auth.sessionAbsoluteSeconds)]);
     return result.dto;
   });
 
-  route('GET', '/auth/me', 'self', {}, { 200: schema.identity }, async (_request, _reply, identity) =>
-    identityDto(identity!, identity!.restricted));
+  route('GET', '/auth/me', 'self', {}, { 200: schema.identity }, async (_request, reply, identity) => {
+    if (auth.sessionAbsoluteSeconds > 28800) sessionCookie(reply, identity!.token);
+    return identityDto(identity!, identity!.restricted);
+  });
 
   route('POST', '/auth/logout', 'self', { body: schema.empty }, {}, async (request, reply, actor) => {
     await inside(request, actor!, false, async (db, current) => {
@@ -379,7 +427,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       const employee = await persistEmployee(db, current.id, { ...current, password_hash: passwordHash,
         temporary_until: null, temporary_consumed_at: null, credential_generation: current.credential_generation + 1 });
       await revoke(db, current.id, 'PASSWORD_CHANGED');
-      const token = await session(db, auth.key, employee, false);
+      const token = await session(db, auth.key, employee, false, sessionTtl);
       await audit(db, request.id, 'PASSWORD_CHANGED', current.id);
       return { employee, token };
     });

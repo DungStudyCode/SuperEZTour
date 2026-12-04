@@ -1,5 +1,264 @@
 # APM-01 — Admin UI Foundation
 
+## Giai đoạn 06 · Final Acceptance Private Tour V1 · 2026-12-04
+
+**READY_FOR_FINAL_OWNER_ACCEPTANCE.** Một vòng đời trên Chrome với tour synthetic mới và một lead synthetic. Giữ nguyên bằng chứng các đợt đã nghiệm thu.
+
+| Nhóm kiểm tra mới | Kết quả |
+|---|---|
+| Tạo nháp → nhập nội dung VI/KO, giá, ảnh và lịch trình → preview → công khai | **PASS.** Preview tải dữ liệu đã lưu khi slug vẫn trả 404 ở Catalog công khai |
+| Homepage, Marketplace, Destination → PDP → tính giá → Trip Builder → Consultation → CRM → Notification | **PASS.** Cả ba vị trí có thẻ dẫn đúng PDP. 4 người lớn tính 2.000.000 KRW. Gửi từ Trip Builder, nhận biên nhận và mở đúng snapshot CRM từ thông báo |
+| Sửa giá → tạm ngừng bán → gỡ công khai | **PASS.** PDP nhận 2.040.000 KRW, CRM giữ 2.000.000 KRW. Customer nhận trạng thái tạm ngừng, sau gỡ công khai PDP trả 404 và cả ba liên kết hiển thị biến mất khỏi checklist |
+| Admin integration tồn đọng 05.1 | **PASS.** Tái hiện lỗi kỳ vọng thông báo `loopback` và cập nhật hai assertions theo thông báo ingress hiện hành. Test đích trên PostgreSQL disposable đạt 1/1, gồm từ chối cấu hình ingress sai, cookie Secure và gate intake/OpenAPI |
+
+### Đối chiếu F01–F10
+
+| Hạng mục | Kết quả và nguồn bằng chứng |
+|---|---|
+| F01 · Shared Pricing Engine | **PASS** · 05.2, Admin và Public API dùng cùng engine |
+| F02 · Customer PDP Pricing | **PASS** · 05.3, tính giá tự động, bảng giá, giới hạn đoàn và giao diện VI/KO |
+| F03 · Commerce Conversion | **PASS** · 05.5 và E2E 06, Trip Builder, Consultation, CRM và Notification |
+| F04 · Trạng thái kinh doanh và CTA | **PASS** · 05.5 và E2E 06, tạm ngừng và gỡ công khai |
+| F05 · Product Placement | **PASS** · 05.4 và E2E 06, ba vị trí phân phối |
+| F06 · Validation nghiệp vụ | **PASS** · 05.1, thời lượng, khách, bảng giá và lịch trình |
+| F07 · Ổn định lưu | **PASS** · 05.1, revision, 409, 429 và gửi lưu trùng |
+| F08 · Product Management Finalization | **PASS** · 05.6 và E2E 06, preview Admin, checklist, placement thực tế và Hội An là điểm phụ |
+| F09 | **BLOCKED · đối chiếu** · Chưa có định nghĩa tiêu chí F09 trong hồ sơ nghiệm thu hiện có |
+| F10 | **BLOCKED · đối chiếu** · Chưa có định nghĩa tiêu chí F10 trong hồ sơ nghiệm thu hiện có |
+
+**Giới hạn V1.** Trip Builder lưu lựa chọn theo trình duyệt. Gửi tư vấn đang dùng chế độ synthetic local đã duyệt. Đoàn lớn và quote-only dùng tư vấn. Booking, thanh toán, tồn chỗ và xác nhận chỗ được hoãn. Chín ngành hàng còn lại nằm ngoài đợt triển khai.
+
+**Tái sử dụng.** Catalog, placement, thẻ sản phẩm, khung PDP/gallery và cơ chế preview có xác thực có thể dùng lại cho các ngành hàng khác. Shared Consultation, CRM, snapshot theo thời điểm gửi, chống gửi trùng và Notification outbox là các phần dùng chung. Quy tắc giá và validation riêng từng ngành hàng cần đối chiếu trước khi tích hợp.
+
+**Backlog.** Theo dõi cảnh báo kích thước bundle Vite ở Web MapLibre và các chunk lớn của Admin như ProductEditor/entry. Bằng chứng lấy từ build 05.4–05.6. Hoãn tối ưu bundle sang task hiệu năng riêng.
+
+**Đề xuất đóng.** Chốt phạm vi Private Tour V1 đã xác minh sau khi Owner duyệt kết quả và bổ sung ánh xạ F09–F10. Tour synthetic được giữ ở trạng thái đã gỡ công khai để Owner xem lại hồ sơ và CRM.
+
+[Admin tour synthetic](http://localhost:3000/admin/products/private-tours/05777ded-eff0-556c-a0c8-0481b14b1d47) · [Preview chỉ đọc](http://localhost:3000/marketplace/admin-preview/05777ded-eff0-556c-a0c8-0481b14b1d47?lang=vi) · [Lead CRM từ thông báo](http://localhost:3000/admin/leads/cd3c6030-a0a2-4acd-bce1-17403c381e37)
+
+Ảnh Chrome [Preview](../../../.local/phase06/preview.png) · [Biên nhận](../../../.local/phase06/receipt.png) · [CRM](../../../.local/phase06/crm.png) · [Sau gỡ công khai](../../../.local/phase06/unpublished.png). [Kết quả test ingress](../../../.local/phase06/admin-ingress-test.txt).
+
+## Đợt 05.6 · Product Management Finalization (F08) · 2026-12-04
+
+**READY_FOR_OWNER_REVIEW** · **3 PASS, 0 FAIL, 0 BLOCKED**.
+
+| Tiêu chí | Kết quả Chrome localhost |
+|---|---|
+| F08.1 · Xem trước sản phẩm | **PASS.** Bản nháp dùng renderer PDP hiện có, tải ảnh qua API Admin và đổi VI/KO trên desktop/mobile 390 px. Preview chỉ đọc, không có CTA tư vấn hoặc lưu hành trình. Phiên ẩn danh nhận HTTP 401 ở API preview và media Admin. Catalog công khai trả 404 với slug bản nháp |
+| F08.2 · Checklist và vị trí hiển thị | **PASS.** Checklist dùng cùng kiểm tra Backend với thao tác công khai, đọc dữ liệu đã lưu và mở đúng mục chỉnh sửa. Đã kiểm tra dựa trên bản nháp thiếu lịch trình. Bản sao đủ điều kiện có ba vị trí đã cấu hình nhưng chưa xuất hiện khi còn nháp. Sau công khai, cả ba vị trí có liên kết mở nhanh. Sau gỡ công khai, cả ba trở về không hiển thị. Homepage xét nhóm mặc định, Marketplace xét kết quả tìm theo tên, Destination xét khu Gói Tour Riêng Đà Nẵng |
+| F08.3 · Hội An phụ thuộc Đà Nẵng | **PASS.** Chọn Hội An trong điểm đến kết hợp, lưu và reload vẫn giữ lựa chọn. PDP công khai hiển thị Đà Nẵng · Hội An. Catalog lưu Hội An trong `secondaryDestinationIds`, tách khỏi `destinationIds`. Danh mục chính vẫn có đúng 10 điểm đến |
+
+Migration 025 đã áp dụng trên PostgreSQL development. API và Admin typecheck đạt. Build API, Admin và Web đạt. Vite vẫn cảnh báo kích thước bundle. Bản sao synthetic đã gỡ công khai sau kiểm thử. Các kịch bản 05.1–05.5 đã nghiệm thu được giữ nguyên bằng chứng.
+
+[Admin bản sao](http://localhost:3000/admin/products/private-tours/96f16996-1ed8-40f7-816d-75154af1e34a) · [Preview bản sao sau khi gỡ công khai](http://localhost:3000/marketplace/admin-preview/96f16996-1ed8-40f7-816d-75154af1e34a?lang=vi) · [Preview bản nháp hiện có](http://localhost:3000/marketplace/admin-preview/05e24813-6465-5012-ad85-013449164c54?lang=ko)
+
+Ảnh Chrome [Preview desktop VI](../../../.local/phase05-6/preview-desktop-vi.png) · [Preview mobile KO](../../../.local/phase05-6/preview-mobile-ko.png) · [Checklist bản nháp](../../../.local/phase05-6/checklist-draft.png) · [Vị trí sau công khai](../../../.local/phase05-6/checklist-published.png) · [Hội An trên PDP](../../../.local/phase05-6/customer-hoi-an.png).
+
+## Đợt 05.5 · Commerce Conversion (F03 + xác minh F04) · 2026-12-04
+
+**READY_FOR_OWNER_REVIEW.** Pricing Panel gửi cấu hình đã chọn vào Shared Consultation hoặc lưu vào mục Tour riêng của Trip Builder hiện có. Lựa chọn lưu trên trình duyệt này, theo mã sản phẩm, và có thể mở lại PDP để chỉnh hoặc xóa trong Trip Builder. Khi mở lại, Trip Builder đọc Catalog và tính lại giá. Shared Consultation điền sẵn cấu hình, dùng điện thoại Hàn Quốc `+82` và giữ quy trình đồng ý, gửi lại và biên nhận hiện có.
+
+Backend xác minh tour công khai và nhận tư vấn, kiểm tra khách, tuổi, ngày, gói và phụ thu, rồi tính lại theo cấu hình PostgreSQL. Đoàn vượt giới hạn và tour quote-only lưu trạng thái cần báo giá. Snapshot chứa tên tour/gói/phụ thu, ngày, khách, tuổi, tiền tệ, giá dự kiến và revision tại lúc gửi. Snapshot nằm trong bản ghi lead hiện có và được CRM đọc qua quyền chi tiết lead hiện có. Notification dùng outbox và worker hiện có.
+
+| Kiểm thử | Kết quả |
+|---|---|
+| Chrome VI PDP → Shared Consultation → CRM → Notification | PASS · Lead synthetic có biên nhận, snapshot và thông báo nội bộ trỏ đến lead |
+| Chrome PDP → Trip Builder → chỉnh sửa → tư vấn | PASS · Tư vấn từ Trip Builder tạo lead. Sửa từ 4 xuống 3 người lớn cập nhật còn 1.560.000 KRW và giữ sau reload |
+| Chrome mobile KO, cấu hình nâng cao | PASS · Ngày 15/07/2027, trẻ 2 tuổi, gói Cao cấp và ghế trẻ em xuất hiện trong CRM với 2.822.750 KRW. Xóa lựa chọn và tải lại vẫn trống |
+| Giá thay đổi và gửi trùng | PASS · Lead cũ giữ 1.840.000 KRW, lead mới nhận 1.844.000 KRW sau khi sửa Admin. Giá gửi thêm từ client bị từ chối. Mất phản hồi sau khi ghi thành công và thử lại trả cùng biên nhận HTTP 200 |
+| Quote-only, đoàn vượt giới hạn, F04 | PASS · CRM nhận đúng lý do báo giá và tổng rỗng. Tạm ngừng bán khóa CTA và Backend từ chối intake mới. Gỡ công khai trả 404 trên Catalog và intake từ chối. Tour mẫu đã khôi phục |
+| Hồi quy 05.3 | PASS · Dropdown đánh dấu đúng bậc, giảm xuống 3 khách tính 1.560.000 KRW. Chọn đoàn vượt giới hạn chuyển sang Liên hệ |
+
+**Chốt nghiệm thu kỹ thuật:** 6 nhóm tiêu chí bắt buộc **PASS**, 0 **FAIL**, 0 **BLOCKED**. Đối chiếu bảng trên với kết quả kiểm thử và ảnh Chrome đã lưu. Không phát hiện tiêu chí bắt buộc còn thiếu. Không chạy lại các kịch bản đã PASS.
+
+API và Admin typecheck, API 27/27 test, Web 39/39 test, production build Web và Admin đều đạt. Hai bundle vẫn có cảnh báo kích thước của Vite. Luồng gửi chỉ hoạt động với opt-in synthetic dev trên loopback. Runtime demo đang dùng opt-in local. Sau khi khởi động lại API bằng launcher mặc định, có thể nạp lại opt-in tại repo root bằng `./.local/phase05-5/start-api.ps1`. Cấu hình tương ứng của Vite nằm trong file môi trường development local bỏ qua Git.
+
+[PDP tour mẫu](http://localhost:3000/marketplace/products/tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d#product-config) · [Trip Builder](http://localhost:3000/destinations/da-nang#trip-builder) · [CRM](http://localhost:3000/admin/leads) · [Notification Center](http://localhost:3000/admin/notifications)
+
+Ảnh Chrome [Biên nhận PDP](../../../.local/phase05-5/private-tour-pdp-1.png) · [Tour đã lưu](../../../.local/phase05-5/trip-builder.png) · [Biên nhận mobile KO](../../../.local/phase05-5/mobile-ko-advanced.png) · [Snapshot CRM](../../../.local/phase05-5/crm-snapshot.png) · [Notification Center](../../../.local/phase05-5/notification.png).
+
+## Đợt 05.4 · Product Placement (F05) · 2026-12-04
+
+**READY_FOR_OWNER_REVIEW.** Placement Tour riêng được áp dụng độc lập từ cấu hình đã lưu trong Admin. Danh sách Marketplace và Gói Tour Riêng Đà Nẵng dùng bộ lọc riêng cho Tour riêng. Signature Journeys tiếp tục dùng placement Homepage. PDP tra theo slug và trạng thái công khai, độc lập với các vị trí phân phối. Catalog bổ sung `price.groupSizeTo` từ bậc giá đã lưu để các thẻ hiển thị đầy đủ khoảng khách. Thẻ Đà Nẵng dùng ảnh, tên, giá, tiền tệ, đơn vị và trạng thái từ Catalog, với liên kết trực tiếp đến PDP.
+
+| Kiểm thử Chrome localhost | Kết quả |
+|---|---|
+| Tắt/bật Homepage trong Admin, tải lại Customer | PASS · Thẻ chỉ thay đổi trong Signature Journeys |
+| Tắt/bật Marketplace trong Admin, tải lại Customer | PASS · Danh sách chính áp dụng cấu hình. Khu gợi ý đọc cùng placement. PDP vẫn truy cập được |
+| Tắt/bật điểm đến trong Admin, tải lại Customer | PASS · Gói Tour Riêng Đà Nẵng ẩn/hiện đúng. Homepage và Marketplace giữ trạng thái |
+| Công khai và kinh doanh | PASS · Gỡ công khai ẩn ở cả ba nơi và PDP trả 404. Khi tạm ngừng bán, thẻ hiển thị trạng thái, ẩn giá và vẫn mở được PDP. Đã khôi phục công khai, mở bán và ba placement của tour mẫu |
+| Dữ liệu và điều hướng | PASS · Ba vị trí hiển thị 390.000 KRW/khách cho nhóm 9–12 khách, đúng tên và ảnh Catalog trên desktop VI và mobile KO. Link Đà Nẵng mở đúng PDP, panel 05.3 tính 1.840.000 KRW. Kiểm tra bổ sung giá VND theo đoàn và nhãn nhận báo giá bằng phản hồi Catalog kiểm soát |
+
+Catalog dùng nguồn published-only ở runtime nghiệm thu. Kiểm tra thêm PDP của 9 bản nháp và 13 bản lưu trữ hiện có đều trả 404. Các thay đổi Admin được xác minh sau refresh và không cần rebuild giữa các lượt. API typecheck và 27/27 test API đạt. 39/39 test Web đạt. Production build Web với Marketplace bật và tắt đạt, còn cảnh báo kích thước bundle MapLibre.
+
+[Admin](http://localhost:3000/admin/products/private-tours/7b4d34bf-d926-5906-a864-e9ab9240e84f) · [Homepage](http://localhost:3000/) · [Marketplace](http://localhost:3000/marketplace?category=tours) · [Đà Nẵng](http://localhost:3000/destinations/da-nang#private-packages) · [PDP](http://localhost:3000/marketplace/products/tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d)
+
+Ảnh Chrome [Homepage VI](../../../.local/phase05-4/before-homepage.png) · [Marketplace VI](../../../.local/phase05-4/before-marketplace.png) · [Đà Nẵng VI](../../../.local/phase05-4/before-destination.png) · [Đà Nẵng mobile KO](../../../.local/phase05-4/mobile-destination.png).
+
+## Đợt 05.3 · Customer PDP Pricing · 2026-12-04
+
+### Tinh giản Pricing Panel · READY_FOR_OWNER_REVIEW
+
+Header hiển thị đơn giá từ estimate hiện tại. Giá theo khách dùng `each` của Backend và ghi rõ bình quân. Giá theo đoàn dùng tổng đoàn. Dòng tổng mở chi tiết giá và chứa chú thích thuế. Điều kiện giá VI/KO được chuyển sang mục Chính sách & FAQ. CTA **Yêu cầu tư vấn** dùng hộp thoại demo.
+
+Dropdown gói chỉ xuất hiện khi có từ hai gói. Một gói duy nhất được đưa vào estimate trực tiếp. Phụ thu tùy chọn được lọc theo điều kiện ngày và cuối tuần của API. Hợp đồng hiện tại cung cấp điều kiện ngày cho phụ thu và không có trường giới hạn theo tuổi hay gói dịch vụ.
+
+| Chrome, cấu hình mặc định | Trước | Sau | Giảm |
+|---|---:|---:|---:|
+| Desktop KO · 1440×1000 | 873 px | 497 px | 43% |
+| Mobile VI · 390×844 | 910 px | 497 px | 45% |
+
+- **PASS.** Giảm từ 4 xuống 3 người lớn cập nhật đơn giá 460.000 → 520.000 KRW/khách và tổng 1.840.000 → 1.560.000 KRW. Tăng lại 4 người lớn khôi phục giá tương ứng. Cấu hình có trẻ 2 tuổi, 15/07/2027, gói Cao cấp và ghế trẻ em cho 564.550 KRW/khách và tổng 2.822.750 KRW.
+- **PASS.** Chuyển KO/VI giữ lựa chọn. Chi tiết mở từ dòng tổng, điều kiện xuất hiện trong chính sách, CTA mở hộp thoại demo. Chuỗi tăng 2 → 12 khách gửi một POST. Chrome xác minh 429, thử lại sau 503 và phản hồi đến muộn. Production build Web với Marketplace bật đạt.
+- Ảnh trước/sau: [Desktop trước](../../../.local/phase05-3/compact-before-desktop.png) · [Desktop sau](../../../.local/phase05-3/compact-after-desktop.png) · [Mobile trước](../../../.local/phase05-3/compact-before-mobile.png) · [Mobile sau](../../../.local/phase05-3/compact-after-mobile.png).
+
+### Kết quả triển khai ban đầu
+
+**READY_FOR_OWNER_REVIEW.** PDP Tour riêng dùng GET cấu hình và POST tính giá từ Public Pricing API 05.2. Khách chọn ngày, số người lớn, số trẻ và tuổi từng trẻ. Bậc áp dụng và tổng dự kiến lấy từ Backend. Bảng giá và chi tiết các khoản có thể mở rộng. Gói, phụ thu, mùa và điều kiện hiển thị theo cấu hình. Nhãn thuế lấy từ `terms.taxIncluded`. Thanh mobile dẫn tới Pricing Panel để tránh hai nơi hiển thị giá.
+
+[Customer PDP](http://localhost:3000/marketplace/products/tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d) · [Admin tour mẫu](http://localhost:3000/admin/products/private-tours/7b4d34bf-d926-5906-a864-e9ab9240e84f)
+
+| Tình huống | Admin / Public API 05.2 | Customer Chrome 05.3 | Kết quả |
+|---|---:|---:|---|
+| 4 người lớn, cấu hình mặc định | 1.840.000 KRW | 1.840.000 KRW | PASS |
+| 4 người lớn + trẻ 2 tuổi, 15/07/2027, gói Cao cấp và ghế trẻ em | 2.822.750 KRW | 2.822.750 KRW | PASS |
+| Giá bậc 4–5 khách sửa trong Admin | 460.000 → 461.000 KRW/khách | 1.840.000 → 1.844.000 KRW khi PDP nhận focus và đọc revision 35 | PASS |
+| Khôi phục tour mẫu | Kiểm tra lại bản lưu Admin, revision 36 | 1.840.000 KRW tại PDP đang mở | PASS |
+
+- **Chrome và API thật.** Tăng liên tiếp từ 2 lên 12 khách gửi một POST sau debounce 350 ms, tổng 12 khách đúng 4.680.000 KRW. Nút chặn tại giới hạn đoàn, tuổi 12 bị vô hiệu hóa theo cấu hình mẫu. Đổi KO/VI giữ tuổi, gói và tổng. Desktop 1440 px, mobile VI 390 px, không tràn ngang hoặc có lỗi JavaScript.
+- **Chrome với phản hồi API kiểm soát.** PASS fixed KRW, group VND, quote-only, thiếu cấu hình 404, tạm ngừng và revision lệch. Khi revision GET và POST khác nhau, Customer tải cấu hình mới trước khi hiển thị tổng. PASS phản hồi đến muộn, 503 rồi thử lại, và 429 với đếm ngược theo `Retry-After`. Các lựa chọn được giữ trong lúc thử lại.
+- **Build và phạm vi.** 39/39 test Web, production build với Marketplace bật và tắt đều PASS. Vite vẫn cảnh báo kích thước bundle MapLibre. Ngày khởi hành có thể để trống theo hợp đồng 05.2. Nút báo giá mở hộp thoại demo hiện có.
+
+Ảnh Chrome: [Desktop KO](../../../.local/phase05-3/01-desktop-ko.png) · [2.822.750 KRW và chi tiết](../../../.local/phase05-3/02-advanced-ko.png) · [Mobile VI](../../../.local/phase05-3/03-mobile-vi.png) · [HTTP 429](../../../.local/phase05-3/04-rate-limit-ko.png) · [Giá cập nhật từ Admin](../../../.local/phase05-3/05-admin-synced-ko.png).
+
+## Đợt 05.2 · Shared Pricing Engine (F01) · 2026-12-04
+
+**READY_FOR_OWNER_REVIEW.** Admin và Public API dùng chung `previewPricing`. Public đọc cấu hình đã lưu từ view `superez_catalog.public_private_tour_pricing` (migration 024), giới hạn Tour riêng đã công khai, không phải minh họa, đang mở bán hoặc nhận yêu cầu báo giá. Mỗi yêu cầu đọc dữ liệu PostgreSQL hiện tại. Không đổi giao diện PDP.
+
+### Hợp đồng Public API cho 05.3
+
+Cùng origin, prefix `/api/v1/catalog/products/:slug/pricing`, không cần phiên Admin. Phản hồi dùng `Cache-Control: no-store`. `revision` là revision sản phẩm tại lúc đọc cấu hình.
+
+| Endpoint | Hợp đồng |
+|---|---|
+| `GET /pricing` | `revision`, `mode` (fixed, tiered, group, quote-only), `currency` (KRW/VND), `minGuests/maxGuests`, `reference` (amount, mode, unit, tier), giá fixed/group hoặc `tiers[]`, `childRules[]`, `packages[]`, `seasons[]`, `surcharges[]` và `terms`. Tên, nhãn, điều kiện theo cặp `vi/ko`. Chỉ gửi ID phụ thu có `selectable: true` khi khách chủ động chọn. |
+| `POST /pricing/estimate` | JSON `{adults, childAges?, departureDate?, packageId?, surchargeIds?}`. Tuổi là số nguyên 0–17. Backend tra quy tắc trẻ em, gói, phụ thu và bậc giá từ cấu hình đã lưu. Không nhận đơn giá hoặc tổng tiền từ client. |
+| Kết quả estimate | `revision, mode, currency, partySize, departureDate, packageId, appliedTier, unit, baseUnitAmount, each, total, breakdown, terms`. `appliedTier` có `from/to/amount` khi tính theo số khách. `baseUnitAmount` là đơn giá cơ sở trước điều chỉnh theo `unit`. `each` là tổng dự kiến chia cả đoàn, làm tròn đến đơn vị tiền. `breakdown` gồm giá cơ sở, giá trẻ, điều chỉnh gói/mùa, phụ thu tổng và theo ID, mùa áp dụng. |
+| Thuế và điều kiện | `terms.taxIncluded` nhận true/false/null và `terms.conditions` có VI/KO. Đây là thông tin thuế đã cấu hình. Engine chưa có thuế suất để tự tính thành khoản riêng. Nếu bỏ ngày thì không áp dụng điều chỉnh phụ thuộc ngày. |
+| Trạng thái và lỗi | Quote-only hợp lệ trả HTTP 200, giá trị tiền `null`. HTTP 404 cho tour không đủ điều kiện hoặc chưa có cấu hình Pricing đã lưu, kể cả nháp, gỡ công khai, đóng bán hay minh họa. HTTP 422 cho dữ liệu hoặc lựa chọn không hợp lệ, có `error.fields`. Rate limit 30 yêu cầu/phút theo IP trên mỗi endpoint, JSON estimate tối đa 8 KiB. |
+
+Public projection dùng danh sách trường cho phép, không trả giá vốn, lợi nhuận, nhà cung cấp hay ghi chú nội bộ. Kết quả mang tính dự tính và không xác nhận chỗ hoặc tạo giao dịch. Tour cũ chưa có cấu hình đã lưu có thể còn giá tóm tắt trên Catalog nhưng chưa dùng được endpoint estimate.
+
+### Kết quả kiểm thử
+
+| Trường hợp | Admin | Public |
+|---|---:|---:|
+| 4 người lớn, 15/03/2027, mặc định | 1.840.000 KRW | 1.840.000 KRW |
+| 4 người lớn + 1 trẻ, 15/07/2027, Cao cấp và ghế trẻ em | 2.822.750 KRW | 2.822.750 KRW |
+
+Fixture trước chỉ chọn nhóm 2–11 tuổi trên Admin và không lưu tuổi riêng. Public dùng tuổi 2, cận dưới của chính nhóm giá đó. Kiểm tra đủ 11 số khách từ 2 đến 12 dựa trên bảng đã lưu. Chrome lưu tạm bậc 4–5 từ 460.000 lên 461.000 KRW, Public trả 1.844.000 KRW tại cùng revision 33. Đã phục hồi giá 460.000 KRW và đối chiếu dữ liệu tour mẫu, ngoại trừ revision và thời điểm cập nhật.
+
+PostgreSQL disposable đạt fixed, tiered, group, quote-only; KRW/VND; trạng thái nháp, gỡ, đóng bán và minh họa; tuổi hoặc số khách ngoài phạm vi, ngày sai, ID không hợp lệ, dữ liệu giá do client gửi và rate limit. API unit 27/27, typecheck và build API đạt. Chỉ áp dụng migration trên local/disposable.
+
+[Public Pricing cấu hình tour mẫu](http://localhost:3000/api/v1/catalog/products/tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d/pricing) · [Admin tính thử mặc định](../../../.local/phase05-2/01-admin-base.png) · [Admin tính thử nâng cao](../../../.local/phase05-2/02-admin-advanced.png) · [Kết quả đối chiếu](../../../.local/phase05-2/sample-verification.json).
+
+## Đợt 05.1 · Ổn định Admin Tour riêng · 2026-12-04
+
+**READY_FOR_OWNER_REVIEW** cho F06 và F07. Thử trên bản sao QA ở localhost:3000. Bản sao đã gỡ công khai sau phép thử. Tour mẫu 5N4Đ được đối chiếu nguyên bản trước và sau, PDP vẫn mở. Không cần migration.
+
+| Hạng mục | Kết quả | Bằng chứng |
+|---|---|---|
+| F06 · Thời lượng và quy mô đoàn | PASS | Admin giữ giá trị sai, báo ngay tại trường. Kiểm tra 1 ngày, 5 ngày 9 đêm, 24 giờ 30 phút, số khách tối đa thấp hơn tối thiểu và bậc giá vượt quy mô đoàn. Backend trả 422 cho ngày/đêm và bậc giá không hợp lệ. [Số đêm](../../../.local/phase05-1/02-invalid-nights.png) · [Giờ/phút](../../../.local/phase05-1/11-day-duration-retained.png) |
+| F06 · Lịch trình và công khai | PASS | Bản sao 5N4Đ lưu và mở lại đủ 6 ngày, giữ nội dung ngày dư. Admin và API chặn công khai. Sau khi nhân viên chủ động xử lý ngày dư, Chrome xác nhận công khai và gỡ công khai thành công. [Chặn công khai](../../../.local/phase05-1/08-publish-blocked.png) |
+| F07 · Revision media | PASS | Đồng bộ cover và trả revision cuối giao dịch. Hai lần lưu ảnh liên tiếp qua Chrome trả 200, revision 3 rồi 4; mở lại nhận revision 4. Xung đột thật từ hai tab vẫn trả 409 và giữ bản đang chỉnh. [Hai lần lưu](../../../.local/phase05-1/05-media-consecutive.png) · [Xung đột hai tab](../../../.local/phase05-1/06-conflict-preserved.png) |
+| F07 · Giới hạn tần suất và lưu trùng | PASS | API trả thời gian còn lại của bộ đếm. Chrome nhận phản hồi 429 mô phỏng có `Retry-After: 3`, giữ nội dung, đếm ngược, cho lưu lại khi hết hạn và chỉ gửi một PATCH từ hai submit liên tiếp. Kịch bản xác thực PostgreSQL kiểm tra bộ giới hạn thật. [Chrome](../../../.local/phase05-1/07-rate-countdown.png) |
+
+Build Admin/API, Admin unit test 15/15 và API unit test 27/27 đạt. PostgreSQL disposable đạt tích hợp Catalog CRUD và tích hợp xác thực/RBAC. Lượt chạy toàn file Admin integration có một kiểm tra ngoài phạm vi thất bại vì kỳ vọng thông báo cấu hình production chứa `loopback`, trong khi cấu hình hiện tại trả `Admin requires its approved ingress and a 32-byte security key`.
+
+[Admin tour mẫu](http://localhost:3000/admin/products/private-tours/7b4d34bf-d926-5906-a864-e9ab9240e84f) · [Customer PDP](http://localhost:3000/marketplace/products/tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d).
+
+## Giai đoạn 03 · Kiểm tra Customer Website · 2026-12-04
+
+**READY_FOR_OWNER_REVIEW.** Kiểm tra Chrome trên localhost:3000 với tour mẫu 5N4Đ. Thử sửa mô tả, tắt vị trí điểm đến, tạm ngừng kinh doanh, gỡ công khai rồi khôi phục qua giao diện Admin. Sau kiểm thử, dữ liệu nghiệp vụ khớp bản chụp trước thử và PDP mở lại. Không gửi yêu cầu tư vấn. Phát hiện Giai đoạn 02 giữ nguyên ở mục bên dưới.
+
+| Mã | Kết quả | Quan sát Chrome |
+|---|---|---|
+| W01 Signature Journeys | PASS | Tour xuất hiện ở Tất cả và Gia đình. Thẻ dẫn đúng PDP. Vị trí Homepage dùng danh sách featured. [Chrome](../../../.local/phase03/W01-signature.png) |
+| W02 Travel Your Way | PASS | Nhấn Gia đình mở Marketplace với `style=family&category=private-tours`, tìm thấy tour mẫu. [Chrome](../../../.local/phase03/W02-travel-your-way.png) |
+| W03 Marketplace | PASS / UX ISSUE | Thẻ đúng tên, ảnh, điểm đến, Land tour, 5N4Đ, 2–12 khách, phong cách và giá từ 390.000 ₩. Tìm tên, lọc Đà Nẵng/Gia đình, sắp xếp theo tên và mở PDP đạt. Nhãn giá chỉ ghi «nhóm 9 khách», trong khi bậc Admin áp dụng 9–12. [Chrome](../../../.local/phase03/W03-marketplace.png) |
+| W04 Điểm đến Đà Nẵng | FAIL | Tour hiện trong Gói Tour Riêng và vẫn hiện sau khi tắt placement điểm đến. Khu vực này đọc listing theo điểm đến. Card báo «Cần báo giá riêng», nút «Đang cập nhật», trong khi Marketplace có giá số và PDP đã mở. Bộ lọc phong cách Đà Nẵng dẫn đúng Marketplace. [Khi tắt placement](../../../.local/phase03/W04-destination-placement-off.png) |
+| W05 Media PDP | PASS | Cover khớp Admin. Album có 2 ảnh, 1 video. Ảnh thứ hai tải và giải mã được, alt VI đúng. Video WebM phát qua trình xem trên PDP. [Ảnh thứ hai](../../../.local/phase03/W05-second-image.png) · [Video](../../../.local/phase03/W05-video.png) |
+| W06 Thông tin và giới thiệu PDP | PASS | Tên, tóm tắt, mô tả, 3 điểm nổi bật, ngày/đêm, đoàn, điểm đến, Land tour và 3 nhãn phong cách khớp. Mã sản phẩm nội bộ chưa hiển thị trên PDP. [Chrome](../../../.local/phase03/W06-content.png) |
+| W07 Lịch trình | PASS | Cả VI và KO có 5 ngày, 10 hoạt động, giờ, địa điểm, mô tả, bữa, lưu trú, phương tiện và ảnh hoạt động đã gắn. [VI](../../../.local/phase03/W07-itinerary-vi.png) · [KO](../../../.local/phase03/W07-itinerary-ko.png) |
+| W08 Giá | MISSING / FAIL | PDP chỉ có giá từ và ngày, số người lớn/trẻ em. Không có bảng bậc giá, tuổi trẻ, gói, phụ thu, mùa, điều kiện giá và tổng tính thử. Nhập được 13 người lớn dù giới hạn là 12. Public DTO chỉ trả giá tóm tắt. [Admin](../../../.local/phase03/W08-admin-price.png) · [Customer](../../../.local/phase03/W08-customer-advanced.png) · [13 khách](../../../.local/phase03/W08-above-guest-limit.png) |
+| W09 Bao gồm, chính sách và FAQ | PASS | 5 mục bao gồm, 3 không gồm, 3 chính sách và 2 FAQ đều đọc được sau khi mở các mục ở cả VI/KO. Các phụ thu cấu hình trong Pricing được ghi nhận ở W08. [VI](../../../.local/phase03/W09-open-policies-vi.png) · [KO](../../../.local/phase03/W09-open-policies-ko.png) |
+| W10 Lựa chọn, Trip Builder và tư vấn | MISSING | Chọn ngày và số khách được. «Lưu vào hành trình» và «Yêu cầu tư vấn & báo giá» mở dialog minh họa, không có form ở PDP. Dialog Trip Builder gọi tour thật là «sản phẩm minh họa». Không phát sinh POST tư vấn. [Trip Builder](../../../.local/phase03/W10-trip-dialog.png) · [Tư vấn](../../../.local/phase03/W10-quote-dialog.png) |
+| W11 Đồng bộ và trạng thái | PASS / FAIL | Sửa mô tả Admin hiện trên PDP sau refresh, không rebuild. Gỡ công khai làm API PDP trả 404. Tạm ngừng kinh doanh giữ PDP ở HTTP 200 nhưng PDP không hiện nhãn tạm ngừng và vẫn có cả hai CTA. Khôi phục công khai/mở bán và so sánh dữ liệu đạt. [Sửa mô tả](../../../.local/phase03/W11-edit-reflected.png) · [CTA khi tạm ngừng](../../../.local/phase03/W11-paused-ctas.png) · [Khôi phục](../../../.local/phase03/W11-restored.png) |
+| W12 KO/VI và màn hình | PASS | Tên đúng ở hai locale, đối chiếu nội dung ở W06/W07/W09. Desktop 1440 px và mobile 390 px. Mobile không tràn chiều ngang, CTA cuộn đến khu vực cấu hình. [KO desktop](../../../.local/phase03/W12-KO-desktop.png) · [VI mobile](../../../.local/phase03/W12-VI-mobile.png) |
+
+### Đối chiếu dữ liệu Admin → Customer
+
+| Nhóm dữ liệu | Giá trị Admin | Customer |
+|---|---|---|
+| Định danh và phân loại | Tên VI/KO, Đà Nẵng, Land tour, 5N4Đ, 2–12, Gia đình/Nghỉ dưỡng/Văn hóa | Thẻ Marketplace và đầu PDP hiển thị đúng. Mã nội bộ chỉ ở Admin. Hội An nằm trong tên và lịch trình. |
+| Media và nội dung | Cover, 2 ảnh, 1 clip, tóm tắt, mô tả, 3 điểm nổi bật | PDP hiển thị và phát clip. Tóm tắt, mô tả và điểm nổi bật khớp. |
+| Lịch trình và điều kiện | 5 ngày, 10 hoạt động; 5 bao gồm, 3 không gồm, 3 chính sách, 2 FAQ | Đủ dữ liệu trên PDP VI/KO, kể cả giờ, địa điểm, bữa và ảnh hoạt động. |
+| Giá cơ bản | 4 người lớn, 15/03/2027, mặc định → 1.840.000 ₩ | Chọn cùng ngày và 4 khách. PDP vẫn «Báo giá riêng», giá tham chiếu từ 390.000 ₩. |
+| Giá nâng cao | 4 người lớn + 1 trẻ 2–11 tuổi, 15/07/2027, Cao cấp và ghế trẻ em → 2.822.750 ₩ | Nhập được ngày và số lượng, thiếu tuổi/gói/phụ thu, nên không thể mô phỏng cùng điều kiện hay đối chiếu tổng số. |
+| Phân phối và trạng thái | Homepage, Marketplace, điểm đến; công khai/mở bán | Homepage chọn featured, Marketplace có thẻ, PDP 404 sau gỡ. Card Đà Nẵng không theo placement; PDP chưa khóa CTA khi tạm ngừng. |
+
+### Ưu tiên tổng hợp cho Giai đoạn 04
+
+- **P1 — Giá Customer.** Thiếu biểu giá và tính thử có cùng nguồn với Admin; điểm đến hiện giá liên hệ dù Catalog có giá số và PDP nhận trên giới hạn đoàn. Đề xuất dùng đầu vào/đầu ra báo giá công khai có phạm vi, áp dụng giới hạn đoàn và kiểm thử cùng một cấu hình ở Admin/Customer.
+- **P1 — Kinh doanh và hành động.** PDP vẫn hiện CTA khi đóng bán, Trip Builder và tư vấn hiện dialog minh họa trên sản phẩm thật. Kiểm tra trạng thái kinh doanh trước CTA, nối lựa chọn với luồng được duyệt và dùng thông báo đúng trạng thái khi capability chưa có.
+- **P2 — Placement và nhãn giá.** Card Đà Nẵng không tuân theo placement và không mở PDP từ card mẫu. Nhãn giá Marketplace thiếu cận trên của khoảng áp dụng. Cần thống nhất điều kiện danh sách theo vị trí, tuyến chi tiết và dữ liệu khoảng khách.
+
+PDP mẫu dựa trên Catalog và lịch trình đã lưu. Nhánh fixture PDP kiểm tra `illustrative` trước khi thêm dữ liệu trong development; nội dung minh họa được xác nhận ở hai dialog W10. Không sửa source trong lượt kiểm tra.
+
+[Customer PDP](http://localhost:3000/marketplace/products/tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d) · [Admin tour mẫu](http://localhost:3000/admin/products/private-tours/7b4d34bf-d926-5906-a864-e9ab9240e84f).
+
+## Giai đoạn 02 · Kiểm tra Admin Tour riêng · 2026-12-04
+
+**READY_FOR_OWNER_REVIEW.** Kiểm tra bằng Chrome trên localhost:3000. Các thay đổi dữ liệu chức năng được thử trên bản sao, sau đó lưu trữ bản sao. Trên tour mẫu, kiểm tra trực tiếp gỡ công khai và công khai lại. Đối chiếu bản ghi trả cho Editor trước và sau xác nhận dữ liệu nghiệp vụ trùng nhau, ngoại trừ revision và thời gian cập nhật.
+
+| Màn hình | Kết quả | Bằng chứng và đề xuất |
+|---|---|---|
+| Tổng quan | PASS | Đối chiếu trạng thái công khai, 5N4Đ, 2–12 khách, giá từ 390.000 KRW, 2 ảnh và 1 video. [Chrome](../../../.local/phase02/01-final-original.png) |
+| Thông tin & phân loại | FAIL / MISSING / UX ISSUE | Thay điểm đến, ngày/đêm, phong cách, số khách rồi mở lại thành công. Bản sao 5 ngày 9 đêm vẫn lưu HTTP 200 và giữ sau reload. Nhập 1 ngày bị hoàn nguyên về 5 mà không giải thích. Hội An thiếu trong bộ chọn điểm đến. Bổ sung validation liên trường ở Admin/API và báo lỗi tại ô. Xem xét bổ sung Hội An vào danh mục. [5 ngày 9 đêm](../../../.local/phase02/02-invalid-5-days-9-nights-saved.png) |
+| Quản lý giá | PASS | Lưu giá cố định, đọc lại năm bậc giá, chặn bậc chồng lấn. Mô phỏng 4 khách giá gốc 1.840.000 KRW, gói cao cấp + mùa hè + phụ thu 2.376.000 KRW, thêm một trẻ 2–11 tuổi 2.822.750 KRW. [Bậc chồng lấn](../../../.local/phase02/03-overlap.png) · [Mô phỏng nâng cao](../../../.local/phase02/03-child-season-package-surcharge.png) |
+| Hình ảnh & Video | FAIL | Thêm/thay/gỡ/sắp xếp, đổi ảnh đại diện và lưu video qua reload đạt. Nguồn video không hỗ trợ bị chặn. Lưu chỉnh ảnh liên tiếp tái hiện HTTP 409 `CATALOG_REVISION_CONFLICT`, request `87515572-54ce-48cf-a1b2-d4d21dd17608`. Lượt đối chiếu thấy PATCH lần hai gửi revision 3, cập nhật thành công, lần GET sau đó trả revision 5. Source có nhánh đồng bộ ảnh bìa bằng UPDATE riêng sau khi đã lấy bản ghi trả về. Đề xuất trả revision cuối giao dịch và kiểm thử hai lần lưu media liên tiếp. [Lượt lưu 409](../../../.local/phase02/04-media-save-2-http-409.png) · [Nguồn video lỗi](../../../.local/phase02/04-invalid-video-link.png) |
+| Nội dung giới thiệu | PASS | Mô tả VI/KO và điểm nổi bật lưu qua reload. Thiếu bản dịch KO báo tại hàng. Sắp xếp và xóa điểm nổi bật đạt. [Thiếu KO](../../../.local/phase02/05-missing-ko.png) |
+| Lịch trình | PASS | Thêm, sửa, xóa và đổi thứ tự ngày/hoạt động. Giờ kết thúc trước giờ bắt đầu bị chặn tại trường. Bản sao giữ ngày thứ sáu và đánh dấu vượt thời lượng. Xóa ngày thấp hơn số ngày cấu hình tạo lại một ô ngày trống. [Giờ sai](../../../.local/phase02/06-invalid-time.png) · [Ngày vượt thời lượng](../../../.local/phase02/06-overflow-preserved.png) |
+| Bao gồm / Không gồm | PASS / UX ISSUE | Thêm nhanh, chỉnh VI/KO, đổi thứ tự, chuyển nhóm và xóa qua reload đạt. Lượt kiểm tra liên tục gặp HTTP 429, request `065def3a-d6e2-4701-a28d-057b1546886e`. Chạy lại sau thời gian chờ đạt. Đề xuất chỉ dẫn thời điểm thử lại và giữ form đang chỉnh. [Lượt đạt](../../../.local/phase02/07-services-retest.png) |
+| Chính sách & FAQ | PASS | Thêm chính sách VI/KO, nhân bản/sửa/sắp xếp/xóa FAQ, xóa chính sách thử và xác nhận dữ liệu sau reload. [Chrome](../../../.local/phase02/08-policy-retest.png) |
+| Hiển thị website | PASS | Ba vị trí lưu/reload. Bật vị trí trên bản nháp không mở Customer. Gỡ công khai tour mẫu làm PDP trả 404. Công khai lại thành công, giữ nguyên ba vị trí và dữ liệu ban đầu. [PDP khi gỡ](../../../.local/phase02/09-unpublished-customer.png) · [Admin sau khôi phục](../../../.local/phase02/09-restored-admin.png) |
+
+[Admin tour mẫu](http://localhost:3000/admin/products/private-tours/7b4d34bf-d926-5906-a864-e9ab9240e84f) · [Customer PDP](http://localhost:3000/marketplace/products/tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d). Phạm vi này chỉ kiểm thử và ghi nhận lỗi.
+
+## Đồng bộ Phong cách du lịch · 2026-12-04
+
+- Admin lưu liên kết theo ID trong `superez_catalog.product_styles`. Truy vấn chỉ đọc PostgreSQL development ghi nhận 39 liên kết, gồm các bản ghi `outdoor` cũ. Catalog trả mảng `styles` và lọc đúng tham số `style`. Danh mục dùng chung giữ nguyên các ID và nhãn KO/VI.
+- Marketplace gửi `style` độc lập với `category`. Travel Your Way dẫn vào Marketplace theo phong cách của Tour riêng. Signature Journeys lọc tour công khai được cấu hình trên homepage và hiển thị nhãn thu được từ sản phẩm.
+- Trang điểm đến dẫn vào Marketplace với cả điểm đến và phong cách. Các lựa chọn lấy từ tối đa 50 tour công khai đầu tiên của điểm đến. Gói Tour riêng Đà Nẵng dùng nhãn từ Catalog. PDP hiển thị các phong cách đã gắn và cho phép mở danh sách cùng phong cách.
+- Chrome localhost:3000 kiểm tra chọn/bỏ Golf tại Admin, đọc lại nháp, công khai tour kiểm thử, xác minh Catalog, Marketplace, Travel Your Way, Signature Journeys, Đà Nẵng và PDP. Nhãn Gia đình đúng ở cả KO và VI. Tour synthetic đã được gỡ công khai và lưu trữ. Unit test Admin 15/15, Web 39/39, build Admin/Web và typecheck API đạt. Thay đổi dùng schema và runtime hiện có.
+
+## Hoàn thiện bốn tab Product Editor Tour riêng · 2026-12-04
+
+**READY_FOR_OWNER_REVIEW.** Các thay đổi nằm trong Admin và dùng luồng Lưu của Product Editor.
+
+- **Lịch trình.** Tái sử dụng Itinerary Builder, API lịch trình, Media Library và bộ sắp xếp theo ID. Bổ sung kéo thả ngày, thêm/nhân bản ngày cho tour nhiều ngày và xác nhận trước khi xóa. Khi đổi thời lượng, giữ ngày có nội dung và hiển thị cảnh báo nếu vượt số ngày.
+- **Bao gồm / Không gồm.** Hai danh sách chỉnh sửa VI/KO, thêm nhanh theo lựa chọn, chuyển nhóm, kéo thả và cảnh báo trùng hoặc mâu thuẫn theo nội dung. Lưu vào các loại nội dung Catalog hiện có.
+- **Chính sách & FAQ.** Từng mục mở độc lập, có nội dung VI/KO và trạng thái đủ thông tin. Mẫu chính sách chỉ điền tiêu đề. FAQ có thao tác nhân bản. API lưu plain text và không có trường loại chính sách riêng.
+- **Hiển thị website.** Tách trạng thái công khai, bán và cài đặt ba vị trí. Checklist dùng dữ liệu Editor và phân biệt điều kiện bắt buộc với khuyến nghị. Backend vẫn xác nhận khi công khai. Xem trước dùng modal Admin hiện tại. Liên kết PDP thật dành cho tour đã công khai. API chưa có preview nháp qua canonical PDP hay xác nhận hiện diện thực tế theo từng vị trí.
+
+Chrome trên `localhost:3000` xác minh bốn tab không tràn chiều ngang ở 1280, 1440 và 1920 px. Tour synthetic kiểm tra thêm nhanh và chuyển nhóm, lưu chính sách và nhân bản FAQ, bật Marketplace và refresh, lưu lịch trình trong ngày, kéo thả ngày trong tour nhiều ngày và thêm ngày linh hoạt. Tour kiểm thử đã được lưu trữ. Admin unit test 15/15 và production build đạt, Vite báo một số bundle vượt 500 kB. [Mở danh sách Tour riêng](http://localhost:3000/admin/products/private-tours).
+
+## Sửa lưu Nội dung giới thiệu Tour riêng · 2026-12-04
+
+Log request `8b17d19d-b4e4-40e2-8bed-d2b5e5b5571d` ghi PATCH trả 422, không có payload hoặc lỗi chi tiết để quy kết chính xác trường của request gốc. Tái hiện 422 khi điểm nổi bật thiếu VI hoặc KO. PostgreSQL cũng ghi nhận lỗi quyền ghi riêng biệt đối với nội dung tour đã công khai. Migration 022 cho phép Admin chỉnh nội dung tour đã công khai hoặc đã gỡ công khai, giữ nguyên các ràng buộc dữ liệu.
+
+Chrome dùng tour synthetic trên localhost:3000 để xác minh lỗi hiện tại ô KO, nội dung VI/KO giữ sau lỗi PATCH, các thao tác thêm/sửa/đổi thứ tự/xóa giữ qua refresh và Customer PDP nhận nội dung sửa sau công khai. Tour thử đã được gỡ công khai và lưu trữ. API trả chi tiết trường được kiểm thử trên PostgreSQL disposable với bản code mới. Migration 022 đã áp dụng trên development, API dùng chung chưa restart.
+
 ## Private Tour Product Management V2 · 2026-12-03
 
 **IN_PROGRESS.** Danh sách có bốn nhóm thống kê từ inventory, nhãn giá bắt đầu và tiền tệ từ Catalog, drawer tạo nháp, xác nhận công khai/gỡ công khai, nhân bản và điều khiển trạng thái kinh doanh. Editor tách Thông tin & phân loại khỏi Tổng quan và mở bản nháp sau khi nhân bản. Chế độ báo giá mở lại ở trạng thái tiếp nhận yêu cầu báo giá.
@@ -327,6 +586,65 @@ Hai nguồn tồn tại song song trong UI. Catalog chỉ đọc; local draft đ
 - Production build đạt. Hai brand assets trong bundle có checksum khớp source. Admin unit test **4/4** đạt. Vite cảnh báo chunk chính lớn hơn 500 kB sau minify.
 - PostgreSQL disposable: Notification đa tab/SSE fallback và workflow Admin/Consultant đạt ở lượt chạy chung. Kịch bản phân trang, stale version, quản lý nhân viên và logout đa tab hết thời gian chờ ở lượt chung và đạt khi chạy riêng với fixture mới. Kịch bản outage có chủ đích được skip. Fixture đã dọn.
 
+### Tải danh mục điểm đến trong Thông tin & phân loại
+
+- `GET /api/v1/admin/catalog/destinations` qua cổng 3000 trả 200 với đủ 10 điểm đến khi có phiên Admin và 401 `AUTH_REQUIRED` khi thiếu phiên. Lỗi tải trong phiên hợp lệ chưa tái hiện trên runtime development hiện tại.
+- Khi chưa có danh mục, form vẫn hiển thị điểm đến chính và các điểm đến kết hợp từ hồ sơ đã lưu. Người dùng có thể thử lại bằng nút hỗ trợ VI/KO. Dấu bắt buộc nằm cùng dòng với nhãn điểm đến chính.
+- Chrome trên PostgreSQL disposable đạt luồng chọn, lưu, tải lại, đổi VI/KO, mô phỏng lỗi 500 và thử lại. PATCH khi sửa tên trong lúc lỗi giữ nguyên các điểm đến kết hợp. Admin production build và 3 kiểm thử phân loại đạt.
+
+### Lưu cấu hình Quản lý giá Tour riêng
+
+- Request `6a81cdb0-efb4-4ac6-a47f-04ed59a21db5` ghi nhận PATCH draft trả 422. Log lưu mã trạng thái, không lưu payload gốc. Probe trên API development cũ trả 200 với payload cơ bản và trả 422 `VALIDATION_FAILED` khi chỉ thêm `childRules` hoặc `groupAmount`. API hiện tại trả 200 với payload V2 và tính giá trẻ em miễn phí bằng 0.
+- PATCH trả đường dẫn trường vi phạm schema hoặc quy tắc giá. Editor giữ dữ liệu nhập, mở nhóm chứa lỗi, cuộn và đặt focus vào trường đó. Cấu hình chưa thêm vẫn là tùy chọn. Các hàng đã thêm tiếp tục được kiểm tra.
+- Chrome và truy vấn trực tiếp JSONB trên PostgreSQL disposable xác minh giá trẻ 0 tuổi miễn phí, phụ thu cuối tuần không thiết lập ngày, gói chuẩn 0, giá mùa và thuế. Kịch bản cũng xác minh PATCH 422 khi bỏ tên gói, sửa rồi lưu thành công và đọc lại sau refresh. Production build Admin và typecheck API đạt.
+
 ### Giới hạn của bản review
 
 Admin chưa có API đọc nháp, lịch sử và mức độ hoàn thiện của toàn bộ Catalog. Chỉ các bản thử trong tab có thể chỉnh, chọn theo nhóm và công khai giả lập. Dữ liệu nội bộ, chính sách ưu tiên giá, inventory và publication thực cần thiết kế API ở giai đoạn sau. APM-01 chỉ bàn giao UI local, không thay đổi trạng thái PROD-01.
+
+
+---
+
+## Redesign Tổng quan & Thông tin & phân loại Tour riêng · 2026-12-03
+
+**READY_FOR_OWNER_REVIEW (`WEB_AGENT` phối hợp `ADMIN_AGENT`).** Đã hoàn thiện và đồng bộ hai màn hình chính trong Private Tour Product Editor cùng PostgreSQL, Admin API, Public Catalog API và Customer Website:
+
+1. **Database Migration bổ sung (`021_private_tour_classification.sql`) & Runtime Grants:**
+   - Thêm các cột tùy chọn `duration_nights smallint CHECK (0..30)`, `service_mode text CHECK ('package'|'land-tour'|'custom')`, `product_code text` (unique index không phân biệt hoa thường) vào `superez_catalog.products`. Không tự suy diễn/backfill giá trị cho dữ liệu cũ (`45` hồ sơ, `29` tour trên `superez_lead_dev` giữ nguyên `nights=0, modes=0, codes=0`).
+   - Mở rộng `product_styles` CHECK thêm `discovery`, `golf`, `honeymoon`, `nature` (giữ `outdoor` tương thích ngược), nâng tổng hệ taxonomy lên 10 phong cách chuẩn + 1 legacy.
+   - Mở rộng view `product_projection` / `published_products` / `preview_products` xuất thêm `duration_nights`, `service_mode`, `product_code`, `min_guests`, `max_guests`. Bổ sung quyền `SELECT` trên `superez_catalog.destinations` và `DELETE` trên `superez_catalog.product_destinations`.
+
+2. **Backend API & Public DTO (`apps/api`):**
+   - Admin API bổ sung `GET /api/v1/admin/catalog/destinations` và `GET /api/v1/admin/catalog/slug-availability`, hỗ trợ `additionalDestinations`, `durationNights`, `serviceMode`, `productCode`, `11` styles trong `PATCH /catalog/drafts/:productId`, phân biệt lỗi `DUPLICATE_PRODUCT_SLUG` / `DUPLICATE_PRODUCT_CODE`, và cho phép `service_format = 'flexible'` khi công khai sản phẩm.
+   - Public Catalog API (`/api/v1/catalog/products`, `/products/featured`, `/products/:slug`) xuất thêm `durationNights`, `serviceMode`, `minGuests`, `maxGuests` và hỗ trợ filter 11 styles.
+
+3. **Admin UI & Đồng bộ Customer Website:**
+   - **Tổng quan (`TourOverview.tsx`):** Bố cục thương mại 3 khu vực (Media 55% + Giá bán & Thông tin tóm tắt 45% với Lightbox; Tiến độ hoàn thiện thực tế 8 hạng mục; Hiển thị website tách bạch cấu hình vs đủ điều kiện công khai).
+   - **Thông tin & phân loại (`TourClassificationEditor.tsx`):** 6 nhóm chuẩn (`Thông tin cơ bản`, `Loại tour & thời lượng`, `Hình thức dịch vụ`, `Phong cách du lịch` 10 chips, `Quy mô đoàn`, `Thiết lập nâng cao` mặc định thu gọn). Hỗ trợ tìm kiếm đa điểm đến kết hợp, nhập ngày/đêm hoặc giờ/phút kèm xem trước VI/KO trực tiếp, cảnh báo không phá hủy đối với lịch trình và bảng giá theo bậc, kiểm tra trùng slug, và chuyển đổi VI/KO giữ nguyên dữ liệu đang sửa.
+   - **Customer Website (`Marketplace`, `SignatureJourneys`, `ProductDetailFoundation`):** Đồng bộ `formatCatalogDuration`, 10+1 phong cách chuẩn và hiển thị thời lượng / quy mô khách / hình thức dịch vụ từ Catalog DTO thực tế.
+
+4. **Kết quả kiểm thử:**
+   - `@superez/admin` tests: **12/12 PASS** (`tour-classification.test.ts`, `tour-overview.test.ts`); `@superez/api` unit tests: **22/22 PASS**; `@superez/web` unit tests: **39/39 PASS**.
+   - Production builds & Typecheck cả 3 workspace (`@superez/admin`, `@superez/api`, `@superez/web`): **PASS**.
+   - E2E Chrome (zoom 100%) + PostgreSQL disposable: xác minh đầy đủ VI/KO, 3 loại tour (`day`/`flexible`/`multi-day` `5N4Đ` & `4N3Đ`), điểm đến chính + kết hợp (`Đà Nẵng` + `Huế`), `Land tour`, 6/10 phong cách, validation quy mô đoàn + cảnh báo bảng giá theo bậc, kiểm tra trùng slug, lưu & reload trình duyệt, đồng bộ `Tổng quan`, `Quản lý giá`, `Lịch trình`, `Danh sách Tour riêng` và view `published_products` công khai với `0` lỗi console sau đăng nhập.
+   - Customer Website (`http://localhost:3000/`, `/marketplace?category=tours`) xác minh Chrome `1440×900` với `0` lỗi console.
+
+---
+
+## Hoàn thiện màn Quản lý giá — Tour riêng (V2) · 2026-12-03
+
+**READY_FOR_OWNER_REVIEW (`WEB_AGENT` phối hợp `ADMIN_AGENT`).** Đã hoàn thiện màn Quản lý giá cho Tour riêng trên nền Pricing Engine hiện có (`apps/api/src/modules/admin/tour-pricing.ts`) và giao diện 2 cột `TourPricingManager.tsx`, lưu trực tiếp vào PostgreSQL và đồng bộ sang Tổng quan và Customer Website:
+
+1. **Pricing Engine & Lưu trữ PostgreSQL (`apps/api`):**
+   - Mở rộng `tourPricingSchema`, `projectPricing`, `previewPricing` và `catalog-drafts.ts` hỗ trợ đồng bộ 4 hình thức giá: `fixed` (Giá cố định trên mỗi khách), `tiered` (Giá theo số lượng khách), `group` (Giá trọn đoàn, lưu `price_unit = 'group'`) và `quote-only` (Liên hệ báo giá, tự động chuyển `sales_status` về `'inquiry'` nếu đang `'open'`). Không cần SQL migration mới (`private_tour_pricing.configuration` JSONB và `products.price_unit` đã hỗ trợ sẵn).
+   - Bổ sung 5 cấu hình giá mở rộng áp dụng toàn hành trình (không nhân số ngày): giá trẻ em theo độ tuổi (`free`/`fixed`/`percent`), phụ thu lễ Tết/cuối tuần/dịch vụ chọn thêm (`per-person`/`per-group`), gói dịch vụ (`standard`/`premium`/`custom`), giá theo mùa (`dateFrom..dateTo`) và điều kiện giá, thuế (`taxIncluded`) & ghi chú song ngữ VI/KO. Kiểm tra chặt chẽ chồng lấn khoảng khách, độ tuổi trẻ em và khoảng ngày mùa.
+
+2. **Giao diện Admin & Trải nghiệm sử dụng (`apps/admin`):**
+   - Giữ nguyên bố cục 2 cột (65% thiết lập / 35% tính thử & giá website sticky), không hiển thị giá vốn/lợi nhuận/biên lợi nhuận, đọc trực tiếp quy mô đoàn từ `Thông tin & phân loại` kèm liên kết chỉnh sửa nhanh, và mặc định thu gọn toàn bộ 5 nhóm cấu hình bổ sung.
+   - Hỗ trợ đầy đủ KRW/VND và chuyển đổi VI/KO trực tiếp; cột phải tính thử chi tiết theo số khách người lớn, số trẻ em từng độ tuổi, ngày khởi hành (mùa + cuối tuần + lễ), gói dịch vụ và phụ thu chọn thêm qua `/api/v1/admin/catalog/tours/pricing-preview`.
+   - Đồng bộ `TourOverview.tsx` / `tourOverviewModel.ts` hiển thị chính xác cả 4 hình thức giá (bao gồm đơn vị `trọn đoàn` / `단체`).
+
+3. **Kết quả kiểm thử:**
+   - `@superez/api` unit tests: **25/25 PASS** (gồm `tests/unit/tour-pricing.test.ts`); `@superez/admin` tests: **12/12 PASS**; `@superez/web` tests: **39/39 PASS**.
+   - Typecheck và production builds (`@superez/admin` kể cả Ajv standalone schema compile, `@superez/api`, `@superez/web`): **PASS**.
+   - E2E Chrome thực tế (`1440×900`, zoom 100%) trên PostgreSQL disposable (`55432`): xác minh đủ 4 chế độ giá (`fixed` KRW, `tiered` + 5 nhóm cấu hình bổ sung + cảnh báo chồng lấn + tính thử 1.892.000 ₩, `group` VND 18.500.000 ₫ / đoàn, `quote-only`), lưu/reload, VI/KO, đồng bộ `Tổng quan`, bảng `products` + `published_products` và Customer Marketplace (`http://localhost:3000/marketplace?category=tours`) với `0` lỗi console.

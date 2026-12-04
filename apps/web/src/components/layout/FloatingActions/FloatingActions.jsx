@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowUp, Minus, X, ChevronRight } from 'lucide-react';
+import { ArrowUp, Minus, RotateCcw, X, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useConsultation } from '../../../context/ConsultationContext';
 import {
@@ -25,13 +25,109 @@ import './FloatingActions.css';
  * Reuses existing Quick Consultation (ConsultationContext) and Trip Builder (#trip-builder)
  * and provides an AI-Chatbot-ready view (Super EZ AI Assistant) for future Backend integration.
  */
+const STORAGE_KEY_DESKTOP = 'seza_floating_pos_v1_desktop';
+const STORAGE_KEY_MOBILE = 'seza_floating_pos_v1_mobile';
+const DRAG_THRESHOLD_PX = 6;
+const PANEL_WIDTH_DESKTOP = 364;
+
+function getViewportMode(width) {
+  return width <= 640 ? 'mobile' : 'desktop';
+}
+
+function getMascotSize(width) {
+  if (width <= 640) return 58;
+  if (width <= 1024) return 70;
+  return 82;
+}
+
+function getDefaultPosition(vw, vh) {
+  const size = getMascotSize(vw);
+  const edgeRight = vw <= 640 ? 14 : vw <= 1024 ? 20 : 24;
+  const edgeBottom = vw <= 640 ? 20 : vw <= 1024 ? 20 : 24;
+  return {
+    x: Math.max(12, vw - size - edgeRight),
+    y: Math.max(56, vh - size - edgeBottom),
+  };
+}
+
+function clampPosition(x, y, vw, vh) {
+  const size = getMascotSize(vw);
+  const padX = vw <= 640 ? 10 : 12;
+  const minY = vw <= 640 ? 52 : 56;
+  const maxX = Math.max(padX, vw - size - padX);
+  const maxY = Math.max(minY, vh - size - 12);
+  return {
+    x: Math.round(Math.min(Math.max(x, padX), maxX)),
+    y: Math.round(Math.min(Math.max(y, minY), maxY)),
+  };
+}
+
+function readStoredPosition(mode, vw, vh) {
+  try {
+    const raw = window.localStorage.getItem(mode === 'mobile' ? STORAGE_KEY_MOBILE : STORAGE_KEY_DESKTOP);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.x === 'number' && typeof parsed?.y === 'number' && Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
+      return clampPosition(parsed.x, parsed.y, vw, vh);
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return null;
+}
+
+function writeStoredPosition(mode, pos) {
+  try {
+    const key = mode === 'mobile' ? STORAGE_KEY_MOBILE : STORAGE_KEY_DESKTOP;
+    if (!pos) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, JSON.stringify({ x: Math.round(pos.x), y: Math.round(pos.y) }));
+    }
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
 const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
-  const { t } = useLanguage();
+  const { t, isKorean } = useLanguage();
   const { openNewConsultation, modalOpen, drawerOpen } = useConsultation();
   const navigate = useNavigate();
   const location = useLocation();
 
   const adapter = useMemo(() => aiAdapter || createDefaultAiAdapter(), [aiAdapter]);
+
+  // Viewport & unified draggable position state
+  const [viewport, setViewport] = useState(() => ({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1440,
+    h: typeof window !== 'undefined' ? window.innerHeight : 900,
+  }));
+  const [hasCustomPos, setHasCustomPos] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const mode = getViewportMode(window.innerWidth);
+    return Boolean(readStoredPosition(mode, window.innerWidth, window.innerHeight));
+  });
+  const [position, setPosition] = useState(() => {
+    if (typeof window === 'undefined') return { x: 1334, y: 794 };
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const mode = getViewportMode(vw);
+    return readStoredPosition(mode, vw, vh) || getDefaultPosition(vw, vh);
+  });
+  const [isDragging, setIsDragging] = useState(false);
+  const [isSettling, setIsSettling] = useState(false);
+
+  const dragRef = useRef({
+    active: false,
+    dragging: false,
+    pointerId: null,
+    startX: 0,
+    startY: 0,
+    originX: 0,
+    originY: 0,
+  });
+  const justDraggedRef = useRef(false);
+  const settleTimerRef = useRef(null);
 
   // Panel & bubble state (preserved across KO/VI language switches)
   const [panelOpen, setPanelOpen] = useState(false);
@@ -49,9 +145,38 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
   const [lastFailedPrompt, setLastFailedPrompt] = useState('');
 
   const rootRef = useRef(null);
+  const panelRef = useRef(null);
   const mascotBtnRef = useRef(null);
   const panelCloseBtnRef = useRef(null);
   const chatBackBtnRef = useRef(null);
+
+  // Re-clamp or switch desktop/mobile saved coordinates on resize / orientation change
+  useEffect(() => {
+    const syncViewport = () => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      setViewport({ w: vw, h: vh });
+      const mode = getViewportMode(vw);
+      const saved = readStoredPosition(mode, vw, vh);
+      if (saved) {
+        setHasCustomPos(true);
+        setPosition(saved);
+      } else {
+        setHasCustomPos(false);
+        setPosition(getDefaultPosition(vw, vh));
+      }
+    };
+    window.addEventListener('resize', syncViewport);
+    window.addEventListener('orientationchange', syncViewport);
+    return () => {
+      window.removeEventListener('resize', syncViewport);
+      window.removeEventListener('orientationchange', syncViewport);
+    };
+  }, []);
+
+  useEffect(() => () => {
+    if (settleTimerRef.current) window.clearTimeout(settleTimerRef.current);
+  }, []);
 
   // Scroll listener for Back to Top visibility
   useEffect(() => {
@@ -136,7 +261,10 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
           return;
         }
       }
-      if (rootRef.current && !rootRef.current.contains(event.target)) {
+      if (
+        rootRef.current && !rootRef.current.contains(event.target) &&
+        (!panelRef.current || !panelRef.current.contains(event.target))
+      ) {
         closePanel(false);
       }
     };
@@ -175,7 +303,82 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
     });
   };
 
+  const handlePointerDown = (event) => {
+    if (event.button !== undefined && event.button !== 0) return;
+    dragRef.current = {
+      active: true,
+      dragging: false,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: position.x,
+      originY: position.y,
+    };
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Ignore if pointer capture is unavailable
+    }
+  };
+
+  const handlePointerMove = (event) => {
+    const state = dragRef.current;
+    if (!state.active || state.pointerId !== event.pointerId) return;
+    const dx = event.clientX - state.startX;
+    const dy = event.clientY - state.startY;
+    if (!state.dragging) {
+      if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+      state.dragging = true;
+      setIsDragging(true);
+      setIsSettling(false);
+      setShowBubble(false);
+    }
+    const clamped = clampPosition(state.originX + dx, state.originY + dy, viewport.w, viewport.h);
+    setPosition(clamped);
+  };
+
+  const finishDrag = (event, cancelled = false) => {
+    const state = dragRef.current;
+    if (!state.active || state.pointerId !== event.pointerId) return;
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // Ignore capture release errors
+    }
+    const wasDragging = state.dragging;
+    dragRef.current = { active: false, dragging: false, pointerId: null, startX: 0, startY: 0, originX: 0, originY: 0 };
+
+    if (wasDragging) {
+      setIsDragging(false);
+      justDraggedRef.current = true;
+      window.setTimeout(() => { justDraggedRef.current = false; }, 120);
+
+      if (!cancelled) {
+        const dx = event.clientX - state.startX;
+        const dy = event.clientY - state.startY;
+        const finalPos = clampPosition(state.originX + dx, state.originY + dy, viewport.w, viewport.h);
+        setPosition(finalPos);
+        setHasCustomPos(true);
+        writeStoredPosition(getViewportMode(viewport.w), finalPos);
+
+        setIsSettling(true);
+        if (settleTimerRef.current) window.clearTimeout(settleTimerRef.current);
+        settleTimerRef.current = window.setTimeout(() => setIsSettling(false), 280);
+      }
+    }
+  };
+
+  const handleResetPosition = () => {
+    const mode = getViewportMode(viewport.w);
+    writeStoredPosition(mode, null);
+    setHasCustomPos(false);
+    setPosition(getDefaultPosition(viewport.w, viewport.h));
+  };
+
   const handleTogglePanel = () => {
+    if (justDraggedRef.current) return;
     setShowBubble(false);
     setBubbleDismissed(true);
     setPanelOpen((prev) => !prev);
@@ -246,12 +449,53 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
       ? t('travelAssistant.menu.trip.countLabel').replace('{{count}}', String(tripCount))
       : null;
 
+  const mascotSize = getMascotSize(viewport.w);
+  const isMobileViewport = viewport.w <= 640;
+  const mascotCenterX = position.x + mascotSize / 2;
+  const bubbleSide = mascotCenterX < viewport.w / 2 ? 'right' : 'left';
+
+  // Smart 4-corner Support Panel positioning on desktop/tablet (never overflows viewport)
+  const panelStyle = useMemo(() => {
+    if (isMobileViewport) {
+      return viewportMaxHeight ? { maxHeight: `${viewportMaxHeight}px` } : undefined;
+    }
+    const pad = 14;
+    const gap = 12;
+    const panelW = Math.min(PANEL_WIDTH_DESKTOP, viewport.w - pad * 2);
+    const openRightAligned = mascotCenterX >= viewport.w / 2;
+    const rawLeft = openRightAligned ? (position.x + mascotSize - panelW) : position.x;
+    const left = Math.round(Math.min(Math.max(rawLeft, pad), viewport.w - panelW - pad));
+
+    const spaceAbove = position.y - gap - pad;
+    const spaceBelow = viewport.h - (position.y + mascotSize) - gap - pad;
+    const openAbove = spaceAbove >= 420 || spaceAbove >= spaceBelow;
+
+    if (openAbove) {
+      const maxH = Math.max(300, Math.min(620, spaceAbove));
+      return {
+        position: 'fixed',
+        left: `${left}px`,
+        bottom: `${Math.round(viewport.h - position.y + gap)}px`,
+        width: `${panelW}px`,
+        maxHeight: `${Math.round(maxH)}px`,
+        zIndex: 951,
+      };
+    }
+    const maxH = Math.max(300, Math.min(620, spaceBelow));
+    return {
+      position: 'fixed',
+      left: `${left}px`,
+      top: `${Math.round(position.y + mascotSize + gap)}px`,
+      width: `${panelW}px`,
+      maxHeight: `${Math.round(maxH)}px`,
+      zIndex: 951,
+    };
+  }, [isMobileViewport, viewport.w, viewport.h, position.x, position.y, mascotSize, mascotCenterX, viewportMaxHeight]);
+
+  const resetPositionLabel = isKorean ? '위치 초기화' : 'Đặt lại vị trí';
+
   return (
-    <aside
-      ref={rootRef}
-      className={`seza-floating-root ${panelOpen ? 'is-panel-open' : ''}`}
-      aria-label={t('travelAssistant.panelTitle')}
-    >
+    <>
       {/* Mobile Backdrop when Bottom Sheet is open */}
       {panelOpen && (
         <div
@@ -261,14 +505,15 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
         />
       )}
 
-      {/* Super EZ Support Panel */}
+      {/* Super EZ Support Panel (Smart viewport-clamped position on Desktop/Tablet, Bottom Sheet on Mobile) */}
       {panelOpen && (
         <section
+          ref={panelRef}
           className="seza-support-panel"
           role="dialog"
           aria-modal="false"
           aria-label={t('travelAssistant.panelTitle')}
-          style={viewportMaxHeight ? { maxHeight: `${viewportMaxHeight}px` } : undefined}
+          style={panelStyle}
         >
           {activeView === 'ai-chat' ? (
             <AiChatPreview
@@ -308,6 +553,17 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
                 </div>
 
                 <div className="seza-header-controls">
+                  {hasCustomPos && (
+                    <button
+                      type="button"
+                      className="seza-icon-btn"
+                      onClick={handleResetPosition}
+                      aria-label={resetPositionLabel}
+                      title={resetPositionLabel}
+                    >
+                      <RotateCcw size={15} aria-hidden="true" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="seza-icon-btn"
@@ -411,22 +667,36 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
         </section>
       )}
 
-      {/* Back to Top Button (Positioned cleanly above the Mascot) */}
-      {showBackToTop && !panelOpen && (
-        <button
-          type="button"
-          className="seza-back-to-top"
-          onClick={scrollToTop}
-          aria-label={t('travelAssistant.backToTop')}
-          title={t('travelAssistant.backToTop')}
-        >
-          <ArrowUp size={17} strokeWidth={2.2} aria-hidden="true" />
-        </button>
-      )}
+      {/* Unified Draggable Mascot + Back to Top Anchor */}
+      <aside
+        ref={rootRef}
+        className={[
+          'seza-floating-root',
+          panelOpen ? 'is-panel-open' : '',
+          isDragging ? 'is-dragging' : '',
+          isSettling ? 'is-settling' : '',
+          `bubble-side-${bubbleSide}`,
+        ].filter(Boolean).join(' ')}
+        style={{
+          transform: `translate3d(${position.x}px, ${position.y}px, 0)`,
+        }}
+        aria-label={t('travelAssistant.panelTitle')}
+      >
+        {/* Back to Top Button (Moves together with Mascot, exact 8-10px gap above) */}
+        {showBackToTop && !panelOpen && (
+          <button
+            type="button"
+            className="seza-back-to-top"
+            onClick={scrollToTop}
+            aria-label={t('travelAssistant.backToTop')}
+            title={t('travelAssistant.backToTop')}
+          >
+            <ArrowUp size={16} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        )}
 
-      {/* Floating Mascot + Speech Bubble Row */}
-      <div className="seza-trigger-row">
-        {showBubble && !panelOpen && (
+        {/* Speech Bubble (Auto-flips left/right based on Mascot X position) */}
+        {showBubble && !panelOpen && !isDragging && (
           <div className="seza-speech-bubble" role="status">
             <button
               type="button"
@@ -450,10 +720,15 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
           </div>
         )}
 
+        {/* Draggable Mascot Trigger */}
         <button
           ref={mascotBtnRef}
           type="button"
           className={`seza-mascot-trigger ${panelOpen ? 'is-open' : ''}`}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={(e) => finishDrag(e, false)}
+          onPointerCancel={(e) => finishDrag(e, true)}
           onClick={handleTogglePanel}
           aria-expanded={panelOpen}
           aria-haspopup="dialog"
@@ -466,8 +741,8 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
             draggable="false"
           />
         </button>
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 };
 

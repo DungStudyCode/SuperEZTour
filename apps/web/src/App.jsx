@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useMatch } from 'react-router-dom';
 import ErrorBoundary from './components/common/ErrorBoundary/ErrorBoundary';
 import { LanguageProvider } from './context/LanguageContext';
 import { ConsultationProvider, useConsultation } from './context/ConsultationContext';
@@ -8,6 +8,7 @@ import { marketplaceEnabled, marketplacePath } from './pages/Marketplace/paths';
 
 const Marketplace = marketplaceEnabled ? lazy(() => import('./pages/Marketplace/Marketplace')) : null;
 const ProductDetail = marketplaceEnabled ? lazy(() => import('./pages/Marketplace/ProductDetail')) : null;
+const AdminTourPreview = lazy(() => import('./pages/Marketplace/AdminTourPreview'));
 const HomeRoute = lazy(() => import('./pages/Home/HomeRoute'));
 const DestinationPage = lazy(() => import('./features/destinations/DestinationPage'));
 const ExperienceDrawer = lazy(() => import('./components/common/ExperienceDrawer/ExperienceDrawer'));
@@ -17,9 +18,18 @@ function RouteLoadingFallback() {
   return <div style={{ minHeight: '100vh', background: '#0c1117' }} aria-busy="true" />;
 }
 
-function AppContent() {
+function CustomerOverlays() {
   const { modalOpen, drawerOpen } = useConsultation();
+  const preview=useMatch('/marketplace/admin-preview/:productId');
+  if(preview)return null;
+  return <>
+    {drawerOpen&&<ErrorBoundary isolated><Suspense fallback={null}><ExperienceDrawer /></Suspense></ErrorBoundary>}
+    {modalOpen&&<ErrorBoundary isolated><Suspense fallback={null}><QuoteModal /></Suspense></ErrorBoundary>}
+    <ErrorBoundary isolated><FloatingActions /></ErrorBoundary>
+  </>;
+}
 
+function AppContent() {
   return (
     <Router>
       <div className="travel-platform-app">
@@ -28,6 +38,7 @@ function AppContent() {
             <Route path="/" element={<HomeRoute />} />
             {Marketplace && <Route path={marketplacePath} element={<Marketplace />} />}
             {ProductDetail && <Route path={`${marketplacePath}/products/:slug`} element={<ProductDetail />} />}
+            <Route path="/marketplace/admin-preview/:productId" element={<AdminTourPreview />} />
 
             <Route
               path="/destinations/da-nang"
@@ -51,25 +62,7 @@ function AppContent() {
           </Routes>
         </Suspense>
 
-        {drawerOpen && (
-          <ErrorBoundary isolated>
-            <Suspense fallback={null}>
-              <ExperienceDrawer />
-            </Suspense>
-          </ErrorBoundary>
-        )}
-
-        {modalOpen && (
-          <ErrorBoundary isolated>
-            <Suspense fallback={null}>
-              <QuoteModal />
-            </Suspense>
-          </ErrorBoundary>
-        )}
-
-        <ErrorBoundary isolated>
-          <FloatingActions />
-        </ErrorBoundary>
+        <CustomerOverlays />
       </div>
     </Router>
   );

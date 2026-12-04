@@ -83,16 +83,17 @@ export const ConsultationProvider = ({ children }) => {
   const triggerRef = useRef(null);
 
   const startQuick = useCallback((legacy, options = {}) => {
-    const id = legacy.destinationId;
-    if (!consultationConfig[id]?.quick) {
+    const id = options.privateTour ? `tour:${options.privateTour.productId}:${legacy.source}` : legacy.destinationId;
+    if (!options.privateTour && !consultationConfig[id]?.quick) {
       setQuickId(null);
       setQuickEntry(null);
       return;
     }
     const seed = quickSeed({ ...legacy, route: window.location.pathname }, options);
-    setQuickEntry({ destinationId: id, ...seed.entry });
+    setQuickEntry({ destinationId: legacy.destinationId, ...seed.entry,
+      ...(options.privateTour ? { tourOptions: options } : {}) });
     if (attempts.canEdit(id)) {
-      setQuickDrafts((previous) => ({ ...previous, [id]: resumeQuickDraft(previous[id], seed, options) }));
+      setQuickDrafts((previous) => ({ ...previous, [id]: options.privateTour ? seed : resumeQuickDraft(previous[id], seed, options) }));
     }
     setQuickId(id);
   }, [attempts]);
@@ -123,7 +124,8 @@ export const ConsultationProvider = ({ children }) => {
 
   const newQuickInquiry = useCallback(() => {
     if (!quickEntry || quickEntry.route !== window.location.pathname || !attempts.reset(quickId)) return;
-    const seed = quickSeed({ ...draft, ...quickEntry, specialRequests: '', sessionId: crypto.randomUUID() });
+    const { tourOptions, ...entry } = quickEntry;
+    const seed = quickSeed({ ...draft, ...entry, specialRequests: '', sessionId: crypto.randomUUID() }, tourOptions);
     setQuickDrafts((previous) => ({ ...previous, [quickId]: seed }));
   }, [quickId, quickEntry, draft, attempts]);
 
@@ -131,7 +133,7 @@ export const ConsultationProvider = ({ children }) => {
   const submission = submissions[quickId];
   const quickPolicy = syntheticPolicy(quickDraft, quickEntry);
   const showQuickReceipt = submission?.state === 'success' && quickEntry?.route === window.location.pathname && !!syntheticPolicy({
-    destinationId: quickId, entry: quickEntry,
+    destinationId: quickEntry.destinationId, entry: quickEntry, privateTour: quickEntry.tourOptions?.privateTour,
   }, quickEntry);
   const canSendHere = !!quickPolicy && quickEntry.route === window.location.pathname;
 

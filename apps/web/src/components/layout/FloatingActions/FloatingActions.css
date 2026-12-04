@@ -11,14 +11,13 @@
 
 .seza-floating-root {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  left: 0;
+  top: 0;
+  width: 82px;
+  height: 82px;
   z-index: 950;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
   pointer-events: none;
+  will-change: transform;
   font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', 'Be Vietnam Pro', sans-serif);
 }
 
@@ -31,11 +30,15 @@
 }
 
 /* ==========================================================================
-   01. BACK TO TOP BUTTON (Above Mascot)
+   01. BACK TO TOP BUTTON (Moves together with Mascot, 9px above)
    ========================================================================== */
 .seza-back-to-top {
-  width: 38px;
-  height: 38px;
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 36px;
+  height: 36px;
   border-radius: 9999px;
   border: 1px solid #DCE5F0;
   background-color: #FFFFFF;
@@ -43,9 +46,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 14px rgba(23, 60, 98, 0.1);
+  box-shadow: 0 3px 10px rgba(23, 60, 98, 0.08);
   cursor: pointer;
-  margin-right: 28px;
   transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   animation: sezaFadeInUp 0.25s ease both;
 }
@@ -54,8 +56,8 @@
   background-color: #173C62;
   color: #FFFFFF;
   border-color: #173C62;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgba(23, 60, 98, 0.18);
+  transform: translateX(-50%) translateY(-2px);
+  box-shadow: 0 6px 14px rgba(23, 60, 98, 0.14);
 }
 
 .seza-back-to-top:focus-visible {
@@ -64,17 +66,13 @@
 }
 
 /* ==========================================================================
-   02. FLOATING MASCOT & SPEECH BUBBLE
+   02. FLOATING MASCOT & SPEECH BUBBLE (Smart Left/Right Direction)
    ========================================================================== */
-.seza-trigger-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  animation: sezaFadeInUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 .seza-speech-bubble {
-  position: relative;
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -83,8 +81,14 @@
   border: 1px solid #E2E8F0;
   border-radius: 14px;
   padding: 9px 10px 9px 14px;
-  box-shadow: 0 8px 22px rgba(23, 60, 98, 0.11);
+  box-shadow: 0 6px 16px rgba(23, 60, 98, 0.08);
+  width: max-content;
   max-width: 230px;
+}
+
+.seza-floating-root.bubble-side-right .seza-speech-bubble {
+  right: auto;
+  left: calc(100% + 10px);
 }
 
 .seza-speech-bubble::after {
@@ -98,6 +102,15 @@
   border-top: 1px solid #E2E8F0;
   border-right: 1px solid #E2E8F0;
   transform: translateY(-50%) rotate(45deg);
+}
+
+.seza-floating-root.bubble-side-right .seza-speech-bubble::after {
+  right: auto;
+  left: -6px;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 1px solid #E2E8F0;
+  border-left: 1px solid #E2E8F0;
 }
 
 .seza-speech-text-btn {
@@ -137,20 +150,23 @@
   color: #173C62;
 }
 
-/* Official Transparent Mascot — No Circle, No Card, No Border */
+/* Official Transparent Mascot — Draggable with Pointer Events */
 .seza-mascot-trigger {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 100px;
-  height: 100px;
+  width: 100%;
+  height: 100%;
   padding: 0;
   margin: 0;
   border: none;
   background: transparent;
-  cursor: pointer;
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .seza-mascot-image {
@@ -158,17 +174,32 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 8px 16px rgba(23, 60, 98, 0.2));
-  transition: filter 0.24s ease;
+  filter: drop-shadow(0 5px 10px rgba(23, 60, 98, 0.14));
+  transition: filter 0.2s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   user-select: none;
+  pointer-events: none;
 }
 
 .seza-mascot-trigger:hover {
-  transform: translateY(-4px) rotate(-4deg);
+  transform: translateY(-3px) rotate(-4deg);
 }
 
 .seza-mascot-trigger:hover .seza-mascot-image {
-  filter: drop-shadow(0 12px 22px rgba(23, 60, 98, 0.26));
+  filter: drop-shadow(0 8px 14px rgba(23, 60, 98, 0.19));
+}
+
+.seza-floating-root.is-dragging .seza-mascot-trigger {
+  cursor: grabbing;
+  transform: none;
+}
+
+.seza-floating-root.is-dragging .seza-mascot-image {
+  transform: scale(1.06);
+  filter: drop-shadow(0 12px 22px rgba(23, 60, 98, 0.24));
+}
+
+.seza-floating-root.is-settling .seza-mascot-trigger {
+  animation: sezaSpringSettle 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .seza-mascot-trigger:active {
@@ -798,25 +829,44 @@
   }
 }
 
+@keyframes sezaSpringSettle {
+  0% {
+    transform: scale(1.06);
+  }
+  55% {
+    transform: scale(0.96);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 /* ==========================================================================
-   06. MOBILE RESPONSIVE (Bottom Sheet + Safe Area + Compact Mascot)
+   06. TABLET & MOBILE RESPONSIVE (Compact Mascot + Bottom Sheet)
    ========================================================================== */
-@media (max-width: 640px) {
+@media (max-width: 1024px) {
   .seza-floating-root {
-    right: 14px;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-    gap: 8px;
+    width: 70px;
+    height: 70px;
   }
 
   .seza-back-to-top {
+    bottom: calc(100% + 8px);
     width: 36px;
     height: 36px;
-    margin-right: 15px;
+  }
+}
+
+@media (max-width: 640px) {
+  .seza-floating-root {
+    width: 58px;
+    height: 58px;
   }
 
-  .seza-mascot-trigger {
-    width: 66px;
-    height: 66px;
+  .seza-back-to-top {
+    bottom: calc(100% + 8px);
+    width: 34px;
+    height: 34px;
   }
 
   /* Hide speech bubble on small screens so it never obscures content */
@@ -955,11 +1005,13 @@
 .seza-menu-item:nth-child(3) { animation-delay: 150ms; }
 
 @media (prefers-reduced-motion: reduce) {
+  .seza-floating-root.is-settling .seza-mascot-trigger,
   .seza-mascot-trigger,
   .seza-speech-bubble,
   .seza-menu-view,
   .seza-chat-view,
   .seza-menu-item {
     animation: none !important;
+    transition: none !important;
   }
 }

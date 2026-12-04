@@ -1,5 +1,5 @@
-﻿import { useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Images, X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Film, Images, Play, X } from 'lucide-react';
 
 export function DemoDialog({ dialogRef, label, closeLabel, wide, onClose, children }) {
   return <dialog className={`market-dialog pd-dialog${wide ? ' pd-dialog-wide' : ''}`} ref={dialogRef} aria-label={label} onClose={onClose}>
@@ -8,12 +8,14 @@ export function DemoDialog({ dialogRef, label, closeLabel, wide, onClose, childr
   </dialog>;
 }
 
+const YOUTUBE_WATCH_RE = /^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/;
+
 function ProductMedia({ media, alt, Image, resolveMedia, lazy, tr }) {
   const [failed, setFailed] = useState(false);
   if (media.kind === 'video') {
     const url = resolveMedia(media.url);
     if (!url || failed) return <p role="status">{tr('영상을 재생할 수 없습니다.', 'Video không khả dụng.')}</p>;
-    if (/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(url)) {
+    if (YOUTUBE_WATCH_RE.test(url)) {
       return <a href={url} target="_blank" rel="noopener noreferrer">{alt} · {tr('YouTube에서 보기', 'Xem trên YouTube')}</a>;
     }
     return <video controls preload="metadata" src={url} aria-label={alt} onError={() => setFailed(true)} />;
@@ -21,24 +23,102 @@ function ProductMedia({ media, alt, Image, resolveMedia, lazy, tr }) {
   return <Image url={media.url} alt={alt} lazy={lazy} />;
 }
 
+/**
+ * PG05 & PG06 — High-resolution image with upscale protection + clean Video Preview Card.
+ * Never autoplays videos and never stretches low-resolution thumbnails or posters.
+ */
+function GalleryTileMedia({ item, alt, Image, resolveMedia, lazy, tr }) {
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
+  const [lowRes, setLowRes] = useState(false);
+
+  if (item.kind === 'video') {
+    const url = resolveMedia(item.url);
+    const isDirectVideo = Boolean(url) && !YOUTUBE_WATCH_RE.test(url) && !videoFailed;
+    return (
+      <div className="pd-video-tile">
+        {isDirectVideo ? (
+          <video
+            muted
+            playsInline
+            preload="metadata"
+            src={url}
+            aria-hidden="true"
+            onError={() => setVideoFailed(true)}
+          />
+        ) : (
+          <div className="pd-video-poster-card" aria-hidden="true">
+            <Film size={22} className="pd-video-poster-icon" />
+          </div>
+        )}
+        <span className="pd-video-play-center" aria-hidden="true">
+          <Play size={18} fill="currentColor" />
+        </span>
+        <span className="pd-tile-video-badge" aria-hidden="true">
+          {tr('영상', 'Video')}
+        </span>
+      </div>
+    );
+  }
+
+  const resolvedUrl = resolveMedia(item.url);
+  if (!resolvedUrl || imgFailed) {
+    return <Image url={undefined} alt={alt} lazy={lazy} />;
+  }
+
+  return (
+    <img
+      src={resolvedUrl}
+      alt={alt}
+      loading={lazy ? 'lazy' : 'eager'}
+      decoding="async"
+      data-lowres={lowRes ? 'true' : undefined}
+      onError={() => setImgFailed(true)}
+      onLoad={(e) => {
+        const el = e.currentTarget;
+        const rect = el.getBoundingClientRect();
+        if (
+          el.naturalWidth > 0 &&
+          (el.naturalWidth < 200 || el.naturalHeight < 150 || (rect.width > 0 && rect.width / el.naturalWidth > 2.2))
+        ) {
+          setLowRes(true);
+        }
+      }}
+    />
+  );
+}
+
 export default function ProductMediaGallery({ product, tr, locale, Image, resolveMedia }) {
   const assets = (product.media ?? []).filter(item => resolveMedia(item.url));
   const coverAsset = assets.find(item => item.kind === 'image' && item.url === product.cover?.url);
   const cover = resolveMedia(product.cover?.url) ? [{ ...product.cover, ...coverAsset, kind: 'image' }] : [];
   const items = [...cover, ...assets.filter(item => !cover.some(entry => entry.url === item.url))];
+  const hasMedia = items.length > 0;
   if (!items.length) items.push({ kind: 'image' });
+
+  const photoCount = hasMedia ? items.filter(i => i.kind !== 'video').length : 0;
+  const videoCount = hasMedia ? items.filter(i => i.kind === 'video').length : 0;
+
   const [selected, setActive] = useState(0);
   const active = Math.min(selected, items.length - 1);
   const selectedMedia = items[active];
   const album = useRef(null);
   const touch = useRef(null);
+  const trackRef = useRef(null);
+
   const title = tr('상품 이미지', 'Ảnh sản phẩm');
   const close = tr('닫기', 'Đóng');
   const label = (index) => `${items[index].kind === 'video' ? tr('영상', 'Video') : tr('이미지', 'Ảnh')} ${index + 1}/${items.length} · ${product.name[locale]}`;
+  const openAlbumAt = (index) => {
+    setActive(index);
+    album.current?.showModal();
+  };
   const step = amount => setActive(index => (Math.min(index, items.length - 1) + amount + items.length) % items.length);
+
   const renderActive = () => <ProductMedia key={selectedMedia.url ?? 'empty'} Image={Image} resolveMedia={resolveMedia}
     media={selectedMedia} alt={selectedMedia.alt?.[locale] || label(active)} tr={tr} />;
   const caption = selectedMedia.caption?.[locale];
+
   const handlers = {
     onTouchStart: event => { touch.current = event.touches[0].clientX; },
     onTouchEnd: event => {
@@ -54,6 +134,22 @@ export default function ProductMediaGallery({ product, tr, locale, Image, resolv
       }
     },
   };
+
+  const onCarouselScroll = () => {
+    const track = trackRef.current;
+    if (!track || track.clientWidth <= 0) return;
+    const nextIndex = Math.max(0, Math.min(items.length - 1, Math.round(track.scrollLeft / track.clientWidth)));
+    if (nextIndex !== active) setActive(nextIndex);
+  };
+
+  // PG01 & PG04: Adaptive mosaic up to 5 items (1+2 asymmetric on 3, 1+3 on 4, 1+4 on 5+)
+  const mosaicItems = items.slice(0, 5);
+  const extraCount = items.length > 5 ? items.length - 5 : 0;
+
+  const mediaSummary = videoCount > 0
+    ? tr(`사진 ${photoCount} · 영상 ${videoCount}`, `${photoCount} ảnh · ${videoCount} video`)
+    : tr(`${photoCount}장`, `${photoCount} ảnh`);
+
   const arrows = items.length > 1 && (
     <div className="pd-gallery-controls">
       <button type="button" onClick={() => step(-1)} aria-label={tr('이전 이미지', 'Ảnh trước')}><ChevronLeft size={22} /></button>
@@ -61,26 +157,77 @@ export default function ProductMediaGallery({ product, tr, locale, Image, resolv
       <button type="button" onClick={() => step(1)} aria-label={tr('다음 이미지', 'Ảnh tiếp')}><ChevronRight size={22} /></button>
     </div>
   );
-  return <section aria-label={title} className="pd-gallery">
-    <div className="pd-photo" {...handlers}>
-      {selectedMedia.kind === 'video'
-        ? renderActive()
-        : <button type="button" className="pd-photo-open" onClick={() => album.current.showModal()} aria-label={tr('앨범 열기', 'Mở album')}>
-        {renderActive()}
-      </button>}
-      <button type="button" className="pd-album" onClick={() => album.current.showModal()}><Images size={17} />{tr('전체 사진', 'Xem album')}</button>
-    </div>
-    {caption && <p>{caption}</p>}
-    <div className="pd-thumbs" {...handlers}>{items.map((item, index) =>
-      <button type="button" aria-pressed={active === index} aria-label={label(index)} key={item.id ?? item.url ?? index} onClick={() => setActive(index)}>
-        {item.kind === 'video' ? <span>{tr('영상', 'Video')}</span> : <Image url={item.url} />}
-      </button>)}</div>
-    <DemoDialog dialogRef={album} label={title} closeLabel={close} wide>
-      <div className="pd-album-image" {...handlers}>
-        {renderActive()}
-        {caption && <p>{caption}</p>}
-        {arrows}
+
+  return (
+    <section aria-label={title} className="pd-gallery" data-count={hasMedia ? String(mosaicItems.length) : '0'}>
+      <div className="pd-gallery-frame">
+        <div className="pd-mosaic">
+          {!hasMedia ? (
+            <div className="pd-mosaic-tile pd-mosaic-empty">
+              <Image url={undefined} alt={label(0)} lazy={false} />
+            </div>
+          ) : mosaicItems.map((item, index) => {
+            const alt = item.alt?.[locale] || label(index);
+            const isLastExtraTile = index === mosaicItems.length - 1 && extraCount > 0;
+            return (
+              <button
+                key={item.id ?? item.url ?? index}
+                type="button"
+                className="pd-mosaic-tile"
+                onClick={() => openAlbumAt(index)}
+                aria-label={label(index)}
+              >
+                <GalleryTileMedia item={item} alt={alt} Image={Image} resolveMedia={resolveMedia} lazy={index > 0} tr={tr} />
+                {isLastExtraTile && (
+                  <span className="pd-mosaic-more" aria-hidden="true">+{extraCount}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="pd-carousel">
+          <div className="pd-carousel-track" ref={trackRef} onScroll={onCarouselScroll}>
+            {!hasMedia ? (
+              <div className="pd-carousel-slide pd-carousel-empty">
+                <Image url={undefined} alt={label(0)} lazy={false} />
+              </div>
+            ) : items.map((item, index) => {
+              const alt = item.alt?.[locale] || label(index);
+              return (
+                <button
+                  key={item.id ?? item.url ?? index}
+                  type="button"
+                  className="pd-carousel-slide"
+                  onClick={() => openAlbumAt(index)}
+                  aria-label={label(index)}
+                >
+                  <GalleryTileMedia item={item} alt={alt} Image={Image} resolveMedia={resolveMedia} lazy={index > 0} tr={tr} />
+                </button>
+              );
+            })}
+          </div>
+          {hasMedia && (
+            <span className="pd-carousel-counter" aria-live="polite">{active + 1} / {items.length}</span>
+          )}
+        </div>
+
+        {hasMedia && (
+          <button type="button" className="pd-album" onClick={() => openAlbumAt(active)}>
+            <Images size={15} aria-hidden="true" />
+            <span>{tr('전체 사진', 'Xem album')}</span>
+            <span className="pd-album-count">({mediaSummary})</span>
+          </button>
+        )}
       </div>
-    </DemoDialog>
-  </section>;
+
+      <DemoDialog dialogRef={album} label={title} closeLabel={close} wide>
+        <div className="pd-album-image" {...handlers}>
+          {renderActive()}
+          {caption && <p>{caption}</p>}
+          {arrows}
+        </div>
+      </DemoDialog>
+    </section>
+  );
 }

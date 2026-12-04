@@ -192,12 +192,10 @@ export function VideoGalleryCard({
                 <Pencil size={14} />
                 {t('Chỉnh sửa thông tin', '정보 수정')}
               </button>
-              {!video.isPendingAdd && (
-                <button type="button" role="menuitem" disabled={locked} onClick={onReplace}>
-                  <RefreshCw size={14} />
-                  {t('Thay thế video', '영상 교체')}
-                </button>
-              )}
+              <button type="button" role="menuitem" disabled={locked} onClick={onReplace}>
+                <RefreshCw size={14} />
+                {t('Thay thế video', '영상 교체')}
+              </button>
               <button type="button" role="menuitem" className={css.menuDanger} disabled={locked} onClick={onRemove}>
                 <Trash2 size={14} />
                 {t('Gỡ khỏi sản phẩm', '상품에서 제거')}

@@ -661,3 +661,18 @@
     padding: 3rem 0;
   }
 }
+
+.trip-saved-tours {
+  position: relative;
+  z-index: 1;
+  max-width: 64rem;
+  margin: 0 auto 1rem;
+  padding: 1rem;
+  border-radius: 12px;
+  background: #fff;
+  color: #173c62;
+}
+.trip-saved-tours ul { padding-inline-start: 1.25rem; }
+.trip-saved-tours li + li { margin-top: 1rem; }
+.trip-saved-tours p { margin-block: .35rem; }
+.trip-saved-tours button, .trip-saved-tours a { margin: 4px 8px 0 0; }

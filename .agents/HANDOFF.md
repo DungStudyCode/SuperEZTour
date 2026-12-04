@@ -233,6 +233,17 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
 
 ### APM-01
 
+- PRIVATE-TOUR-05-2 · F01 READY_FOR_OWNER_REVIEW. Hợp đồng Public Catalog GET `/products/:slug/pricing` và POST `/products/:slug/pricing/estimate` nằm trong APM-01.
+- PRIVATE-TOUR-05-3 · READY_FOR_OWNER_REVIEW. PDP Tour riêng đã kết nối hai endpoint. Hai giá mẫu và thay đổi từ Admin đạt trên Chrome. Nút báo giá dùng hộp thoại demo hiện có. [Bằng chứng trong APM-01](../docs/reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md#đợt-053--customer-pdp-pricing--2026-12-04).
+- PRIVATE-TOUR-05-4 · READY_FOR_OWNER_REVIEW. Marketplace và Đà Nẵng lọc placement bằng `privateTourPlacement`; Homepage dùng featured theo placement. `price.groupSizeTo` là cận trên bậc của giá tham chiếu. [Kiểm thử trong APM-01](../docs/reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md#đợt-054--product-placement-f05--2026-12-04).
+- PRIVATE-TOUR-05-5 · READY_FOR_OWNER_REVIEW. PDP và Trip Builder nối Shared Consultation. POST lead nhận lựa chọn Tour riêng, Backend tính lại và lưu snapshot cạnh dữ liệu hành trình của lead. CRM đọc snapshot và Notification dùng outbox hiện có. Gửi synthetic vẫn cần opt-in dev loopback. [Kết quả và demo trong APM-01](../docs/reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md#đợt-055--commerce-conversion-f03--xác-minh-f04--2026-12-04).
+- PRIVATE-TOUR-05-6 · READY_FOR_OWNER_REVIEW. Preview dùng Customer PDP trên route yêu cầu quyền Admin ở API và chỉ đọc. Checklist dùng Backend publish checks. Hội An là điểm phụ của Đà Nẵng qua migration 025, Catalog trả `secondaryDestinationIds`. [Kết quả F08 và ảnh](../docs/reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md#đợt-056--product-management-finalization-f08--2026-12-04).
+- PRIVATE-TOUR-06 · READY_FOR_FINAL_OWNER_ACCEPTANCE. Một vòng đời synthetic và test Admin ingress đã đạt. Tour synthetic đã gỡ công khai. F09–F10 chờ ánh xạ tiêu chí để hoàn tất đối chiếu. Thành phần dùng chung và backlog bundle đã ghi trong [APM-01](../docs/reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md#giai-đoạn-06--final-acceptance-private-tour-v1--2026-12-04).
+
+- TRAVEL-STYLE-SYNC dùng taxonomy KO/VI chung trong `packages/contracts` cho Admin, Catalog và Customer. Giữ nguyên ID lưu PostgreSQL, kể cả `outdoor` cũ. Signature Journeys lọc đúng ID và placement homepage. Travel Your Way và khu vực khám phá phong cách tại điểm đến dẫn vào Marketplace. PDP hiển thị đúng các ID đã gắn lên sản phẩm.
+
+- APM-01-EDITOR-FINAL đạt READY_FOR_OWNER_REVIEW cho bốn tab Admin. Nếu cần preview nháp bằng canonical PDP, metadata loại chính sách hoặc xác nhận xuất hiện thực tế theo kênh, cần thiết kế API tương ứng và phối hợp WEB_AGENT cho PDP. Bản hiện tại dùng preview Admin, trạng thái cấu hình và API đang có.
+
 - **Private Tour Product Management V2 · ADMIN_AGENT → WEB_AGENT · 2026-12-03.** ADMIN_AGENT giữ quyền ghi Admin/API và migration. WEB_AGENT giữ quyền ghi Customer. Cần chốt mapping Catalog cho lịch trình có cấu trúc, dịch vụ, giá và placement, đồng thời thống nhất cơ chế Admin Preview dùng PDP chung với xác thực.
 - Public Catalog hiện trả `salesStatus`. PostgreSQL disposable đã xác nhận tour tạm ngừng vẫn có PDP với trạng thái `closed` và PDP trả 404 sau khi gỡ công khai. Cần xác minh trên Homepage, Marketplace, PDP, trang điểm đến và tour liên quan, kể cả CTA ở trạng thái `closed` hoặc `inquiry`. Cơ chế preview hiện có của Admin vẫn là bản đọc nội bộ.
 
@@ -273,5 +284,34 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
 - **Request:** Thông báo triển khai thiết kế lại màn Tổng quan (`TourOverview`) trong Private Tour Product Editor theo phân công trực tiếp của Product Owner (`WEB_AGENT`).
 - **Contract / Expected Behavior:** Chỉ thay đổi giao diện và logic hiển thị của màn Tổng quan (`TourOverview.tsx`, `TourOverview.module.css`, `tourOverviewModel.ts`) và truyền thêm prop state đang có trong `ProductEditor.tsx`. Giữ nguyên export `TourPlacements` cho tab `website`, giữ nguyên toàn bộ Header, Sidebar, Editor Nav, cơ chế Lưu/Công khai/Gỡ công khai/Xem trước, Backend, PostgreSQL, API Contract và Pricing Engine. Ghi nhận `Dịch vụ đi kèm` hiển thị trạng thái `Đang phát triển` do Editor & Catalog API chưa có model quản lý dịch vụ đi kèm.
 - **Affected Scope:** `apps/admin/src/features/products/TourOverview.tsx`, `TourOverview.module.css`, `tourOverviewModel.ts`, `<TourOverview />` wiring trong `ProductEditor.tsx`, `apps/admin/tests/tour-overview.test.ts`.
-- **Status:** IN_PROGRESS
-- **Resolution:** Đang triển khai và xác minh trực tiếp trên `http://localhost:3000/admin/products/private-tours`.
+- **Status:** READY
+- **Resolution:** READY_FOR_OWNER_REVIEW. Đã triển khai và xác minh đồng bộ với màn Thông tin & phân loại trên PostgreSQL disposable (`TourOverview.tsx`, `TourOverview.module.css`, `tourOverviewModel.ts`) và unit tests `tour-overview.test.ts`.
+
+
+### PRIVATE-TOUR-CLASSIFICATION-SYNC
+
+- **From / To:** WEB_AGENT → ADMIN_AGENT
+- **Related Task:** [PRIVATE-TOUR-CLASSIFICATION-REDESIGN](ACTIVE_TASKS.md#private-tour-classification-redesign)
+- **Request:** Phối hợp quyền ghi `apps/api` (migration `021`, catalog drafts/routes, grants) và `apps/admin` để hoàn thiện màn Thông tin & phân loại Tour riêng dùng dữ liệu thực tế từ PostgreSQL + API.
+- **Contract / Expected Behavior:**
+  - Migration bổ sung `021_private_tour_classification.sql`: thêm `duration_nights smallint`, `service_mode text CHECK (IN ('package','land-tour','custom'))`, `product_code text` (unique index case-insensitive), mở rộng `product_styles` CHECK gồm `discovery`, `golf`, `honeymoon`, `nature` (giữ `outdoor` tương thích ngược), cập nhật `product_projection` xuất thêm `duration_nights`, `service_mode`, `product_code`, `min_guests`, `max_guests`. Không backfill/suy diễn dữ liệu cũ.
+  - Runtime grant bổ sung `SELECT` trên `superez_catalog.destinations` và `DELETE` trên `superez_catalog.product_destinations`.
+  - Admin API bổ sung `GET /api/v1/admin/catalog/destinations` và `GET /api/v1/admin/catalog/slug-availability`, hỗ trợ `additionalDestinations`, `durationNights`, `serviceMode`, `productCode` và 11 styles trong `PATCH /catalog/drafts/:productId`, cùng `publishProduct` cho phép `service_format = 'flexible'` không bắt buộc `duration_minutes`.
+  - Public Catalog API trả thêm `durationNights`, `serviceMode`, `minGuests`, `maxGuests` (additive backward-compatible). Customer Website dùng dữ liệu thật này cho thời lượng, phong cách và quy mô khách.
+- **Status:** READY
+- **Resolution:** READY_FOR_OWNER_REVIEW. Migration `021` đã áp dụng sạch trên `superez_lead_dev` (bảo toàn 45 hồ sơ / 29 tour, `nights=0, modes=0, codes=0`); Admin **12/12**, API **22/22**, Web **39/39** unit tests + build cả 3 workspace PASS; Chrome + disposable PostgreSQL E2E PASS (`0` runtime console errors). Chi tiết cập nhật tại [Báo cáo APM-01](../../docs/reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md).
+
+
+### PRIVATE-TOUR-PRICING-SYNC
+
+- **From / To:** WEB_AGENT → ADMIN_AGENT
+- **Related Task:** [PRIVATE-TOUR-PRICING-V2](ACTIVE_TASKS.md#private-tour-pricing-v2)
+- **Request:** Phối hợp mở rộng Pricing Engine hiện có (`apps/api/src/modules/admin/tour-pricing.ts`) và `TourPricingManager.tsx` cho 4 hình thức giá + cấu hình bổ sung mặc định thu gọn.
+- **Contract / Expected Behavior:**
+  - Mở rộng `tourPricingSchema` / `TourPricing` trong `private_tour_pricing.configuration` JSONB (tương thích ngược 100%, không cần SQL migration mới): thêm `mode: 'group'`, `groupAmount`, `childRules`, `surcharges`, `packages`, `seasons`, `notes` (thuế & điều kiện/ghi chú).
+  - `projectPricing`: kiểm tra chồng lấn độ tuổi trẻ em (`INVALID_TOUR_CHILD_PRICING`), chồng lấn thời gian mùa (`INVALID_TOUR_SEASON_OVERLAP`), ngày phụ thu (`INVALID_TOUR_SURCHARGE_DATES`), `group` yêu cầu `minGuests`, `maxGuests`, `groupAmount` và xuất `price_unit = 'group'` (đã được constraint `007_product_catalog.sql` cho phép) vào `superez_catalog.products`. Giá áp dụng toàn hành trình, không nhân số ngày.
+  - `previewPricing` (`/api/v1/admin/catalog/tours/pricing-preview`): tính thử tổng tiền, trung bình mỗi khách, giá tham chiếu website theo số khách, trẻ em theo độ tuổi, ngày đi (mùa + phụ thu lễ/cuối tuần), gói dịch vụ và phụ thu bổ sung.
+  - `TourPricingManager.tsx`: giữ bố cục 2 cột (65% thiết lập / 35% tính thử & giá website), không hiển thị giá vốn/lợi nhuận, lấy sức chứa từ `Thông tin & phân loại`.
+- **Status:** READY
+- **Resolution:** READY_FOR_OWNER_REVIEW. Đã triển khai và xác minh đầy đủ cả 4 hình thức giá (`fixed`, `tiered`, `group`, `quote-only`), 5 nhóm cấu hình bổ sung mặc định thu gọn (`childRules`, `surcharges`, `packages`, `seasons`, `notes`), bộ tính thử song ngữ VI/KO, cảnh báo chồng lấn độ tuổi/ngày mùa, đồng bộ `TourOverview`, `superez_catalog.products`, `published_products` và Customer Marketplace. Chi tiết kiểm thử cập nhật tại [Báo cáo APM-01](../../docs/reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md).
+- **Hình ảnh & Video Tour riêng (APM-01).** Phạm vi sửa Customer giới hạn ở renderer media PDP do luồng thật bị ảnh minh họa thay thế và thiếu Vimeo. ADMIN_AGENT giữ Admin/API, hợp đồng đọc hiện tại được dùng lại. Homepage, Marketplace và trang điểm đến được kiểm tra qua projection hiện hữu.

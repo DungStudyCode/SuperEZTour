@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocale } from '../../../app/locale';
 import type { Category } from '../model';
 import type { CatalogContent } from '../drafts';
 import { getCategoryContentConfig } from './contentConfig';
-import { computeContentCompleteness } from './ContentValidation';
+import { computeContentCompleteness, introIssueMessage } from './ContentValidation';
 import type { ContentFieldsSlice } from './ContentValidation';
 import { ContentLanguageSwitcher } from './ContentLanguageSwitcher';
 import { ProductBasicInformation } from './ProductBasicInformation';
@@ -18,6 +18,7 @@ export interface ProductContentEditorProps {
   category: Category;
   fields: ContentFieldsSlice;
   highlights: CatalogContent[];
+  issues?: Record<string,string>;
   locked: boolean;
   onFieldsChange: (patch: Partial<ContentFieldsSlice>) => void;
   onHighlightsChange: (nextHighlights: CatalogContent[]) => void;
@@ -31,12 +32,17 @@ export function ProductContentEditor({
   category,
   fields,
   highlights,
+  issues,
   locked,
   onFieldsChange,
   onHighlightsChange,
 }: ProductContentEditorProps) {
   const { t } = useLocale();
   const [activeLang, setActiveLang] = useState<'Vi' | 'Ko'>('Vi');
+  useEffect(()=>{
+    const first=Object.keys(issues??{})[0];
+    if(first)setActiveLang(first.endsWith('Ko')?'Ko':'Vi');
+  },[issues]);
   const config = getCategoryContentConfig(category);
 
   const completeness = useMemo(
@@ -50,6 +56,11 @@ export function ProductContentEditor({
   );
 
   const isKo = activeLang === 'Ko';
+  const message=(path:string,value?:string)=>{
+    const code=issues?.[path];
+    if(code==='REQUIRED'&&value?.trim())return undefined;
+    return code?t(...introIssueMessage(code)):undefined;
+  };
 
   return (
     <div className={css.layout} data-content-category={category}>
@@ -66,6 +77,8 @@ export function ProductContentEditor({
           config={config}
           name={isKo ? fields.nameKo : fields.nameVi}
           summary={isKo ? fields.summaryKo : fields.summaryVi}
+          nameError={message('name'+activeLang)}
+          summaryError={message('summary'+activeLang)}
           locked={locked}
           onNameChange={(val) => onFieldsChange(isKo ? { nameKo: val } : { nameVi: val })}
           onSummaryChange={(val) => onFieldsChange(isKo ? { summaryKo: val } : { summaryVi: val })}
@@ -78,6 +91,7 @@ export function ProductContentEditor({
             </h3>
           </div>
           <RichTextEditor
+            key={activeLang}
             value={isKo ? fields.overviewKo : fields.overviewVi}
             placeholder={isKo ? config.overviewPlaceholderKo : config.overviewPlaceholderVi}
             locked={locked}
@@ -86,11 +100,13 @@ export function ProductContentEditor({
               onFieldsChange(isKo ? { overviewKo: nextHtml } : { overviewVi: nextHtml })
             }
           />
+          {message('overview'+activeLang)&&<p role="alert" className={css.fieldError}>{message('overview'+activeLang)}</p>}
         </section>
 
         <ProductHighlightsManager
           activeLang={activeLang}
           highlights={highlights}
+          fieldError={(id,field)=>message(id+'.'+field,highlights.find(item=>item.id===id)?.[field])}
           locked={locked}
           onChange={onHighlightsChange}
         />

@@ -5,7 +5,7 @@ import { useLocale } from '../../../app/locale';
 import { useSession } from '../../../app/session';
 import { Modal } from '../../../ui/components';
 import type { MediaVideoItem, VideoInputFields } from './types';
-import { parseSafeVideoSource, uploadMediaFile, VIDEO_ACCEPT } from './uploadService';
+import { parseSafeVideoSource, uploadErrorMessage, uploadMediaFile, VIDEO_ACCEPT } from './uploadService';
 import { VideoGalleryCard } from './VideoGalleryCard';
 import { moveByStep, reorderById } from './MediaSortController';
 import css from './mediaManager.module.css';
@@ -15,9 +15,10 @@ interface VideoManagerProps {
   locked: boolean;
   onVideosChange: (next: MediaVideoItem[]) => void;
   onAddVideo: (video: VideoInputFields) => void;
+  onUploadingChange: (uploading:boolean) => void;
 }
 
-export function VideoManager({ videos, locked, onVideosChange, onAddVideo }: VideoManagerProps) {
+export function VideoManager({ videos, locked, onVideosChange, onAddVideo, onUploadingChange }: VideoManagerProps) {
   const { t } = useLocale();
   const { api } = useSession();
   const cache = useQueryClient();
@@ -39,15 +40,23 @@ export function VideoManager({ videos, locked, onVideosChange, onAddVideo }: Vid
   const [formError, setFormError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const limitReached = videos.length >= 10;
 
   async function handleVideoUpload(file: File, replaceId?: string) {
     if (locked || uploading) return;
     setUploading(true);
+    onUploadingChange(true);
     setUploadError(null);
+    setUploadProgress(0);
     try {
-      const asset = await uploadMediaFile(api, file, 'video');
+      const asset = await uploadMediaFile(api, file, 'video', undefined, setUploadProgress);
       void cache.invalidateQueries({ queryKey: ['media-library'] });
-      const stem = file.name.replace(/\.(mp4|webm)$/i, '').trim() || 'Video';
+      const stem = file.name.replace(/\.(mp4|webm)$/i, '').trim().slice(0,180) || 'Video';
+      if (videos.some(video => video.assetId === asset.id && video.id !== replaceId)) {
+        setUploadError(t('Video này đã có trong sản phẩm.', '이미 상품에 추가된 영상입니다.'));
+        return;
+      }
 
       if (replaceId) {
         onVideosChange(
@@ -75,16 +84,10 @@ export function VideoManager({ videos, locked, onVideosChange, onAddVideo }: Vid
         });
       }
     } catch (err) {
-      const code = err instanceof Error ? err.message : 'UPLOAD_FAILED';
-      if (code === 'LIMIT_VIDEO') {
-        setUploadError(t('Video vượt quá giới hạn 25 MB.', '영상이 25 MB 용량 제한을 초과했습니다.'));
-      } else if (code === 'INVALID_TYPE') {
-        setUploadError(t('Định dạng video không hỗ trợ (chỉ MP4, WebM).', '지원하지 않는 영상 형식입니다 (MP4, WebM만 허용).'));
-      } else {
-        setUploadError(t('Tải video lên thất bại. Vui lòng thử lại.', '영상 업로드에 실패했습니다. 다시 시도해 주세요.'));
-      }
+      setUploadError(t(...uploadErrorMessage(err instanceof Error ? err.message : undefined)));
     } finally {
       setUploading(false);
+      onUploadingChange(false);
     }
   }
 
@@ -110,6 +113,10 @@ export function VideoManager({ videos, locked, onVideosChange, onAddVideo }: Vid
             '유효한 YouTube 또는 Vimeo HTTPS 링크만 허용됩니다.'
           )
         );
+        return;
+      }
+      if (videos.some(video => video.url === parsed.canonicalUrl && video.id !== linkModal.targetId)) {
+        setFormError(t('Video này đã có trong sản phẩm.', '이미 상품에 추가된 영상입니다.'));
         return;
       }
       setFormError(null);
@@ -147,7 +154,7 @@ export function VideoManager({ videos, locked, onVideosChange, onAddVideo }: Vid
           {t('Video giới thiệu', '소개 영상')}
           <span className={css.countBadge}>{videos.length} video</span>
         </h3>
-        {videos.length > 0 && !locked && (
+        {videos.length > 0 && !locked && !limitReached && (
           <div className="actions">
             <button
               type="button"
@@ -156,7 +163,7 @@ export function VideoManager({ videos, locked, onVideosChange, onAddVideo }: Vid
               onClick={() => fileRef.current?.click()}
             >
               <Upload size={14} />
-              {uploading ? t('Đang tải video…', '영상 업로드 중…') : t('Tải video lên', '영상 업로드')}
+              {uploading ? t(`Đang tải video… ${uploadProgress}%`, `영상 업로드 중… ${uploadProgress}%`) : t('Tải video lên', '영상 업로드')}
             </button>
             <button
               type="button"
@@ -178,13 +185,14 @@ export function VideoManager({ videos, locked, onVideosChange, onAddVideo }: Vid
         type="file"
         accept={VIDEO_ACCEPT}
         className={css.hiddenInput}
-        disabled={locked || uploading}
+        disabled={locked || uploading || limitReached}
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = '';
           if (file) void handleVideoUpload(file);
         }}
       />
+      {uploading && <progress max={100} value={uploadProgress} aria-label={t('Tiến trình tải video', '영상 업로드 진행률')} />}
 
       {uploadError && (
         <p role="alert" className={css.statusErr} style={{ margin: 0, fontSize: '0.84rem' }}>

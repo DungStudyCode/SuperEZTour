@@ -16,10 +16,11 @@ import Footer from '../../components/layout/Footer/Footer';
 import { SignatureProductIcon } from '../../components/common/SignatureIcons';
 import { useConsultation } from '../../context/ConsultationContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { basisLabel, basisKey, basisUnits, categoryKey, destinations, formats, listingQuery, parseBasis, styles } from './marketplaceData';
+import { basisLabel, basisKey, basisUnits, categoryKey, destinations, formatCatalogDuration, formats, listingQuery, parseBasis, styles } from './marketplaceData';
 import { catalogPaths, useCatalog } from './catalogClient';
 import { CatalogImage, CatalogState } from './CatalogState';
 import { productDetailPath } from './paths';
+import PremiumProductCard from '../../features/commerce/components/PremiumProductCard';
 import './Marketplace.css';
 
 const amounts = [10000, 30000, 50000, 100000, 200000, 500000, 1000000];
@@ -63,93 +64,19 @@ function FilterGroup({ title, defaultOpen = true, children }) {
   );
 }
 
-function ProductCard({ product, locale, text, listSearch, categories }) {
+function ProductCard({ product, locale, listSearch, categories, index }) {
   const category = categories.find(item => item.id === product.categoryId);
-  const placeName = product.destinationIds.map(id => destinations.find(item => item.id === id))
-    .filter(Boolean).map(item => locale === 'ko' ? item.nameKr : item.nameVi).join(' · ');
-  const durationText = product.durationMinutes && product.durationMinutes + ' ' + text('분','phút');
-  const highlight = product.summary[locale];
-  const price = product.price;
-
   return (
-    <Link
-      className="market-card market-card-link"
+    <PremiumProductCard
+      product={product}
+      locale={locale}
+      categoryName={category?.name[locale]}
       to={productDetailPath(product.slug)}
-      state={{ listSearch }}
+      linkState={{ listSearch }}
       onClick={() => rememberList(listSearch)}
-    >
-      <div className="market-card-media">
-        <CatalogImage url={product.cover?.url} alt={product.cover?.alt?.[locale]} />
-      </div>
-
-      <div className="market-card-content">
-        <div className="market-card-meta">
-          <span className="market-card-category">{category?.name[locale]}</span>
-          <span className="market-card-meta-items">
-            {placeName && (
-              <span className="market-meta-item">
-                <MapPin size={12} aria-hidden="true" />
-                {placeName}
-              </span>
-            )}
-            {durationText && (
-              <span className="market-meta-item">
-                <Clock size={12} aria-hidden="true" />
-                {durationText}
-              </span>
-            )}
-          </span>
-        </div>
-
-        <h3 className="market-card-title">{product.name[locale]}</h3>
-
-        {highlight && <p className="market-features">{highlight}</p>}
-
-        <div className="market-card-bottom">
-          <div className="market-price-block">
-            {Number.isSafeInteger(price.amount) && price.amount > 0 ? (
-              <>
-                <span className="market-price-caption">
-                  {product.illustrative ? text('예시 가격', 'Giá minh họa') : price.mode === 'starting' ? text('최저가', 'Giá từ') : text('가격', 'Giá cố định')}
-                </span>
-                <strong className="market-price-amount">
-                  {localizedNumber(price.amount, locale)} <span>{price.currency}</span>
-                </strong>
-                <small className="market-price-basis">
-                  {text('기준:', 'Đơn vị:')} {basisLabel(price, locale)}
-                </small>
-              </>
-            ) : (
-              <>
-                <span className="market-price-caption">
-                  {text('요금 안내', 'Thông tin giá')}
-                </span>
-                <strong className="market-price-quote">
-                  {text('별도 맞춤 견적', 'Yêu cầu báo giá')}
-                </strong>
-                <small className="market-price-basis">
-                  {basisLabel(price, locale)}
-                </small>
-              </>
-            )}
-          </div>
-
-          {(product.illustrative || product.salesStatus !== 'open') && <small className="market-price-basis">
-            {product.illustrative
-              ? text('예시 · 판매 중 아님', 'Minh họa · Chưa mở bán')
-              : product.salesStatus === 'paused' || product.salesStatus === 'closed'
-              ? text('판매 일시 중단', 'Tạm ngừng bán')
-              : product.salesStatus === 'inquiry'
-              ? text('문의 가능', 'Có thể gửi yêu cầu')
-              : text('판매 준비 중', 'Chưa mở bán')}
-          </small>}
-          <span className="market-card-cta">
-            <span>{text('상세 보기', 'Xem chi tiết')}</span>
-            <ArrowRight size={15} aria-hidden="true" />
-          </span>
-        </div>
-      </div>
-    </Link>
+      revealIndex={index}
+      enableScrollReveal
+    />
   );
 }
 
@@ -165,7 +92,7 @@ export default function Marketplace() {
 
   const query = listingQuery(params, locale);
   const categoryRequest = useCatalog(catalogPaths.categories);
-  const listing = useCatalog(catalogPaths.products(query));
+  const listing = useCatalog(catalogPaths.products({ ...query, privateTourPlacement: 'marketplace' }));
   const categories = categoryRequest.data?.items ?? [];
   const category = categories.find(item => item.id === query.category);
   const visible = listing.data?.items ?? [];
@@ -615,8 +542,8 @@ export default function Marketplace() {
 
               <CatalogState request={listing} text={text} onRetry={retryCatalog} />
               {listing.data && (visible.length ? (
-                <div className="market-grid">{visible.map(item =>
-                  <ProductCard key={item.id} product={item} locale={locale} text={text} listSearch={location.search} categories={categories} />)}</div>
+                <div className="market-grid">{visible.map((item, idx) =>
+                  <ProductCard key={item.id} product={item} locale={locale} listSearch={location.search} categories={categories} index={idx} />)}</div>
               ) : activeChips.length > 0 ? (
                 <div className="market-empty">
                   <h3>{text('선택한 조건에 맞는 상품이 없습니다.', 'Không tìm thấy sản phẩm phù hợp với bộ lọc.')}</h3>
@@ -645,8 +572,8 @@ export default function Marketplace() {
           <section className="market-wrap catalog-featured" aria-label={text('추천 상품', 'Sản phẩm nổi bật')}>
             <h2>{text('추천 상품', 'Sản phẩm nổi bật')}</h2>
             <CatalogState request={featured} text={text} onRetry={retryCatalog} />
-            {!!featured.data?.items.length && <div className="market-grid">{featured.data.items.map(item =>
-              <ProductCard key={item.id} product={item} locale={locale} text={text} listSearch={location.search} categories={categories} />)}</div>}
+            {!!featured.data?.items.length && <div className="market-grid">{featured.data.items.map((item, idx) =>
+              <ProductCard key={item.id} product={item} locale={locale} listSearch={location.search} categories={categories} index={idx} />)}</div>}
           </section>
         )}
       </main>

@@ -206,8 +206,10 @@ export function enrichPrivateTourPreview(product) {
 
   const coverUrl = product.cover?.url || '/assets/home/product-collection/private-tours.jpg';
   const extraUrls = PREVIEW_GALLERY_POOL.filter(u => u !== coverUrl).slice(0, 4);
-  const hasRealMedia = (product.media?.length ?? 0) >= 5;
-  const previewMedia = hasRealMedia ? product.media : [
+  const hasRealMedia = product.categoryId === 'private-tours'
+    ? Boolean(product.media?.length || /^\/api\/v1\/catalog\/media\//.test(coverUrl))
+    : (product.media?.length ?? 0) >= 5;
+  const previewMedia = hasRealMedia ? (product.media ?? []) : [
     { id: 'prev-m1', kind: 'image', url: coverUrl, alt: product.cover?.alt || { ko: product.name?.ko || '대표 이미지', vi: product.name?.vi || 'Ảnh đại diện' } },
     ...extraUrls.map((url, idx) => ({
       id: `prev-m${idx + 2}`,

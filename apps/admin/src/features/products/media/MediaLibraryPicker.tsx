@@ -5,7 +5,7 @@ import { useLocale } from '../../../app/locale';
 import { useSession } from '../../../app/session';
 import { Modal } from '../../../ui/components';
 import type { MediaAsset, MediaImageItem } from './types';
-import { adminMediaUrl, formatBytes, IMAGE_ACCEPT, uploadMediaFile, VIDEO_ACCEPT } from './uploadService';
+import { adminMediaUrl, formatBytes, IMAGE_ACCEPT, uploadErrorMessage, uploadMediaFile, VIDEO_ACCEPT } from './uploadService';
 import css from './mediaManager.module.css';
 
 interface LibraryResponse {
@@ -23,6 +23,7 @@ interface MediaLibraryPickerProps {
   galleryItems?: MediaImageItem[];
   onChooseAssets: (assets: MediaAsset[]) => void;
   onChooseGalleryItem?: (item: MediaImageItem) => void;
+  onUploadingChange?: (uploading:boolean) => void;
   close: () => void;
 }
 
@@ -34,6 +35,7 @@ export function MediaLibraryPicker({
   galleryItems,
   onChooseAssets,
   onChooseGalleryItem,
+  onUploadingChange,
   close,
 }: MediaLibraryPickerProps) {
   const { t } = useLocale();
@@ -49,6 +51,7 @@ export function MediaLibraryPicker({
   const [selected, setSelected] = useState<Map<string, MediaAsset>>(() => new Map());
   const [uploading, setUploading] = useState(false);
   const [uploadErr, setUploadErr] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const identity = state.kind === 'ready' ? state.identity.id : null;
   const query = useQuery({
@@ -65,13 +68,22 @@ export function MediaLibraryPicker({
   async function handleDirectUpload(files: File[]) {
     if (!files.length || uploading) return;
     setUploading(true);
+    onUploadingChange?.(true);
     setUploadErr(null);
+    setUploadProgress(0);
     try {
       const results: MediaAsset[] = [];
-      for (const file of files.slice(0, mode === 'single' ? 1 : 12)) {
-        const res = await uploadMediaFile(api, file, kind);
-        results.push(res);
+      const batch = mode === 'single' ? files.slice(0, 1) : files;
+      const errors: string[] = [];
+      for (const [index, file] of batch.entries()) {
+        try {
+          results.push(await uploadMediaFile(api, file, kind, undefined, percent =>
+            setUploadProgress(Math.floor((index * 100 + percent) / batch.length))));
+        } catch (error) {
+          errors.push(file.name + ' · ' + t(...uploadErrorMessage(error instanceof Error ? error.message : undefined)));
+        }
       }
+      if (errors.length) setUploadErr(errors.join('\n'));
       await cache.invalidateQueries({ queryKey: ['media-library'] });
       if (mode === 'single' && results[0]) {
         onChooseAssets([results[0]]);
@@ -84,10 +96,9 @@ export function MediaLibraryPicker({
         return next;
       });
       setTab('library');
-    } catch (err) {
-      setUploadErr(err instanceof Error ? err.message : 'UPLOAD_FAILED');
     } finally {
       setUploading(false);
+      onUploadingChange?.(false);
     }
   }
 
@@ -141,7 +152,7 @@ export function MediaLibraryPicker({
             >
               <Upload size={14} />
               {uploading
-                ? t('Đang tải lên…', '업로드 중…')
+                ? t(`Đang tải lên… ${uploadProgress}%`, `업로드 중… ${uploadProgress}%`)
                 : t('Tải từ máy tính', '컴퓨터에서 업로드')}
             </button>
             <input
@@ -160,8 +171,8 @@ export function MediaLibraryPicker({
         </div>
 
         {uploadErr && (
-          <p role="alert" className={css.statusErr}>
-            {t('Tải tệp lên thất bại. Kiểm tra định dạng và dung lượng.', '파일 업로드 실패. 형식 및 용량을 확인하세요.')}
+          <p role="alert" className={css.statusErr} style={{whiteSpace:'pre-line'}}>
+            {uploadErr}
           </p>
         )}
 

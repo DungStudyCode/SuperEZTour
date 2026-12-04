@@ -1,12 +1,70 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, MapPin } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Home } from 'lucide-react';
+import {
+  HeaderDestinationMapIcon,
+  HeaderDurationCalendarIcon,
+  HeaderGroupTravelersIcon,
+  HeaderJourneyCompassIcon,
+} from '../../../components/common/SignatureIcons';
 import ProductMediaGallery, { DemoDialog } from './ProductMediaGallery';
+import ProductSectionNav from './ProductSectionNav';
+import {
+  CompleteYourJourney,
+  CustomerTravelStories,
+  RelatedJourneys,
+  extractPublishedStories,
+  selectCrossSellProducts,
+  selectRelatedProducts,
+} from './ProductFinalExperience';
 import { categoryDetail, fields } from './productDetailPresentation';
 import './ProductDetailFoundation.css';
 import { SafeRichTextOverview } from './SafeRichTextOverview';
+import TravelStyleLinks from '../TravelStyleLinks';
+import PremiumProductCard from '../components/PremiumProductCard';
 
 const amountText = (amount, locale, currency) => `${new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN').format(amount)} ${currency}`;
+
+function formatProductDurationMeta(product, locale) {
+  if (!product) return null;
+  if (product.serviceFormat === 'flexible') return locale === 'ko' ? '맞춤 일정' : 'Thời lượng theo yêu cầu';
+  const mins = Number(product.durationMinutes);
+  if (Number.isFinite(mins) && mins > 0) {
+    if (product.serviceFormat === 'multi-day' || (mins >= 1440 && mins % 1440 === 0)) {
+      const days = Math.max(1, Math.round(mins / 1440));
+      if (days >= 2 && Number.isInteger(product.durationNights) && product.durationNights >= 0) {
+        return locale === 'ko' ? `${product.durationNights}박 ${days}일` : `${days} ngày ${product.durationNights} đêm`;
+      }
+      return locale === 'ko' ? `${days}일` : `${days} ngày`;
+    }
+    const h = Math.floor(mins / 60);
+    const m = Math.round(mins % 60);
+    const parts = [];
+    if (h > 0) parts.push(locale === 'ko' ? `${h}시간` : `${h} giờ`);
+    if (m > 0) parts.push(locale === 'ko' ? `${m}분` : `${m} phút`);
+    if (parts.length) return parts.join(' ');
+  }
+  return null;
+}
+
+function formatGuestBoundsMeta(product, locale) {
+  const min = product?.minGuests;
+  const max = product?.maxGuests;
+  if (Number.isInteger(min) && Number.isInteger(max)) {
+    return min === max
+      ? (locale === 'ko' ? `${min}명` : `${min} khách`)
+      : (locale === 'ko' ? `${min}~${max}명` : `${min}–${max} khách`);
+  }
+  if (Number.isInteger(min)) return locale === 'ko' ? `최소 ${min}명` : `Tối thiểu ${min} khách`;
+  if (Number.isInteger(max)) return locale === 'ko' ? `최대 ${max}명` : `Tối đa ${max} khách`;
+  return null;
+}
+
+const SERVICE_MODE_META = {
+  package: { ko: '올인클루시브 패키지', vi: 'Tour trọn gói' },
+  'land-tour': { ko: '랜드 투어', vi: 'Land tour' },
+  custom: { ko: '맞춤형 서비스', vi: 'Theo yêu cầu' },
+};
 
 function ConfigurationPanel({ product, tr, locale, selection, onSelection, action, extraFields, formatPriceBasis }) {
   const { price, categoryId } = product;
@@ -60,90 +118,214 @@ function CategoryContent({ product, layout, tr, locale }) {
   </>;
 }
 
-function RelatedProducts({ related, tr, locale, listSearch, Image, relatedPath, relatedStatus }) {
+function RelatedProducts({ related, tr, locale, listSearch, relatedPath, relatedStatus }) {
   if (!related.loading && !related.error && !related.data?.items.length) return null;
   return <section className="pd-section pd-related" id="product-related">
     <h2>{tr('관련 상품','Sản phẩm liên quan')}</h2>
     {relatedStatus}
-    {!!related.data?.items.length && <ul>{related.data.items.map(item => (
-      <li key={item.id}><Link to={relatedPath(item.slug)} state={{ listSearch }}>
-        <Image url={item.cover?.url} alt={item.cover?.alt?.[locale]} /><strong>{item.name[locale]}</strong>
-      </Link></li>
+    {!!related.data?.items.length && <ul>{related.data.items.map((item, idx) => (
+      <li key={item.id}>
+        <PremiumProductCard
+          product={item}
+          locale={locale}
+          to={relatedPath(item.slug)}
+          linkState={{ listSearch }}
+          revealIndex={idx}
+          enableScrollReveal
+        />
+      </li>
     ))}</ul>}
   </section>;
 }
 export default function ProductDetailFoundation({
-  product, tr, locale, returnTo, listSearch, categoryName, place, related, relatedPath,
-  relatedStatus, Image, resolveMedia, formatPriceBasis, experience,
+  product, tr, locale, returnTo, listSearch, categoryName, place, related, destinationCatalog, relatedPath,
+  relatedStatus, Image, resolveMedia, formatPriceBasis, experience, preview=false,
 }) {
   const config = categoryDetail[product.categoryId];
   const [selection, setSelection] = useState({ quantity: '1', requestedDate: '' });
   const [actionType, setActionType] = useState(null);
+  const [pricingConditions, setPricingConditions] = useState(null);
   const notice = useRef(null);
   useLayoutEffect(() => { if (actionType && !notice.current.open) notice.current.showModal(); }, [actionType]);
   const onSelection = (key, value) => setSelection(previous => ({ ...previous, [key]: value }));
   const activeProduct = experience?.product ?? product;
   const Panel = experience?.ConfigurationPanel ?? ConfigurationPanel;
-  const extraSections = experience?.sections ?? [];
+  const extraSections = (experience?.sections ?? []).filter(section =>
+    !section.requiresPricingConditions || Boolean(pricingConditions?.[locale]));
   const replaceDefault = Boolean(experience?.replaceDefaultContent);
   const fullWidthGallery = Boolean(experience?.fullWidthGallery);
   const kinds = new Set((activeProduct.content ?? []).map(item => item.kind));
+  const stories = useMemo(() => extractPublishedStories(activeProduct), [activeProduct]);
+  const destinationItems = destinationCatalog?.data?.items ?? [];
+  const crossSellItems = useMemo(
+    () => selectCrossSellProducts(activeProduct, destinationItems),
+    [activeProduct, destinationItems],
+  );
+  const relatedItems = useMemo(
+    () => selectRelatedProducts(activeProduct, related?.data?.items ?? [], destinationItems),
+    [activeProduct, related?.data?.items, destinationItems],
+  );
+  const relatedNavTarget = crossSellItems.length > 0
+    ? 'pdp-cross-sell'
+    : relatedItems.length > 0
+      ? 'pdp-related'
+      : null;
+
+  const finalNavEntries = [
+    ...(stories.length > 0 ? [['pdp-stories', tr('고객 블로그', 'Blog khách hàng')]] : []),
+    ...(relatedNavTarget ? [[relatedNavTarget, tr('관련 상품', 'Sản phẩm liên quan')]] : []),
+  ];
+
   const sections = replaceDefault
     ? [
       ...extraSections.map(({ id, label }) => [id, label[locale]]),
-      ...(related.data?.items.length ? [['product-related', tr('관련 상품', 'Sản phẩm liên quan')]] : []),
+      ...finalNavEntries,
     ]
     : [
       ['product-overview', tr('소개', 'Tổng quan')],
       ...(kinds.has('section') || kinds.has('included') || kinds.has('excluded') ? [['product-content', config?.heading[locale] ?? tr('상품 구성', 'Nội dung dịch vụ')]] : []),
       ...(kinds.has('policy') || kinds.has('faq') ? [['product-policies', tr('유의사항 및 FAQ', 'Chính sách & FAQ')]] : []),
       ...extraSections.map(({ id, label }) => [id, label[locale]]),
-      ...(related.data?.items.length ? [['product-related', tr('관련 상품', 'Liên quan')]] : []),
+      ...finalNavEntries,
     ];
   const galleryEl = <ProductMediaGallery product={activeProduct} tr={tr} locale={locale} Image={Image} resolveMedia={resolveMedia} />;
-  const navEl = <nav className="pd-section-links" aria-label={tr('상품 정보', 'Thông tin sản phẩm')}>
-    {sections.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
-  </nav>;
+  const navEl = <ProductSectionNav sections={sections} locale={locale} ariaLabel={tr('상품 정보', 'Thông tin sản phẩm')} />;
+  const durationMeta = formatProductDurationMeta(activeProduct, locale);
+  const guestBoundsMeta = formatGuestBoundsMeta(activeProduct, locale);
+  const serviceModeMeta = activeProduct.serviceMode && SERVICE_MODE_META[activeProduct.serviceMode]
+    ? SERVICE_MODE_META[activeProduct.serviceMode][locale]
+    : null;
+  const tourTypeBadgeLabel = serviceModeMeta ?? (categoryName && activeProduct.categoryId !== 'private-tours' ? categoryName : null);
+  const hasStyles = Array.isArray(activeProduct.styles) && activeProduct.styles.length > 0;
+  const shortSummary = activeProduct.summary?.[locale] ?? '';
+  const belowGalleryEl = (hasStyles || shortSummary) ? (
+    <div className="pd-below-gallery">
+      {hasStyles && (
+        <div className="pd-style-pills">
+          <TravelStyleLinks codes={activeProduct.styles} locale={locale} category={activeProduct.categoryId} showIcons />
+        </div>
+      )}
+      {shortSummary && <p className="pd-short-summary">{shortSummary}</p>}
+    </div>
+  ) : null;
+
+  const metaItems = [
+    place ? { key: 'place', Icon: HeaderDestinationMapIcon, text: place } : null,
+    durationMeta ? { key: 'duration', Icon: HeaderDurationCalendarIcon, text: durationMeta } : null,
+    guestBoundsMeta ? { key: 'guests', Icon: HeaderGroupTravelersIcon, text: guestBoundsMeta } : null,
+  ].filter(Boolean);
+
+  const renderProductHeader = (extraClass = '') => (
+    <header className={`pd-heading pd-lux-head ${extraClass}`.trim()}>
+      <div className="pd-eyebrow-row">
+        <span className="pd-eyebrow-brand">
+          <span className="pd-eyebrow-line" aria-hidden="true" />
+          <span>SUPER EZ · PRIVATE JOURNEY</span>
+        </span>
+        {tourTypeBadgeLabel && (
+          <span className="pd-eyebrow-type">
+            <HeaderJourneyCompassIcon size={28} className="pd-meta-svg" />
+            <span>{tourTypeBadgeLabel}</span>
+          </span>
+        )}
+      </div>
+      <div className="pd-title-mask">
+        <h1>{activeProduct.name[locale]}</h1>
+      </div>
+      {metaItems.length > 0 && (
+        <>
+          <div className="pd-head-divider" aria-hidden="true" />
+          <div className="pd-meta-strip">
+            {metaItems.map(({ key, Icon, text }, idx) => (
+              <span className="pd-meta-chip" key={key} style={{ '--meta-idx': idx }}>
+                <Icon size={30} className="pd-meta-svg" />
+                <span className="pd-meta-text">{text}</span>
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+    </header>
+  );
+
   return <>
     <main className={`market pd${fullWidthGallery ? ' pd-signature-editorial' : ''}`}>
       <div className="market-wrap">
-        <nav className="market-breadcrumb" aria-label={tr('현재 위치', 'Đường dẫn')}>
-          <Link to="/">{tr('홈', 'Trang chủ')}</Link><span aria-hidden="true">/</span><Link to={returnTo}>Marketplace</Link><span aria-hidden="true">/</span><span aria-current="page">{categoryName ?? activeProduct.categoryId}</span>
+        <nav className="market-breadcrumb pd-lux-breadcrumb" aria-label={tr('현재 위치', 'Đường dẫn')}>
+          <Link to="/" className="pd-bc-home">
+            <Home size={14} aria-hidden="true" />
+            <span>{tr('홈', 'Trang chủ')}</span>
+          </Link>
+          <ChevronRight size={13} className="pd-bc-sep" aria-hidden="true" />
+          <Link to={returnTo}>Marketplace</Link>
+          <ChevronRight size={13} className="pd-bc-sep" aria-hidden="true" />
+          <span aria-current="page">{categoryName ?? activeProduct.categoryId}</span>
         </nav>
-        <div className="pd-heading">
-          <p className="market-demo">{activeProduct.illustrative ? tr('예시 상품 · 판매 준비 중', 'Sản phẩm minh họa · Chưa mở bán') : activeProduct.salesStatus === 'paused' || activeProduct.salesStatus === 'closed' ? tr('판매 일시 중단', 'Tạm ngừng bán') : activeProduct.salesStatus === 'inquiry' ? tr('문의 가능', 'Có thể gửi yêu cầu') : tr('판매 공개', 'Đã mở bán')}</p>
-          <h1>{activeProduct.name[locale]}</h1>
-          <p className="market-place"><MapPin size={16} aria-hidden="true" />{place}<span>·</span>{categoryName ?? activeProduct.categoryId}</p>
-          <p>{activeProduct.summary[locale]}</p>
-        </div>
         {fullWidthGallery && <>
+          {renderProductHeader()}
           {galleryEl}
+          {belowGalleryEl}
           {navEl}
         </>}
         <div className="pd-layout">
-          <div className="pd-main">
-            {!fullWidthGallery && <>
+          {!fullWidthGallery && renderProductHeader('pd-col-head')}
+          {!fullWidthGallery && (
+            <div className="pd-col-gallery">
               {galleryEl}
-              {navEl}
-            </>}
+              {belowGalleryEl}
+            </div>
+          )}
+          <Panel key={activeProduct.slug} product={activeProduct} extraFields={config?.fields ?? []} tr={tr} locale={locale} formatPriceBasis={formatPriceBasis}
+            selection={selection} onSelection={onSelection} action={setActionType} onPricingConditions={setPricingConditions} />
+          <div className="pd-col-details">
+            {!fullWidthGallery && navEl}
             {!replaceDefault && <CategoryContent product={activeProduct} layout={config} tr={tr} locale={locale} />}
             {extraSections.map(({ id, label, Content, hideHeading }) => <section className="pd-section" key={id} id={id}>
               {!hideHeading && <h2>{label[locale]}</h2>}
-              <Content product={activeProduct} locale={locale} selection={selection} onSelection={onSelection} action={setActionType} />
+              <Content product={activeProduct} locale={locale} selection={selection} onSelection={onSelection} action={setActionType}
+                pricingConditions={pricingConditions?.[locale]} />
             </section>)}
           </div>
-          <Panel product={activeProduct} extraFields={config?.fields ?? []} tr={tr} locale={locale} formatPriceBasis={formatPriceBasis}
-            selection={selection} onSelection={onSelection} action={setActionType} />
         </div>
-        <RelatedProducts related={related} tr={tr} locale={locale} listSearch={listSearch} Image={Image}
-          relatedPath={relatedPath} relatedStatus={relatedStatus} />
-        <Link className="pd-back" to={returnTo}><ArrowLeft size={17} /> {tr('상품 목록으로', 'Quay lại Marketplace')}</Link>
+        {(stories.length > 0 || crossSellItems.length > 0 || relatedItems.length > 0) && (
+          <div className="pfe-fullwidth-wrap">
+            <CustomerTravelStories stories={stories} locale={locale} />
+            <CompleteYourJourney
+              items={crossSellItems}
+              locale={locale}
+              listSearch={listSearch}
+              relatedPath={relatedPath}
+            />
+            <RelatedJourneys
+              items={relatedItems}
+              locale={locale}
+              listSearch={listSearch}
+              relatedPath={relatedPath}
+              relatedStatus={relatedStatus}
+            />
+          </div>
+        )}
+        <div className="pd-bottom-bar">
+          <Link className="pd-back" to={returnTo}>
+            <ArrowLeft size={16} strokeWidth={1.75} className="pd-back-arrow" aria-hidden="true" />
+            <span>{tr('상품 목록으로', 'Quay lại Marketplace')}</span>
+          </Link>
+          <div className="pd-legal-links" aria-label={tr('법적 고지', 'Liên kết pháp lý')}>
+            <span>© {new Date().getFullYear()} Super EZ Tour</span>
+            <Link to="/#terms">{tr('이용약관', 'Điều khoản sử dụng')}</Link>
+            <Link to="/#privacy">{tr('개인정보처리방침', 'Chính sách bảo mật')}</Link>
+          </div>
+        </div>
       </div>
-      <div className="pd-mobile-bar">
-        <span>{product.price.amount === null ? tr('별도 견적','Yêu cầu báo giá')
-          : amountText(product.price.amount, locale, product.price.currency)}{product.price.amount !== null && product.illustrative ? tr(' · 예시',' · Minh họa') : ''}</span>
-        <a className="pd-primary" href="#product-config">{tr('옵션 선택', 'Chọn cấu hình')}</a>
-      </div>
+      {!preview&&<div className="pd-mobile-bar">
+        {product.categoryId === 'private-tours' ? (
+          <a className="pd-primary" href="#product-config">{tr('투어 요금 보기', 'Xem giá tour')}</a>
+        ) : <>
+          <span>{product.price.amount === null ? tr('별도 견적','Yêu cầu báo giá')
+            : amountText(product.price.amount, locale, product.price.currency)}{product.price.amount !== null && product.illustrative ? tr(' · 예시',' · Minh họa') : ''}</span>
+          <a className="pd-primary" href="#product-config">{tr('옵션 선택', 'Chọn cấu hình')}</a>
+        </>}
+      </div>}
     </main>
     <DemoDialog dialogRef={notice} onClose={() => setActionType(null)} label={actionType === 'trip' ? tr('여행에 추가', 'Thêm vào chuyến đi') : tr('견적 요청', 'Yêu cầu báo giá')}
       closeLabel={tr('닫기', 'Đóng')}>

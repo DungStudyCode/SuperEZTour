@@ -1,0 +1,71 @@
+﻿import { expect, test } from '@playwright/test';
+
+test('private tour destinations survive a catalog error and recover on retry', async ({page}) => {
+  const button = (name: string) => page.getByRole('button', {name, exact:true});
+  await page.goto('login');
+  await page.getByLabel('Email công việc').fill(process.env.SUPEREZ_ADMIN_E2E_EMAIL!);
+  await page.getByLabel('Mật khẩu',{exact:true}).fill(process.env.SUPEREZ_ADMIN_E2E_PASSWORD!);
+  await button('Đăng nhập').click();
+  await expect(page.getByRole('heading',{name:'Tổng quan'})).toBeVisible();
+  await page.goto('products/private-tours');
+  await button('Thêm tour mới').click();
+  const dialog = page.getByRole('dialog',{name:'Thêm tour mới'});
+  await dialog.locator('select[name="destination"]').selectOption('ha-noi');
+  await dialog.getByLabel('Tên tour',{exact:true}).fill('Tour kiểm thử điểm đến');
+  await dialog.getByLabel('Số giờ').fill('3');
+  await button('Tạo tour và tiếp tục').click();
+  await expect(page).toHaveURL(/\/products\/private-tours\/[0-9a-f-]{36}$/);
+  const catalogResponse = page.waitForResponse(r=>r.url().endsWith('/catalog/destinations'));
+  await button('Thông tin & phân loại').click();
+  const catalog = await catalogResponse;
+  expect(catalog.status()).toBe(200);
+  expect((await catalog.json()).items).toHaveLength(10);
+  const primary = page.locator('#cls-primary-destination');
+  await expect(primary.locator('option:not([value=""])')).toHaveCount(10);
+  await primary.selectOption('da-nang');
+  await button('Tìm và chọn thêm điểm đến kết hợp…').click();
+  await expect(page.getByRole('option',{name:'Đà Nẵng',exact:true}).and(page.locator('button'))).toHaveCount(0);
+  await page.getByRole('listbox').getByRole('option',{name:'Huế'}).click();
+  await page.getByRole('listbox').getByRole('option',{name:'Hà Nội'}).click();
+  await page.keyboard.press('Escape');
+  await button('Lưu nháp').click();
+  await expect(page.getByText('Đã lưu thay đổi.',{exact:true})).toBeVisible();
+
+  let fail = true;
+  await page.route('**/api/v1/admin/catalog/destinations', route =>
+    fail ? route.fulfill({status:500,json:{error:{code:'INTERNAL_ERROR'}}}) : route.continue());
+  await page.reload();
+  await button('Thông tin & phân loại').click();
+  await expect(button('Thử lại')).toBeVisible();
+  await expect(primary).toHaveValue('da-nang');
+  await expect(primary).toBeDisabled();
+  await expect(button('Gỡ Huế')).toBeVisible();
+  await expect(button('Gỡ Hà Nội')).toBeVisible();
+  await page.getByLabel('Tên tour tiếng Việt').fill('Tour kiểm thử điểm đến sau lỗi');
+  const save = page.waitForRequest(r=>r.method()==='PATCH'&&r.url().includes('/catalog/drafts/'));
+  await button('Lưu nháp').click();
+  expect((await save).postDataJSON()).not.toHaveProperty('additionalDestinations');
+  await expect(page.getByText('Đã lưu thay đổi.',{exact:true})).toBeVisible();
+  await button('KO').click();
+  await expect(button('다시 시도')).toBeVisible();
+  await expect(primary.locator('option:checked')).toHaveText('다낭');
+  await expect(button('후에 제거')).toBeVisible();
+  const label = page.locator('label[for="cls-primary-destination"]');
+  const sameLine = await label.evaluate(el=>{
+    const range = document.createRange();
+    range.selectNodeContents(el.firstChild!);
+    return Math.abs(range.getBoundingClientRect().top - el.querySelector('span')!.getBoundingClientRect().top) < 2;
+  });
+  expect(sameLine).toBe(true);
+
+  fail = false;
+  await button('다시 시도').click();
+  await expect(primary.locator('option:not([value=""])')).toHaveCount(10);
+  await expect(button('다시 시도')).toHaveCount(0);
+  await button('VI').click();
+  await page.reload();
+  await button('Thông tin & phân loại').click();
+  await expect(primary.locator('option:checked')).toHaveText('Đà Nẵng');
+  await expect(button('Gỡ Huế')).toBeVisible();
+  await expect(button('Gỡ Hà Nội')).toBeVisible();
+});

@@ -10,3 +10,8 @@ export declare const HANOI_ITINERARIES: readonly string[];
 export declare function normalizeKoreanMobile(raw: string): string | null;
 export declare function seoulToday(now?: Date): string;
 export declare function isValidCalendarDate(date: string): boolean;
+
+export type TravelStyle = Readonly<{ id: string; vi: string; ko: string; legacy?: boolean }>;
+export declare const TRAVEL_STYLES: readonly TravelStyle[];
+export declare const TRAVEL_STYLE_IDS: readonly string[];
+export declare const TRAVEL_STYLE_LABELS: Readonly<Partial<Record<string, TravelStyle>>>;

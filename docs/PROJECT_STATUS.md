@@ -37,7 +37,35 @@ Giới hạn đã biết: tra cứu phân công dùng danh sách nhân viên ph�
 
 ## Admin UI Foundation
 
-- APM-01 · **IN_PROGRESS**. Tour riêng V2 đã có drawer tạo nháp, màn Thông tin & phân loại riêng, nhân bản và điều khiển trạng thái kinh doanh. Nhân bản và tạm ngừng/mở lại đạt kiểm thử trên PostgreSQL disposable. Editor, đồng bộ Customer và nghiệm thu Chrome có phiên Admin còn mở. [Báo cáo APM-01](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md).
+- APM-01 · **IN_PROGRESS**. Tour riêng V2 đã có drawer tạo nháp, màn Thông tin & phân loại riêng, nhân bản và điều khiển trạng thái kinh doanh. Nhân bản và tạm ngừng/mở lại đạt kiểm thử trên PostgreSQL disposable. Chrome trên PostgreSQL disposable đã xác minh chọn, lưu, tải lại điểm đến, chuyển VI/KO và thử lại sau lỗi 500. Runtime development trả đúng 10 điểm đến với phiên Admin. Editor, đồng bộ Customer và nghiệm thu Chrome có phiên Admin còn mở. [Báo cáo APM-01](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md).
+
+- Quản lý giá Tour riêng · API development hiện nhận payload V2. Chrome và PostgreSQL disposable đã xác minh lưu, đọc lại 5 nhóm cấu hình và mở đúng trường bị lỗi. [Báo cáo APM-01](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md#lưu-cấu-hình-quản-lý-giá-tour-riêng).
+
+- APM-01-INTRO-SAVE · **REVIEW**. Chrome localhost:3000 xác minh lưu điểm nổi bật VI/KO, phục hồi sau lỗi lưu và Customer PDP hiển thị nội dung mới. [Kết quả kiểm thử](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md#sửa-lưu-nội-dung-giới-thiệu-tour-riêng--2026-12-04).
+
+- APM-01-EDITOR-FINAL · **READY_FOR_OWNER_REVIEW**. Bốn tab Lịch trình, Bao gồm/Không gồm, Chính sách/FAQ và Hiển thị website dùng chung luồng lưu Editor. [Báo cáo APM-01](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md).
+
+- TRAVEL-STYLE-SYNC · Taxonomy KO/VI đồng bộ từ Admin/Catalog đến Marketplace, Travel Your Way, Signature Journeys, điểm đến và PDP. [Kiểm thử](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md#đồng-bộ-phong-cách-du-lịch--2026-12-04).
+
+- PRIVATE-TOUR-PHASE-01 · **READY_FOR_OWNER_REVIEW**. Tour mẫu 5N4Đ đã công khai tại localhost và xác minh bằng Chrome. [Admin](http://localhost:3000/admin/products/private-tours/7b4d34bf-d926-5906-a864-e9ab9240e84f) · [Customer PDP](http://localhost:3000/marketplace/products/tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d).
+
+- PRIVATE-TOUR-PHASE-02 · **READY_FOR_OWNER_REVIEW**. Đã kiểm thử chín màn qua Chrome, ghi lỗi chấp nhận số đêm sai và xung đột revision khi lưu media liên tiếp. Tour mẫu đã khôi phục và công khai. [Kết quả Giai đoạn 02](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md#giai-đoạn-02--kiểm-tra-admin-tour-riêng--2026-12-04).
+
+- PRIVATE-TOUR-PHASE-03 · **READY_FOR_OWNER_REVIEW**. Kiểm thử W01–W12 trên Chrome. Đã ghi nhận khoảng trống giá và CTA, placement điểm đến và trạng thái kinh doanh. Tour mẫu đã khôi phục. [APM-01](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md#giai-đoạn-03--kiểm-tra-customer-website--2026-12-04).
+
+- PRIVATE-TOUR-05-1 · **READY_FOR_OWNER_REVIEW**. F06/F07 đạt các phép thử chức năng trên Chrome và PostgreSQL disposable. [Kết quả và ảnh](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md#đợt-051--ổn-định-admin-tour-riêng--2026-12-04).
+
+- PRIVATE-TOUR-05-2 · **READY_FOR_OWNER_REVIEW**. Admin/Public cùng Pricing Engine, hai tình huống mẫu và ranh giới bậc giá đạt. [Hợp đồng 05.3 và kết quả](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md#đợt-052--shared-pricing-engine-f01--2026-12-04).
+
+- PRIVATE-TOUR-05-3 · **READY_FOR_OWNER_REVIEW**. Pricing Panel Tour riêng dùng Public Pricing API. Bản tinh giản giảm chiều cao mặc định 43% desktop và 45% mobile trên Chrome. [Kết quả và ảnh](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md#đợt-053--customer-pdp-pricing--2026-12-04).
+
+- PRIVATE-TOUR-05-4 · **READY_FOR_OWNER_REVIEW**. Ba placement Tour riêng và khoảng giá trên thẻ đã được kiểm tra qua Admin và Customer localhost. [Kết quả F05](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md#đợt-054--product-placement-f05--2026-12-04).
+
+- PRIVATE-TOUR-05-5 · **READY_FOR_OWNER_REVIEW**. PDP/Trip Builder → Shared Consultation → CRM/Notification đã xác minh với synthetic intake local và snapshot giá do Backend tính. [Kết quả F03 và F04](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md#đợt-055--commerce-conversion-f03--xác-minh-f04--2026-12-04).
+
+- PRIVATE-TOUR-05-6 · **READY_FOR_OWNER_REVIEW**. Preview Admin, checklist/placement thực tế và Hội An phụ thuộc Đà Nẵng đã đạt Chrome localhost. [Kết quả F08](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md#đợt-056--product-management-finalization-f08--2026-12-04).
+
+- PRIVATE-TOUR-06 · **READY_FOR_FINAL_OWNER_ACCEPTANCE**. Vòng đời synthetic và test Admin ingress đạt. F09–F10 chờ ánh xạ tiêu chí. [Đối chiếu V1, demo và backlog bundle](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md#giai-đoạn-06--final-acceptance-private-tour-v1--2026-12-04).
 
 ## TPMS Accommodation V1
 

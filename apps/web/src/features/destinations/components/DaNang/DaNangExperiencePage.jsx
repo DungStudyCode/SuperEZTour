@@ -9,6 +9,7 @@ import ItineraryStickyTimeline from '../ItinerarySticky/ItineraryStickyTimeline'
 import TripBuilderMorph from '../TripBuilderMorph/TripBuilderMorph';
 import CustomerStories from '../CustomerStories/CustomerStories';
 import DestinationFooter from '../DestinationFooter/DestinationFooter';
+import TravelStyleDiscovery from '../../../commerce/TravelStyleDiscovery';
 import DaNangCommerceHost, {
   DaNangCommerceOverlay,
   DaNangCommerceSectionSlot,
@@ -97,6 +98,7 @@ const DaNangExperiencePage = ({ destination, onOpenConsultModal }) => {
           <TripBuilderMorph destinationConfig={destination} />
         </ErrorBoundary>
 
+        <TravelStyleDiscovery destination={destination.id} />
         <DestinationFooter destination={destination} />
 
         {/* Isolated Quick Preview Drawer / Bottom Sheet Layer */}

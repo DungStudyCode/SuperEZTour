@@ -1,6 +1,13 @@
+import { TRAVEL_STYLES, TRAVEL_STYLE_LABELS } from '@superez/contracts';
 import { VIETNAM_DESTINATIONS } from '../../data/vietnamDestinations.js';
 
 export const destinations = VIETNAM_DESTINATIONS;
+export function productPlaceLabel(product,locale) {
+  const labels=product.destinationIds.map(id=>destinations.find(item=>item.id===id)).filter(Boolean)
+    .map(item=>locale==='ko'?item.nameKr:item.nameVi);
+  if(product.secondaryDestinationIds?.includes('hoi-an'))labels.push(locale==='ko'?'호이안':'Hội An');
+  return labels.join(' · ');
+}
 export const categoryKey = id => id === 'private-tours' ? 'tours' : id;
 const labels = {
   person: ['1인','khách'], group: ['그룹','đoàn'], 'room-night': ['객실 1박','phòng/đêm'],
@@ -8,20 +15,63 @@ const labels = {
   'person-round': ['1인 1라운드','người/lượt'], ticket: ['입장권 1매','vé'], session: ['이용권 1매','suất'],
   'person-cruise': ['1인 · 크루즈 1회','khách/chuyến du thuyền'], 'guide-day': ['가이드 1일','hướng dẫn viên/ngày'],
 };
-export const styles = {
-  family: ['가족','Gia đình'], couple: ['커플','Cặp đôi'], wellness: ['웰니스','Wellness'],
-  culture: ['문화','Văn hóa'], outdoor: ['야외 활동','Ngoài trời'], luxury: ['럭셔리','Cao cấp'], food: ['미식','Ẩm thực'],
+export const styles = Object.fromEntries(TRAVEL_STYLES.map(({ id, ko, vi }) => [id, [ko, vi]]));
+export const serviceModes = {
+  package: ['올인클루시브 패키지', 'Tour trọn gói'],
+  'land-tour': ['랜드 투어 (항공권 미포함)', 'Land tour (Không gồm vé máy bay)'],
+  custom: ['맞춤형 유연 서비스', 'Dịch vụ linh hoạt theo yêu cầu'],
 };
 export const formats = {
-  'multi-day': ['여러 날','Nhiều ngày'], day: ['종일','Cả ngày'], 'half-day': ['반일','Nửa ngày'],
-  'single-use': ['1회','Một lượt'], flexible: ['유연한 일정','Linh hoạt'],
+  'multi-day': ['다일 투어','Tour nhiều ngày'], day: ['당일 투어','Tour trong ngày'], 'half-day': ['반일','Nửa ngày'],
+  'single-use': ['1회','Một lượt'], flexible: ['맞춤 일정','Theo yêu cầu'],
 };
+
+export function formatCatalogDuration(product, locale) {
+  if (!product) return null;
+  if (product.serviceFormat === 'flexible') {
+    return locale === 'ko' ? '맞춤 일정' : 'Thời lượng theo yêu cầu';
+  }
+  const minutes = Number(product.durationMinutes);
+  if (Number.isFinite(minutes) && minutes > 0) {
+    if (product.serviceFormat === 'multi-day' || (minutes >= 1440 && minutes % 1440 === 0)) {
+      const days = Math.max(1, Math.round(minutes / 1440));
+      if (days >= 2 && Number.isInteger(product.durationNights) && product.durationNights >= 0) {
+        return locale === 'ko' ? `${product.durationNights}박 ${days}일` : `${days} ngày ${product.durationNights} đêm`;
+      }
+      return locale === 'ko' ? `${days}일` : `${days} ngày`;
+    }
+    const hours = Math.floor(minutes / 60);
+    const mins = Math.round(minutes % 60);
+    const parts = [];
+    if (hours > 0) parts.push(locale === 'ko' ? `${hours}시간` : `${hours} giờ`);
+    if (mins > 0) parts.push(locale === 'ko' ? `${mins}분` : `${mins} phút`);
+    if (parts.length) return parts.join(' ');
+  }
+  const fmt = formats[product.serviceFormat];
+  return fmt ? fmt[locale === 'ko' ? 0 : 1] : null;
+}
 const legacyUnits = { trip: 'vehicle-trip', round: 'person-round', night: 'room-night', cruise: 'person-cruise' };
 
 export function basisLabel(price, locale) {
   const label = labels[price.unit]?.[locale === 'ko' ? 0 : 1] ?? price.unit;
   if (!price.groupSize) return label;
-  return locale === 'ko' ? `${label} (${price.groupSize}인 출발)` : `${label} (nhóm ${price.groupSize} khách)`;
+  const group = price.groupSizeTo > price.groupSize ? `${price.groupSize}–${price.groupSizeTo}` : price.groupSize;
+  return locale === 'ko' ? `${label} (${group}인 기준)` : `${label} (nhóm ${group} khách)`;
+}
+
+export function formatCatalogPriceAmount(price, locale) {
+  if (!price || !Number.isSafeInteger(price.amount) || price.amount <= 0) return null;
+  const formatted = new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN').format(price.amount);
+  const currency = price.currency || 'KRW';
+  if (currency === 'KRW') return `₩${formatted}`;
+  if (currency === 'VND') return `${formatted} ₫`;
+  return `${formatted} ${currency}`;
+}
+
+export function privateTourSalesLabel(status, locale) {
+  if (status === 'closed' || status === 'paused') return locale === 'ko' ? '판매 일시 중단' : 'Tạm ngừng bán';
+  if (status === 'inquiry') return locale === 'ko' ? '견적 문의' : 'Nhận yêu cầu báo giá';
+  return '';
 }
 
 export function parseBasis(input = '') {
@@ -40,7 +90,8 @@ export function listingQuery(params, locale) {
   const category = params.get('category');
   if (category) query.category = category === 'tours' ? 'private-tours' : category;
   for (const key of ['destination','style','format','q']) {
-    if (params.get(key)) query[key] = params.get(key);
+    const value = params.get(key);
+    if (value && (key !== 'style' || Object.hasOwn(TRAVEL_STYLE_LABELS, value))) query[key] = value;
   }
   const sort = params.get('sort');
   if (sort === 'name') query.sort = `name-${locale}`;

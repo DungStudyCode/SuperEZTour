@@ -17,6 +17,7 @@ export { normalizeKoreanMobile };
 
 // Request shape is enforced by the versioned route JSON Schema before domain validation.
 export interface LeadRequest {
+  privateTour?: { productId:string; slug:string; childAges:number[]; packageId:string|null; surchargeIds:string[] };
   schemaVersion: 1;
   requestId: string;
   destinationId: string;
@@ -51,9 +52,18 @@ function boundedInteger(value: number | null, floor: number) {
 export function canonicalize(input: LeadRequest, policy: Pick<Config, 'policy' | 'methods'>): LeadRequest {
   const fields: FieldIssue[] = [];
   const add = (path: string, code: string) => fields.push({ path, code });
-  if (input.destinationId !== 'ha-noi') add('destinationId', knownDestinations.has(input.destinationId) ? 'DESTINATION_DISABLED' : 'UNKNOWN_DESTINATION');
-  if (!sources.has(input.entry.source)) add('entry.source', 'INVALID_SOURCE');
-  if (!['/', '/destinations/ha-noi', '/destinations/hanoi'].includes(input.entry.route)) add('entry.route', 'INVALID_ENTRY_ROUTE');
+  if (input.privateTour) {
+    if (!knownDestinations.has(input.destinationId)) add('destinationId', 'UNKNOWN_DESTINATION');
+    const { source, route } = input.entry;
+    if (source !== 'private-tour-pdp' && source !== 'private-tour-trip-builder') add('entry.source', 'INVALID_SOURCE');
+    if (source === 'private-tour-pdp' ? route !== '/marketplace/products/'+input.privateTour.slug
+      : !['/destinations/da-nang','/destinations/ha-noi','/destinations/hanoi'].includes(route)) add('entry.route', 'INVALID_ENTRY_ROUTE');
+    if (input.trip.guests.children !== input.privateTour.childAges.length) add('trip.guests', 'INVALID_GUESTS');
+  } else {
+    if (input.destinationId !== 'ha-noi') add('destinationId', knownDestinations.has(input.destinationId) ? 'DESTINATION_DISABLED' : 'UNKNOWN_DESTINATION');
+    if (!sources.has(input.entry.source)) add('entry.source', 'INVALID_SOURCE');
+    if (!['/', '/destinations/ha-noi', '/destinations/hanoi'].includes(input.entry.route)) add('entry.route', 'INVALID_ENTRY_ROUTE');
+  }
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(input.requestId)) add('requestId', 'INVALID_DRAFT_ID');
   const name = input.traveler.name.trim().normalize('NFC');
   if (!name || name.length > 100 || /\p{Cc}/u.test(input.traveler.name)) add('traveler.name', 'INVALID_NAME');

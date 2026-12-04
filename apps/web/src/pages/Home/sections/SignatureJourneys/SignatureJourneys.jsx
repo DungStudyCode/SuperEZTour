@@ -1,3 +1,4 @@
+import { TRAVEL_STYLES, TRAVEL_STYLE_LABELS } from '@superez/contracts';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Clock, MapPin } from 'lucide-react';
@@ -15,100 +16,40 @@ import {
   SpaLotusIcon,
 } from '../../../../components/common/SignatureIcons';
 import { catalogPaths, useCatalog } from '../../../Marketplace/catalogClient';
-import { basisLabel, destinations, formats, mediaUrl } from '../../../Marketplace/marketplaceData';
+import { basisLabel, destinations, formatCatalogDuration, formats, mediaUrl } from '../../../Marketplace/marketplaceData';
 import { marketplaceCategoryPath, marketplaceEnabled, productDetailPath } from '../../../Marketplace/paths';
 import { useMagnetic } from '../HeroBanner/useMagnetic';
 import SignaturePhotoWebGL from './SignaturePhotoWebGL';
+import PremiumProductCard from '../../../../features/commerce/components/PremiumProductCard';
 import './SignatureJourneys.css';
 
 if (typeof window !== 'undefined' && gsap) {
   gsap.registerPlugin(ScrollTrigger, SplitText, Flip);
 }
 
-const TRAVEL_STYLES = [
-  {
-    id: 'all',
-    apiStyle: null,
-    Icon: AllCategoriesGridIcon,
-    ko: '전체',
-    vi: 'Tất cả',
-    subKo: '',
-    subVi: '',
-  },
-  {
-    id: 'luxury',
-    apiStyle: 'luxury',
-    catalogStyles: ['luxury'],
-    Icon: ResortVillaIcon,
-    ko: 'Luxury',
-    vi: 'Luxury',
-    subKo: '럭셔리 휴양',
-    subVi: 'Nghỉ dưỡng cao cấp',
-  },
-  {
-    id: 'family',
-    apiStyle: 'family',
-    catalogStyles: ['family'],
-    Icon: PrivateVehicleIcon,
-    ko: 'Family',
-    vi: 'Family',
-    subKo: '가족 프라이빗',
-    subVi: 'Du lịch gia đình',
-  },
-  {
-    id: 'golf',
-    apiStyle: 'outdoor',
-    catalogStyles: ['golf', 'outdoor'],
-    requireMultiDay: true,
-    Icon: GolfGreenIcon,
-    ko: 'Golf',
-    vi: 'Golf',
-    subKo: '프리미엄 골프',
-    subVi: 'Hành trình Golf',
-  },
-  {
-    id: 'honeymoon',
-    apiStyle: 'couple',
-    catalogStyles: ['couple', 'wellness'],
-    Icon: SpaLotusIcon,
-    ko: 'Honeymoon',
-    vi: 'Honeymoon',
-    subKo: '로맨틱 허니문',
-    subVi: 'Kỳ nghỉ lãng mạn',
-  },
-  {
-    id: 'discovery',
-    apiStyle: 'culture',
-    catalogStyles: ['culture', 'food'],
-    Icon: CompassTourIcon,
-    ko: 'Discovery',
-    vi: 'Discovery',
-    subKo: '로컬 디스커버리',
-    subVi: 'Khám phá',
-  },
+const STYLE_ICONS = {
+  luxury: ResortVillaIcon,
+  family: PrivateVehicleIcon,
+  golf: GolfGreenIcon,
+  honeymoon: SpaLotusIcon,
+  discovery: CompassTourIcon,
+};
+const STYLE_TABS = [
+  { id: 'all', Icon: AllCategoriesGridIcon, ko: '전체', vi: 'Tất cả' },
+  ...TRAVEL_STYLES.filter(style => !style.legacy).map(style => ({
+    ...style,
+    Icon: STYLE_ICONS[style.id] ?? CompassTourIcon,
+  })),
 ];
 
 function formatDuration(item, locale) {
   if (item.durationLabel?.[locale]) return item.durationLabel[locale];
-  if (Number.isFinite(item.durationMinutes) && item.durationMinutes > 0) {
-    const hours = Math.round(item.durationMinutes / 60);
-    if (hours >= 24) {
-      const days = Math.max(1, Math.round(hours / 24));
-      return locale === 'ko' ? `${days}일` : `${days} ngày`;
-    }
-    return locale === 'ko' ? `${hours}시간` : `${hours} giờ`;
-  }
-  const fmt = formats[item.serviceFormat];
-  return fmt ? fmt[locale === 'ko' ? 0 : 1] : (locale === 'ko' ? '맞춤 일정' : 'Lịch trình linh hoạt');
+  return formatCatalogDuration(item, locale) ?? (locale === 'ko' ? '맞춤 일정' : 'Lịch trình linh hoạt');
 }
 
 function resolveStyleBadge(item, locale) {
-  const itemStyles = item.styles ?? [];
-  const matched = TRAVEL_STYLES.find(
-    (s) => s.id !== 'all' && s.catalogStyles?.some((code) => itemStyles.includes(code))
-  );
-  if (matched) return `${matched[locale]} · ${locale === 'ko' ? matched.subKo : matched.subVi}`;
-  return locale === 'ko' ? '프라이빗 투어' : 'Tour riêng';
+  const defined = (item.styles ?? []).map(id => TRAVEL_STYLE_LABELS[id]?.[locale]).filter(Boolean);
+  return defined.length ? defined.join(' · ') : locale === 'ko' ? '프라이빗 투어' : 'Tour riêng';
 }
 
 function resolveHighlights(item, locale) {
@@ -131,22 +72,6 @@ function formatCatalogPrice(price, locale) {
   const formatted = new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN').format(price.amount);
   const currency = price.currency || 'KRW';
   return currency === 'KRW' ? `₩${formatted}` : `${formatted} ${currency}`;
-}
-
-function computeFilteredTours(featuredTours, allTours, styleId) {
-  if (styleId === 'all') {
-    return featuredTours.length > 0 ? featuredTours : allTours.slice(0, 4);
-  }
-  const styleDef = TRAVEL_STYLES.find((s) => s.id === styleId);
-  const codes = styleDef?.catalogStyles ?? [styleId];
-  return allTours
-    .filter((item) => {
-      const styleMatch = (item.styles ?? []).some((code) => codes.includes(code));
-      if (!styleMatch) return false;
-      if (styleDef?.requireMultiDay) return item.serviceFormat === 'multi-day';
-      return true;
-    })
-    .slice(0, 4);
 }
 
 const SignatureJourneys = ({ onOpenQuoteModal }) => {
@@ -202,52 +127,24 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
 
   const isInteractive = isDesktop && !prefersReducedMotion;
 
-  const featuredRequest = useCatalog(
-    marketplaceEnabled ? catalogPaths.featured({ placement: 'homepage', category: 'private-tours', limit: '4' }) : null
-  );
-  const catalogRequest = useCatalog(
-    marketplaceEnabled ? catalogPaths.products({ category: 'private-tours', limit: '24' }) : null
-  );
-
-  const featuredTours = useMemo(() => {
-    return (featuredRequest.data?.items ?? [])
-      .filter((item) => item.categoryId === 'private-tours')
-      .slice(0, 4);
-  }, [featuredRequest.data]);
-
-  const allTours = useMemo(() => {
-    return (catalogRequest.data?.items ?? [])
-      .filter((item) => item.categoryId === 'private-tours');
-  }, [catalogRequest.data]);
-
-  const hasApiError = Boolean(
-    (catalogRequest.error && !catalogRequest.data) ||
-    (activeStyle === 'all' && featuredRequest.error && !featuredRequest.data && !catalogRequest.data)
-  );
-  const isLoading = Boolean(
-    (catalogRequest.loading || (activeStyle === 'all' && featuredRequest.loading)) &&
-    allTours.length === 0 &&
-    featuredTours.length === 0 &&
-    !hasApiError
-  );
-
-  const handleRetry = () => {
-    if (featuredRequest.error) featuredRequest.retry();
-    if (catalogRequest.error) catalogRequest.retry();
-  };
-
+  const catalogRequest = useCatalog(marketplaceEnabled ? catalogPaths.featured({
+    placement: 'homepage',
+    category: 'private-tours',
+    limit: '4',
+    ...(activeStyle === 'all' ? {} : { style: activeStyle }),
+  }) : null);
   const filteredTours = useMemo(
-    () => computeFilteredTours(featuredTours, allTours, activeStyle),
-    [featuredTours, allTours, activeStyle]
+    () => (catalogRequest.data?.items ?? []).filter(item =>
+      item.categoryId === 'private-tours' && (activeStyle === 'all' || item.styles?.includes(activeStyle))
+    ),
+    [catalogRequest.data, activeStyle]
   );
-
+  const hasApiError = Boolean(catalogRequest.error && !catalogRequest.data);
+  const isLoading = catalogRequest.loading && !filteredTours.length && !hasApiError;
+  const handleRetry = catalogRequest.retry;
   const viewAllHref = useMemo(() => {
     const base = marketplaceCategoryPath('private-tours');
-    const styleDef = TRAVEL_STYLES.find((s) => s.id === activeStyle);
-    if (!styleDef?.apiStyle) return base;
-    const params = [`style=${encodeURIComponent(styleDef.apiStyle)}`];
-    if (styleDef.requireMultiDay) params.push('format=multi-day');
-    return `${base}&${params.join('&')}`;
+    return activeStyle === 'all' ? base : `${base}&style=${encodeURIComponent(activeStyle)}`;
   }, [activeStyle]);
 
   const handleImageError = (id) => {
@@ -517,7 +414,7 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
       const prevHeight = gridEl.offsetHeight;
       const flipState = currentCards.length ? Flip.getState(currentCards) : null;
 
-      const nextTours = computeFilteredTours(featuredTours, allTours, nextStyle);
+      const nextTours = nextStyle === 'all' ? filteredTours : filteredTours.filter(item => item.styles?.includes(nextStyle));
       const nextIds = new Set(nextTours.map((item) => item.id));
       const exitingCards = currentCards.filter((card) => !nextIds.has(card.dataset.flipId));
 
@@ -547,7 +444,7 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
         commitFilter();
       }
     },
-    [activeStyle, allTours, featuredTours, prefersReducedMotion]
+    [activeStyle, filteredTours, prefersReducedMotion]
   );
 
   // Execute GSAP Flip layout transition & smooth container height immediately after DOM update
@@ -777,9 +674,9 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
           role="tablist"
           aria-label={isKorean ? '여행 스타일 필터' : 'Lọc theo phong cách du lịch'}
         >
-          {TRAVEL_STYLES.map(({ id, Icon, ko, vi, subKo, subVi }) => {
+          {STYLE_TABS.map(({ id, Icon, ko, vi }) => {
             const isActive = activeStyle === id;
-            const sub = isKorean ? subKo : subVi;
+
             return (
               <button
                 key={id}
@@ -797,7 +694,7 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
                 </span>
                 <span className="sig-style-text">
                   <strong>{isKorean ? ko : vi}</strong>
-                  {sub && <small>{sub}</small>}
+
                 </span>
               </button>
             );
@@ -829,7 +726,7 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
                   {isKorean ? '다시 시도' : 'Thử lại'}
                 </button>
               </div>
-            ) : allTours.length === 0 && featuredTours.length === 0 ? (
+            ) : activeStyle === 'all' && filteredTours.length === 0 ? (
               <div className="sig-tour-empty sig-tour-catalog-empty">
                 <p>
                   {isKorean
@@ -863,108 +760,22 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
               </div>
             ) : (
               filteredTours.map((item) => {
-                const title = item.name?.[locale] || item.name?.ko || '';
-                const place = (item.destinationIds ?? [])
-                  .map((id) => destinations.find((d) => d.id === id))
-                  .filter(Boolean)
-                  .map((d) => (isKorean ? d.nameKr : d.nameVi))
-                  .join(' · ');
-                const duration = formatDuration(item, locale);
-                const styleLabel = resolveStyleBadge(item, locale);
-                const highlights = resolveHighlights(item, locale);
-                const priceText = formatCatalogPrice(item.price, locale);
-                const unitText = item.price?.unit ? basisLabel(item.price, locale) : '';
-                const isPaused = item.salesStatus === 'paused' || item.salesStatus === 'closed';
                 const imgUrl = mediaUrl(item.cover?.url);
                 const hasError = !imgUrl || failedImages.has(item.id);
 
                 return (
-                  <Link
+                  <PremiumProductCard
                     key={item.id}
+                    product={item}
+                    locale={locale}
+                    categoryName={isKorean ? '프라이빗 투어' : 'Tour riêng'}
                     to={productDetailPath(item.slug)}
                     className="sig-tour-card"
-                    data-flip-id={item.id}
-                    aria-label={title}
+                    dataFlipId={item.id}
                     onPointerMove={(e) => handleCardPointerMove(item, imgUrl, hasError, e)}
                     onPointerLeave={(e) => handleCardPointerLeave(item, e)}
-                  >
-                    <div className="sig-card-media">
-                      {!hasError ? (
-                        <img
-                          src={imgUrl}
-                          alt={item.cover?.alt?.[locale] || title}
-                          className="sig-card-img"
-                          loading="lazy"
-                          onError={() => handleImageError(item.id)}
-                        />
-                      ) : (
-                        <div className="sig-card-fallback">
-                          <MapPin size={22} aria-hidden="true" />
-                          <span>{place || title}</span>
-                        </div>
-                      )}
-                      <span className="sig-card-glare" aria-hidden="true" />
-                      <span className="sig-card-style-badge">{styleLabel}</span>
-                      {isPaused ? (
-                        <span className="sig-card-sample-tag">
-                          {isKorean ? '판매 일시 중단' : 'Tạm ngừng bán'}
-                        </span>
-                      ) : item.illustrative ? (
-                        <span className="sig-card-sample-tag">
-                          {isKorean ? '예시' : 'Minh họa'}
-                        </span>
-                      ) : null}
-                    </div>
-
-                    <div className="sig-card-body">
-                      <div className="sig-card-meta">
-                        {place && (
-                          <span className="sig-meta-item sig-meta-item--loc">
-                            <MapPin size={13} className="sig-meta-icon-loc" aria-hidden="true" />
-                            <span>{place}</span>
-                          </span>
-                        )}
-                        <span className="sig-meta-sep" aria-hidden="true">·</span>
-                        <span className="sig-meta-item sig-meta-item--time">
-                          <Clock size={13} className="sig-meta-icon-clock" aria-hidden="true" />
-                          <span>{duration}</span>
-                        </span>
-                      </div>
-
-                      <h3 className="sig-card-title">{title}</h3>
-
-                      <div className="sig-card-highlights">
-                        {highlights.map((hl, idx) => (
-                          <span
-                            key={idx}
-                            className="sig-hl-chip"
-                            style={{ '--chip-i': idx }}
-                          >
-                            {hl}
-                          </span>
-                        ))}
-                      </div>
-
-                      <div className="sig-card-footer">
-                        <div className="sig-card-price">
-                          {priceText ? (
-                            <>
-                              <strong>{priceText}</strong>
-                              {unitText && <small>/ {unitText}</small>}
-                            </>
-                          ) : (
-                            <strong className="is-quote">
-                              {isKorean ? '별도 견적 문의' : 'Liên hệ báo giá'}
-                            </strong>
-                          )}
-                        </div>
-                        <span className="sig-card-cta">
-                          <span>{isKorean ? '자세히 보기' : 'Xem chi tiết'}</span>
-                          <ArrowRight size={14} className="sig-card-cta-arrow" aria-hidden="true" />
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
+                    childrenInMedia={<span className="sig-card-glare" aria-hidden="true" />}
+                  />
                 );
               })
             )}

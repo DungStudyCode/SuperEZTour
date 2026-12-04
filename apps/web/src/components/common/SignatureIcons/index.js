@@ -28,3 +28,40 @@ export {
   SIGNATURE_DESTINATION_ICONS,
   SignatureDestinationIcon,
 } from './SignatureDestinationIcons';
+
+export {
+  HeaderDestinationMapIcon,
+  HeaderDurationCalendarIcon,
+  HeaderGroupTravelersIcon,
+  HeaderJourneyCompassIcon,
+  NavCompassIcon,
+  NavRouteMapIcon,
+  NavBriefcaseIcon,
+  NavShieldDocIcon,
+  NavConsultIcon,
+  StyleCategoryIcon,
+} from './SignatureHeaderIcons';
+
+export {
+  ActivityPlaneIcon,
+  ActivityVehicleIcon,
+  ActivityHotelIcon,
+  ActivityDiningIcon,
+  ActivityCultureIcon,
+  ActivityBeachIcon,
+  ActivityGolfIcon,
+  ActivityShoppingIcon,
+  ActivityFreeTimeIcon,
+  resolveActivityIcon,
+  ServiceGuideIcon,
+  ServiceTicketIcon,
+  ServiceShieldIcon,
+  ServiceWalletIcon,
+  resolveServiceIcon,
+  PolicyPriceIcon,
+  PolicyBookingIcon,
+  PolicyCancelIcon,
+  PolicyChildIcon,
+  PolicyFaqIcon,
+  resolvePolicyIcon,
+} from './SignatureActivityIcons';

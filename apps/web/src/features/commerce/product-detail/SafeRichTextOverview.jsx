@@ -22,7 +22,7 @@ function safeImgSrc(raw) {
   if (!raw) return null;
   const trimmed = raw.trim();
   if (!trimmed || /(^|\/)\.\.(\/|$)/.test(trimmed)) return null;
-  if (/^\/api\/v1\/catalog\/media\/[a-f0-9]{64}$/.test(trimmed)) return trimmed;
+  if (/^\/api\/v1\/(?:admin\/)?catalog\/media\/[a-f0-9]{64}$/.test(trimmed)) return trimmed;
   if (/^\/assets\/[A-Za-z0-9/_%.-]+$/.test(trimmed)) return trimmed;
   try {
     const parsed = new URL(trimmed);

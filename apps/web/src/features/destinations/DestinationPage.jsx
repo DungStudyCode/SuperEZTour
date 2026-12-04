@@ -8,6 +8,7 @@ import { useConsultation } from '../../context/ConsultationContext';
 import { TripBuilderProvider } from './context/TripBuilderContext';
 import { initSmoothScroll, destroySmoothScroll } from '../../utils/lenisManager';
 import { marketplaceEnabled, marketplacePath } from '../../pages/Marketplace/paths';
+import TravelStyleDiscovery from '../commerce/TravelStyleDiscovery';
 import './styles/destination-theme.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -186,6 +187,7 @@ const DestinationPage = ({ slugProp }) => {
               ? '슈퍼이지투어는 100% 프라이빗 맞춤 여행 전문 여행사입니다. 지금 1:1 전담 컨시어지와 맞춤 일정을 설계해보세요.'
               : 'Super EZ Tour chuyên thiết kế tour riêng 100% theo yêu cầu. Quý khách có thể nhận tư vấn và thiết kế lịch trình riêng ngay hôm nay.'}
           </p>
+          {destinationMeta && <TravelStyleDiscovery destination={destinationMeta.id} />}
           <div className="dest-coming-soon-actions">
             {marketplaceEnabled && destinationMeta && (
               <Link className="dest-coming-soon-btn" to={`${marketplacePath}?destination=${encodeURIComponent(destinationMeta.id)}`}>

@@ -6,23 +6,29 @@ export async function grantCatalogDraftRuntime(db:PoolClient,role:string) {
     GRANT USAGE ON SCHEMA superez_catalog TO ${role};
     GRANT SELECT (id,category_id,slug,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,
       publication,sales_status,revision,updated_at,illustrative,first_published_at,verified_at,cover_url,
-      cover_alt_ko,cover_alt_vi,overview_ko,overview_vi,service_format,duration_minutes,price_mode,price_amount,price_unit,price_group_size,price_currency)
+      cover_alt_ko,cover_alt_vi,overview_ko,overview_vi,service_format,duration_minutes,duration_nights,service_mode,product_code,price_mode,price_amount,price_unit,price_group_size,price_currency)
       ON superez_catalog.products TO ${role};
     GRANT INSERT (id,category_id,slug,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,
-        overview_ko,overview_vi,service_format,duration_minutes,cover_url,cover_alt_ko,cover_alt_vi,
+        overview_ko,overview_vi,service_format,duration_minutes,duration_nights,service_mode,product_code,cover_url,cover_alt_ko,cover_alt_vi,
         price_mode,price_amount,price_unit,price_group_size,price_currency),
       UPDATE (slug,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,publication,
-        sales_status,verified_at,first_published_at,overview_ko,overview_vi,service_format,duration_minutes,cover_url,cover_alt_ko,cover_alt_vi,
+        sales_status,verified_at,first_published_at,overview_ko,overview_vi,service_format,duration_minutes,duration_nights,service_mode,product_code,cover_url,cover_alt_ko,cover_alt_vi,
         price_mode,price_amount,price_unit,price_group_size,price_currency)
       ON superez_catalog.products TO ${role};
+    GRANT SELECT ON superez_catalog.destinations TO ${role};
     GRANT INSERT (product_id,revision,actor_id,action) ON superez_catalog.admin_product_audit TO ${role};
     GRANT SELECT,INSERT,DELETE ON superez_catalog.product_content TO ${role};
     GRANT SELECT (product_id,style) ON superez_catalog.product_styles TO ${role};
     GRANT INSERT,DELETE ON superez_catalog.product_styles TO ${role};
-    GRANT SELECT,INSERT ON superez_catalog.product_destinations TO ${role};
+    GRANT SELECT,INSERT,DELETE ON superez_catalog.product_destinations TO ${role};
     GRANT SELECT (product_id) ON superez_catalog.product_source_review TO ${role};
     GRANT SELECT,INSERT,UPDATE ON superez_catalog.private_tour_finance TO ${role};
     GRANT SELECT,INSERT,UPDATE ON superez_catalog.private_tour_pricing TO ${role};
+    GRANT SELECT ON superez_catalog.public_private_tour_pricing TO ${role};
+    GRANT SELECT (includes_hoi_an), INSERT (includes_hoi_an), UPDATE (includes_hoi_an)
+      ON superez_catalog.products TO ${role};
+    GRANT SELECT ON superez_catalog.published_tour_secondary_destinations TO ${role};
+    GRANT SELECT,INSERT,UPDATE,DELETE ON superez_catalog.private_tour_itinerary TO ${role};
     GRANT SELECT (id,product_id,kind,url,alt_ko,alt_vi,position,caption_ko,caption_vi,asset_id) ON superez_catalog.product_media TO ${role};
     GRANT UPDATE (url,alt_ko,alt_vi,position,caption_ko,caption_vi,asset_id) ON superez_catalog.product_media TO ${role};
     GRANT DELETE ON superez_catalog.product_media TO ${role};

@@ -9,8 +9,8 @@ function Image({ url, alt, lazy }) {
     : <span className="catalog-image-fallback" role={alt ? 'img' : undefined} aria-label={alt || undefined}><ImageOff size={24} aria-hidden="true" /></span>;
 }
 
-export function CatalogImage({ url, alt = '', lazy = true }) {
-  const resolved = mediaUrl(url);
+export function CatalogImage({ url, alt = '', lazy = true, resolve = mediaUrl }) {
+  const resolved = resolve(url);
   return <Image key={resolved ?? 'missing'} url={resolved} alt={alt} lazy={lazy} />;
 }
 

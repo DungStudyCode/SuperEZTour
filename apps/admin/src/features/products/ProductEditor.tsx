@@ -1,29 +1,34 @@
 import {adminMediaUrl} from './MediaLibrary';
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {Ellipsis} from 'lucide-react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {Link,Navigate,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {useSession} from '../../app/session';
+import {AdminError,type AdminFieldIssue} from '../../api/client';
 import {useLocale} from '../../app/locale';
 import {ErrorMessage,Heading,Modal,Panel,StateView} from '../../ui/components';
 import {categoryName,destinations,isEditorKind} from './model';
 import {ComingSoon} from './ProductWorkspace';
-import {TourOverview,TourPlacements} from './TourOverview';
+import {TourOverview} from './TourOverview';
+import {TourContentGroups,hasInvalidEditorContent} from './TourContentGroups';
+import {TourWebsiteDistribution,type TourWebsiteStatus} from './TourWebsiteDistribution';
+import {TourClassificationEditor,type ClassificationFieldsState} from './TourClassificationEditor';
+import {evaluateProductCompleteness,evaluateWebsiteVisibility,formatTourDuration,getDestinationLabel,getServiceFormatLabel} from './tourOverviewModel';
+import {checkPricingTierConflict,validateDurationInputs,validateGuestRange,validateProductCode,validateSlug} from './tourClassificationModel';
 import {ProductContent} from './ProductContent';
 import {ProductContentEditor} from './content/ProductContentEditor';
+import {validateIntroSave} from './content/ContentValidation';
 import {ProductMediaManager} from './media/ProductMediaManager';
 import type {MediaAsset,MediaImageItem,MediaVideoItem,VideoInputFields} from './media/types';
 import {TourPricingManager} from './TourPricingManager';
+import {TourItineraryBuilder} from './itinerary/TourItineraryBuilder';
+import {hydrateItinerary,resolveExpectedDayCount,validateItineraryClient} from './itinerary/tourItineraryModel';
 import {PrivateTourStart} from './PrivateTourStart';
 import {DuplicateTourDialog} from './DuplicateTourDialog';
-import type {CatalogDraft,TourPricing} from './drafts';
+import type {CatalogDraft,TourItinerary,TourPricing} from './drafts';
 import css from './products.module.css';
 
 const placeIds=['ha-noi','da-nang','sa-pa','ha-long','ninh-binh','hue','nha-trang','da-lat','ho-chi-minh','phu-quoc'];
-const formats=[['multi-day','Nhiều ngày','여러 날'],['day','Trong ngày','당일'],['half-day','Nửa ngày','반일'],
-  ['single-use','Một lần','1회'],['flexible','Linh hoạt','유연']] as const;
-const styles:Record<string,[string,string]>={family:['Gia đình','가족'],couple:['Cặp đôi','커플'],wellness:['Nghỉ dưỡng','웰니스'],
-  culture:['Văn hóa','문화'],outdoor:['Ngoài trời','야외'],luxury:['Cao cấp','럭셔리'],food:['Ẩm thực','미식']};
 
 export function ProductEditor(){
   const {category,productId}=useParams(),{api,state}=useSession();
@@ -38,14 +43,17 @@ export function ProductEditor(){
 }
 
 function Editor({category,existing}:{category:CatalogDraft['category'];existing?:CatalogDraft}){
-  const {t}=useLocale();
+  const {t,locale}=useLocale();
   const {api,state}=useSession(),navigate=useNavigate(),cache=useQueryClient();
   const location=useLocation();
   const tour=category==='private-tours';
   const [section,setSection]=useState<string>(location.state?.editorSection==='intro'?'intro':'general');
   const [record,setRecord]=useState(existing);
-  const [queuedAssets,setQueuedAssets]=useState<MediaAsset[]>([]);
-  const [pendingVideos,setPendingVideos]=useState<VideoInputFields[]>([]);
+  const websiteStatus=useQuery({
+    queryKey:['tour-website-status',record?.id,record?.revision],
+    enabled:tour&&section==='website'&&Boolean(record?.id),
+    queryFn:({signal})=>api.get<TourWebsiteStatus>('/catalog/drafts/'+record?.id+'/website-status','catalog_website_status',signal),
+  });
   const [videos,setVideos]=useState<MediaVideoItem[]>(()=>existing?.videos??[]);
   const [videosBaseline,setVideosBaseline]=useState<MediaVideoItem[]>(()=>existing?.videos??[]);
   const videosDirty=JSON.stringify(videos)!==JSON.stringify(videosBaseline);
@@ -55,33 +63,99 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
   const [tourStyles,setTourStyles]=useState(()=>existing?.styles??[]);
   const [styleBaseline,setStyleBaseline]=useState(tourStyles);
   const stylesDirty=JSON.stringify([...tourStyles].sort())!==JSON.stringify([...styleBaseline].sort());
+  const [additionalDestinations,setAdditionalDestinations]=useState<string[]>(()=>existing?.additionalDestinations??[]);
+  const [additionalDestinationsBaseline,setAdditionalDestinationsBaseline]=useState<string[]>(additionalDestinations);
+  const additionalDestinationsDirty=JSON.stringify([...additionalDestinations].sort())!==JSON.stringify([...additionalDestinationsBaseline].sort());
   const [gallery,setGallery]=useState<MediaImageItem[]>(()=>existing?.gallery??[]);
   const [galleryBaseline,setGalleryBaseline]=useState<MediaImageItem[]>(()=>existing?.gallery??[]);
   const galleryDirty=JSON.stringify(gallery)!==JSON.stringify(galleryBaseline);
-  const [coverChoice,setCoverChoice]=useState<{mediaId?:string;assetId?:string;url:string}>();
+  const [coverChoice,setCoverChoice]=useState<{mediaId?:string;assetId?:string;url:string}|null>();
+  const [mediaUploads,setMediaUploads]=useState(0);
   const [pricing,setPricing]=useState<TourPricing>(()=>existing?.pricing??{
-    mode:existing?.priceMode==='fixed'?'fixed':'quote-only',currency:existing?.priceCurrency??'KRW',
-    minGuests:null,maxGuests:null,fixed:existing?.priceMode==='fixed'?existing.priceAmount??null:null,tiers:[],
+    mode:existing?.priceMode==='fixed'?(existing?.priceUnit==='group'?'group':'fixed'):'quote-only',currency:existing?.priceCurrency??'KRW',
+    minGuests:null,maxGuests:null,fixed:existing?.priceMode==='fixed'&&existing?.priceUnit!=='group'?existing.priceAmount??null:null,
+    groupAmount:existing?.priceMode==='fixed'&&existing?.priceUnit==='group'?existing.priceAmount??null:null,tiers:[],
   });
   const [pricingBaseline,setPricingBaseline]=useState(pricing);
   const pricingDirty=JSON.stringify(pricing)!==JSON.stringify(pricingBaseline);
   const [content,setContent]=useState(()=>existing?.content??[]);
   const [contentBaseline,setContentBaseline]=useState(()=>JSON.stringify(content));
+  const [itinerary,setItinerary]=useState<TourItinerary>(()=>hydrateItinerary(existing?.itinerary,existing?.content,existing?.serviceFormat,existing?.durationMinutes));
+  const [itineraryBaseline,setItineraryBaseline]=useState(()=>JSON.stringify(itinerary));
+  const [itineraryClientIssues,setItineraryClientIssues]=useState<AdminFieldIssue[]>([]);
   const [preview,setPreview]=useState(false);
-  const [fields,setFields]=useState(()=>({
+  const [fields,setFields]=useState<ClassificationFieldsState>(()=>({
     slug:existing?.slug??'',destination:existing?.destination??'',nameKo:existing?.nameKo??'',nameVi:existing?.nameVi??'',
     summaryKo:existing?.summaryKo??'',summaryVi:existing?.summaryVi??'',
     overviewKo:existing?.overviewKo??'',overviewVi:existing?.overviewVi??'',
     serviceFormat:existing?.serviceFormat??'',durationMinutes:existing?.durationMinutes?.toString()??'',
+    durationNights:existing?.durationNights!=null?String(existing.durationNights):'',
+    serviceMode:existing?.serviceMode??'',
+    productCode:existing?.productCode??'',
   }));
   const [baseline,setBaseline]=useState(()=>JSON.stringify(fields));
+  const [validationMessage,setValidationMessage]=useState<string|null>(null);
+  const [introIssues,setIntroIssues]=useState<Record<string,string>>();
   const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>(null),[saved,setSaved]=useState(false),[archive,setArchive]=useState(false);
+  const pendingWrite=useRef(false);
+  const retryDeadline=useRef(0);
+  const [retrySeconds,setRetrySeconds]=useState(0);
+  const pricingIssues=error instanceof AdminError?error.fields.filter(field=>field.path==='pricing'||field.path.startsWith('pricing.')):[];
+  const itineraryIssues=itineraryClientIssues.length?itineraryClientIssues:(error instanceof AdminError?error.fields.filter(field=>field.path==='itinerary'||field.path.startsWith('itinerary.')):[]);
   const [duplicating,setDuplicating]=useState(false);
   const [publishAction,setPublishAction]=useState<'publish'|'unpublish'|null>(null);
   const [actionMenu,setActionMenu]=useState(false);
   const contentDirty=contentBaseline!==JSON.stringify(content);
-  const dirty=baseline!==JSON.stringify(fields)||contentDirty||pricingDirty||Boolean(coverChoice)||galleryDirty||videosDirty||placementDirty||stylesDirty||Boolean(pendingVideos.length||queuedAssets.length);
+  const itineraryDirty=itineraryBaseline!==JSON.stringify(itinerary);
+  const dirty=baseline!==JSON.stringify(fields)||contentDirty||itineraryDirty||pricingDirty||coverChoice!==undefined||galleryDirty||videosDirty||placementDirty||stylesDirty||additionalDestinationsDirty;
   const locked=busy||record?.publication==='archived';
+  const saveBlocked=locked||mediaUploads>0||retrySeconds>0;
+  const expectedDays=resolveExpectedDayCount(fields.serviceFormat,fields.durationMinutes);
+  const itineraryExceedsDuration=expectedDays!==null&&itinerary.days.length>expectedDays;
+  const coolingDown=retrySeconds>0;
+  useEffect(()=>{
+    if(!coolingDown)return;
+    const tick=window.setInterval(()=>setRetrySeconds(Math.max(0,Math.ceil((retryDeadline.current-Date.now())/1000))),500);
+    return ()=>window.clearInterval(tick);
+  },[coolingDown]);
+  function startWrite(){
+    if(pendingWrite.current||Date.now()<retryDeadline.current)return false;
+    pendingWrite.current=true;
+    setBusy(true);setError(null);setSaved(false);
+    return true;
+  }
+  function finishWrite(){
+    pendingWrite.current=false;
+    setBusy(false);
+  }
+  function handleWriteError(cause:unknown){
+    setError(cause);
+    if(!(cause instanceof AdminError))return;
+    if(cause.status===429){
+      const seconds=Math.max(1,Math.ceil(cause.retryAfter??60));
+      retryDeadline.current=Date.now()+seconds*1000;
+      setRetrySeconds(seconds);
+    }
+    if(!tour)return;
+    if(cause.fields.some(field=>['durationMinutes','durationNights','pricing.minGuests','pricing.maxGuests'].includes(field.path)))setSection('classification');
+    else if(cause.fields.some(field=>field.path==='pricing'||field.path.startsWith('pricing.')))setSection('finance');
+    else if(cause.fields.some(field=>field.path==='itinerary'||field.path.startsWith('itinerary.')))setSection('program');
+    showIntroIssues(cause.fields);
+  }
+  function showIntroIssues(issues:AdminFieldIssue[]){
+    const mapped:Record<string,string>={};
+    for(const {path,code} of issues){
+      if(/^(name|summary|overview)(Vi|Ko)$/.test(path))mapped[path]=code;
+      const highlight=/^content\.(\d+)\.(bodyVi|bodyKo)$/.exec(path);
+      if(!highlight)continue;
+      const item=content[Number(highlight[1])];
+      if(item?.kind==='highlight')mapped[item.id+'.'+highlight[2]]=code;
+    }
+    if(!Object.keys(mapped).length)return false;
+    setIntroIssues(mapped);
+    setSection('intro');
+    return true;
+  }
   useEffect(()=>{
     if(!dirty)return;
     const unload=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};
@@ -89,39 +163,101 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     return ()=>window.removeEventListener('beforeunload',unload);
   },[dirty]);
   async function persist(archiving=false){
-    if(locked)return;
-    setBusy(true);setError(null);setSaved(false);
+    if(saveBlocked||pendingWrite.current)return;
+    setValidationMessage(null);
+    setIntroIssues(undefined);
+    setItineraryClientIssues([]);
+    if(!archiving&&tour&&(section==='intro'||contentDirty)&&showIntroIssues(validateIntroSave(fields,content)))return;
+    if(!archiving&&tour&&contentDirty){
+      const invalidServices=hasInvalidEditorContent(content.filter(item=>item.kind==='included'||item.kind==='excluded'));
+      const invalidPolicies=hasInvalidEditorContent(content.filter(item=>item.kind==='policy'||item.kind==='faq'));
+      if(invalidServices||invalidPolicies){
+        setSection(invalidServices?'services':'policy');
+        setValidationMessage(t('Bổ sung các ô VI/KO được đánh dấu trước khi lưu.','저장하기 전에 표시된 베트남어/한국어 항목을 입력하세요.'));
+        return;
+      }
+    }
+    if(!archiving&&tour&&itineraryDirty){
+      const issues=validateItineraryClient(itinerary.days);
+      if(issues.length){setItineraryClientIssues(issues);setSection('program');return;}
+    }
+    if(!archiving&&tour){
+      if(fields.invalidDayDuration){setSection('classification');return;}
+      const slugCheck=validateSlug(fields.slug);
+      if(!slugCheck.valid){setValidationMessage(t(slugCheck.errorVi!,slugCheck.errorKo!));setSection('classification');return;}
+      const codeCheck=validateProductCode(fields.productCode);
+      if(!codeCheck.valid){setValidationMessage(t(codeCheck.errorVi!,codeCheck.errorKo!));setSection('classification');return;}
+      const durCheck=validateDurationInputs(fields.serviceFormat,fields.durationMinutes,fields.durationNights);
+      if(!durCheck.valid){setValidationMessage(t(durCheck.errorVi!,durCheck.errorKo!));setSection('classification');return;}
+      const guestCheck=validateGuestRange(pricing.minGuests,pricing.maxGuests);
+      if(!guestCheck.valid){setValidationMessage(t(guestCheck.errorVi!,guestCheck.errorKo!));setSection('classification');return;}
+      const tierConflict=checkPricingTierConflict(pricing,pricing.minGuests,pricing.maxGuests);
+      if(pricingDirty&&tierConflict.outOfBoundsCount>0){
+        setValidationMessage(t('Có bậc giá nằm ngoài quy mô đoàn. Điều chỉnh khoảng khách tại Quản lý giá.',
+          '인원 범위를 벗어난 요금 구간이 있습니다. 가격 관리에서 인원 구간을 수정하세요.'));
+        setSection('finance');
+        return;
+      }
+    }
+    if(!startWrite())return;
     try{
-      const body={slug:fields.slug,destination:fields.destination,nameKo:fields.nameKo.trim()||null,
+      const normalizedFormat=fields.serviceFormat||null;
+      const normalizedMinutes=normalizedFormat==='flexible'?null:(fields.durationMinutes?Number(fields.durationMinutes):null);
+      const normalizedNights=normalizedFormat==='multi-day'?(fields.durationNights.trim()?Number(fields.durationNights):null):null;
+      const body={slug:fields.slug.trim(),destination:fields.destination,nameKo:fields.nameKo.trim()||null,
         nameVi:fields.nameVi.trim()||null,summaryKo:fields.summaryKo.trim()||null,summaryVi:fields.summaryVi.trim()||null,
         overviewKo:fields.overviewKo.trim()||null,overviewVi:fields.overviewVi.trim()||null,
-        ...(category==='private-tours'?{serviceFormat:fields.serviceFormat||null,durationMinutes:fields.durationMinutes?Number(fields.durationMinutes):null}:{})};
+        ...(category==='private-tours'?{serviceFormat:normalizedFormat,durationMinutes:normalizedMinutes,
+          durationNights:normalizedNights,serviceMode:fields.serviceMode||null,
+          productCode:fields.productCode.trim()||null}:{})};
       const result=archiving&&record
         ? await api.write<CatalogDraft>('/catalog/drafts/'+record.id+'/archive','catalog_draft',{revision:record.revision})
         : record
           ? await api.write<CatalogDraft>('/catalog/drafts/'+record.id,'catalog_draft',
-            {...body,revision:record.revision,...(contentDirty?{content}:{}),...(pricingDirty?{pricing}:{}),
+            {...body,revision:record.revision,...(contentDirty?{content}:{}),...(itineraryDirty?{itinerary}:{}),...(pricingDirty?{pricing}:{}),
               ...(coverChoice?.mediaId?{coverMediaId:coverChoice.mediaId}:{}),
               ...(coverChoice?.assetId&&!coverChoice.mediaId?{coverAssetId:coverChoice.assetId}:{}),
-              ...(galleryDirty?{galleryEdit:gallery.map(({id,altKo,altVi,captionKo,captionVi,replaceAssetId})=>({
+              ...(coverChoice===null?{clearCover:true}:{}),
+              ...(galleryDirty?{galleryEdit:gallery.filter(image=>!image.isPendingAttach).map(({id,altKo,altVi,captionKo,captionVi,replaceAssetId})=>({
                 id,altKo,altVi,captionKo:captionKo?.trim()||null,captionVi:captionVi?.trim()||null,
                 ...(replaceAssetId?{replaceAssetId}:{}),
               }))}:{}),
-              ...(videosDirty?{videoEdit:videos.map(({id,altKo,altVi,url,assetId})=>({
+              ...(videosDirty?{videoEdit:videos.filter(video=>!video.isPendingAdd).map(({id,altKo,altVi,url,assetId})=>({
                 id,altKo,altVi,...(assetId?{assetId}:{url}),
               }))}:{}),
               ...(placementDirty?{placements}:{}),...(stylesDirty?{styles:tourStyles}:{}),
-              ...(pendingVideos.length?{addVideos:pendingVideos.map(({url,assetId,titleVi,titleKo})=>({...(assetId?{assetId}:{url}),titleVi,titleKo}))}:{}),
-              ...(queuedAssets.length?{attachAssetIds:queuedAssets.map(a=>a.id)}:{})},{method:'PATCH'})
+              ...(additionalDestinationsDirty?{additionalDestinations}:{}),
+              ...(videosDirty?{addVideos:videos.filter(video=>video.isPendingAdd).map(({url,assetId,altVi,altKo})=>({
+                ...(assetId?{assetId}:{url}),titleVi:altVi,titleKo:altKo,
+              }))}:{}),
+              ...(gallery.some(image=>image.isPendingAttach)?{
+                attachAssetIds:gallery.filter(image=>image.isPendingAttach).map(image=>image.assetId!),
+                galleryOrder:gallery.map(image=>image.isPendingAttach?image.assetId!:image.id),
+              }:{})},{method:'PATCH'})
           : await api.write<CatalogDraft>('/catalog/drafts','catalog_draft',{...body,category});
-      setRecord(result.data);setBaseline(JSON.stringify(fields));setSaved(true);setArchive(false);
-      setContentBaseline(JSON.stringify(content));
-      setPricingBaseline(pricing);
+      const syncedFields={
+        slug:result.data.slug,destination:result.data.destination,nameKo:result.data.nameKo??'',nameVi:result.data.nameVi??'',
+        summaryKo:result.data.summaryKo??'',summaryVi:result.data.summaryVi??'',
+        overviewKo:result.data.overviewKo??'',overviewVi:result.data.overviewVi??'',
+        serviceFormat:result.data.serviceFormat??'',durationMinutes:result.data.durationMinutes?.toString()??'',
+        durationNights:result.data.durationNights!=null?String(result.data.durationNights):'',
+        serviceMode:result.data.serviceMode??'',productCode:result.data.productCode??'',
+      };
+      setRecord(result.data);setFields(syncedFields);setBaseline(JSON.stringify(syncedFields));setSaved(true);setArchive(false);
+      const savedContent=result.data.content??content;
+      setContent(savedContent);
+      setContentBaseline(JSON.stringify(savedContent));
+      const savedItinerary=result.data.itinerary??(itineraryDirty?itinerary:hydrateItinerary(undefined,savedContent,syncedFields.serviceFormat,syncedFields.durationMinutes));
+      setItinerary(savedItinerary);
+      setItineraryBaseline(JSON.stringify(savedItinerary));
+      const savedPricing=result.data.pricing??pricing;
+      setPricing(savedPricing);
+      setPricingBaseline(savedPricing);
       setPlacementBaseline(placements);
       setStyleBaseline(tourStyles);
+      const savedAdditional=result.data.additionalDestinations??additionalDestinations;
+      setAdditionalDestinations(savedAdditional);setAdditionalDestinationsBaseline(savedAdditional);
       setCoverChoice(undefined);
-      setPendingVideos([]);
-      setQueuedAssets([]);
       const savedGallery=result.data.gallery??[];
       setGallery(savedGallery);setGalleryBaseline(savedGallery);
       const savedVideos=result.data.videos??[];
@@ -130,12 +266,19 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
       void cache.invalidateQueries({queryKey:['catalog-drafts']});
       void cache.invalidateQueries({queryKey:['catalog-inventory']});
       if(!record)navigate('/products/'+category+'/'+result.data.id,{replace:true});
-    }catch(e){setError(e);setArchive(false);}
-    finally{setBusy(false);}
+    }catch(e){
+      handleWriteError(e);setArchive(false);
+    }
+    finally{finishWrite();}
   }
   async function togglePublication(action:'publish'|'unpublish'){
-    if(!record||busy||dirty)return;
-    setBusy(true);setError(null);setSaved(false);
+    if(!record||saveBlocked||dirty)return;
+    if(action==='publish'&&tour&&itineraryExceedsDuration){
+      setPublishAction(null);setSection('program');
+      setValidationMessage(t('Lịch trình vượt thời lượng. Xử lý các ngày vượt trước khi công khai.','일정이 투어 기간을 초과합니다. 초과 일차를 정리한 뒤 공개하세요.'));
+      return;
+    }
+    if(!startWrite())return;
     try{
       const endpoint=action==='publish'?'/catalog/products/'+record.id+'/publish':'/catalog/products/'+record.id+'/unpublish';
       const result=await api.write<CatalogDraft>(endpoint,'catalog_draft',{revision:record.revision});
@@ -143,19 +286,19 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
       cache.setQueryData(['catalog-draft',state.kind==='ready'?state.identity.id:null,result.data.id],result.data);
       void cache.invalidateQueries({queryKey:['catalog-drafts']});
       void cache.invalidateQueries({queryKey:['catalog-inventory']});
-    }catch(e){setError(e);setPublishAction(null);}
-    finally{setBusy(false);}
+    }catch(e){handleWriteError(e);setPublishAction(null);}
+    finally{finishWrite();}
   }
   const status=record?.publication==='archived'?t('Đã lưu trữ','보관됨'):record?.publication==='published'?t('Đã công khai','공개됨'):
     record?.publication==='unpublished'?t('Đã gỡ công khai','비공개'):t('Nháp','초안');
   const actions=<>
     {record&&<button type="button" onClick={()=>setPreview(true)}>{t('Xem trước','미리 보기')}</button>}
-    <button form="product-editor-form" className="primary" disabled={locked}>{busy?t('Đang lưu…','저장 중…'):
+    <button form="product-editor-form" className="primary" disabled={saveBlocked}>{busy?t('Đang lưu…','저장 중…'):
       record?.publication==='draft'?t('Lưu nháp','초안 저장'):t('Lưu thay đổi','변경 저장')}</button>
     {record&&record.publication!=='archived'&&<div className={css.editorActionMenu}>
       <button type="button" aria-label={t('Thao tác sản phẩm','상품 작업')} aria-expanded={actionMenu} onClick={()=>setActionMenu(!actionMenu)}><Ellipsis size={18}/></button>
       {actionMenu&&<div className={css.editorActions} onKeyDown={e=>{if(e.key==='Escape')setActionMenu(false);}}>
-        <button type="button" disabled={busy||dirty} onClick={()=>{setActionMenu(false);setPublishAction(record.publication==='published'?'unpublish':'publish');}}>
+        <button type="button" disabled={saveBlocked||dirty} onClick={()=>{setActionMenu(false);setPublishAction(record.publication==='published'?'unpublish':'publish');}}>
           {record.publication==='published'?t('Gỡ công khai','비공개 전환'):t('Công khai','공개')}
         </button>
         {category==='private-tours'&&<button type="button" disabled={busy||dirty}
@@ -164,65 +307,34 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
       </div>}
     </div>}
   </>;
-  const overviewCover=coverChoice?.url??record?.coverUrl;
-  const displayedGallery:MediaImageItem[]=[
-    ...gallery,
-    ...queuedAssets
-      .filter(a=>!gallery.some(g=>g.assetId===a.id||g.url==='/api/v1/catalog/media/'+a.id))
-      .map(a=>({
-        id:'pending-asset-'+a.id,
-        url:'/api/v1/catalog/media/'+a.id,
-        altKo:a.filename,
-        altVi:a.filename,
-        assetId:a.id,
-        filename:a.filename,
-        mime:a.mime,
-        bytes:a.bytes,
-        width:a.width,
-        height:a.height,
-        isPendingAttach:true,
-      })),
-  ];
-  const displayedVideos:MediaVideoItem[]=[
-    ...videos,
-    ...pendingVideos.map((v,idx)=>({
-      id:'pending-video-'+idx+'-'+(v.assetId??v.url??''),
-      url:v.assetId?'/api/v1/catalog/media/'+v.assetId:(v.url??''),
-      altKo:v.titleKo,
-      altVi:v.titleVi,
-      assetId:v.assetId??null,
-      filename:v.filename??null,
-      mime:v.mime??null,
-      isPendingAdd:true,
-    })),
-  ];
-  const handleGalleryChange=(next:MediaImageItem[])=>{
-    const nextPendingIds=new Set(next.filter(i=>i.isPendingAttach&&i.assetId).map(i=>i.assetId!));
-    setQueuedAssets(prev=>prev.filter(a=>nextPendingIds.has(a.id)));
-    setGallery(next.filter(i=>!i.isPendingAttach));
-  };
-  const handleVideosChange=(next:MediaVideoItem[])=>{
-    const keptPendingKeys=new Set(next.filter(v=>v.isPendingAdd).map(v=>v.id));
-    setPendingVideos(prev=>prev.filter((v,idx)=>keptPendingKeys.has('pending-video-'+idx+'-'+(v.assetId??v.url??''))));
-    setVideos(next.filter(v=>!v.isPendingAdd));
-  };
+  const overviewCover=coverChoice===null?null:coverChoice?.url??record?.coverUrl;
   const handleAttachAssets=(assets:MediaAsset[])=>{
-    setQueuedAssets(prev=>{
-      const map=new Map(prev.map(a=>[a.id,a]));
-      for(const a of assets){
-        if(!gallery.some(g=>g.assetId===a.id)&&!map.has(a.id))map.set(a.id,a);
+    setGallery(prev=>{
+      const next=[...prev];
+      for(const asset of assets){
+        const url='/api/v1/catalog/media/'+asset.id;
+        if(next.some(image=>image.assetId===asset.id||image.url===url))continue;
+        next.push({...asset,id:'pending-asset-'+asset.id,url,altKo:asset.filename,altVi:asset.filename,assetId:asset.id,isPendingAttach:true});
       }
-      return Array.from(map.values()).slice(0,30);
+      return next;
     });
   };
   const handleAddVideo=(video:VideoInputFields)=>{
-    setPendingVideos(prev=>[...prev,video].slice(0,10));
+    setVideos(prev=>[...prev,{
+      id:crypto.randomUUID(),url:video.assetId?'/api/v1/catalog/media/'+video.assetId:video.url!,
+      altKo:video.titleKo,altVi:video.titleVi,assetId:video.assetId,filename:video.filename,mime:video.mime,isPendingAdd:true,
+    }]);
   };
-  const overview=<TourOverview category={category} cover={overviewCover} gallery={displayedGallery} videos={displayedVideos}
+  const overview=<TourOverview cover={overviewCover} gallery={gallery} videos={videos}
     pricing={pricing} pricingDirty={pricingDirty} hasSavedPricing={Boolean(record?.pricing)}
-    priceAmount={record?.priceAmount} priceCurrency={record?.priceCurrency} priceMode={record?.priceMode}
-    fields={fields} styles={tourStyles} contentItems={content} placements={placements}
+    priceAmount={record?.priceAmount} priceCurrency={record?.priceCurrency} priceMode={record?.priceMode} priceUnit={record?.priceUnit}
+    fields={fields} additionalDestinations={additionalDestinations} styles={tourStyles} contentItems={content} placements={placements}
     publication={record?.publication??'draft'} salesStatus={record?.salesStatus} open={setSection}/>;
+  const readinessInput={
+    serviceFormat:fields.serviceFormat,durationMinutes:fields.durationMinutes,fields,cover:overviewCover,gallery,
+    pricing,pricingDirty,hasSavedPricing:Boolean(record?.pricing),savedPriceMode:record?.priceMode,
+    savedPriceAmount:record?.priceAmount,contentItems:content,
+  };
   const sections=[
     ['general','Tổng quan','개요'],['classification','Thông tin & phân loại','정보 및 분류'],
     ['finance','Quản lý giá','가격 관리'],['media','Hình ảnh & Video','이미지 및 영상'],['intro','Nội dung giới thiệu','소개 콘텐츠'],
@@ -239,6 +351,11 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
       title={record?.nameVi||record?.nameKo||'Hồ sơ '+categoryName(category).toLowerCase()}
       subtitle={status}/>
     {tour&&dirty&&<p className="muted">{t('Thay đổi chưa lưu','저장하지 않은 변경 사항')}</p>}
+    {error instanceof AdminError&&error.status===429&&<p role="alert" className={css.error}>
+      {retrySeconds>0?t(`Bạn có thể thử lưu lại sau ${retrySeconds} giây. Dữ liệu đang nhập được giữ nguyên.`,
+        `${retrySeconds}초 후 다시 저장할 수 있습니다. 입력한 내용은 유지됩니다.`):
+        t('Bạn có thể thử lưu lại. Dữ liệu đang nhập được giữ nguyên.','다시 저장할 수 있습니다. 입력한 내용은 유지됩니다.')}
+    </p>}
     </div>
     <div className={tour?css.editorColumns:undefined}>
     {tour&&<nav className={css.editorNav} aria-label={t('Các nhóm chỉnh sửa','편집 항목')}>
@@ -253,62 +370,81 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
         let panel=event.target instanceof HTMLElement?event.target.closest('details'):null;
         if(panel instanceof HTMLDetailsElement)panel.open=true;
       }} onSubmit={event=>{event.preventDefault();void persist();}}>
-        {(!tour||section==='classification')&&<div className={css.fields}>
-          {tour&&<>
-            <label>{t('Tên tiếng Việt','베트남어 상품명')}<input maxLength={180} disabled={locked} value={fields.nameVi}
-              onChange={e=>setFields({...fields,nameVi:e.target.value})}/></label>
-            <label>{t('Tên tiếng Hàn','한국어 상품명')}<input maxLength={180} disabled={locked} value={fields.nameKo}
-              onChange={e=>setFields({...fields,nameKo:e.target.value})}/></label>
-          </>}
-          {tour?<details><summary>{t('Thiết lập nâng cao','고급 설정')}</summary>
-            <label>{t('Đường dẫn sản phẩm','상품 경로')}<input value={fields.slug} readOnly/></label>
-          </details>:<label>Slug<input required maxLength={80} pattern="[a-z][a-z0-9-]*" value={fields.slug} disabled={locked} onChange={e=>setFields({...fields,slug:e.target.value})}/></label>}
+        {tour&&section==='classification'&&<TourClassificationEditor
+          productId={record?.id}
+          hasBeenPublished={Boolean(record?.hasBeenPublished)}
+          fields={fields}
+          initialFields={{slug:record?.slug??'',serviceFormat:record?.serviceFormat??'',durationMinutes:record?.durationMinutes?.toString()??''}}
+          additionalDestinations={additionalDestinations}
+          styles={tourStyles}
+          pricing={pricing}
+          itineraryCount={itinerary.days.length||content.filter(item=>item.kind==='section').length}
+          locked={locked}
+          onFieldsChange={patch=>{setValidationMessage(null);setFields(prev=>({...prev,...patch}));}}
+          onAdditionalDestinationsChange={setAdditionalDestinations}
+          onStylesChange={setTourStyles}
+          onPricingBoundsChange={patch=>{setValidationMessage(null);setPricing(prev=>({...prev,...patch}));}}
+          openFinance={()=>setSection('finance')}
+          openProgram={()=>setSection('program')}
+        />}
+        {!tour&&<div className={css.fields}>
+          <label>Slug<input required maxLength={80} pattern="[a-z][a-z0-9-]*" value={fields.slug} disabled={locked} onChange={e=>setFields({...fields,slug:e.target.value})}/></label>
           <label>{t('Điểm đến','여행지')}<select required value={fields.destination} disabled={locked} onChange={e=>setFields({...fields,destination:e.target.value})}>
             <option value="">{t('Chọn điểm đến','여행지 선택')}</option>{destinations.map((place,index)=><option key={placeIds[index]} value={placeIds[index]}>{place}</option>)}
           </select></label>
-          {category==='private-tours'&&<>
-            <label>{t('Loại tour','투어 유형')}<select value={fields.serviceFormat} disabled={locked} onChange={e=>setFields({...fields,serviceFormat:e.target.value})}>
-              <option value="">{t('Chưa xác định','미정')}</option>{formats.map(([value,vi,ko])=><option key={value} value={value}>{t(vi,ko)}</option>)}
-            </select></label>
-            {fields.serviceFormat==='multi-day'
-              ? <label>{t('Số ngày','일수')}<input type="number" min="2" max="30" step="1"
-                value={fields.durationMinutes?Number(fields.durationMinutes)/1440:''}
-                disabled={locked} onChange={e=>setFields({...fields,durationMinutes:e.target.value?String(Number(e.target.value)*1440):''})}/></label>
-              : <label>{t('Thời lượng (giờ)','소요 시간 (시간)')}<input type="number" min="0" max="24" step="any"
-                value={fields.durationMinutes?Number((Number(fields.durationMinutes)/60).toFixed(4)):''}
-                disabled={locked} onChange={e=>setFields({...fields,durationMinutes:e.target.value?String(Math.round(Number(e.target.value)*60)):''})}/></label>}
-            <div className={css.wide}><fieldset className={css.placementOptions} disabled={locked}>
-              <legend>{t('Phong cách du lịch','여행 스타일')}</legend>
-              {Object.entries(styles).map(([key,names])=><label key={key}><input type="checkbox" checked={tourStyles.includes(key)}
-                onChange={e=>setTourStyles(e.target.checked?[...tourStyles,key]:tourStyles.filter(style=>style!==key))}/>{t(...names)}</label>)}
-            </fieldset></div>
-            {(['minGuests','maxGuests'] as const).map(key=><label key={key}>
-              {key==='minGuests'?t('Số khách tối thiểu','최소 인원'):t('Số khách tối đa','최대 인원')}
-              <input type="number" min={1} max={1000} step={1} disabled={locked} value={pricing[key]??''}
-                onChange={e=>setPricing({...pricing,[key]:e.target.value===''?null:Number(e.target.value)})}/>
-            </label>)}
-          </>}
         </div>}
         {tour&&section==='general'&&overview}
-        {tour&&section==='website'&&<TourPlacements placements={placements} onPlacements={setPlacements} locked={locked}/>}
+        {tour&&section==='website'&&record&&<TourWebsiteDistribution
+          visibility={evaluateWebsiteVisibility({...readinessInput,publication:record.publication,salesStatus:record.salesStatus,placements,itineraryExceedsDuration,
+            hasStructuredItinerary:itinerary.days.some(day=>Boolean(day.titleVi.trim()&&day.titleKo.trim()))})}
+          completeness={evaluateProductCompleteness({...readinessInput,destination:fields.destination,styles:tourStyles,videos})}
+          destination={getDestinationLabel(fields.destination,locale)} slug={record.slug} dirty={dirty}
+          productId={record.id} status={websiteStatus.data} statusError={websiteStatus.isError} retry={()=>void websiteStatus.refetch()}
+          placementDirty={placementDirty} locked={locked} open={setSection}
+          onToggle={key=>setPlacements(placements.includes(key)?placements.filter(item=>item!==key):[...placements,key])}/>}
         {(!tour||section==='intro')&&<ProductContentEditor productId={record?.id} category={category}
           fields={{nameVi:fields.nameVi,nameKo:fields.nameKo,summaryVi:fields.summaryVi,summaryKo:fields.summaryKo,overviewVi:fields.overviewVi,overviewKo:fields.overviewKo}}
-          highlights={content.filter(item=>item.kind==='highlight')} locked={locked}
+          highlights={content.filter(item=>item.kind==='highlight')} locked={locked} issues={introIssues}
           onFieldsChange={patch=>setFields(prev=>({...prev,...patch}))}
           onHighlightsChange={nextHighlights=>setContent(prev=>[...nextHighlights,...prev.filter(item=>item.kind!=='highlight')])}/>}
-        {tour&&section==='finance'&&<TourPricingManager value={pricing} change={setPricing} locked={locked} openClassification={()=>setSection('classification')}/>}
+        {tour&&section==='finance'&&<TourPricingManager value={pricing} issues={pricingIssues} change={next=>{
+          setPricing(next);
+          if(pricingIssues.length)setError(null);
+        }} locked={locked}
+          durationLabel={formatTourDuration(fields.serviceFormat,fields.durationMinutes,t('vi','ko') as 'vi'|'ko',fields.durationNights)}
+          openClassification={()=>setSection('classification')}/>}
         {((tour&&section==='media')||(!tour&&Boolean(record)))&&<ProductMediaManager productId={record?.id} category={category}
-          gallery={displayedGallery} videos={displayedVideos} coverUrl={overviewCover}
+          gallery={gallery} videos={videos} coverUrl={overviewCover} coverRequired={record?.publication==='published'}
           coverMediaId={coverChoice?.mediaId} coverAssetId={coverChoice?.assetId}
-          locked={locked} onGalleryChange={handleGalleryChange} onVideosChange={handleVideosChange}
+          locked={locked} onGalleryChange={setGallery} onVideosChange={setVideos}
+          onUploadingChange={uploading=>setMediaUploads(count=>count+(uploading?1:-1))}
           onSelectCover={setCoverChoice} onAttachAssets={handleAttachAssets} onAddVideo={handleAddVideo}/>}
-        {record&&(!tour||['program','services','policy'].includes(section))&&<ProductContent items={content} onChange={setContent} locked={locked}
-          kinds={tour?({program:['section'],services:['included','excluded'],policy:['policy','faq']} as const)[section as 'program'|'services'|'policy']:(['included','excluded','section','policy','faq'] as const)}/>}
-        <ErrorMessage error={error}/>
+        {tour&&section==='program'&&<TourItineraryBuilder
+          value={itinerary}
+          onChange={next=>{setItinerary(next);if(itineraryClientIssues.length)setItineraryClientIssues([]);if(itineraryIssues.length)setError(null);}}
+          serviceFormat={fields.serviceFormat}
+          durationMinutes={fields.durationMinutes}
+          durationNights={fields.durationNights}
+          productGallery={gallery}
+          locked={locked}
+          issues={itineraryIssues}
+          onUploadingChange={uploading=>setMediaUploads(count=>count+(uploading?1:-1))}
+          openClassification={()=>setSection('classification')}
+        />}
+        {tour&&(section==='services'||section==='policy')&&<TourContentGroups key={section} mode={section}
+          items={content} onChange={setContent} locked={locked} revealInvalid={Boolean(validationMessage)}/>}
+        {record&&!tour&&<ProductContent items={content} onChange={setContent} locked={locked}
+          kinds={['included','excluded','section','policy','faq']}/>}
+        {validationMessage&&<p className={css.error} role="alert">{validationMessage}</p>}
+        {!(error instanceof AdminError&&error.status===429)&&<ErrorMessage error={error}/>}
+        {error instanceof AdminError&&error.code==='CATALOG_REVISION_CONFLICT'&&<p role="status">
+          {t('Dữ liệu đang chỉnh vẫn còn. Mở sản phẩm ở tab khác để đối chiếu bản mới nhất trước khi tải lại.',
+            '편집 중인 내용은 유지됩니다. 새 탭에서 최신 상품을 확인한 뒤 새로고침하세요.')}
+        </p>}
         {saved&&!dirty&&<p role="status">{t('Đã lưu thay đổi.','변경 사항을 저장했습니다.')}</p>}
         {!tour&&dirty&&<p className="muted">Thay đổi chưa lưu</p>}
         <div className="actions">
-          {!tour&&<button className="primary" disabled={locked}>{t('Lưu thay đổi','변경 저장')}</button>}
+          {!tour&&<button className="primary" disabled={locked||mediaUploads>0}>{t('Lưu thay đổi','변경 저장')}</button>}
           {!tour&&<>
           {record&&(record.publication==='draft'||record.publication==='unpublished')&&
             <button type="button" disabled={busy||dirty} onClick={()=>setPublishAction('publish')}>{t('Công khai','공개')}</button>}

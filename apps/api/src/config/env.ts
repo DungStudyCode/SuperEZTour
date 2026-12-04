@@ -44,7 +44,7 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
   if (publicAdmin && (!prod || !adminEnabled || tunnelOnly || !trustedProxyIp)) {
     throw new Error('Public Admin requires its own gate and a pinned proxy address');
   }
-  let admin: { origin: string; key: Buffer; secure: boolean } | undefined;
+  let admin: { origin: string; key: Buffer; secure: boolean; sessionIdleSeconds: number; sessionAbsoluteSeconds: number } | undefined;
   if (adminEnabled && !migration) {
     const origin = env.ADMIN_ORIGIN ?? '';
     let parsed: URL;
@@ -56,7 +56,16 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
     if (!validIngress || parsed.origin !== origin || !/^[a-fA-F0-9]{64}$/.test(key)) {
       throw new Error('Admin requires its approved ingress and a 32-byte security key');
     }
-    admin = { origin, key: Buffer.from(key, 'hex'), secure: parsed.protocol === 'https:' };
+    // Local Development only: persistent 30-day session; Production & Test keep strict 30m idle / 8h absolute TTL.
+    const localPersistent = mode === 'development';
+    const localSessionTtl = 30 * 24 * 60 * 60;
+    admin = {
+      origin,
+      key: Buffer.from(key, 'hex'),
+      secure: parsed.protocol === 'https:',
+      sessionIdleSeconds: localPersistent ? localSessionTtl : 1800,
+      sessionAbsoluteSeconds: localPersistent ? localSessionTtl : 28800,
+    };
   }
   const docs = flag('OPENAPI_ENABLED');
   const catalogEnabled = flag('CATALOG_ENABLED');

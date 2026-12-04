@@ -9,6 +9,7 @@ interface ProductHighlightsManagerProps {
   activeLang: 'Vi' | 'Ko';
   highlights: CatalogContent[];
   locked: boolean;
+  fieldError?: (id:string,field:'bodyVi'|'bodyKo')=>string|undefined;
   onChange: (nextHighlights: CatalogContent[]) => void;
 }
 
@@ -16,6 +17,7 @@ export function ProductHighlightsManager({
   activeLang,
   highlights,
   locked,
+  fieldError,
   onChange,
 }: ProductHighlightsManagerProps) {
   const { t } = useLocale();
@@ -79,6 +81,7 @@ export function ProductHighlightsManager({
             const val = item[fieldKey];
             const isEmpty = !val.trim();
             const hasInvalid = /[<>]/.test(val);
+            const error=fieldError?.(item.id,fieldKey);
             const rowClass = [
               css.hlRow,
               draggedId === item.id ? css.hlRowDragging : '',
@@ -148,14 +151,16 @@ export function ProductHighlightsManager({
                         : 'Ví dụ: 100% xe riêng & hướng dẫn viên đồng hành suốt tuyến'
                     }
                     value={val}
+                    aria-invalid={Boolean(error||hasInvalid||isEmpty)}
                     onChange={(e) => handleUpdate(item.id, e.target.value)}
                   />
-                  {isEmpty && (
+                  {error&&<span role="alert" className={css.fieldError}>{error}</span>}
+                  {!error&&isEmpty && (
                     <span className={css.fieldError}>
                       {t('Chưa nhập nội dung cho ngôn ngữ này', '이 언어의 내용이 비어 있습니다')}
                     </span>
                   )}
-                  {hasInvalid && (
+                  {!error&&hasInvalid && (
                     <span className={css.fieldError}>
                       {t('Không được chứa ký tự < hoặc >', '< 또는 > 문자를 사용할 수 없습니다')}
                     </span>

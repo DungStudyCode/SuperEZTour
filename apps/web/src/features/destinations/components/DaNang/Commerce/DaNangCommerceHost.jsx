@@ -73,7 +73,7 @@ const DaNangCommerceHost = ({
 
   // Fetch live Da Nang products from official Catalog API unless a test repository is injected
   const catalogRequest = useCatalog(
-    repository ? null : catalogPaths.products({ destination: 'da-nang', limit: '50' })
+    repository ? null : catalogPaths.products({ destination: 'da-nang', privateTourPlacement: 'destination', limit: '50' })
   );
 
   const liveRepository = useMemo(

@@ -1,4 +1,39 @@
 import type { CatalogContent } from '../drafts';
+import type { AdminFieldIssue } from '../../../api/client';
+
+export function validateIntroSave(fields:ContentFieldsSlice,content:CatalogContent[]):AdminFieldIssue[]{
+  const issues:AdminFieldIssue[]=[];
+  for(const locale of ['Vi','Ko'] as const){
+    for(const key of ['name','summary'] as const){
+      const path=`${key}${locale}` as const;
+      const value=fields[path].trim();
+      if(value)checkPlain(path,value);
+    }
+    const path=`overview${locale}` as const;
+    if(fields[path].trim().length>40000)issues.push({path,code:'TOO_LONG'});
+  }
+  content.forEach((item,index)=>{
+    if(item.kind!=='highlight')return;
+    for(const locale of ['Vi','Ko'] as const){
+      const key=`body${locale}` as const;
+      checkPlain(`content.${index}.${key}`,item[key].trim());
+    }
+  });
+  return issues;
+
+  function checkPlain(path:string,value:string){
+    if(!value)issues.push({path,code:'REQUIRED'});
+    else if(/[<>]/.test(value))issues.push({path,code:'UNSAFE_TEXT'});
+    else if(value.length>12000)issues.push({path,code:'TOO_LONG'});
+  }
+}
+
+export function introIssueMessage(code:string):[string,string]{
+  if(code==='REQUIRED')return ['Nhập nội dung cho ngôn ngữ này trước khi lưu.','저장하려면 이 언어의 내용을 입력하세요.'];
+  if(code==='UNSAFE_TEXT')return ['Không được chứa ký tự < hoặc >.','< 또는 > 문자를 사용할 수 없습니다.'];
+  if(code==='TOO_LONG')return ['Nội dung vượt giới hạn độ dài.','내용이 길이 제한을 초과했습니다.'];
+  return ['Nội dung tại trường này không hợp lệ.','이 항목의 내용이 올바르지 않습니다.'];
+}
 
 export interface ContentFieldsSlice {
   nameVi: string;

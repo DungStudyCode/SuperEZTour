@@ -3,6 +3,9 @@ import type { Pool } from 'pg';
 import { transaction } from '../../database/pool.ts';
 import { publicReference, validDeparture } from './validation.ts';
 import type { LeadRequest } from './validation.ts';
+import { ApiError } from '../../shared/errors.ts';
+import { estimateTourPricing } from '../catalog/tour-pricing-routes.ts';
+import type { TourPricing } from '../admin/tour-pricing.ts';
 
 interface ReceiptRow { reference: string; received_at: Date }
 const scope = 'public-consultation-v1';
@@ -30,6 +33,39 @@ export async function persistLead(pool: Pool, input: LeadRequest, attempt: strin
     if (trip.departure.date && !validDeparture(trip.departure.date, now)) {
       return { kind: 'past-departure' } as const;
     }
+    let tourSnapshot;
+    if (input.privateTour) {
+      const { productId, slug, childAges, packageId, surchargeIds } = input.privateTour;
+      const { rows: [product] } = await db.query<{
+        name_ko:string; name_vi:string; revision:number; configuration:TourPricing;
+      }>(`SELECT p.name_ko,p.name_vi,q.revision,q.configuration
+        FROM superez_catalog.public_private_tour_pricing q
+        JOIN superez_catalog.published_products p ON p.slug=q.slug AND p.revision=q.revision
+        WHERE p.id=$1 AND p.slug=$2 AND $3=ANY(p.destination_ids)`,
+        [productId, slug, input.destinationId]);
+      if (!product) throw new ApiError(422, 'VALIDATION_FAILED', [{ path:'privateTour', code:'TOUR_UNAVAILABLE' }]);
+      const { configuration }=product;
+      const departureDate=trip.departure.date;
+      const { adults }=trip.guests;
+      try {
+        const estimate=estimateTourPricing(configuration,{adults,childAges,departureDate,packageId,surchargeIds},true);
+        tourSnapshot={
+          productId,slug,revision:product.revision,name:{ko:product.name_ko,vi:product.name_vi},
+          adults,childAges,departureDate,packageId,surchargeIds,
+          package: configuration.packages?.filter(item=>item.id===packageId)
+            .map(item=>({id:item.id,name:{ko:item.nameKo,vi:item.nameVi}}))[0] ?? null,
+          surcharges: (configuration.surcharges??[])
+            .filter(item=>surchargeIds.includes(item.id)||estimate.breakdown.appliedSurchargeIds.includes(item.id))
+            .map(item=>({id:item.id,name:{ko:item.nameKo,vi:item.nameVi}})),
+          currency:estimate.currency,total:estimate.total,mode:estimate.mode,
+          quoteReason:estimate.total===null
+            ? (estimate.partySize>Math.min(configuration.maxGuests??1000,1000) ? 'large-group' : 'quote-only') : null,
+        };
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        throw new ApiError(422,'VALIDATION_FAILED',[{path:'privateTour',code:error.code}]);
+      }
+    }
     let row: ReceiptRow | undefined;
     for (let i = 0; i < 3 && !row; i += 1) {
       const result = await db.query<ReceiptRow>(`
@@ -41,7 +77,8 @@ export async function persistLead(pool: Pool, input: LeadRequest, attempt: strin
         RETURNING public_reference AS reference, received_at
       `, [id, publicReference(), input.schemaVersion, entry.locale, input.destinationId, entry.source, entry.route,
         trip.departure.status, trip.departure.date, trip.duration.status, trip.duration.days,
-        trip.guests.adults, trip.guests.children, trip.itineraryId, JSON.stringify(trip.preferences)]);
+        trip.guests.adults, trip.guests.children, trip.itineraryId,
+        JSON.stringify(tourSnapshot ? {...trip.preferences,privateTour:tourSnapshot} : trip.preferences)]);
       row = result.rows[0];
     }
     if (!row) throw new Error('Reference allocation failed');

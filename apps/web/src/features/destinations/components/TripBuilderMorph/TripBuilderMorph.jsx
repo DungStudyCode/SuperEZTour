@@ -20,6 +20,7 @@ import {
 import { useTripBuilder, isCulinarySelected } from '../../context/TripBuilderContext';
 import { useLanguage } from '../../../../context/LanguageContext';
 import './TripBuilderMorph.css';
+import SavedPrivateTours from './SavedPrivateTours';
 
 const STEPS_VI = [
   { id: 1, label: 'Thông tin' },
@@ -231,6 +232,7 @@ const TripBuilderMorph = ({ destinationConfig }) => {
 
   return (
     <section className="dest-section trip-morph-section" id="trip-builder" ref={sectionRef}>
+      <SavedPrivateTours />
       <div className="trip-morph-bg-decor" aria-hidden="true">
         <div className="morph-bg-glow-1" />
         <div className="morph-bg-glow-2" />

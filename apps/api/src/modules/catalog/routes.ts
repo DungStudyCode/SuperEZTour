@@ -2,14 +2,14 @@ import {mediaKey,readDisplay} from './media-storage.ts';
 import type {SupportedMediaMime} from './media-storage.ts';
 ﻿import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
-import { KNOWN_DESTINATIONS } from '@superez/contracts';
+import { KNOWN_DESTINATIONS, TRAVEL_STYLE_IDS } from '@superez/contracts';
 import { ApiError } from '../../shared/errors.ts';
+import { registerPublicTourPricingRoutes } from './tour-pricing-routes.ts';
 
 const categories = [
   'private-tours', 'accommodation', 'private-transport', 'golf', 'attraction-tickets',
   'experiences', 'dining', 'cruises', 'spa-wellness', 'local-guides',
 ];
-const styles = ['family', 'couple', 'wellness', 'culture', 'outdoor', 'luxury', 'food'];
 const formats = ['multi-day', 'day', 'half-day', 'single-use', 'flexible'];
 const units = ['person', 'group', 'room-night', 'vehicle-trip', 'vehicle-day', 'person-round', 'ticket', 'session', 'person-cruise', 'guide-day'];
 const placements = ['homepage', 'marketplace', 'destination'];
@@ -18,11 +18,12 @@ const boundedDigits = (max: number) => ({ type: 'string', pattern: '^[1-9][0-9]*
 const emptyQuery = { type: 'object', additionalProperties: false, properties: {} };
 const productQuery = {
   ...emptyQuery, properties: {
-    category: choice(categories), destination: choice(KNOWN_DESTINATIONS), style: choice(styles), format: choice(formats),
+    category: choice(categories), destination: choice(KNOWN_DESTINATIONS), style: choice(TRAVEL_STYLE_IDS), format: choice(formats),
     q: { type: 'string', minLength: 1, maxLength: 120 }, unit: choice(units), groupSize: boundedDigits(4),
     minPrice: boundedDigits(10), maxPrice: boundedDigits(10),
     sort: choice(['recommended', 'name-ko', 'name-vi', 'price-asc', 'price-desc']),
     page: boundedDigits(4), limit: boundedDigits(2),
+    privateTourPlacement: choice(placements),
   },
 };
 const featuredQuery = {
@@ -36,7 +37,7 @@ const slugParams = {
 interface Query {
   category?: string; destination?: string; style?: string; format?: string; q?: string;
   unit?: string; groupSize?: string; minPrice?: string; maxPrice?: string; sort?: string;
-  page?: string; limit?: string; placement?: string;
+  page?: string; limit?: string; placement?: string; privateTourPlacement?: string;
 }
 
 type Pair = { ko: string; vi: string };
@@ -45,16 +46,28 @@ interface ProductRow {
   summary_ko: string; summary_vi: string; overview_ko: string; overview_vi: string;
   cover_url: string; cover_alt_ko: string; cover_alt_vi: string; destination_ids: string[]; styles: string[];
   price_currency: string; price_mode: string; price_amount: number | null; price_unit: string | null; price_group_size: number | null;
-  service_format: string | null; duration_minutes: number | null; sales_status: string; illustrative: boolean;
+  price_group_size_to: number | null;
+  service_format: string | null; duration_minutes: number | null; duration_nights: number | null; service_mode: string | null;
+  min_guests: number | null; max_guests: number | null; sales_status: string; illustrative: boolean;
   revision: number; updated_at: Date; related_ids: string[];
   media: { id: string; kind: string; url: string; alt: Pair }[];
   content: { id: string; kind: string; heading: Pair | null; body: Pair }[];
+  itinerary?: unknown[];
+  secondary_destination_ids?: string[];
   placements: Record<string, number>;
 }
 
 const cardColumns = `id,slug,category_id,name_ko,name_vi,summary_ko,summary_vi,cover_url,cover_alt_ko,cover_alt_vi,
-  destination_ids,styles,price_mode,price_amount,price_unit,price_group_size,service_format,duration_minutes,sales_status,illustrative,COALESCE(to_jsonb(catalog)->>'price_currency','KRW') AS price_currency`;
-const detailColumns = `${cardColumns},overview_ko,overview_vi,revision,updated_at,media,content,placements,related_ids`;
+  destination_ids,styles,price_mode,price_amount,price_unit,price_group_size,service_format,duration_minutes,duration_nights,service_mode,min_guests,max_guests,sales_status,illustrative,COALESCE(to_jsonb(catalog)->>'price_currency','KRW') AS price_currency,
+  CASE WHEN category_id='private-tours' AND price_mode='starting' AND price_group_size IS NOT NULL THEN (
+    SELECT (tier->>'to')::int
+    FROM superez_catalog.public_private_tour_pricing AS pricing
+    CROSS JOIN LATERAL jsonb_array_elements(pricing.configuration->'tiers') AS tier
+    WHERE pricing.slug=catalog.slug AND pricing.configuration->>'mode'='tiered'
+      AND (tier->>'from')::int=catalog.price_group_size AND (tier->>'amount')::int=catalog.price_amount
+  ) END AS price_group_size_to`;
+const detailColumns = `${cardColumns},overview_ko,overview_vi,revision,updated_at,media,content,placements,related_ids,COALESCE(to_jsonb(catalog)->'itinerary','[]'::jsonb) AS itinerary,
+  (SELECT destination_ids FROM superez_catalog.published_tour_secondary_destinations s WHERE s.id=catalog.id) AS secondary_destination_ids`;
 const pair = (ko: string, vi: string): Pair => ({ ko, vi });
 
 function card(row: ProductRow) {
@@ -63,12 +76,15 @@ function card(row: ProductRow) {
     name: pair(row.name_ko, row.name_vi), summary: pair(row.summary_ko, row.summary_vi),
     cover: { url: row.cover_url, alt: pair(row.cover_alt_ko, row.cover_alt_vi) },
     styles: row.styles, serviceFormat: row.service_format, durationMinutes: row.duration_minutes,
-    price: { mode: row.price_mode, currency: row.price_currency, amount: row.price_amount, unit: row.price_unit, groupSize: row.price_group_size },
+    durationNights: row.duration_nights, serviceMode: row.service_mode,
+    minGuests: row.min_guests, maxGuests: row.max_guests,
+    price: { mode: row.price_mode, currency: row.price_currency, amount: row.price_amount, unit: row.price_unit, groupSize: row.price_group_size,
+      ...(row.price_group_size_to != null ? { groupSizeTo: row.price_group_size_to } : {}) },
     salesStatus: row.sales_status, illustrative: row.illustrative,
   };
 }
 
-function composeListing(query: Query) {
+export function composeListing(query: Query) {
   const low = query.minPrice === undefined ? null : Number(query.minPrice);
   const high = query.maxPrice === undefined ? null : Number(query.maxPrice);
   const group = query.groupSize === undefined ? null : Number(query.groupSize);
@@ -104,6 +120,11 @@ function composeListing(query: Query) {
     conditions.push(`placements ? ${placement}`);
     rank = `(placements->>${placement})::int,`;
   }
+  if (query.privateTourPlacement) {
+    const placement = bind(query.privateTourPlacement);
+    conditions.push(`(category_id<>'private-tours' OR placements ? ${placement})`);
+    if (!query.placement) rank = `CASE WHEN category_id='private-tours' THEN (placements->>${placement})::int END,`;
+  }
   const order = query.sort === 'name-ko' ? 'name_ko,' : query.sort === 'name-vi' ? 'name_vi,'
     : priceOrder ? (query.sort === 'price-asc' ? 'price_amount ASC,' : 'price_amount DESC,') : rank;
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -111,6 +132,7 @@ function composeListing(query: Query) {
 }
 
 export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview: boolean) {
+  registerPublicTourPricingRoutes(app,pool);
   const prefix = '/api/v1/catalog';
   const source = preview
     ? '(SELECT * FROM superez_catalog.published_products UNION ALL SELECT * FROM superez_catalog.preview_products) catalog'
@@ -123,6 +145,7 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
         OR p.media @> jsonb_build_array(jsonb_build_object('url',$1::text))
         OR strpos(coalesce(p.overview_ko,''),$1)>0
         OR strpos(coalesce(p.overview_vi,''),$1)>0
+        OR strpos(coalesce((to_jsonb(p)->>'itinerary'),''),$1)>0
       LIMIT 1`,[url]);
     if(!rowCount)throw new ApiError(404,'NOT_FOUND');
     const {rows:[asset]}=await pool.query<{mime:SupportedMediaMime}>('SELECT mime FROM superez_catalog.media_assets WHERE id=$1',[request.params.key]);
@@ -158,7 +181,8 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
       const row = await lookup(request.params.slug);
       return {
         ...card(row), overview: pair(row.overview_ko, row.overview_vi), revision: row.revision,
-        updatedAt: row.updated_at.toISOString(), media: row.media, content: row.content, placements: row.placements,
+        updatedAt: row.updated_at.toISOString(), media: row.media, content: row.content, itinerary: row.itinerary ?? [], placements: row.placements,
+        ...(row.secondary_destination_ids?.length ? {secondaryDestinationIds:row.secondary_destination_ids} : {}),
       };
     });
   app.get<{ Params: { slug: string } }>(prefix + '/products/:slug/related', { schema: { params: slugParams, querystring: emptyQuery }, config: rate },

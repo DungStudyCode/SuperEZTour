@@ -70,8 +70,8 @@ function inferSubtype(dto) {
   const styles = dto.styles ?? [];
   if (styles.includes('luxury')) return 'LUXURY_RESORT';
   if (styles.includes('family')) return 'FAMILY';
-  if (styles.includes('outdoor')) return 'GOLF';
-  if (styles.includes('couple') || styles.includes('wellness')) return 'HONEYMOON';
+  if (styles.includes('golf')) return 'GOLF';
+  if (styles.includes('honeymoon')) return 'HONEYMOON';
   return 'LUXURY_RESORT';
 }
 
@@ -101,6 +101,7 @@ function mapCatalogDtoToCommerceProduct(dto, collectionCategory) {
     categoryId: dto.categoryId,
     category: collectionCategory,
     subtype: inferSubtype(dto),
+    styles: dto.styles ?? [],
     destinationId: dto.destinationIds?.[0] || 'da-nang',
     destinationIds: dto.destinationIds ?? [],
     publicationStatus: 'PUBLISHED',
@@ -108,6 +109,7 @@ function mapCatalogDtoToCommerceProduct(dto, collectionCategory) {
     isIllustrative: Boolean(dto.illustrative),
     bookingMode: isPaused ? 'UNAVAILABLE' : 'CONSULTATION_ONLY',
     detailRoute: productDetailPath(dto.slug),
+    catalogPrice: dto.price,
     title: {
       ko: dto.name?.ko || '',
       vi: dto.name?.vi || dto.name?.ko || '',

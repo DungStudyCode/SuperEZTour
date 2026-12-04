@@ -1,6 +1,28 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 
 const TripBuilderContext = createContext(null);
+const privateTourStorageKey = 'superez_trip_builder_private_tours';
+
+export function readPrivateTours() {
+  try {
+    const entries = JSON.parse(localStorage.getItem(privateTourStorageKey) || '[]');
+    return Array.isArray(entries) ? entries.filter(item => item?.productId && item?.slug && item?.selection) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function savePrivateTour(entry) {
+  localStorage.setItem(privateTourStorageKey, JSON.stringify([
+    ...readPrivateTours().filter(item => item.productId !== entry.productId), entry,
+  ]));
+}
+
+export function removePrivateTour(productId) {
+  const entries = readPrivateTours().filter(item => item.productId !== productId);
+  localStorage.setItem(privateTourStorageKey, JSON.stringify(entries));
+  return entries;
+}
 
 /**
  * Canonical bilingual culinary alias groups

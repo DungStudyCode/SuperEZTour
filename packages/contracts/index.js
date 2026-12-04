@@ -88,3 +88,20 @@ export function isValidCalendarDate(date) {
   const parsed = new Date(`${date}T00:00:00Z`);
   return Number.isFinite(+parsed) && parsed.toISOString().slice(0, 10) === date;
 }
+
+export const TRAVEL_STYLES = Object.freeze([
+  Object.freeze({ id: 'family', vi: 'Gia đình', ko: '가족' }),
+  Object.freeze({ id: 'couple', vi: 'Cặp đôi', ko: '커플' }),
+  Object.freeze({ id: 'wellness', vi: 'Nghỉ dưỡng', ko: '휴양 · 웰니스' }),
+  Object.freeze({ id: 'culture', vi: 'Văn hóa', ko: '문화' }),
+  Object.freeze({ id: 'discovery', vi: 'Khám phá', ko: '탐험 · 디스커버리' }),
+  Object.freeze({ id: 'luxury', vi: 'Cao cấp', ko: '럭셔리' }),
+  Object.freeze({ id: 'food', vi: 'Ẩm thực', ko: '미식' }),
+  Object.freeze({ id: 'golf', vi: 'Golf', ko: '골프' }),
+  Object.freeze({ id: 'honeymoon', vi: 'Trăng mật', ko: '허니문' }),
+  Object.freeze({ id: 'nature', vi: 'Thiên nhiên', ko: '자연' }),
+  Object.freeze({ id: 'outdoor', vi: 'Ngoài trời', ko: '야외 활동', legacy: true }),
+]);
+
+export const TRAVEL_STYLE_IDS = Object.freeze(TRAVEL_STYLES.map(style => style.id));
+export const TRAVEL_STYLE_LABELS = Object.freeze(Object.fromEntries(TRAVEL_STYLES.map(style => [style.id, style])));

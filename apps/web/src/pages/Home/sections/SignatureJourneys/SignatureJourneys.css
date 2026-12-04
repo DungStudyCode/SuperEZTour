@@ -394,7 +394,7 @@
   --card-my: 25%;
   --shadow-x: 0px;
   --shadow-y: 12px;
-  transition: border-color 0.28s ease, box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* S06 — Dynamic cursor border lighting (strictly 1px perimeter glow, zero layout shift) */

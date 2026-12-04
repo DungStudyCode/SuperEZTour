@@ -57,9 +57,13 @@ test('buildOverviewMedia deduplicates cover and caps thumbnails with +N overflow
   assert.equal(many.overflowCount, 4);
 });
 
-test('formatTourDuration and formatGuestRange render VI and KO formats', () => {
-  assert.equal(formatTourDuration('multi-day', '7200', 'vi'), '5 ngày 4 đêm (5N4Đ)');
-  assert.equal(formatTourDuration('multi-day', 7200, 'ko'), '4박 5일');
+test('formatTourDuration and formatGuestRange render VI and KO formats without guessing nights', () => {
+  assert.equal(formatTourDuration('multi-day', '7200', 'vi', 4), '5 ngày 4 đêm (5N4Đ)');
+  assert.equal(formatTourDuration('multi-day', 7200, 'ko', '4'), '4박 5일');
+  assert.equal(formatTourDuration('multi-day', '7200', 'vi', null), '5 ngày');
+  assert.equal(formatTourDuration('multi-day', 7200, 'ko', null), '5일');
+  assert.equal(formatTourDuration('flexible', '', 'vi'), 'Thời lượng theo yêu cầu');
+  assert.equal(formatTourDuration('flexible', '', 'ko'), '맞춤 일정');
   assert.equal(formatTourDuration('day', 480, 'vi'), '8 giờ (Trong ngày)');
   assert.equal(formatTourDuration('day', 480, 'ko'), '8시간 (당일)');
   assert.equal(formatTourDuration('', '', 'vi'), null);
@@ -106,6 +110,16 @@ test('resolveOverviewPricing handles fixed, tiered, quote-only, invalid fallback
     previewInvalid: true,
   });
   assert.equal(quoteFallback.kind, 'invalid-quote');
+
+  const group = resolveOverviewPricing({
+    pricing: { mode: 'group', currency: 'VND', minGuests: 2, maxGuests: 12, fixed: null, groupAmount: 15000000, tiers: [] },
+    pricingDirty: false,
+    hasSavedPricing: true,
+    previewReference: 15000000,
+  });
+  assert.equal(group.kind, 'priced');
+  assert.equal(group.amount, 15000000);
+  assert.equal(group.unitVi, 'trọn đoàn');
 
   const legacy = resolveOverviewPricing({
     pricing: { mode: 'quote-only', currency: 'KRW', minGuests: null, maxGuests: null, fixed: null, tiers: [] },

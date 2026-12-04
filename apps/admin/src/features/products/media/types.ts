@@ -82,12 +82,14 @@ export interface ProductMediaManagerProps {
   gallery: MediaImageItem[];
   videos: MediaVideoItem[];
   coverUrl?: string | null;
+  coverRequired?: boolean;
   coverMediaId?: string;
   coverAssetId?: string;
   locked: boolean;
   onGalleryChange: (next: MediaImageItem[]) => void;
   onVideosChange: (next: MediaVideoItem[]) => void;
-  onSelectCover: (choice: { mediaId?: string; assetId?: string; url: string }) => void;
+  onSelectCover: (choice: { mediaId?: string; assetId?: string; url: string } | null) => void;
   onAttachAssets: (assets: MediaAsset[]) => void;
+  onUploadingChange: (uploading:boolean) => void;
   onAddVideo: (video: VideoInputFields) => void;
 }

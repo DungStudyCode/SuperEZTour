@@ -6,6 +6,25 @@ export const VIDEO_MAX_BYTES = 25 * 1024 * 1024; // 25 MiB
 export const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp';
 export const VIDEO_ACCEPT = 'video/mp4,video/webm,.mp4,.webm';
 
+const uploadErrors: Record<string, [string, string]> = {
+  LIMIT_IMAGE: ['Ảnh vượt quá 5 MB.', '이미지가 5 MB를 초과했습니다.'],
+  LIMIT_VIDEO: ['Video vượt quá 25 MB.', '영상이 25 MB를 초과했습니다.'],
+  INVALID_NAME: ['Tên tệp không hợp lệ.', '파일 이름이 올바르지 않습니다.'],
+  INVALID_TYPE: ['Định dạng tệp không được hỗ trợ.', '지원하지 않는 파일 형식입니다.'],
+  INVALID_MEDIA_IMAGE: ['Không đọc được ảnh. Kiểm tra tệp PNG, JPG hoặc WebP.', '이미지를 읽을 수 없습니다. PNG, JPG 또는 WebP 파일을 확인하세요.'],
+  INVALID_MEDIA_VIDEO: ['Không đọc được video MP4 hoặc WebM.', 'MP4 또는 WebM 영상을 읽을 수 없습니다.'],
+  MEDIA_STORAGE_QUOTA: ['Thư viện Media đã hết dung lượng.', '미디어 라이브러리의 저장 공간이 부족합니다.'],
+  MEDIA_STORAGE_UNAVAILABLE: ['Kho Media tạm thời không khả dụng.', '미디어 저장소를 일시적으로 사용할 수 없습니다.'],
+  MEDIA_DECODER_BUSY: ['Máy chủ đang xử lý tệp khác. Vui lòng thử lại.', '서버가 다른 파일을 처리 중입니다. 다시 시도하세요.'],
+  BODY_TOO_LARGE: ['Tệp vượt giới hạn của máy chủ.', '파일이 서버 제한을 초과했습니다.'],
+  NETWORK: ['Mất kết nối trong khi tải lên.', '업로드 중 연결이 끊겼습니다.'],
+  TIMEOUT: ['Hết thời gian chờ tải lên.', '업로드 시간이 초과되었습니다.'],
+};
+
+export function uploadErrorMessage(code?:string): [string, string] {
+  return (code && uploadErrors[code]) || ['Không tải được tệp. Vui lòng thử lại.', '파일을 업로드하지 못했습니다. 다시 시도하세요.'];
+}
+
 const ALLOWED_IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const ALLOWED_VIDEO_MIMES = new Set(['video/mp4', 'video/webm']);
 const ALLOWED_IMAGE_EXT = /\.(png|jpe?g|webp)$/i;
@@ -63,7 +82,8 @@ export async function uploadMediaFile(
   api: AdminClient,
   file: File,
   kind: 'image' | 'video',
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onUploadProgress?: (percent: number) => void
 ): Promise<MediaAsset & { duplicate: boolean }> {
   const validationError = validateClientFile(file, kind);
   if (validationError) throw new Error(validationError);
@@ -72,7 +92,7 @@ export async function uploadMediaFile(
     '/catalog/media',
     'media_uploaded',
     { filename: file.name, data },
-    { signal }
+    { signal, onUploadProgress }
   );
   return {
     id: result.data.id,

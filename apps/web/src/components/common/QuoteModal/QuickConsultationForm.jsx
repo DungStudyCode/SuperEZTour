@@ -220,7 +220,8 @@ function QuickConsultationEditor({ onClose }) {
             </div>}
             <form ref={form} onSubmit={submit} noValidate>
               <fieldset className="hqc-attempt-fields" disabled={locked} aria-busy={state === 'submitting'}>
-              <fieldset>
+              {draft.tourDisplay && <p>{draft.tourDisplay.name?.[language]} · {draft.tourDisplay.options?.[language]}</p>}
+              <fieldset disabled={Boolean(draft.privateTour)}>
                 <legend>{l.plan}</legend>
                 <div className="hqc-grid hqc-plan-grid">
                   <div className="hqc-field">

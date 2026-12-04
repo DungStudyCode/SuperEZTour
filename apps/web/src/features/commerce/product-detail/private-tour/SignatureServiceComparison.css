@@ -1,0 +1,169 @@
+/* Signature Service Comparison (PA2 — 50/50 Editorial Table, No Heavy Cards) */
+
+.ssc-root {
+  color: #173c62;
+}
+
+.ssc-title-mask {
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+
+.ssc-heading {
+  margin: 0 !important;
+  font-size: clamp(1.38rem, 2.2vw, 1.68rem) !important;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: #173c62;
+  line-height: 1.25;
+}
+
+.ssc-grid {
+  display: grid;
+  width: 100%;
+  border-top: 1px solid #e6edf5;
+  border-bottom: 1px solid #e6edf5;
+}
+
+.ssc-grid.is-two-col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ssc-grid.is-single-col {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ssc-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ssc-grid.is-two-col .ssc-col.is-excluded {
+  border-left: 1px solid #e6edf5;
+}
+
+.ssc-col-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 16px;
+  background: #f5f8fc;
+  border-bottom: 1px solid #e6edf5;
+}
+
+.ssc-col-head h3 {
+  margin: 0 !important;
+  font-size: 0.94rem !important;
+  font-weight: 750;
+  color: #173c62;
+  letter-spacing: -0.01em;
+}
+
+.ssc-list {
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.ssc-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #eef3f8;
+  transition: background-color 180ms ease;
+}
+
+.ssc-row:last-child {
+  border-bottom: 0;
+}
+
+.ssc-row:hover {
+  background: #f8fbfe;
+}
+
+.ssc-row-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ssc-row:hover .ssc-row-icon {
+  transform: scale(1.08);
+}
+
+.ssc-row-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.ssc-row-copy strong {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #173c62;
+  line-height: 1.4;
+}
+
+.ssc-row-copy span {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: #33475e;
+}
+
+.ssc-row-mark {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 3px;
+}
+
+.ssc-status-svg {
+  flex-shrink: 0;
+}
+
+/* 03 — Dedicated Surcharge Block Below Table */
+.ssc-surcharges {
+  margin-top: 20px;
+  border-top: 1px solid #e6edf5;
+  border-bottom: 1px solid #e6edf5;
+}
+
+.ssc-surcharge-icon {
+  color: #e77936;
+  flex-shrink: 0;
+}
+
+@media (max-width: 690px) {
+  .ssc-grid.is-two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ssc-grid.is-two-col .ssc-col.is-excluded {
+    border-left: 0;
+    border-top: 1px solid #e6edf5;
+  }
+
+  .ssc-row {
+    padding: 12px 12px;
+  }
+
+  .ssc-col-head {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ssc-row,
+  .ssc-row-icon {
+    transition: none !important;
+  }
+}

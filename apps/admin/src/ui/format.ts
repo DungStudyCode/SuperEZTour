@@ -11,6 +11,14 @@ const statusMessages:Record<number,string>={401:'Phiên đăng nhập đã hết
 export function errorText(error:unknown){
   if(!(error instanceof AdminError))return 'Đã xảy ra lỗi. Vui lòng thử lại.';
   if(error.code==='INVALID_CREDENTIALS')return 'Email hoặc mật khẩu chưa đúng.';
+  if(error.code==='DUPLICATE_PRODUCT_SLUG')return 'Slug sản phẩm đã tồn tại. Vui lòng chọn slug khác.';
+  if(error.code==='DUPLICATE_PRODUCT_CODE')return 'Mã sản phẩm đã được sử dụng cho sản phẩm khác.';
+  if(error.code==='INVALID_TOUR_CHILD_PRICING')return 'Cấu hình giá trẻ em có độ tuổi hoặc giá trị chồng lấn/không hợp lệ.';
+  if(error.code==='INVALID_TOUR_SEASON_OVERLAP')return 'Khoảng thời gian áp dụng giá theo mùa bị chồng lấn hoặc ngày không hợp lệ.';
+  if(error.code==='INVALID_TOUR_SURCHARGE_DATES')return 'Khoảng ngày áp dụng phụ thu không hợp lệ.';
+  if(error.code==='INVALID_TOUR_PRICE_TIERS')return 'Các khoảng giá theo số lượng khách bị chồng lấn hoặc nằm ngoài quy mô đoàn.';
+  if(error.code==='INCOMPLETE_TOUR_PRICE')return 'Chưa hoàn tất giá bán và quy mô đoàn để công khai.';
+  if(error.code==='INVALID_TOUR_ITINERARY')return 'Lịch trình có trường thiếu thông tin hoặc khung giờ chưa hợp lệ.';
   if(error.code==='LAST_ACTIVE_ADMIN')return 'Cần duy trì ít nhất một quản trị viên có thể đăng nhập.';
   if(error.code==='TIMEOUT')return 'Yêu cầu quá thời gian chờ. Hãy kiểm tra trạng thái trước khi gửi lại.';
   if(error.code==='NETWORK')return 'Không kết nối được máy chủ.';

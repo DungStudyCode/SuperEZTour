@@ -10,6 +10,7 @@ interface CoverImageManagerProps {
   locked: boolean;
   onChangeCover: () => void;
   onPreviewCover: () => void;
+  onRemoveCover?: () => void;
 }
 
 export function CoverImageManager({
@@ -18,6 +19,7 @@ export function CoverImageManager({
   locked,
   onChangeCover,
   onPreviewCover,
+  onRemoveCover,
 }: CoverImageManagerProps) {
   const { t } = useLocale();
   const src = adminMediaUrl(coverUrl);
@@ -81,6 +83,11 @@ export function CoverImageManager({
             {src && (
               <button type="button" className={css.linkBtn} onClick={onPreviewCover}>
                 {t('Xem ảnh đầy đủ', '원본 이미지 보기')}
+              </button>
+            )}
+            {onRemoveCover && (
+              <button type="button" className={css.linkBtn} disabled={locked} onClick={onRemoveCover}>
+                {t('Gỡ ảnh đại diện', '대표 이미지 제거')}
               </button>
             )}
           </div>
