@@ -101,7 +101,7 @@ export async function buildApp(config: Config, options: { pool?: Pool; now?: () 
     }
     await app.register(async instance => registerAdmin(instance, pool, admin,
       leads && leadPool ? {pool:leadPool,key:leads.key,notificationsEnabled} : undefined,
-      config.mode !== 'production' && config.catalogEnabled), { prefix: '/api/v1/admin' });
+      config.adminCatalogEnabled), { prefix: '/api/v1/admin' });
   } else {
     registerHealthRoutes(app,pool);
   }

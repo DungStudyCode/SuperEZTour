@@ -73,6 +73,12 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
   if ((catalogEnabled && !prod && !local.has(host)) || (catalogPreview && !catalogEnabled)) {
     throw new Error('Catalog previews require CATALOG_ENABLED and loopback binding outside production');
   }
+  const adminCatalogEnabled = env.ADMIN_CATALOG_ENABLED === undefined
+    ? (!prod && adminEnabled && catalogEnabled)
+    : flag('ADMIN_CATALOG_ENABLED');
+  if (!migration && adminCatalogEnabled && (!adminEnabled || !catalogEnabled)) {
+    throw new Error('Admin Catalog requires ADMIN_ENABLED and CATALOG_ENABLED');
+  }
   const policy = env.LEAD_POLICY_VERSION || '';
   const digestKey = env.LEAD_DIGEST_KEY || '';
   const methods = new Set((env.LEAD_ALLOWED_CONTACT_METHODS || '').split(',').filter(Boolean));
@@ -127,7 +133,7 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
     try { ca = readFileSync(caFile, 'utf8'); } catch { throw new Error('Cannot read DATABASE_CA_FILE'); }
   }
   return {
-    mode, host, port: number('PORT', 3103, 65535), allowedOrigins, intake, docs, catalogEnabled, catalogPreview, policy, methods, digestKey, admin, adminLeads, trustedProxyIp,
+    mode, host, port: number('PORT', 3103, 65535), allowedOrigins, intake, docs, catalogEnabled, catalogPreview, adminCatalogEnabled, policy, methods, digestKey, admin, adminLeads, trustedProxyIp,
     rateMax: number('LEAD_RATE_MAX', 20, 1000),
     rateWindow: number('LEAD_RATE_WINDOW_MS', 60000, 3600000),
     bodyLimit: number('LEAD_BODY_LIMIT', 16384, 65536),
