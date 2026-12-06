@@ -19,6 +19,7 @@ const LeadsPage=lazy(()=>import('./features/leads/Leads').then(m=>({default:m.Le
 const Employees=lazy(()=>import('./features/employees/Employees').then(m=>({default:m.Employees})));
 const ProductList=lazy(()=>import('./features/products/ProductList').then(m=>({default:m.ProductList})));
 const ProductEditor=lazy(()=>import('./features/products/ProductEditor').then(m=>({default:m.ProductEditor})));
+const AccommodationPreview=lazy(()=>import('./features/products/accommodation/AccommodationPreview'));
 const cache=new QueryClient({defaultOptions:{queries:{staleTime:20000,refetchOnWindowFocus:false,
  retry:(n,error)=>n<1&&error instanceof AdminError&&(error.status===503||error.code==='NETWORK'||error.code==='TIMEOUT')},mutations:{retry:false}}});
 function Guard(){
@@ -41,6 +42,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(<QueryClientProvide
  <Route path="products" element={<AdminOnly><ProductList/></AdminOnly>}/>
  <Route path="products/:category" element={<AdminOnly><ProductList/></AdminOnly>}/>
  <Route path="products/:category/new" element={<AdminOnly><ProductEditor/></AdminOnly>}/>
+ <Route path="products/accommodation/:productId/preview" element={<AdminOnly><AccommodationPreview/></AdminOnly>}/>
  <Route path="products/:category/:productId" element={<AdminOnly><ProductEditor/></AdminOnly>}/>
  <Route path="media" element={<AdminOnly><MediaLibraryPage/></AdminOnly>}/>
  {deferred.filter(item=>item.path!=='/media').map(item=><Route key={item.path} path={item.path.slice(1)} element={<AdminOnly><ComingSoon title={item.label} description={item.description}/></AdminOnly>}/>)}

@@ -714,3 +714,150 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Shared Resources | localhost:3000, một tour synthetic mới và PostgreSQL disposable cho test ingress |
 | Dependencies | PRIVATE-TOUR-05-1 đến PRIVATE-TOUR-05-6 |
 | Last Updated | 2026-12-04 |
+
+
+### PROD-TAKEOVER-01
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | PROD-TAKEOVER-01 |
+| Owner | WEB_AGENT (Temporary Single Writer — ủy quyền trực tiếp bởi Product Owner khi ADMIN_AGENT hết token) |
+| Objective | Tiếp quản triển khai fullstack Super EZ Tour lên production `https://superez.site` (Customer Web, Marketplace, Admin Portal, Backend API, PostgreSQL migrations `008–025`, safe Catalog & Media sync) với bảo vệ tuyệt đối ViVu và đầy đủ backup/rollback/smoke test |
+| Status | BLOCKED (nghiệm thu có xác thực ngày 2026-12-05) |
+| Write Scope | Production deployment (`https://superez.site`), VPS `/var/www/superez`, `/var/www/superez-admin`, `/opt/superez`, Supabase PostgreSQL production migrations `008–025` & safe catalog sync (27 published products + 3 media assets), `.agents/ACTIVE_TASKS.md`, `.agents/HANDOFF.md`, `docs/PROJECT_STATUS.md`, `docs/reports/shared/PROD-TAKEOVER-01_FULLSTACK-DEPLOYMENT_REPORT.md` |
+| Shared Resources | VPS `103.75.187.40:24700` (ViVu HTTP 200 `healthy` xuyên suốt), Supabase PostgreSQL production, local `superez_lead_dev` (read-only) |
+| Dependencies | `PROD-01`, `APM-01` (`PRIVATE-TOUR-06`), `PDP-LAYOUT-V3`..`Product Detail Final Experience`, `Persistent Admin Local Session` (Web/Admin từ `c93ebaa`, API cập nhật `d7debe2` với `ADMIN_CATALOG_ENABLED=true`, chưa push) |
+| Blockers | Chờ phiên Admin và tài khoản giới hạn quyền trên production. API hiện hành, 20 route Admin Catalog ở phạm vi smoke test ẩn danh, Catalog/Media và ViVu đã được xác minh lại. |
+| Last Updated | 2026-12-05 |
+
+
+### ACC-01
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | ACC-01 |
+| Owner | ADMIN_AGENT (single writer hồ sơ ACC-01 theo yêu cầu Owner) |
+| Objective | Khảo sát Lưu trú V1 theo P01–P07 |
+| Status | REVIEW (`READY_FOR_OWNER_REVIEW`) |
+| Write Scope | Phụ lục ACC-01 của Accommodation Master Specification, mục ACC-01 trong Registry/Handoff và dòng trạng thái ACC-01 |
+| Shared Resources | Master Specification và tài liệu theo dõi chỉ ghi mục ACC-01. Đọc Admin/API/Customer, không ghi source, DB hoặc runtime |
+| Dependencies | P01–P07 Owner duyệt, đặc tả ACC-00 và hồ sơ APM-01 |
+| Blockers | Không còn blocker khảo sát. BR/WD, prototype và contract freeze là điều kiện trước ACC-02. [Kết quả](../docs/architecture/ACCOMMODATION_MASTER_SPEC.md#acc-01--khảo-sát-hiện-trạng-lưu-trú-v1--2026-12-05). |
+| Last Updated | 2026-12-05 |
+| Kết quả bổ sung | Database development và Chrome Admin xác nhận 6 hồ sơ Lưu trú (1 cũ, 5 nháp synthetic); xóa 0 Tour vì không có bản ghi khớp ACC-01. |
+
+
+### ACC-02
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | ACC-02 |
+| Owner | ADMIN_AGENT · single writer mục ACC-02 |
+| Objective | Đặc tả Lưu trú V1 đã điều chỉnh theo quyết định giữ tám tab |
+| Status | REVIEW (`READY_FOR_IMPLEMENTATION`) |
+| Write Scope | Phụ lục ACC-02 của Master Spec, Registry, Roadmap, Handoff và Project Status |
+| Shared Resources | Chỉ ghi mục ACC-02 trong tài liệu dùng chung |
+| Dependencies | ACC-01, quyết định Owner giữ tám tab, Shared Catalog và Tour riêng V1 |
+| Last Updated | 2026-12-05 |
+
+
+### ACC-V1-01
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | ACC-V1-01 |
+| Owner | ADMIN_AGENT |
+| Objective | Fullstack Admin Lưu trú, giữ tám tab theo quyết định Owner mới nhất |
+| Status | REVIEW (`READY_FOR_OWNER_REVIEW`) |
+| Write Scope | Admin Lưu trú, Catalog Admin API, migration/grants local, đặc tả và mục task/handoff |
+| Shared Resources | PostgreSQL development và runtime 3000. ADMIN_AGENT ghi trong phạm vi Lưu trú; contracts chung, Website và production ngoài đợt |
+| Dependencies | Prototype hiện có, ACC-01 và ACC-02 |
+| Last Updated | 2026-12-05 |
+| Nghiệm thu Golden River | READY_FOR_OWNER_REVIEW. Chrome: 10 PASS, 2 PARTIAL (cover khi thay ảnh và Rate Plan). Đã dọn phòng và ảnh thử. |
+
+| Sửa sticky header Golden River | DONE. Đã bỏ đổi kích thước header theo cuộn. Chrome localhost kiểm tra ba vòng cuộn hai chiều trên từng tab (8/8), trạng thái sản phẩm, nút Lưu và liên kết Customer. Kiểm tra PATCH bằng chặn yêu cầu tại trình duyệt, không ghi dữ liệu. |
+
+### ACC-AUDIT-01
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | ACC-AUDIT-01 |
+| Owner | ADMIN_AGENT |
+| Objective | Onboarding một cơ sở Đà Nẵng từ dữ liệu công khai và audit nghiệp vụ tám tab |
+| Status | DONE (audit hoàn tất; NOT_READY cho Owner Acceptance Wave 01) |
+| Write Scope | Một hồ sơ Draft tạo qua Admin localhost, media tự tạo, một báo cáo Admin và mục điều phối của task |
+| Shared Resources | Runtime localhost:3000, PostgreSQL development chỉ đọc đối chiếu trực tiếp. ADMIN_AGENT ghi mục báo cáo, chỉ mục và trạng thái ACC-AUDIT-01. |
+| Dependencies | ACC-V1-01 và nguồn công khai của khách sạn |
+| Evidence | [Báo cáo ACC-AUDIT-01](../docs/reports/admin/ACC-AUDIT-01_REAL_WORLD_ACCOMMODATION_REPORT.md). Draft Hyatt Regency Danang có 22 hạng phòng, đã đối chiếu Chrome/API/DB. Wave 01 chờ xử lý cover hạng phòng và chốt phạm vi tiện ích/preview. |
+| Last Updated | 2026-12-05 |
+
+### ACC-ADMIN-02
+
+| Trường | Giá trị |
+|---|---|
+| Owner | ADMIN_AGENT |
+| Objective | Hoàn thiện Accommodation Wave 01 và bàn giao Customer contract |
+| Status | REVIEW (READY_FOR_OWNER_REVIEW · Wave 01) |
+| Write Scope | Admin Accommodation, API Catalog Accommodation, migration additive, báo cáo Admin |
+| Shared Resources | ADMIN_AGENT ghi API/DB và mục task; WEB_AGENT ghi Customer, không sửa source Web trong lượt này |
+| Dependencies | ACC-AUDIT-01, phê duyệt Owner P01–P12 |
+| Evidence | [Báo cáo ACC-ADMIN-02](../docs/reports/admin/ACC-ADMIN-02_ACCOMMODATION_FOUNDATION_REPORT.md) · Chrome/Admin/DB đạt; 22 hạng, Hyatt draft/closed. WEB_AGENT review contract, Wave 02 chờ Owner. |
+| Last Updated | 2026-12-05 |
+
+
+### ACC-WEB-SYNC-01
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | ACC-WEB-SYNC-01 |
+| Owner | WEB_AGENT |
+| Objective | Rà soát thực tế Accommodation Customer Experience (`ACC-CUSTOMER-01`) và bàn giao Customer Data & API Requirements cho `ADMIN_LEAD` / `ADMIN_AGENT` trước `ACC-WEB-02` |
+| Status | REVIEW (`READY_FOR_ADMIN_REVIEW`) |
+| Write Scope | [Báo cáo ACC-WEB-SYNC-01](../docs/reports/web/ACC-WEB-SYNC-01_CUSTOMER_DATA_API_REQUIREMENTS.md), `audit-evidence/acc-web-sync-01/`, mục `ACC-WEB-SYNC-01` trong `.agents/ACTIVE_TASKS.md`, `.agents/HANDOFF.md` và `docs/README.md` |
+| Shared Resources | Chỉ đọc source Web/Admin/API và runtime `localhost:3000`; 0 thay đổi source code, UI, DB schema hay API Contract; không gián đoạn `ACC-WEB-02` |
+| Dependencies | `ACC-CUSTOMER-01` và `ACC-ADMIN-02` (Wave 01) |
+| Blockers | B1 Public Accommodation Projection, B2 Public Room Media Whitelist, B3 Wave 02 Pricing/Rate Plans, B4 Accommodation Lead Intake |
+| Last Updated | 2026-12-05 |
+
+### ACC-ADMIN-03
+
+| Trường | Giá trị |
+|---|---|
+| Owner | ADMIN_AGENT |
+| Objective | Wave 01 Foundation Closure, contract freeze và handoff renderer |
+| Status | IN_PROGRESS · CONTRACT_READY_FOR_WEB (repository freeze bề mặt đọc Wave 01) |
+| Evidence | Baseline localhost:3000 sẵn sàng; Hyatt revision 31, 22 hạng phòng, draft/closed; 026/027 hiện diện; Public Draft 404, preview ẩn danh 401; 51 unit test đạt. |
+| Write Scope | Admin/API/DB Accommodation và mục tài liệu của task; packages/contracts cần phối hợp WEB_AGENT |
+| Shared Resources | Runtime development chỉ đọc trong lúc đối chiếu baseline. Customer renderer và router thuộc WEB_AGENT. |
+| Dependencies | Owner approved PO01 và PO02; PO03 deferred. Cần bản Final Unified Proposal và Final Integration Review đã thống nhất. |
+| Gate | Wave 02 LOCKED; Production NO-GO |
+| Last Updated | 2026-12-05 |
+
+
+### ACC-WEB-02
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | ACC-WEB-02 |
+| Owner | WEB_AGENT |
+| Objective | Wave 01 Foundation Closure — dùng chung Customer Renderer cho Protected Preview & Public PDP, Room Explorer 22+ hạng phòng, loại bỏ fixture fallback, `QUOTE_REQUIRED` |
+| Status | REVIEW (`READY_FOR_CROSS_LEAD_REVIEW`) |
+| Write Scope | `apps/web/src/features/commerce/product-detail/accommodation/`, `apps/web/src/pages/Marketplace/AdminAccommodationPreview.jsx`, `apps/web/src/App.jsx`, [Báo cáo ACC-WEB-02](../docs/reports/web/ACC-WEB-02_WAVE01-CLOSURE_REPORT.md), `audit-evidence/acc-web-02/` |
+| Shared Resources | Chỉ ghi phạm vi Customer Web theo ownership; không sửa `apps/api/`, `apps/admin/`, `packages/contracts/` hay DB; giữ Hyatt `draft/closed` |
+| Dependencies | PO01/PO02 APPROVED, `ACC-ADMIN-02` / `ACC-ADMIN-03` |
+| Blockers | Public Accommodation Projection & Media Whitelist (sau Wave 01); Wave 02 Pricing/Lead (`Wave 02 LOCKED`; `Production NO-GO`) |
+| Last Updated | 2026-12-05 |
+
+### ACC-ADMIN-USABILITY-01
+
+| Trường | Giá trị |
+|---|---|
+| Owner | ADMIN_AGENT |
+| Objective | Kiểm thử nhập liệu thực tế Hyatt và đối chiếu Customer Preview KO/VI |
+| Status | REVIEW (READY_FOR_CUSTOMER_EXPERIENCE_REVIEW) |
+| Write Scope | Chỉ hồ sơ Hyatt hiện hữu qua giao diện Admin, ảnh bằng chứng và báo cáo kiểm thử |
+| Shared Resources | ADMIN_AGENT ghi nội dung Hyatt qua UI; WEB_AGENT sở hữu Customer renderer. Không sửa source, contracts hoặc schema. |
+| Dependencies | ACC-AUDIT-01, ACC-ADMIN-02, ACC-WEB-02 |
+| Evidence | [Báo cáo nhập liệu Hyatt](../docs/reports/admin/ACC-ADMIN-USABILITY-01_HYATT_REAL_WORLD_REPORT.md). Chrome reload, 22 hạng, Preview VI/KO, hồ bơi và FSO đã đối chiếu. |
+| Gate | Hyatt draft/closed; Wave 02 LOCKED; Production NO-GO |
+| Last Updated | 2026-12-05 |

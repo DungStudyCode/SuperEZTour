@@ -1,3 +1,4 @@
+import type {AccommodationProtectedPreview} from '@superez/contracts';
 import {TRAVEL_STYLE_IDS} from '@superez/contracts';
 import { createHash,randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
@@ -9,6 +10,8 @@ import type {TourPricing} from './tour-pricing.ts';
 import {readItinerary,saveItinerary,tourItinerarySchema,validateItinerary} from './tour-itinerary.ts';
 import type {TourItinerary} from './tour-itinerary.ts';
 import {sanitizeRichText} from './rich-text-sanitizer.ts';
+import {accommodationSchema,readAccommodation,saveAccommodation} from './accommodation.ts';
+import type {Accommodation} from './accommodation.ts';
 import {composeListing} from '../catalog/routes.ts';
 
 const columns = 'id, category_id, slug, primary_destination_id, name_ko, name_vi, summary_ko, summary_vi, publication, revision, updated_at, cover_url, overview_ko, overview_vi, service_format, duration_minutes, duration_nights, service_mode, product_code, first_published_at';
@@ -85,6 +88,10 @@ export const updateSchema = {
     addVideo:videoLinkSchema,addVideos:{type:'array',maxItems:10,items:videoLinkSchema},removeVideo:guid,videoEdit:videoEditSchema,
     attachAssetIds:{type:'array',uniqueItems:true,maxItems:150,items:assetHash} },
 };
+export const accommodationCreateSchema={...createSchema,properties:{
+  ...createSchema.properties,category:{type:'string',const:'accommodation'},accommodation:accommodationSchema,content:contentSchema,
+}};
+export const accommodationUpdateSchema={...updateSchema,properties:{...updateSchema.properties,accommodation:accommodationSchema}};
 export const productParams = { type: 'object', additionalProperties: false, required: ['productId'],
   properties: { productId: { type: 'string', pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' } } };
 export const listSchema = {
@@ -98,7 +105,7 @@ export const recordSchema = {
     id: { type: 'string' }, category: { type: 'string' }, ...properties,
     hasBeenPublished:{type:'boolean'},
     coverUrl:{type:['string','null']},
-    content:contentSchema,finance:financeOutput,
+    content:contentSchema,finance:financeOutput,accommodation:accommodationSchema,
     pricing:tourPricingSchema,itinerary:tourItinerarySchema,
     styles:{type:'array',items:{type:'string'}},additionalDestinations:additionalDestinationsSchema,priceGroupSize:{type:['integer','null']},
     placements:placementsSchema,priceMode:{type:['string','null']},priceAmount:{type:['integer','null']},priceUnit:{type:['string','null']},priceCurrency:{type:'string'},
@@ -137,6 +144,7 @@ export const inventorySchema = {type:'object',additionalProperties:false,require
     ...recordSchema.properties,publication,salesStatus,editable:{type:'boolean'},needsReview:{type:'boolean'},
     priceMode:{type:['string','null']},priceAmount:{type:['integer','null']},priceUnit:{type:['string','null']},
     priceCurrency:{type:'string',enum:['KRW','VND']},
+    propertyType:{type:['string','null']},starRating:{type:['integer','null']},district:{type:['string','null']},roomTypeCount:{type:['integer','null']},
   }}},
   total:{type:'integer'},
   metrics:{type:'object',required:['all','needsReview','open','closedPublished'],additionalProperties:false,
@@ -144,7 +152,7 @@ export const inventorySchema = {type:'object',additionalProperties:false,require
   counts:{type:'object',required:publication.enum,additionalProperties:false,
     properties:Object.fromEntries(publication.enum.map(status=>[status,{type:'integer'}]))},
 }};
-type InventoryRow = Row & {sales_status:string;editable:boolean;needs_review:boolean;price_mode:string|null;price_amount:number|null;price_unit:string|null;price_currency:string;additional_destinations:string[]};
+type InventoryRow = Row & {property_type:string|null;star_rating:number|null;district:string|null;room_count:number|null;sales_status:string;editable:boolean;needs_review:boolean;price_mode:string|null;price_amount:number|null;price_unit:string|null;price_currency:string;additional_destinations:string[]};
 export type InventoryQuery = Partial<Record<keyof typeof inventoryParams.properties,string>>;
 export async function listInventory(db:Pick<PoolClient,'query'>,query:InventoryQuery){
   const order=query.sort==='oldest'?'updated_at ASC,id':query.sort==='slug'?'slug,id':
@@ -175,7 +183,13 @@ export async function listInventory(db:Pick<PoolClient,'query'>,query:InventoryQ
     AND ($10::text IS NULL OR (publication='published' AND sales_status='closed'))
     AND ($16::text IS NULL OR publication IN ('draft','unpublished'))),
   page AS (SELECT * FROM filtered ORDER BY ${order} LIMIT $5 OFFSET $4)
-  SELECT coalesce((SELECT json_agg(page ORDER BY ${order}) FROM page),'[]') AS items,
+  SELECT coalesce((SELECT json_agg(items ORDER BY ${order}) FROM (
+      SELECT page.*, a.profile->>'propertyType' AS property_type,
+        NULLIF(a.profile->>'starRating','')::int AS star_rating,a.profile->>'district' AS district,
+        CASE WHEN a.product_id IS NOT NULL THEN (SELECT count(*)::int FROM superez_catalog.accommodation_rooms r
+          WHERE r.product_id=page.id) END AS room_count
+      FROM page LEFT JOIN superez_catalog.accommodation_profiles a ON a.product_id=page.id
+    ) items),'[]') AS items,
     (SELECT count(*)::int FROM filtered) AS total,
     (SELECT json_build_object('all',count(*),'needsReview',count(*) FILTER (WHERE needs_review),
       'open',count(*) FILTER (WHERE sales_status='open'),
@@ -188,6 +202,8 @@ export async function listInventory(db:Pick<PoolClient,'query'>,query:InventoryQ
     ...dto({...row,updated_at:new Date(row.updated_at)}),salesStatus:row.sales_status,editable:row.editable,needsReview:row.needs_review,
     priceMode:row.price_mode,priceAmount:row.price_amount,priceUnit:row.price_unit,priceCurrency:row.price_currency,
     additionalDestinations:row.additional_destinations??[],
+    ...(row.category_id==='accommodation'?{propertyType:row.property_type,starRating:row.star_rating,
+      district:row.district,roomTypeCount:row.room_count}:{}),
   }))};
 }
 export type DraftInput = {
@@ -195,6 +211,7 @@ export type DraftInput = {
   overviewKo?:string|null;overviewVi?:string|null;serviceFormat?:string|null;durationMinutes?:number|null;
   durationNights?:number|null;serviceMode?:string|null;productCode?:string|null;
   content?:Content[];
+  accommodation?:Accommodation;
   finance?:TourFinance;
   coverMediaId?:string;
   coverAssetId?:string;
@@ -236,7 +253,7 @@ export async function readDraft(db:Pick<PoolClient,'query'>,id:string) {
   if(!row)throw new ApiError(404,'NOT_FOUND');
   const media=await readProductMedia(db,id);
   return {...dto(row),content:await readContent(db,id),...media,
-    ...(row.category_id==='private-tours'?await readTourExtras(db,id):{})};
+    ...(row.category_id==='private-tours'?await readTourExtras(db,id):await readAccommodation(db,id))};
 }
 async function readProductMedia(db:Pick<PoolClient,'query'>,id:string){
   const {rows:gallery}=await db.query(`SELECT m.id,m.url,m.alt_ko AS "altKo",m.alt_vi AS "altVi",m.caption_ko AS "captionKo",m.caption_vi AS "captionVi",
@@ -330,7 +347,10 @@ export async function createDraft(db:PoolClient,actor:string,input:DraftInput&{c
     (id,category_id,slug,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,overview_ko,overview_vi,service_format,duration_minutes)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING ${columns}`,
     [id,input.category,...values(input),sanitizeRichText(input.overviewKo),sanitizeRichText(input.overviewVi),input.serviceFormat,input.durationMinutes]);
-  return writeAudit(db,row,actor,'created');
+  if(input.accommodation)await saveAccommodation(db,id,input.accommodation,row.category_id,canonicalizeVideoUrl);
+  if(input.category==='accommodation'&&input.content)await replaceContent(db,id,input.content);
+  await writeAudit(db,row,actor,'created');
+  return input.category==='accommodation'?readDraft(db,id):dto(row);
 }
 export async function startPrivateTour(db:PoolClient,actor:string,input:TourStart){
   const minutes=input.durationMinutes;
@@ -459,6 +479,7 @@ export async function updateDraft(db:PoolClient,actor:string,id:string,revision:
       RETURNING ${columns}`,
     args);
   if(!row){await readDraft(db,id);throw new ApiError(409,'CATALOG_REVISION_CONFLICT');}
+  if(input?.accommodation)await saveAccommodation(db,id,input.accommodation,row.category_id,canonicalizeVideoUrl);
   if(input?.content)await replaceContent(db,id,input.content);
   if(pricing)await savePricing(db,id,pricing.configuration);
   if(input?.finance){
@@ -615,7 +636,6 @@ export async function updateDraft(db:PoolClient,actor:string,id:string,revision:
       WHERE m.product_id=$1 AND m.id=incoming.id AND m.kind='image'`,[id,ordered]);
   }
   if(input?.placements){
-    if(row.category_id!=='private-tours')throw new ApiError(422,'INVALID_CATALOG_PLACEMENT');
     await db.query('DELETE FROM superez_catalog.product_placements WHERE product_id=$1 AND NOT (placement=ANY($2::text[]))',[id,input.placements]);
     await db.query(`INSERT INTO superez_catalog.product_placements(product_id,placement,position)
       SELECT $1,placement,0 FROM unnest($2::text[]) AS slots(placement) ON CONFLICT DO NOTHING`,[id,input.placements]);
@@ -638,7 +658,7 @@ export async function updateDraft(db:PoolClient,actor:string,id:string,revision:
   }
   const mediaOut=await readProductMedia(db,id);
   return {...await writeAudit(db,row,actor,input?'updated':'archived'),content:await readContent(db,id),...mediaOut,
-    ...(row.category_id==='private-tours'?await readTourExtras(db,id):{})};
+    ...(row.category_id==='private-tours'?await readTourExtras(db,id):await readAccommodation(db,id))};
 }
 
 type PublishCheckRow = Row & {
@@ -718,6 +738,88 @@ export const websiteStatusSchema={type:'object',additionalProperties:false,requi
   }},
 }};
 
+/** Customer fields explicitly allowed in the session-protected Accommodation preview. */
+export async function readAccommodationPreview(db:Pick<PoolClient,'query'>,id:string):Promise<AccommodationProtectedPreview>{
+  const record=await readDraft(db,id);
+  if(record.category!=='accommodation'||record.publication==='archived')throw new ApiError(404,'NOT_FOUND');
+  const pair=(ko?:string|null,vi?:string|null)=>({ko:ko??'',vi:vi??''});
+  const protect=(value?:string|null)=>value?.replace(
+    /\/api\/v1\/catalog\/media\/([a-f0-9]{64})(?![a-f0-9])/g,'/api/v1/admin/catalog/media/$1')??'';
+  const media=(items:{id:string;url:string;altKo?:string|null;altVi?:string|null}[],kind:'image'|'video')=>items.map(item=>({
+    id:item.id,kind,url:protect(item.url),alt:pair(item.altKo,item.altVi),
+  }));
+  const accommodation=record.accommodation as Accommodation|undefined;
+  const profile=accommodation?.profile;
+  const profileText=(key:string)=>typeof profile?.[key]==='string'?String(profile[key]):'';
+  const propertyExtraBed=pair(profileText('extraBedNoteKo'),profileText('extraBedNote'));
+  const legacy = {
+    id:record.id,slug:record.slug,categoryId:'accommodation' as const,revision:record.revision,
+    destinationIds:[record.destination],
+    name:pair(record.nameKo,record.nameVi),summary:pair(record.summaryKo,record.summaryVi),
+    overview:pair(protect(record.overviewKo),protect(record.overviewVi)),
+    cover:{url:protect(record.coverUrl),alt:pair(record.nameKo,record.nameVi)},
+    media:[...media(record.gallery,'image'),...media(record.videos,'video')],
+    property:{
+      type:profileText('propertyType'),starRating:profileText('starRating'),address:profileText('address'),
+      district:profileText('district'),checkInTime:profileText('checkInTime'),checkOutTime:profileText('checkOutTime'),
+      childPolicy:pair(profileText('childPolicyNoteKo'),profileText('childPolicyNote')),
+      extraBedPolicy:propertyExtraBed,
+      cancellationNote:pair(profileText('cancellationNoteKo'),profileText('cancellationNote')),
+    },
+    amenities:(profile?.propertyAmenities??[]).filter(item=>item.selected).map(item=>({
+      id:item.id,category:item.category,condition:item.condition,featured:item.featured,
+      name:pair(item.nameKo,item.nameVi),note:pair(item.noteKo,item.noteVi),
+    })),
+    rooms:(accommodation?.rooms??[]).filter(room=>room.status!=='hidden')
+      .sort((a,b)=>a.displayOrder-b.displayOrder).map(room=>{
+        const roomExtraBed=pair(room.extraBedPolicyKo.trim(),room.extraBedPolicyVi.trim());
+        const hasRoomExtraBed=Boolean(roomExtraBed.ko||roomExtraBed.vi);
+        return {
+        id:room.id,category:room.category,unitType:room.unitType??(
+          room.category==='villa'?'villa':room.category==='suite'||room.category==='family'?'suite':
+            room.category==='custom'&&/^residence$/i.test(room.customCategory.trim())?'residence':'hotel-room'),
+        name:pair(room.nameKo,room.nameVi),description:pair(room.descriptionKo,room.descriptionVi),
+        view:pair(room.viewKo,room.viewVi),highlights:{ko:room.highlightsKo,vi:room.highlightsVi},
+        area:{min:room.areaSqm,max:room.areaSqmMax??null},
+        capacity:{standardAdults:room.standardAdults,maxAdults:room.maxAdults,maxChildren:room.maxChildren,
+          maxGuests:room.maxGuests,childAgeFrom:room.childAgeFrom??null,childAgeTo:room.childAgeTo??null},
+        beds:room.beds.map(({type,quantity})=>({type,quantity})),
+        bedrooms:(room.bedrooms??[]).map(bedroom=>({
+          id:bedroom.id,name:pair(bedroom.nameKo,bedroom.nameVi),
+          configurations:bedroom.configurations.map(config=>({
+            id:config.id,beds:config.beds.map(({type,quantity})=>({type,quantity})),
+          })),
+        })),
+        amenities:room.amenities,featured:room.featured,coverUrl:protect(room.coverUrl),
+        media:[...media(room.gallery,'image'),...media(room.videos,'video')],
+        policy:pair(room.roomPolicyKo,room.roomPolicyVi),
+        extraBedPolicy:hasRoomExtraBed?roomExtraBed:propertyExtraBed,
+        extraBedPolicySource:hasRoomExtraBed?'room' as const:propertyExtraBed.ko||propertyExtraBed.vi?'property' as const:null,
+        };
+      }),
+    content:(record.content as Content[]).flatMap(item=>item.kind==='highlight'||item.kind==='policy'||item.kind==='faq'?[{
+      id:item.id,kind:item.kind,heading:pair(item.headingKo,item.headingVi),body:pair(item.bodyKo,item.bodyVi),
+    }]:[]),
+    relatedProducts:[] as [],
+    ratePlans:[] as [],
+    pricing:{status:'QUOTE_REQUIRED' as const},
+  } satisfies Omit<AccommodationProtectedPreview,'accommodation'>;
+  return {
+    ...legacy,
+    accommodation:{
+      property:{
+        ...legacy.property,
+        address:pair(profileText('addressKo'),legacy.property.address),
+        district:pair(profileText('districtKo'),legacy.property.district),
+      },
+      amenities:legacy.amenities,
+      rooms:legacy.rooms,
+      ratePlans:legacy.ratePlans,
+      pricing:legacy.pricing,
+    },
+  };
+}
+
 export async function readTourPreview(db:Pick<PoolClient,'query'>,id:string){
   const record=await readDraft(db,id);
   if(record.category!=='private-tours'||!('pricing' in record))throw new ApiError(404,'NOT_FOUND');
@@ -779,7 +881,7 @@ export async function publishProduct(db: PoolClient, actor: string, id: string, 
   await writeAudit(db, updated, actor, 'published');
   return { ...dto(updated), salesStatus: updated.sales_status, content: await readContent(db, id),
     ...(await readProductMedia(db, id)),
-    ...(updated.category_id==='private-tours'?await readTourExtras(db,id):{}) };
+    ...(updated.category_id==='private-tours'?await readTourExtras(db,id):await readAccommodation(db,id)) };
 }
 
 export async function unpublishProduct(db: PoolClient, actor: string, id: string, revision: number) {
@@ -803,7 +905,7 @@ export async function unpublishProduct(db: PoolClient, actor: string, id: string
   await writeAudit(db, updated, actor, 'unpublished');
   return { ...dto(updated), salesStatus: updated.sales_status, content: await readContent(db, id),
     ...(await readProductMedia(db, id)),
-    ...(updated.category_id==='private-tours'?await readTourExtras(db,id):{}) };
+    ...(updated.category_id==='private-tours'?await readTourExtras(db,id):await readAccommodation(db,id)) };
 }
 
 export const tourSalesSchema={...revisionSchema,required:['revision','active'],

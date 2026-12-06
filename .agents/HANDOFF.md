@@ -315,3 +315,85 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
 - **Status:** READY
 - **Resolution:** READY_FOR_OWNER_REVIEW. Đã triển khai và xác minh đầy đủ cả 4 hình thức giá (`fixed`, `tiered`, `group`, `quote-only`), 5 nhóm cấu hình bổ sung mặc định thu gọn (`childRules`, `surcharges`, `packages`, `seasons`, `notes`), bộ tính thử song ngữ VI/KO, cảnh báo chồng lấn độ tuổi/ngày mùa, đồng bộ `TourOverview`, `superez_catalog.products`, `published_products` và Customer Marketplace. Chi tiết kiểm thử cập nhật tại [Báo cáo APM-01](../../docs/reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md).
 - **Hình ảnh & Video Tour riêng (APM-01).** Phạm vi sửa Customer giới hạn ở renderer media PDP do luồng thật bị ảnh minh họa thay thế và thiếu Vimeo. ADMIN_AGENT giữ Admin/API, hợp đồng đọc hiện tại được dùng lại. Homepage, Marketplace và trang điểm đến được kiểm tra qua projection hiện hữu.
+
+
+### PROD-TAKEOVER-01
+
+- **From / To:** Product Owner → WEB_AGENT (Temporary Single Writer; trả lại ownership cho ADMIN_AGENT sau nghiệm thu)
+- **Related Task:** [PROD-TAKEOVER-01](ACTIVE_TASKS.md#prod-takeover-01)
+- **Request:** Tiếp quản triển khai fullstack Super EZ Tour lên `https://superez.site` (API, Admin, Customer Web + Marketplace, migrations `008–025`, đồng bộ dữ liệu Catalog & Media an toàn, bảo vệ tuyệt đối ViVu).
+- **Status:** BLOCKED cho đợt xác minh 2026-12-05. Production đang chạy API `20261204-150614-d7debe2`. Cần phiên Admin và tài khoản giới hạn quyền để hoàn tất nghiệm thu có xác thực. [Báo cáo](../docs/reports/shared/PROD-TAKEOVER-01_FULLSTACK-DEPLOYMENT_REPORT.md).
+
+
+### ACC-01 · Accommodation Discovery
+
+- **From / To** — ADMIN_AGENT → Product Owner, ADMIN_LEAD và WEB_LEAD.
+- **Related task** — [ACC-01](ACTIVE_TASKS.md#acc-01).
+- **Status** — READY · `READY_FOR_OWNER_REVIEW`.
+- **Resolution** — Đã đối chiếu A01–A08 và W01–W04 với source, migration và hồ sơ APM-01. Điểm nối chính là Catalog chung, Showcase Đà Nẵng và pattern Tour riêng cho giá server, preview và snapshot. Chi tiết, URL local và thứ tự ACC-02–ACC-08 ở [phụ lục ACC-01](../docs/architecture/ACCOMMODATION_MASTER_SPEC.md#acc-01--khảo-sát-hiện-trạng-lưu-trú-v1--2026-12-05).
+- **Điều kiện bước sau** — Owner review các nhóm BR/WD còn mở. ADMIN_LEAD và WEB_LEAD thống nhất DTO, identity và prototype trước freeze. ADMIN_AGENT phụ trách DB/API/Admin và người ghi contract được chỉ định; WEB_AGENT phụ trách W01–W04 và điều phối router. ACC-01 không giao triển khai hay thay đổi runtime.
+- **Dữ liệu demo local** — Chrome Admin xác nhận 1 hồ sơ có sẵn và 5 nháp synthetic mới đúng ngành Lưu trú. Xóa 0 Tour. Thuộc tính chưa có cột riêng được lưu dưới dạng nội dung mô tả VI/KO.
+
+
+### ACC-02 · Accommodation Business Spec
+
+- **From / To** — ADMIN_AGENT → Product Owner, ADMIN_LEAD và WEB_LEAD.
+- **Related task** — [ACC-02](ACTIVE_TASKS.md#acc-02).
+- **Status** — READY · `READY_FOR_IMPLEMENTATION`.
+- **Resolution** — [Master Spec ACC-02](../docs/architecture/ACCOMMODATION_MASTER_SPEC.md#acc-02--accommodation-business-spec--2026-12-05) áp dụng phương án 2 với sáu nhóm nghiệp vụ, năm tab Admin và bốn đợt.
+- **Bàn giao** — Bắt đầu đợt 01 theo ownership Admin/API/DB. Giữ năm hồ sơ mẫu và chỉ bổ sung hạng phòng vào DB local khi chức năng hoàn thành. Phối hợp WEB_AGENT với contract chung và Customer. Mỗi đợt chờ Owner Acceptance.
+
+
+### ACC-V1-01 · Fullstack Admin Foundation
+
+- **From / To** — ADMIN_AGENT → Product Owner, ADMIN_LEAD và WEB_LEAD.
+- **Status** — READY · `READY_FOR_OWNER_REVIEW`.
+- **Resolution** — Quyết định mới nhất giữ tám tab và bốn đợt, thay phương án năm tab ở handoff ACC-02. [Máy chủ local và kết quả](../docs/architecture/ACCOMMODATION_MASTER_SPEC.md#acc-02--accommodation-business-spec--2026-12-05).
+- **Điều kiện bước sau** — Owner nghiệm thu đợt 01, sau đó chốt các BR liên quan đến Rate Plan, giá và phụ thu trước đợt 02.
+- **Nghiệm thu Golden River** — READY_FOR_OWNER_REVIEW. Cần giữ cover khi thay ảnh đang làm đại diện. Rate Plan thuộc đợt sau. Đã dọn dữ liệu thử, giữ 4 hạng phòng ban đầu. [Kết quả](../docs/architecture/ACCOMMODATION_MASTER_SPEC.md#nghiệm-thu-tab-hạng-phòng--golden-river-hotel--2026-12-05).
+
+### ACC-ADMIN-02 · Customer projection
+
+- **From / To** — ADMIN_AGENT → WEB_AGENT.
+- **Related task** — [ACC-ADMIN-02](ACTIVE_TASKS.md#acc-admin-02).
+- **Status** — READY · chờ WEB_AGENT review contract.
+- **Request** — Review tích hợp Customer PDP và protected preview. ADMIN_AGENT giữ API/DB/Admin; WEB_AGENT giữ Customer renderer và router. Không ghi source Web hoặc packages/contracts từ lượt Admin.
+- **Gate** — Wave 02 Pricing chờ Owner nghiệm thu Wave 01.
+- **Contract** — Protected GET `/api/v1/admin/catalog/accommodation/drafts/:productId/preview` dùng session Admin, trả Customer Projection KO/VI theo allowlist. Dùng URL media Admin trong preview. Public Draft 404. Rate Plans rỗng và Pricing QUOTE_REQUIRED đến gate Wave 02; related public dùng Catalog hiện có.
+- **Review WEB_AGENT** — Đối chiếu renderer Accommodation hiện có với DTO, tách renderer Customer/preview khỏi private data và thống nhất projection cho published rooms. Giữ quyền ghi Web/Router ở WEB_AGENT. Xem [contract, demo và bằng chứng](../docs/reports/admin/ACC-ADMIN-02_ACCOMMODATION_FOUNDATION_REPORT.md#contract-bàn-giao-web_agent).
+
+
+### ACC-WEB-SYNC-01 · Customer Data & API Requirements
+
+- **From / To** — WEB_AGENT → ADMIN_LEAD / ADMIN_AGENT
+- **Related task** — [ACC-WEB-SYNC-01](ACTIVE_TASKS.md#acc-web-sync-01) (phối hợp với [ACC-ADMIN-02](ACTIVE_TASKS.md#acc-admin-02) và chuẩn bị cho `ACC-WEB-02`)
+- **Status** — READY (`READY_FOR_ADMIN_REVIEW`)
+- **Request** — Rà soát toàn bộ yêu cầu dữ liệu, khoảng trống kịch bản lưu trú phức tạp (22+ hạng phòng, `unitType`, `area: {min,max}`, `bedrooms[].configurations[]`, phân bổ khách theo phòng ngủ, song ngữ `district`/`address`) và đề xuất API Customer trước khi triển khai `ACC-WEB-02` và Wave 02.
+- **Contract / Expected Behavior** — [Báo cáo ACC-WEB-SYNC-01](../docs/reports/web/ACC-WEB-SYNC-01_CUSTOMER_DATA_API_REQUIREMENTS.md) cung cấp Customer Experience Inventory, Data Requirements 15 nhóm, API/Adapter Inventory, Candidate API Proposal (chưa phải contract chính thức), Complex Scenarios Matrix và Cross-Agent Handoff. Không sửa source code, UI, schema hay contract trong lượt này.
+- **Affected Scope** — Public Catalog Accommodation Projection (`GET /api/v1/catalog/products`, `/:slug`, `/media/:key`), Wave 02 Pricing/Estimate API, Accommodation Lead Intake và thống nhất DTO `{ ko, vi }` giữa `ACC-ADMIN-02` Preview với `accommodationDataAdapter.js`.
+
+### ACC-ADMIN-03 · Repository Customer Contract
+
+- **From / To** — ADMIN_AGENT → WEB_AGENT.
+- **Related task** — [ACC-ADMIN-03](ACTIVE_TASKS.md#acc-admin-03).
+- **Status** — CONTRACT_READY_FOR_WEB · repository freeze tích hợp đọc Wave 01.
+- **Ownership** — ADMIN_AGENT là người ghi typed contract, fixtures và mapper API. WEB_AGENT giữ renderer, adapter và router Customer. Handoff là điểm phối hợp; mỗi bên ghi file theo ownership.
+- **Gate** — PO01/PO02 đã được Owner phê duyệt; PO03 deferred. Wave 02 LOCKED, Production NO-GO.
+- **Contract / Field Mapping / Fixtures** — [Types](../packages/contracts/accommodation/v1/customer.d.ts) từ `@superez/contracts), [Field Mapping](../packages/contracts/accommodation/v1/FIELD_MAPPING.md), [fixtures synthetic](../packages/contracts/accommodation/v1/fixtures.ts). DTO Catalog envelope + `accommodation`; mapper Protected Preview giữ các alias root cũ. Shared Customer Renderer thuộc WEB_AGENT. Có thể tích hợp adapter/renderer ngay với fixtures; route public chưa triển khai.
+- **Evidence** — Typecheck API và fixtures đạt. 52 unit test đạt, gồm lọc hidden, không lộ trường nội bộ, URL media Admin, giữ alias và QUOTE_REQUIRED. Mapper đã cập nhật trong source; lần freeze này chưa restart runtime.
+- **Dependencies** — Admin localization persistence, Shared Amenity Taxonomy, Bedroom Capacity và Verification Metadata thuộc phần tiếp theo. Hai tài liệu Final Unified Proposal và Final Integration Review chưa có bản tham chiếu trong workspace; freeze không xác nhận các điểm ngoài Field Mapping đã bàn giao.
+
+
+### ACC-WEB-02 · Wave 01 Foundation Closure
+
+- **From / To** — WEB_AGENT → WEB_LEAD / ADMIN_LEAD / ADMIN_AGENT
+- **Related task** — [ACC-WEB-02](ACTIVE_TASKS.md#acc-web-02) (đối ứng [ACC-ADMIN-03](ACTIVE_TASKS.md#acc-admin-03))
+- **Status** — READY (`READY_FOR_CROSS_LEAD_REVIEW`)
+- **Resolution** — Hoàn tất Customer Renderer dùng chung cho Protected Preview (`/marketplace/admin-preview/accommodation/:productId?lang=ko|vi`) và Public PDP (`/marketplace/products/:slug`), Room Explorer 22+ hạng phòng (search/filter/group `unitType`, `area: {min,max}`, `bedrooms[].configurations[]`, không dùng ảnh cơ sở thay ảnh phòng, không fallback fixture, `QUOTE_REQUIRED`, Preview không tạo Lead thật). Build PASS, 39/39 web tests PASS, Desktop/Tablet/Mobile 0 console errors. Xem [báo cáo ACC-WEB-02](../docs/reports/web/ACC-WEB-02_WAVE01-CLOSURE_REPORT.md). `Wave 02 LOCKED · Production NO-GO`.
+
+### ACC-ADMIN-USABILITY-01 · Hyatt Customer Experience Review
+
+- **From / To** — ADMIN_AGENT → WEB_AGENT.
+- **Status** — READY_FOR_CUSTOMER_EXPERIENCE_REVIEW.
+- **Demo** — Dùng UUID `d0accea5-0e38-46b6-bae3-53205d61f02c`, giữ 22 hạng và Draft/Closed. Preview VI/KO có tóm tắt mới, giờ hồ bơi, và AUD-FSO với cấu hình King/Twin, ban công 39 m².
+- **Review** — Kiểm tra Room Explorer, đối chiếu địa chỉ fallback trên KO, nhãn sức chứa chưa xác minh, placeholder khi thiếu ảnh và QUOTE_REQUIRED. Quyền tái sử dụng ảnh thật theo hạng chưa được xác nhận. [Báo cáo, URL, ảnh và ma trận](../docs/reports/admin/ACC-ADMIN-USABILITY-01_HYATT_REAL_WORLD_REPORT.md).

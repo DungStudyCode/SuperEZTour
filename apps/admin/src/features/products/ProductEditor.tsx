@@ -25,6 +25,7 @@ import {TourItineraryBuilder} from './itinerary/TourItineraryBuilder';
 import {hydrateItinerary,resolveExpectedDayCount,validateItineraryClient} from './itinerary/tourItineraryModel';
 import {PrivateTourStart} from './PrivateTourStart';
 import {DuplicateTourDialog} from './DuplicateTourDialog';
+import {AccommodationWorkspace} from './accommodation/AccommodationWorkspace';
 import type {CatalogDraft,TourItinerary,TourPricing} from './drafts';
 import css from './products.module.css';
 
@@ -39,6 +40,7 @@ export function ProductEditor(){
   if(productId&&query.isPending)return <StateView kind="loading"/>;
   if(query.isError)return <div className="pad"><ErrorMessage error={query.error}/><button onClick={()=>void query.refetch()}>Thử lại</button></div>;
   if(query.data&&query.data.category!==category)return <Navigate to={'/products/'+query.data.category+'/'+query.data.id} replace/>;
+  if(category==='accommodation')return <AccommodationWorkspace key={productId??'accommodation'} existing={query.data}/>;
   return <Editor key={productId??category} category={category} existing={query.data}/>;
 }
 

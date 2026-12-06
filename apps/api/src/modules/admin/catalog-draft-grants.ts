@@ -35,5 +35,12 @@ export async function grantCatalogDraftRuntime(db:PoolClient,role:string) {
     GRANT INSERT (id,product_id,kind,url,alt_ko,alt_vi,position,caption_ko,caption_vi,asset_id) ON superez_catalog.product_media TO ${role};
     GRANT SELECT,INSERT ON superez_catalog.media_assets TO ${role};
     GRANT SELECT,INSERT,DELETE ON superez_catalog.product_placements TO ${role};
+    DO $grant$
+    BEGIN
+      IF to_regclass('superez_catalog.accommodation_profiles') IS NOT NULL THEN
+        GRANT SELECT,INSERT,UPDATE ON superez_catalog.accommodation_profiles TO ${role};
+        GRANT SELECT,INSERT,UPDATE,DELETE ON superez_catalog.accommodation_rooms TO ${role};
+      END IF;
+    END $grant$;
   `);
 }

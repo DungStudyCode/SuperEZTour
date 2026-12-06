@@ -15,3 +15,4 @@ export type TravelStyle = Readonly<{ id: string; vi: string; ko: string; legacy?
 export declare const TRAVEL_STYLES: readonly TravelStyle[];
 export declare const TRAVEL_STYLE_IDS: readonly string[];
 export declare const TRAVEL_STYLE_LABELS: Readonly<Partial<Record<string, TravelStyle>>>;
+export type * from './accommodation/v1/customer.js';

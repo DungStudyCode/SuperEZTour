@@ -2,6 +2,8 @@
 
 ADMIN_AGENT · Stage 00 · 2026-11-30 · Draft for review
 
+> **Phạm vi triển khai hiện hành:** [ACC-02 · Simplified Accommodation V1](#acc-02--accommodation-business-spec--2026-12-05) theo quyết định mới nhất của Owner về tám tab Admin. Các mục TPMS trước ACC-02 dùng để truy vết.
+
 ## 4. Approved Scope — P01–P17
 
 P01. Giữ đầy đủ 4 giao diện Customer và 8 giao diện Admin.
@@ -754,3 +756,187 @@ Phủ P01–P17 theo số dòng truy vết. P01 147 · P02 42 · P03 100 · P04 
 | D00.10 | 10 stage, scope và dependency graph | Leads review thứ tự roadmap, PO duyệt |
 | D00.11 | [ACC-00-WEB và PROJECT_SYNC_SUMMARY](../../.agents/HANDOFF.md#acc-00-web) | WEB_AGENT phản hồi, WEB_LEAD xác nhận |
 | D00.12 | WAITING_FOR_WEB_HANDOFF | Đối chiếu Customer evidence, rồi đánh giá READY_FOR_REVIEW; giữ Stage 01 đóng |
+
+
+## ACC-01 · Khảo sát hiện trạng Lưu trú V1 · 2026-12-05
+
+**READY_FOR_OWNER_REVIEW.** Owner đã duyệt P01–P07. Đợt này dùng mã ACC-01 cho khảo sát theo chỉ thị mới nhất. Dòng ACC-01 trong roadmap D00.10–12 vẫn ghi cổng **Architecture & Contract Freeze**. Khảo sát này cung cấp đầu vào cho cổng đó. Các quyết định chi tiết ở BR/WD, schema, DTO và prototype đầy đủ vẫn chờ chốt trước khi mở ACC-02. Phạm vi xác minh gồm đọc source/migration và GET chỉ đọc trên runtime local sẵn có, không thay đổi ứng dụng, cấu hình, DB hoặc production; không chạy suite/build.
+
+Nguồn nền: [RTM và đặc tả 4W/8A](#d008--requirements-traceability-matrix), [Web Discovery ACC-00](../reports/web/TASK-TPMS-ACC-00_WEB-DISCOVERY_REPORT.md), [Showcase V2](../reports/web/TASK-DANANG-ACCOMMODATION-SHOWCASE-V2_REPORT.md), [APM-01](../reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md). APM-01 có cả hồ sơ prototype và triển khai thật nối tiếp. Các màn phòng/lịch giá trong ảnh demo cũ là bằng chứng thiết kế. Các mục F01–F08 của Tour riêng có bằng chứng luồng thật local, F09–F10 thiếu tiêu chí trong hồ sơ. Phân loại bên dưới đánh giá khả năng dùng lại source hiện tại.
+
+### Hiện trạng và mức độ hoàn thiện
+
+| Hạng mục | Mức hiện tại | Phân loại | Source, phần thiếu và phụ thuộc |
+|---|---|---|---|
+| ACC-A01 · Danh sách | Catalog chung hoạt động ở local, giao diện cần phiên ADMIN | EXTEND | [ProductList](../../apps/admin/src/features/products/ProductList.tsx), [inventory](../../apps/api/src/modules/admin/catalog-drafts.ts). Giữ list/tìm kiếm/phân trang, filter theo ngành, trạng thái, điểm đến. Bổ sung loại cơ sở, sao, khu vực, phòng/rate plan và trạng thái đủ dữ liệu. Cần schema ACC-02. |
+| ACC-A02 · Hồ sơ | Luồng tạo, đọc và sửa hồ sơ chung; lưu slug, điểm đến, tên, tóm tắt, overview VI/KO và content | EXTEND | [Editor](../../apps/admin/src/features/products/ProductEditor.tsx), [draft API](../../apps/api/src/modules/admin/routes.ts), [migration 008](../../apps/api/migrations/008_catalog_admin_drafts.sql). Cần loại hotel/resort/villa, sao, thương hiệu, địa chỉ, tọa độ, timezone và mapping ID cơ sở. |
+| ACC-A03 · Media | Media manager chung xuất hiện trên hồ sơ đã lưu, payload có cover/gallery/video | EXTEND | [ProductMediaManager](../../apps/admin/src/features/products/media/ProductMediaManager.tsx), [shared media RLS](../../apps/api/migrations/018_shared_product_media_v2.sql), [storage](../../apps/api/src/modules/catalog/media-storage.ts). Giữ asset library, alt/caption KO/VI và reference; thêm gallery hạng phòng, quyền sử dụng, thứ tự và lifecycle. Không mặc định áp dụng policy gắn ảnh legacy riêng Tour. |
+| ACC-A04 · Hạng phòng | Có đặc tả và demo cũ; thiếu mô hình nghiệp vụ hiện hành | NEW | [D00.2 và D00.5](#admin--acc-a01-đến-acc-a08). Cần room ID, nội dung VI/KO, diện tích, giường, giới hạn adult/child/tổng, extra bed, tiện nghi và media theo phòng. |
+| ACC-A05 · Giá | Public DTO có giá tóm tắt; fixture local dùng quote-only. Chưa có giá theo đêm/hạng phòng | NEW / BLOCKED | [Tour pricing](../../apps/api/migrations/015_private_tour_pricing.sql) và [public Tour pricing](../../apps/api/migrations/024_public_private_tour_pricing.sql) là mẫu chia kênh và tính server. Cần rate plan, lịch theo đêm/mùa/cuối tuần/ngày đặc biệt, tiền tệ/FX, thuế/phí, trẻ em, giường phụ, cost và estimate. Chờ BR01–15 liên quan. |
+| ACC-A06 · Tiện nghi/chính sách | Editor chung có policy/FAQ dạng content; Showcase có điểm nổi bật tĩnh | EXTEND | [Editor](../../apps/admin/src/features/products/ProductEditor.tsx), [migration content](../../apps/api/migrations/011_catalog_editor_content.sql). Cần taxonomy tiện nghi có lọc và scope cơ sở/phòng, giờ nhận/trả, trẻ em, hủy/đổi và điều kiện per plan. Kiểm lại quyền ghi content khi published vì migration mở rộng live content [022](../../apps/api/migrations/022_private_tour_content_write.sql) chỉ cho Tour. |
+| ACC-A07 · Nhà cung cấp/nội bộ | Chưa có mô hình Lưu trú có xác minh | NEW / BLOCKED | [Tour finance](../../apps/api/migrations/014_catalog_private_tour_finance.sql) chỉ là mẫu tách quyền. Cần nhà cung cấp, hợp đồng/hiệu lực, vốn, tài liệu riêng, retention và audit; phụ thuộc BR20–21, BR25. |
+| ACC-A08 · Công khai/hiển thị | Có publish/unpublish, archive nháp và modal xem nội dung đã lưu | EXTEND | [Editor](../../apps/admin/src/features/products/ProductEditor.tsx), [publicationIssues](../../apps/api/src/modules/admin/catalog-drafts.ts). Validate chung kiểm song ngữ, cover/alt và giá tóm tắt; chưa kiểm phòng, plan, policy hay quyền media của Lưu trú. Website status, PDP preview và cập nhật placement chuyên sâu hiện gắn với Tour. Cần checklist, revision công khai và phân phối đồng nhất. |
+| ACC-W01 · Destination Showcase | Prototype có source, trạng thái REVIEW | EXTEND / REPLACE | [DaNangExperiencePage](../../apps/web/src/features/destinations/components/DaNang/DaNangExperiencePage.jsx), [Accommodation3DScene](../../apps/web/src/features/destinations/components/Accommodation3D/Accommodation3DScene.jsx), [fixture](../../apps/web/src/features/destinations/data/da-nang.config.js). Giữ giao diện, bộ lọc và chọn khách sạn; thay nguồn tĩnh bằng published featured DTO. Thiếu mapping ID và CTA Explorer đang dùng thông báo. |
+| ACC-W02 · Explorer | Có thiết kế, Registry BLOCKED; chưa thấy route/module chuyên biệt | NEW / BLOCKED | [Router](../../apps/web/src/App.jsx), [handoff W02](../../.agents/HANDOFF.md#acc-w02-coordination). Giữ primitives tìm kiếm/filter của Marketplace; cần mặt hiển thị quyết định theo WD-01, facets sao/khu vực/tiện nghi, phân trang và giữ selection. |
+| ACC-W03 · Chi tiết | Modal Showcase và PDP Catalog chung; chưa có detail Lưu trú đầy đủ | EXTEND | [ProductDetail](../../apps/web/src/pages/Marketplace/ProductDetail.jsx), [PDP Foundation](../../apps/web/src/features/commerce/product-detail/ProductDetailFoundation.jsx). Giữ shell/gallery/trạng thái; thêm chi tiết cơ sở, phòng, sức chứa, địa chỉ và chính sách. Modal hiện chỉ là bản đọc nhanh. |
+| ACC-W04 · Chọn phòng/tóm tắt | Trip Builder giữ type, tên và ID fixture; chưa có chọn phòng hoặc tính giá đêm | EXTEND / NEW | [TripBuilderContext](../../apps/web/src/features/destinations/context/TripBuilderContext.jsx), [TripBuilderMorph](../../apps/web/src/features/destinations/components/TripBuilderMorph/TripBuilderMorph.jsx). Cần ngày, phân khách theo phòng, validation/estimate server, cập nhật hoặc xóa selection và xử lý thay đổi dữ liệu. |
+
+### Kiến trúc dùng lại và mức tích hợp
+
+| Thành phần | Phân loại và điểm nối |
+|---|---|
+| Catalog và PostgreSQL | **REUSE** taxonomy, 10 destination ID, UUID/slug, `products`, `product_media`, `product_content`, `product_placements`, projection published và audit/revision. [Migration 007](../../apps/api/migrations/007_product_catalog.sql), [migration 019](../../apps/api/migrations/019_shared_product_rich_content.sql). **NEW** phần mở rộng cơ sở–phòng–rate plan–rule–supplier và snapshot; chưa thấy bảng chuyên biệt trong migrations. Dùng một product identity và một nguồn publication để tránh hai danh mục. |
+| Public API, Marketplace và PDP | **REUSE** Catalog public listing/detail, locale/filter theo ngành, thẻ Marketplace, URL PDP và shell chung. **EXTEND** read model cho room/policy/facets, featured theo destination và placement. [Public catalog routes](../../apps/api/src/modules/catalog/routes.ts), [Marketplace](../../apps/web/src/pages/Marketplace/Marketplace.jsx). Fixture Marketplace local và dữ liệu Showcase là hai nguồn có sẵn, chưa có liên kết định danh được xác minh. |
+| Giá và Admin | **REUSE** hạ tầng role ADMIN, revision/conflict, transaction/audit, pattern Admin Preview và cùng engine server cho Admin/Public. **REPLACE** nguồn fixture/report giá tĩnh và phép tính phía client cho estimate chính thức. **NEW** tính theo đêm/phòng của Lưu trú; giữ nguyên engine, UI và payload Tour. |
+| Destination và Trip Builder | **EXTEND** section W01 và trip state; thêm canonical selection từ property/room/rate-plan ID, ngày, khách và estimate version. Giữ lựa chọn prototype/legacy tương thích khi đọc. **REPLACE** fixture ID làm khóa nghiệp vụ khi có mapping đã duyệt. |
+| Consultation, CRM và Notification | **REUSE** form/receipt, chống gửi trùng, transaction lead/outbox, CRM assigned-only và pattern snapshot giá Tour. **NEW** hợp đồng Accommodation versioned hoặc adapter được hai Lead duyệt, resolve selection/reprice server-side, snapshot bất biến và so sánh current price riêng. **BLOCKED** nếu chưa chốt BR15/16/24/25. Schema [Consultation V1](../../packages/contracts/consultation/v1/request.schema.json) đóng và hiện đã có `privateTour`; [repository](../../apps/api/src/modules/leads/repository.ts), [CRM store](../../apps/api/src/modules/admin-leads/store.ts) và [LeadDrawer](../../apps/admin/src/features/leads/LeadDrawer.tsx) chỉ chứng minh nhánh snapshot Tour, chưa có snapshot Lưu trú. |
+
+### Quyết định cần Owner chốt
+
+| Nhóm | Quyết định trước khi triển khai |
+|---|---|
+| Giá hợp đồng và hiển thị · BR01–07 | Currency gốc và currency hiển thị; nguồn FX, thời hạn và làm tròn; giá thuế/phí inclusive hay exclusive; thứ tự base/weekend/season/special, quy tắc overlap và ngày cuối tuần. |
+| Ngày/khách/phòng · BR08–15, WD-03–04 | Timezone, check-out loại trừ, giới hạn đêm, có cho nhiều loại phòng trong một yêu cầu hay một loại × N, tuổi trẻ em, extra bed, cách cộng phí và hành vi khi giá đổi. Chốt luồng gửi quote-required và đồng bộ ngày với Trip Builder. |
+| Publication và dữ liệu · BR17–22 | Hồ sơ tối thiểu để publish, policy cho quote-only, revision khi sửa bản live, ẩn/archive, nguồn khách sạn Đà Nẵng có quyền dùng hình và mapping IDs, quyền tài liệu nhà cung cấp và retention. |
+| Customer và CRM · WD-01–02/05–06, BR24–25 | Explorer dạng sheet hay URL riêng; DTO song ngữ; thứ tự Destination, Marketplace, Homepage và cách lọc quote-only; cách version intake, ai xem giá hiện tại/snapshot, giới hạn CONSULTANT. Giá vốn và hồ sơ nhà cung cấp ở kênh nội bộ. |
+
+### Thứ tự đề xuất ACC-02–ACC-08
+
+Các stage dưới đây giữ phân công trong Master Spec. Trước ACC-02, hai Lead đối chiếu BR/WD, xác nhận identity + projection, prototype 4W/8A và đóng băng contract theo quyết định Owner. ACC-01 hiện tại chỉ là khảo sát.
+
+| Stage | Đầu ra và phụ thuộc |
+|---|---|
+| ACC-02 | Bổ sung property/room/amenity/policy, identity và publication trên Catalog hiện có. Chốt mapping cơ sở Đà Nẵng và quyền truy cập trước khi giao DTO. |
+| ACC-03 | Một engine giá đêm dùng chung Admin/Public, rate plan/surcharge/FX, media cơ sở/phòng và tách dữ liệu nội bộ. Cần BR về giá, media và fixture thống nhất. |
+| ACC-04 | Hoàn thiện A01–A08 trên editor, media và publication hiện hữu. Tích hợp đủ role, trạng thái và preview với ACC-02/03. |
+| ACC-05 | WEB_AGENT dùng một bộ fixture theo contract ACC-02/03 cho W01–W04; có thể song song ACC-04 khi DTO ổn định. Giữ Marketplace/PDP chung, thay nguồn tĩnh của Showcase. |
+| ACC-06 | Tích hợp API thật trên local; kiểm tra từng projection và placement, quote-only và hide/archive. Chỉ mở khi ACC-03/04/05 sẵn sàng. |
+| ACC-07 | Gắn selection vào Trip Builder, Consultation versioned, snapshot CRM/Notification và xác nhận lại giá. Bảo toàn luồng V1 và Tour riêng. |
+| ACC-08 | QA liên nhóm trên dữ liệu synthetic theo RTM, gồm giá, publication, RBAC/privacy, media, idempotency và hồi quy Tour/CRM. P06 giữ booking, payment và realtime inventory ngoài V1. |
+
+### URL để Owner xem hiện trạng
+
+- [Admin Lưu trú](http://localhost:3000/admin/products/accommodation) và [form tạo hồ sơ](http://localhost:3000/admin/products/accommodation/new). Đường dẫn danh sách trả HTTP 200 ở SPA; inventory trả 401 khi ẩn danh, nên nghiệm thu nội dung Admin cần phiên ADMIN.
+- [Showcase Đà Nẵng](http://localhost:3000/destinations/da-nang#accommodation). Trang trả HTTP 200, section xác định từ source. Chưa kiểm tra tương tác trình duyệt trong lượt này.
+- [Marketplace lọc Lưu trú](http://localhost:3000/marketplace?category=accommodation) và [PDP fixture local](http://localhost:3000/marketplace/products/shop03-demo-accommodation). Public API local trả một mục `shop03-demo-accommodation`, có `illustrative:false` và `quote-only`. APM-01 ghi đây là dữ liệu mẫu có nguồn Catalog; kết quả local chưa xác lập hồ sơ kinh doanh thật hay dữ liệu production.
+
+
+### Đối chiếu dữ liệu nghiệp vụ synthetic ACC-001–ACC-005
+
+Các mã dưới đây là nhãn tham chiếu phục vụ review. Giá, sức chứa và loại phòng do Owner cung cấp để khảo sát. Các ví dụ tính toán chỉ minh họa trên giấy. Chưa có quy tắc chính thức về ngày áp dụng, quyền lợi, thuế/phí hay xác nhận còn phòng.
+
+| Mẫu | Đối chiếu source và phân loại |
+|---|---|
+| **ACC-001 · Resort 5 sao** | **REUSE** một hồ sơ Catalog song ngữ và media chung cấp cơ sở. **EXTEND** hồ sơ loại resort/hạng sao. **NEW** bốn loại đơn vị bán bên dưới, mỗi loại có diện tích, sức chứa, ảnh, tiện nghi và rate plan riêng. Pool Villa vẫn là một loại đơn vị thuộc resort trong mẫu này. |
+| **ACC-002 · Khách sạn 4 sao** | **EXTEND** cùng mô hình cơ sở/phòng với ACC-001 cho Superior, Deluxe, Twin và Family. Giữ tên loại phòng, cấu hình giường và sức chứa thành các thuộc tính riêng. **NEEDS_DECISION** về biến thể giường và cách lưu giá nếu các cấu hình bán khác nhau. |
+| **ACC-003 · Villa nguyên căn** | **REUSE** hồ sơ và media. **EXTEND** mô hình đơn vị bán để hỗ trợ nguyên căn, sức chứa toàn căn và giá theo căn cho kỳ áp dụng. Màn danh sách Lưu trú trong checkout hiện gắn nhãn `/ phòng / đêm` cho giá số. **REPLACE** nhãn cố định bằng đơn vị theo DTO khi có giá theo căn hoặc kỳ. **NEEDS_DECISION** về kỳ tính giá và phụ thu khách vượt mức bao gồm. |
+| **ACC-004 · Căn hộ dịch vụ** | **EXTEND** cùng mô hình cơ sở/đơn vị bán. **NEW** điều kiện giá theo độ dài kỳ lưu trú. **NEEDS_DECISION** về ngưỡng, cách tính theo đêm/tuần/tháng, đêm lẻ, và tương tác giữa mức theo kỳ với giá ngày đặc biệt. |
+| **ACC-005 · Homestay Hội An** | **REUSE** hồ sơ Catalog với Đà Nẵng là điểm đến cha theo mẫu. **BLOCKED** nếu dùng cơ chế điểm phụ hiện hành để gắn Hội An cho Lưu trú. Migration 007 chỉ có 10 destination ID, migration 025 và validation chỉ gắn Hội An cho Tour riêng ở Đà Nẵng. **NEEDS_DECISION** về Hội An là khu vực con hay điểm hiển thị phụ có định danh riêng, cùng hành vi lọc và liên kết. |
+
+**ACC-001 · Dữ liệu tham chiếu nguyên gốc**
+
+| Hạng phòng | Giá tham chiếu (KRW/đêm) | Diện tích | Sức chứa tham chiếu |
+|---|---:|---:|---|
+| Deluxe Garden | 150.000 | 42 m² | 2 người lớn + 1 trẻ em |
+| Deluxe Ocean | 190.000 | 48 m² | 2 người lớn + 1 trẻ em |
+| Family Suite | 320.000 | 75 m² | 4 người lớn + 2 trẻ em |
+| Pool Villa | 650.000 | 250 m² | 6 người lớn + 3 trẻ em |
+
+Các số sức chứa chưa quy định số khách bao gồm trong giá, tuổi trẻ em hay quyền thêm giường. Ví dụ minh họa khi giả định giá áp dụng đồng nhất cả hai đêm và chưa cộng khoản nào: 1 Deluxe Garden và 1 Deluxe Ocean × 2 đêm có tạm tính **680.000 KRW**, với hai dòng giá **150.000** và **190.000 KRW** mỗi đêm. Trường hợp này giúp phân biệt số lượng phòng với giỏ nhiều hạng phòng, vốn còn mở ở WD-03.
+
+| Nghiệp vụ | Phân loại và bằng chứng |
+|---|---|
+| Nhiều loại phòng, ảnh và tiện nghi riêng | **REUSE** UUID/slug, thư viện asset, alt/caption KO/VI cấp Catalog. **NEW** room ID, album và tiện nghi theo phòng, và tách thuộc tính phòng khỏi tiện nghi toàn cơ sở. Checkout có [AccommodationList](../../apps/admin/src/features/products/AccommodationList.tsx) với `roomTypeCount` và metadata dạng tùy chọn, dùng [inventory chung](../../apps/api/src/modules/admin/catalog-drafts.ts). Các trường giao diện chưa có mô hình phòng tương ứng ở backend. |
+| Giá ngày thường, cuối tuần, cao điểm, ngày lễ | **REUSE** mẫu kiểm tra khoảng ngày và phát hiện giao nhau từ [Tour pricing](../../apps/api/src/modules/admin/tour-pricing.ts). **NEW** lịch giá theo từng room/plan/đêm. **NEEDS_DECISION** về ngày cuối tuần, ngày lễ theo lịch nào, thứ tự ưu tiên nếu các lớp trùng nhau, và xử lý đêm thiếu giá (BR05–10). |
+| Rate Plan và bữa ăn | **NEW** rate plan theo hạng phòng và ngày hiệu lực. Cần đánh giá Room Only, Breakfast, Half Board, Full Board. **NEEDS_DECISION** về việc Non-refundable là plan riêng hay điều kiện hủy gắn với từng plan bữa ăn, cách định giá bữa ăn cho trẻ em và quyền lợi theo đêm. Package của Tour chỉ là nguồn tham khảo về UI và validation. |
+| Sức chứa, tuổi, giường phụ, hủy | **EXTEND** nội dung policy/FAQ song ngữ. **NEW** validation số người lớn, trẻ em và tổng theo từng phòng, tuổi lúc check-in, giường phụ và điều khoản hủy theo plan. **NEEDS_DECISION** về khách bao gồm trong giá, ngưỡng tuổi, extra bed có tăng sức chứa hay chỉ thay cách bố trí, cutoff hủy và mức phí (BR12–14). |
+| Estimate từng đêm, nhiều phòng, nhiều loại phòng, phụ thu | **REUSE** mẫu estimate server + revision của [Tour](../../apps/api/src/modules/catalog/tour-pricing-routes.ts). **NEW** breakdown theo đêm/phòng/plan, phân bổ khách, phụ thu theo đêm/phòng/khách và xử lý đổi giá. **REPLACE** giá tóm tắt hoặc phép tính client làm nguồn tổng tiền. **BLOCKED** cho contract giỏ nhiều loại phòng tới khi chốt WD-03. **NEEDS_DECISION** về cộng dồn phụ thu, thuế/phí, cách xử lý giá đổi và chênh lệch làm tròn (BR04, BR11–16). |
+| KO/VI, KRW/VND, vốn và giá bán | **REUSE** nội dung KO/VI và pattern tách giá bán public khỏi vốn nội bộ từ [Tour finance](../../apps/api/migrations/014_catalog_private_tour_finance.sql). **EXTEND** KO/VI cho room, tiện nghi và điều khoản. **NEW** currency gốc per plan, nguồn/hiệu lực FX, rounding, vốn theo hợp đồng, quyền truy cập và audit. **NEEDS_DECISION** về currency hiển thị và quản lý tỷ giá (BR01–04, BR25). |
+| Marketplace, PDP và Destination | **REUSE** danh mục, card, shell PDP, gallery và published projection. **EXTEND** listing có giá/đơn vị phù hợp, PDP nhận room/plan, và Destination lấy cùng product ID và placement. **REPLACE** fixture Showcase làm nguồn nghiệp vụ. **BLOCKED** cho placement Hội An của Lưu trú với rule riêng Tour đang có. [Public Catalog](../../apps/api/src/modules/catalog/routes.ts) · [Showcase](../../apps/web/src/features/destinations/components/Accommodation3D/Accommodation3DScene.jsx) · [Migration 025](../../apps/api/migrations/025_catalog_hoi_an_secondary.sql). |
+| Trip Builder và CRM Snapshot | **EXTEND** lựa chọn type/tên/ID trong [Trip Builder](../../apps/web/src/features/destinations/context/TripBuilderContext.jsx) thành selection có room/plan, ngày, phân bổ khách và estimate version. **REUSE** transaction intake và snapshot Tour làm mẫu. **NEW** snapshot Lưu trú bất biến với breakdown/public total đã gửi, tách giá hiện tại và giữ giá vốn ở kênh riêng. **BLOCKED** nếu đưa thẳng field mới vào [Consultation V1](../../packages/contracts/consultation/v1/request.schema.json) vì schema đóng. Cần chốt contract versioned (BR24), reprice trước submit và quy tắc quyền CRM. [Lead repository](../../apps/api/src/modules/leads/repository.ts). |
+
+**Trạng thái: READY_FOR_OWNER_REVIEW.** Các mẫu bổ sung đầu vào cho ACC-02/03 và kiểm tra biên WD-03 ở ACC-07. Đợt này chỉ đọc source và bổ sung báo cáo, không seed dữ liệu, chạy build/test, sửa code hoặc deploy.
+
+
+## ACC-02 · Accommodation Business Spec · 2026-12-05
+
+**Phạm vi hiện hành theo quyết định Owner mới nhất:** giữ tám tab Admin và các thao tác prototype, tái sử dụng Shared Catalog và Tour riêng V1. Quyết định này thay phương án năm tab. Giữ bốn đợt và mã BR01–BR20 theo [Business Rules Register](#d003--business-rules-register). Các phần TPMS và ACC-01 vẫn là nguồn yêu cầu, dữ liệu mẫu và bằng chứng lịch sử.
+
+| Tab Admin | Đợt 01 | Đợt tiếp theo |
+|---|---|---|
+| Thông tin & phân loại | Hồ sơ Catalog, loại hình, sao, khu vực, địa chỉ, tọa độ, nội dung KO/VI | Public projection ở đợt 03 |
+| Hình ảnh & Video | Cover, gallery, sửa alt/caption, video qua kho media chung | Trình bày public ở đợt 03 |
+| Hạng phòng | Quản lý danh sách, lọc/sắp xếp, tạo/sửa/nhân bản/ẩn/xóa, mã, diện tích, sức chứa, giường, media và tiện nghi riêng | Rate Plan theo hạng ở đợt 02 |
+| Bảng giá & phụ thu | Giữ giao diện và trường số gói giá chờ nghiệp vụ | Rate Plan, bảng giá, phụ thu, pricing engine, preview ở đợt 02 |
+| Tiện ích & dịch vụ | Tiện ích cơ sở/phòng, dịch vụ bao gồm/không bao gồm | Dữ liệu public ở đợt 03 |
+| Chính sách & FAQ | Giờ nhận/trả, ghi chú KO/VI trẻ em/giường phụ/hoàn hủy, policy và FAQ | Áp quy tắc vào giá ở đợt 02 |
+| Nhà cung cấp | Tên, liên hệ, email, ghi chú nội bộ trong Admin | Hợp đồng và tệp riêng chờ quyết định BR20 |
+| Hiển thị website | Giữ giao diện, trạng thái và thao tác Catalog hiện hữu | Hoàn thiện projection/vị trí/preview Customer ở đợt 03 |
+
+Accommodation dùng product ID của Catalog; Room Type có UUID ổn định thuộc đúng product và metadata riêng. Cấu trúc dự kiến giữ Accommodation → Room Types → Rate Plans → Rates/Surcharges. Đợt 01 giữ điểm nối UI cho gói giá; lưu và tính giá theo plan thuộc đợt 02. Chính sách tài chính và tài liệu nhà cung cấp dùng dữ liệu Admin riêng. Booking, thanh toán và tồn phòng realtime chưa triển khai.
+
+### Truy vết BR01–BR20
+
+| Mã TPMS | Nội dung và điểm quyết định | Đợt |
+|---|---|---|
+| BR01 | Currency gốc và hiển thị · NEEDS_DECISION | 02 |
+| BR02 | Nguồn, thời hạn FX và làm tròn · NEEDS_DECISION | 02 |
+| BR03 | Minor units/precision và JSON · đề xuất kỹ thuật, chờ contract | 02 |
+| BR04 | Thuế và phí bao gồm hoặc cộng riêng · NEEDS_DECISION | 02 |
+| BR05 | Ưu tiên giá theo ngày, mùa, cuối tuần và đặc biệt · NEEDS_DECISION | 02 |
+| BR06 | Chồng lấn giữa/lớp cùng loại · NEEDS_DECISION | 02 |
+| BR07 | Ngày cuối tuần · NEEDS_DECISION | 02 |
+| BR08 | Timezone theo cơ sở · đề xuất, NEEDS_DECISION | 02 |
+| BR09 | Check-out loại trừ · đề xuất, NEEDS_DECISION | 02 |
+| BR10 | Thiếu giá hiển thị cần báo giá · theo register đã duyệt; tiếp tục gửi tư vấn · NEEDS_DECISION | 02/04 |
+| BR11 | Giới hạn số đêm theo plan · NEEDS_DECISION | 02 |
+| BR12 | Phân bổ khách/phòng, giỏ nhiều hạng · NEEDS_DECISION; đợt 01 kiểm sức chứa cơ bản | 02/03 |
+| BR13 | Nhóm tuổi, thời điểm tính tuổi · NEEDS_DECISION | 02 |
+| BR14 | Giường phụ và cộng dồn phụ thu · NEEDS_DECISION; đợt 01 lưu mô tả | 02 |
+| BR15 | Tính lại và xác nhận khi giá đổi · NEEDS_DECISION | 04 |
+| BR16 | Phiên bản snapshot và trường bất biến · đề xuất, chờ contract | 04 |
+| BR17 | Hành vi unpublish/archive đối với selection · NEEDS_DECISION | 03/04 |
+| BR18 | Revision làm việc khi sửa bản đã công khai · NEEDS_DECISION | 03 |
+| BR19 | Provider/quyền sử dụng public media · NEEDS_DECISION; đợt 01 dùng kho Catalog hiện có | 03 |
+| BR20 | Phân quyền và storage tài liệu nhà cung cấp · NEEDS_DECISION; đợt 01 lưu hồ sơ nội bộ cơ bản | 01/đợt sau |
+
+### Thứ tự triển khai
+
+1. **Đợt 01** — Hoàn thiện Admin/API/PostgreSQL cho thông tin, media, hạng phòng, tiện ích, chính sách, nhà cung cấp.
+2. **Đợt 02** — Bảng giá, Rate Plan, phụ thu và Pricing Engine.
+3. **Đợt 03** — Customer Website, PDP, chọn phòng và hiển thị website.
+4. **Đợt 04** — Trip Builder, Consultation, CRM và nghiệm thu tổng thể.
+
+Mỗi đợt demo local bằng dữ liệu thật và chờ Owner Acceptance trước khi chuyển tiếp. Quyết định mở được xử lý ở đợt liên quan.
+
+### Đợt 01 · READY_FOR_OWNER_REVIEW
+
+- Migration `026_accommodation_admin_foundation.sql` áp dụng trên `superez_lead_dev`. Bảng hồ sơ và hạng phòng mở rộng dùng FK Catalog và RLS. Admin lưu cùng revision, CSRF, session và audit của draft; xác minh capacity, chính sách và loại media trước khi ghi. Thông tin nhà cung cấp không chọn vào projection public.
+- Năm hồ sơ synthetic có **16 hạng phòng** theo phân bổ **4/4/1/4/3**. Danh sách Chrome có **6 cơ sở**, gồm một hồ sơ cũ. Không tạo trùng cơ sở. Golden River đã published trên **local** trước đợt này và giữ nguyên trạng thái, bốn cơ sở synthetic còn lại giữ draft.
+- Chrome xác nhận tám tab, các trường đã lưu sau reload, và ảnh hạng phòng tải được. Đã kiểm tra tạo bản sao, lưu trạng thái ẩn và xóa đúng hạng phòng thử tạm; bốn hạng gốc của Ocean Pearl được giữ nguyên. API local trả 422 với sức chứa hoặc media sai, 409 với revision cũ, 403 với CSRF sai và 401 khi ẩn danh. PDP public local của Golden River không có trường nhà cung cấp hoặc ghi chú vốn. Typecheck Admin/API đạt. Không triển khai production.
+- Demo [danh sách Lưu trú](http://localhost:3000/admin/products/accommodation) · [Ocean Pearl và bốn hạng phòng](http://localhost:3000/admin/products/accommodation/1c413b75-30a6-499e-ad76-31e78567be02).
+
+
+### Nghiệm thu tab Hạng phòng · Golden River Hotel · 2026-12-05
+
+**READY_FOR_OWNER_REVIEW.** Chrome local trên [Golden River Hotel](http://localhost:3000/admin/products/accommodation/19066045-3420-45db-a542-0bdbf9c26c1c), với phiên Admin. Chỉ kiểm thử tab Hạng phòng. Kết quả lưu dựa trên PATCH thành công và đọc lại qua GET/reload; nút **Lưu hạng phòng** trong drawer chỉ áp dụng vào bản đang chỉnh cho tới khi bấm **Lưu thay đổi** của hồ sơ.
+
+| # | Tiêu chí | Kết quả | Bằng chứng |
+|---|---|---|---|
+| 1 | Thêm phòng KO/VI | PASS | Tạo tên, mô tả và hướng nhìn hai ngôn ngữ. Trước lưu hồ sơ API vẫn trả 4 hạng gốc. Sau PATCH, GET đọc lại hạng mới. |
+| 2 | Chỉnh sửa thuộc tính | PASS | Đọc lại tên/mã mới, 54 m², giường queen, hướng vườn và sức chứa 4. |
+| 3 | Upload, thay, sắp xếp và xóa ảnh | PARTIAL | Upload PNG trả 201, kéo-thả đổi thứ tự và GET giữ đúng thứ tự. Thay ảnh/loại bỏ ảnh cập nhật gallery. Khi thay ảnh đang làm cover, URL cover trong drawer vẫn cũ và GET sau lưu trả `coverUrl: null`. |
+| 4 | Tiện nghi và gói giá | PARTIAL | Thay đổi tiện nghi lưu trong payload phòng. Nút gói giá mở tab Bảng giá & phụ thu, giao diện báo chờ API. Chưa có lưu hay liên kết Rate Plan ở đợt này. |
+| 5 | Nhân bản và tính độc lập | PASS | Bản sao có UUID khác. Đổi tên bản sao không sửa tên nguồn. |
+| 6 | Nháp, hiển thị, ẩn | PASS | Lần lượt đọc lại `draft`, `visible`, `hidden` từ API quản trị. Phạm vi chỉ gồm Admin. |
+| 7 | Nổi bật và thứ tự | PASS | Cờ nổi bật và thứ tự 1 đọc lại đúng. Danh sách dùng thứ tự sau khi tải lại. |
+| 8 | Tìm kiếm, lọc, sắp xếp và thống kê | PASS | Tìm theo tên và mã, mỗi lần trả đúng một thẻ. Bộ lọc Đã ẩn hiển thị 1 và danh sách còn một mục. Quan sát ba cách sắp xếp theo tên, diện tích và thứ tự. |
+| 9 | Xóa và xác nhận | PASS | Hủy trong dialog giữ bản sao. Xác nhận rồi lưu xóa đúng UUID. |
+| 10 | Validation | PASS | Drawer chặn lần áp dụng có tên thiếu, diện tích 0 hoặc tổng sức chứa vượt giới hạn. |
+| 11 | Lưu/reload/tab/KO–VI | PASS | Sau khi mở lại URL, chuyển tab và đổi KO/VI, tên đã chỉnh hiện đúng theo locale. |
+| 12 | Cô lập theo cơ sở | PASS | JSON toàn bộ hạng phòng Ocean Pearl giống nhau trước và sau thao tác tại Golden River. |
+| — | Sticky header | PASS | Chrome actionability xác nhận nút Thêm và Chỉnh sửa nhận được click sau cuộn ở chiều rộng 1440, 1024 và 390 px. |
+
+**Nguyên nhân lỗi ảnh cover.** Bốn ảnh gốc vẫn decode ở chiều rộng 301 px. Luồng `replace-image` thay URL của gallery item nhưng không cập nhật lựa chọn cover của drawer. Khi serialize, workspace dò cover theo URL. URL cũ không còn trong gallery nên PATCH lưu null và card phòng hiện biểu tượng thay ảnh. Đề xuất giữ tham chiếu cover bằng ID của ảnh trong gallery và cập nhật cover trong cùng thao tác thay ảnh, sau đó kiểm thử replace → save → reload với ảnh vẫn được chọn. [Media workspace](../../apps/admin/src/features/products/accommodation/AccommodationMediaWorkspace.tsx#L629) · [Workspace serialization](../../apps/admin/src/features/products/accommodation/AccommodationWorkspace.tsx#L227).
+
+Hai lượt Chrome đã dọn hết phòng thử. Hồ sơ và bốn phòng Golden River khớp dữ liệu ban đầu, sau khi loại trừ revision/audit phát sinh qua thao tác lưu. Năm asset thử và mười tệp biến thể local đã xóa sau khi xác minh đúng hash, tên và không còn tham chiếu. Không sửa source, không deploy.

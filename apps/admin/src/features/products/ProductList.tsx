@@ -10,6 +10,7 @@ import type {InventoryItem,Publication} from './drafts';
 import {categories,categoryName,isEditorKind} from './model';
 import {ComingSoon} from './ProductWorkspace';
 import {PrivateTourList} from './PrivateTourList';
+import {AccommodationList} from './AccommodationList';
 import {dateTime} from '../../ui/format';
 import css from './products.module.css';
 
@@ -17,6 +18,7 @@ export function ProductList(){
   const {t}=useLocale();
   const {category}=useParams();
   if(category==='private-tours')return <PrivateTourList/>;
+  if(category==='accommodation')return <AccommodationList/>;
   if(category&&!isEditorKind(category)){
     if(!categories.some(([id])=>category===id))return <StateView kind="error" message={t('Không tìm thấy ngành hàng.','카테고리를 찾을 수 없습니다.')}/>;
   }

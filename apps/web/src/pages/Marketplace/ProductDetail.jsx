@@ -5,6 +5,7 @@ import Header from '../../components/layout/Header/Header';
 import { useConsultation } from '../../context/ConsultationContext';
 import { useLanguage } from '../../context/LanguageContext';
 import ProductDetailFoundation from '../../features/commerce/product-detail/ProductDetailFoundation';
+import getAccommodationExperience from '../../features/commerce/product-detail/accommodation/AccommodationExperience';
 import getPrivateTourExperience from '../../features/commerce/product-detail/private-tour/PrivateTourExperience';
 import { productPlaceLabel, basisLabel, mediaUrl } from './marketplaceData';
 import { listQuery } from './productDetailData';
@@ -38,7 +39,7 @@ export default function ProductDetail() {
       related={related} destinationCatalog={destinationCatalog}
       relatedPath={productDetailPath} relatedStatus={<CatalogState request={related} text={tr} />}
       Image={CatalogImage} resolveMedia={mediaUrl} formatPriceBasis={basisLabel}
-      experience={getPrivateTourExperience(product)} />
+      experience={product.categoryId === 'accommodation' ? getAccommodationExperience(product) : getPrivateTourExperience(product)} />
       : <main className="market pd"><div className="market-wrap pd-missing">
         <CatalogState request={detail} text={tr} missing />
         <Link className="pd-back" to={returnTo}><ArrowLeft size={17} />{tr('상품 목록으로', 'Quay lại Marketplace')}</Link>

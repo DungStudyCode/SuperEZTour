@@ -17,9 +17,10 @@ import type { Employee, Identity } from './store.ts';
 import type { InventoryQuery } from './catalog-drafts.ts';
 import { archiveTours, bulkArchiveResult, bulkArchiveSchema, checkSlugAvailability, createDraft, createSchema, createTourSchema, destinationsSchema, startPrivateTour, inventoryParams, inventorySchema, listCatalogDestinations, listInventory, listDrafts, listSchema, pageSchema, productParams, publishProduct, publishSchema, readDraft, recordSchema, revisionSchema, slugAvailabilityParams, slugAvailabilityResult, unpublishProduct, updateDraft, updateSchema } from './catalog-drafts.ts';
 import { duplicatePrivateTour, setPrivateTourSales, tourSalesSchema } from './catalog-drafts.ts';
-import { readTourPreview, readTourWebsiteStatus, websiteStatusSchema } from './catalog-drafts.ts';
+import { readAccommodationPreview, readTourPreview, readTourWebsiteStatus, websiteStatusSchema } from './catalog-drafts.ts';
 import type { DraftInput } from './catalog-drafts.ts';
 import {maxUploadBytes,mediaKey,prepareMedia,readDisplay,saveMedia} from '../catalog/media-storage.ts';
+import {accommodationCreateSchema,accommodationUpdateSchema} from './catalog-drafts.ts';
 import type {SupportedMediaMime} from '../catalog/media-storage.ts';
 
 const path = '/api/v1/admin/';
@@ -293,6 +294,10 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       reply.header('X-Robots-Tag','noindex, nofollow');
       return readTourPreview(pool,id(request));
     });
+    route('GET','/catalog/accommodation/drafts/:productId/preview','admin',{params:productParams},{},(request,reply)=>{
+      reply.header('X-Robots-Tag','noindex, nofollow');
+      return readAccommodationPreview(pool,id(request));
+    });
     route('GET','/catalog/drafts/:productId/website-status','admin',{params:productParams},{200:websiteStatusSchema},request=>readTourWebsiteStatus(pool,id(request)));
     route('POST','/catalog/drafts','admin',{body:createSchema},{201:recordSchema},async(request,reply,actor)=>{
       const result=await inside(request,actor!,true,(db,current)=>createDraft(db,current.id,request.body as DraftInput&{category:string}));
@@ -303,6 +308,21 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
         const input=request.body as DraftInput&{revision:number};
         return updateDraft(db,current.id,id(request),input.revision,input);
       }));
+    route('POST','/catalog/accommodation/drafts','admin',{body:accommodationCreateSchema},{201:recordSchema},
+      async(request,reply,actor)=>{
+        const result=await inside(request,actor!,true,(db,current)=>
+          createDraft(db,current.id,request.body as DraftInput&{category:'accommodation'}));
+        return reply.code(201).send(result);
+      },256*1024);
+    route('PATCH','/catalog/accommodation/drafts/:productId','admin',
+      {params:productParams,body:accommodationUpdateSchema},{200:recordSchema},(request,_reply,actor)=>
+        inside(request,actor!,true,async(db,current)=>{
+          const {rows:[row]}=await db.query<{category_id:string}>(
+            'SELECT category_id FROM superez_catalog.products WHERE id=$1 AND NOT illustrative',[id(request)]);
+          if(row?.category_id!=='accommodation')throw new ApiError(404,'NOT_FOUND');
+          const input=request.body as DraftInput&{revision:number};
+          return updateDraft(db,current.id,id(request),input.revision,input);
+        }),256*1024);
     route('POST','/catalog/drafts/:productId/archive','admin',{params:productParams,body:revisionSchema},{200:recordSchema},
       (request,_reply,actor)=>inside(request,actor!,true,(db,current)=>
         updateDraft(db,current.id,id(request),(request.body as {revision:number}).revision)));

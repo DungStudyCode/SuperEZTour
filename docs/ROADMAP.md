@@ -10,4 +10,14 @@
      - **Task 07.2 — Dedicated `/consultation` Page:** Trang tư vấn hành trình riêng độc lập cho khách muốn gửi yêu cầu chi tiết trực tiếp.
      - **Task 07.3 — Website-wide Consultation Integration:** Đồng bộ điểm chạm tư vấn xuyên suốt Homepage, Destination Pages, Travel Journal và Contextual Commerce.
 
+
+## Accommodation V1 · cấu trúc tám tab
+
+1. **Đợt 01 — READY_FOR_OWNER_REVIEW.** Admin/API/PostgreSQL cho thông tin, media, phòng, tiện ích, chính sách và nhà cung cấp; sáu cơ sở local gồm năm mẫu có 16 hạng phòng.
+2. **Đợt 02** — Bảng giá, Rate Plan, phụ thu và Pricing Engine.
+3. **Đợt 03** — Customer Website, PDP, chọn phòng và hiển thị website.
+4. **Đợt 04** — Trip Builder, Consultation, CRM và nghiệm thu tổng thể.
+
+Mỗi đợt có demo local và Owner Acceptance trước khi chuyển tiếp. Xem [Master Spec](architecture/ACCOMMODATION_MASTER_SPEC.md#acc-02--accommodation-business-spec--2026-12-05).
+
 [Trạng thái hiện tại](PROJECT_STATUS.md) · [Task Registry](../.agents/ACTIVE_TASKS.md).

@@ -52,6 +52,10 @@ export type TourFinance={
   unit:'person'|'group';costAmount:number|null;costCurrency:'KRW'|'VND';saleAmount:number|null;saleCurrency:'KRW'|'VND';
 };
 export type CatalogDraft = {
+  accommodation?: {
+    profile:import('./accommodation/AccommodationModules').AccommodationExtendedState;
+    rooms:import('./accommodation/roomManagerModel').RoomTypeItem[];
+  };
   id:string; category:'private-tours'|'accommodation'; slug:string; destination:string;
   nameKo:string|null; nameVi:string|null; summaryKo:string|null; summaryVi:string|null;
   revision:number; publication:Publication; salesStatus?:'closed'|'inquiry'|'open'; updatedAt:string;coverUrl?:string|null;
