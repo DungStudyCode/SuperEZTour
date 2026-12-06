@@ -65,12 +65,21 @@ test('tour media persists ordered uploads and projects shared assets to Customer
   await page.getByRole('menuitem',{name:'Xem trước'}).click();
   await expect(page.getByRole('dialog').locator('iframe')).toHaveAttribute('src',/^https:\/\/player\.vimeo\.com\/video\/123456789/);
   await page.keyboard.press('Escape');
+  const mixed = page.locator('[data-mixed-media-id]');
+  const drag = (from: number, to: number) =>
+    mixed.nth(from).getByRole('button',{name:'Kéo để sắp xếp trong album'}).dragTo(mixed.nth(to));
+  const mixedKinds = () => mixed.evaluateAll(items=>items.map(item=>item.getAttribute('data-kind')));
+  await expect.poll(mixedKinds).toEqual(['image','image','video']);
+  await drag(2,0);
+  await expect.poll(mixedKinds).toEqual(['video','image','image']);
+  await drag(0,1);
+  await expect.poll(mixedKinds).toEqual(['image','video','image']);
   await button('Lưu nháp').click();
   await expect(page.getByText('Đã lưu thay đổi.',{exact:true})).toBeVisible();
   await page.reload();
   await mediaTab.click();
   await expect(cards.nth(0).locator('img')).toHaveAttribute('src',pathBefore!);
-  await expect(page.getByText('Video đã chỉnh sửa',{exact:true})).toBeVisible();
+  await expect(page.getByTitle('Video đã chỉnh sửa',{exact:true})).toBeVisible();
   await button('KO').click();
   await expect(page.getByRole('heading',{name:'대표 이미지',exact:true})).toBeVisible();
   await button('VI').click();
@@ -79,6 +88,8 @@ test('tour media persists ordered uploads and projects shared assets to Customer
   const headers = {'X-CSRF-Token':csrf.csrfToken, Origin:origin};
   const read = async () => (await page.request.get(admin+'/catalog/drafts/'+id)).json();
   const draft = await read();
+  expect(draft.mediaOrder).toEqual([draft.gallery[0].id,draft.videos[0].id,draft.gallery[1].id]);
+  await expect.poll(mixedKinds).toEqual(['image','video','image']);
   const readiness = await page.request.get(admin+'/catalog/drafts/'+id+'/website-status');
   expect(readiness.status()).toBe(200);
   expect((await readiness.json()).issues).toContain('pricing');
@@ -99,10 +110,56 @@ test('tour media persists ordered uploads and projects shared assets to Customer
   const publish = await page.request.post(admin+'/catalog/products/'+id+'/publish',{headers,data:{revision:ready.revision}});
   expect(publish.status(),await publish.text()).toBe(200);
   const published = await publish.json();
-  const clone = await page.request.post(admin+'/catalog/tours/'+id+'/duplicate',{headers,data:{revision:published.revision}});
+  const api = process.env.SUPEREZ_ADMIN_E2E_BASE_URL ? origin : 'http://127.0.0.1:'+(process.env.SUPEREZ_ADMIN_API_PORT??'3103');
+  const catalog = api+'/api/v1/catalog';
+  const productUrl = catalog+'/products/'+published.slug;
+  const initialOrder = [published.gallery[0].url,published.videos[0].url,published.gallery[1].url];
+  expect(published.mediaOrder).toEqual(draft.mediaOrder);
+  const publicOrder = async () => {
+    const response = await request.get(productUrl);
+    expect(response.status()).toBe(200);
+    return (await response.json()).media.map((item:{url:string})=>item.url);
+  };
+  expect(await publicOrder()).toEqual(initialOrder);
+  if (process.env.SUPEREZ_ADMIN_E2E_BASE_URL && process.env.SUPEREZ_NOTIFICATION_CUSTOMER_URL) {
+    const customerPage=await page.context().newPage();
+    try {
+      await customerPage.goto(new URL('/marketplace/products/'+published.slug,process.env.SUPEREZ_NOTIFICATION_CUSTOMER_URL).href);
+      const tiles=customerPage.locator('.pd-mosaic button[data-media-id]');
+      await expect(tiles).toHaveCount(3);
+      expect(await tiles.evaluateAll(items=>items.map(item=>item.getAttribute('data-media-id')))).toEqual(published.mediaOrder);
+      await expect(tiles.nth(1)).toHaveAttribute('data-media-kind','video');
+    } finally {
+      await customerPage.close();
+    }
+  }
+  const hidden = await page.request.post(admin+'/catalog/products/'+id+'/unpublish',{headers,data:{revision:published.revision}});
+  expect(hidden.status(),await hidden.text()).toBe(200);
+  expect((await request.get(productUrl)).status()).toBe(404);
+  const republished = await page.request.post(admin+'/catalog/products/'+id+'/publish',{headers,data:{revision:(await hidden.json()).revision}});
+  expect(republished.status(),await republished.text()).toBe(200);
+  expect(await publicOrder()).toEqual(initialOrder);
+  const clone = await page.request.post(admin+'/catalog/tours/'+id+'/duplicate',{headers,data:{revision:(await republished.json()).revision}});
   expect(clone.status(),await clone.text()).toBe(201);
   const cloned = await clone.json();
   expect(cloned.gallery.map((item:{url:string})=>item.url)).toEqual(published.gallery.map((item:{url:string})=>item.url));
+  expect(cloned.mediaOrder).toEqual([cloned.gallery[0].id,cloned.videos[0].id,cloned.gallery[1].id]);
+  const clonedPath = admin+'/catalog/drafts/'+cloned.id;
+  const legacyBody = {
+    revision:cloned.revision,slug:cloned.slug,destination:cloned.destination,
+    nameVi:cloned.nameVi,nameKo:cloned.nameKo,summaryVi:cloned.summaryVi,summaryKo:cloned.summaryKo,
+  };
+  const incomplete = await page.request.patch(clonedPath,{headers,data:{...legacyBody,mediaOrder:[cloned.gallery[0].id]}});
+  expect(incomplete.status()).toBe(422);
+  expect((await incomplete.json()).error.code).toBe('INVALID_CATALOG_MEDIA_ORDER');
+  const legacy = await page.request.patch(clonedPath,{headers,data:{
+    ...legacyBody,galleryOrder:cloned.gallery.map((item:{id:string})=>item.id),
+    addVideos:[{url:'https://vimeo.com/987654321',titleVi:'Video cũ',titleKo:'이전 영상'}],
+  }});
+  expect(legacy.status(),await legacy.text()).toBe(200);
+  const savedLegacy = await legacy.json();
+  expect(savedLegacy.mediaOrder).toEqual([...cloned.mediaOrder,savedLegacy.videos[1].id]);
+  expect(savedLegacy.coverUrl).toBe(cloned.coverUrl);
 
   await page.reload();
   await mediaTab.click();
@@ -121,8 +178,6 @@ test('tour media persists ordered uploads and projects shared assets to Customer
   const cloneDraft = await page.request.get(admin+'/catalog/drafts/'+cloned.id);
   expect((await cloneDraft.json()).coverUrl).toBe(published.coverUrl);
 
-  const api = 'http://127.0.0.1:'+(process.env.SUPEREZ_ADMIN_API_PORT??'3103');
-  const catalog = api+'/api/v1/catalog';
   const detail = await (await request.get(catalog+'/products/'+updated.slug)).json();
   expect(detail.cover.url).toBe(updated.coverUrl);
   expect(detail.media.map((item:{url:string})=>item.url)).toEqual([updated.gallery[0].url,updated.videos[0].url]);
@@ -135,7 +190,7 @@ test('tour media persists ordered uploads and projects shared assets to Customer
 
   const customer = process.env.SUPEREZ_NOTIFICATION_CUSTOMER_URL;
   if (customer) {
-    await page.route('**/api/v1/catalog/**',async route=>{
+    if (!process.env.SUPEREZ_ADMIN_E2E_BASE_URL) await page.route('**/api/v1/catalog/**',async route=>{
       const url = new URL(route.request().url());
       await route.fulfill({response:await route.fetch({url:api+url.pathname+url.search})});
     });
@@ -150,7 +205,9 @@ test('tour media persists ordered uploads and projects shared assets to Customer
   await cards.getByRole('button',{name:'Menu thao tác ảnh'}).click();
   await page.getByRole('menuitem',{name:'Thay thế ảnh'}).click();
   const library = page.getByRole('dialog',{name:'Thay thế hình ảnh'});
-  await library.getByRole('button',{name:/tour-media-first/}).click();
+  await library.getByPlaceholder('Tìm theo tên tệp…').fill(published.gallery[1].filename);
+  const replacement = published.gallery[1].url.replace('/v1/catalog/','/v1/admin/catalog/');
+  await library.getByRole('button').filter({has:page.locator(`img[src="${replacement}"]`)}).click();
   await button('Menu thao tác video').click();
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('menuitem',{name:'Gỡ khỏi sản phẩm'}).click();

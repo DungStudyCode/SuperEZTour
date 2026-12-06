@@ -245,3 +245,362 @@ Giữ relative API URLs. Trong rehearsal, thử Web/Admin tại `https://localho
 | `vietnam-travel-data-esim` | `2c2b3365-22aa-5505-a980-7ada4546eed8` | 2 / published | Có | V | KEEP_ONLINE |
 
 ADMIN_LEAD review G0 để mở G1. Điều kiện vào rehearsal là snapshot DB/media nhất quán và bản phục hồi được duyệt. Trước cutover, khóa manifest với expected Production revision/digest, field-level decisions và dependency/media checks đầy đủ. Chưa chạy backup mới, restore, migration, import hay đổi runtime.
+
+### G1 · Backup và isolated rehearsal
+
+**G1_READY_FOR_FINAL_REVIEW** · 2026-12-06 · ADMIN_LEAD đã nghiệm thu G0 và mở G1. Evidence chốt ở mục G1 final integration & recovery. **G2/G3 LOCKED · Production Business Launch NO-GO.** Các thử nghiệm đã thực hiện giữ nguyên kiến trúc mục tiêu. Mục này cập nhật checkpoint G0 lịch sử ở trên.
+
+#### Backup, restore và migration
+
+| Bằng chứng | Production snapshot | Local snapshot |
+|---|---|---|
+| Backup ID và phạm vi | `data-unification-g1-gDZFT7R2` dưới `/opt/superez/backups`, thư mục 0700 trên VPS. Ba schema PostgreSQL và original/display. DB read-only. | `data-unification-g1-1b6dda9ba14342a68bfc3b97bd7e91dc` dưới `.local`, ACL riêng. Ba schema và 90 file media. |
+| Kích thước / SHA-256 DB | 206.669 B / `b50fcd46abd6a33bb5124fd1f452686c086c060824a2082f88742022e35bba45` | 307.872 B / `dc360b22767c10b8de19436958268fb555f96464ed6df0e4d04793ef606f57e7` |
+| Kích thước / SHA-256 media | 2.088.960 B / `01ec88fb29b40ab2ab272f04353f18e4a373299e7d54500c1f35973ee9870f58` | 14.887.936 B / `22ebbd318f719f4fb83031f652dd6dd42b720a3635da6e248f21bd4518c6c205` |
+| Cửa sổ quan sát / thời gian restore | Backup 03:40:47–03:40:55 UTC, **8 giây**. Restore thử **5 giây**. Manifest SHA-256 6 file media trước/sau backup trùng, 6 file restore kiểm lại đạt. | Backup bắt đầu 03:41:00.927 UTC, khoảng **1 giây**. Restore thử **3 giây**. Sau restore, 90/90 file khớp hash với nguồn Local tại lần kiểm tra. |
+
+RTO đo ở đây là thời gian phục hồi DB và media vào đích rehearsal. Chưa đo RTO toàn dịch vụ. Điểm phục hồi là snapshot giao dịch của `pg_dump` trong cửa sổ ghi trên; media được đối chiếu bằng manifest trước/sau cửa sổ. Chưa đo RPO end-to-end dưới tải ghi và chưa xác minh checkpoint atomic chung giữa DB và media. Backup lúc cutover cần khóa ghi phạm vi đã duyệt và đối chiếu lại manifest tại cửa sổ đó.
+
+- Production restore ở VPS trong container PostgreSQL 17 riêng, `network=none`, không publish cổng hoặc chạy API/worker trên bản restore. System ID rehearsal `7716031129782657067` khác canonical. Đã phục hồi 39 sản phẩm, 3 asset DB, 1 employee, 0 lead và 25 migration. Bản Production dump ở lại VPS. Container rehearsal đã dừng sau kiểm thử; API online giữ image hiện hành và vẫn chạy.
+- Local restore vào cluster riêng loopback `55435`, system ID `7716031233952126252`, xác nhận 70 sản phẩm, 27 migration và 22 phòng Hyatt. Cluster rehearsal chỉ bật khi cần kiểm tra. Production dump có 139 mục ACL, Local có 128. Các restore dùng `--no-owner --no-acl` để cô lập quyền; đã thử mô hình least-privilege bằng role giả lập. Chưa xác minh restore đầy đủ grant/owner thật với buổi diễn tập tài khoản triển khai.
+- Áp 026/027 trên đúng Production restore sau khi kiểm system ID và network. Sau apply có 27 migration, 2 bảng Accommodation bật RLS, 7 constraints, trong đó có 2 FK. Digest 39 sản phẩm trước/sau migration khớp. Kiểm role không có quyền ghi phòng, không có quyền vào schema CRM, có thể đọc 22 phòng qua RLS khi được cấp quyền, và Hyatt Draft không xuất hiện trong view public. Source SQL dùng trong rehearsal là đúng hai file migration đang version; không có DDL trên Production thật.
+
+#### Final Proposed Manifest và dry-run
+
+| Nhóm G0 | Kết quả rehearsal / quyết định đề xuất |
+|---|---|
+| **27 KEEP_ONLINE** | Giữ bản online. So field-level toàn bộ Public PDP DTO theo từng UUID sau khi chuẩn hóa thứ tự key: 27/27 khớp. Khác biệt endpoint related và các cờ/số hàng nội bộ ở bảng G0 vẫn cần xử lý theo quyền sở hữu Production. Không kết luận payload private giống nhau. |
+| **14 REVIEW_IMPORT** | Gồm 5 Accommodation và 9 Private Tour. 14/14 có tên và overview KO/VI, nhãn giá và media links; 9 tour có source-review row, 0/14 có cấu hình Private Tour pricing; 5 Accommodation chưa có source-review row theo bảng chung. Số đếm không chứng minh giá đã duyệt hoặc quyền ảnh. Tạm giữ 14/14 ngoài batch tới khi Owner xác nhận provenance, pricing, media rights và dependency từng hồ sơ. |
+| **1 PRESERVE_HYATT** | Dry-run trong transaction rồi rollback đạt. Apply vào Production clone đạt, so sánh typed payload theo từng bảng và undo chọn lọc đạt. Giữ UUID, revision 43, Draft/Closed, 22 phòng, 1 profile, 9 content blocks, 17 product-media links, 3 placements, 42 audit revisions và 25 asset keys. Đã stage đủ 50 file original/display và kiểm SHA-256 bundle. Actor của audit/media được ánh xạ chỉ trong rehearsal để thỏa FK. Backup Local giữ actor gốc; cần phê duyệt mapping/provenance trước cutover. Hyatt không public. |
+| **16 REVIEW_HISTORY** | Giữ trong backup. Không đưa archived/unpublished hoặc synthetic vào apply. |
+| **12 EXCLUDE_DEMO** | Rehearsal xác nhận 12 demo online, mô phỏng archive 11 bản chưa archive, gỡ 3 related links và 12 placements trong transaction. Public vẫn 27. Rollback trả lại 39 products, 57 related links và 3 media assets. Không xóa dữ liệu ngoài clone. |
+
+Không nhập Local Leads, CRM records, test users, session hay outbox. Chưa phê duyệt quyền phát hành ảnh hoặc promotion dữ liệu. Các restore và undo không đụng Production API database/runtime/media.
+
+#### Kết nối, security và regression
+
+- Probe HTTPS thực ở `https://localhost:24443` dùng CA tạm được client kiểm, API guard hiện hành và DB disposable riêng. PASS exact Origin từ chối origin khác, thiếu CSRF bị từ chối, anonymous 401, login/session hợp lệ, cookie Secure/HttpOnly/SameSite Strict/host-only, upstream tắt trả 503. Probe chỉ có cùng origin loopback, chưa phải controlled remote ingress end-to-end với hai frontend. Không đổi launcher hoặc cài CA vào máy.
+- Catalog/PostgreSQL/Lead Management integration **7/7**, có auth/RBAC, synthetic intake, idempotency, outbox, SSE, Catalog/Marketplace DTO và guards. Chạy test bằng runner có teardown sau PASS; không trỏ test runner sang canonical.
+- Playwright synthetic **5/6**. PASS tạo/lưu/archive Tour Draft, Notification/SSE cùng Customer Consultation từ Hà Nội, Admin/Consultant CRM, chọn điểm đến và lưu pricing. Tour Media vẫn FAIL ở thứ tự ảnh/video trong Public DTO sau publish/reload. Không nới assertion. Trao đổi lại contract thứ tự và chạy lại test.
+- Đọc DTO từ Local clone ở chế độ SQL read-only xác nhận tên Hyatt KO/VI và 22 phòng. Chrome/Vite trên cổng riêng render cả VI và KO, 0 uncaught page errors, có 18 phản hồi media từ bản restore và hiển thị luồng 401 với fixture. Renderer dùng fixture phiên qua ingress cục bộ; kiểm auth thật ở probe HTTPS riêng. RLS/no public Draft chứng minh bằng SQL trên Production clone.
+- API Production vẫn do deployment hiện tại sở hữu worker. Kiểm tên systemd timer và tên file cron có chữ `superez` trên VPS thấy 0; chưa kiểm kê được scheduler bên ngoài VPS hoặc job có tên khác. Worker synthetic của E2E thuộc DB disposable, Production clone không chạy worker.
+
+#### Cutover và rollback và mục cần duyệt
+
+1. **ADMIN_LEAD và Product Owner** đối chiếu từng hồ sơ theo PO-D01–D05 ở phần quyết định bên dưới. Chỉ trình riêng các quyền media, ngoại lệ và actor mapping chưa giải quyết. Chưa cấp quyền xử lý dữ liệu ở G2/G3.
+2. **ADMIN_LEAD và WEB_LEAD** chốt hợp đồng mixed media và chọn disposable HTTPS ingress chạy qua hai frontend tới cùng API. Chạy e2e với exact origin/CSRF/session, negative cases, upload/download, protected media, SSE và readiness fail-closed. Launcher mặc định chỉ chuyển sau khi môi trường rehearsal vượt tiêu chí này.
+3. Khi được duyệt riêng, freeze ghi Catalog trong scope, chụp lại backup/checksum nhất quán, so expected revisions, áp migration bằng runbook riêng và stage file trước khi áp manifest. Verify Hyatt Draft/Closed, UUIDs, RLS, FK, 27 KEEP_ONLINE và dữ liệu mới. Ghi điểm phục hồi và số đo RTO/RPO đã duyệt trước khi bật ingress. Rollback bằng tắt ingress, undo batch có guard revision và giữ mọi ghi sau cutover. Restore toàn bộ chỉ theo runbook sự cố có phê duyệt.
+
+#### G1 remediation · 2026-12-06
+
+Chỉ kiểm tra các mục còn mở. **G2/G3 LOCKED · Production Business Launch NO-GO.**
+
+**Mixed Media.** `product_media.position` đã dùng một trục vị trí theo sản phẩm. Projection public dùng `ORDER BY m.position`. Admin V1 hiện gửi ảnh mới qua `attachAssetIds` và `galleryOrder`, video mới qua `addVideos`. Khi lưu hai batch trong cùng PATCH, code cũ gắn video trước ảnh dù regression UI thêm ảnh trước. Kết quả sai thứ tự đã được lưu từ Admin API. Bản sửa giữ nguyên schema và payload V1, giữ các slot đã có, gắn ảnh mới trước video mới trong cùng payload legacy và tính cả video mới trong kiểm tra giới hạn media. Không sort theo media type trong Public API. Assertion thứ tự cũ được giữ. Targeted Playwright Tour Media đạt 1/1 sau sửa và đạt 1/1 khi bổ sung kiểm sau unpublish/republish; API typecheck đạt. Các test chạy trên PostgreSQL và media disposable.
+
+Quy tắc ordered gallery tổng quát vẫn cần WEB_LEAD review. Admin hiện reorder ảnh và video trong hai tập riêng, không biểu diễn được mọi thứ tự xen kẽ trong một lần save. Customer `ProductMediaGallery` hiện đưa cover lên đầu danh sách hiển thị nếu hợp lệ. Cần thống nhất cách tách hero cover khỏi album order, cách nhận một chuỗi ID có thể chứa cả ảnh/video, tương thích với payload legacy và bảo toàn thứ tự qua media filtering. Không sửa shared contract, Customer renderer hoặc vùng ACC-WEB-03/04/05 ở lượt này.
+
+**Controlled ingress.** Probe HTTPS dùng hai origin loopback riêng (`localhost:24443` và `127.0.0.1:24444`), CA tạm được client kiểm, cùng API và DB synthetic. Readiness đạt ở hai phía, upstream tắt thì cả hai trả 503; origin Admin thứ nhất đạt login/CSRF/session và cookie Secure/HttpOnly/SameSite Strict/host-only. Origin thứ hai bị từ chối chính xác với 403. Guard hiện tại có một `ADMIN_ORIGIN` cho mỗi API. Kết quả này chưa đạt end-to-end Admin hai origin. WEB_LEAD và ADMIN_LEAD cần chốt ingress cùng origin cho Admin hoặc thiết kế exact allowlist có xác thực, sau đó chạy cả hai frontend, upload/download, Protected Preview KO/VI và Notification/SSE dưới đường ingress đó. Không rewrite Origin, dùng wildcard hoặc làm yếu guard để đổi kết quả.
+
+**Ownership/grants.** Restore thêm vào DB `g1_ownership` bên trong container rehearsal `network=none`, gồm owner và ACL trong archive. Ba role phụ thuộc được tái tạo dạng NOLOGIN; 29 bảng thuộc migrator. Runtime đọc được 27 mục public, có SELECT trên published view và không có CREATE trên schema Catalog, không đọc `lead_private`, không bypass RLS. Role Leads không đọc `employees.password_hash`. Restore owner/ACL mất 2 giây. Đã khởi động API image hiện hành trên DB clone và media mount chỉ đọc trong cùng network namespace cô lập, tắt worker/Lead Intake. Readiness và Public Catalog trả 200, 27 sản phẩm, backend recovery 6 giây. Số này chưa gồm phục hồi Nginx, hai frontend và phiên Admin. DB/media cutover vẫn cần khóa ghi theo scope, kiểm hash/điểm phục hồi chung và đo RTO/RPO trong diễn tập toàn đường truy cập.
+
+**Product Owner Decision Sheet · 14 REVIEW_IMPORT.** Các giá là quan sát Local, không phải giá đã được duyệt cho canonical. UUID/revision từ manifest G0 giữ làm khóa đối chiếu. Dữ liệu phụ thuộc ghi số hiện diện, cần đối chiếu lại ownership và media rights khi duyệt.
+
+| Tên và slug | Loại | Provenance | Pricing | Media rights | Dependencies | Publication đề xuất |
+|---|---|---|---|---|---|---|
+| Blue Ocean Private Villa · `acc-01-blue-ocean-private-villa` | Lưu trú | Hồ sơ mẫu ACC-01 ở Local; quyền và nguồn cần xác nhận | Báo giá theo yêu cầu · chưa duyệt cho batch | 2 liên kết; quyền chưa xác minh | 1 profile, 1 phòng, 4 mục nội dung | Draft/Closed nếu Owner duyệt; hiện **HOLD** |
+| Golden River Hotel · `acc-01-golden-river-hotel` | Lưu trú | Hồ sơ mẫu ACC-01 ở Local; quyền và nguồn cần xác nhận | Giá từ 90.000 KRW ở Local · chưa duyệt cho batch | 4 liên kết; quyền chưa xác minh | 1 profile, 4 phòng, 4 mục nội dung | Draft/Closed nếu Owner duyệt; hiện **HOLD** |
+| Heritage Garden Homestay · `acc-01-heritage-garden-homestay` | Lưu trú | Hồ sơ mẫu ACC-01 ở Local; quyền và nguồn cần xác nhận | Giá từ 55.000 KRW ở Local · chưa duyệt cho batch | 2 liên kết; quyền chưa xác minh | 1 profile, 3 phòng, 4 mục nội dung | Draft/Closed nếu Owner duyệt; hiện **HOLD** |
+| Ocean Pearl Beach Resort · `acc-01-ocean-pearl-beach-resort` | Lưu trú | Hồ sơ mẫu ACC-01 ở Local; quyền và nguồn cần xác nhận | Giá từ 150.000 KRW ở Local · chưa duyệt cho batch | 2 liên kết; quyền chưa xác minh | 1 profile, 4 phòng, 4 mục nội dung | Draft/Closed nếu Owner duyệt; hiện **HOLD** |
+| Sunrise Serviced Apartment · `acc-01-sunrise-serviced-apartment` | Lưu trú | Hồ sơ mẫu ACC-01 ở Local; quyền và nguồn cần xác nhận | Báo giá theo yêu cầu · chưa duyệt cho batch | 2 liên kết; quyền chưa xác minh | 1 profile, 4 phòng, 4 mục nội dung | Draft/Closed nếu Owner duyệt; hiện **HOLD** |
+| Tour Riêng Bà Nà Hills & Cầu Vàng Trong Ngày · `da-nang-ba-na-hills-private-day-tour` | Tour riêng | Local Draft, có 1 source-review row; chờ xác nhận nhà cung cấp | Báo giá theo yêu cầu · chưa duyệt cho batch | 1 liên kết; quyền chưa xác minh | 7 mục nội dung, chưa có pricing/itinerary có cấu trúc | Draft/Closed nếu Owner duyệt; hiện **HOLD** |
+| Tour Riêng Nửa Ngày Phố Cổ Hội An Đêm Đèn Lồng · `da-nang-hoi-an-evening-private-tour` | Tour riêng | Local Draft, có 1 source-review row; chờ xác nhận nhà cung cấp | Báo giá theo yêu cầu · chưa duyệt cho batch | 1 liên kết; quyền chưa xác minh | 7 mục nội dung, chưa có pricing/itinerary có cấu trúc | Draft/Closed nếu Owner duyệt; hiện **HOLD** |
+| Tour Riêng Cố Đô Huế Trong Ngày Từ Đà Nẵng · `da-nang-hue-imperial-heritage-day-tour` | Tour riêng | Local Draft, có 1 source-review row; chờ xác nhận nhà cung cấp | Báo giá theo yêu cầu · chưa duyệt cho batch | 1 liên kết; quyền chưa xác minh | 8 mục nội dung, chưa có pricing/itinerary có cấu trúc | Draft/Closed nếu Owner duyệt; hiện **HOLD** |
+| Tour Ngày Cuối Trả Phòng, Thư Giãn Spa & Tiễn Sân Bay · `da-nang-last-day-checkout-healing-tour` | Tour riêng | Local Draft, có 1 source-review row; chờ xác nhận nhà cung cấp | Báo giá theo yêu cầu · chưa duyệt cho batch | 1 liên kết; quyền chưa xác minh | 7 mục nội dung, chưa có pricing/itinerary có cấu trúc | Draft/Closed nếu Owner duyệt; hiện **HOLD** |
+| Tour Sáng Đón Sân Bay & Khám Phá Đà Nẵng · `da-nang-morning-arrival-private-tour` | Tour riêng | Local Draft, có 1 source-review row; chờ xác nhận nhà cung cấp | Báo giá theo yêu cầu · chưa duyệt cho batch | 1 liên kết; quyền chưa xác minh | 6 mục nội dung, chưa có pricing/itinerary có cấu trúc | Draft/Closed nếu Owner duyệt; hiện **HOLD** |
+| Gói Du Lịch Gia Đình Đà Nẵng Riêng Tư · `da-nang-private-family-journey-3n4d` | Tour riêng | Local Draft, có 1 source-review row; chờ xác nhận nhà cung cấp | Báo giá theo yêu cầu · chưa duyệt cho batch | 1 liên kết; quyền chưa xác minh | 8 mục nội dung, chưa có pricing/itinerary có cấu trúc | Draft/Closed nếu Owner duyệt; hiện **HOLD** |
+| Tour Golf & Nghỉ Dưỡng Đà Nẵng Riêng Tư · `da-nang-private-golf-leisure-3n4d` | Tour riêng | Local Draft, có 1 source-review row; chờ xác nhận nhà cung cấp | Báo giá theo yêu cầu · chưa duyệt cho batch | 1 liên kết; quyền chưa xác minh | 7 mục nội dung, chưa có pricing/itinerary có cấu trúc | Draft/Closed nếu Owner duyệt; hiện **HOLD** |
+| Hành Trình Trăng Mật & Cặp Đôi Đà Nẵng · `da-nang-private-honeymoon-couples-4n5d` | Tour riêng | Local Draft, có 1 source-review row; chờ xác nhận nhà cung cấp | Báo giá theo yêu cầu · chưa duyệt cho batch | 1 liên kết; quyền chưa xác minh | 8 mục nội dung, chưa có pricing/itinerary có cấu trúc | Draft/Closed nếu Owner duyệt; hiện **HOLD** |
+| Gói Nghỉ Dưỡng Đà Nẵng Riêng Tư · `da-nang-private-pool-villa-4n5d` | Tour riêng | Local Draft, có 1 source-review row; chờ xác nhận nhà cung cấp | Báo giá theo yêu cầu · chưa duyệt cho batch | 1 liên kết; quyền chưa xác minh | 8 mục nội dung, chưa có pricing/itinerary có cấu trúc | Draft/Closed nếu Owner duyệt; hiện **HOLD** |
+
+**Hyatt actor mapping.** Giữ UUID, revision 43, 22 Room UUID, 25 asset keys và Draft/Closed. Giữ 42 audit revisions và actor gốc trong chứng cứ nguồn được bảo vệ. Chỉ ánh xạ actor lịch sử sang account canonical khi có bằng chứng định danh do Owner duyệt. Nếu thiếu bằng chứng, giữ lịch sử trong archive với provenance nguồn, không tạo audit event giả dưới tên operator hiện tại. Khi nhập được phê duyệt, ghi riêng người thực sự thực hiện import, batch ID, timestamps và digest snapshot. Với media, nếu trường FK bắt buộc trỏ về người nhập, dùng actor nhập thật và ghi provenance gốc riêng. Mapping dùng để thỏa FK trong rehearsal trước chưa phải quyết định nhập thật.
+
+**Điều kiện còn lại.** Owner duyệt từng hàng HOLD và quyền media/actor, chốt archive 12 demo (không hard-delete) và giữ 16 hồ sơ lịch sử trong backup. WEB_LEAD cùng ADMIN_LEAD chốt ordered gallery toàn luồng và ingress trước khi chạy lại acceptance tương ứng. Cutover vẫn cần checkpoint DB/media có freeze và diễn tập toàn dịch vụ. Không migration, import, đổi runtime/launcher, deploy hoặc xóa Local DB.
+
+#### Quyết định Product Owner · PO-D01–D05
+
+Đã duyệt định hướng manifest, không cần duyệt lại PO-D01–D05. **G2/G3 LOCKED · Production Cutover NOT_AUTHORIZED · Production Business Launch NO-GO.**
+
+| Quyết định | Phân loại chính thức |
+|---|---|
+| **PO-D01** | Giữ nguyên 27 sản phẩm nghiệp vụ online. Không ghi đè payload, UUID, revision, publication hoặc quan hệ giữa các sản phẩm nghiệp vụ. |
+| **PO-D02** | Nhập 14 REVIEW_IMPORT dưới dạng Draft nếu từng hồ sơ vượt kiểm tra provenance, giá, media và dependency. Hồ sơ chưa đạt giữ ngoài batch. |
+| **PO-D03** | Nhập đầy đủ Hyatt, giữ Draft/Closed, UUID hồ sơ, revision 43, 22 Room UUID, 25 asset keys và bằng chứng audit có thể kiểm chứng. |
+| **PO-D04** | Archive đủ 12 sản phẩm demo online; giữ các record và bằng chứng. Không hard-delete. |
+| **PO-D05** | Giữ 16 hồ sơ lịch sử trong backup; loại khỏi batch canonical. |
+
+**Inventory đích có điều kiện là 54** gồm 27 online giữ nguyên, 15 Draft (14 + Hyatt) và 12 Archived. Đây là số dự kiến nếu các hàng đáp ứng điều kiện, chưa phải số nghiệm thu. Với các HOLD hiện tại, không dùng 54 làm assertion cho một batch thiếu hồ sơ.
+
+**Kiểm tra từng hồ sơ PO-D02.** Áp dụng Decision Sheet giá và số lượng room/content ở trên cùng bảng evidence dưới đây. Không thấy phê duyệt quyền media cho các hồ sơ này trong bằng chứng kiểm tra. Với 5 Lưu trú, Master Spec gọi đây là dữ liệu synthetic; cờ verified và giá bắt đầu của Golden River/Ocean Pearl trong Local không xác lập giá nghiệp vụ hoặc quyền ảnh. Với 9 Tour, source-key là provenance của fixture, không phải quyết định của nhà cung cấp. Cả 9 đang quote-only. Cần Owner xác nhận chấp nhận hồ sơ mẫu làm Draft nghiệp vụ, nhận nguồn và quyền ảnh theo hồ sơ, hoặc yêu cầu thay asset trước khi đưa vào batch. Draft/Closed là publication đề xuất cho hồ sơ vượt điều kiện. [Nguồn nhóm ACC-01](ACCOMMODATION_MASTER_SPEC.md#đối-chiếu-dữ-liệu-nghiệp-vụ-synthetic-acc-001acc-005) · [Nguồn fixture Đà Nẵng](../../apps/web/src/features/commerce/catalog/fixtures/daNangCatalog.fixtures.js)
+
+| Hồ sơ | Revision Local | Nguồn xác minh | Media | Dependency bổ sung | Trạng thái nhập |
+|---|---:|---|---|---|---|
+| `acc-01-blue-ocean-private-villa` | 2 | Mẫu synthetic ACC-01; không có source-review | 2 ảnh dùng chung, file hiện diện, quyền chưa xác minh | 0 placement, 0 related; profile/phòng theo Decision Sheet | HOLD |
+| `acc-01-golden-river-hotel` | 19 | Mẫu synthetic ACC-01; không có source-review | 2 ảnh dùng chung + 2 asset có đủ original/display, quyền chưa xác minh | 0 placement, 0 related; profile/phòng theo Decision Sheet | HOLD |
+| `acc-01-heritage-garden-homestay` | 2 | Mẫu synthetic ACC-01; không có source-review | 2 ảnh dùng chung, file hiện diện, quyền chưa xác minh | 0 placement, 0 related; profile/phòng theo Decision Sheet | HOLD |
+| `acc-01-ocean-pearl-beach-resort` | 8 | Mẫu synthetic ACC-01; không có source-review | 2 ảnh dùng chung, file hiện diện, quyền chưa xác minh | 0 placement, 0 related; profile/phòng theo Decision Sheet | HOLD |
+| `acc-01-sunrise-serviced-apartment` | 2 | Mẫu synthetic ACC-01; không có source-review | 2 ảnh dùng chung, file hiện diện, quyền chưa xác minh | 0 placement, 0 related; profile/phòng theo Decision Sheet | HOLD |
+| `da-nang-ba-na-hills-private-day-tour` | 1 | Fixture `da-nang:dn-day-bana-hills-private`; khóa tồn tại trong source | 1 ảnh Unsplash ngoài hệ thống, quyền chưa xác minh | 1 placement, 0 related; chưa có pricing/itinerary có cấu trúc | HOLD |
+| `da-nang-hoi-an-evening-private-tour` | 1 | Fixture `da-nang:dn-day-hoian-evening-halfday`; khóa tồn tại trong source | 1 ảnh Unsplash ngoài hệ thống, quyền chưa xác minh | 1 placement, 0 related; chưa có pricing/itinerary có cấu trúc | HOLD |
+| `da-nang-hue-imperial-heritage-day-tour` | 1 | Fixture `da-nang:dn-day-hue-imperial-heritage`; khóa tồn tại trong source | 1 ảnh Unsplash ngoài hệ thống, quyền chưa xác minh | 1 placement, 0 related; chưa có pricing/itinerary có cấu trúc | HOLD |
+| `da-nang-last-day-checkout-healing-tour` | 1 | Fixture `da-nang:dn-day-checkout-healing-tour`; khóa tồn tại trong source | 1 ảnh Unsplash ngoài hệ thống, quyền chưa xác minh | 1 placement, 0 related; chưa có pricing/itinerary có cấu trúc | HOLD |
+| `da-nang-morning-arrival-private-tour` | 1 | Fixture `da-nang:dn-day-morning-arrival-tour`; khóa tồn tại trong source | 1 ảnh Unsplash ngoài hệ thống, quyền chưa xác minh | 1 placement, 0 related; chưa có pricing/itinerary có cấu trúc | HOLD |
+| `da-nang-private-family-journey-3n4d` | 1 | Fixture `da-nang:dn-pkg-family-3gen-3n4d`; khóa tồn tại trong source | 1 ảnh Unsplash ngoài hệ thống, quyền chưa xác minh | 1 placement, 0 related; chưa có pricing/itinerary có cấu trúc | HOLD |
+| `da-nang-private-golf-leisure-3n4d` | 1 | Fixture `da-nang:dn-pkg-golf-leisure-3n4d`; khóa tồn tại trong source | 1 ảnh Unsplash ngoài hệ thống, quyền chưa xác minh | 1 placement, 0 related; chưa có pricing/itinerary có cấu trúc | HOLD |
+| `da-nang-private-honeymoon-couples-4n5d` | 1 | Fixture `da-nang:dn-pkg-honeymoon-couples-4n5d`; khóa tồn tại trong source | 1 ảnh Unsplash ngoài hệ thống, quyền chưa xác minh | 1 placement, 0 related; chưa có pricing/itinerary có cấu trúc | HOLD |
+| `da-nang-private-pool-villa-4n5d` | 1 | Fixture `da-nang:dn-pkg-pool-villa-4n5d`; khóa tồn tại trong source | 1 ảnh Unsplash ngoài hệ thống, quyền chưa xác minh | 1 placement, 0 related; chưa có pricing/itinerary có cấu trúc | HOLD |
+
+**Ngoại lệ PO-D03 · provenance actor.** Đọc lại Hyatt Local xác nhận revision 43, Draft/Closed, 22 UUID có digest trùng với G0 và 25 asset keys. Có 42 audit records từ revision 1 đến 43, thiếu audit row tại **revision 11**. Tập actor của audit và 25 asset keys quy về một UUID Local. Đối chiếu fingerprint UUID với roster của bản restore online cho **0 khớp**. Đề xuất giữ archive audit nguyên bản bằng snapshot có hash, giữ khoảng trống revision 11, và dùng audit event mới cho đúng actor thật thực hiện import. Nếu lược đồ đích bắt buộc actor FK cho media, dùng actor thật của thao tác nhập và provenance gốc kèm batch riêng khi Owner chấp nhận. Cần quyết định cho trường hợp không có canonical identity: duyệt giữ audit lịch sử trong archive hay cung cấp ánh xạ danh tính có bằng chứng. Không gán 42 hành động lịch sử cho actor mới.
+
+**Xác minh PO-D04.** Rehearsal lặp lại chỉ phần archive trên bản restore ownership, network=none, trong transaction rollback. Xác nhận scope 12 demo, archive 11 mục chưa archive, bỏ 12 placements và 3 related edges. Không có edge đi từ nghiệp vụ tới demo hoặc chiều ngược lại. Payload JSONB của 27 record nghiệp vụ, toàn bộ public projection, placements và related edges giữa sản phẩm nghiệp vụ đều khớp trước/sau. Public vẫn 27. Rollback trả 39 products và 57 related links. Không thay đổi canonical.
+
+**G1 còn mở.** Restore ownership/grants và backend smoke của bản restore đã đạt ở lượt remediation, không lặp restore toàn bộ. Bản sửa mixed-media legacy và E2E publish/unpublish giữ kết quả PASS; phần ordered gallery cho phép kéo xen kẽ và cover độc lập vẫn cần WEB_AGENT/WEB_LEAD nhận handoff trước khi đổi contract/renderer. Probe hai HTTPS origin chứng minh Admin origin thứ hai bị từ chối với guard hiện tại. Cần WEB_AGENT/WEB_LEAD cùng ADMIN_LEAD chốt ingress Admin hợp lệ và chạy E2E trên hai frontend; chưa có bằng chứng completion cho tiêu chí này. Không đổi code Web/guard/launcher trong lượt quyết định. G1 chưa đạt G1_READY_FOR_FINAL_REVIEW.
+
+#### G1 final remediation · 2026-12-06
+
+**BLOCKED_WITH_ACTIONABLE_REQUIREMENTS.** ADMIN_LEAD đã nghiệm thu Archive Demo, Legacy Media Fix, Restore Ownership/Grants và Hyatt Data Integrity. Dùng lại các kết quả đó cho lần review này.
+
+| Manifest đợt đầu trình Owner | Số lượng | Phạm vi đề xuất |
+|---|---:|---|
+| KEEP_ONLINE | 27 | Giữ nguyên bản ghi nghiệp vụ online và relationships hiện hành. |
+| PRESERVE_HYATT | 1 | Nhập đủ revision 43, giữ Draft/Closed, 22 Room UUID và 25 asset keys sau khi Owner duyệt provenance và quyền media. |
+| ARCHIVED_DEMO | 12 | Giữ bản ghi ở trạng thái Archived theo PO-D04. |
+| HOLD | 14 | Giữ trong backup. Xem xét từng hồ sơ khi có đủ provenance, pricing, quyền media và dependencies. |
+| HISTORY | 16 | Giữ trong backup theo PO-D05. |
+
+Đợt đầu dự kiến **40 sản phẩm** gồm 27 online, 1 Draft/Closed và 12 Archived. PO-D06 chốt phạm vi đợt đầu có điều kiện. Xem PO-D07–D08 về archive audit và phân loại media ở Final Manifest.
+
+**Hyatt audit archive.** `hyatt-audit-source-r43.json` và checksum đi kèm nằm trong thư mục backup Local G1 có ACL riêng. Đọc từ isolated Local restore. Kiểm tra được 42 bản ghi gốc và khoảng trống revision 11; SHA-256 `033f44e92315edb932a8edb90f00c92e79dd5a5ae9fa987fb0b48f2b138ba481` khớp. Giữ actor gốc trong archive. Khi được phép nhập, audit event mới dùng principal thực hiện import. Batch provenance ghi product UUID, revision nguồn, backup ID, checksum archive, import actor thực tế và media manifest. Giữ revision 11 trống. Actor nguồn chưa có UUID khớp canonical. PO-D07 duyệt lưu actor gốc trong archive và ghi riêng actor import thật.
+
+**Unified Mixed Media Gallery.** Hai Lead đã chốt hành vi. WEB_AGENT và ADMIN_AGENT cần xác nhận wire contract và người ghi từng phần trong Handoff trước khi sửa shared contract hoặc Customer Renderer. Đề xuất API biểu diễn một danh sách mục định danh ổn định, bám thứ tự lưu bền vững. Cover tham chiếu riêng. Payload legacy giữ semantics hiện có khi chỉ gửi các trường cũ; cần chốt rõ quy tắc tương thích khi legacy client lưu lại một draft đã reorder. Targeted E2E phải đối chiếu thứ tự ảnh/video xen kẽ qua save, reload, publish, unpublish và republish, thứ tự tương đối sau public filtering và cover độc lập.
+
+**Controlled Ingress.** Phần xác minh hai origin vẫn mở. Handoff cần WEB_AGENT xác nhận hai frontend rehearsal và protected ingress, ADMIN_AGENT xác nhận exact allowlist, origin binding của session và CSRF/RBAC. Evidence cần có session riêng theo origin với Secure/HttpOnly, từ chối origin ngoài allowlist và truy cập trực tiếp ngoài ingress, từ chối session chéo origin/CSRF sai/RBAC thiếu quyền, media upload/download, SSE, Protected Preview KO/VI và readiness fail-closed. Dùng guard hiện hành làm mốc so sánh, với origin Admin thứ hai đã trả 403 trong probe trước.
+
+**Full-service recovery.** Đã kiểm lại hash Local DB dump và media tar, trùng giá trị ở bảng Backup, restore và migration. Cả 90/90 file trong thư mục restored media khớp từng byte với tar. Đây là kiểm tra tính toàn vẹn artifact. Checkpoint DB/media dưới tải ghi, RTO toàn dịch vụ qua ingress và RPO đo theo giao dịch cuối cùng vẫn cần rehearsal cô lập. Khi hai frontend và protected ingress sẵn sàng, ghi mốc giao dịch gắn media trước/sau checkpoint, restore đúng cặp snapshot, kiểm liên kết và hash hai biến thể, rồi đo từ lúc bắt đầu phục hồi đến khi readiness và các luồng đăng nhập, preview, media và SSE đều đạt. Ghi độ lệch giữa lần ghi hợp lệ cuối trước sự cố mô phỏng và lần ghi cuối có thể phục hồi.
+
+**G2/G3 LOCKED · Production Cutover NOT_AUTHORIZED · Production Business Launch NO-GO.**
+
+#### G1 execution closure · 2026-12-06
+
+| Hạng mục | Bằng chứng lượt triển khai |
+|---|---|
+| Controlled Ingress API | Thêm profile `NODE_ENV=test` với hai HTTPS origin loopback chính xác, ingress proof riêng và listener loopback. Challenge, token digest và cookie name được gắn với origin đã xác minh. Giữ CSRF, RBAC, SameSite=Strict, Secure và HttpOnly. Production profile giữ điều kiện cũ. |
+| HTTPS proxy rehearsal | `apps/api/tests/support/controlled-ingress.ts` chuyển /api và health đến cùng API. Hai HTTPS listener 3443/3444 trả về hai frontend stub riêng, kiểm TLS bằng CA rehearsal. Cả hai đi đến cùng API (live 200, Admin chưa đăng nhập 401). Origin chéo, Host ngoài allowlist và truy cập Admin trực tiếp trả 403. Readiness với DB không sẵn sàng và proxy khi API dừng trả 503. Kết thúc probe đã giải phóng listener. |
+| API regression | Build và typecheck đạt. 40/40 unit tests với `node --test --test-isolation=none apps/api/tests/unit/*.test.ts`. Profile mặc định của Node test runner gặp spawn EPERM trong sandbox. Test API với fixture xác minh cookie token đổi sang tên cookie của origin thứ hai vẫn bị từ chối, consultant bị chặn ở endpoint Admin và CSRF sai bị từ chối. Probe HTTPS dùng stub frontend và DB không sẵn sàng, chưa chứng minh đăng nhập hoặc chức năng trình duyệt với DB thật. |
+| Unified Gallery | Đã gửi đề xuất wire và phân công file trong Handoff. Chờ WEB_AGENT xác nhận quy tắc legacy save và phía renderer trước khi đổi shared contract; chưa có E2E. |
+| Full-service recovery | Bắt đầu sau khi Controlled Ingress đạt trên hai frontend thật. Chưa đo checkpoint DB/media, RTO hoặc RPO trong lượt này. |
+
+**Bàn giao runtime rehearsal.** WEB_AGENT cung cấp hai frontend upstream loopback độc lập và Admin upstream cho từng origin nếu chạy riêng. Dùng `node apps/api/tests/support/controlled-ingress.ts <origin> <webPort> <sharedApiPort> <certPem> <keyPem> [adminPort]` cho từng origin 3443/3444 với cùng `sharedApiPort`. Dùng hostname `127.0.0.1` và cert rehearsal có SAN tương ứng. Launcher rehearsal truyền `NODE_ENV=test`, `ADMIN_REHEARSAL_ORIGINS` và cùng ingress proof cho proxy/API. Proof là 32 byte ngẫu nhiên, chỉ ở backend và proxy. API dùng `ADMIN_ORIGIN` là một trong hai origin, security key riêng và test DB đã xác minh. Kiểm theo checklist phiên đăng nhập, media, SSE và preview KO/VI trong mục Controlled Ingress ở trên. Runtime smoke đã dừng, công cụ và thông số ở đây để dựng lại trên target cô lập cùng WEB_AGENT.
+
+**G1 BLOCKED_WITH_ACTIONABLE_REQUIREMENTS.** Chờ phối hợp WEB_AGENT cho wire contract và E2E hai frontend, sau đó thực hiện recovery. Checkpoint trước PO-D06–D08. Xem Final Manifest bên dưới. **G2/G3 LOCKED · Production Cutover NOT_AUTHORIZED · Production Business Launch NO-GO.**
+
+#### Final Manifest · PO-D06–D08
+
+| Quyết định | Phạm vi đã duyệt |
+|---|---|
+| PO-D06 | Đợt đầu **40 sản phẩm có điều kiện** gồm 27 KEEP_ONLINE, 1 PRESERVE_HYATT (Draft/Closed) và 12 ARCHIVED_DEMO. Giữ 14 HOLD và 16 HISTORY trong backup. |
+| PO-D07 | Giữ nguyên 42 bản ghi audit Hyatt trong archive có checksum, bảo toàn actor nguồn và khoảng trống revision 11. Khi import được cấp quyền, ghi principal thực hiện import trong batch provenance riêng. |
+| PO-D08 | Chỉ stage media có bằng chứng quyền sử dụng theo asset key. Giữ media chưa xác minh trong backup. Dùng placeholder hợp lệ khi cần. |
+
+**Phân loại Hyatt.** 0/25 asset keys đủ bằng chứng quyền sử dụng trong hồ sơ hiện có; 25/25 ở trạng thái `UNVERIFIED_KEEP_IN_BACKUP`. Manifest nội bộ `hyatt-po-d08-media-manifest.json` lưu khóa nguồn, vị trí tham chiếu cùng checksum original/display của cả 25 keys. SHA-256 manifest `15372d5c7f0fe5521cd7691843880b0b6d67d432d0824059455f11248558294d`. Audit archive giữ SHA-256 đã ghi ở trên. Quy tắc PO-D08 đã được duyệt; phân loại từng asset dựa trên chứng cứ quyền sử dụng.
+
+**Rehearsal riêng PO-D08.** Restore Local backup vào PostgreSQL disposable loopback 55437. Trong transaction, thay graph Hyatt scoped bằng typed inserts và đọc lại qua chính hàm Protected Preview. **Đã insert 0 media nguồn và 0 product media links**. Bản chiếu bỏ 17 link sản phẩm, 9 mục gallery phòng và cover liên quan tới media chưa xác minh. Dùng trạng thái cover trống và gallery rỗng mà Customer adapter hỗ trợ, giữ vị trí room UUID và nội dung. Kiểm UUID Hyatt, revision 43, Draft/Closed, đủ 22 Room UUID, tên KO/VI và 0 URL media Catalog trong DTO sau apply. Adapter Customer đọc DTO từ DB thành công; kiểm thử browser renderer qua hai origin còn thuộc Controlled Ingress. Rollback trả lại 17 product media links gốc; đã dừng PostgreSQL disposable. 42 audit rows ở archive, không ghi đè actor và không tạo bản ghi revision 11. Transaction rehearsal không chạy batch production.
+
+**Gate.** PO-D01–D08 đã chốt. Chờ WEB_AGENT xác nhận wire contract và ownership Customer Renderer, chạy Gallery E2E và Controlled Ingress với hai frontend thật, sau đó chạy full-service recovery đo checkpoint DB/media và RTO/RPO. **G1 BLOCKED_WITH_ACTIONABLE_REQUIREMENTS · G2/G3 LOCKED · Production Cutover NOT_AUTHORIZED · Production Business Launch NO-GO.**
+
+#### G1 final integration & recovery · 2026-12-06
+
+**G1_READY_FOR_FINAL_REVIEW.** Tiếp nhận Customer Implementation đã được WEB_LEAD nghiệm thu có điều kiện. ADMIN_AGENT triển khai Admin/API và kiểm thử tích hợp với renderer do WEB_AGENT bàn giao.
+
+| Tiêu chí | Kết quả |
+|---|---|
+| Unified Admin Media Order | Admin Tour và Accommodation dùng cùng danh sách kéo thả ảnh/video và nút đổi vị trí. PATCH `mediaOrder` là hoán vị đầy đủ sau edit; UUID ổn định với mục đã lưu, asset key hoặc `video:<URL>` với mục mới. API lưu thứ tự ở `product_media.position`, trả `mediaOrder` theo UUID và projection Preview theo thứ tự lưu. Public DTO dùng thứ tự position sẵn có. PATCH thiếu mục trả 422 và giữ revision; cover giữ riêng. Legacy `galleryOrder/addVideos` tiếp tục đi qua đường cũ, giữ vị trí xen kẽ đã lưu và nối video mới cuối album. |
+| Browser gallery | Drag ảnh/video xen kẽ hai chiều, save/reload, publish/unpublish/republish qua HTTPS. Đối chiếu Admin UUID/position, Public DTO và Customer Gallery trên origin còn lại. Regression riêng xác nhận DOM Customer khớp từng UUID của Public DTO và legacy addVideos nối cuối. Evidence run `final-integration-439f2ef333`. Phần Customer filtering giữ thứ tự tương đối theo test WEB_AGENT đã bàn giao. |
+| Two-Origin Controlled Ingress | Hai Vite Customer upstream và Admin thực qua HTTPS 3443/3444 dùng chung API/DB/media disposable. Browser xác minh tạo từ A, sửa từ B và đọc cùng UUID/revision; upload từ B, download cùng bytes từ A/B. Session riêng theo origin, Secure/HttpOnly/SameSite=Strict. Negative cases nhận 403 cho Origin ngoài allowlist, truy cập Admin trực tiếp, CSRF sai và role thiếu quyền; token origin A phát lại ở B trả 401. Media và Hyatt Preview ẩn danh bị từ chối. SSE hoạt động ở cả hai origin, với session digest gắn đúng origin khi truy vấn Leads/Notifications. |
+| Protected Preview Hyatt PO-D08 | KO ở 3443 và VI ở 3444 hiển thị qua frontend thật; DTO revision 43, 22 phòng, cover trống và gallery rỗng. Giữ Draft/Closed và quyền media theo manifest. |
+| Regression | API build và 40/40 unit test; Admin typecheck và Vite production build đạt. Playwright qua HTTPS thực đạt 2/2 trước recovery và 1/1 sau restore. Admin build còn cảnh báo kích thước chunk của Vite. Web source ACC-WEB-03/04/05/06/07 và Shared Commerce được giữ theo handoff. |
+
+**Checkpoint DB/media và recovery.** Dùng API ghi một tour synthetic có media rồi quiesce API trong khi chụp cặp snapshot. Ghi thêm revision/media sau checkpoint, mô phỏng mất API/DB, restore cặp snapshot đã hash vào cluster/mount mới và xác minh qua cả hai origin. `pg_restore --exit-on-error` áp các FK của snapshot; kiểm thêm link của tour scoped, mã revision, download bytes và ảnh sau checkpoint trả 404. Khớp hash **94/94 file**, gồm original/display. Ready trả 503 khi Shared API dừng. Browser sau restore xác minh hai origin, login, auth/CSRF, replay, Hyatt Preview KO/VI, SSE và media.
+
+- **RTO toàn dịch vụ rehearsal: 11,875 giây** từ lúc bắt đầu mô phỏng sự cố đến khi browser smoke hai origin sau restore hoàn tất. Web/ingress vẫn chạy trong diễn tập; PostgreSQL và media được phục hồi vào đích mới.
+- **RPO quan sát: 1,633 giây**, chênh giữa commit synthetic cuối (**revision 3**) và commit phục hồi được (**revision 2**), mất một thay đổi synthetic được đặt sau checkpoint.
+- Snapshot DB **282.871 B**, SHA-256 `1f9d50cfb5af6e2b49b51fbb420a28c11cfe613697eb59c645b7bbef6afb2be3`. Media tar **15.810.560 B**, SHA-256 `b8bd30027842dc97d4a5d570685941449d8bc114005871c0e5e95ab3585ec246`. Bằng chứng `final-integration-3f933cbe83/recovery-result.json` trong thư mục backup ACL riêng. Số đo chỉ áp dụng cho tải synthetic và topology loopback; browser test dùng SPKI rehearsal, Lead/SSE có role riêng, Catalog API fixture dùng owner của clone.
+
+**Runbook cutover/rollback cho review.** Sau khi mở gate và cấp quyền riêng, kiểm manifest 27 KEEP_ONLINE + 1 PRESERVE_HYATT + 12 ARCHIVED_DEMO, xác minh 14 HOLD/16 HISTORY còn trong backup. Đóng ghi scoped và ghi lại revision/transaction marker. Chụp DB và media trong cùng cửa sổ quiesce, khóa checksum và giữ cặp snapshot. Xác minh source/target identity, grant và rehearsal report trước khi cập nhật ingress. Dùng smoke hai origin với RBAC, media, Hyatt KO/VI và SSE để quyết định mở lại ghi. Khi bất kỳ tiêu chí nào fail, đóng ingress ghi, giữ dữ liệu phát sinh từ sau cutover, kiểm revision trước khi undo batch hoặc restore đúng cặp snapshot theo quyết định sự cố. Chạy lại readiness, auth, media, preview và SSE trước khi mở ghi. Chỉ cân nhắc loại bỏ Local DB theo phê duyệt riêng sau kỳ rollback.
+
+**Demo cô lập và Owner Acceptance.** Từ repo root trên workspace này, chạy `python .local/data-unification-g1-1b6dda9ba14342a68bfc3b97bd7e91dc/final-integration-rehearsal.py --serve`. Launcher yêu cầu mật khẩu synthetic mới trong terminal, tạo DB disposable trên 55438 và dừng khi nhấn Enter. Dùng cert rehearsal `dual-cert.pem` cho đúng hai endpoint loopback. Khi launcher báo ready:
+
+1. Mở `https://127.0.0.1:3443/admin/` và `https://127.0.0.1:3444/admin/`, đăng nhập riêng bằng tài khoản synthetic `g1-admin@example.test`. Tạo/sửa cùng tour từ hai origin, đối chiếu UUID/revision, đổi vị trí video giữa hai ảnh và xác nhận cover độc lập.
+2. Mở Customer PDP trên origin còn lại. Kiểm thứ tự album qua publish, unpublish và republish, và xác nhận file upload từ origin kia đọc được theo quyền.
+3. Mở `/marketplace/admin-preview/accommodation/d0accea5-0e38-46b6-bae3-53205d61f02c?lang=ko` trên 3443, tương tự `?lang=vi` trên 3444. Kiểm 22 phòng, cover/gallery trống theo PO-D08 và xác minh preview ẩn danh bị chặn.
+4. Đối chiếu `recovery-result.json` và manifest PO-D01–D08. Launcher mặc định khi bỏ `--serve` chạy hai E2E, sau đó chạy recovery nếu E2E đạt. Runtime lượt đo đã dừng; cổng demo chỉ hoạt động trong phiên launcher.
+
+**PROJECT_SYNC_SUMMARY.** Gallery Admin/API, Customer handoff, HTTPS hai origin và recovery cô lập đã đủ evidence để ADMIN_LEAD review. Manifest đợt đầu **40** giữ điều kiện PO-D01–D08. Hyatt giữ revision 43, 22 Room UUID, 42 audit rows trong archive và 25 asset keys với provenance, **0 media nguồn đủ điều kiện trong rehearsal**. **G2/G3 LOCKED · Wave 02 LOCKED · Production Cutover NOT_AUTHORIZED · Production Business Launch NO-GO.**
+
+#### Hyatt publication validation · Request 3c1bb960-a522-499b-b083-7e7e367b9af7
+
+**Trace.** Log Local `.local/runtime/api.out` ghi nhận POST `/api/v1/admin/catalog/products/:productId/publish` trả **422** trong 5 ms. Logger ghi metadata, không lưu raw request body/response. Admin gửi `{ revision: record.revision }`; `publishSchema` yêu cầu revision nguyên dương và cho phép bỏ qua `salesStatus`. Read-only Local snapshot của đúng UUID cho thấy revision **43**, Draft/Closed, đủ tên, tóm tắt, giới thiệu, cover và alt KO/VI. Ba giá trị thực tế `price_mode`, `price_amount`, `price_unit` đều **NULL**. Tái hiện mã **PRODUCT_NOT_READY_TO_PUBLISH** tại check **pricing**, trước UPDATE. Check cũ đòi `quote-only` hoặc `fixed/starting` với số nguyên dương và đơn vị giá. Constraint 008 cũng đòi `price_mode` cho mọi bản ghi Published. Quy tắc mặc định cũ có thể chuyển sales sang open/inquiry khi Admin chỉ yêu cầu xuất bản.
+
+**Thay đổi.** Publish Accommodation giữ Sales Status hiện tại khi request bỏ qua trường đó. Với Closed, cover và mô hình giá có thể để trống; Publish Open vẫn kiểm tra giá, cover và nội dung. Migration 028 chỉ nới completeness cho Published/Closed Accommodation và thêm view security-barrier cho projection editorial. View dùng output allowlist, chỉ trả phòng `visible`; publish sản phẩm không tự đổi trạng thái phòng. Public DTO dùng fallback hình trống của Catalog, không yêu cầu Rate Plan. Endpoint estimate của Private Tour không nhận Hyatt. UI Closed chặn hành động thương mại theo sản phẩm. Homepage và Đà Nẵng lấy Accommodation Closed qua Shared Catalog featured placements, giữ nguyên các module Private Tour và scene hiện có. Marketplace dùng listing và featured hiện hành.
+
+**PO-D08.** Guard chặn publish bản Hyatt còn media, đồng thời chặn gắn lại media vào Hyatt đang Published. Rehearsal dùng API Admin trên clone để bỏ liên kết giữ lại trong backup và đặt 22 phòng được duyệt cho demo thành `visible`. UUID, nội dung và dữ liệu nguồn bảo toàn; **0 media nguồn và 0 Rate Plan** trong public projection. Public asset request đối với key đã cách ly trả 404 trên fixture. 25 keys và 42 audit records nguồn giữ trong archive checksum theo G1. Các media định dùng sau này cần xác minh quyền trước khi đưa vào projection.
+
+**Kết quả.** Playwright HTTPS 2/2 PASS gồm Hyatt và regression Private Tour. Browser Hyatt KO/VI kiểm Public Detail, empty cover/gallery, CTA Closed và card trên Homepage, Marketplace, trang Đà Nẵng. API xác minh Draft 404 công khai, Open thiếu giá trả 422 ở pricing, media chưa xác minh trả 422 ở media, Published/Closed giữ 22 UUID, estimate trả 404 và unpublish trả lại public 404. Audit clone ghi `44:updated`, `45:published`, `46:unpublished`. Bằng chứng trong `final-integration-2e94de75af` thuộc backup ACL riêng. API build + 40 unit test, Admin typecheck, Web build + 70 unit test PASS.
+
+**Files changed.** Phần API gồm `catalog-drafts.ts`, `catalog/routes.ts`, `catalog-draft-grants.ts`, migration `028_closed_accommodation_publication.sql` và disposable provisioning. Admin gồm `AccommodationWorkspace.tsx` và `hyatt-publication.spec.ts`. Web gồm `FeaturedAccommodationPlacement.jsx` + CSS module, điểm gắn trong `Home.jsx` và `DaNangExperiencePage.jsx`, cùng guard trong `SignatureConciergeCta.jsx`.
+
+**Demo.** Từ repo root, chạy `python .local/data-unification-g1-1b6dda9ba14342a68bfc3b97bd7e91dc/hyatt-publication-rehearsal.py --published-demo`. Chế độ này dùng mật khẩu synthetic nhập trong terminal, restore DB mới, áp migration trên clone và publish sau khi kiểm tra guard qua API. Mở `https://127.0.0.1:3443/marketplace/products/acc-audit-01-hyatt-regency-danang` sau khi launcher báo ready. Homepage `https://127.0.0.1:3443/`, Marketplace `https://127.0.0.1:3443/marketplace` và Đà Nẵng `https://127.0.0.1:3443/destinations/da-nang`. Dùng cert rehearsal có SAN loopback. Nhấn Enter để dừng. Chế độ mặc định chạy regression và unpublish trên clone. Chế độ demo đã được chạy và kiểm API trả Published/Closed revision 45, đủ 22 phòng, trước khi dừng listener. Local Development gốc vẫn revision 43 Draft/Closed, 22 phòng và 17 media links; migration 028 chưa có trên DB gốc.
+
+**PROJECT_SYNC_SUMMARY.** Scoped fix cho Hyatt presentation-only publication. Không đổi target architecture hay kết quả G1 recovery. ADMIN_AGENT bàn giao WEB_AGENT review điểm gắn placement và guard CTA theo Closed; giữ nguyên các tệp ACC-WEB đang có ownership. G2/G3 và Wave 02 LOCKED · Production Cutover NOT_AUTHORIZED · Production Business Launch NO-GO.
+
+#### Final Acceptance và chuẩn bị Consolidation
+
+**G1 technical acceptance do ADMIN_LEAD xác nhận.** WEB_AGENT đã xác nhận Customer regression trong Handoff, gồm Homepage, Marketplace, Private Tour PDP, Hyatt Preview KO/VI và gallery order. WEB-FIX-01 vẫn theo luồng Web riêng. Tài liệu hiện có ghi bốn bước Owner Acceptance và các assertion trong browser specs. Chưa tìm thấy một danh sách chính thức đánh số tám tiêu chí. Bảng dưới ánh xạ tám nhóm kiểm từ các bằng chứng hiện có để hai Lead xác nhận khi đóng G1.
+
+| Nhóm acceptance | Kết quả browser trên rehearsal mới |
+|---|---|
+| 1. Hai frontend độc lập | HTTPS 3443 và 3444 phục vụ frontend thật và cùng Shared API; đăng nhập trên cả hai origin đạt. |
+| 2. Shared data | Tạo Private Tour synthetic ở A, sửa ở B; A thấy cùng UUID và revision mới. |
+| 3. Mixed gallery và cover | Kéo ảnh/video xen kẽ hai chiều; save/reload giữ stable UUIDs; DOM Customer khớp Public DTO; cover giữ riêng. |
+| 4. Vòng đời và legacy | Publish/unpublish/republish giữ order và public 404 trong lúc ẩn. Hoán vị thiếu bị từ chối; legacy `galleryOrder/addVideos` giữ order đã lưu. |
+| 5. Auth và negative cases | Cookie Secure/HttpOnly/SameSite, replay chéo origin 401, Origin ngoài allowlist, direct bypass, CSRF sai và consultant vượt quyền 403. |
+| 6. Shared media | Upload từ B, đọc cùng bytes từ A/B; media protected từ chối anonymous. |
+| 7. Hyatt Draft/Closed và KO/VI | Revision 43, đủ 22 phòng, cover/gallery trống theo PO-D08; hai trình duyệt thấy preview qua auth, anonymous 401. |
+| 8. Notifications và operational evidence | SSE stream có dữ liệu trên cả hai origin trong lượt này. Fail-closed và post-restore browser smoke lấy từ G1 recovery đã nghiệm thu, giữ RTO/RPO và checksum cặp snapshot cũ. |
+
+Playwright đạt **2/2 specs, không skip, không flaky** trong 23,5 giây. Evidence `final-integration-f18b167ab7/owner-acceptance-browser.json` trong backup ACL riêng, SHA-256 `df0d3d56aa86784b444baba094595e2ed3918942fbcca4c4a277495f623dc77e`. Không chạy lại recovery hoặc Hyatt Publication. Cần WEB_LEAD xác nhận chính thức tám nhóm và chốt cùng ADMIN_LEAD để ghi `G1_CLOSED`.
+
+##### Manifest G2
+
+Tệp nội bộ `g2-consolidation-manifest.json`, SHA-256 `731fd3f215e70f23bf5d8067ca1ac125707de44a182179e1e8e0d9696adc88cb`. Đối chiếu 70 UUID duy nhất với bảng G0 và PO-D01–D08:
+
+- **40 canonical có điều kiện** gồm 27 KEEP_ONLINE giữ nguyên, 1 PRESERVE_HYATT revision 43 Draft/Closed và 12 ARCHIVED_DEMO. Archive 11 bản chưa Archived, giữ nguyên bản đã Archived. Phạm vi xử lý links và placements lấy từ G1; kiểm lại trên snapshot khóa ghi.
+- **30 giữ trong backup** gồm 14 HOLD và 16 HISTORY. Hyatt có 22 Room UUID, archive 42 audit gốc giữ actor nguồn, revision 11 trống, còn 25 media keys ở HOLD. Import batch ghi actor thực riêng. Số media đủ điều kiện ở checkpoint chuẩn bị là 0.
+- Keep rows ghi revision lịch sử G0. Demos ghi `bind_at_frozen_checkpoint` vì revision Local và online khác nhau. Hyatt yêu cầu UUID và slug vắng ở đích. Không lấy revision Local làm expected revision của demo online hoặc chạy import nếu có drift. Request Published/Closed `3c1bb960-a522-499b-b083-7e7e367b9af7` đã có evidence riêng, migration 028 và publication tách khỏi manifest G2.
+
+##### Candidate Shared API, frontend và protected ingress
+
+`scripts/local/start-shared-frontend.ps1` là ứng viên cho launcher mặc định sau cutover. Nó chỉ khởi chạy Vite Web và Admin, yêu cầu bridge HTTPS loopback riêng và origin trình duyệt HTTPS, kiểm chứng status `ready`, marker canonical và auth 401 tại exact origin trước khi spawn. Admin Vite nhận cùng HTTPS bridge qua `SUPEREZ_ADMIN_API_ORIGIN`. Không có fallback trong ứng viên. PowerShell parse, Admin Vite validate HTTPS origin và reject URL rỗng/HTTP/có path, bridge HTTP bị từ chối và bridge không khả dụng bị từ chối trước khi spawn. Launcher hiện hành và runtime dev/test vẫn nằm ngoài cutover.
+
+Protected bridge cần owner cấp endpoint, cert/CA chain được tin cậy bởi Windows và Node, một tunnel/transport được xác thực đến private ingress, và browser edge giữ nguyên Origin với hai origin chính xác đã đăng ký. API Production hiện chỉ có guard một origin; `ADMIN_REHEARSAL_ORIGINS` dành cho test. Candidate production cần review và rehearsal riêng cho route qua pinned proxy, proof của ingress theo sang trust boundary Production, TLS, cookie/session riêng theo origin, CSRF, RBAC và đường chặn truy cập trực tiếp. Marker read-only phải được bridge xác thực gắn sau khi đối chiếu upstream, không dùng thay authentication. Confirm one worker và đường media đúng mount. Chưa có cầu nối canonical được duyệt hoặc phiên kiểm thử thực tế, vì vậy chưa đổi launcher mặc định. Khi đã có bridge, ví dụ khởi động ứng viên:
+
+```powershell
+./scripts/local/start-shared-frontend.ps1 -ProtectedBridge https://localhost:4443 -BrowserOrigin https://localhost:3443
+```
+
+##### Checkpoint commands cho G3/G4 review
+
+Artifact `g2-canonical-preflight.sql` ở backup ACL riêng, SHA-256 `338297b1ca06819513c960c3b102e1d04fc06c4ce81679985e82dc8aae782cbd`. Script chạy `BEGIN READ ONLY`, pin system ID, database, migration digest 001–025, 39 row scope, 27 KEEP_ONLINE revision và Hyatt absent. Output snapshot scope theo UUID/revision/digest dùng để khóa expected revisions của 12 demo. Chưa chạy trên canonical. Digest migration 001–025 khớp offline với file hiện tại. Backup mới phải giữ ACL/ownership và media originals/display trong cùng cửa sổ quiesce, chỉ thực hiện khi thao tác release được cấp quyền.
+
+```bash
+set -euo pipefail
+# Release operator supplies protected libpq service definitions and an empty checkpoint directory.
+umask 077
+psql 'service=superez_canonical_review' -X -v ON_ERROR_STOP=1 \
+  -f "$G2_ARTIFACTS/g2-canonical-preflight.sql" > "$CHECKPOINT/catalog-preflight.txt"
+pg_dump 'service=superez_canonical_backup' --format=custom \
+  --schema=superez_catalog --schema=superez_admin --schema=superez_leads \
+  --file="$CHECKPOINT/database.dump"
+tar -C /opt/superez/media -cf "$CHECKPOINT/media.tar" original display
+(cd "$CHECKPOINT" && sha256sum database.dump media.tar catalog-preflight.txt > SHA256SUMS)
+(cd "$CHECKPOINT" && sha256sum -c SHA256SUMS)
+pg_restore --list "$CHECKPOINT/database.dump" > "$CHECKPOINT/database.toc"
+# Restore validation target is new, isolated and pre-creates approved rehearsal roles.
+test -n "${ISOLATED_EXPECTED_SYSTEM_ID:?pin the disposable cluster identity}"
+test "$ISOLATED_EXPECTED_SYSTEM_ID" != 7709921036448056681
+test "$(psql 'service=superez_isolated_recovery' -XAt -v ON_ERROR_STOP=1 -c 'SELECT current_database() || chr(58) || (pg_control_system()).system_identifier::text')" \
+  = "superez_isolated_recovery:$ISOLATED_EXPECTED_SYSTEM_ID"
+pg_restore --exit-on-error --single-transaction --dbname='service=superez_isolated_recovery' "$CHECKPOINT/database.dump"
+```
+
+Runbook sau khi có quyền cutover riêng:
+
+1. Chặn ghi Catalog scoped và xác minh log ghi đã quiesce. Đối chiếu mount, cluster, checksums, target schema và release image. Lưu preimage của 12 demo và liên kết/placement, actor thực, snapshot marker và grants/role ownership. Dừng nếu UUID/slug, revision, digest, media hoặc grant lệch.
+2. Dùng release image đã duyệt, backend server-side env và migration command giới hạn `migrate(pool, '027_accommodation_wave01_metadata.sql')`. Helper `deploy.sh database migrate` hiện pin **007** nên không dùng cho đợt này. Verify 026/027 checksum/ownership/RLS, API runtime privilege và worker đơn trước bước ghi. Dừng nếu thấy migration ngoài phạm vi (gồm 028).
+3. Import graph Hyatt PO-D08 với actor import đã xác minh, không chèn audit lịch sử giả; archive demo theo expected revision đã bind; giữ nguyên 27 online. Apply cần transaction và journal preimage/payload version để selective undo. Kiểm FK, 40 canonical/27 visible, 22 Room UUID, no media leak, zero ghi HOLD/HISTORY trước bước ingress.
+4. Xác minh `nginx -t`, Compose config, pinned proxy và mounts trước bật ingress. Chạy đúng browser smoke hai origin, kiểm product UUID/revision, gallery, upload/download, Preview KO/VI, RBAC và SSE. Chỉ đổi launcher mặc định trong bước cutover đã duyệt; giữ launcher dev/test cô lập.
+5. Nếu fail, đóng ghi trước, chụp delta sau checkpoint, dùng release rollback đã duyệt để quay về revision API/ingress trước đó và verify readiness. Rollback app dùng `scripts/production/deploy.sh rollback api --dry-run` để review target, sau đó bỏ `--dry-run` chỉ khi operator được cấp quyền. Undo data theo batch và expected revisions; nếu không thể selective undo, restore đúng cặp DB/media trên target mới rồi verify và chuyển pointer theo quyết định sự cố. Giữ nguyên Local DB cho đến khi retention và Owner cho phép xóa.
+
+Ví dụ lệnh migration dùng trong API release đã duyệt, chỉ chạy sau khi có approval ID thật, checkpoint đã ký và preflight đạt. Chạy trong môi trường release server đã nạp `MIGRATION_DATABASE_URL`, TLS CA và role migrator riêng. Không xuất DSN ra log.
+
+```bash
+set -euo pipefail
+test -n "${CUTOVER_APPROVAL_ID:?approval required}"
+(cd "$CHECKPOINT" && sha256sum -c SHA256SUMS)
+node --input-type=module <<'NODE'
+import assert from 'node:assert/strict';
+import { loadConfig } from './dist/config/env.js';
+import { createPool } from './dist/database/pool.js';
+import { migrate } from './dist/database/migrate.js';
+
+assert.ok(process.env.CUTOVER_APPROVAL_ID);
+const config = loadConfig(process.env, true);
+assert.equal(config.mode, 'production');
+assert.ok(config.database.ssl && config.database.ssl.rejectUnauthorized);
+const pool = createPool(config, () => {});
+try {
+  const { rows: [target] } = await pool.query(
+    'SELECT current_database() AS name, (pg_control_system()).system_identifier::text AS system_id'
+  );
+  assert.deepEqual(target, { name: 'postgres', system_id: '7709921036448056681' });
+  const { rows: [history] } = await pool.query(
+    'SELECT count(*)::int AS count, max(name) AS latest FROM superez_leads.migration_history'
+  );
+  assert.deepEqual(history, { count: 25, latest: '025_catalog_hoi_an_secondary.sql' });
+  assert.deepEqual(await migrate(pool, '027_accommodation_wave01_metadata.sql'), [
+    '026_accommodation_admin_foundation.sql',
+    '027_accommodation_wave01_metadata.sql',
+  ]);
+} finally {
+  await pool.end();
+}
+NODE
+```
+
+**Điều kiện G2 còn thiếu.** Release operator cần bind revision/digest 12 demo tại checkpoint và chốt actor journal/preimage để sinh lệnh import/archive/selective undo đúng đích. Protected ingress production, grant manifest của release candidate và lệnh chuyển pointer phải được ADMIN_LEAD duyệt và rehearsal cùng checkpoint mới. Không dùng lệnh placeholder để áp Production hoặc xem snapshot G1 là backup cutover mới.
+
+**PROJECT_SYNC_SUMMARY.** Browser evidence cho tám nhóm đã có, WEB_AGENT xác nhận Customer regression. Chờ WEB_LEAD final acceptance và ADMIN_LEAD chốt đóng G1. Manifest 40, SQL preflight, launcher ứng viên và runbook đã chuẩn bị. G2 còn checkpoint, ingress production và apply/undo artifacts gắn với release được duyệt. **G3/G4 execution locked · Production Cutover NOT_AUTHORIZED · Wave 02 LOCKED · Production Business Launch NO-GO.**
+
+#### G1 Closure và G2 release readiness
+
+**ADMIN_LEAD đã duyệt Final Acceptance 8/8 và Hyatt Published/Closed isolated rehearsal.** WEB_AGENT đã xác nhận Customer regression trong Handoff. Chưa có xác nhận cuối từ WEB_LEAD, nên G1 chờ đóng. Giữ evidence G1 cũ. Quyết định Accommodation Pricing Simplification đã nằm trong Master Spec, RTM và quy trình Wave 02 hiện có. Wave 02 tiếp tục LOCKED.
+
+| Hạng mục G2 | Kết quả |
+|---|---|
+| Protected ingress candidate | Bổ sung profile Production riêng với `ADMIN_SHARED_INGRESS_KEY`, chỉ bật cùng public Admin tại apex và pinned private proxy. API kiểm peer socket, ingress proof và exact browser origin `https://superez.site` hoặc `https://localhost:3443`. Proxy gắn origin theo listener sau khi xác thực, giữ nguyên header Origin do browser gửi. Namespace cookie, digest session và login challenge gắn origin. RBAC, CSRF và Secure/HttpOnly/SameSite tiếp tục áp dụng. Hội đủ trust boundary mà không dùng biến `ADMIN_REHEARSAL_*`. |
+| Rehearsal Production profile | Node TLS loopback dùng CA/device cert disposable thật; client thiếu cert bị từ chối, client có cert đến đúng origin nhận 401 và origin chéo nhận 403. Handoff sang Fastify mô phỏng private proxy peer, API chạy `NODE_ENV=production`; không nối DB. Unit kiểm peer giả, proof thiếu, replay cookie chéo origin, CSRF và RBAC. Typecheck và 41/41 API unit tests PASS. |
+| Release components | Hai template Nginx cho edge mTLS và bridge localhost, Compose overlay một instance API và mount `/opt/superez/media:/var/lib/superez/media`, runtime grants 026/027. `docker compose config --quiet` đạt với cấu hình fixture. Checksum scope `g2-release-components.sha256` trong backup ACL riêng, SHA-256 `84baa64ec95e4493db89967b1dbfe4f33e8eecf25e7ecbdeae19b40ee23fe7e7`. Docker Linux engine chưa sẵn ở workspace; chưa build image đã cô lập scope, chạy Nginx thật hoặc chứng minh xuyên đầy đủ bridge → Nginx → container. |
+| Checkpoint và apply/undo | Có script capture read-only, bind 39 online rows với UUID/revision/digest, 12 demo và preimage links, actor ADMIN active, backup ID và scope manifest. Bộ sinh local tạo `apply.sql`, `undo.sql`, `journal.json` gắn SHA manifest/checkpoint/graph. SQL mặc định rollback; commit cần hai cờ riêng sau gate G3. Git/artifacts không chứa connection string hay quyền ghi Production. |
+| PostgreSQL disposable | Áp 001–027 và runtime-grant scope 026/027 trên synthetic checkpoint 39 hồ sơ, 12 placements và 3 related links. Rollback mặc định giữ 39. Apply đạt 40 hồ sơ/27 public, Hyatt revision 43 Draft/Closed và 22 Room UUID. Undo giữ bản Hyatt Archived revision 44, bỏ placement Hyatt, khôi phục 12 placements và 3 related links của demo, public vẫn 27. Dùng identity pin của chính cluster disposable trong bản test, không đổi production pin trong generator. |
+| Launcher và isolation | Candidate launcher frontend-only dùng bridge đã xác thực, fail-closed evidence cũ còn giá trị. Vite không tự khởi động backend hoặc database. Entry point Local đang dùng chỉ đổi khi G3 được duyệt. Chưa nghiệm thu startup dương tính với bridge Nginx mTLS thực trong topology release. Backend development/test vẫn cô lập. |
+
+**Rollback semantics.** Selective undo khôi phục trạng thái và quan hệ demo, giữ revision tăng và journal actor riêng. Hyatt mới nhập được archive có audit, giữ dữ liệu phòng và lịch sử, không hard-delete. Nếu đã có ghi mới, phát hiện lệch revision hoặc graph thì dừng undo để hòa giải. Cần quay về đúng 39 row vật lý thì dùng cặp DB/media checkpoint đã duyệt, giữ delta và phục hồi qua đích mới theo runbook. Không dùng migration 028 hoặc logic Hyatt Published/Closed trong batch 026/027; build release phải được khóa từ tập thay đổi đã review, không đóng gói nguyên working tree đang có cả hai scope.
+
+**Lệnh chuẩn bị artifact tại checkpoint G3 đã cấp quyền** dùng credential service đã duyệt, terminal và thư mục ACL riêng:
+
+```bash
+set -euo pipefail
+umask 077
+psql 'service=superez_canonical_review' -XqAt -v ON_ERROR_STOP=1 \
+  -v batch_id="$BATCH_ID" -v actor_id="$VERIFIED_ADMIN_ID" -v backup_id="$VERIFIED_BACKUP_ID" \
+  -f scripts/production/capture-g2-checkpoint.sql > "$CHECKPOINT/g2-checkpoint.json"
+python scripts/production/prepare-g2-batch.py "$G2_ARTIFACTS/g2-consolidation-manifest.json" \
+  "$CHECKPOINT/g2-checkpoint.json" "$G2_ARTIFACTS/hyatt-po-d08-projected-graph.json" "$SEALED_BATCH"
+```
+
+Sau khi preflight/backup/026–027 và grant check đều đạt, operator review `journal.json`, dùng `psql 'service=superez_g3_migrator' -X -v ON_ERROR_STOP=1 -v g3_authorized=true -f "$SEALED_BATCH/apply.sql"` để rehearsal transaction mặc định rollback trên đích được phê duyệt. Chỉ dùng thêm `-v g3_commit=true` khi có phê duyệt commit riêng. Undo dùng cùng artifact `undo.sql`, checkpoint và guard tương ứng. Scope mode vẫn cần phê duyệt rollback khi chạm canonical.
+
+**Còn phải hoàn tất ở G2 trước final review:** Chạy Compose/Nginx cô lập với image tách scope 028, biết private proxy peer thực, thi hành mTLS và browser validation qua cả apex mô phỏng lẫn localhost, kiểm launcher startup/failure, worker và media mount trong runtime candidate. Không thay profile đó bằng cấu hình test-only. Sau khi chạy được, cập nhật image digest và kết quả ingress end-to-end.
+
+**Chỉ bind ở checkpoint G3:** phê duyệt cutover, DNS/device CA và certs thật, private peer pin thật, release/runtime role identity, owner/grants và worker uniqueness, canonical mount và cặp backup DB/media khóa ghi, expected revision/digest 12 demo, actor và journal/preimages ký duyệt. Giữ Hyatt trong batch ở Draft/Closed, 22 Room UUID và 0 media nguồn trong lần chuẩn bị.
+
+**PROJECT_SYNC_SUMMARY.** G1 technical acceptance có quyết định ADMIN_LEAD, chờ WEB_LEAD final sign-off. G2 có candidate ingress và artifacts apply/undo đã kiểm ở phạm vi cô lập nêu trên. Chưa đủ `G2_READY_FOR_FINAL_REVIEW` vì còn full-stack ingress/container/launcher rehearsal của release tách scope. **G3/G4 execution locked · Production Cutover NOT_AUTHORIZED · Wave 02 LOCKED · Production Business Launch NO-GO.**

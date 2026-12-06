@@ -22,6 +22,7 @@ export interface Identity extends Employee {
 }
 
 export const digest = (value: string) => createHash('sha256').update(value).digest('hex');
+export const scopedDigest = (value: string, origin?: string) => digest(origin ? origin + '\n' + value : value);
 export const opaque = () => randomBytes(32).toString('base64url');
 export const validToken = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
 export const csrfFor = (key: Buffer, token: string) => createHmac('sha256', key).update('csrf:' + token).digest('base64url');
@@ -56,11 +57,11 @@ export async function audit(db: PoolClient, requestId: string, event: string, ac
     [randomUUID(), actor, target, event, outcome, requestId]);
 }
 
-export async function findIdentity(db: PoolClient, token: string): Promise<Identity> {
+export async function findIdentity(db: PoolClient, token: string, origin?: string): Promise<Identity> {
   const { rows } = await db.query<Omit<Identity, 'token'>>(`SELECT e.*, s.id AS session_id, s.restricted, s.csrf_digest
     FROM superez_admin.employee_sessions s JOIN superez_admin.employees e ON e.id=s.employee_id
     WHERE s.token_digest=$1 AND s.revoked_at IS NULL AND s.idle_until>clock_timestamp()
-      AND s.absolute_until>clock_timestamp() AND e.status='ACTIVE' AND e.credential_generation=s.credential_generation`, [digest(token)]);
+      AND s.absolute_until>clock_timestamp() AND e.status='ACTIVE' AND e.credential_generation=s.credential_generation`, [scopedDigest(token, origin)]);
   if (!rows[0]) throw new ApiError(401, 'SESSION_INVALID');
   return { ...rows[0], token };
 }
@@ -78,13 +79,14 @@ export async function session(
   employee: Employee,
   restricted: boolean,
   ttl: { idleSeconds: number; absoluteSeconds: number } = { idleSeconds: 1800, absoluteSeconds: 28800 },
+  origin?: string,
 ) {
   const token = opaque();
   await db.query(`INSERT INTO superez_admin.employee_sessions
     (id,employee_id,token_digest,csrf_digest,restricted,credential_generation,created_at,last_activity_at,idle_until,absolute_until)
     VALUES($1,$2,$3,$4,$5,$6,statement_timestamp(),statement_timestamp(),
       statement_timestamp()+make_interval(secs => $7),statement_timestamp()+make_interval(secs => $8))`,
-  [randomUUID(), employee.id, digest(token), digest(csrfFor(key, token)), restricted, employee.credential_generation, ttl.idleSeconds, ttl.absoluteSeconds]);
+  [randomUUID(), employee.id, scopedDigest(token, origin), digest(csrfFor(key, token)), restricted, employee.credential_generation, ttl.idleSeconds, ttl.absoluteSeconds]);
   return token;
 }
 

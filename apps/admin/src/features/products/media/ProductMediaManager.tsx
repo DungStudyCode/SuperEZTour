@@ -130,7 +130,6 @@ export function ProductMediaManager({
       setDetailImage(null);
     }
     setMediaError(null);
-    onAttachAssets([asset]);
     onSelectCover({ assetId: asset.id, url: newUrl });
   }
 

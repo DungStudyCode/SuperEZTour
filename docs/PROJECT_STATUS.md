@@ -100,4 +100,4 @@ Giới hạn đã biết: tra cứu phân công dùng danh sách nhân viên ph�
 
 ## DATA-UNIFICATION-01
 
-2026-12-06 · **G0_READY_FOR_REVIEW**. Đã xác minh SQL và container Production, đối chiếu 70 hồ sơ Local với 39 online và lập manifest G0. G1 chuẩn bị, chưa chạy rehearsal. Cutover chờ phê duyệt. [Thiết kế](architecture/DATABASE_ARCHITECTURE.md#4-data-unification-01--thiết-kế-chờ-phê-duyệt).
+2026-12-06 · **G1 ADMIN_LEAD duyệt 8/8, chờ WEB_LEAD final sign-off**. G2 ingress Production-profile mTLS probe và disposable apply/undo đạt. Còn image tách 028, full-stack Nginx/Compose/launcher rehearsal và checkpoint G3. Production Cutover NOT_AUTHORIZED · Wave 02 LOCKED · Business Launch NO-GO. [Evidence và runbook](architecture/DATABASE_ARCHITECTURE.md#g1-closure-và-g2-release-readiness).

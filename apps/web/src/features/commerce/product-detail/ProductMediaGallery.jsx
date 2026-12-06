@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Film, Images, Play, X } from 'lucide-react';
+import { resolveOrderedGalleryItems, resolveVideoProvider } from './galleryOrder';
 
 export function DemoDialog({ dialogRef, label, closeLabel, wide, onClose, children }) {
   return <dialog className={`market-dialog pd-dialog${wide ? ' pd-dialog-wide' : ''}`} ref={dialogRef} aria-label={label} onClose={onClose}>
@@ -8,15 +9,17 @@ export function DemoDialog({ dialogRef, label, closeLabel, wide, onClose, childr
   </dialog>;
 }
 
-const YOUTUBE_WATCH_RE = /^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/;
-
 function ProductMedia({ media, alt, Image, resolveMedia, lazy, tr }) {
   const [failed, setFailed] = useState(false);
   if (media.kind === 'video') {
     const url = resolveMedia(media.url);
     if (!url || failed) return <p role="status">{tr('영상을 재생할 수 없습니다.', 'Video không khả dụng.')}</p>;
-    if (YOUTUBE_WATCH_RE.test(url)) {
-      return <a href={url} target="_blank" rel="noopener noreferrer">{alt} · {tr('YouTube에서 보기', 'Xem trên YouTube')}</a>;
+    const { provider } = resolveVideoProvider(url);
+    if (provider === 'youtube') {
+      return <a className="pd-video-external-link" href={url} target="_blank" rel="noopener noreferrer">{alt} · {tr('YouTube에서 보기', 'Xem trên YouTube')}</a>;
+    }
+    if (provider === 'vimeo') {
+      return <a className="pd-video-external-link" href={url} target="_blank" rel="noopener noreferrer">{alt} · {tr('Vimeo에서 보기', 'Xem trên Vimeo')}</a>;
     }
     return <video controls preload="metadata" src={url} aria-label={alt} onError={() => setFailed(true)} />;
   }
@@ -34,7 +37,8 @@ function GalleryTileMedia({ item, alt, Image, resolveMedia, lazy, tr }) {
 
   if (item.kind === 'video') {
     const url = resolveMedia(item.url);
-    const isDirectVideo = Boolean(url) && !YOUTUBE_WATCH_RE.test(url) && !videoFailed;
+    const { provider } = resolveVideoProvider(url);
+    const isDirectVideo = Boolean(url) && provider === 'direct' && !videoFailed;
     return (
       <div className="pd-video-tile">
         {isDirectVideo ? (
@@ -89,10 +93,7 @@ function GalleryTileMedia({ item, alt, Image, resolveMedia, lazy, tr }) {
 }
 
 export default function ProductMediaGallery({ product, tr, locale, Image, resolveMedia }) {
-  const assets = (product.media ?? []).filter(item => resolveMedia(item.url));
-  const coverAsset = assets.find(item => item.kind === 'image' && item.url === product.cover?.url);
-  const cover = resolveMedia(product.cover?.url) ? [{ ...product.cover, ...coverAsset, kind: 'image' }] : [];
-  const items = [...cover, ...assets.filter(item => !cover.some(entry => entry.url === item.url))];
+  const items = resolveOrderedGalleryItems(product, resolveMedia);
   const hasMedia = items.length > 0;
   if (!items.length) items.push({ kind: 'image' });
 
@@ -174,6 +175,9 @@ export default function ProductMediaGallery({ product, tr, locale, Image, resolv
                 key={item.id ?? item.url ?? index}
                 type="button"
                 className="pd-mosaic-tile"
+                data-media-index={index}
+                data-media-kind={item.kind}
+                data-media-id={item.id ?? undefined}
                 onClick={() => openAlbumAt(index)}
                 aria-label={label(index)}
               >
@@ -199,6 +203,9 @@ export default function ProductMediaGallery({ product, tr, locale, Image, resolv
                   key={item.id ?? item.url ?? index}
                   type="button"
                   className="pd-carousel-slide"
+                  data-media-index={index}
+                  data-media-kind={item.kind}
+                  data-media-id={item.id ?? undefined}
                   onClick={() => openAlbumAt(index)}
                   aria-label={label(index)}
                 >
@@ -222,10 +229,44 @@ export default function ProductMediaGallery({ product, tr, locale, Image, resolv
       </div>
 
       <DemoDialog dialogRef={album} label={title} closeLabel={close} wide>
-        <div className="pd-album-image" {...handlers}>
+        <div
+          className="pd-album-image"
+          data-active-index={active}
+          data-active-kind={selectedMedia.kind}
+          {...handlers}
+        >
           {renderActive()}
           {caption && <p>{caption}</p>}
           {arrows}
+          {hasMedia && items.length > 1 && (
+            <div className="pd-album-strip" role="list" aria-label={tr('미디어 순서 목록', 'Danh sách media theo thứ tự')}>
+              {items.map((item, idx) => {
+                const thumbUrl = item.kind === 'image' ? resolveMedia(item.url) : null;
+                return (
+                  <button
+                    key={item.id ?? item.url ?? idx}
+                    type="button"
+                    role="listitem"
+                    className={`pd-album-thumb${idx === active ? ' is-active' : ''}`}
+                    data-media-index={idx}
+                    data-media-kind={item.kind}
+                    data-media-id={item.id ?? undefined}
+                    aria-current={idx === active ? 'true' : undefined}
+                    aria-label={label(idx)}
+                    onClick={() => setActive(idx)}
+                  >
+                    {thumbUrl ? (
+                      <img src={thumbUrl} alt="" loading="lazy" />
+                    ) : (
+                      <span className="pd-album-thumb-video" aria-hidden="true">
+                        <Play size={14} fill="currentColor" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </DemoDialog>
     </section>

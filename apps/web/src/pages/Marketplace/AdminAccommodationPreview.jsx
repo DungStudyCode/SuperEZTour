@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import Header from '../../components/layout/Header/Header';
 import Footer from '../../components/layout/Footer/Footer';
 import { useLanguage } from '../../context/LanguageContext';
@@ -106,30 +105,6 @@ export default function AdminAccommodationPreview() {
 
   const backHref = `/admin/products/accommodation/${encodeURIComponent(productId)}`;
 
-  const previewBanner = (
-    <div className="acc-preview-topbar" role="status" aria-label={tr('관리자 보호 미리보기 안내', 'Thông báo chế độ xem trước Admin')}>
-      <div className="market-wrap acc-preview-topbar-inner">
-        <div className="acc-preview-topbar-left">
-          <ShieldCheck size={15} className="acc-preview-shield" aria-hidden="true" />
-          <strong>{tr('Protected Preview', 'Chế độ Xem trước Admin')}</strong>
-          <span className="acc-preview-sep">·</span>
-          <span>
-            {product
-              ? tr(`저장된 데이터 기준 (Revision #${product.revision ?? '—'}) · 실제 상담 리드 미전송`, `Dữ liệu đã lưu (Revision #${product.revision ?? '—'}) · Không gửi Lead thật`)
-              : tr('관리자 세션 전용 미리보기', 'Bản xem trước bảo vệ bằng phiên Admin')}
-          </span>
-        </div>
-
-        <div className="acc-preview-topbar-right">
-          <a href={backHref} className="acc-preview-back">
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>{tr('Admin 편집으로 돌아가기', 'Về màn chỉnh sửa Admin')}</span>
-          </a>
-        </div>
-      </div>
-    </div>
-  );
-
   if (!product) {
     const message = !state
       ? tr('숙소 미리보기 데이터를 불러오는 중…', 'Đang tải bản xem trước lưu trú…')
@@ -141,7 +116,6 @@ export default function AdminAccommodationPreview() {
 
     return (
       <div className="acc-preview-shell" lang={locale}>
-        {previewBanner}
         <Header onOpenQuoteModal={() => {}} />
         <main className="market">
           <div className="market-wrap pd-missing">
@@ -156,7 +130,6 @@ export default function AdminAccommodationPreview() {
 
   return (
     <div className="acc-preview-shell" lang={locale}>
-      {previewBanner}
       <Header onOpenQuoteModal={() => {}} />
       <ProductDetailFoundation
         key={product.id}

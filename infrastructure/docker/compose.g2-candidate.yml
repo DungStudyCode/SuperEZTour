@@ -1,0 +1,20 @@
+# Overlay after G3 release approval. Base loopback publishing remains in place.
+services:
+  api:
+    deploy:
+      replicas: 1
+    environment:
+      ADMIN_ENABLED: "true"
+      ADMIN_ORIGIN: https://superez.site
+      ADMIN_PUBLIC_INGRESS: "true"
+      ADMIN_PRODUCTION_TUNNEL_ONLY: "false"
+      ADMIN_SHARED_INGRESS_KEY: ${SUPEREZ_G2_SHARED_INGRESS_KEY:?Supply release proof from the protected environment}
+      TRUSTED_PROXY_IPV4: ${SUPEREZ_G2_PROXY_IPV4:?Bind the observed private proxy peer}
+      CATALOG_ENABLED: "true"
+      ADMIN_CATALOG_ENABLED: "true"
+      CATALOG_PREVIEW_ENABLED: "false"
+      ADMIN_LEADS_ENABLED: "true"
+      ADMIN_NOTIFICATIONS_ENABLED: "true"
+      SUPEREZ_MEDIA_DIRECTORY: /var/lib/superez/media
+    volumes:
+      - /opt/superez/media:/var/lib/superez/media

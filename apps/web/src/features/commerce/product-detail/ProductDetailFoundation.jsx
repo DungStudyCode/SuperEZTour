@@ -264,9 +264,13 @@ export default function ProductDetailFoundation({
           <span aria-current="page">{categoryName ?? activeProduct.categoryId}</span>
         </nav>
         {fullWidthGallery && <>
-          {renderProductHeader()}
+          {experience?.renderHeader
+            ? experience.renderHeader({ product: activeProduct, locale, tr, place, eyebrowBrand })
+            : renderProductHeader()}
           {galleryEl}
-          {belowGalleryEl}
+          {experience?.renderBelowGallery
+            ? experience.renderBelowGallery({ product: activeProduct, locale, tr, place })
+            : belowGalleryEl}
           {navEl}
         </>}
         <div className={`pd-layout${singleColumnLayout ? ' pd-layout-single' : ''}`}>

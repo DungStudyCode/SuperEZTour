@@ -830,6 +830,7 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Write Scope | Admin/API/DB Accommodation và mục tài liệu của task; packages/contracts cần phối hợp WEB_AGENT |
 | Shared Resources | Runtime development chỉ đọc trong lúc đối chiếu baseline. Customer renderer và router thuộc WEB_AGENT. |
 | Dependencies | Owner approved PO01 và PO02; PO03 deferred. Cần bản Final Unified Proposal và Final Integration Review đã thống nhất. |
+| Wave 02 scope | Nhập selling price trực tiếp theo Room Type/Rate Plan/kỳ hiệu lực; Backend tính giá đêm, số phòng, occupancy, phụ thu và tổng. Customer ưu tiên KRW hợp lệ. Publication/Sales/Pricing độc lập; Published + Closed có giá hợp lệ hoặc hiển thị giới thiệu. Markup/Margin/Profit/NET-to-Selling tự động ngoài scope. Giữ dữ liệu/schema đến khi đánh giá dependency. [Spec, RTM và kế hoạch hiện có](../docs/architecture/ACCOMMODATION_MASTER_SPEC.md#thứ-tự-triển-khai). Chỉ cập nhật tài liệu; Wave 02 LOCKED. |
 | Gate | Wave 02 LOCKED; Production NO-GO |
 | Last Updated | 2026-12-05 |
 
@@ -913,11 +914,12 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Task ID | DATA-UNIFICATION-01 |
 | Owner | ADMIN_AGENT |
 | Objective | Xác minh G0 và chuẩn bị G1 cho localhost mặc định dùng Shared API và dữ liệu canonical với superez.site |
-| Status | REVIEW · G0_READY_FOR_REVIEW |
-| Write Scope | Mục riêng trong Database Architecture, Task Registry, Admin Lead Context, Handoff và Project Status |
-| Shared Resources | ADMIN_AGENT ghi mục DATA-UNIFICATION-01; WEB_AGENT giữ source và cấu hình Web. Không sửa runtime, hợp đồng hoặc dữ liệu. |
+| Status | G1 ADMIN_LEAD APPROVED 8/8 · WEB_LEAD FINAL SIGN-OFF PENDING · G2 candidate rehearsal chưa đủ |
+| Write Scope | ADMIN_AGENT: test-only API ingress/session guards, focused API verification, DATA-UNIFICATION coordination and evidence. WEB_AGENT: `apps/web/src/features/commerce/product-detail/{galleryOrder.js,galleryOrder.test.js,ProductMediaGallery.jsx,ProductDetailFoundation.css}`, `apps/web/vite.config.js` (Customer Mixed Media Gallery & isolated proxy). |
+| Shared Resources | ADMIN_AGENT ghi phần API/DB/Recovery; WEB_AGENT giữ source và proxy Web (relative URLs, fail-closed env proxy, zero Data Mode Toggle). Bảo vệ ACC-WEB-03/04/05/06/07 & Private Tour; không sửa canonical/Production. |
 | Dependencies | DATA-ENV-AUDIT-01; quyền kiểm tra Production chỉ đọc; ADMIN_LEAD và Product Owner duyệt trước cutover |
-| Blockers | Đã xác minh trực tiếp VPS/Supabase và phân loại 70/70. ADMIN_LEAD review manifest để mở G1; backup/restore và nhập dữ liệu chưa được thực hiện. [Kết quả G0](../docs/architecture/DATABASE_ARCHITECTURE.md#kết-quả-xác-minh-trực-tiếp-g0) |
+| Blockers | Chờ WEB_LEAD để đóng G1. Production-profile mTLS probe và disposable grant/apply/undo PASS. G2 còn image tách 028 và full-stack Compose/Nginx/launcher/browser rehearsal; checkpoint G3 và Production writes chưa cấp quyền. [Evidence và runbook](../docs/architecture/DATABASE_ARCHITECTURE.md#g1-closure-và-g2-release-readiness). Wave 02 LOCKED · Business Launch NO-GO. |
+| Hyatt publication follow-up | Isolated PASS: Published/Closed, PO-D08, 22 rooms, 3 browser placements, sales guards, Private Tour. [Evidence và demo](../docs/architecture/DATABASE_ARCHITECTURE.md#hyatt-publication-validation--request-3c1bb960-a522-499b-b083-7e7e367b9af7). G1 status giữ nguyên. |
 | Last Updated | 2026-12-06 |
 
 
@@ -933,4 +935,49 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Shared Resources | Dùng chung Customer Vite (`http://localhost:3000`); giữ nguyên Navbar/Footer chính, dữ liệu Hyatt `rev #43` (`Draft/Closed`), 22 UUID phòng; 0 thay đổi Backend/API/DB/Contracts/Private Tour |
 | Dependencies | `ACC-WEB-03`, `ACC-WEB-04`, Shared Commerce Catalog |
 | Blockers | Chờ Owner review từng section. Open DTO/data gaps gồm latitude/longitude, amenity icon, addressKo/districtKo, ảnh phòng, capacityVerified và bedrooms. Public Accommodation Projection, Media Whitelist và Wave 02 tiếp tục khóa. |
+| Last Updated | 2026-12-06 |
+
+
+### ACC-WEB-06
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | ACC-WEB-06 |
+| Owner | WEB_AGENT |
+| Objective | Tinh chỉnh icon thanh điều hướng 6 mục (không trùng lặp) và thiết kế lại Section 02: Signature Stay Overview theo phong cách Premium Editorial (KO/VI, responsive Desktop/Mobile) |
+| Status | REVIEW · `READY_FOR_OWNER_UI_REVIEW` |
+| Write Scope | `apps/web/src/features/commerce/product-detail/ProductSectionNav.jsx`, `apps/web/src/features/commerce/product-detail/accommodation/AccommodationExperience.{jsx,css}`, [Báo cáo ACC-WEB-06](../docs/reports/web/ACC-WEB-06_SIGNATURE-STAY-OVERVIEW_REPORT.md), `audit-evidence/acc-web-06/` |
+| Shared Resources | Chỉ sửa Section 02 và icon thanh điều hướng; giữ nguyên Section 01, Section 03–08, Private Tour, Backend/API/DB/Contracts |
+| Dependencies | `ACC-WEB-05` (Section 01 hoàn thiện) |
+| Blockers | Ghi nhận 4 trường dữ liệu cần bổ sung cho `ADMIN_LEAD` (`overviewHeadline`, `travelerFits[]`, `media[].slot='editorial'`, `curatorNote`) |
+| Last Updated | 2026-12-06 |
+
+
+### ACC-WEB-07
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | ACC-WEB-07 |
+| Owner | WEB_AGENT |
+| Objective | Triển khai PA3 — Signature Experience & Facilities (Hybrid) cho Section 03 trên Shared Accommodation Customer Renderer |
+| Status | REVIEW · `READY_FOR_OWNER_UI_UX_REVIEW` |
+| Write Scope | `apps/web/src/features/commerce/product-detail/accommodation/AccommodationExperience.{jsx,css}`, [Báo cáo ACC-WEB-07](../docs/reports/web/ACC-WEB-07_SIGNATURE-EXPERIENCE-FACILITIES_REPORT.md), `audit-evidence/acc-web-07/` |
+| Shared Resources | Chỉ chỉnh Section 03; bảo vệ Section 01, 02, 04–08, Private Tour, Backend/API/DB/Contracts |
+| Dependencies | `ACC-WEB-06` (PA1 Luxury Editorial) |
+| Blockers | Handoff cho `ADMIN_LEAD`: xuất `amenities[].icon` và bổ sung `amenities[].mediaId` trong DTO |
+| Last Updated | 2026-12-06 |
+
+
+### ACC-WEB-08
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | ACC-WEB-08 |
+| Owner | WEB_AGENT |
+| Objective | Triển khai PA3 — Signature Stay Explorer cho Section 04 Accommodation PDP (compact visual category nav, full-width room cards KRW-first, slide-over Room Detail Drawer & on-demand Stay Config) |
+| Status | REVIEW · `READY_FOR_OWNER_UI_UX_REVIEW` |
+| Write Scope | `apps/web/src/features/commerce/product-detail/accommodation/AccommodationExperience.{jsx,css}`, [Báo cáo ACC-WEB-08](../docs/reports/web/ACC-WEB-08_SIGNATURE-STAY-EXPLORER_REPORT.md), `audit-evidence/acc-web-08/` |
+| Shared Resources | Chỉ sửa Section 04; bảo vệ ACC-WEB-03/04/05/06/07, Private Tour, Shared Commerce và DATA-UNIFICATION-01; không sửa Backend/API/DB/Contracts |
+| Dependencies | `ACC-WEB-07` |
+| Blockers | Dependencies gửi `ADMIN_LEAD`: `rooms[].startingPrice` (KRW), structured `bedrooms[]` cho Residence/Villa còn lại, `capacityVerified` và ảnh phòng PO-D08 |
 | Last Updated | 2026-12-06 |

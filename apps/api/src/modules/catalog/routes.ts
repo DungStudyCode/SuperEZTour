@@ -44,8 +44,8 @@ type Pair = { ko: string; vi: string };
 interface ProductRow {
   id: string; slug: string; category_id: string; name_ko: string; name_vi: string;
   summary_ko: string; summary_vi: string; overview_ko: string; overview_vi: string;
-  cover_url: string; cover_alt_ko: string; cover_alt_vi: string; destination_ids: string[]; styles: string[];
-  price_currency: string; price_mode: string; price_amount: number | null; price_unit: string | null; price_group_size: number | null;
+  cover_url: string|null; cover_alt_ko: string|null; cover_alt_vi: string|null; destination_ids: string[]; styles: string[];
+  price_currency: string; price_mode: string|null; price_amount: number | null; price_unit: string | null; price_group_size: number | null;
   price_group_size_to: number | null;
   service_format: string | null; duration_minutes: number | null; duration_nights: number | null; service_mode: string | null;
   min_guests: number | null; max_guests: number | null; sales_status: string; illustrative: boolean;
@@ -74,7 +74,7 @@ function card(row: ProductRow) {
   return {
     id: row.id, slug: row.slug, categoryId: row.category_id, destinationIds: row.destination_ids,
     name: pair(row.name_ko, row.name_vi), summary: pair(row.summary_ko, row.summary_vi),
-    cover: { url: row.cover_url, alt: pair(row.cover_alt_ko, row.cover_alt_vi) },
+    cover: { url: row.cover_url ?? '', alt: pair(row.cover_alt_ko ?? row.name_ko, row.cover_alt_vi ?? row.name_vi) },
     styles: row.styles, serviceFormat: row.service_format, durationMinutes: row.duration_minutes,
     durationNights: row.duration_nights, serviceMode: row.service_mode,
     minGuests: row.min_guests, maxGuests: row.max_guests,
@@ -179,10 +179,15 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
   app.get<{ Params: { slug: string } }>(prefix + '/products/:slug', { schema: { params: slugParams, querystring: emptyQuery }, config: rate },
     async request => {
       const row = await lookup(request.params.slug);
+      const accommodation = row.category_id==='accommodation'&&row.sales_status==='closed'&&!row.illustrative
+        ? (await pool.query<{accommodation:unknown}>(
+          'SELECT accommodation FROM superez_catalog.published_closed_accommodation WHERE id=$1',[row.id])).rows[0]?.accommodation
+        : undefined;
       return {
         ...card(row), overview: pair(row.overview_ko, row.overview_vi), revision: row.revision,
         updatedAt: row.updated_at.toISOString(), media: row.media, content: row.content, itinerary: row.itinerary ?? [], placements: row.placements,
         ...(row.secondary_destination_ids?.length ? {secondaryDestinationIds:row.secondary_destination_ids} : {}),
+        ...(accommodation ? {accommodation} : {}),
       };
     });
   app.get<{ Params: { slug: string } }>(prefix + '/products/:slug/related', { schema: { params: slugParams, querystring: emptyQuery }, config: rate },

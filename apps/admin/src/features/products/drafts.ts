@@ -64,6 +64,7 @@ export type CatalogDraft = {
   hasBeenPublished?:boolean;additionalDestinations?:string[];
   content?:CatalogContent[];
   finance?:TourFinance&{profit:number|null;margin:number|null};
+  mediaOrder?:string[];
   gallery?:CatalogImage[];
   videos?:CatalogVideo[];
   styles?:string[];

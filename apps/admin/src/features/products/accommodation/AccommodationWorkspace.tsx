@@ -1,3 +1,4 @@
+import {MixedMediaOrder,mixedMediaItems,replaceKindOrder} from '../media/MixedMediaOrder';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import {
@@ -127,6 +128,24 @@ export function AccommodationWorkspace({existing}:{existing?:CatalogDraft}){
   const [galleryBaseline,setGalleryBaseline]=useState<MediaImageItem[]>(()=>existing?.gallery??[]);
   const [videos,setVideos]=useState<MediaVideoItem[]>(()=>existing?.videos??[]);
   const [videosBaseline,setVideosBaseline]=useState<MediaVideoItem[]>(()=>existing?.videos??[]);
+  const [albumOrder,setAlbumOrder]=useState<string[]>();
+  const album=mixedMediaItems(albumOrder??record?.mediaOrder,gallery,videos);
+  const albumChanged=albumOrder!==undefined;
+  const reorderAlbum=(ids:string[])=>{
+    const positions=new Map(ids.map((id,index)=>[id,index]));
+    const compare=(left:{id:string},right:{id:string})=>positions.get(left.id)!-positions.get(right.id)!;
+    setAlbumOrder(ids);
+    setGallery([...gallery].sort(compare));
+    setVideos([...videos].sort(compare));
+  };
+  const changeGallery=(next:MediaImageItem[])=>{
+    setAlbumOrder(replaceKindOrder(album,'image',next));
+    setGallery(next);
+  };
+  const changeVideos=(next:MediaVideoItem[])=>{
+    setAlbumOrder(replaceKindOrder(album,'video',next));
+    setVideos(next);
+  };
   const [coverChoice,setCoverChoice]=useState<{mediaId?:string;assetId?:string;url:string}|null|undefined>(undefined);
   const [mediaUploads,setMediaUploads]=useState(0);
 
@@ -164,7 +183,7 @@ export function AccommodationWorkspace({existing}:{existing?:CatalogDraft}){
   const placementDirty=JSON.stringify([...placements].sort())!==JSON.stringify([...placementsBaseline].sort());
   const fieldsDirty=fieldsBaseline!==JSON.stringify(fields);
   const accommodationDirty=extendedBaseline!==JSON.stringify(extended)||roomsBaseline!==JSON.stringify(rooms);
-  const dirty=accommodationDirty||fieldsDirty||contentDirty||galleryDirty||videosDirty||placementDirty||coverChoice!==undefined;
+  const dirty=accommodationDirty||fieldsDirty||contentDirty||albumChanged||galleryDirty||videosDirty||placementDirty||coverChoice!==undefined;
 
   const locked=busy||record?.publication==='archived';
   const saveDisabled=locked||mediaUploads>0||(!dirty&&Boolean(record));
@@ -259,6 +278,7 @@ export function AccommodationWorkspace({existing}:{existing?:CatalogDraft}){
               ...(coverChoice?.mediaId?{coverMediaId:coverChoice.mediaId}:{}),
               ...(coverChoice?.assetId&&!coverChoice.mediaId?{coverAssetId:coverChoice.assetId}:{}),
               ...(coverChoice===null?{clearCover:true}:{}),
+              ...(albumChanged||galleryDirty||videosDirty||coverChoice!==undefined?{mediaOrder:album.map(item=>item.key)}:{}),
               ...(galleryDirty?{
                 galleryEdit:gallery.filter(i=>!i.isPendingAttach).map(({id,altKo,altVi,captionKo,captionVi,replaceAssetId})=>({
                   id,altKo,altVi,
@@ -269,7 +289,6 @@ export function AccommodationWorkspace({existing}:{existing?:CatalogDraft}){
               }:{}),
               ...(gallery.some(i=>i.isPendingAttach)?{
                 attachAssetIds:gallery.filter(i=>i.isPendingAttach).map(i=>i.assetId!),
-                galleryOrder:gallery.map(i=>i.isPendingAttach?i.assetId!:i.id),
               }:{}),
               ...(videosDirty?{
                 videoEdit:videos.filter(v=>!v.isPendingAdd).map(({id,altKo,altVi,url,assetId})=>({
@@ -312,6 +331,7 @@ export function AccommodationWorkspace({existing}:{existing?:CatalogDraft}){
       setVideos(nextVideos);
       setVideosBaseline(nextVideos);
       setCoverChoice(undefined);
+      setAlbumOrder(undefined);
       setPlacements(result.data.placements??[]);
       setPlacementsBaseline(result.data.placements??[]);
       setSavedNotice(true);
@@ -686,21 +706,22 @@ export function AccommodationWorkspace({existing}:{existing?:CatalogDraft}){
           </>}
 
           {/* Module 2: Hình ảnh & Video (Unified Accommodation Media Workspace) */}
-          {activeModule==='media'&&(
+          {activeModule==='media'&&(<>
+            <MixedMediaOrder items={album} locked={locked} onChange={reorderAlbum}/>
             <AccommodationMediaWorkspace
               gallery={gallery}
               videos={videos}
               coverUrl={effectiveCover}
-              coverRequired={record?.publication==='published'}
+              coverRequired={record?.publication==='published'&&record.salesStatus!=='closed'}
               locked={locked}
-              onGalleryChange={setGallery}
-              onVideosChange={setVideos}
+              onGalleryChange={changeGallery}
+              onVideosChange={changeVideos}
               onSelectCover={setCoverChoice}
               onAttachAssets={handleAttachAssets}
               onUploadingChange={uploading=>setMediaUploads(uploading?1:0)}
               onAddVideo={handleAddVideo}
             />
-          )}
+          </>)}
 
           {/* Module 3: Hạng phòng */}
           {activeModule==='rooms'&&(
@@ -808,7 +829,9 @@ export function AccommodationWorkspace({existing}:{existing?:CatalogDraft}){
         >
           <p>
             {publishConfirm==='publish'
-              ? t('Cơ sở lưu trú này sẽ hiển thị trên Customer Website theo các vị trí đã cấu hình.','이 숙소는 설정된 노출 위치에 따라 고객 웹사이트에 공개됩니다.')
+              ? record?.salesStatus==='closed'
+                ? t('Công khai thông tin theo các vị trí đã cấu hình. Trạng thái bán vẫn đóng.','설정된 위치에 숙소 정보를 공개합니다. 판매 상태는 마감으로 유지됩니다.')
+                : t('Cơ sở lưu trú này sẽ hiển thị trên Customer Website theo các vị trí đã cấu hình.','이 숙소는 설정된 노출 위치에 따라 고객 웹사이트에 공개됩니다.')
               : t('Cơ sở lưu trú sẽ được ẩn khỏi Customer Website nhưng dữ liệu vẫn được giữ nguyên.','고객 웹사이트에서 숨겨지며 데이터는 유지됩니다.')}
           </p>
           <div className={sharedCss.dialogActions}>

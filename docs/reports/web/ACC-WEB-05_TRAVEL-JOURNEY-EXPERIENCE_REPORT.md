@@ -70,3 +70,35 @@ Chuyển đổi toàn bộ Accommodation Customer PDP (dùng chung cho Protected
 ---
 
 **STATUS: READY_FOR_OWNER_SECTION_REVIEW**
+
+
+---
+
+## 5. Section 01 Refinement — Signature Header & Hero Gallery (`READY_FOR_OWNER_UI_REVIEW`)
+
+### Các hạng mục đã hoàn thiện (chỉ phạm vi Section 01, không ảnh hưởng Section 02–08 hay Private Tour)
+1. **Xóa hoàn toàn thanh Protected Preview trên UI** trong `AdminAccommodationPreview.jsx`, giữ nguyên xác thực (`credentials: 'same-origin'`), `noindex/nofollow`, trạng thái `preview={true}` và cơ chế ngăn gửi Lead thật.
+2. **Giữ nguyên Shared Customer Navbar**, Breadcrumb và nhãn `SUPER EZ · SIGNATURE STAY`.
+3. **Xóa icon & nhãn "Lưu trú"** bên phải tiêu đề và **bỏ đường kẻ ngang** dưới tên khách sạn.
+4. **Gộp hạng sao, loại hình và địa điểm** thành 1 dòng metadata duy nhất ngay dưới `<h1>` từ dữ liệu thật (`5성급 · 리조트 · 다낭 · Ngũ Hành Sơn · Non Nước` / `5 sao · Resort · Đà Nẵng · Ngũ Hành Sơn · Non Nước`).
+5. **Bố cục Gallery 1 ảnh lớn + 4 ảnh nhỏ theo thứ tự ưu tiên generic:**
+   - Slot 0 (Lớn): Toàn cảnh resort (`01_cover_aerial_beach_ocean.jpg`)
+   - Slot 1: Phòng nghỉ (`ov_king_1.jpg`)
+   - Slot 2: Hồ bơi (`02_aerial_resort_pools.jpg`)
+   - Slot 3: Nhà hàng (`09_dining_bar_lounge.jpg`)
+   - Slot 4: Villa (`03_beachfront_villa_exterior.jpg`)
+6. **Mô tả editorial dưới gallery & Dải 4 Highlights xác minh:** Tinh chỉnh typography Korean-first đồng bộ KO/VI + dải 4 highlight suy diễn hoàn toàn từ dữ liệu thật (Vị trí ven biển, Số hạng phòng `22`, Phù hợp gia đình `Camp Hyatt`, Khu vực `Ngũ Hành Sơn · Non Nước`).
+7. **Responsive & Build:** `npm run build --workspace @superez/web` PASS, `39/39` unit tests PASS; Desktop `1440px` / Tablet `768px` / Mobile `390px` `overflowX: false`, `0` console errors.
+
+### Screenshots Section 01 (`audit-evidence/acc-web-05/`)
+- KO Desktop (`1440px`): `s01_01_ko_desktop_1440.png`
+- VI Desktop (`1440px`): `s01_02_vi_desktop_1440.png`
+- VI Tablet (`768px`): `s01_03_vi_tablet_768.png`
+- VI Mobile (`390px`): `s01_04_vi_mobile_390.png`
+
+### Trường dữ liệu còn thiếu ghi nhận cho `ADMIN_LEAD` (bổ sung từ Section 01)
+- **`media[].slot` / `media[].tag` có cấu trúc** (`overview | room | pool | dining | villa | spa | beach`) trong Admin Media Manager để việc xếp 5 ảnh Hero 1+4 mang tính tất định 100%, không cần suy diễn từ `alt`/`caption`.
+- **`property.districtKo` & `property.addressKo`:** Hiện dòng metadata KO và highlight Khu vực trên trang KO vẫn phải fallback chuỗi tiếng Việt (`Ngũ Hành Sơn · Non Nước`).
+- **Flag vị trí có cấu trúc (`property.locationTags` như `beachfront`, `city-center`, `hillside`):** Giúp hiển thị highlight vị trí chuẩn hóa cho mọi cơ sở lưu trú trên 10 điểm đến thay vì suy diễn từ văn bản.
+
+**STATUS: READY_FOR_OWNER_UI_REVIEW**

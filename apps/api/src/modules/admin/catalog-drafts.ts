@@ -84,6 +84,7 @@ export const updateSchema = {
   properties: { ...properties, ...revisionSchema.properties,content:contentSchema,finance:financeInput,
     coverMediaId:guid,coverAssetId:assetHash,clearCover:{type:'boolean'},galleryEdit:galleryEditSchema,
     galleryOrder:{type:'array',uniqueItems:true,maxItems:150,items:{anyOf:[guid,assetHash]}},
+    mediaOrder:{type:'array',uniqueItems:true,maxItems:150,items:{anyOf:[guid,assetHash,{type:'string',pattern:'^video:https://',maxLength:307}]}},
     placements:placementsSchema,styles:styleSelection,additionalDestinations:additionalDestinationsSchema,pricing:tourPricingSchema,itinerary:tourItinerarySchema,
     addVideo:videoLinkSchema,addVideos:{type:'array',maxItems:10,items:videoLinkSchema},removeVideo:guid,videoEdit:videoEditSchema,
     attachAssetIds:{type:'array',uniqueItems:true,maxItems:150,items:assetHash} },
@@ -109,6 +110,7 @@ export const recordSchema = {
     pricing:tourPricingSchema,itinerary:tourItinerarySchema,
     styles:{type:'array',items:{type:'string'}},additionalDestinations:additionalDestinationsSchema,priceGroupSize:{type:['integer','null']},
     placements:placementsSchema,priceMode:{type:['string','null']},priceAmount:{type:['integer','null']},priceUnit:{type:['string','null']},priceCurrency:{type:'string'},
+    mediaOrder:{type:'array',items:guid},
     gallery:{type:'array',items:{type:'object',required:['id','url','altKo','altVi'],additionalProperties:false,
       properties:{id:guid,url:{type:'string'},altKo:{type:'string'},altVi:{type:'string'},captionKo:copy,captionVi:copy,
         assetId:{type:['string','null']},filename:{type:['string','null']},mime:{type:['string','null']},
@@ -218,6 +220,7 @@ export type DraftInput = {
   clearCover?:boolean;
   galleryEdit?:GalleryEdit[];
   galleryOrder?:string[];
+  mediaOrder?:string[];
   addVideo?:VideoLink;
   addVideos?:VideoLink[];
   removeVideo?:string;
@@ -266,7 +269,9 @@ async function readProductMedia(db:Pick<PoolClient,'query'>,id:string){
     FROM superez_catalog.product_media m
     LEFT JOIN superez_catalog.media_assets a ON a.id=m.asset_id
     WHERE m.product_id=$1 AND m.kind='video' ORDER BY m.position,m.id`,[id]);
-  return {gallery,videos};
+  const {rows:ordered}=await db.query<{id:string}>(
+    'SELECT id FROM superez_catalog.product_media WHERE product_id=$1 ORDER BY position,id',[id]);
+  return {gallery,videos,mediaOrder:ordered.map(item=>item.id)};
 }
 async function readTourExtras(db:Pick<PoolClient,'query'>,id:string){
   const finance=await readTourFinance(db,id);
@@ -406,19 +411,39 @@ function validateTourDuration(format:string|null,minutes:number|null,nights:numb
   if(format==='multi-day'&&nights!==null&&minutes!==null&&nights>=minutes/1440)
     throw new ApiError(422,'INVALID_TOUR_DURATION',[{path:'durationNights',code:'NIGHTS_EXCEED_DURATION'}]);
 }
+async function requireVerifiedHyattMedia(db:PoolClient,id:string){
+  if(id!=='d0accea5-0e38-46b6-bae3-53205d61f02c')return;
+  // PO-D08: this source record's media is held in its checksum archive.
+  const {rows:[media]}=await db.query<{present:boolean}>(`SELECT
+    p.cover_url IS NOT NULL
+    OR coalesce(p.overview_ko,'') ~* '/api/v1/(admin/)?catalog/media/'
+    OR coalesce(p.overview_vi,'') ~* '/api/v1/(admin/)?catalog/media/'
+    OR EXISTS (SELECT 1 FROM superez_catalog.product_media m WHERE m.product_id=p.id)
+    OR EXISTS (SELECT 1 FROM superez_catalog.accommodation_rooms r WHERE r.product_id=p.id AND (
+      nullif(r.details->>'coverUrl','') IS NOT NULL
+      OR coalesce(r.details->'gallery','[]'::jsonb)<>'[]'::jsonb
+      OR coalesce(r.details->'videos','[]'::jsonb)<>'[]'::jsonb))
+    OR EXISTS (SELECT 1 FROM superez_catalog.product_content c WHERE c.product_id=p.id AND (
+      c.body_ko ~* '/api/v1/(admin/)?catalog/media/' OR c.body_vi ~* '/api/v1/(admin/)?catalog/media/')) AS present
+    FROM superez_catalog.products p WHERE p.id=$1`,[id]);
+  if(media.present)throw new ApiError(422,'CATALOG_MEDIA_RIGHTS_UNVERIFIED',[{path:'media',code:'PO_D08_HOLD'}]);
+}
+
 export async function updateDraft(db:PoolClient,actor:string,id:string,revision:number,input?:DraftInput){
   const args:unknown[]=[id,revision];
   const assignments:string[]=[];
   let pricing:ReturnType<typeof projectPricing>|undefined;
   let validatedItinerary:TourItinerary|undefined;
   if(input){
-    const {rows:[current]}=await db.query<Pick<Row,'category_id'|'publication'|'revision'|'service_format'|'duration_minutes'|'duration_nights'>>(
-      `SELECT category_id,publication,revision,service_format,duration_minutes,duration_nights FROM superez_catalog.products
+    const {rows:[current]}=await db.query<Pick<Row,'category_id'|'publication'|'revision'|'service_format'|'duration_minutes'|'duration_nights'>&{sales_status:string}>(
+      `SELECT category_id,publication,revision,service_format,duration_minutes,duration_nights,sales_status FROM superez_catalog.products
       WHERE id=$1 AND NOT illustrative FOR UPDATE`,[id]);
     if(!current)throw new ApiError(404,'NOT_FOUND');
     if(((input.pricing||input.itinerary)&&current.category_id!=='private-tours')||current.revision!==revision)
       throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
-    if(input.clearCover&&(current.publication==='published'||input.coverMediaId||input.coverAssetId))
+    const coverRequired=current.publication==='published'
+      && !(current.category_id==='accommodation'&&current.sales_status==='closed');
+    if(input.clearCover&&(coverRequired||input.coverMediaId||input.coverAssetId))
       throw new ApiError(422,'CATALOG_COVER_MUST_BE_REPLACED');
     if(current.category_id==='private-tours')validateTourDuration(
       input.serviceFormat===undefined?current.service_format:input.serviceFormat,
@@ -496,7 +521,7 @@ export async function updateDraft(db:PoolClient,actor:string,id:string,revision:
     if(keys.size!==images.length||[...keys].some(key=>!previous.has(key)))
       throw new ApiError(422,'INVALID_CATALOG_GALLERY');
     const removed=rows.filter(image=>!keys.has(image.id));
-    if(!input.coverAssetId&&removed.some(image=>image.url===row.cover_url)&&!images.some(image=>previous.get(image.id.toLowerCase())?.url===row.cover_url))
+    if(!input.mediaOrder&&!input.coverAssetId&&removed.some(image=>image.url===row.cover_url)&&!images.some(image=>previous.get(image.id.toLowerCase())?.url===row.cover_url))
       throw new ApiError(422,'CATALOG_COVER_MUST_BE_REPLACED');
     const replaceIds=[...new Set(images.map(image=>image.replaceAssetId).filter((v):v is string=>Boolean(v)))];
     if(replaceIds.length){
@@ -584,6 +609,22 @@ export async function updateDraft(db:PoolClient,actor:string,id:string,revision:
     if(!deleted.rowCount)throw new ApiError(422,'INVALID_CATALOG_VIDEO');
   }
   const incomingVideos=[...(input?.addVideo?[input.addVideo]:[]),...(input?.addVideos??[])];
+  // The legacy Admin payload has separate batches. Append new gallery images before new videos while preserving existing slots.
+  const assetsToAttach=[...new Set([...(input?.attachAssetIds??[]),...(input?.coverAssetId&&!input.mediaOrder?[input.coverAssetId]:[])])];
+  if(assetsToAttach.length){
+    const {rows:assets}=await db.query<{id:string;filename:string}>(
+      `SELECT id,filename FROM superez_catalog.media_assets WHERE id=ANY($1::text[]) AND mime LIKE 'image/%'`,[assetsToAttach]);
+    if(assets.length!==assetsToAttach.length)throw new ApiError(422,'INVALID_CATALOG_GALLERY');
+    const {rows:[media]}=await db.query('SELECT count(*)::int AS count,coalesce(max(position)+1,0) AS position FROM superez_catalog.product_media WHERE product_id=$1',[id]);
+    const attached=await db.query('SELECT asset_id FROM superez_catalog.product_media WHERE product_id=$1 AND asset_id=ANY($2::text[])',[id,assetsToAttach]);
+    if(media.count+assets.length-(attached.rowCount??0)+incomingVideos.length>150)throw new ApiError(422,'INVALID_CATALOG_GALLERY');
+    const filenames=new Map(assets.map(asset=>[asset.id,asset.filename]));
+    for(const [offset,asset] of assetsToAttach.entries()){
+      await db.query(`INSERT INTO superez_catalog.product_media(id,product_id,kind,url,alt_ko,alt_vi,position,asset_id)
+        VALUES($1,$2,'image',$3,$4,$4,$5,$6) ON CONFLICT(product_id,asset_id) WHERE asset_id IS NOT NULL DO NOTHING`,
+      [randomUUID(),id,'/api/v1/catalog/media/'+asset,filenames.get(asset),media.position+offset,asset]);
+    }
+  }
   for(const video of incomingVideos){
     let canonical:string;
     let assetId:string|null=null;
@@ -604,22 +645,21 @@ export async function updateDraft(db:PoolClient,actor:string,id:string,revision:
     await db.query(`INSERT INTO superez_catalog.product_media(id,product_id,kind,url,alt_ko,alt_vi,position,asset_id) VALUES($1,$2,'video',$3,$4,$5,$6,$7)`,
       [randomUUID(),id,canonical,video.titleKo.trim(),video.titleVi.trim(),media.position,assetId]);
   }
-  const assetsToAttach=[...new Set([...(input?.attachAssetIds??[]),...(input?.coverAssetId?[input.coverAssetId]:[])])];
-  if(assetsToAttach.length){
-    const {rows:assets}=await db.query<{id:string;filename:string}>(
-      `SELECT id,filename FROM superez_catalog.media_assets WHERE id=ANY($1::text[]) AND mime LIKE 'image/%'`,[assetsToAttach]);
-    if(assets.length!==assetsToAttach.length)throw new ApiError(422,'INVALID_CATALOG_GALLERY');
-    const {rows:[media]}=await db.query('SELECT count(*)::int AS count,coalesce(max(position)+1,0) AS position FROM superez_catalog.product_media WHERE product_id=$1',[id]);
-    const attached=await db.query('SELECT asset_id FROM superez_catalog.product_media WHERE product_id=$1 AND asset_id=ANY($2::text[])',[id,assetsToAttach]);
-    if(media.count+assets.length-(attached.rowCount??0)>150)throw new ApiError(422,'INVALID_CATALOG_GALLERY');
-    const filenames=new Map(assets.map(asset=>[asset.id,asset.filename]));
-    for(const [offset,asset] of assetsToAttach.entries()){
-      await db.query(`INSERT INTO superez_catalog.product_media(id,product_id,kind,url,alt_ko,alt_vi,position,asset_id)
-        VALUES($1,$2,'image',$3,$4,$4,$5,$6) ON CONFLICT(product_id,asset_id) WHERE asset_id IS NOT NULL DO NOTHING`,
-      [randomUUID(),id,'/api/v1/catalog/media/'+asset,filenames.get(asset),media.position+offset,asset]);
+  if(input?.mediaOrder){
+    const {rows:items}=await db.query<{id:string;asset_id:string|null;url:string;kind:string}>(
+      'SELECT id,asset_id,url,kind FROM superez_catalog.product_media WHERE product_id=$1',[id]);
+    const ids=new Map(items.map(item=>[item.id,item.id]));
+    for(const item of items){
+      if(item.asset_id)ids.set(item.asset_id,item.id);
+      else if(item.kind==='video')ids.set('video:'+item.url,item.id);
     }
-  }
-  if(input?.galleryOrder){
+    const ordered=input.mediaOrder.map(key=>ids.get(key.startsWith('video:')?'video:'+canonicalizeVideoUrl(key.slice(6)):key.toLowerCase()));
+    if(ordered.length!==items.length||ordered.some(key=>!key)||new Set(ordered).size!==ordered.length)
+      throw new ApiError(422,'INVALID_CATALOG_MEDIA_ORDER');
+    await db.query(`UPDATE superez_catalog.product_media AS m SET position=(incoming.ordinal-1)::int
+      FROM unnest($2::uuid[]) WITH ORDINALITY AS incoming(id,ordinal)
+      WHERE m.product_id=$1 AND m.id=incoming.id`,[id,ordered]);
+  } else if(input?.galleryOrder){
     const {rows:images}=await db.query<{id:string;asset_id:string|null}>(
       "SELECT id,asset_id FROM superez_catalog.product_media WHERE product_id=$1 AND kind='image'",[id]);
     const imageIds=new Map(images.map(image=>[image.id,image.id]));
@@ -657,6 +697,7 @@ export async function updateDraft(db:PoolClient,actor:string,id:string,revision:
     await db.query('DELETE FROM superez_catalog.product_destinations WHERE product_id=$1 AND destination_id=$2',[id,row.primary_destination_id]);
   }
   const mediaOut=await readProductMedia(db,id);
+  if(row.publication==='published')await requireVerifiedHyattMedia(db,id);
   return {...await writeAudit(db,row,actor,input?'updated':'archived'),content:await readContent(db,id),...mediaOut,
     ...(row.category_id==='private-tours'?await readTourExtras(db,id):await readAccommodation(db,id))};
 }
@@ -674,13 +715,13 @@ type PublishCheckRow = Row & {
 
 const nonEmpty = (value: string | null | undefined) => typeof value === 'string' && value.trim().length > 0;
 
-async function publicationIssues(db:Pick<PoolClient,'query'>, current:PublishCheckRow) {
+async function publicationIssues(db:Pick<PoolClient,'query'>, current:PublishCheckRow, salesStatus=current.sales_status) {
   const issues:{key:string;error:ApiError}[]=[];
   const check=(key:string,action:()=>void)=>{
     try{action();}catch(error){if(!(error instanceof ApiError))throw error;issues.push({key,error});}
   };
   const require=(key:string,ready:boolean,code='PRODUCT_NOT_READY_TO_PUBLISH')=>{
-    if(!ready)issues.push({key,error:new ApiError(422,code)});
+    if(!ready)issues.push({key,error:new ApiError(422,code,[{path:key,code:'REQUIRED_OR_INVALID'}])});
   };
   if(current.category_id==='private-tours'){
     check('duration',()=>validateTourDuration(current.service_format,current.duration_minutes,current.duration_nights));
@@ -699,10 +740,15 @@ async function publicationIssues(db:Pick<PoolClient,'query'>, current:PublishChe
   require('name',[current.name_ko,current.name_vi].every(nonEmpty));
   require('summary',[current.summary_ko,current.summary_vi].every(nonEmpty));
   require('overview',[current.overview_ko,current.overview_vi].every(nonEmpty));
-  require('cover',nonEmpty(current.cover_url));
-  require('cover-alt',[current.cover_alt_ko,current.cover_alt_vi].every(nonEmpty));
-  require('pricing',current.price_mode==='quote-only'||(
-    ['fixed','starting'].includes(current.price_mode??'')&&Number.isInteger(current.price_amount)&&(current.price_amount??0)>0&&nonEmpty(current.price_unit)));
+  const editorial=current.category_id==='accommodation'&&salesStatus==='closed';
+  if(!editorial||current.cover_url!==null){
+    require('cover',nonEmpty(current.cover_url));
+    require('cover-alt',[current.cover_alt_ko,current.cover_alt_vi].every(nonEmpty));
+  }
+  if(!editorial||current.price_mode!==null){
+    require('pricing',current.price_mode==='quote-only'||(
+      ['fixed','starting'].includes(current.price_mode??'')&&Number.isInteger(current.price_amount)&&(current.price_amount??0)>0&&nonEmpty(current.price_unit)));
+  }
   return issues;
 }
 
@@ -738,6 +784,11 @@ export const websiteStatusSchema={type:'object',additionalProperties:false,requi
   }},
 }};
 
+function orderPreviewMedia<T extends {id:string}>(order:string[],images:T[],videos:T[]) {
+  const media=new Map([...images,...videos].map(item=>[item.id,item]));
+  return order.flatMap(id=>media.has(id)?[media.get(id)!]:[]);
+}
+
 /** Customer fields explicitly allowed in the session-protected Accommodation preview. */
 export async function readAccommodationPreview(db:Pick<PoolClient,'query'>,id:string):Promise<AccommodationProtectedPreview>{
   const record=await readDraft(db,id);
@@ -758,7 +809,7 @@ export async function readAccommodationPreview(db:Pick<PoolClient,'query'>,id:st
     name:pair(record.nameKo,record.nameVi),summary:pair(record.summaryKo,record.summaryVi),
     overview:pair(protect(record.overviewKo),protect(record.overviewVi)),
     cover:{url:protect(record.coverUrl),alt:pair(record.nameKo,record.nameVi)},
-    media:[...media(record.gallery,'image'),...media(record.videos,'video')],
+    media:orderPreviewMedia(record.mediaOrder,media(record.gallery,'image'),media(record.videos,'video')),
     property:{
       type:profileText('propertyType'),starRating:profileText('starRating'),address:profileText('address'),
       district:profileText('district'),checkInTime:profileText('checkInTime'),checkOutTime:profileText('checkOutTime'),
@@ -841,7 +892,7 @@ export async function readTourPreview(db:Pick<PoolClient,'query'>,id:string){
     styles:record.styles??[],minGuests:record.pricing?.minGuests??null,maxGuests:record.pricing?.maxGuests??null,
     price:{amount:record.priceAmount??null,currency:record.priceCurrency??'KRW',unit:record.priceUnit??null,mode:record.priceMode??'quote-only'},
     salesStatus:record.salesStatus,illustrative:false,
-    media:[...media(record.gallery,'image'),...media(record.videos,'video')],
+    media:orderPreviewMedia(record.mediaOrder,media(record.gallery,'image'),media(record.videos,'video')),
     content:record.content.map((item:Content)=>({id:item.id,kind:item.kind,heading:item.headingKo===null?null:pair(item.headingKo,item.headingVi),
       body:pair(item.bodyKo,item.bodyVi)})),
     itinerary:JSON.parse(protectedMedia(JSON.stringify(record.itinerary?.days??[]))),
@@ -860,12 +911,13 @@ export async function publishProduct(db: PoolClient, actor: string, id: string, 
   if (!['draft', 'unpublished'].includes(current.publication)) {
     throw new ApiError(409, 'INVALID_PUBLICATION_TRANSITION');
   }
-  const issues=await publicationIssues(db,current);
+  const nextSalesStatus = requestedSalesStatus ?? (current.category_id==='accommodation'
+    ? current.sales_status : current.price_mode === 'quote-only' ? 'inquiry' : 'open');
+  const issues=await publicationIssues(db,current,nextSalesStatus);
   if(issues[0])throw issues[0].error;
   if(current.category_id==='private-tours'&&current.price_mode==='quote-only'&&requestedSalesStatus==='open')
     throw new ApiError(422,'INVALID_PUBLICATION_TRANSITION');
-  const nextSalesStatus = requestedSalesStatus
-    ?? (current.price_mode === 'quote-only' ? 'inquiry' : 'open');
+  await requireVerifiedHyattMedia(db,id);
 
   const { rows: [updated] } = await db.query<Row & { sales_status: string }>(
     `UPDATE superez_catalog.products

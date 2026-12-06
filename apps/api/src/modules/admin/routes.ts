@@ -1,7 +1,7 @@
 import {previewPricing,pricingPreviewResult,pricingPreviewSchema} from './tour-pricing.ts';
 import type {TourPricing} from './tour-pricing.ts';
 import type {TourStart} from './catalog-drafts.ts';
-import { createHmac, randomUUID } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
@@ -12,7 +12,7 @@ import { transaction } from '../../database/pool.ts';
 import { ApiError, databaseError } from '../../shared/errors.ts';
 import { hashPassword, validatePassword, verifyPassword } from './password.ts';
 import { audit, csrfFor, digest, displayName, employeeDto, findIdentity, identityDto, lockSecurity, matches,
-  normalizeEmail, opaque, revoke, session, touch, validToken } from './store.ts';
+  normalizeEmail, opaque, revoke, scopedDigest, session, touch, validToken } from './store.ts';
 import type { Employee, Identity } from './store.ts';
 import type { InventoryQuery } from './catalog-drafts.ts';
 import { archiveTours, bulkArchiveResult, bulkArchiveSchema, checkSlugAvailability, createDraft, createSchema, createTourSchema, destinationsSchema, startPrivateTour, inventoryParams, inventorySchema, listCatalogDestinations, listInventory, listDrafts, listSchema, pageSchema, productParams, publishProduct, publishSchema, readDraft, recordSchema, revisionSchema, slugAvailabilityParams, slugAvailabilityResult, unpublishProduct, updateDraft, updateSchema } from './catalog-drafts.ts';
@@ -80,7 +80,13 @@ async function persistEmployee(db: PoolClient, id: string, state: Employee) {
 
 export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth, leads?: {pool:Pool;key:Buffer;notificationsEnabled:boolean}, catalogDrafts=false) {
   const prefix = auth.secure ? '__Secure-sez_admin' : 'sez_admin_local';
-  const challengeName = prefix + '_login';
+  const ingress = auth.sharedIngress ?? auth.rehearsalIngress;
+  const requestOrigins = new WeakMap<FastifyRequest, string>();
+  const sessionName = (request: FastifyRequest) => {
+    const origin = requestOrigins.get(request);
+    return origin ? prefix + '_' + digest(origin).slice(0, 16) : prefix;
+  };
+  const challengeName = (request: FastifyRequest) => sessionName(request) + '_login';
   const buckets = new Map<string, { end: number; count: number }>();
   const requestIdentity = new WeakMap<FastifyRequest, Identity>();
   class AdminRateLimitError extends ApiError {
@@ -104,28 +110,42 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
   }
 
   const sessionTtl = { idleSeconds: auth.sessionIdleSeconds, absoluteSeconds: auth.sessionAbsoluteSeconds };
-  function sessionCookie(reply: FastifyReply, token = '') {
-    reply.header('Set-Cookie', cookie(auth, prefix, token, token ? auth.sessionAbsoluteSeconds : 0));
+  function sessionCookie(request: FastifyRequest, reply: FastifyReply, token = '') {
+    reply.header('Set-Cookie', cookie(auth, sessionName(request), token, token ? auth.sessionAbsoluteSeconds : 0));
   }
 
   app.addHook('onRequest', async (request, reply) => {
     reply.header('Cache-Control', 'no-store').header('Pragma', 'no-cache')
       .header('X-Content-Type-Options', 'nosniff').header('Referrer-Policy', 'no-referrer')
       .header('X-Frame-Options', 'DENY');
+    let expectedOrigin = auth.origin;
+    if (ingress) {
+      const shared = auth.sharedIngress;
+      const proof = request.headers[shared ? 'x-superez-shared-ingress' : 'x-superez-rehearsal-ingress'];
+      const origin = shared ? request.headers['x-superez-browser-origin'] : 'https://' + request.headers.host;
+      const remote = request.raw.socket.remoteAddress;
+      if ((shared && remote !== shared.proxyIp && remote !== '::ffff:' + shared.proxyIp)
+        || typeof origin !== 'string' || typeof proof !== 'string' || !/^[a-f0-9]{64}$/.test(proof)
+        || !timingSafeEqual(Buffer.from(proof, 'hex'), ingress.key) || !ingress.origins.has(origin)) {
+        throw new ApiError(403, 'INVALID_ORIGIN');
+      }
+      expectedOrigin = origin;
+      requestOrigins.set(request, origin);
+    }
     const route = request.routeOptions.url;
     const sessionLifecycle = (route === '/api/v1/admin/auth/csrf' || route === '/api/v1/admin/auth/logout')
-      && Boolean(readCookie(request.headers.cookie, prefix));
+      && Boolean(readCookie(request.headers.cookie, sessionName(request)));
     // A busy Admin IP must still be able to revoke an existing session.
     if (sessionLifecycle) limit('session-lifecycle:' + request.ip, 30);
     else limit('all:' + request.ip, 180);
     if (request.method === 'GET' || request.method === 'HEAD') {
-      if ((request.headers.origin && request.headers.origin !== auth.origin)
+      if ((request.headers.origin && request.headers.origin !== expectedOrigin)
         || ['cross-site','same-site'].includes(String(request.headers['sec-fetch-site']))) {
         throw new ApiError(403, 'INVALID_ORIGIN');
       }
       return;
     }
-    if (request.headers.origin !== auth.origin) throw new ApiError(403, 'INVALID_ORIGIN');
+    if (request.headers.origin !== expectedOrigin) throw new ApiError(403, 'INVALID_ORIGIN');
     if (request.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
       throw new ApiError(415, 'UNSUPPORTED_CONTENT_TYPE');
     }
@@ -179,17 +199,17 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
     if (status === 503 || status === 429) reply.header('Retry-After',
       status === 503 ? '5' : String(error instanceof AdminRateLimitError ? error.retryAfter : 60));
     if (status >= 500) request.log.warn({ requestId: request.id, code }, 'Admin request failed');
-    if (code === 'SESSION_INVALID') sessionCookie(reply);
+    if (code === 'SESSION_INVALID') sessionCookie(request, reply);
     return reply.code(status).send({ error: { code, requestId: request.id, fields } });
   });
 
   async function authenticate(request: FastifyRequest, mode: Access) {
     if (mode === 'anonymous') return;
-    const token = readCookie(request.headers.cookie, prefix);
+    const token = readCookie(request.headers.cookie, sessionName(request));
     if (!token && mode === 'optional') return;
     if (!token) throw new ApiError(401, 'AUTH_REQUIRED');
     await transaction(pool, async db => {
-      const row = await findIdentity(db, token);
+      const row = await findIdentity(db, token, requestOrigins.get(request));
       requestIdentity.set(request, row);
       if (mode === 'admin') requireAdmin(row);
       if (request.method !== 'GET' && request.method !== 'HEAD') checkCsrf(request, row);
@@ -214,7 +234,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
   async function inside<T>(request: FastifyRequest, actor: Identity, admin: boolean, perform: (db: PoolClient, current: Identity) => Promise<T>) {
     return transaction(pool, async db => {
       await lockSecurity(db);
-      const current = await findIdentity(db, actor.token);
+      const current = await findIdentity(db, actor.token, requestOrigins.get(request));
       if (admin) requireAdmin(current);
       checkCsrf(request, current);
       return perform(db, current);
@@ -340,7 +360,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
     const managedRoute: import('../admin-leads/routes.ts').LeadRoute=(method,url,input,response,handler)=>{
       route(method,url,'self',input,response,(request,reply,identity)=>handler(request,reply,{
         id:identity!.id,role:identity!.role,sessionId:identity!.session_id,
-        sessionDigest:digest(identity!.token),restricted:identity!.restricted,
+        sessionDigest:scopedDigest(identity!.token, requestOrigins.get(request)),restricted:identity!.restricted,
       }));
     };
     registerManagedLeadRoutes(managedRoute,leads.pool,leads.key);
@@ -356,12 +376,12 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
     await transaction(pool, async db => {
       await lockSecurity(db);
       await db.query('DELETE FROM superez_admin.login_challenges WHERE expires_at<=clock_timestamp() OR browser_digest=$1',
-        [digest(readCookie(request.headers.cookie, challengeName) ?? browser)]);
+        [scopedDigest(readCookie(request.headers.cookie, challengeName(request)) ?? browser, requestOrigins.get(request))]);
       const count = await db.query('SELECT count(*)::int AS count FROM superez_admin.login_challenges');
       if (count.rows[0].count >= 1500) throw new ApiError(429, 'RATE_LIMITED');
-      await db.query("INSERT INTO superez_admin.login_challenges VALUES($1,$2,clock_timestamp()+interval '5 minutes')", [digest(browser),digest(csrf)]);
+      await db.query("INSERT INTO superez_admin.login_challenges VALUES($1,$2,clock_timestamp()+interval '5 minutes')", [scopedDigest(browser, requestOrigins.get(request)),digest(csrf)]);
     });
-    reply.header('Set-Cookie', cookie(auth, challengeName, browser, 300));
+    reply.header('Set-Cookie', cookie(auth, challengeName(request), browser, 300));
     return { csrfToken: csrf };
   });
 
@@ -369,13 +389,13 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
     limit('login:' + request.ip, 20);
     limit('login:global', 100);
     const input = body(request);
-    const browser = readCookie(request.headers.cookie, challengeName);
+    const browser = readCookie(request.headers.cookie, challengeName(request));
     if (!browser) throw new ApiError(403, 'INVALID_CSRF_CHALLENGE');
     const challenge = csrfHeader(request);
     const consumed = await pool.query(`DELETE FROM superez_admin.login_challenges
-      WHERE browser_digest=$1 AND csrf_digest=$2 AND expires_at>clock_timestamp()`, [digest(browser),digest(challenge)]);
+      WHERE browser_digest=$1 AND csrf_digest=$2 AND expires_at>clock_timestamp()`, [scopedDigest(browser, requestOrigins.get(request)),digest(challenge)]);
     if (!consumed.rowCount) throw new ApiError(403, 'INVALID_CSRF_CHALLENGE');
-    reply.header('Set-Cookie', cookie(auth, challengeName, '', 0));
+    reply.header('Set-Cookie', cookie(auth, challengeName(request), '', 0));
     let email = '';
     try { email = normalizeEmail(input.email); } catch { /* Invalid identities follow the same credential result. */ }
     limit('account:' + createHmac('sha256', auth.key).update(email || input.email).digest('hex'), 5);
@@ -402,20 +422,20 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
         return;
       }
       if (rehash) fresh = await persistEmployee(db, fresh.id, { ...fresh, password_hash: rehash });
-      const oldToken = readCookie(request.headers.cookie, prefix);
+      const oldToken = readCookie(request.headers.cookie, sessionName(request));
       if (oldToken) await db.query(`UPDATE superez_admin.employee_sessions SET revoked_at=clock_timestamp(),revoke_reason='LOGIN_ROTATION'
-        WHERE token_digest=$1 AND revoked_at IS NULL`, [digest(oldToken)]);
-      const token = await session(db, auth.key, fresh, restricted, sessionTtl);
+        WHERE token_digest=$1 AND revoked_at IS NULL`, [scopedDigest(oldToken, requestOrigins.get(request))]);
+      const token = await session(db, auth.key, fresh, restricted, sessionTtl, requestOrigins.get(request));
       await audit(db, request.id, 'LOGIN', fresh.id);
       return { token, dto: identityDto(fresh, restricted) };
     });
     if (!result) throw new ApiError(401, 'INVALID_CREDENTIALS');
-    reply.header('Set-Cookie', [cookie(auth, challengeName, '', 0),cookie(auth, prefix, result.token, auth.sessionAbsoluteSeconds)]);
+    reply.header('Set-Cookie', [cookie(auth, challengeName(request), '', 0),cookie(auth, sessionName(request), result.token, auth.sessionAbsoluteSeconds)]);
     return result.dto;
   });
 
-  route('GET', '/auth/me', 'self', {}, { 200: schema.identity }, async (_request, reply, identity) => {
-    if (auth.sessionAbsoluteSeconds > 28800) sessionCookie(reply, identity!.token);
+  route('GET', '/auth/me', 'self', {}, { 200: schema.identity }, async (request, reply, identity) => {
+    if (auth.sessionAbsoluteSeconds > 28800) sessionCookie(request, reply, identity!.token);
     return identityDto(identity!, identity!.restricted);
   });
 
@@ -424,7 +444,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       await revoke(db, current.id, 'LOGOUT', current.session_id);
       await audit(db, request.id, 'LOGOUT', current.id);
     });
-    sessionCookie(reply);
+    sessionCookie(request, reply);
     return reply.code(204).send();
   });
 
@@ -447,11 +467,11 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       const employee = await persistEmployee(db, current.id, { ...current, password_hash: passwordHash,
         temporary_until: null, temporary_consumed_at: null, credential_generation: current.credential_generation + 1 });
       await revoke(db, current.id, 'PASSWORD_CHANGED');
-      const token = await session(db, auth.key, employee, false, sessionTtl);
+      const token = await session(db, auth.key, employee, false, sessionTtl, requestOrigins.get(request));
       await audit(db, request.id, 'PASSWORD_CHANGED', current.id);
       return { employee, token };
     });
-    sessionCookie(reply, result.token);
+    sessionCookie(request, reply, result.token);
     return identityDto(result.employee, false);
   });
 
@@ -538,7 +558,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
           await audit(db, request.id, event, current.id, id);
           return { employee: employeeDto(saved), clear: invalidate && current.id === id };
         });
-        if (result.clear) sessionCookie(reply);
+        if (result.clear) sessionCookie(request, reply);
         return temporaryPassword ? { employee: result.employee, temporaryPassword } : result.employee;
       });
   }

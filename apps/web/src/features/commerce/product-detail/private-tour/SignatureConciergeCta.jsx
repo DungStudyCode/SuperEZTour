@@ -37,6 +37,7 @@ const BENEFITS = [
 export default function SignatureConciergeCta({ product, locale, action }) {
   const rootRef = useRef(null);
   const ctaRef = useRef(null);
+  const presentationOnly = product?.categoryId === 'accommodation' && product.salesStatus === 'closed';
 
   useEffect(() => {
     const root = rootRef.current;
@@ -196,7 +197,7 @@ export default function SignatureConciergeCta({ product, locale, action }) {
           ))}
         </ul>
 
-        <div className="scc-actions">
+        {!presentationOnly && <div className="scc-actions">
           <a
             ref={ctaRef}
             className="scc-cta-primary"
@@ -212,7 +213,7 @@ export default function SignatureConciergeCta({ product, locale, action }) {
               {locale === 'ko' ? '맞춤 상담 미리보기' : 'Xem trước luồng tư vấn'}
             </button>
           )}
-        </div>
+        </div>}
       </div>
 
       {/* Right Column — 35% Official Mascot + Flight Path + Pins */}

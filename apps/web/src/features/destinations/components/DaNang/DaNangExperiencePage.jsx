@@ -10,6 +10,7 @@ import TripBuilderMorph from '../TripBuilderMorph/TripBuilderMorph';
 import CustomerStories from '../CustomerStories/CustomerStories';
 import DestinationFooter from '../DestinationFooter/DestinationFooter';
 import TravelStyleDiscovery from '../../../commerce/TravelStyleDiscovery';
+import FeaturedAccommodationPlacement from '../../../commerce/components/FeaturedAccommodationPlacement';
 import DaNangCommerceHost, {
   DaNangCommerceOverlay,
   DaNangCommerceSectionSlot,
@@ -55,6 +56,7 @@ const DaNangExperiencePage = ({ destination, onOpenConsultModal }) => {
         <ErrorBoundary isolated>
           <Accommodation3DScene accommodationData={destination.accommodation} />
         </ErrorBoundary>
+        <FeaturedAccommodationPlacement placement="destination" destination="da-nang" />
 
         {/* 04. Commerce — Private Packages (Luxury Editorial / Asymmetric Bento) */}
         <DaNangCommerceSectionSlot slot="privatePackages" />

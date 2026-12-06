@@ -959,3 +959,22 @@
     gap: 10px;
   }
 }
+.mixedOrder {
+  display: grid;
+  gap: .5rem;
+  padding-inline-start: 1.5rem;
+}
+
+.mixedOrder li {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .5rem;
+  border: 1px solid #dbe3ec;
+  border-radius: .5rem;
+}
+
+.mixedOrder li span {
+  overflow-wrap: anywhere;
+}

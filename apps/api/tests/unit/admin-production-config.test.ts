@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadConfig } from '../../src/config/env.ts';
 import { buildApp } from '../../src/app.ts';
+import { csrfFor, digest, scopedDigest } from '../../src/modules/admin/store.ts';
+import type { Pool } from 'pg';
 
 const env = {
   NODE_ENV: 'production',
@@ -12,6 +14,58 @@ const env = {
   ADMIN_ORIGIN: 'https://admin.superez.site',
   ADMIN_SECURITY_KEY: 'a'.repeat(64),
 };
+
+test('Shared API production candidate pins peer and exact browser origins', async t => {
+  const settings = { ...env, ADMIN_ORIGIN: 'https://superez.site', ADMIN_PUBLIC_INGRESS: 'true',
+    ADMIN_PRODUCTION_TUNNEL_ONLY: 'false', TRUSTED_PROXY_IPV4: '172.19.0.1', ADMIN_SHARED_INGRESS_KEY: 'b'.repeat(64) };
+  const config = loadConfig(settings);
+  assert.equal(config.mode, 'production');
+  assert.equal(config.admin?.rehearsalIngress, undefined);
+  assert.throws(() => loadConfig({ ...settings, ADMIN_SHARED_INGRESS_KEY: env.ADMIN_SECURITY_KEY }));
+  assert.throws(() => loadConfig({ ...settings, TRUSTED_PROXY_IPV4: '' }));
+  assert.throws(() => loadConfig({ ...settings, NODE_ENV: 'test' }));
+  const token = 'a'.repeat(43);
+  const localOrigin = 'https://localhost:3443';
+  const csrfDigest = digest(csrfFor(config.admin!.key, token));
+  const pool = {
+    async connect() {
+      return {
+        release() {},
+        async query(sql: string, params: unknown[] = []) {
+          return { rows: sql.includes('FROM superez_admin.employee_sessions s')
+            && params[0] === scopedDigest(token, localOrigin) ? [{
+              id: '00000000-0000-4000-8000-000000000001', display_name: 'G2 fixture',
+              role: 'CONSULTANT', restricted: false, csrf_digest: csrfDigest,
+              session_id: '00000000-0000-4000-8000-000000000002',
+            }] : [] };
+        },
+      };
+    },
+  } as unknown as Pool;
+  const app = await buildApp(config, { pool, logStream: { write() {} } });
+  t.after(() => app.close());
+  for (const origin of ['https://localhost:3443', 'https://superez.site']) {
+    const headers = { origin, 'x-superez-browser-origin': origin, 'x-superez-shared-ingress': settings.ADMIN_SHARED_INGRESS_KEY };
+    const url = '/api/v1/admin/auth/me';
+    const probe = (overrides = {}, remoteAddress = settings.TRUSTED_PROXY_IPV4) =>
+      app.inject({ url, remoteAddress, headers: { ...headers, ...overrides } });
+    assert.equal((await probe()).json().error.code, 'AUTH_REQUIRED');
+    assert.equal((await probe({}, '172.19.0.9')).statusCode, 403);
+    assert.equal((await probe({ 'x-superez-shared-ingress': '' })).statusCode, 403);
+    assert.equal((await probe({ 'x-superez-browser-origin': 'https://127.0.0.1:3443' })).statusCode, 403);
+    assert.equal((await probe({ origin: origin === 'https://superez.site' ? 'https://localhost:3443' : 'https://superez.site' })).statusCode, 403);
+    const cookie='__Secure-sez_admin_'+digest(origin).slice(0,16)+'='+token;
+    const session=await probe({cookie});
+    assert.equal(session.statusCode,origin===localOrigin?200:401);
+    if(origin===localOrigin){
+      assert.equal((await app.inject({url:'/api/v1/admin/employees',remoteAddress:settings.TRUSTED_PROXY_IPV4,
+        headers:{...headers,cookie}})).json().error.code,'PERMISSION_DENIED');
+      assert.equal((await app.inject({url:'/api/v1/admin/auth/logout',method:'POST',payload:{},
+        remoteAddress:settings.TRUSTED_PROXY_IPV4,headers:{...headers,cookie,'x-csrf-token':'b'.repeat(43)}})).json().error.code,
+      'INVALID_CSRF_TOKEN');
+    }
+  }
+});
 
 test('production Admin is opt-in, HTTPS and independent of Lead Management', () => {
   const config = loadConfig(env);

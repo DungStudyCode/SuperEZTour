@@ -52,6 +52,16 @@ function schemas() {
   };
 }
 
+const configuredApiOrigin = process.env.SUPEREZ_ADMIN_API_ORIGIN;
+const adminApiTarget = configuredApiOrigin === undefined
+  ? 'http://127.0.0.1:' + (process.env.SUPEREZ_ADMIN_API_PORT ?? '3103')
+  : new URL(configuredApiOrigin);
+if (adminApiTarget instanceof URL && (adminApiTarget.protocol !== 'https:'
+  || !['localhost', '127.0.0.1'].includes(adminApiTarget.hostname)
+  || adminApiTarget.origin !== configuredApiOrigin || !adminApiTarget.port)) {
+  throw new Error('Expected a protected loopback HTTPS Admin API origin');
+}
+
 export default defineConfig({
   base: '/admin/',
   plugins: [react(),schemas()],
@@ -59,6 +69,6 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 4302,
     strictPort: true,
-    proxy: { '^/api/v1/admin(?:/|$)': { target: 'http://127.0.0.1:'+(process.env.SUPEREZ_ADMIN_API_PORT??'3103') } },
+    proxy: { '^/api/v1/admin(?:/|$)': { target: adminApiTarget.toString() } },
   },
 });

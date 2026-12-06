@@ -2,8 +2,24 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
+
+function resolveProxyTarget(envValue, fallback) {
+  const raw = envValue?.trim() || fallback;
+  const parsed = new URL(raw);
+  const isLoopback = LOOPBACK_HOSTS.has(parsed.hostname);
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLoopback)) {
+    throw new Error(`Invalid proxy target origin (must be loopback http or https): ${raw}`);
+  }
+  return parsed.origin;
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(() => {
+  const webPort = Number(process.env.SUPEREZ_WEB_PORT || 3000);
+  const apiTarget = resolveProxyTarget(process.env.SUPEREZ_API_ORIGIN, 'http://127.0.0.1:3103');
+  const adminTarget = resolveProxyTarget(process.env.SUPEREZ_ADMIN_ORIGIN, 'http://127.0.0.1:4302');
+
   return {
     plugins: [
       react(),
@@ -53,19 +69,19 @@ export default defineConfig(() => {
     },
     server: {
       host: '127.0.0.1',
-      port: 3000,
+      port: Number.isInteger(webPort) && webPort > 0 ? webPort : 3000,
       strictPort: true,
       open: false,
       proxy: {
         '^/api/health(?:/|$)': {
-          target: 'http://127.0.0.1:3103',
+          target: apiTarget,
           rewrite: (requestPath) => requestPath.replace(/^\/api/, ''),
         },
         '^/api(?:/|$)': {
-          target: 'http://127.0.0.1:3103',
+          target: apiTarget,
         },
         '^/admin(?:/|$)': {
-          target: 'http://127.0.0.1:4302',
+          target: adminTarget,
           ws: true,
         },
       },

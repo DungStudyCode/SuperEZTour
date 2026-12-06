@@ -1,3 +1,4 @@
+import {MixedMediaOrder,mixedMediaItems,replaceKindOrder} from './media/MixedMediaOrder';
 import {adminMediaUrl} from './MediaLibrary';
 import {useEffect,useRef,useState} from 'react';
 import {Ellipsis} from 'lucide-react';
@@ -71,6 +72,24 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
   const [gallery,setGallery]=useState<MediaImageItem[]>(()=>existing?.gallery??[]);
   const [galleryBaseline,setGalleryBaseline]=useState<MediaImageItem[]>(()=>existing?.gallery??[]);
   const galleryDirty=JSON.stringify(gallery)!==JSON.stringify(galleryBaseline);
+  const [albumOrder,setAlbumOrder]=useState<string[]>();
+  const album=mixedMediaItems(albumOrder??record?.mediaOrder,gallery,videos);
+  const albumChanged=albumOrder!==undefined;
+  const reorderAlbum=(ids:string[])=>{
+    const positions=new Map(ids.map((id,index)=>[id,index]));
+    const compare=(left:{id:string},right:{id:string})=>positions.get(left.id)!-positions.get(right.id)!;
+    setAlbumOrder(ids);
+    setGallery([...gallery].sort(compare));
+    setVideos([...videos].sort(compare));
+  };
+  const changeGallery=(next:MediaImageItem[])=>{
+    setAlbumOrder(replaceKindOrder(album,'image',next));
+    setGallery(next);
+  };
+  const changeVideos=(next:MediaVideoItem[])=>{
+    setAlbumOrder(replaceKindOrder(album,'video',next));
+    setVideos(next);
+  };
   const [coverChoice,setCoverChoice]=useState<{mediaId?:string;assetId?:string;url:string}|null>();
   const [mediaUploads,setMediaUploads]=useState(0);
   const [pricing,setPricing]=useState<TourPricing>(()=>existing?.pricing??{
@@ -109,7 +128,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
   const [actionMenu,setActionMenu]=useState(false);
   const contentDirty=contentBaseline!==JSON.stringify(content);
   const itineraryDirty=itineraryBaseline!==JSON.stringify(itinerary);
-  const dirty=baseline!==JSON.stringify(fields)||contentDirty||itineraryDirty||pricingDirty||coverChoice!==undefined||galleryDirty||videosDirty||placementDirty||stylesDirty||additionalDestinationsDirty;
+  const dirty=baseline!==JSON.stringify(fields)||contentDirty||itineraryDirty||pricingDirty||coverChoice!==undefined||albumChanged||galleryDirty||videosDirty||placementDirty||stylesDirty||additionalDestinationsDirty;
   const locked=busy||record?.publication==='archived';
   const saveBlocked=locked||mediaUploads>0||retrySeconds>0;
   const expectedDays=resolveExpectedDayCount(fields.serviceFormat,fields.durationMinutes);
@@ -220,6 +239,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
               ...(coverChoice?.mediaId?{coverMediaId:coverChoice.mediaId}:{}),
               ...(coverChoice?.assetId&&!coverChoice.mediaId?{coverAssetId:coverChoice.assetId}:{}),
               ...(coverChoice===null?{clearCover:true}:{}),
+              ...(albumChanged||galleryDirty||videosDirty||coverChoice!==undefined?{mediaOrder:album.map(item=>item.key)}:{}),
               ...(galleryDirty?{galleryEdit:gallery.filter(image=>!image.isPendingAttach).map(({id,altKo,altVi,captionKo,captionVi,replaceAssetId})=>({
                 id,altKo,altVi,captionKo:captionKo?.trim()||null,captionVi:captionVi?.trim()||null,
                 ...(replaceAssetId?{replaceAssetId}:{}),
@@ -234,7 +254,6 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
               }))}:{}),
               ...(gallery.some(image=>image.isPendingAttach)?{
                 attachAssetIds:gallery.filter(image=>image.isPendingAttach).map(image=>image.assetId!),
-                galleryOrder:gallery.map(image=>image.isPendingAttach?image.assetId!:image.id),
               }:{})},{method:'PATCH'})
           : await api.write<CatalogDraft>('/catalog/drafts','catalog_draft',{...body,category});
       const syncedFields={
@@ -260,6 +279,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
       const savedAdditional=result.data.additionalDestinations??additionalDestinations;
       setAdditionalDestinations(savedAdditional);setAdditionalDestinationsBaseline(savedAdditional);
       setCoverChoice(undefined);
+      setAlbumOrder(undefined);
       const savedGallery=result.data.gallery??[];
       setGallery(savedGallery);setGalleryBaseline(savedGallery);
       const savedVideos=result.data.videos??[];
@@ -415,12 +435,14 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
         }} locked={locked}
           durationLabel={formatTourDuration(fields.serviceFormat,fields.durationMinutes,t('vi','ko') as 'vi'|'ko',fields.durationNights)}
           openClassification={()=>setSection('classification')}/>}
-        {((tour&&section==='media')||(!tour&&Boolean(record)))&&<ProductMediaManager productId={record?.id} category={category}
+        {((tour&&section==='media')||(!tour&&Boolean(record)))&&<>
+          <MixedMediaOrder items={album} locked={locked} onChange={reorderAlbum}/>
+          <ProductMediaManager productId={record?.id} category={category}
           gallery={gallery} videos={videos} coverUrl={overviewCover} coverRequired={record?.publication==='published'}
           coverMediaId={coverChoice?.mediaId} coverAssetId={coverChoice?.assetId}
-          locked={locked} onGalleryChange={setGallery} onVideosChange={setVideos}
+          locked={locked} onGalleryChange={changeGallery} onVideosChange={changeVideos}
           onUploadingChange={uploading=>setMediaUploads(count=>count+(uploading?1:-1))}
-          onSelectCover={setCoverChoice} onAttachAssets={handleAttachAssets} onAddVideo={handleAddVideo}/>}
+          onSelectCover={setCoverChoice} onAttachAssets={handleAttachAssets} onAddVideo={handleAddVideo}/></>}
         {tour&&section==='program'&&<TourItineraryBuilder
           value={itinerary}
           onChange={next=>{setItinerary(next);if(itineraryClientIssues.length)setItineraryClientIssues([]);if(itineraryIssues.length)setError(null);}}

@@ -34,6 +34,9 @@
 
 - [Accommodation V1 Master Specification và RTM](architecture/ACCOMMODATION_MASTER_SPEC.md).
 - [ACC-WEB-05 Signature Accommodation: Travel Journey Experience](reports/web/ACC-WEB-05_TRAVEL-JOURNEY-EXPERIENCE_REPORT.md).
+- [ACC-WEB-06 Section 02: Signature Stay Overview](reports/web/ACC-WEB-06_SIGNATURE-STAY-OVERVIEW_REPORT.md).
+- [ACC-WEB-07 Section 03: Signature Experience & Facilities (PA3)](reports/web/ACC-WEB-07_SIGNATURE-EXPERIENCE-FACILITIES_REPORT.md).
+- [ACC-WEB-08 Section 04: Signature Stay Explorer (PA3)](reports/web/ACC-WEB-08_SIGNATURE-STAY-EXPLORER_REPORT.md).
 
 ## Home First
 

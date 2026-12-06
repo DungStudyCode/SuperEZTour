@@ -44,7 +44,34 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
   if (publicAdmin && (!prod || !adminEnabled || tunnelOnly || !trustedProxyIp)) {
     throw new Error('Public Admin requires its own gate and a pinned proxy address');
   }
-  let admin: { origin: string; key: Buffer; secure: boolean; sessionIdleSeconds: number; sessionAbsoluteSeconds: number } | undefined;
+  let rehearsalIngress: { origins: ReadonlySet<string>; key: Buffer } | undefined;
+  if (env.ADMIN_REHEARSAL_ORIGINS !== undefined || env.ADMIN_REHEARSAL_INGRESS_KEY !== undefined) {
+    const origins = new Set((env.ADMIN_REHEARSAL_ORIGINS ?? '').split(','));
+    const key = env.ADMIN_REHEARSAL_INGRESS_KEY ?? '';
+    if (mode !== 'test' || migration || !adminEnabled || !local.has(host) || origins.size !== 2
+      || !origins.has(env.ADMIN_ORIGIN ?? '') || !/^[a-fA-F0-9]{64}$/.test(key)
+      || key.toLowerCase() === env.ADMIN_SECURITY_KEY?.toLowerCase()
+      || [...origins].some(origin => {
+        const parsed = URL.parse(origin);
+        return parsed?.protocol !== 'https:' || parsed.origin !== origin || !local.has(parsed.hostname);
+      })) {
+      throw new Error('Invalid isolated Admin rehearsal ingress');
+    }
+    rehearsalIngress = { origins, key: Buffer.from(key, 'hex') };
+  }
+  let sharedIngress: { origins: ReadonlySet<string>; key: Buffer; proxyIp: string } | undefined;
+  if (env.ADMIN_SHARED_INGRESS_KEY !== undefined) {
+    const proof = env.ADMIN_SHARED_INGRESS_KEY;
+    if (!prod || migration || !publicAdmin || !trustedProxyIp || rehearsalIngress
+      || env.ADMIN_ORIGIN !== 'https://superez.site' || !/^[a-f0-9]{64}$/.test(proof)
+      || proof === env.ADMIN_SECURITY_KEY?.toLowerCase()) {
+      throw new Error('Shared Admin ingress requires the approved production apex and pinned proxy with a separate key');
+    }
+    sharedIngress = { origins: new Set(['https://superez.site', 'https://localhost:3443']),
+      key: Buffer.from(proof, 'hex'), proxyIp: trustedProxyIp };
+  }
+  let admin: { origin: string; key: Buffer; secure: boolean; sessionIdleSeconds: number; sessionAbsoluteSeconds: number;
+    rehearsalIngress?: typeof rehearsalIngress; sharedIngress?: typeof sharedIngress } | undefined;
   if (adminEnabled && !migration) {
     const origin = env.ADMIN_ORIGIN ?? '';
     let parsed: URL;
@@ -61,6 +88,8 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
     const localSessionTtl = 30 * 24 * 60 * 60;
     admin = {
       origin,
+      rehearsalIngress,
+      sharedIngress,
       key: Buffer.from(key, 'hex'),
       secure: parsed.protocol === 'https:',
       sessionIdleSeconds: localPersistent ? localSessionTtl : 1800,

@@ -1,0 +1,48 @@
+server {
+    listen 127.0.0.1:4443 ssl;
+    server_name localhost;
+    ssl_certificate /etc/superez/local-browser/fullchain.pem;
+    ssl_certificate_key /etc/superez/local-browser/privkey.pem;
+    location / { return 404; }
+    location ~ ^/(api/|health/ready$) {
+        proxy_pass https://shared-admin.superez.site;
+        proxy_ssl_server_name on;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate /etc/superez/local-browser/edge-trust.pem;
+        proxy_ssl_certificate /etc/superez/local-browser/device.pem;
+        proxy_ssl_certificate_key /etc/superez/local-browser/device-key.pem;
+        proxy_set_header Host shared-admin.superez.site;
+        proxy_set_header Origin $http_origin;
+        proxy_set_header X-Superez-Shared-Ingress "";
+        proxy_set_header X-Superez-Browser-Origin "";
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_read_timeout 45s;
+        client_max_body_size 48m;
+    }
+}
+
+server {
+    listen 127.0.0.1:3443 ssl;
+    server_name localhost;
+    ssl_certificate /etc/superez/local-browser/fullchain.pem;
+    ssl_certificate_key /etc/superez/local-browser/privkey.pem;
+    client_max_body_size 48m;
+
+    location / { proxy_pass http://127.0.0.1:3000; }
+    location ^~ /admin/ { proxy_pass http://127.0.0.1:4302; }
+    location ^~ /api/ {
+        proxy_pass https://127.0.0.1:4443;
+        proxy_ssl_server_name on;
+        proxy_ssl_name localhost;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate /etc/superez/local-browser/browser-trust.pem;
+        proxy_set_header Host localhost;
+        proxy_set_header Origin $http_origin;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_read_timeout 45s;
+    }
+}
