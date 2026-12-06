@@ -41,7 +41,7 @@ All engineers and AI coding agents working in this repository **must** enforce t
 
 1. **Do not generate a new Markdown report for every task.** Summarize task outcomes in pull requests / agent responses and update canonical files under `docs/` when architecture or behavior changes.
 2. **Do not store temporary screenshots in the repository root.**
-3. **Do not retain obsolete audit evidence indefinitely.** Keep temporary browser captures and logs outside Git or in ignored scratch directories.
+3. **Retain browser evidence by purpose.** Keep temporary captures, traces, recordings and Playwright outputs outside Git or in ignored scratch directories. Delete debug captures and failed-run artifacts after the associated issue is resolved. Delete successful-run output and intermediate or superseded screenshots after acceptance when they add no traceability. Deduplicate by content hash and update links to the retained copy. Keep the minimum acceptance evidence, preserve forensic and active-task evidence, and treat uploaded and product media separately.
 4. **Do not create `backup/`, `old/`, `temp/` or `archive/` folders for dead source code.** Git history is the recovery mechanism for tracked files.
 5. **Do not commit generated build output** (`dist/`, `.vite/`, `coverage/`, compiled artifacts).
 6. **Do not commit `node_modules`.**

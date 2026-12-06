@@ -79,6 +79,9 @@ test('tour media persists ordered uploads and projects shared assets to Customer
   const headers = {'X-CSRF-Token':csrf.csrfToken, Origin:origin};
   const read = async () => (await page.request.get(admin+'/catalog/drafts/'+id)).json();
   const draft = await read();
+  const readiness = await page.request.get(admin+'/catalog/drafts/'+id+'/website-status');
+  expect(readiness.status()).toBe(200);
+  expect((await readiness.json()).issues).toContain('pricing');
   const staged = await page.request.patch(admin+'/catalog/drafts/'+id,{headers,data:{
     revision:draft.revision,slug:draft.slug,destination:draft.destination,
     nameVi:draft.nameVi,nameKo:'미디어 테스트 상품',
@@ -86,9 +89,13 @@ test('tour media persists ordered uploads and projects shared assets to Customer
     overviewVi:'<p>Giới thiệu tour thử nghiệm.</p>',overviewKo:'<p>테스트 상품 소개.</p>',
     content:[{id:'cab432e1-de4a-44a0-9dea-fe75875907c3',kind:'section',headingKo:'일정',headingVi:'Lịch trình',bodyKo:'테스트',bodyVi:'Kiểm thử'}],
     placements:['homepage','marketplace','destination'],
+    pricing:{mode:'quote-only',currency:'KRW',minGuests:1,maxGuests:4,fixed:null,tiers:[]},
   }});
   expect(staged.status(),await staged.text()).toBe(200);
   const ready = await staged.json();
+  const publication = await page.request.get(admin+'/catalog/drafts/'+id+'/website-status');
+  expect(publication.status()).toBe(200);
+  expect((await publication.json()).issues).toEqual([]);
   const publish = await page.request.post(admin+'/catalog/products/'+id+'/publish',{headers,data:{revision:ready.revision}});
   expect(publish.status(),await publish.text()).toBe(200);
   const published = await publish.json();

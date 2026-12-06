@@ -20,6 +20,8 @@ Reuse the verified Windows x64 EDB PostgreSQL 17.12-2 under `.local/postgres/dis
 
 Apply migrations through the existing migrator with the verified database's migration DSN. Connect the API with the separate runtime role. In each local database, while connected as the schema owner, apply these grants with the verified runtime role interpolated by the operator.
 
+If the ZIP cache has been reclaimed, recover the exact 17.12-2 archive using the source URL and pinned SHA-256 in the [binary integrity record](../../audit-evidence/task03.3a-authentication-foundation/resume-01/postgresql-binary-integrity.txt). The extracted distribution is retained for the running clusters.
+
 ```sql
 GRANT USAGE ON SCHEMA superez_admin TO <runtime-role>;
 GRANT SELECT, INSERT, UPDATE ON superez_admin.employees, superez_admin.employee_sessions TO <runtime-role>;

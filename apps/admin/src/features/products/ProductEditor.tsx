@@ -13,7 +13,7 @@ import {TourOverview} from './TourOverview';
 import {TourContentGroups,hasInvalidEditorContent} from './TourContentGroups';
 import {TourWebsiteDistribution,type TourWebsiteStatus} from './TourWebsiteDistribution';
 import {TourClassificationEditor,type ClassificationFieldsState} from './TourClassificationEditor';
-import {evaluateProductCompleteness,evaluateWebsiteVisibility,formatTourDuration,getDestinationLabel,getServiceFormatLabel} from './tourOverviewModel';
+import {evaluateProductCompleteness,evaluateWebsiteVisibility,formatTourDuration,getDestinationLabel} from './tourOverviewModel';
 import {checkPricingTierConflict,validateDurationInputs,validateGuestRange,validateProductCode,validateSlug} from './tourClassificationModel';
 import {ProductContent} from './ProductContent';
 import {ProductContentEditor} from './content/ProductContentEditor';

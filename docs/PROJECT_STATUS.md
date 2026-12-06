@@ -93,3 +93,11 @@ Giới hạn đã biết: tra cứu phân công dùng danh sách nhân viên ph�
 - PDP-00 · **REVIEW**. ADMIN_AGENT đã đối chiếu source Product Detail, Marketplace, Commerce và các điểm giao Accommodation. Hai Lead review mapping và quyền ghi qua [PDP-00-WEB](../.agents/HANDOFF.md#pdp-00-web). PDP-01–07 chờ cấp quyền từng checkpoint. [Báo cáo discovery](reports/web/TASK-PDP-00_TARGETED-SOURCE-DISCOVERY_REPORT.md).
 - PDP-01 · **READY_FOR_OWNER_REVIEW** sau Owner Authorization và kiểm kỹ thuật. [Foundation checkpoint](reports/web/TASK-PDP-01_SHARED-PRODUCT-DETAIL-FOUNDATION_REPORT.md).
 - PDP-02 · **BLOCKED** tại route integration. WEB_AGENT đã bàn giao adapter cho ADMIN_AGENT đăng ký và xác minh trên canonical route. [Handoff Private Tour](../.agents/HANDOFF.md#pdp-02-private-tour). Production NO-GO.
+
+## PROJECT-CLEANUP-01
+
+2026-12-06 · **READY_FOR_FINAL_ADMIN_LEAD_REVIEW**. Phase 3 thu hồi 387.790.434 B tệp cục bộ, xác minh tự teardown ba database integration và dọn thêm một target E2E đã đạt. Build, unit và integration đạt. Các giới hạn Admin E2E, retention và WEB-FIX-01 được bàn giao. Production NO-GO. [Báo cáo cleanup](reports/shared/PROJECT-CLEANUP-01_REPORT.md#phase-3--storage-retention-và-regression-cuối).
+
+## DATA-UNIFICATION-01
+
+2026-12-06 · **G0_READY_FOR_REVIEW**. Đã xác minh SQL và container Production, đối chiếu 70 hồ sơ Local với 39 online và lập manifest G0. G1 chuẩn bị, chưa chạy rehearsal. Cutover chờ phê duyệt. [Thiết kế](architecture/DATABASE_ARCHITECTURE.md#4-data-unification-01--thiết-kế-chờ-phê-duyệt).

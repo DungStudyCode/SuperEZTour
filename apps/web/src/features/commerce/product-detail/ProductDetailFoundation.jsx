@@ -154,6 +154,8 @@ export default function ProductDetailFoundation({
     !section.requiresPricingConditions || Boolean(pricingConditions?.[locale]));
   const replaceDefault = Boolean(experience?.replaceDefaultContent);
   const fullWidthGallery = Boolean(experience?.fullWidthGallery);
+  const singleColumnLayout = Boolean(experience?.singleColumnLayout);
+  const eyebrowBrand = experience?.eyebrowBrand ?? 'SUPER EZ · PRIVATE JOURNEY';
   const kinds = new Set((activeProduct.content ?? []).map(item => item.kind));
   const stories = useMemo(() => extractPublishedStories(activeProduct), [activeProduct]);
   const destinationItems = destinationCatalog?.data?.items ?? [];
@@ -220,7 +222,7 @@ export default function ProductDetailFoundation({
       <div className="pd-eyebrow-row">
         <span className="pd-eyebrow-brand">
           <span className="pd-eyebrow-line" aria-hidden="true" />
-          <span>SUPER EZ · PRIVATE JOURNEY</span>
+          <span>{eyebrowBrand}</span>
         </span>
         {tourTypeBadgeLabel && (
           <span className="pd-eyebrow-type">
@@ -267,7 +269,7 @@ export default function ProductDetailFoundation({
           {belowGalleryEl}
           {navEl}
         </>}
-        <div className="pd-layout">
+        <div className={`pd-layout${singleColumnLayout ? ' pd-layout-single' : ''}`}>
           {!fullWidthGallery && renderProductHeader('pd-col-head')}
           {!fullWidthGallery && (
             <div className="pd-col-gallery">
@@ -275,8 +277,10 @@ export default function ProductDetailFoundation({
               {belowGalleryEl}
             </div>
           )}
-          <Panel key={activeProduct.slug} product={activeProduct} extraFields={config?.fields ?? []} tr={tr} locale={locale} formatPriceBasis={formatPriceBasis}
-            selection={selection} onSelection={onSelection} action={setActionType} onPricingConditions={setPricingConditions} />
+          {!singleColumnLayout && (
+            <Panel key={activeProduct.slug} product={activeProduct} extraFields={config?.fields ?? []} tr={tr} locale={locale} formatPriceBasis={formatPriceBasis}
+              selection={selection} onSelection={onSelection} action={setActionType} onPricingConditions={setPricingConditions} />
+          )}
           <div className="pd-col-details">
             {!fullWidthGallery && navEl}
             {!replaceDefault && <CategoryContent product={activeProduct} layout={config} tr={tr} locale={locale} />}

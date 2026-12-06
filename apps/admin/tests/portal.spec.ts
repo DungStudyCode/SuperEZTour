@@ -468,7 +468,14 @@ test('Admin paging, stale version recovery, employee actions and cross-tab logou
  await drawer.getByRole('button',{name:'Mở lại lead'}).click();
  const reopening=page.getByRole('dialog',{name:'Mở lại lead'});
  await reopening.getByLabel('Lý do mở lại').fill('Xác minh lại với khách');
+ const reopenResponse=page.waitForResponse(result=>new URL(result.url()).pathname===leadPath+'/reopen'&&result.request().method()==='POST');
  await reopening.getByRole('button',{name:'Xác nhận'}).click();
+ const reopened=await reopenResponse;
+ expect(reopened.status()).toBe(200);
+ expect((await reopened.json()).status).toBe('CONTACTED');
+ const persisted=await page.request.get(adminOrigin+leadPath);
+ expect(persisted.status()).toBe(200);
+ expect((await persisted.json()).status).toBe('CONTACTED');
  await expect(drawer.getByText('Đã liên hệ',{exact:true})).toBeVisible();
  await drawer.getByRole('button',{name:'Đóng',exact:true}).click();
  await page.getByRole('link',{name:'Nhân viên',exact:true}).click();

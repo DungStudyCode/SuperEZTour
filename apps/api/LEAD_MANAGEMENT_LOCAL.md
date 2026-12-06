@@ -6,6 +6,8 @@ Verified local setup uses PostgreSQL Portable 17.12. After synthetic checks pass
 
 ## Disposable tests
 
+Run `node apps/api/tests/support/run-disposable-integration.ts core`, `catalog` or `leads` from the repo root for an isolated integration run with automatic teardown on success. The runner records the exact registration created by its provisioner, verifies the live test cluster and target again, and drops only that database when its suite passes and all connections have closed. It keeps failed targets for investigation. Review historical registrations and evidence before deleting targets from manual or interrupted runs.
+
 Run apps/api/tests/support/provision-disposable.ts from the repo root against the verified test cluster. The provisioner applies migrations 001–006, creates an execution-specific empty database, runtime, migration and cleanup roles and writes an ignored env file. Register a separate lead runtime with apps/api/tests/support/provision-managed-lead-role.ts using the generated env file. Use a fresh disposable target for Lead Management and a separate fresh target for the public intake and authentication suites. Only the verified cleanup connection can delete the four explicitly registered Admin fixture tables. Do not run suites against protected databases.
 
 ## Admin V1 notifications

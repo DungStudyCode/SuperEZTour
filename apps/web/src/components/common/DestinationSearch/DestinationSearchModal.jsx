@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, X, MapPin, Sparkles, ArrowRight, Clock, AlertCircle } from 'lucide-react';
-import { VIETNAM_DESTINATIONS, searchVietnamDestinations } from '../../../data/vietnamDestinations';
+import { Search, X, MapPin, ArrowRight, AlertCircle } from 'lucide-react';
+import { searchVietnamDestinations } from '../../../data/vietnamDestinations';
 import { useLanguage } from '../../../context/LanguageContext';
 import './DestinationSearchModal.css';
 
@@ -135,7 +135,6 @@ const DestinationSearchModal = ({ isOpen, onClose, onOpenQuoteModal }) => {
 
           <div className="search-results-grid">
             {results.map((dest) => {
-              const isPublished = dest.experienceStatus === 'published' || (dest.id === 'da-nang' && dest.isAvailable);
               const destTitle = isKorean ? dest.nameKr : (dest.nameVi || dest.name);
               const destTagline = isKorean ? dest.tagline : (dest.taglineVi || dest.tagline);
               const destRegion = isKorean ? dest.regionKr : (dest.regionVi || dest.region);
@@ -231,14 +230,5 @@ const DestinationSearchModal = ({ isOpen, onClose, onOpenQuoteModal }) => {
     </div>
   );
 };
-
-// Mini Chevron Helper
-function ChevronRightIcon({ size = 14 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="9 18 15 12 9 6" />
-    </svg>
-  );
-}
 
 export default DestinationSearchModal;

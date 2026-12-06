@@ -2,7 +2,6 @@ import {
   AlertCircle,
   Archive,
   BedDouble,
-  Building2,
   CheckCircle2,
   CircleDollarSign,
   EyeOff,

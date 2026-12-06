@@ -18,7 +18,12 @@ const runtime=createPool(config,()=>{});
 let app:Awaited<ReturnType<typeof buildApp>>|undefined;
 try {
  await verifyPool(owner,record,'migrator');await verifyPool(runtime,record,'runtime');
- await transaction(owner,db=>grantCatalogDraftRuntime(db,roleFor(record,'runtime')));
+ const runtimeRole=roleFor(record,'runtime');
+ await transaction(owner,async db=>{
+  await grantCatalogDraftRuntime(db,runtimeRole);
+  await db.query(`GRANT SELECT ON superez_catalog.visible_categories, superez_catalog.published_products,
+    superez_catalog.preview_products TO ${runtimeRole}`);
+ });
  const target=new URL(process.env.INTEGRATION_ADMIN_LEADS_URL??'');
  assert.deepEqual([target.protocol,target.hostname,target.port,target.pathname,target.username,target.search,target.hash],
    ['postgresql:','127.0.0.1','55432','/'+record.database,'sez_it_'+record.execution+'_leads','','']);

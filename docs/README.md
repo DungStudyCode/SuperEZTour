@@ -13,6 +13,7 @@
 
 ## Báo cáo triển khai
 
+- Shared · [PROJECT-CLEANUP-01 Repository Cleanup](reports/shared/PROJECT-CLEANUP-01_REPORT.md).
 - Shared · [03.5 Security, Integration QA & Production Readiness](reports/shared/TASK-03.5_SECURITY-INTEGRATION-QA_REPORT.md).
 
 - Admin · [ACC-AUDIT-01 Onboarding lưu trú thực tế](reports/admin/ACC-AUDIT-01_REAL_WORLD_ACCOMMODATION_REPORT.md).
@@ -20,7 +21,7 @@
 - Admin · [ACC-ADMIN-USABILITY-01 Hyatt Real-World Test](reports/admin/ACC-ADMIN-USABILITY-01_HYATT_REAL_WORLD_REPORT.md).
 - Admin · [APM-01 Admin UI Foundation](reports/admin/APM-01_ADMIN-UI-FOUNDATION_REPORT.md), [03.3C Admin Portal](reports/admin/TASK-03.3C_ADMIN-PORTAL_REPORT.md), [03.4 Notifications](reports/admin/TASK-03.4_NOTIFICATION-SYSTEM_REPORT.md).
 - Backend · [03.3A Authentication](reports/backend/TASK-03.3A_ADMIN-AUTHENTICATION_REPORT.md), [03.3B Lead Management API](reports/backend/TASK-03.3B_LEAD-MANAGEMENT-API_REPORT.md).
-- Customer Web · [ACC-WEB-02 Wave 01 Foundation Closure](reports/web/ACC-WEB-02_WAVE01-CLOSURE_REPORT.md), [ACC-WEB-SYNC-01 Customer Data & API Requirements](reports/web/ACC-WEB-SYNC-01_CUSTOMER_DATA_API_REQUIREMENTS.md), [Hà Nội Screen 6 Atlas](reports/web/TASK-HANOI-SCREEN6_ATLAS-V1_REPORT.md), [Đà Nẵng Commerce Task 02](../apps/web/src/features/commerce/TASK_02_IMPLEMENTATION_REPORT.md), [Đà Nẵng Commerce Task 04](reports/web/TASK-DA-NANG-04_PRODUCT-INTERACTION_REPORT.md), [Đà Nẵng Commerce Task 05](reports/web/TASK-DA-NANG-05_PAGE-INTEGRATION_REPORT.md), [Đà Nẵng Commerce Task 05.1](reports/web/TASK-DA-NANG-05.1_COMPACT-NAV-JOURNAL_REPORT.md), [TPMS Accommodation Stage 00 Web Discovery](reports/web/TASK-TPMS-ACC-00_WEB-DISCOVERY_REPORT.md), [Đà Nẵng Accommodation Showcase V2](reports/web/TASK-DANANG-ACCOMMODATION-SHOWCASE-V2_REPORT.md).
+- Customer Web · [ACC-WEB-04 Real World Hyatt Data](reports/web/ACC-WEB-04_HYATT-REAL-DATA_REPORT.md), [ACC-WEB-03 Signature Accommodation PA4](reports/web/ACC-WEB-03_SIGNATURE-ACCOMMODATION_REPORT.md), [ACC-WEB-02 Wave 01 Foundation Closure](reports/web/ACC-WEB-02_WAVE01-CLOSURE_REPORT.md), [ACC-WEB-SYNC-01 Customer Data & API Requirements](reports/web/ACC-WEB-SYNC-01_CUSTOMER_DATA_API_REQUIREMENTS.md), [Hà Nội Screen 6 Atlas](reports/web/TASK-HANOI-SCREEN6_ATLAS-V1_REPORT.md), [Đà Nẵng Commerce Task 02](../apps/web/src/features/commerce/TASK_02_IMPLEMENTATION_REPORT.md), [Đà Nẵng Commerce Task 04](reports/web/TASK-DA-NANG-04_PRODUCT-INTERACTION_REPORT.md), [Đà Nẵng Commerce Task 05](reports/web/TASK-DA-NANG-05_PAGE-INTEGRATION_REPORT.md), [Đà Nẵng Commerce Task 05.1](reports/web/TASK-DA-NANG-05.1_COMPACT-NAV-JOURNAL_REPORT.md), [TPMS Accommodation Stage 00 Web Discovery](reports/web/TASK-TPMS-ACC-00_WEB-DISCOVERY_REPORT.md), [Đà Nẵng Accommodation Showcase V2](reports/web/TASK-DANANG-ACCOMMODATION-SHOWCASE-V2_REPORT.md).
 
 ## Audits và bằng chứng
 
@@ -32,6 +33,7 @@
 ## TPMS Accommodation
 
 - [Accommodation V1 Master Specification và RTM](architecture/ACCOMMODATION_MASTER_SPEC.md).
+- [ACC-WEB-05 Signature Accommodation: Travel Journey Experience](reports/web/ACC-WEB-05_TRAVEL-JOURNEY-EXPERIENCE_REPORT.md).
 
 ## Home First
 

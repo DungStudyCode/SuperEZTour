@@ -397,3 +397,45 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
 - **Status** — READY_FOR_CUSTOMER_EXPERIENCE_REVIEW.
 - **Demo** — Dùng UUID `d0accea5-0e38-46b6-bae3-53205d61f02c`, giữ 22 hạng và Draft/Closed. Preview VI/KO có tóm tắt mới, giờ hồ bơi, và AUD-FSO với cấu hình King/Twin, ban công 39 m².
 - **Review** — Kiểm tra Room Explorer, đối chiếu địa chỉ fallback trên KO, nhãn sức chứa chưa xác minh, placeholder khi thiếu ảnh và QUOTE_REQUIRED. Quyền tái sử dụng ảnh thật theo hạng chưa được xác nhận. [Báo cáo, URL, ảnh và ma trận](../docs/reports/admin/ACC-ADMIN-USABILITY-01_HYATT_REAL_WORLD_REPORT.md).
+
+
+### ACC-WEB-03 · PA4 Signature Accommodation & Backend Data Gaps
+
+- **From / To** — WEB_AGENT → ADMIN_AGENT / ADMIN_LEAD / Product Owner
+- **Related task** — [ACC-WEB-03](ACTIVE_TASKS.md#acc-web-03)
+- **Status** — READY (`READY_FOR_OWNER_UI_UX_REVIEW`)
+- **Resolution** — Đã hoàn tất redesign PA4 Signature Accommodation trên Shared Customer Renderer (`ProductDetailFoundation` + `AccommodationExperience`), build PASS, 39/39 unit tests PASS, xác minh browser `1440px` / `768px` / `390px` (KO/VI, 0 console errors, state preservation PASS). Xem [báo cáo & screenshots ACC-WEB-03](../docs/reports/web/ACC-WEB-03_SIGNATURE-ACCOMMODATION_REPORT.md).
+- **Backend/Data Contract Requests for ADMIN_AGENT** — (1) Trả thêm `amenities[].icon` trong `readAccommodationPreview` & Public Projection; (2) Bổ sung `address`/`district` song ngữ `{ko,vi}`; (3) Xem xét cờ `capacityVerified` cho sức chứa hạng phòng chưa xác minh; (4) Giữ nguyên `Wave 02 LOCKED · Production NO-GO`.
+
+
+### ACC-WEB-04 · Real World Hyatt Data & Admin→Customer Gaps
+
+- **From / To** — WEB_AGENT → ADMIN_LEAD / ADMIN_AGENT / Product Owner
+- **Related task** — [ACC-WEB-04](ACTIVE_TASKS.md#acc-web-04)
+- **Status** — READY (`READY_FOR_SECTION_BY_SECTION_UI_REVIEW`)
+- **Resolution** — Đã hoàn tất nhập liệu dữ liệu thực tế Hyatt Regency Danang qua Admin Portal UI (`rev #35 → #40`, tên thương mại KO/VI, tóm tắt, địa chỉ + tọa độ `16.0149, 108.2627`, **14 tiện ích phủ đủ 6/6 nhóm**, khoảng diện tích chính thức cho Residence 3BR `108–113㎡` & `165–224㎡`, email công khai `danang.regency@hyatt.com`; giữ nguyên 22 UUID phòng và trạng thái `Draft/Closed`). Ảnh thật Hyatt giữ ở trạng thái `PENDING_IMAGE_LICENSE_APPROVAL` (không cào/vượt bảo vệ nguồn ảnh). Xem [báo cáo & 10 screenshots ACC-WEB-04](../docs/reports/web/ACC-WEB-04_HYATT-REAL-DATA_REPORT.md).
+- **Blockers gửi ADMIN_LEAD** — (1) `readAccommodationPreview` cần trả thêm `latitude`/`longitude` (để bật nút bản đồ) và `amenities[].icon`; (2) Bổ sung `addressKo`/`districtKo` cho trang Korean-first; (3) Xin cấp bộ ảnh Hyatt Media Kit có quyền sử dụng hợp pháp.
+
+### PROJECT-CLEANUP-01 · Phase 3
+
+- **From / To** — ADMIN_AGENT → ADMIN_LEAD / WEB_LEAD.
+- **Status** — READY_FOR_FINAL_ADMIN_LEAD_REVIEW · Production NO-GO.
+- **Handoff** — Xem regression, các case E2E, retention và bước tái hiện lỗi FlyThroughScene trong [báo cáo tổng hợp](../docs/reports/shared/PROJECT-CLEANUP-01_REPORT.md#project_sync_summary--admin_agent--admin_lead--web_lead). WEB_LEAD tiếp tục WEB-FIX-01 và xác nhận thay đổi đồng thời của Hyatt. Không có thay đổi contract.
+
+### DATA-UNIFICATION-01 · PROJECT_SYNC_SUMMARY
+
+- **Ngày/mốc** · 2026-12-06 · ADMIN_AGENT → ADMIN_LEAD / WEB_LEAD.
+- **Status** · G0_READY_FOR_REVIEW. SQL/VPS trực tiếp xác nhận 39 hồ sơ online, 39/70 UUID trùng, 31 chỉ Local. Hyatt chỉ có ở Local, 22 room UUID và 25 asset keys có đủ original/display.
+- **New Decisions** · Product Owner xác nhận superez.site phục vụ phát triển, demo và kiểm tra. Localhost mặc định dùng Shared API, Supabase canonical và Shared Media Storage với superez.site. Backend dev/test dùng entry point và dữ liệu synthetic cô lập.
+- **Active Tasks** · WEB_AGENT giữ quyền ghi source và proxy Web. Không đổi schema, runtime, contracts hoặc cách vận hành của active tasks trong lượt thiết kế.
+- **Pending Handoffs** · ADMIN_LEAD review manifest và mở G1 sau phê duyệt backup/restore. WEB_LEAD giữ security review ingress và lịch đổi launcher. Product Owner duyệt phân loại dữ liệu, media và cutover.
+- **Reference** · [Thiết kế, G0–G4 và tiêu chí nghiệm thu](../docs/architecture/DATABASE_ARCHITECTURE.md#4-data-unification-01--thiết-kế-chờ-phê-duyệt).
+
+
+### ACC-WEB-05 · Signature Accommodation Travel Journey Experience
+
+- **From / To** — WEB_AGENT → Product Owner / WEB_LEAD / ADMIN_LEAD
+- **Related task** — [ACC-WEB-05](ACTIVE_TASKS.md#acc-web-05)
+- **Status** — READY (`READY_FOR_OWNER_SECTION_REVIEW`)
+- **Resolution** — Đã hoàn thiện trải nghiệm 8 section Travel Journey Experience trên Shared Customer Renderer (Header & Gallery, Signature Overview + 3-photo collage, Facilities & Experiences 6 nhóm, Accommodation Collection 4 thẻ trực quan dùng đúng ảnh phòng + Stay Configuration + Room Detail Modal + Journey CTA, Location & Discovery riêng biệt, Policies & FAQ, Complete Your Journey nối Shared Commerce Catalog thật của Đà Nẵng, Super EZ Consultation preview-safe). Build PASS (`8.31s`), `39/39` unit tests PASS, Playwright KO/VI `1440px` / `768px` / `390px` `0` console errors, `overflowX: false`. Xem [báo cáo & 10 screenshots ACC-WEB-05](../docs/reports/web/ACC-WEB-05_TRAVEL-JOURNEY-EXPERIENCE_REPORT.md).
+- **Data & Integration Gaps gửi ADMIN_LEAD / WEB_LEAD** — (1) `readAccommodationPreview` chưa trả `property.latitude`/`longitude` & `amenities[].icon`; (2) Thiếu `addressKo`/`districtKo` cho KO-first; (3) 14/22 phòng Hyatt thiếu ảnh riêng, 15/22 thiếu `capacityVerified`, 10/22 thiếu `bedrooms[]`; (4) Public Accommodation Projection, Media Whitelist và Wave 02 (Pricing/Trip Builder/Lead Intake) tiếp tục ở trạng thái `Wave 02 LOCKED · Production NO-GO`.

@@ -12,6 +12,8 @@ Phân tích, thiết kế kiến trúc, lập kế hoạch, giao việc và revi
 
 - DEPLOY-02 · Customer và API đã chạy production. Admin authentication, Lead và Notification đã được xác minh qua SSH tunnel. Owner đã duyệt Admin public; Chrome từ Internet xác minh form login và API từ chối anonymous. PostgreSQL production giữ migration 001–006. Xem [trạng thái](../docs/PROJECT_STATUS.md) và [cấu hình Admin](../apps/api/ADMIN_AUTHENTICATION.md).
 
+- DATA-UNIFICATION-01 · Product Owner yêu cầu một nguồn nghiệp vụ và media cho localhost và Production, giữ Testing cô lập. Theo chỉ đạo cập nhật, superez.site phục vụ phát triển, demo và kiểm tra. Localhost mặc định dùng Shared API, Supabase canonical và Shared Media Storage; backend dev/test có entry point cô lập. G0 đã xác minh Production read-only và sẵn sàng review manifest 70/70. G1 chưa chạy rehearsal, security review ingress và phê duyệt cutover vẫn cần thực hiện. [Thiết kế và acceptance](../docs/architecture/DATABASE_ARCHITECTURE.md#4-data-unification-01--thiết-kế-chờ-phê-duyệt).
+
 ## Giao việc và phối hợp
 
 Ưu tiên theo [roadmap](../docs/ROADMAP.md) và [trạng thái](../docs/PROJECT_STATUS.md). Auth, lead API và database là dependency của Admin. Mọi thay đổi hợp đồng public, proxy, runtime dùng chung hoặc phần Web cần handoff cho WEB_LEAD và WEB_AGENT trước khi ghi. Xác nhận bên nhận, contract dự kiến, tương thích, owner và thứ tự. Theo dõi trong [Handoff](HANDOFF.md).

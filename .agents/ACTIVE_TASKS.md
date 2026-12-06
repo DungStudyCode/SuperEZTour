@@ -861,3 +861,76 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Evidence | [Báo cáo nhập liệu Hyatt](../docs/reports/admin/ACC-ADMIN-USABILITY-01_HYATT_REAL_WORLD_REPORT.md). Chrome reload, 22 hạng, Preview VI/KO, hồ bơi và FSO đã đối chiếu. |
 | Gate | Hyatt draft/closed; Wave 02 LOCKED; Production NO-GO |
 | Last Updated | 2026-12-05 |
+
+
+### ACC-WEB-03
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | ACC-WEB-03 |
+| Owner | WEB_AGENT |
+| Objective | Redesign Accommodation Customer PDP theo phương án PA4 Signature Accommodation (Full-width Hero/Gallery, Editorial Overview, Single Stay Bar, Progressive Disclosure Room Explorer, Contextual Sticky Summary & Mobile Bottom Bar) |
+| Status | REVIEW (`READY_FOR_OWNER_UI_UX_REVIEW`) |
+| Write Scope | `apps/web/src/features/commerce/product-detail/accommodation/AccommodationExperience.{jsx,css}`, `apps/web/src/features/commerce/product-detail/ProductDetailFoundation.jsx` (hook `singleColumnLayout` & `eyebrowBrand`), [Báo cáo ACC-WEB-03](../docs/reports/web/ACC-WEB-03_SIGNATURE-ACCOMMODATION_REPORT.md), `audit-evidence/acc-web-03/` |
+| Shared Resources | Bảo toàn Private Tour & Shared Commerce Foundation; giữ Hyatt `draft/closed`; không chạm Backend/DB/Contracts/Production |
+| Dependencies | Owner APPROVED PA4 Signature Accommodation, `ACC-WEB-02`, `ACC-ADMIN-USABILITY-01` |
+| Blockers | Backend handoff `amenities[].icon`, địa chỉ KO `{ko,vi}`, cờ `capacityVerified`; Wave 02 LOCKED · Production NO-GO |
+| Last Updated | 2026-12-06 |
+
+### PROJECT-CLEANUP-01
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | PROJECT-CLEANUP-01 |
+| Owner | ADMIN_AGENT |
+| Objective | Kiểm kê toàn repo, dọn mục đã xác minh và chạy regression |
+| Status | REVIEW · READY_FOR_FINAL_ADMIN_LEAD_REVIEW |
+| Write Scope | Root SPA legacy, storage tạm, media gốc chưa sử dụng, cleanup source độc lập, test fixtures và tài liệu |
+| Shared Resources | Đọc Customer, contracts, runtime và DB; chỉ sửa shared resources khi chốt single writer |
+| Dependencies | Baseline build/test và đối chiếu ownership |
+| Blockers | Phase 3 dọn ZIP/cache evidence, teardown 3/3 disposable và regression build/unit/integration đạt. Bàn giao các giới hạn E2E, retention lịch sử và WEB-FIX-01. Production NO-GO. [Báo cáo cleanup](../docs/reports/shared/PROJECT-CLEANUP-01_REPORT.md#phase-3--storage-retention-và-regression-cuối) |
+| Last Updated | 2026-12-06 |
+
+
+### ACC-WEB-04
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | ACC-WEB-04 |
+| Owner | WEB_AGENT |
+| Objective | Thu thập và nhập liệu dữ liệu thực tế Hyatt Regency Danang (`d0accea5-0e38-46b6-bae3-53205d61f02c`) qua Admin Portal UI và đối chiếu trên Customer Preview PA4 (KO/VI, 1440/768/390) |
+| Status | PARTIAL (`rev #43` · Cover + 16 ảnh Gallery cơ sở COMPLETED, 0 ảnh kiểm thử còn lại; 8/22 hạng phòng đủ 4 nhóm có ảnh thật; 14/22 hạng còn lại chờ nguồn ảnh riêng không watermark; Production yêu cầu Hyatt Media Kit) |
+| Write Scope | Dữ liệu Draft Hyatt qua Admin UI (`rev #35 → #40`, giữ nguyên 22 UUID, `Draft/Closed`), [Báo cáo ACC-WEB-04](../docs/reports/web/ACC-WEB-04_HYATT-REAL-DATA_REPORT.md), `audit-evidence/acc-web-04/`, cập nhật Registry/Handoff/Docs Index |
+| Shared Resources | 0 thay đổi source code, Backend, DB schema, API Contract; không đụng sản phẩm khác; không mở Wave 02 / Production |
+| Dependencies | `ACC-WEB-03` (PA4 Signature Accommodation), nguồn chính thức Hyatt |
+| Blockers | Bản quyền ảnh thật Hyatt (`PENDING_IMAGE_LICENSE_APPROVAL`); Backend Preview DTO thiếu `latitude`/`longitude` & `amenities[].icon`; Admin thiếu `addressKo`/`districtKo` |
+| Last Updated | 2026-12-06 |
+
+### DATA-UNIFICATION-01
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | DATA-UNIFICATION-01 |
+| Owner | ADMIN_AGENT |
+| Objective | Xác minh G0 và chuẩn bị G1 cho localhost mặc định dùng Shared API và dữ liệu canonical với superez.site |
+| Status | REVIEW · G0_READY_FOR_REVIEW |
+| Write Scope | Mục riêng trong Database Architecture, Task Registry, Admin Lead Context, Handoff và Project Status |
+| Shared Resources | ADMIN_AGENT ghi mục DATA-UNIFICATION-01; WEB_AGENT giữ source và cấu hình Web. Không sửa runtime, hợp đồng hoặc dữ liệu. |
+| Dependencies | DATA-ENV-AUDIT-01; quyền kiểm tra Production chỉ đọc; ADMIN_LEAD và Product Owner duyệt trước cutover |
+| Blockers | Đã xác minh trực tiếp VPS/Supabase và phân loại 70/70. ADMIN_LEAD review manifest để mở G1; backup/restore và nhập dữ liệu chưa được thực hiện. [Kết quả G0](../docs/architecture/DATABASE_ARCHITECTURE.md#kết-quả-xác-minh-trực-tiếp-g0) |
+| Last Updated | 2026-12-06 |
+
+
+### ACC-WEB-05
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | ACC-WEB-05 |
+| Owner | WEB_AGENT |
+| Objective | Triển khai thiết kế 8 section Signature Accommodation — Travel Journey Experience trên Shared Customer Renderer (`ProductDetailFoundation` + `AccommodationExperience`) và kiểm chứng trên Hyatt Regency Danang (`rev #43`) |
+| Status | REVIEW · `READY_FOR_OWNER_SECTION_REVIEW` |
+| Write Scope | `apps/web/src/pages/Marketplace/AdminAccommodationPreview.jsx`, `apps/web/src/features/commerce/product-detail/accommodation/AccommodationExperience.{jsx,css}`, [Báo cáo ACC-WEB-05](../docs/reports/web/ACC-WEB-05_TRAVEL-JOURNEY-EXPERIENCE_REPORT.md), `audit-evidence/acc-web-05/`, mục `ACC-WEB-05` trong Registry/Handoff/Docs Index |
+| Shared Resources | Dùng chung Customer Vite (`http://localhost:3000`); giữ nguyên Navbar/Footer chính, dữ liệu Hyatt `rev #43` (`Draft/Closed`), 22 UUID phòng; 0 thay đổi Backend/API/DB/Contracts/Private Tour |
+| Dependencies | `ACC-WEB-03`, `ACC-WEB-04`, Shared Commerce Catalog |
+| Blockers | Chờ Owner review từng section. Open DTO/data gaps gồm latitude/longitude, amenity icon, addressKo/districtKo, ảnh phòng, capacityVerified và bedrooms. Public Accommodation Projection, Media Whitelist và Wave 02 tiếp tục khóa. |
+| Last Updated | 2026-12-06 |

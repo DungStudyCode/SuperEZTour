@@ -8,15 +8,17 @@ import { bootstrap } from '../../src/modules/admin/bootstrap.ts';
 import { session } from '../../src/modules/admin/store.ts';
 import { attempt, synthetic, testConfig } from '../fixtures/setup.ts';
 import { disposableConfig } from '../support/disposable-config.ts';
-import { verifyPool } from '../support/database-target-guard.ts';
+import { roleFor, verifyPool } from '../support/database-target-guard.ts';
 import { seedCatalog } from '../support/seed-catalog.ts';
 
 test('catalog config is opt-in and gates demo exposure', () => {
   assert.equal(testConfig().catalogEnabled, false);
   assert.throws(() => testConfig(undefined, { CATALOG_PREVIEW_ENABLED: 'true' }), /loopback/);
   assert.throws(() => testConfig(undefined, { CATALOG_ENABLED: 'true', HOST: '0.0.0.0' }), /loopback/);
-  assert.throws(() => testConfig(undefined, { NODE_ENV: 'production', CATALOG_PREVIEW_ENABLED: 'true' }), /CATALOG_ENABLED|loopback/);
-  assert.equal(testConfig(undefined, { NODE_ENV: 'production', CATALOG_ENABLED: 'true', CATALOG_PREVIEW_ENABLED: 'true' }).catalogPreview, true);
+  const production = { NODE_ENV: 'production', LEAD_INTAKE_ENABLED: 'false', OPENAPI_ENABLED: 'false', LEAD_POLICY_VERSION: '' };
+  const productionUrl = 'postgresql://synthetic@db.example.test/superez_catalog_test';
+  assert.throws(() => testConfig(productionUrl, { ...production, CATALOG_PREVIEW_ENABLED: 'true' }), /CATALOG_ENABLED|loopback/);
+  assert.equal(testConfig(productionUrl, { ...production, CATALOG_ENABLED: 'true', CATALOG_PREVIEW_ENABLED: 'true' }).catalogPreview, true);
 });
 
 test('upgrade 006 to 007 preserves intake and verifies catalog end to end', { timeout: 60000 }, async t => {
@@ -71,6 +73,13 @@ test('upgrade 006 to 007 preserves intake and verifies catalog end to end', { ti
   const rights = await runtime.query("SELECT has_table_privilege('superez_catalog.preview_products','SELECT') AS can_read,has_table_privilege('superez_catalog.preview_products','DELETE') AS can_delete");
   assert.deepEqual(rights.rows[0], { can_read: true, can_delete: false });
   await assert.rejects(runtime.query('DELETE FROM superez_catalog.products'), { code: '42501' });
+
+  // Keep the historical upgrade assertions above, then install the schema required by today's routes.
+  const applied = await migrate(owner);
+  assert.ok(applied.includes('025_catalog_hoi_an_secondary.sql'));
+  const runtimeRole = roleFor(record, 'runtime');
+  await owner.query(`GRANT SELECT ON superez_catalog.published_products, superez_catalog.preview_products,
+    superez_catalog.public_private_tour_pricing, superez_catalog.published_tour_secondary_destinations TO ${runtimeRole}`);
 
   const root = '/api/v1/catalog';
   const get = async (path: string, status = 200, app = preview) => {
