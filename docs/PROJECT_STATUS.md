@@ -77,6 +77,8 @@ Giới hạn đã biết: tra cứu phân công dùng danh sách nhân viên ph�
 
 ## TPMS Accommodation V1
 
+- ACC-WEB-08 · **READY_FOR_WEB_INTEGRATION** cho dependency Room Reference Price. Admin và Protected Preview đã xác minh trên PostgreSQL disposable. [Handoff](../.agents/HANDOFF.md#acc-web-08--section-04-signature-stay-explorer-pa3).
+
 - ACC-00 · **WAITING_FOR_WEB_HANDOFF**. P01–P17, Admin/API discovery và draft đặc tả/RTM đã được ghi vào [Master Specification](architecture/ACCOMMODATION_MASTER_SPEC.md). Chờ [ACC-00-WEB](../.agents/HANDOFF.md#acc-00-web), review hai Lead và quyết định Product Owner. Roadmap draft ưu tiên Đà Nẵng. Stage 01 chưa mở và production vẫn **NO-GO**.
 
 ## Home First
@@ -100,4 +102,4 @@ Giới hạn đã biết: tra cứu phân công dùng danh sách nhân viên ph�
 
 ## DATA-UNIFICATION-01
 
-2026-12-06 · **G1 ADMIN_LEAD duyệt 8/8, chờ WEB_LEAD final sign-off**. G2 ingress Production-profile mTLS probe và disposable apply/undo đạt. Còn image tách 028, full-stack Nginx/Compose/launcher rehearsal và checkpoint G3. Production Cutover NOT_AUTHORIZED · Wave 02 LOCKED · Business Launch NO-GO. [Evidence và runbook](architecture/DATABASE_ARCHITECTURE.md#g1-closure-và-g2-release-readiness).
+2026-12-07 · **G0/G1/G2/G3 CLOSED · STABILIZATION_ACCEPTED**. Shared API/Protected Ingress active. G4 LOCKED · Wave 02 LOCKED · Business Launch NO-GO. [Stabilization](architecture/DATABASE_ARCHITECTURE.md#post-cutover-stabilization).

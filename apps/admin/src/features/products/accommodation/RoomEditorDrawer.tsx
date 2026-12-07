@@ -61,12 +61,19 @@ export function RoomEditorDrawer({initialRoom,isNew,onSave,onClose}:RoomEditorDr
   const [lang,setLang]=useState<'vi'|'ko'>('vi');
   const [draft,setDraft]=useState<RoomTypeItem>(()=>structuredClone(initialRoom));
   const [baseline]=useState(()=>JSON.stringify(initialRoom));
+  const initialAmount=String(initialRoom.referencePrice?.amount??'');
+  const initialCurrency=initialRoom.referencePrice?.currency??'KRW';
+  const initialUnit=initialRoom.referencePrice?.unit??'ROOM_PER_NIGHT';
+  const [priceAmount,setPriceAmount]=useState(initialAmount);
+  const [priceCurrency,setPriceCurrency]=useState(initialCurrency);
+  const [priceUnit,setPriceUnit]=useState(initialUnit);
   const [amenityQuery,setAmenityQuery]=useState('');
   const [highlightInput,setHighlightInput]=useState('');
   const [errorMsg,setErrorMsg]=useState<string|null>(null);
   const [confirmDiscard,setConfirmDiscard]=useState(false);
 
-  const dirty=JSON.stringify(draft)!==baseline;
+  const dirty=JSON.stringify(draft)!==baseline||priceAmount!==initialAmount||
+    priceCurrency!==initialCurrency||priceUnit!==initialUnit;
 
   useEffect(()=>{
     const onKey=(e:KeyboardEvent)=>{
@@ -101,6 +108,15 @@ export function RoomEditorDrawer({initialRoom,isNew,onSave,onClose}:RoomEditorDr
 
   function handleSave(){
     if(uploadCount>0)return;
+    const amountText=priceAmount.trim();
+    const amount=Number(amountText);
+    const precision=priceCurrency==='USD'?/^\d+(?:\.\d{1,2})?$/:/^\d+$/;
+    if(amountText&&(!precision.test(amountText)||amount<=0||amount>2147483647)){
+      setErrorMsg(t('Nhập giá tham khảo từ trên 0 đến 2.147.483.647. KRW và VND dùng số nguyên, USD tối đa 2 chữ số thập phân.',
+        '참고 가격은 0 초과 2,147,483,647 이하로 입력하세요. KRW와 VND는 정수, USD는 소수점 둘째 자리까지 입력할 수 있습니다.'));
+      setTab('general');
+      return;
+    }
     if(!draft.nameVi.trim()){
       setErrorMsg(t('Vui lòng nhập tên hạng phòng (Tiếng Việt).','객실명(베트남어)을 입력하세요.'));
       setTab('general');
@@ -145,6 +161,7 @@ export function RoomEditorDrawer({initialRoom,isNew,onSave,onClose}:RoomEditorDr
       bed.type==='extra-bed'?[]:[{id:bed.id,type:bed.type,quantity:bed.quantity}]);
     onSave({
       ...draft,
+      referencePrice:amountText?{amount,currency:priceCurrency,unit:priceUnit}:null,
       ...(bedrooms.length?{beds:baseBeds}:{}),
       unitType:roomUnitType(draft),
       nameVi:draft.nameVi.trim(),
@@ -348,6 +365,31 @@ export function RoomEditorDrawer({initialRoom,isNew,onSave,onClose}:RoomEditorDr
                 {t('Diện tích tối đa (m², tùy chọn)','최대 면적 (㎡, 선택)')}
                 <input type="number" min={1} max={10000} step="any" value={draft.areaSqmMax??''}
                   onChange={e=>setDraft(prev=>({...prev,areaSqmMax:e.target.value===''?null:Number(e.target.value)}))}/>
+              </label>
+              <div>
+                <label className={css.field}>
+                  {t('Giá tham khảo (tùy chọn)','참고 가격 (선택)')}
+                  <input inputMode={priceCurrency==='USD'?'decimal':'numeric'} value={priceAmount}
+                    onChange={e=>setPriceAmount(e.target.value)}/>
+                </label>
+                {priceAmount&&<button type="button" onClick={()=>setPriceAmount('')}>
+                  {t('Xóa giá tham khảo','참고 가격 지우기')}
+                </button>}
+              </div>
+              <label className={css.field}>
+                {t('Tiền tệ của giá tham khảo','참고 가격 통화')}
+                <select value={priceCurrency} onChange={e=>setPriceCurrency(e.target.value as typeof priceCurrency)}>
+                  <option value="KRW">KRW</option>
+                  <option value="VND">VND</option>
+                  <option value="USD">USD</option>
+                </select>
+              </label>
+              <label className={css.field}>
+                {t('Đơn vị của giá tham khảo','참고 가격 단위')}
+                <select value={priceUnit} onChange={e=>setPriceUnit(e.target.value as typeof priceUnit)}>
+                  <option value="ROOM_PER_NIGHT">{t('Mỗi phòng / đêm','객실당 / 1박')}</option>
+                  <option value="UNIT_PER_NIGHT">{t('Mỗi căn / đêm','유닛당 / 1박')}</option>
+                </select>
               </label>
               <label className={css.field}>
                 {lang==='vi'?t('Hướng nhìn (VI)','전망 (VI)'):t('Hướng nhìn (KO)','전망 (KO)')}

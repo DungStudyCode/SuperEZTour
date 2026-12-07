@@ -1,4 +1,4 @@
-﻿export type AccommodationLocalized<T = string> = { ko: T; vi: T };
+export type AccommodationLocalized<T = string> = { ko: T; vi: T };
 export type AccommodationUnitType = 'hotel-room' | 'suite' | 'residence' | 'villa';
 export type AccommodationAmenityCategory = 'leisure' | 'dining' | 'family' | 'transport' | 'general' | 'accessibility';
 export type AccommodationAmenityCondition = 'free' | 'paid' | 'by-plan' | 'on-request';
@@ -45,11 +45,40 @@ export interface AccommodationCustomerRoom {
   extraBedPolicySource: 'room' | 'property' | null;
 }
 
+export type AccommodationNearbyCategory =
+  | 'airport'
+  | 'beach'
+  | 'landmark'
+  | 'dining'
+  | 'shopping'
+  | 'golf'
+  | 'transit'
+  | 'other';
+
+export type AccommodationTravelMode = 'drive' | 'walk';
+
+export interface AccommodationCoordinates {
+  lat: number;
+  lng: number;
+}
+
+export interface AccommodationNearbyPlace {
+  id: string;
+  name: AccommodationLocalized;
+  category: AccommodationNearbyCategory;
+  distanceKm: number | null;
+  travelMinutes: number | null;
+  travelMode: AccommodationTravelMode | null;
+  coordinates: AccommodationCoordinates | null;
+}
+
 export interface AccommodationCustomerProperty {
   type: string;
   starRating: string;
   address: AccommodationLocalized;
   district: AccommodationLocalized;
+  coordinates?: AccommodationCoordinates | null;
+  nearbyPlaces?: AccommodationNearbyPlace[];
   checkInTime: string;
   checkOutTime: string;
   childPolicy: AccommodationLocalized;
@@ -87,9 +116,28 @@ export interface AccommodationCustomerDetail {
   accommodation: AccommodationCustomerBlock;
 }
 
-export type AccommodationProtectedPreview = AccommodationCustomerDetail & Omit<AccommodationCustomerBlock, 'property'> & {
+export type AccommodationReferencePrice = {
+  /** Major currency units. USD allows two decimal places, KRW and VND allow none. */
+  amount: number;
+  currency: 'KRW' | 'VND' | 'USD';
+  unit: 'ROOM_PER_NIGHT' | 'UNIT_PER_NIGHT';
+};
+
+type AccommodationProtectedRoom = AccommodationCustomerRoom & {
+  referencePrice: AccommodationReferencePrice | null;
+};
+
+export type AccommodationProtectedPreview = Omit<AccommodationCustomerDetail, 'accommodation'> &
+  Omit<AccommodationCustomerBlock, 'property' | 'rooms'> & {
+  accommodation: Omit<AccommodationCustomerBlock, 'rooms'> & { rooms: AccommodationProtectedRoom[] };
+  rooms: AccommodationProtectedRoom[];
   /** Compatibility aliases for the original protected preview. Render new consumers from accommodation. */
-  property: Omit<AccommodationCustomerProperty, 'address' | 'district'> & { address: string; district: string };
+  property: Omit<AccommodationCustomerProperty, 'address' | 'district'> & {
+    address: string;
+    district: string;
+    latitude?: string;
+    longitude?: string;
+  };
   relatedProducts: [];
 };
 

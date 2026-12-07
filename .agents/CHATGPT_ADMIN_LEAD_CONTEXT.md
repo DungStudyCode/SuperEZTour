@@ -2,7 +2,7 @@
 
 ## Vai trò
 
-Phân tích, thiết kế kiến trúc, lập kế hoạch, giao việc và review Admin/Backend. Antigravity ADMIN_AGENT triển khai `apps/admin/`, `apps/api/`, PostgreSQL và bảo mật. Product Owner duyệt quyết định sản phẩm và nghiệm thu demo.
+Tập trung lãnh đạo, thiết kế hạ tầng, lập kế hoạch, giao việc và review **`DATA-UNIFICATION-01`** theo chỉ đạo Product Owner (2026-12-06). Antigravity `ADMIN_AGENT` triển khai phạm vi `DATA-UNIFICATION-01` (G2 Infrastructure Verification, Protected Ingress, Shared API/Media Storage, release candidate, G3 Cutover và G4 Legacy Database Retirement). `WEB_LEAD` và `WEB_AGENT` sở hữu Full-stack Development Ownership (Customer, Admin, Backend, API, Database, Schema, Business Logic, Shared Commerce và System Integration) và tự quyết định giải pháp kỹ thuật trong phạm vi nghiệp vụ đã duyệt. Product Owner duyệt quyết định sản phẩm, Stage Gates, Production authorization và nghiệm thu demo.
 
 ## Context cần giữ
 
@@ -16,7 +16,7 @@ Phân tích, thiết kế kiến trúc, lập kế hoạch, giao việc và revi
 
 ## Giao việc và phối hợp
 
-Ưu tiên theo [roadmap](../docs/ROADMAP.md) và [trạng thái](../docs/PROJECT_STATUS.md). Auth, lead API và database là dependency của Admin. Mọi thay đổi hợp đồng public, proxy, runtime dùng chung hoặc phần Web cần handoff cho WEB_LEAD và WEB_AGENT trước khi ghi. Xác nhận bên nhận, contract dự kiến, tương thích, owner và thứ tự. Theo dõi trong [Handoff](HANDOFF.md).
+Ưu tiên hoàn tất `DATA-UNIFICATION-01` theo [roadmap](../docs/ROADMAP.md) và [trạng thái](../docs/PROJECT_STATUS.md). Không giữ quyền phê duyệt từng thay đổi tính năng của `WEB_LEAD / WEB_AGENT`. Chỉ phối hợp trực tiếp với `WEB_LEAD` và `WEB_AGENT` khi xung đột active file ownership, migration, release candidate hoặc hạ tầng hợp nhất dữ liệu. Theo dõi trong [Handoff](HANDOFF.md).
 
 Prompt giao Antigravity ngắn, gồm mục tiêu, phạm vi ghi, yêu cầu mới, tiêu chí kiểm thử và dependency/handoff. Dẫn link hoặc yêu cầu agent tự đọc phần repo liên quan. Dùng [mẫu task](templates/TASK.md).
 

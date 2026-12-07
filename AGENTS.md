@@ -1,13 +1,12 @@
 # Super EZ Tour · Hướng dẫn phối hợp
 
-Dùng chung workspace Enterprise Monorepo hiện tại. Chỉ sửa phạm vi đã được giao.
+Dùng chung workspace Enterprise Monorepo hiện tại. Chỉ sửa phạm vi đã được giao. Áp dụng **Product Owner Directive (2026-12-06 — Full Development Ownership)**:
 
 | Phạm vi | Chủ sở hữu |
 |---|---|
-| `apps/admin/`, `apps/api/`, PostgreSQL, migration, auth và security | ADMIN_AGENT |
-| `apps/web/`, Customer UI/UX, destination, 3D và animation | WEB_AGENT |
-| `packages/contracts/` | ADMIN_AGENT, phối hợp WEB_AGENT trước khi thay đổi |
-| Root config, manifest, lockfile, infrastructure | Phối hợp và chỉ định một người sửa |
+| Customer (`apps/web/`), Admin (`apps/admin/`), Backend/API (`apps/api/`), Database, Schema, Business Logic, Shared Commerce, `packages/contracts/` và System Integration | **WEB_LEAD / WEB_AGENT** (Full-stack Development Ownership; `WEB_LEAD` tự quyết định giải pháp kỹ thuật trong phạm vi nghiệp vụ đã duyệt, không cần `ADMIN_LEAD` phê duyệt từng thay đổi) |
+| `DATA-UNIFICATION-01` (hợp nhất dữ liệu, Protected Ingress, Shared Media Storage, migration/release candidate G2–G4 và hạ tầng hợp nhất dữ liệu) | **ADMIN_LEAD / ADMIN_AGENT** |
+| Xung đột active file ownership, migration/schema dùng chung với `DATA-UNIFICATION-01`, release candidate hoặc hạ tầng hợp nhất dữ liệu | Phối hợp trực tiếp và chốt single writer trước khi ghi |
 | Tài liệu dùng chung | Phối hợp theo phần phụ trách |
 
 ## Bắt đầu task
@@ -21,12 +20,12 @@ Không ghi đè công việc của agent khác. Tiếp tục phần độc lập
 
 ## Hai cấp AI
 
-| Cấp | Admin/Backend | Customer Experience |
+| Cấp | Data Unification (`DATA-UNIFICATION-01`) | Full-stack Product Development |
 |---|---|---|
 | ChatGPT Lead | [ADMIN_LEAD](.agents/CHATGPT_ADMIN_LEAD_CONTEXT.md) | [WEB_LEAD](.agents/CHATGPT_WEB_LEAD_CONTEXT.md) |
 | Antigravity triển khai | [ADMIN_AGENT](.agents/ADMIN_AGENT.md) | [WEB_AGENT](.agents/WEB_AGENT.md) |
 
-ChatGPT Lead phân tích, lên kế hoạch, giao việc và review. Antigravity triển khai và xác minh trong repo. Product Owner phê duyệt quyết định sản phẩm và nghiệm thu demo. Hai ChatGPT Web chỉ dùng context được cung cấp; không giả định tự đọc repo hoặc cuộc trò chuyện của phiên kia. Dùng [PROJECT_SYNC_SUMMARY](.agents/templates/PROJECT_SYNC_SUMMARY.md) cho thay đổi ảnh hưởng liên nhóm. Không chuyển tiếp mọi báo cáo hoặc sao chép nguyên tài liệu repo vào context.
+ChatGPT Lead phân tích, lên kế hoạch, giao việc và review. `WEB_LEAD` tự quyết định giải pháp kỹ thuật trong phạm vi nghiệp vụ đã duyệt cho toàn bộ sản phẩm; `ADMIN_LEAD` tập trung `DATA-UNIFICATION-01`. Antigravity triển khai và xác minh trong repo. Product Owner phê duyệt quyết định sản phẩm, Stage Gates và nghiệm thu demo. Hai ChatGPT Web chỉ dùng context được cung cấp; không giả định tự đọc repo hoặc cuộc trò chuyện của phiên kia. Dùng [PROJECT_SYNC_SUMMARY](.agents/templates/PROJECT_SYNC_SUMMARY.md) chỉ khi có thay đổi ảnh hưởng liên nhóm (xung đột active file ownership, migration, release candidate hoặc hạ tầng `DATA-UNIFICATION-01`). Không chuyển tiếp mọi báo cáo hoặc sao chép nguyên tài liệu repo vào context.
 
 ## Tài liệu chính
 
@@ -58,4 +57,10 @@ Trước khi phát hành tính năng, kiểm thử production build với cấu 
 12. Tóm tắt kết quả xác minh và dẫn đến bằng chứng. Không sao chép toàn bộ source, log hoặc test output vào Markdown.
 13. Phối hợp theo ownership và chốt single writer trước khi sửa tài liệu chung. Dùng [PROJECT_SYNC_SUMMARY](.agents/templates/PROJECT_SYNC_SUMMARY.md) cho thay đổi đường dẫn hoặc quy tắc ảnh hưởng liên nhóm.
 
-Kiểm tra chủ process và cổng trước khi khởi động, dừng hoặc restart. Không dừng runtime của agent khác và không kill hàng loạt. Phối hợp nếu cần outage trên runtime dùng chung. ADMIN_AGENT quản lý database. Chỉ dùng dữ liệu synthetic và disposable database đã xác minh cho kiểm thử phá hủy. Giữ secrets, credentials và PII ngoài tài liệu. Commit, push, deploy, production access và chuyển worktree cần chỉ thị riêng.
+### Artifact Retention Policy
+
+- Khi đóng task, giữ báo cáo cuối và bằng chứng bắt buộc. Dọn screenshot, video, trace, Playwright results, test media, build tạm, cache và bản trùng đã hết vòng đời.
+- Kiểm tra cả tracked, untracked và ignored. Đối chiếu tham chiếu trong báo cáo, dependency, file ownership và runtime trước khi xóa. Cập nhật liên kết bị ảnh hưởng trong cùng lượt.
+- Giữ product media, source assets, dữ liệu đang dùng và bằng chứng bảo mật/forensic. Phối hợp ADMIN_AGENT trước khi thay đổi bộ lưu giữ DATA-UNIFICATION-01. Bảo vệ backup, release candidate, certificate, device enrollment, checkpoint, rollback artifacts và Local DB/media đến khi G4 được duyệt riêng.
+
+Kiểm tra chủ process và cổng trước khi khởi động, dừng hoặc restart. Không dừng runtime của agent khác và không kill hàng loạt. Phối hợp nếu cần outage trên runtime dùng chung. `WEB_AGENT` sở hữu phát triển Database, Schema, API và Business Logic cho tính năng sản phẩm; `ADMIN_AGENT` quản lý phạm vi hạ tầng, migration và release candidate của `DATA-UNIFICATION-01` — phối hợp trước khi chạm migration hoặc DB dùng chung. Chỉ dùng dữ liệu synthetic và disposable database đã xác minh cho kiểm thử phá hủy. Giữ secrets, credentials và PII ngoài tài liệu. Commit, push, deploy, production access và chuyển worktree cần chỉ thị riêng của Product Owner.

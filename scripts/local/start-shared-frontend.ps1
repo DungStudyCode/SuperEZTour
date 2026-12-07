@@ -5,10 +5,15 @@ param(
     [ValidateRange(1024, 65535)]
     [int]$WebPort = 3000,
     [ValidateRange(1024, 65535)]
-    [int]$AdminPort = 4302
+    [int]$AdminPort = 4302,
+    [string]$CaFile,
+    [switch]$VerifyOnly
 )
 
 $ErrorActionPreference = 'Stop'
+if ($env:NODE_TLS_REJECT_UNAUTHORIZED -eq '0') {
+    throw 'Shared frontend startup requires Node TLS verification.'
+}
 
 function Assert-LoopbackOrigin([Uri]$Origin) {
     if (!$Origin.IsAbsoluteUri -or $Origin.Scheme -ne 'https' -or
@@ -26,25 +31,24 @@ if (@($ProtectedBridge.Port, $BrowserOrigin.Port, $WebPort, $AdminPort) | Group-
 
 $bridge = $ProtectedBridge.GetLeftPart([UriPartial]::Authority)
 $origin = $BrowserOrigin.GetLeftPart([UriPartial]::Authority)
-$http = @{ UseBasicParsing = $true; MaximumRedirection = 0; TimeoutSec = 5 }
-$ready = Invoke-WebRequest @http -Uri "$bridge/health/ready"
-if ($ready.StatusCode -ne 200 -or ($ready.Content | ConvertFrom-Json).status -ne 'ready' -or
-    $ready.Headers['X-Superez-Shared-Environment'] -ne 'canonical') {
-    throw 'The protected Shared API bridge did not pass readiness and canonical identity checks.'
+$node = (Get-Command node.exe -CommandType Application).Source
+if ($CaFile) { $CaFile = (Resolve-Path -LiteralPath $CaFile).Path }
+$probe = Join-Path $PSScriptRoot 'shared-frontend-probe.mjs'
+function Test-Endpoint([string]$Url, [string]$Kind) {
+    & $node --use-system-ca $probe $Url $Kind $origin $CaFile
+    return $LASTEXITCODE -eq 0
 }
 
-try {
-    Invoke-WebRequest @http -Uri "$bridge/api/v1/admin/auth/me" -Headers @{ Origin = $origin } | Out-Null
+if (!(Test-Endpoint "$bridge/api/health/ready" 'ready')) {
+    throw 'The protected Shared API bridge did not pass readiness and canonical identity checks.'
+}
+if (!(Test-Endpoint "$bridge/api/v1/admin/auth/me" 'auth')) {
     throw 'Expected an unauthenticated Admin session challenge.'
-} catch {
-    $response = $_.Exception.Response
-    if (!$response -or [int]$response.StatusCode -ne 401) { throw }
 }
 
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $vite = Join-Path $repo 'node_modules/vite/bin/vite.js'
 if (!(Test-Path -LiteralPath $vite -PathType Leaf)) { throw 'Vite dependencies are missing.' }
-$node = (Get-Command node.exe -CommandType Application).Source
 $settings = @{
     SUPEREZ_WEB_PORT = "$WebPort"
     SUPEREZ_API_ORIGIN = $bridge
@@ -52,6 +56,7 @@ $settings = @{
     SUPEREZ_ADMIN_API_ORIGIN = $bridge
     VITE_MARKETPLACE_ENABLED = 'true'
 }
+if ($CaFile) { $settings['NODE_EXTRA_CA_CERTS'] = $CaFile }
 $previous = @{}
 $children = @()
 $logDir = Join-Path $repo '.local/shared-frontend-runtime'
@@ -69,7 +74,7 @@ try {
                 WorkingDirectory = Join-Path $repo "apps/$($app.Name)"
                 WindowStyle = 'Hidden'
                 PassThru = $true
-                ArgumentList = @(('"{0}"' -f $vite), '--host', '127.0.0.1', '--port', "$($app.Port)", '--strictPort')
+                ArgumentList = @('--use-system-ca', ('"{0}"' -f $vite), '--host', '127.0.0.1', '--port', "$($app.Port)", '--strictPort')
                 RedirectStandardOutput = Join-Path $logDir "$($app.Name).out"
                 RedirectStandardError = Join-Path $logDir "$($app.Name).err"
             }
@@ -85,14 +90,13 @@ try {
     foreach ($url in $frontends) {
         do {
             if (@($children | Where-Object HasExited).Count) { throw 'A frontend exited during startup.' }
-            try {
-                $frontendReady = (Invoke-WebRequest @http -Uri $url).StatusCode -eq 200
-            } catch { $frontendReady = $false }
+            $frontendReady = Test-Endpoint $url 'frontend'
             if (!$frontendReady) { Start-Sleep -Milliseconds 250 }
         } while (!$frontendReady -and [DateTime]::UtcNow -lt $deadline)
         if (!$frontendReady) { throw 'Protected frontend ingress did not become ready.' }
     }
     Write-Host "Frontend ready through the protected browser ingress at $origin"
+    if ($VerifyOnly) { return }
     while ($true) {
         Start-Sleep -Seconds 1
         foreach ($child in $children) {

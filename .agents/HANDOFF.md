@@ -424,6 +424,34 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
 
 ### DATA-UNIFICATION-01 · PROJECT_SYNC_SUMMARY
 
+- **Stabilization ACCEPTED · PO-DU-G3-001** · G0/G1/G2/G3 CLOSED. Shared API ACTIVE. WEB_LEAD/WEB_AGENT tiếp tục toàn quyền phát triển. Kiểm tra ghi/đọc hai origin chờ thay đổi nghiệp vụ do Product Owner xác nhận. Giữ backup, rollback artifacts, Local DB và media cũ. G4 LOCKED. [Điều kiện G4](../docs/architecture/DATABASE_ARCHITECTURE.md#post-cutover-stabilization).
+
+- **G3_ACCEPTED · PO-DU-G3-001 · WEB_LEAD / WEB_AGENT** · Shared API và Protected Ingress đang hoạt động. Dùng `https://localhost:3443` từ launcher mặc định cho Customer/Admin qua origin tương đối; dùng `-IsolatedBackend` cho phát triển backend và kiểm thử cần ghi dữ liệu riêng. Canonical giữ schema 027. G4 LOCKED · Business Launch NO-GO. [Stabilization](../docs/architecture/DATABASE_ARCHITECTURE.md#post-cutover-stabilization).
+
+- **G3 infrastructure-first · PO-DU-G3-001** · G3_READY_FOR_FINAL_ACCEPTANCE. Canonical readiness `/api/health/ready`, Shared API/mTLS active và launcher Local mặc định `https://localhost:3443`. Authenticated browser hai origin khớp Hyatt rev47 Draft/Closed, 22 Room UUID và media SHA-256. Schema 027, ViVu healthy. G4 LOCKED. [Evidence](../docs/architecture/DATABASE_ARCHITECTURE.md#g3-infrastructure-first-execution--po-du-g3-001).
+
+- **G3 conditional retry · PO-DU-G3-001** · G3_RETRY_ROLLED_BACK_AT_APEX_READINESS. Checkpoint/apply 44→45 đạt. Protected 502→502→200 trong startup, negative 400. Apex HTML 200 từ SPA fallback làm smoke fail. Đã giữ log trước recreate, API cũ và selective undo phục hồi; Hyatt rev46 Archived/Closed, giữ 22 rooms. Exact readiness route đã qua test cô lập. Cần review route và resume rev46. [Evidence](../docs/architecture/DATABASE_ARCHITECTURE.md#g3-conditional-retry--po-du-g3-001).
+
+- **G3 resume review · PO-DU-G3-001** · G3_RESUME_READY_FOR_REVIEW. Đã xác minh assertion 502/400, Nginx upstream disconnect, giữ nguyên release image. Smoke mới log từng gate và regression TLS/mTLS 502→200 đạt. Resume isolate baseline 027/40 chứng minh dry-run, apply 45 Draft/Closed, undo 46 Archived/Closed và 22 UUID. Chưa retry Production; ADMIN_LEAD review. [Evidence](../docs/architecture/DATABASE_ARCHITECTURE.md#g3-smoke-diagnosis-và-resume--po-du-g3-001).
+
+- **G3 execution rollback · PO-DU-G3-001** · Auth 200 đúng actor; restore, signature, migration 026/027 và apply PASS. Production smoke FAIL, đã trả API/ingress cũ và selective undo. Canonical còn 027, 40 sản phẩm gồm Hyatt Archived/Closed rev44, 22 rooms và demo links/placements đã restore. Không chạy lại apply gốc. [Evidence và resume gate](../docs/architecture/DATABASE_ARCHITECTURE.md#g3-execution--po-du-g3-001). G4 LOCKED.
+
+- **G3 drift resolution · PO-DU-G3-001** · Diff server-side cho thấy một login thành công và một session mới cùng actor duyệt, một challenge đã hết hạn bị loại, không sửa/xóa audit/session. Chrome kiểm thử local dùng profile `Default` tại `.local/g3-auth-browser-PO-DU-G3-001`; chờ `auth/me` 200 với đúng actor. Sau đó freeze liên tục qua capture/restore/sign/apply. G4 LOCKED.
+
+- **G3 frozen checkpoint recheck · PO-DU-G3-001** · G3_STOPPED_CHECKPOINT_DRIFT. Catalog revision/digest, media và chữ ký khớp. Dữ liệu `employee_security_audit`, `employee_sessions`, `login_challenges` khác backup đã ký. Đã dừng trước migration/import và mở lại API cũ. Browser điều khiển vẫn trả 401; cần xác nhận đúng phiên, rồi chụp, verify và ký checkpoint thay thế. G4 LOCKED.
+
+- **G3 execution authorization · PO-DU-G3-001** · Product Owner xác nhận actor Admin UUID kết thúc `97d08`, execution role `superez_migrator` và ủy quyền ADMIN_AGENT import, ký checkpoint bằng Ed25519 fingerprint đã duyệt. G3_PREFLIGHT_ACCEPTED · G3_EXECUTION_AUTHORIZED · G4 LOCKED.
+
+- **G3 execution checkpoint · PO-DU-G3-001** · DB/media backup và isolated restore PASS. Manifest 40, apply/undo và audit journal staged, chữ ký ADMIN_AGENT verify PASS. API cũ đã mở lại, không thấy drift sau thaw. Browser chưa có phiên Admin, cần đăng nhập trực tiếp để chạy E2E. Chưa migration/import hay kích hoạt RC/Ingress. [Evidence](../docs/architecture/DATABASE_ARCHITECTURE.md#g3-execution--po-du-g3-001).
+
+- **G3 final identity · PO-DU-G3-001** · Technical Review ACCEPTED. Đã xác minh Admin active, fingerprint signer từ cả public key và public key dẫn xuất, và quyền file trên VPS. Chờ Product Owner xác nhận người thực hiện import và signer có danh tính trước khi tiếp tục checkpoint. G4 LOCKED. [Runbook](../docs/architecture/DATABASE_ARCHITECTURE.md#g3-preflight-resumed--po-du-g3-001).
+
+- **G3 resumed · PO-DU-G3-001** · G3_PREFLIGHT_READY_FOR_REVIEW. DNS A đúng VPS; Let’s Encrypt, device enrollment và staged mTLS/peer pin đạt. Owner/ADMIN_LEAD xác nhận Admin active và signer fingerprint trong runbook. Chưa ký checkpoint, chưa kích hoạt canonical ingress. G4 LOCKED. [Evidence](../docs/architecture/DATABASE_ARCHITECTURE.md#g3-preflight-resumed--po-du-g3-001).
+
+- **Product Owner · G3 authorization · 2026-12-06** · G2_CLOSED và G3_AUTHORIZED. SSH preflight đạt; mount media hiện hành khớp. G3_BLOCKED_AT_PREFLIGHT: thiếu image trên VPS, DNS protected ingress chưa resolve và TLS/device CA chưa provision. Chờ release/DNS/PKI operator, approval reference và actor/signer checkpoint. G4 LOCKED. [Runbook và hành động](../docs/architecture/DATABASE_ARCHITECTURE.md#g3-production-cutover--preflight).
+
+- **G3 blocker resolution · PO-DU-G3-001** · Image đã chuyển, checksum và identity khớp; runtime chưa đổi. Canonical read-only khớp 001–025, 27 keep, 12 demo, Hyatt chưa tồn tại, 1 Admin active. PKI staging và loopback Nginx mTLS đạt. Owner cần tạo record DNS trong runbook và chỉ định actor/signer; tiếp tục public TLS, device enrollment và peer pin sau đó. G3_BLOCKED_AT_PREFLIGHT · G4 LOCKED. [Evidence và thao tác DNS](../docs/architecture/DATABASE_ARCHITECTURE.md#g3-blocker-resolution--po-du-g3-001).
+
 - **Ngày/mốc** · 2026-12-06 · ADMIN_AGENT → ADMIN_LEAD / WEB_LEAD.
 - **Status** · G0_READY_FOR_REVIEW. SQL/VPS trực tiếp xác nhận 39 hồ sơ online, 39/70 UUID trùng, 31 chỉ Local. Hyatt chỉ có ở Local, 22 room UUID và 25 asset keys có đủ original/display.
 - **New Decisions** · Product Owner xác nhận superez.site phục vụ phát triển, demo và kiểm tra. Localhost mặc định dùng Shared API, Supabase canonical và Shared Media Storage với superez.site. Backend dev/test dùng entry point và dữ liệu synthetic cô lập.
@@ -471,6 +499,12 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
 
 - **G1 Closure & G2 Final Readiness · PROJECT_SYNC_SUMMARY** · ADMIN_AGENT → ADMIN_LEAD / WEB_LEAD. ADMIN_LEAD duyệt 8/8 và Hyatt Published/Closed rehearsal. Chờ WEB_LEAD final sign-off để đóng G1. Candidate Production profile + mTLS probe PASS; PostgreSQL disposable grant/apply/undo PASS. G2 còn image tách scope 028 và rehearsal Compose/Nginx/launcher/browser đầy đủ. Checkpoint G3 giữ manifest 40, Hyatt Draft/Closed, rollback không hard-delete. [Evidence và runbook](../docs/architecture/DATABASE_ARCHITECTURE.md#g1-closure-và-g2-release-readiness). Cutover NOT_AUTHORIZED · Wave 02 LOCKED · Production Business Launch NO-GO.
 
+- **G1 Closure Confirmation · ADMIN_LEAD + WEB_LEAD** · G1_CLOSED. Final Acceptance 8/8 PASS; Customer Regression và Shared Commerce Integrity ACCEPTED; Hyatt Published/Closed ACCEPTED_IN_REHEARSAL. G2 Preparation AUTHORIZED. G3/G4 LOCKED, Production Cutover NOT_AUTHORIZED, Business Launch NO-GO và Wave 02 LOCKED.
+
+- **G2 Final Readiness · PROJECT_SYNC_SUMMARY** · ADMIN_AGENT → ADMIN_LEAD / WEB_LEAD. G1_CLOSED. Image candidate local tách 028, guard chặn publish Hyatt và 001–027 PASS. Compose/Nginx production profile với TLS PostgreSQL, device mTLS, hai browser origins, session, CSRF, media, worker/SSE và launcher fail-closed PASS. G2_READY_FOR_FINAL_REVIEW. G3 cần đúng release digest, pin/cert, backup checkpoint và actor/revisions. [Evidence](../docs/architecture/DATABASE_ARCHITECTURE.md#g2-final-readiness--cross-lead-closure). G3/G4 LOCKED · Cutover NOT_AUTHORIZED · Wave 02 LOCKED · Business Launch NO-GO.
+
+- **Product Owner Focus · PROJECT_SYNC_SUMMARY · 2026-12-06** · WEB_LEAD/WEB_AGENT nhận toàn bộ phát triển tính năng Admin, Backend, API, Database và Customer, gồm mọi follow-up của ACC-WEB-08. Dùng contract, fixture và browser evidence trong handoff ACC-WEB-08. ADMIN_LEAD/ADMIN_AGENT tập trung DATA-UNIFICATION-01. Nếu cần ghi cùng file, chốt trực tiếp người ghi và thứ tự trước khi sửa; giữ nguyên staged RC. Đã đối chiếu image ID, 81 build inputs và SHA-256 evidence G2. [G2 verification và các gate G3/G4](../docs/architecture/DATABASE_ARCHITECTURE.md#product-owner-focus--g2-infrastructure-verification).
+
 
 ### ACC-WEB-05 · Signature Accommodation Travel Journey Experience
 
@@ -501,8 +535,32 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
 
 ### ACC-WEB-08 · Section 04 Signature Stay Explorer (PA3)
 
+- **Room Reference Price · PROJECT_SYNC_SUMMARY** · ADMIN_AGENT → WEB_AGENT. **READY_FOR_WEB_INTEGRATION**. Đọc `accommodation.rooms[].referencePrice` từ Protected Preview và giữ giá trị `null` khi chưa đặt. Không suy ra giá bán hoặc quy đổi. [Wire contract, mapping và fixture synthetic](../packages/contracts/accommodation/v1/FIELD_MAPPING.md#reference-price--acc-web-08).
+- **Verification** · Browser PASS trên Hyatt revision 43 trong PostgreSQL disposable. Thêm giá, reload, clear, payload legacy, từ chối dữ liệu sai, Consultant 403 và Guest 401. Giữ 22 Room UUID, gallery có ảnh synthetic và Draft/Closed. Audit ghi đúng actor Admin thử nghiệm tại revisions 44–46. Admin build, API typecheck và Accommodation unit 5/5 PASS. [Browser test](../apps/admin/tests/room-reference-price.spec.ts).
+- **Demo cô lập** · Chạy `python .local/data-unification-g1-1b6dda9ba14342a68bfc3b97bd7e91dc/room-reference-price-rehearsal.py --serve` từ root. Nhập mật khẩu synthetic ở prompt, dùng `g1-admin@example.test` tại `https://127.0.0.1:3443/admin/products/accommodation/d0accea5-0e38-46b6-bae3-53205d61f02c`. Chọn Hạng phòng → Chỉnh sửa → Lưu hạng phòng → Lưu thay đổi. Fixture rehearsal dùng media PO-D08 và ảnh kiểm thử synthetic. Browser chỉ tin certificate rehearsal cục bộ. Bấm Enter ở launcher để dừng.
+
 - **From / To** — WEB_AGENT → Product Owner / WEB_LEAD / ADMIN_LEAD
 - **Related task** — [ACC-WEB-08](ACTIVE_TASKS.md#acc-web-08)
+- **Status** — READY (`READY_FOR_OWNER_REVIEW · 22/22 KRW Reference Price, 18/22 ảnh phòng, 4 Suite chờ Hyatt Media Kit`)
+- **Resolution** — Hoàn tất **ACC-WEB-08 Final Room Experience Integration (`rev #48`)**: tiếp nhận gói Reference Price `READY_FOR_WEB_INTEGRATION` (0 ghi đè file `ADMIN_AGENT`), nhập và xác minh E2E (`Admin → Save → Reload → Preview API → Customer Card → Drawer`) đủ **22/22 giá tham khảo KRW** (`₩200,000–₩1,150,000`, `ROOM_PER_NIGHT`/`UNIT_PER_NIGHT`, chỉ hiển thị Protected Preview, tách biệt hoàn toàn khỏi Estimate/Trip Builder). Đã nâng cấp Room Card sang bố cục ngang Luxury Editorial (`310px` ảnh trái + nội dung & giá phải, responsive mobile, placeholder thu gọn `46px` cho 4 Suite trống), hoàn thiện Drawer Gallery (`Trước/Sau` + bộ đếm `01/05` + thumbnail), giữ `18/22` phòng có ảnh riêng (`69` ảnh PO-D08 Preview) và ẩn hoàn toàn sức chứa tối đa chưa xác minh (`unverifiedMaxCap: 0`, `testWords: 0`). Build PASS (`7.98s`), `39/39` unit tests PASS, Playwright KO/VI Desktop & Mobile `390px` `0` console errors, `overflowX: false`. Xem [báo cáo & 13 screenshots ACC-WEB-08](../docs/reports/web/ACC-WEB-08_SIGNATURE-STAY-EXPLORER_REPORT.md).
+- **Dependencies gửi ADMIN_LEAD** — Đã chuyển sang quyền chủ động full-stack của `WEB_LEAD / WEB_AGENT` theo PO Directive 2026-12-06 (xem mục `GOVERNANCE-UPDATE-2026-12-06` bên dưới). Riêng bộ ảnh gốc Hyatt Media Kit (PO-D08) phụ thuộc nguồn cung cấp đối tác/Product Owner.
+
+
+### GOVERNANCE-UPDATE-2026-12-06 · Full Development Ownership
+
+- **From / To** — WEB_AGENT → ADMIN_AGENT / WEB_LEAD / ADMIN_LEAD
+- **Related task** — Toàn dự án Super EZ Tour & [DATA-UNIFICATION-01](ACTIVE_TASKS.md#data-unification-01)
+- **Status** — CLOSED (Áp dụng ngay theo Product Owner Directive 2026-12-06)
+- **Resolution** — Đã cập nhật đồng bộ [AGENTS.md](../AGENTS.md), [WEB_AGENT.md](WEB_AGENT.md), [ADMIN_AGENT.md](ADMIN_AGENT.md), [CHATGPT_WEB_LEAD_CONTEXT.md](CHATGPT_WEB_LEAD_CONTEXT.md), [CHATGPT_ADMIN_LEAD_CONTEXT.md](CHATGPT_ADMIN_LEAD_CONTEXT.md), [ACTIVE_TASKS.md](ACTIVE_TASKS.md) và [HANDOFF.md](HANDOFF.md):
+  - **WEB_LEAD / WEB_AGENT:** Giữ **Full-stack Development Ownership** (Customer, Admin, Backend, API, Database, Schema, Business Logic, Shared Commerce, `packages/contracts/` và System Integration); `WEB_LEAD` tự quyết định giải pháp kỹ thuật trong phạm vi nghiệp vụ đã duyệt, không cần `ADMIN_LEAD` phê duyệt từng thay đổi.
+  - **ADMIN_LEAD / ADMIN_AGENT:** Tập trung **`DATA-UNIFICATION-01`** (G2 Infrastructure Verification, Protected Ingress, Shared API/Media Storage, release candidate, G3 Cutover, G4 Legacy Database Retirement).
+  - **Phối hợp có điều kiện:** Chỉ phối hợp trực tiếp khi xung đột active file ownership, migration, release candidate hoặc hạ tầng hợp nhất dữ liệu. Giữ nguyên lịch sử nghiệm thu, Stage Gates, Documentation Governance V1 và Production authorization (`Production Cutover NOT_AUTHORIZED`, `Wave 02 LOCKED`).
+  - **Active Working-Tree Protection (2026-12-06):** Ghi nhận các file chưa commit của `ADMIN_AGENT` đang mở cho `DATA-UNIFICATION-01` & Reference Price (`apps/admin/src/features/products/accommodation/{AccommodationRoomsManager.tsx,RoomEditorDrawer.tsx,roomManagerModel.ts}`, `apps/api/src/modules/admin/{accommodation.ts,catalog-drafts.ts}`, `packages/contracts/accommodation/v1/{FIELD_MAPPING.md,customer.d.ts}`, `apps/admin/tests/room-reference-price.spec.ts`, `docs/architecture/DATABASE_ARCHITECTURE.md`, `infrastructure/nginx/superez-local-shared-bridge.conf.example`, `scripts/local/start-shared-frontend.ps1`, `scripts/production/g2-*` / `stage-g2-api.py`) — `WEB_AGENT` không ghi đè; phối hợp chốt điểm bàn giao trước khi sửa chung.
+
+
+### ACC-WEB-09 · Section 05 Minimal Location & Connectivity (PA1)
+
+- **From / To** — WEB_AGENT → Product Owner / WEB_LEAD
+- **Related task** — [ACC-WEB-09](ACTIVE_TASKS.md#acc-web-09)
 - **Status** — READY (`READY_FOR_OWNER_UI_UX_REVIEW`)
-- **Resolution** — Hoàn tất PA3 Signature Stay Explorer cho Section 04: compact visual category nav (`Hotel Room 7 · Suite 7 · Residence 6 · Villa 2`), full-width 2-column room cards với khối giá KRW-first (không hardcode giá giả), bỏ default Stay Bar & fixed sidebar, slide-over Room Detail Drawer với cấu trúc nhiều phòng ngủ trực quan & On-Demand Stay Configuration (tự khóa khi `salesStatus === 'closed'`). Kiểm tra đủ 22/22 hạng phòng Hyatt, Desktop/Tablet/Mobile KO/VI, 0 console errors, 44/44 unit tests + build PASS. Xem [báo cáo & 5 screenshots ACC-WEB-08](../docs/reports/web/ACC-WEB-08_SIGNATURE-STAY-EXPLORER_REPORT.md).
-- **Dependencies gửi ADMIN_LEAD** — `rooms[].startingPrice` (KRW), structured `bedrooms[]` cho 10 Residence/Villa còn lại, `capacityVerified` và ảnh phòng PO-D08.
+- **Resolution** — Hoàn tất PA1 Minimal Location & Connectivity full-stack (Admin + API + Protected Preview DTO + Customer MapLibre 2D): xuất `coordinates`, `address {ko,vi}`, `district {ko,vi}` và `nearbyPlaces[]`; nhập dữ liệu xác thực cho Hyatt Regency Danang (`rev #50`, `16.0149, 108.2627`, địa chỉ/khu vực KO và 5 địa điểm lân cận); bố cục Desktop 40/60, bỏ số thứ tự section, bỏ thông báo kỹ thuật DTO, chuyển giờ Check-in/Check-out sang Section 06. API tests `7/7` PASS, Web tests `39/39` PASS, Web & Admin builds PASS, Playwright KO/VI Desktop & Mobile `390px` `0` console errors, `overflowX: false`. Xem [báo cáo & 4 screenshots ACC-WEB-09](../docs/reports/web/ACC-WEB-09_MINIMAL-LOCATION-CONNECTIVITY_REPORT.md).

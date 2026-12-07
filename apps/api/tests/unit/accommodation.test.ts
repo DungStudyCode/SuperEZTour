@@ -104,3 +104,64 @@ test('protected preview exposes the canonical block and preserves the legacy ali
   assert.equal(preview.accommodation.pricing.status,'QUOTE_REQUIRED');
   assert.doesNotMatch(JSON.stringify(preview),/supplierName|internalCostNote|PRIVATE_SUPPLIER_VALUE|PRIVATE_COST_VALUE/);
 });
+
+test('protected preview projects coordinates, bilingual address/district and nearby places',async()=>{
+  const input=accommodation();
+  Object.assign(input.profile,{
+    address:'5 Truong Sa, Ngu Hanh Son, Da Nang',
+    addressKo:'다낭 응우한선 쯔엉사 5번지',
+    district:'Ngũ Hành Sơn',
+    districtKo:'응우한선',
+    latitude:'16.0149',
+    longitude:'108.2627',
+    nearbyPlaces:[{
+      id:'marble-mountains',
+      nameVi:'Danh thắng Ngũ Hành Sơn',
+      nameKo:'오행산 (마블 마운틴)',
+      category:'landmark' as const,
+      distanceKm:1.4,
+      travelMinutes:5,
+      travelMode:'drive' as const,
+      latitude:'16.0044',
+      longitude:'108.2633',
+    }],
+  });
+  const db={query:async (sql:string)=>{
+    if(sql.includes('accommodation_profiles'))return {rows:[{profile:input.profile,rooms:input.rooms,sales_status:'closed',placements:[]}]};
+    if(sql.includes('WHERE id=$1 AND illustrative'))return {rows:[{
+      id:productId,category_id:'accommodation',publication:'draft',updated_at:new Date(),revision:4,
+      primary_destination_id:'da-nang',name_vi:'Cơ sở thử',name_ko:'테스트 숙소',slug:'fixture-accommodation',
+    }]};
+    return {rows:[]};
+  }} as Pick<PoolClient,'query'>;
+  const preview=await readAccommodationPreview(db,productId);
+  assert.deepEqual(preview.accommodation.property.coordinates,{lat:16.0149,lng:108.2627});
+  assert.deepEqual(preview.accommodation.property.address,{ko:'다낭 응우한선 쯔엉사 5번지',vi:'5 Truong Sa, Ngu Hanh Son, Da Nang'});
+  assert.deepEqual(preview.accommodation.property.district,{ko:'응우한선',vi:'Ngũ Hành Sơn'});
+  assert.equal(preview.accommodation.property.nearbyPlaces?.length,1);
+  assert.deepEqual(preview.accommodation.property.nearbyPlaces?.[0],{
+    id:'marble-mountains',
+    name:{ko:'오행산 (마블 마운틴)',vi:'Danh thắng Ngũ Hành Sơn'},
+    category:'landmark',
+    distanceKm:1.4,
+    travelMinutes:5,
+    travelMode:'drive',
+    coordinates:{lat:16.0044,lng:108.2633},
+  });
+});
+
+test('incomplete nearby place coordinates are rejected on save',async()=>{
+  const input=accommodation();
+  input.profile.nearbyPlaces=[{
+    id:'bad-place',
+    nameVi:'Địa điểm lỗi',
+    nameKo:'오류 명소',
+    category:'landmark',
+    latitude:'16.01',
+    longitude:'',
+  }];
+  const {db,savedRooms}=database();
+  await assert.rejects(saveAccommodation(db,productId,input,'accommodation',canonicalVideo),
+    error=>error instanceof ApiError&&error.status===422);
+  assert.equal(savedRooms.length,0);
+});

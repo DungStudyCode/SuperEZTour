@@ -802,6 +802,27 @@ export async function readAccommodationPreview(db:Pick<PoolClient,'query'>,id:st
   const accommodation=record.accommodation as Accommodation|undefined;
   const profile=accommodation?.profile;
   const profileText=(key:string)=>typeof profile?.[key]==='string'?String(profile[key]):'';
+  const parseCoords=(latRaw?:string|null,lngRaw?:string|null)=>{
+    const latStr=(latRaw??'').trim();
+    const lngStr=(lngRaw??'').trim();
+    if(!latStr||!lngStr)return null;
+    const lat=Number(latStr);
+    const lng=Number(lngStr);
+    if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return null;
+    return {lat,lng};
+  };
+  const propertyLat=profileText('latitude').trim();
+  const propertyLng=profileText('longitude').trim();
+  const propertyCoordinates=parseCoords(propertyLat,propertyLng);
+  const nearbyPlaces=(profile?.nearbyPlaces??[]).map(place=>({
+    id:place.id,
+    name:pair(place.nameKo,place.nameVi),
+    category:place.category,
+    distanceKm:typeof place.distanceKm==='number'&&Number.isFinite(place.distanceKm)&&place.distanceKm>0?place.distanceKm:null,
+    travelMinutes:typeof place.travelMinutes==='number'&&Number.isFinite(place.travelMinutes)&&place.travelMinutes>0?Math.round(place.travelMinutes):null,
+    travelMode:place.travelMode==='drive'||place.travelMode==='walk'?place.travelMode:null,
+    coordinates:parseCoords(place.latitude,place.longitude),
+  }));
   const propertyExtraBed=pair(profileText('extraBedNoteKo'),profileText('extraBedNote'));
   const legacy = {
     id:record.id,slug:record.slug,categoryId:'accommodation' as const,revision:record.revision,
@@ -812,7 +833,9 @@ export async function readAccommodationPreview(db:Pick<PoolClient,'query'>,id:st
     media:orderPreviewMedia(record.mediaOrder,media(record.gallery,'image'),media(record.videos,'video')),
     property:{
       type:profileText('propertyType'),starRating:profileText('starRating'),address:profileText('address'),
-      district:profileText('district'),checkInTime:profileText('checkInTime'),checkOutTime:profileText('checkOutTime'),
+      district:profileText('district'),latitude:propertyLat,longitude:propertyLng,
+      coordinates:propertyCoordinates,nearbyPlaces,
+      checkInTime:profileText('checkInTime'),checkOutTime:profileText('checkOutTime'),
       childPolicy:pair(profileText('childPolicyNoteKo'),profileText('childPolicyNote')),
       extraBedPolicy:propertyExtraBed,
       cancellationNote:pair(profileText('cancellationNoteKo'),profileText('cancellationNote')),
@@ -829,6 +852,7 @@ export async function readAccommodationPreview(db:Pick<PoolClient,'query'>,id:st
         id:room.id,category:room.category,unitType:room.unitType??(
           room.category==='villa'?'villa':room.category==='suite'||room.category==='family'?'suite':
             room.category==='custom'&&/^residence$/i.test(room.customCategory.trim())?'residence':'hotel-room'),
+        referencePrice:room.referencePrice??null,
         name:pair(room.nameKo,room.nameVi),description:pair(room.descriptionKo,room.descriptionVi),
         view:pair(room.viewKo,room.viewVi),highlights:{ko:room.highlightsKo,vi:room.highlightsVi},
         area:{min:room.areaSqm,max:room.areaSqmMax??null},

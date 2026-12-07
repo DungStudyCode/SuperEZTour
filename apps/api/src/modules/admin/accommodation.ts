@@ -1,4 +1,13 @@
-import type {AccommodationAmenityCategory,AccommodationAmenityCondition,AccommodationBedType,AccommodationCustomerRoom,AccommodationUnitType} from '@superez/contracts';
+import type {
+  AccommodationAmenityCategory,
+  AccommodationAmenityCondition,
+  AccommodationBedType,
+  AccommodationCustomerRoom,
+  AccommodationNearbyCategory,
+  AccommodationReferencePrice,
+  AccommodationTravelMode,
+  AccommodationUnitType,
+} from '@superez/contracts';
 import type {PoolClient} from 'pg';
 import {ApiError} from '../../shared/errors.ts';
 
@@ -13,6 +22,12 @@ const object = (properties:Record<string,unknown>, optional:Record<string,unknow
 });
 const list = (items:unknown, maxItems:number) => ({type:'array',items,maxItems});
 const asset = {type:['string','null'],pattern:'^[a-f0-9]{64}$'};
+const referencePriceMax = 2147483647;
+const referencePrice = {anyOf:[{type:'null'},object({
+  amount:{type:'number',exclusiveMinimum:0,maximum:referencePriceMax},
+  currency:{enum:['KRW','VND','USD']},
+  unit:{enum:['ROOM_PER_NIGHT','UNIT_PER_NIGHT']},
+})]};
 const media = object({id:{...requiredText,maxLength:100},url:{type:'string',maxLength:300},
   assetId:asset,altVi:requiredText,altKo:requiredText,
   captionVi:{...text,type:['string','null']},captionKo:{...text,type:['string','null']}});
@@ -37,6 +52,19 @@ const bedroom = object({
   }),8),minItems:1},
 });
 
+const nearbyPlace = object({
+  id:{...requiredText,maxLength:80},
+  nameVi:{...requiredText,maxLength:160},
+  nameKo:{...requiredText,maxLength:160},
+  category:{enum:['airport','beach','landmark','dining','shopping','golf','transit','other']},
+},{
+  distanceKm:{type:['number','null'],exclusiveMinimum:0,maximum:500},
+  travelMinutes:{type:['integer','null'],minimum:1,maximum:600},
+  travelMode:{type:['string','null'],enum:['drive','walk',null]},
+  latitude:{type:'string',pattern:'^(?:-?[0-9]{1,2}(?:\\.[0-9]{1,8})?)?$'},
+  longitude:{type:'string',pattern:'^(?:-?[0-9]{1,3}(?:\\.[0-9]{1,8})?)?$'},
+});
+
 export const accommodationSchema = object({
   profile:object({
     propertyType:{type:'string',enum:['','hotel','resort','villa','boutique','homestay','serviced-apartment']},
@@ -47,7 +75,12 @@ export const accommodationSchema = object({
     childPolicyNoteKo:text,extraBedNoteKo:text,cancellationNoteKo:text,
     hotelAmenities:ids,roomAmenities:ids,supplierName:text,supplierContact:text,
     supplierEmail:{type:'string',maxLength:254,pattern:'^(?:[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+)?$'},internalCostNote:text,
-  },{propertyAmenities:list(localizedAmenity,60)}),
+  },{
+    districtKo:text,
+    addressKo:text,
+    propertyAmenities:list(localizedAmenity,60),
+    nearbyPlaces:list(nearbyPlace,20),
+  }),
   rooms:list(object({
     id:uuid,code:{type:'string',pattern:'^(?:[A-Z0-9][A-Z0-9-]{0,39})?$'},nameVi:requiredText,nameKo:requiredText,
     category:{type:'string',enum:['standard','superior','deluxe','suite','family','villa','custom']},
@@ -63,7 +96,7 @@ export const accommodationSchema = object({
     coverMediaId:{type:['string','null'],maxLength:100},unitType:{enum:['hotel-room','suite','residence','villa']},
     areaSqmMax:{type:['number','null'],exclusiveMinimum:0,maximum:10000},
     childAgeFrom:{type:['integer','null'],minimum:0,maximum:17},childAgeTo:{type:['integer','null'],minimum:0,maximum:17},
-    bedrooms:list(bedroom,20),roomPolicyVi:text,roomPolicyKo:text,
+    bedrooms:list(bedroom,20),roomPolicyVi:text,roomPolicyKo:text,referencePrice,
   }),50),
 });
 
@@ -83,8 +116,20 @@ type Room = {
   descriptionVi:string;descriptionKo:string;highlightsVi:string[];highlightsKo:string[];
   extraBedPolicyVi:string;extraBedPolicyKo:string;amenities:string[];status:string;displayOrder:number;featured:boolean;
   unitType?:AccommodationUnitType;childAgeFrom?:number|null;childAgeTo?:number|null;bedrooms?:Bedroom[];roomPolicyVi?:string;roomPolicyKo?:string;
+  referencePrice?:AccommodationReferencePrice|null;
 };
-export type Accommodation = {profile:Record<string,unknown>&{latitude:string;longitude:string;propertyAmenities?:PropertyAmenity[]};rooms:Room[]};
+type NearbyPlace = {
+  id:string;nameVi:string;nameKo:string;category:AccommodationNearbyCategory;
+  distanceKm?:number|null;travelMinutes?:number|null;travelMode?:AccommodationTravelMode|null;
+  latitude?:string;longitude?:string;
+};
+export type Accommodation = {
+  profile:Record<string,unknown>&{
+    latitude:string;longitude:string;districtKo?:string;addressKo?:string;
+    propertyAmenities?:PropertyAmenity[];nearbyPlaces?:NearbyPlace[];
+  };
+  rooms:Room[];
+};
 type Query = Pick<PoolClient,'query'>;
 
 export async function readAccommodation(db:Query,id:string) {
@@ -96,7 +141,8 @@ export async function readAccommodation(db:Query,id:string) {
       WHERE p.id=$1 AND p.category_id='accommodation' AND NOT p.illustrative`,[id]);
   if(!row)return {};
   return {salesStatus:row.sales_status,placements:row.placements,
-    ...(row.profile?{accommodation:{profile:row.profile,rooms:row.rooms}}:{})};
+    ...(row.profile?{accommodation:{profile:row.profile,
+      rooms:row.rooms.map(room=>({...room,referencePrice:room.referencePrice??null}))}}:{})};
 }
 
 export async function saveAccommodation(
@@ -116,6 +162,18 @@ export async function saveAccommodation(
         fail('profile.propertyAmenities','DUPLICATE_AMENITY');
     }
   }
+  if(profile.nearbyPlaces){
+    if(new Set(profile.nearbyPlaces.map(item=>item.id)).size!==profile.nearbyPlaces.length)
+      fail('profile.nearbyPlaces','DUPLICATE_NEARBY_PLACE');
+    for(const [index,place] of profile.nearbyPlaces.entries()){
+      const lat=place.latitude?.trim()??'';
+      const lng=place.longitude?.trim()??'';
+      if(Boolean(lat)!==Boolean(lng)||
+        (lat&&(!Number.isFinite(Number(lat))||Math.abs(Number(lat))>90||!Number.isFinite(Number(lng))||Math.abs(Number(lng))>180))){
+        fail(`profile.nearbyPlaces.${index}.latitude`,'INVALID_COORDINATES');
+      }
+    }
+  }
   const roomIds=new Set(rooms.map(room=>room.id));
   const codes=rooms.map(room=>room.code).filter(Boolean);
   if(roomIds.size!==rooms.length||new Set(codes).size!==codes.length)fail('rooms','DUPLICATE_ROOM');
@@ -126,6 +184,12 @@ export async function saveAccommodation(
   const mimeById=new Map(assets.map(item=>[item.id,item.mime]));
   for(const [index,room] of rooms.entries()){
     const field=`rooms.${index}`;
+    if(room.referencePrice){
+      const {amount,currency}=room.referencePrice;
+      const precision=currency==='USD'?/^\d+(?:\.\d{1,2})?$/:/^\d+$/;
+      if(amount<=0||amount>referencePriceMax||!precision.test(String(amount)))
+        fail(field+'.referencePrice.amount','INVALID_REFERENCE_PRICE_AMOUNT');
+    }
     if(room.maxAdults<room.standardAdults||room.maxGuests<room.maxAdults||
       room.maxGuests>room.maxAdults+room.maxChildren)fail(field+'.maxGuests','INVALID_ROOM_CAPACITY');
     if(room.category==='custom'&&!room.customCategory.trim())fail(field+'.customCategory','REQUIRED');
@@ -167,8 +231,11 @@ export async function saveAccommodation(
     VALUES($1,$2) ON CONFLICT(product_id) DO UPDATE SET profile=superez_catalog.accommodation_profiles.profile || EXCLUDED.profile`,[id,profile]);
   await db.query('DELETE FROM superez_catalog.accommodation_rooms WHERE product_id=$1 AND NOT(id=ANY($2::uuid[]))',[id,[...roomIds]]);
   for(const [position,room] of rooms.entries()){
-    await db.query(`INSERT INTO superez_catalog.accommodation_rooms(product_id,id,position,details)
+    await db.query(`INSERT INTO superez_catalog.accommodation_rooms AS existing(product_id,id,position,details)
       VALUES($1,$2,$3,$4) ON CONFLICT(product_id,id) DO UPDATE
-      SET position=EXCLUDED.position,details=EXCLUDED.details`,[id,room.id,position,room]);
+      SET position=EXCLUDED.position,details=CASE
+        WHEN EXCLUDED.details ? 'referencePrice' OR NOT (existing.details ? 'referencePrice') THEN EXCLUDED.details
+        ELSE EXCLUDED.details || jsonb_build_object('referencePrice',existing.details->'referencePrice')
+      END`,[id,room.id,position,room]);
   }
 }

@@ -227,7 +227,7 @@ export function AccommodationRoomsManager({
             const menuOpen=menuId===room.id;
             const title=t(room.nameVi||room.nameKo,room.nameKo||room.nameVi);
             return (
-              <article key={room.id} className={css.roomCard}>
+              <article key={room.id} data-room-id={room.id} className={css.roomCard}>
                 <div className={css.roomThumb}>
                   {room.coverUrl?(
                     <img src={adminMediaUrl(room.coverUrl)} alt="" loading="lazy"/>

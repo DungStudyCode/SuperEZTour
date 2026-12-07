@@ -1,6 +1,6 @@
 # Active Tasks
 
-Mỗi task một mục. Owner đọc lại file trước khi cập nhật và chỉ sửa mục mình phụ trách. Giá trị trạng thái: PLANNED / IN_PROGRESS / BLOCKED / REVIEW / DONE. Trước khi ghi shared resources, chốt single writer. Bộ registry chỉ hỗ trợ phối hợp.
+Mỗi task một mục. Owner đọc lại file trước khi cập nhật và chỉ sửa mục mình phụ trách. Giá trị trạng thái: PLANNED / IN_PROGRESS / BLOCKED / REVIEW / DONE. **Ownership hiệu lực (PO Directive 2026-12-06):** `WEB_LEAD / WEB_AGENT` có Full-stack Development Ownership (Customer, Admin, Backend, API, Database, Schema, Business Logic, Shared Commerce, System Integration); `ADMIN_LEAD / ADMIN_AGENT` tập trung `DATA-UNIFICATION-01`. Chỉ chốt single writer khi xung đột active file ownership, migration, release candidate hoặc hạ tầng hợp nhất dữ liệu. Bộ registry chỉ hỗ trợ phối hợp.
 
 ### COORDINATION-V1
 
@@ -913,12 +913,12 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 |---|---|
 | Task ID | DATA-UNIFICATION-01 |
 | Owner | ADMIN_AGENT |
-| Objective | Xác minh G0 và chuẩn bị G1 cho localhost mặc định dùng Shared API và dữ liệu canonical với superez.site |
-| Status | G1 ADMIN_LEAD APPROVED 8/8 · WEB_LEAD FINAL SIGN-OFF PENDING · G2 candidate rehearsal chưa đủ |
-| Write Scope | ADMIN_AGENT: test-only API ingress/session guards, focused API verification, DATA-UNIFICATION coordination and evidence. WEB_AGENT: `apps/web/src/features/commerce/product-detail/{galleryOrder.js,galleryOrder.test.js,ProductMediaGallery.jsx,ProductDetailFoundation.css}`, `apps/web/vite.config.js` (Customer Mixed Media Gallery & isolated proxy). |
-| Shared Resources | ADMIN_AGENT ghi phần API/DB/Recovery; WEB_AGENT giữ source và proxy Web (relative URLs, fail-closed env proxy, zero Data Mode Toggle). Bảo vệ ACC-WEB-03/04/05/06/07 & Private Tour; không sửa canonical/Production. |
-| Dependencies | DATA-ENV-AUDIT-01; quyền kiểm tra Production chỉ đọc; ADMIN_LEAD và Product Owner duyệt trước cutover |
-| Blockers | Chờ WEB_LEAD để đóng G1. Production-profile mTLS probe và disposable grant/apply/undo PASS. G2 còn image tách 028 và full-stack Compose/Nginx/launcher/browser rehearsal; checkpoint G3 và Production writes chưa cấp quyền. [Evidence và runbook](../docs/architecture/DATABASE_ARCHITECTURE.md#g1-closure-và-g2-release-readiness). Wave 02 LOCKED · Business Launch NO-GO. |
+| Objective | Hoàn tất G2 Infrastructure Verification cho Protected Ingress, Shared API, Shared Media Storage và release candidate. Chuẩn bị G3 Cutover và G4 Legacy Database Retirement. |
+| Status | G0/G1/G2/G3 CLOSED · STABILIZATION_ACCEPTED · SHARED API ACTIVE · G4 LOCKED |
+| Write Scope | ADMIN_AGENT chỉ phụ trách DATA-UNIFICATION-01, gồm G2 verification, G3/G4 runbook và bằng chứng. Giữ release candidate đã đóng băng. WEB_LEAD/WEB_AGENT tiếp nhận phát triển tính năng Admin, Backend, API, Database và Customer, kể cả dependency mới ngoài task này. |
+| Shared Resources | File dùng chung giữa tính năng và DATA-UNIFICATION-01 cần hai bên chốt trực tiếp một người ghi và thứ tự trước khi sửa. Bảo vệ ACC-WEB-03/04/05/06/07/08, Private Tour và Shared Commerce. |
+| Dependencies | DATA-ENV-AUDIT-01; Product Owner đã duyệt G3; operator cần release artifact đúng identity, DNS/PKI và actor/checkpoint signer đã chỉ định. |
+| Execution gate | PO-DU-G3-001. Phase A/B/C PASS. Shared API và Protected Ingress active, launcher Local mặc định đã chuyển. Hai origin xác thực cùng Hyatt rev47, 22 Room UUID và cùng media checksum. Chờ final acceptance. [Evidence](../docs/architecture/DATABASE_ARCHITECTURE.md#g3-infrastructure-first-execution--po-du-g3-001). G4 LOCKED · Wave 02 LOCKED · Business Launch NO-GO. |
 | Hyatt publication follow-up | Isolated PASS: Published/Closed, PO-D08, 22 rooms, 3 browser placements, sales guards, Private Tour. [Evidence và demo](../docs/architecture/DATABASE_ARCHITECTURE.md#hyatt-publication-validation--request-3c1bb960-a522-499b-b083-7e7e367b9af7). G1 status giữ nguyên. |
 | Last Updated | 2026-12-06 |
 
@@ -975,9 +975,40 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Task ID | ACC-WEB-08 |
 | Owner | WEB_AGENT |
 | Objective | Triển khai PA3 — Signature Stay Explorer cho Section 04 Accommodation PDP (compact visual category nav, full-width room cards KRW-first, slide-over Room Detail Drawer & on-demand Stay Config) |
-| Status | REVIEW · `READY_FOR_OWNER_UI_UX_REVIEW` |
-| Write Scope | `apps/web/src/features/commerce/product-detail/accommodation/AccommodationExperience.{jsx,css}`, [Báo cáo ACC-WEB-08](../docs/reports/web/ACC-WEB-08_SIGNATURE-STAY-EXPLORER_REPORT.md), `audit-evidence/acc-web-08/` |
-| Shared Resources | Chỉ sửa Section 04; bảo vệ ACC-WEB-03/04/05/06/07, Private Tour, Shared Commerce và DATA-UNIFICATION-01; không sửa Backend/API/DB/Contracts |
+| Status | IN_PROGRESS · `PARTIAL_MEDIA_COMPLETION` (`18/22` phòng có ảnh · `4/22` Suite chờ Hyatt Media Kit) |
+| Write Scope | `apps/web/src/features/commerce/product-detail/accommodation/AccommodationExperience.{jsx,css}`, `accommodationDataAdapter.js`, [Báo cáo ACC-WEB-08](../docs/reports/web/ACC-WEB-08_SIGNATURE-STAY-EXPLORER_REPORT.md), `audit-evidence/acc-web-08/` (và full-stack Admin/API/Contract khi không xung đột file đang mở của `ADMIN_AGENT`) |
+| Shared Resources | Bảo vệ ACC-WEB-03/04/05/06/07, Private Tour, Shared Commerce và `DATA-UNIFICATION-01`; phối hợp `ADMIN_AGENT` trước khi ghi vào file Reference Price đang mở trên working tree |
 | Dependencies | `ACC-WEB-07` |
-| Blockers | Dependencies gửi `ADMIN_LEAD`: `rooms[].startingPrice` (KRW), structured `bedrooms[]` cho Residence/Villa còn lại, `capacityVerified` và ảnh phòng PO-D08 |
+| Blockers | 4 Suite đặc thù (`AUD-FSG`, `AUD-FSO`, `AUD-ES2`, `AUD-PS`) chờ Hyatt Media Kit (PO-D08). Theo PO Directive 2026-12-06, các dependency tính năng Admin/API/DB/Contract (bao gồm `capacityVerified` và tích hợp `referencePrice`) thuộc quyền tự quyết kỹ thuật của `WEB_LEAD / WEB_AGENT`. |
+| Reference Price dependency | **READY_FOR_WEB_INTEGRATION**. Room Manager, JSONB validation/persistence, Admin DTO và Protected Preview DTO đã verify. WEB_LEAD/WEB_AGENT tiếp nhận integration và mọi follow-up tính năng theo chỉ đạo Owner. [Contract và fixture](../packages/contracts/accommodation/v1/FIELD_MAPPING.md#reference-price--acc-web-08) · [Handoff và demo](HANDOFF.md#acc-web-08--section-04-signature-stay-explorer-pa3). |
+| Last Updated | 2026-12-06 |
+
+
+### ACC-WEB-09
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | ACC-WEB-09 |
+| Owner | WEB_AGENT (Full Development Ownership) |
+| Objective | Triển khai PA1 — Section 05: Minimal Location & Connectivity (Desktop 40%/60%, MapLibre 2D, dữ liệu địa chỉ/tọa độ/địa điểm lân cận từ Admin/API, chuyển check-in/out sang Section 06, hỗ trợ KO/VI) |
+| Status | REVIEW (`READY_FOR_OWNER_ACCEPTANCE`) |
+| Write Scope | `packages/contracts/accommodation/v1/customer.d.ts`, `apps/api/src/modules/admin/{accommodation.ts,catalog-drafts.ts}`, `apps/api/tests/unit/accommodation.test.ts`, `apps/admin/src/features/products/accommodation/{AccommodationModules.tsx,AccommodationWorkspace.tsx,AccommodationWorkspace.module.css}`, `apps/web/src/features/commerce/product-detail/accommodation/{AccommodationLocationMap.jsx,AccommodationExperience.jsx,AccommodationExperience.css,accommodationDataAdapter.js}`, [Báo cáo ACC-WEB-09](../docs/reports/web/ACC-WEB-09_MINIMAL-LOCATION-CONNECTIVITY_REPORT.md), `audit-evidence/acc-web-09/` |
+| Shared Resources | Bảo vệ Section 01–04, Shared Commerce, Reference Price và active ownership `DATA-UNIFICATION-01` (0 SQL migration mới); Hyatt giữ `Draft/Closed` (`rev #50`) |
+| Dependencies | `ACC-WEB-08`, `maplibre-gl` hiện có |
+| Blockers | Không ghi nhận (`Wave 02 LOCKED · Production NO-GO`) |
+| Last Updated | 2026-12-06 |
+
+
+### ACC-WEB-09
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | ACC-WEB-09 |
+| Owner | WEB_AGENT |
+| Objective | Triển khai PA1 — Section 05 Minimal Location & Connectivity (40/60 info + MapLibre 2D, dữ liệu động từ Admin/API gồm tọa độ, địa chỉ KO/VI và địa điểm lân cận, chuyển giờ check-in/out sang Section 06) |
+| Status | REVIEW · `READY_FOR_OWNER_UI_UX_REVIEW` |
+| Write Scope | `apps/api/src/modules/admin/{accommodation.ts,catalog-drafts.ts}`, `apps/api/tests/unit/accommodation.test.ts`, `apps/admin/src/features/products/accommodation/{AccommodationModules.tsx,AccommodationWorkspace.tsx,AccommodationWorkspace.module.css}`, `apps/web/src/features/commerce/product-detail/accommodation/{AccommodationLocationMap.jsx,AccommodationExperience.jsx,AccommodationExperience.css,accommodationDataAdapter.js}`, [Báo cáo ACC-WEB-09](../docs/reports/web/ACC-WEB-09_MINIMAL-LOCATION-CONNECTIVITY_REPORT.md), `audit-evidence/acc-web-09/` |
+| Shared Resources | Bảo vệ Section 01–04, Private Tour, Shared Commerce và `DATA-UNIFICATION-01`; không mở Wave 02 hoặc deploy Production |
+| Dependencies | `ACC-WEB-08`, Full Development Ownership (PO Directive 2026-12-06) |
+| Blockers | Không có — chờ Product Owner nghiệm thu UI/UX |
 | Last Updated | 2026-12-06 |

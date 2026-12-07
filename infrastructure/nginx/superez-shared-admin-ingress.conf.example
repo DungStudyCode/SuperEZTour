@@ -10,10 +10,14 @@ server {
     ssl_verify_depth 1;
 
     location / { return 404; }
+    location = /api/health/ready {
+        rewrite ^ /health/ready last;
+    }
     location = /health/ready {
         proxy_pass http://127.0.0.1:3103;
         proxy_hide_header X-Superez-Shared-Environment;
         add_header X-Superez-Shared-Environment canonical;
+        add_header X-G3-Edge-Request-Id $request_id always;
     }
     location ^~ /api/ {
         proxy_pass http://127.0.0.1:3103;

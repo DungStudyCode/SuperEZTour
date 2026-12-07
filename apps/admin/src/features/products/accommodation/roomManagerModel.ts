@@ -1,4 +1,5 @@
 import type {MediaImageItem,MediaVideoItem} from '../media/types';
+import type {AccommodationReferencePrice} from '@superez/contracts';
 
 export type RoomStatus='draft'|'visible'|'hidden';
 export type RoomCategory='standard'|'superior'|'deluxe'|'suite'|'family'|'villa'|'custom';
@@ -40,6 +41,7 @@ export function roomAreaLabel(room:RoomTypeItem){
 }
 
 export interface RoomTypeItem {
+  referencePrice?:AccommodationReferencePrice|null;
   id:string;
   code:string;
   nameVi:string;

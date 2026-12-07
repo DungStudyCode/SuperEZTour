@@ -23,6 +23,7 @@ Owner đã duyệt PO01/PO02, PO03 hoãn đến Wave 02. Freeze này chốt bề
 | `accommodation.property` | Profile `propertyType` → `type`, giữ `starRating` dạng chuỗi. `address/district` legacy là VI; KO lấy từ trường tương ứng khi có, hiện trống nếu chưa có. Các giờ giữ HH:mm. Ghi chú trẻ em, giường phụ và hủy được chuyển thành cặp ngôn ngữ. |
 | `accommodation.amenities[]` | `profile.propertyAmenities[]`, chỉ mục `selected`. Giữ ID custom/legacy, category, condition, featured, tên và ghi chú KO/VI. Thứ tự mảng có ý nghĩa. ID taxonomy mới và chính sách chuyển đổi dữ liệu nằm ở phần triển khai tiếp theo. |
 | `accommodation.rooms[]` | `accommodation_rooms.details`, preview bỏ phòng `hidden`, giữ `draft/visible`, sắp theo `displayOrder`. Giữ UUID sản phẩm/hạng phòng. `unitType` có fallback từ category; legacy custom “Residence” → residence. |
+| `accommodation.rooms[].referencePrice` | Giá tham khảo tùy chọn trong JSONB `accommodation_rooms.details.referencePrice`. Admin đọc/ghi qua draft DTO. Protected Preview trả cùng giá trị ở `accommodation.rooms[]` và alias `rooms[]`. |
 | `rooms[].area, capacity` | `areaSqm` → min, `areaSqmMax` → max hoặc null. Sức chứa và tuổi thuộc hạng phòng. Tuổi chưa xác minh trả null, không suy ra một khoảng tuổi. |
 | `rooms[].bedrooms, beds` | Ưu tiên danh sách phòng ngủ khi có. Mỗi phòng ngủ giữ ID và danh sách cấu hình theo thứ tự, cấu hình đầu là mặc định. Flat beds là fallback cũ. Không tính sức chứa bằng tổng số giường. Bedroom Capacity bổ sung đang chờ phần model/persistence của ACC-ADMIN-03. |
 | `rooms[].media, amenities, highlights, policy` | Media theo cùng shape root. Room amenities là danh sách ID. Highlights giữ mảng riêng mỗi locale. Điều kiện riêng lấy từ hạng phòng. Giường phụ ưu tiên nội dung ở hạng phòng rồi kế thừa cấp cơ sở khi cả hai ngôn ngữ trống; nguồn là `room/property/null`. |
@@ -32,4 +33,10 @@ Owner đã duyệt PO01/PO02, PO03 hoãn đến Wave 02. Freeze này chốt bề
 ## Ownership và bàn giao
 
 ADMIN_AGENT ghi package contract và mapper API. WEB_AGENT nhận type và fixtures để tích hợp Shared Customer Renderer, adapter và router. Hai bên trao đổi thay đổi shape qua Handoff trước khi ghi. Canonical block và aliases đang được kiểm tra trong mapper; không yêu cầu thêm renderer Admin độc lập. Không đổi schema, migration hoặc dữ liệu Hyatt trong lượt freeze này.
+
+## Reference Price · ACC-WEB-08
+
+- Dùng `AccommodationReferencePrice` từ `@superez/contracts`. `amount` là số dương theo đơn vị tiền tệ chính, tối đa 2.147.483.647. KRW và VND dùng số nguyên. USD tối đa hai chữ số thập phân. Room Manager mặc định KRW và `ROOM_PER_NIGHT`.
+- Trong PATCH Admin, bỏ trường để giữ giá hiện tại, gửi `null` để xóa hoặc gửi object để thay thế. Admin DTO và Protected Preview DTO trả `null` khi chưa đặt giá hoặc khi đọc phòng legacy thiếu trường.
+- Fixture synthetic để tích hợp với renderer là `{"amount":180000,"currency":"KRW","unit":"ROOM_PER_NIGHT"}`, `{"amount":0.29,"currency":"USD","unit":"UNIT_PER_NIGHT"}` và `null`. Ánh xạ theo Room UUID. Giá tham khảo nằm ngoài Public DTO, Selling Price, Pricing Engine và Trip Builder Estimate. Giữ nguyên đơn vị tiền tệ khi hiển thị.
 

@@ -248,7 +248,7 @@ ADMIN_LEAD review G0 để mở G1. Điều kiện vào rehearsal là snapshot D
 
 ### G1 · Backup và isolated rehearsal
 
-**G1_READY_FOR_FINAL_REVIEW** · 2026-12-06 · ADMIN_LEAD đã nghiệm thu G0 và mở G1. Evidence chốt ở mục G1 final integration & recovery. **G2/G3 LOCKED · Production Business Launch NO-GO.** Các thử nghiệm đã thực hiện giữ nguyên kiến trúc mục tiêu. Mục này cập nhật checkpoint G0 lịch sử ở trên.
+**G1_CLOSED** · 2026-12-06 · ADMIN_LEAD và WEB_LEAD xác nhận Cross-Lead Acceptance. Evidence G1 ở mục final integration & recovery. **G2_READY_FOR_FINAL_REVIEW · G3/G4 LOCKED · Production Business Launch NO-GO.** Các thử nghiệm đã thực hiện giữ nguyên kiến trúc mục tiêu. Mục này cập nhật checkpoint G0 lịch sử ở trên.
 
 #### Backup, restore và migration
 
@@ -572,7 +572,7 @@ NODE
 
 #### G1 Closure và G2 release readiness
 
-**ADMIN_LEAD đã duyệt Final Acceptance 8/8 và Hyatt Published/Closed isolated rehearsal.** WEB_AGENT đã xác nhận Customer regression trong Handoff. Chưa có xác nhận cuối từ WEB_LEAD, nên G1 chờ đóng. Giữ evidence G1 cũ. Quyết định Accommodation Pricing Simplification đã nằm trong Master Spec, RTM và quy trình Wave 02 hiện có. Wave 02 tiếp tục LOCKED.
+**G1_CLOSED · Cross-Lead Acceptance.** ADMIN_LEAD và WEB_LEAD xác nhận Final Acceptance 8/8 PASS, Customer Regression và Shared Commerce Integrity ACCEPTED, Hyatt Published/Closed ACCEPTED_IN_REHEARSAL. G2 Preparation AUTHORIZED. Giữ evidence G1 cũ. Quyết định Accommodation Pricing Simplification đã nằm trong Master Spec, RTM và quy trình Wave 02 hiện có. Wave 02 tiếp tục LOCKED.
 
 | Hạng mục G2 | Kết quả |
 |---|---|
@@ -603,4 +603,176 @@ Sau khi preflight/backup/026–027 và grant check đều đạt, operator revie
 
 **Chỉ bind ở checkpoint G3:** phê duyệt cutover, DNS/device CA và certs thật, private peer pin thật, release/runtime role identity, owner/grants và worker uniqueness, canonical mount và cặp backup DB/media khóa ghi, expected revision/digest 12 demo, actor và journal/preimages ký duyệt. Giữ Hyatt trong batch ở Draft/Closed, 22 Room UUID và 0 media nguồn trong lần chuẩn bị.
 
-**PROJECT_SYNC_SUMMARY.** G1 technical acceptance có quyết định ADMIN_LEAD, chờ WEB_LEAD final sign-off. G2 có candidate ingress và artifacts apply/undo đã kiểm ở phạm vi cô lập nêu trên. Chưa đủ `G2_READY_FOR_FINAL_REVIEW` vì còn full-stack ingress/container/launcher rehearsal của release tách scope. **G3/G4 execution locked · Production Cutover NOT_AUTHORIZED · Wave 02 LOCKED · Production Business Launch NO-GO.**
+**PROJECT_SYNC_SUMMARY.** G1_CLOSED theo xác nhận của ADMIN_LEAD và WEB_LEAD. G2 có candidate ingress và artifacts apply/undo đã kiểm ở phạm vi cô lập nêu trên. Chưa đủ `G2_READY_FOR_FINAL_REVIEW` vì còn full-stack ingress/container/launcher rehearsal của release tách scope. **G3/G4 execution locked · Production Cutover NOT_AUTHORIZED · Wave 02 LOCKED · Production Business Launch NO-GO.**
+
+#### G2 Final Readiness · Cross-Lead Closure
+
+**G1_CLOSED · G2_READY_FOR_FINAL_REVIEW.** ADMIN_LEAD và WEB_LEAD xác nhận Final Acceptance 8/8, Customer Regression và Shared Commerce Integrity. Hyatt Published/Closed đạt trong rehearsal riêng. G2 Preparation AUTHORIZED. Không chạy lại G1 hoặc đưa scope 028 vào batch 026/027.
+
+| Điều kiện G2 | Evidence |
+|---|---|
+| Release candidate tách scope | Export commit `3a8e41eb08d85c0c8b9e50c69c247241ca63b608` vào build context API riêng. Scope patch bỏ đường đọc/publication phụ thuộc 028 trong bản build và chặn publish Hyatt trong candidate. Image local `superez-api:g2-3a8e41e` có ID `sha256:254f0cc121e84d0f3141b6442d3b20be23af7c99bfce76d70972a1ce7d2c9aff`. Kiểm trong image không network xác nhận đúng migration 001–027 và guard Hyatt. Manifest build inputs SHA-256 `075d895b2dc00bc3eca55b2087d2170400ea2dfe6dbc444fd84e8a8ffe0fb275`. Runtime dependency audit báo 0 advisory tại lượt chạy. Image chỉ ở Docker local. |
+| Release topology và ingress | Docker Compose riêng chạy image candidate và PostgreSQL synthetic TLS với runtime/lead role riêng, một container API và một worker start. `nginx -t` đạt cho hai listener. Browser apex mô phỏng đi qua proxy test chỉ định tuyến loopback; localhost đi qua thiết bị mTLS thật trong rehearsal. TLS, pinned peer, exact Origin và production profile được giữ. Client thiếu cert và Origin chéo bị từ chối. |
+| Browser smoke G2 | Hai Admin frontend trên apex mô phỏng và localhost đăng nhập được. Cookie Secure/HttpOnly được scope theo origin; replay token chéo origin trả 401, CSRF thiếu trả 403. Media upload/read trên cả hai origin và SSE đạt; xác minh một original và một display trong mount của API. Xác minh session PostgreSQL của runtime roles đi qua TLS. Web/Admin build dùng để smoke cô lập; source ACC-WEB-03/04/05/06/07/08, Private Tour và Shared Commerce không bị sửa trong lượt này. |
+| Launcher frontend-only | Chạy `start-shared-frontend.ps1 -VerifyOnly` qua Nginx mTLS thật với Vite Web/Admin loopback, CA rehearsal được chỉ định và TLS vẫn kiểm. Browser ingress trả frontend readiness trên `https://localhost:3443`. Khi bridge dừng hoặc Node TLS verification bị tắt, launcher từ chối trước khi spawn frontend. Candidate dùng cùng Shared API, không khởi động DB hoặc backend; launcher mặc định thực tế chờ chuyển ở G3. |
+| Consolidation, rollback | Dùng evidence G2 đã đạt cho checkpoint binding, actor journal, default rollback, apply 40/27 public, selective undo restore 12 placements và 3 related links trên PostgreSQL disposable. Không chạy lại apply/undo ở lượt ingress này. |
+
+Evidence tổng hợp `set-g2-dab4e80e/g2-readiness-evidence.json` nằm trong backup ACL riêng. SHA-256 `ace9cb38dfa7f39547fbd70e89f6043cabad3fcbcfd4ac9e0743b028faf29f4a`. Compose project, network, volumes disposable và listener đã dừng; giữ image candidate local để review. Cổng 443 đang được service khác sử dụng, nên apex mô phỏng dùng đường CONNECT loopback riêng tới 24443 với browser origin vẫn là `https://superez.site`.
+
+**Điều kiện bắt buộc tại G3.** Cần phê duyệt cutover riêng; xác nhận digest image được dùng thực tế, device CA/cert và private proxy peer thật, runtime grants/worker duy nhất, canonical media mount và bản checkpoint DB/media cùng cửa sổ khóa ghi. Bind expected revision/digest của 12 demo và signer/actor journal trên checkpoint đã ký; chỉ chạy apply khi preflight sạch. Manifest vẫn 27 KEEP_ONLINE, 1 Hyatt revision 43 Draft/Closed với 22 Room UUID và 0 media được duyệt trong scope hiện tại, 12 ARCHIVED_DEMO; 14 HOLD và 16 HISTORY giữ trong backup. Giữ 028 và Hyatt Published/Closed cho release riêng theo Owner. G4 rollback cần preserve delta và đúng cặp snapshot đã xác minh từ G3.
+
+**PROJECT_SYNC_SUMMARY.** `G1_CLOSED` · `G2_READY_FOR_FINAL_REVIEW`. Không migration, import, deploy, cutover hay xóa Local DB trên Production hoặc runtime đang dùng. **G3/G4 LOCKED · Production Cutover NOT_AUTHORIZED · Production Business Launch NO-GO · Wave 02 LOCKED.**
+
+#### Product Owner Focus · G2 Infrastructure Verification
+
+2026-12-06 · ADMIN_LEAD/ADMIN_AGENT phụ trách Protected Ingress, Shared API và Shared Media Storage trong DATA-UNIFICATION-01. WEB_LEAD/WEB_AGENT tiếp nhận phát triển tính năng Admin, Backend, API, Database và Customer. Chốt người ghi khi phạm vi trùng trước khi đụng tệp dùng chung. Candidate G2 tiếp tục dùng staged build inputs; thay đổi tính năng trong working tree không được đưa vào candidate đang review.
+
+| Gate | Bằng chứng và điều kiện |
+|---|---|
+| **G2 · Infrastructure Verification** | Đã đọc trực tiếp Docker metadata: image ID khớp `sha256:254f0cc121e84d0f3141b6442d3b20be23af7c99bfce76d70972a1ce7d2c9aff`, không còn container từ image candidate. Đã kiểm 81 file trong source manifest, 0 sai lệch; scope patch và SHA-256 của manifest/evidence khớp checkpoint trên. Dùng lại evidence production-profile Protected Ingress, Shared API, media mount và launcher đã đạt. Chờ ADMIN_LEAD final review. Image ID cục bộ khác với định danh registry cần kiểm trên release host. |
+| **G3 · Cutover preparation** | Khi được cấp quyền cutover: ghi release identity thực tế và đối chiếu candidate đã duyệt; xác nhận private peer, TLS/device CA và exact Origin, runtime grants và worker duy nhất, media mount, test isolation. Quiesce đường ghi liên quan và chốt cùng một checkpoint DB/media, bind actor, UUID/revision/digest và preimages trước migration 026/027 và apply manifest 40. Dừng khi preflight có drift; giữ launcher và release rollback theo runbook phía trên. |
+| **G4 · Legacy Database Retirement preparation** | Sau G3, ghi thời điểm bắt đầu/kết thúc cửa sổ rollback được Owner duyệt. Xác minh launcher thật, backend dev/test, scheduler, service và worker không còn consumer nghiệp vụ trỏ Local DB cũ. Xác nhận bản backup Local DB/media đọc được, SHA-256 và isolated restore đạt, giữ 14 HOLD, 16 HISTORY, Hyatt audit archive và media chưa xác minh đúng retention. Sau khi hết cửa sổ rollback, ADMIN_LEAD review evidence và Product Owner duyệt riêng đúng cluster/database sẽ retire. Nếu còn consumer, thiếu bằng chứng restore hoặc còn khả năng cần rollback thì giữ nguyên DB. |
+
+**2026-12-06 · G1_CLOSED · G2_CLOSED · G3_AUTHORIZED · G4 LOCKED.** Product Owner nghiệm thu G2 và phê duyệt G3 Production Cutover. Preflight và checkpoint bắt buộc quyết định có thể tiến hành bước ghi hay không.
+
+#### G3 Production Cutover · Preflight
+
+**G3_BLOCKED_AT_PREFLIGHT.** SSH dùng deploy identity và strict host-key checking thành công. Production đang chạy `superez-api:20261204-150614-d7debe2`, mount media đúng `/opt/superez/media` → `/var/lib/superez/media` và có quyền ghi. Chỉ đọc metadata.
+
+| Điều kiện chưa đạt | Hành động để tiếp tục |
+|---|---|
+| Image G2 được duyệt vắng trên VPS theo cả tag và image ID | Release operator cung cấp đường chuyển image đã đóng băng hoặc registry reference đã duyệt. Sau khi stage, đối chiếu image ID thực tế với G2 và ghi registry digest nếu dùng registry. |
+| `shared-admin.superez.site` chưa resolve từ VPS; `fullchain.pem`, `privkey.pem` và `device-ca.pem` vắng ở đường dẫn `/etc/superez/shared-edge/` | DNS/PKI operator provision đúng hostname, TLS chain/key và device CA theo ingress profile. Cấp device certificate bằng kênh bảo mật cho máy localhost được duyệt. Sau đó xác minh private proxy peer, exact Origin và mTLS. |
+| Checkpoint chưa được tạo hoặc ký | Chỉ định approval reference, actor Admin đang active cho batch và người ký checkpoint. Khi hai điều kiện hạ tầng đạt, xử lý theo trình tự runbook: preflight canonical, khóa ghi scoped, backup DB/media cùng checkpoint, verify restore và bind preimages trước migration 026/027 hoặc apply. |
+
+Chưa khóa ghi, tạo backup cutover, chạy migration, nhập dữ liệu, bật ingress hoặc chuyển launcher. G4 LOCKED.
+
+##### G3 blocker resolution · PO-DU-G3-001
+
+- **Release staged.** `docker save` → SCP theo SSH đã pin host key → `sha256sum -c` → `docker load`. VPS stage `/opt/superez/backups/g3-release-BZMNwlrN`, archive SHA-256 `0a240df83ec074d92c63f17e9e1ee831085e03f200ca4efd16bb0c52aed83634`. Image ID khớp G2 `sha256:254f0cc121e84d0f3141b6442d3b20be23af7c99bfce76d70972a1ce7d2c9aff`. API đang chạy vẫn là image trước G3.
+- **DNS cần thao tác ngoài VPS.** Zone `superez.site` dùng `laocai.vclouddns.com` và `sapa.vclouddns.com`. Truy vấn A chưa có kết quả cho protected host. Tạo **Name `shared-admin`, Type `A`, Value `103.75.187.40`, TTL `300`** trong zone. Giữ nguyên record apex, Admin và ViVu. Chứng chỉ hiện có trên VPS không cover protected hostname.
+- **PKI staged.** Đã tạo Device CA, server key/CSR với SAN `shared-admin.superez.site` và chứng chỉ probe clientAuth một ngày trong `/opt/superez/backups/g3-pki-ws4D7GuV` (0700, private keys 0600). Nginx syntax đạt; listener loopback dùng chứng chỉ thử trả 400 khi thiếu device cert và 404 với device cert hợp lệ, upstream ngắt khỏi API. Listener đã dừng. Sau DNS, xin public certificate theo quy trình ACME đã duyệt; nếu cần DNS-01, thêm TXT theo giá trị challenge thực tế. Cấp device cert cho CSR của máy đã duyệt. Docker gateway hiện hành `172.19.0.1` là ứng viên pin; xác minh peer quan sát từ release topology trước kích hoạt. Chưa cài TLS hoặc reload ingress thật.
+- **Runtime.** API hiện hành dùng `superez_api_runtime`, không superuser/bypass RLS. Socket ứng dụng đến pooler có TLS và xác minh CA. `pg_stat_ssl` ở phía PostgreSQL báo false cho phiên sau pooler, nên chưa dùng làm bằng chứng TLS cho hop pooler → PostgreSQL. Media mount giữ nguyên.
+- **Checkpoint/signature.** Dùng `capture-g2-checkpoint.sql`, `prepare-g2-batch.py` và `g2-accommodation-runtime-grants.sql` hiện có. Giữ 27 KEEP_ONLINE theo expected revision G0, bind revision/digest 12 demo và cặp DB/media backup khi checkpoint khóa ghi được duyệt, yêu cầu Hyatt UUID/slug chưa tồn tại. Manifest SHA-256 `731fd3f215e70f23bf5d8067ca1ac125707de44a182179e1e8e0d9696adc88cb`. Hyatt projected graph SHA-256 `1ba65123e0c417298c681fe034064dbab3d158ec6fe31a624b24b694651109fa`. Xác nhận duy nhất một Admin active qua runtime; Owner/ADMIN_LEAD chỉ định người thực sự thực hiện import và signer.
+- **Canonical preflight read-only PASS.** One-shot dùng image đã duyệt và credential operator server-side xác minh đúng cluster/database/migrator, checksum migration 001–025, 39 sản phẩm với 27 KEEP_ONLINE khớp UUID/slug/revision và 12 demo khớp UUID/slug/flag. Hyatt UUID/slug vắng, một Admin active. Đây là kiểm tra trước freeze. Expected revisions/digests cuối gắn với checkpoint DB/media sau khi được nghiệm thu.
+
+Đề xuất dùng chữ ký SSH tách rời. Operator đưa approval reference, image ID, batch ID, actor ID, backup ID và SHA-256 của checkpoint, manifest, graph, paired backup, SQL apply/undo và journal vào tệp bind. Signer dùng key được Owner công nhận, operator dùng public key đã pin trong allowed signers để verify. Không dùng deploy key thay signer.
+
+```bash
+ssh-keygen -Y sign -f "$APPROVED_SIGNER_KEY" -n superez-g3-checkpoint checkpoint-binding.txt
+ssh-keygen -Y verify -f "$APPROVED_ALLOWED_SIGNERS" -I "$APPROVED_SIGNER_ID" \
+  -n superez-g3-checkpoint -s checkpoint-binding.txt.sig < checkpoint-binding.txt
+```
+
+##### G3 preflight resumed · PO-DU-G3-001
+
+**G3_PREFLIGHT_READY_FOR_REVIEW.** DNS authoritative `laocai.vclouddns.com`, `sapa.vclouddns.com`, resolver 1.1.1.1 và VPS đều trả A `103.75.187.40`; authoritative AAAA không có. HTTP-01 đi tới đúng VPS. Không có quyền xem toggle OneShield trực tiếp.
+
+- **Public TLS và device.** Let's Encrypt phát hành cert đúng hostname, verify chain/hostname đạt, hết hạn 2027-03-06. Chỉ dùng vhost HTTP-01 tạm; HTTPS protected chưa kích hoạt public. Cert dùng CSR nên cần operator gia hạn thủ công trước hạn. Device workstation được cấp qua CSR, clientAuth verify đạt, hết hạn 2027-01-05. Private key ở lại workstation với ACL giới hạn.
+- **Protected transport staged PASS.** Nginx syntax đạt. Public cert + staged mTLS qua loopback và Docker publish trên bridge Production quan sát peer `172.19.0.1`: origin hợp lệ 204, origin khác 403, thiếu device cert 400 và POST 405. Upstream chỉ là probe không có DB credentials. Kiểm tra cuối với Shared API thật, session/RBAC và hai frontend thuộc bước kích hoạt được duyệt; bộ probe này xác minh TLS, origin forwarding và peer binding.
+- **Actor và signer chờ xác nhận.** Canonical có một Admin active, UUID kết thúc `97d08`; full UUID giữ trong output operator. Product Owner/ADMIN_LEAD xác nhận người thực hiện batch có đúng account đó. Signer ứng viên Ed25519 `SHA256:qz3i/zI0uePMxHa8Z7MpayEwcmx25I8Qo8Y8MUZITiI`, key riêng 0600 ở staging root-only. Xác nhận người giữ quyền ký và pin public key vào allowed signers trước ký checkpoint. Chưa ký checkpoint thật.
+- **Sau review.** Dùng manifest, grants và checkpoint template đã kiểm. Tạo checkpoint thực sau freeze được duyệt, bind expected revisions/digests và backup DB/media, rồi mới xem xét migration/import. G4 LOCKED.
+
+**Technical Review ACCEPTED · Owner Identity Confirmation Pending.** Admin UUID kết thúc `97d08` đã được đối chiếu trực tiếp, với role `ADMIN` và status `ACTIVE`. Fingerprint public key khớp với fingerprint dẫn xuất từ private key. VPS giữ khóa dưới `root:root` với quyền file 0600 và thư mục 0700. Chưa có cá nhân được xác nhận làm signer hoặc public key được Product Owner pin vào allowed signers. Batch import yêu cầu cả actor active được chỉ định và phiên `superez_migrator` được cấp quyền. Sau xác nhận, thực hiện checkpoint theo runbook, rồi kiểm Shared API Production từ hai frontend, TLS/mTLS và authorization trước nghiệm thu G3. G4 LOCKED.
+
+##### G3 execution · PO-DU-G3-001
+
+**G3_PREFLIGHT_ACCEPTED · G3_EXECUTION_AUTHORIZED.** Product Owner xác nhận actor Admin UUID kết thúc `97d08`, execution role `superez_migrator` và ủy quyền ADMIN_AGENT import và ký checkpoint bằng khóa Ed25519 `SHA256:qz3i/zI0uePMxHa8Z7MpayEwcmx25I8Qo8Y8MUZITiI`. Chữ ký là của ADMIN_AGENT theo ủy quyền. G4 LOCKED · Business Launch NO-GO.
+
+- **Backup/restore checkpoint PASS.** Chụp cặp DB/media dưới freeze của Superez API, backup tại `g3-checkpoint-ekWTHsjN` trong backup root hạn chế. API cũ đã mở lại. Isolated PostgreSQL network-none restore đủ 39 products, 25 migrations, 3 media assets, runtime schema USAGE và 6/6 file media khớp. Capture đầu dừng trước khi ghép media, không dùng. Restore TCP loopback chạy lại sau khi probe Unix socket bắt nhầm giai đoạn init.
+- **Bind/sign PASS.** Manifest 40, apply/undo và actor journal được sinh offline. Chữ ký SSH namespace `superez-g3-checkpoint` xác minh đúng `ADMIN_AGENT` và fingerprint được duyệt. SHA-256 `checkpoint-binding.txt`: `be0e3753b1f6ac3e04a9fd7f329f14c3f36ba18b5e2f12e79e888f2c06afa4ed`. Check lại revision/digest, demo relationships và SHA-256 media sau khi API cũ mở lại không thấy drift. Checkpoint đã thaw, cần kiểm lại dưới freeze trước apply.
+- **G3_EXECUTION_PAUSED_FOR_AUTHENTICATED_E2E.** Browser kiểm thử chưa có phiên Admin Production, `/admin/` chuyển về login và API phiên trả 401. Cần người dùng được duyệt đăng nhập trực tiếp, giữ phiên riêng khi kiểm localhost qua Protected Ingress. Không dùng session fake hoặc reset account. Chưa migration 026/027, import, kích hoạt RC/Ingress hoặc chuyển launcher. API trước G3 trả apex 200; ViVu trả HTTP 404 tại root với TLS verify thành công.
+
+**Frozen recheck · G3_STOPPED_CHECKPOINT_DRIFT.** Sau khi Product Owner báo đã đăng nhập, đã freeze đúng Superez API và xác minh lại chữ ký, Catalog UUID/revision/digest/relationships và media SHA-256, tất cả khớp. Đối chiếu dữ liệu ba schema với backup đã ký phát hiện drift ở `superez_admin.employee_security_audit`, `superez_admin.employee_sessions` và `superez_admin.login_challenges`. Kết quả chỉ ghi tên bảng. Browser điều khiển vẫn ở `/admin/login`, `auth/me` trả 401; không kết luận login cụ thể gây drift. Dừng trước apply và mở lại release cũ. Lần tiếp theo cần xác nhận đúng phiên browser và tạo, kiểm restore, bind, ký checkpoint mới dưới freeze trước migration/import. G4 LOCKED.
+
+**Drift resolution · approval PO-DU-G3-001 giữ hiệu lực.** Đối chiếu hai dump tại VPS cho thấy một `LOGIN/SUCCESS` đúng actor đã duyệt, một phiên mới cùng actor, một login challenge bị loại và đã hết hạn tại mốc capture. Audit và session mới nằm trong cửa sổ so sánh. Không có audit/session bị xóa hoặc chỉnh trong bộ diff. Kết quả phù hợp với login thành công và vòng đời challenge trong API. Không dùng kết quả này để suy ra browser nào có session hợp lệ.
+
+Cửa sổ kiểm thử dùng Chrome local với profile `Default` trong `.local/g3-auth-browser-PO-DU-G3-001`, khác với trình duyệt điều khiển từ xa. Tab login được đánh dấu `G3 PO-DU-G3-001 | Local Chrome verification`. Sau khi `auth/me` của đúng tab trả 200 với Admin actor đã duyệt, freeze Superez API và các writer liên quan, capture DB/media, restore cô lập, bind và ký bằng khóa ADMIN_AGENT. Giữ freeze xuyên suốt checkpoint và apply. Chỉ mở lại release cũ khi dừng trước apply hoặc rollback theo runbook. Sau activation, xác minh session theo origin và đăng nhập lại qua flow chuẩn nếu cần. Giữ nguyên lịch sử audit/session.
+
+**G3_ROLLED_BACK_AT_PRODUCTION_SMOKE · PO-DU-G3-001.** Browser Chrome local xác nhận `auth/me` 200 với đúng actor ADMIN trước freeze và sau rollback. Freeze Superez API được giữ từ capture đến apply. Checkpoint thay thế tại `g3-exec-YT3BxCPR` restore 39 products, 25 migrations, 3 media assets và 6 file media khớp. ADMIN_AGENT signature verify PASS, SHA-256 binding `e1ef80b32a69458ebf25de93b8e0b02aa52d43dace7bbddf7e17acb93a0578ed`. Đối chiếu Catalog và media trong freeze đạt trước migration.
+
+- Migration 026/027, runtime grants và manifest apply đã commit. Sau apply có 40 products và 22 Hyatt Room UUID. Lượt production smoke thất bại sau khi candidate start. Script ghi phase `production_smoke` nhưng chưa lưu giá trị của từng assertion, nên chưa cô lập được điều kiện hỏng. Không tính authenticated E2E hai frontend đạt.
+- Rollback app khôi phục image `superez-api:20261204-150614-d7debe2`, release pointer và apex snippet; Protected Ingress public đã tắt. Readiness 200 và phiên Admin 200. ViVu giữ container và TLS thành công. Launcher chưa chuyển.
+- Selective undo đã commit: 12 demo placements và 3 links được khôi phục, 27 sản phẩm nghiệp vụ vẫn public. Undo giữ Hyatt trong canonical ở **Archived/Closed revision 44**, 22 rooms, 0 placements. Tổng vẫn 40 products; schema giữ **001–027**. Không có 028. Checksum media khớp; audit giữ provenance import/undo.
+- Trước lượt kế tiếp, thu bằng chứng riêng cho apex readiness, Protected Ingress có/không có device cert, image ID và worker. Chuẩn bị bản resume từ trạng thái sau undo đã xác minh. Apply gốc yêu cầu 25 migration và Hyatt UUID/slug vắng; không chạy lại nó trên canonical hiện tại. G4 LOCKED · Business Launch NO-GO.
+
+##### G3 smoke diagnosis và resume · PO-DU-G3-001
+
+**G3_RESUME_READY_FOR_REVIEW.** Lượt retry Production chờ ADMIN_LEAD nghiệm thu.
+
+| Hạng mục | Evidence |
+|---|---|
+| Smoke assertion thất bại | 20:14:16 ngày 2026-12-06: apex readiness 200, Protected Ingress có device cert 502, thiếu device cert 400. Lỗi là cặp expected `200/400` nhận `502/400`. Nginx ghi `upstream prematurely closed connection while reading response header from upstream`. TLS/mTLS đã đi qua; request có cert mới tới upstream. Docker ghi candidate start và sau đó bị dừng trong rollback, exit 137 sau khoảng stop grace 20 giây. Log ứng dụng của container đã bị Docker xóa khi recreate, nên chưa đủ bằng chứng xác định nguyên nhân khiến upstream đóng kết nối ban đầu. |
+| Sửa smoke và regression | [Smoke runner](../../scripts/production/g3-resume-smoke.mjs) ghi JSON per attempt với expected, actual, HTTP status, request ID và reason. Nhánh protected gắn edge request ID cả khi Nginx sinh 502. Bounded retry chỉ áp dụng cho readiness và các lỗi transport/gateway đã liệt kê; readiness vẫn cần payload `ready` và canonical marker; thiếu cert phải 400. Unit 2/2. Targeted production-profile `g3-smoke-f8c47847` dùng đúng G2 image, PostgreSQL TLS, mTLS Nginx, runtime grants và một worker. Healthy 200/200/400. Mô phỏng upstream đóng kết nối cho protected request đầu, thu được 502 có edge ID, sau đó 200 có API request ID; negative mTLS vẫn 400. Đây là tái hiện chế độ lỗi, không chứng minh nguồn phát sinh disconnect lần trước. |
+| Release/Production hiện tại | Giữ image ID G2 `sha256:254f0cc121e84d0f3141b6442d3b20be23af7c99bfce76d70972a1ce7d2c9aff`; không có build input delta. Chỉ đổi smoke tool và protected Nginx template ngoài image. Old API trên schema 027 đang running exit 0, readiness/apex 200, một worker marker, mount `/opt/superez/media` đúng. TLS verify thành công trên apex và ViVu; root ViVu trả 404. Production config giữ `verify-full`, Admin/notifications bật và pin `172.19.0.1`. Không retry Production. |
+| Resume manifest | [Capture](../../scripts/production/capture-g3-resume.sql) và [generator](../../scripts/production/prepare-g3-resume.py) bind 40 UUID/revision/digest, 27 KEEP_ONLINE, đúng 12 demo, Hyatt revision 44 Archived/Closed và 12 demo placements/3 related links. SQL guard pin DB/system ID, migrator, actor và migration 027; lock graph, kiểm payload Hyatt và không có Product Media/link/placement ngoài scope. Apply đổi Hyatt Archived → Draft qua UPDATE và trigger revision, giữ Closed. Audit dùng actor thật. Restore riêng từ canonical sau rollback: dry-run giữ 44; apply **45 Draft/Closed**, 22 rooms, demo placements/links 0/0; undo **46 Archived/Closed**, 22 rooms, 12/3. Không import lại hay apply migration. |
+
+Artifacts review và restore evidence nằm ở `g3-resume-rehearsal-KeOrjtAt` trong backup root hạn chế. Canonical review artifacts được sinh từ đọc trực tiếp để review. Tại lần thực thi đã duyệt, chụp lại DB/media sau khi freeze writer, verify restore, bind checkpoint mới và ký với signer đã duyệt. Dùng SQL mặc định rollback nếu thiếu `g3_commit`. Giữ app rollout log, log Nginx tương ứng request ID, `docker inspect` trạng thái/start/exit và worker marker **trước khi recreate container trong rollback**. Khi smoke thất bại, giữ batch undo có revision/digest guards; dừng nếu phát hiện phát sinh ghi. G4 LOCKED · Business Launch NO-GO.
+
+##### G3 conditional retry · PO-DU-G3-001
+
+**G3_RETRY_ROLLED_BACK_AT_APEX_READINESS.** Admin xác thực 200 đúng actor trước freeze và sau rollback. Image G2, system identity, baseline rev44/027 và 40 UUID/revisions/digests đạt. Freeze liên tục qua backup, restore, bind/sign và apply. Checkpoint `g3-retry-n8atPqrN` restore 40 products, 27 migrations, runtime schema USAGE, 3 media assets và 6 file media. Chữ ký ADMIN_AGENT verify đạt; binding SHA-256 `3e7c3261055f747e1a8e38d05511b3a3e3ee32e09716a2584400fba4599847cb`. Resume apply giữ 001–027, đưa Hyatt rev44 → Draft/Closed rev45, giữ 22 Room UUID.
+
+| Gate | Evidence |
+|---|---|
+| Protected readiness và mTLS | Startup attempts 502, 502, 200; Nginx ghi upstream TCP connection reset tại hai request đầu. Negative mTLS 400 và không có upstream request. Candidate trước khi stop ở running, restart count 0, OOM false, image ID đúng, một worker start. Lỗi 502 hết trong bounded startup window. Chưa chạy steady window do apex gate thất bại. |
+| Gate làm rollback | `https://superez.site/health/ready` trả 200 `text/html` từ SPA fallback; direct backend `127.0.0.1:3103/health/ready` trả 200 JSON. Vhost apex không có exact readiness location. Smoke từ chối payload HTML dù status 200. |
+| Evidence giữ trước rollback | `candidate.log`, `candidate-state.txt`, `startup-smoke.jsonl`, `protected-access.log`, `protected-error.log`, `nginx-service.log` tại backup root `g3-retry-n8atPqrN`. Log protected có edge request ID và upstream status/timing. |
+| Trạng thái sau rollback | API cũ, pointer cũ, apex config trước G3 và Protected Ingress tắt. Manifest undo đã commit. Canonical 40, 27 nghiệp vụ public, Hyatt **Archived/Closed rev46**, 22 rooms, 12 demo placements và 3 links. Media checksum khớp. ViVu container giữ nguyên và TLS verify thành công. Launcher mặc định chưa đổi. |
+| Sửa đã thử cô lập | [Apex Nginx template](../../infrastructure/nginx/superez.site.conf.example) thêm exact `/health/ready` tới API. Production profile cô lập `g3-smoke-2625e789` tái hiện HTML 200 bị từ chối; thêm route thì apex JSON 200, Protected 200 và thiếu device cert 400. Fault-injection 502→200 vẫn đạt. Smoke bổ sung MIME vào JSON diagnostics. Không sửa release image hoặc deploy config. |
+
+Batch đã duyệt pin rev44 nên không chạy lại sau undo. Lượt kế tiếp cần review exact readiness location và tạo resume checkpoint cùng batch mới từ rev46; tiếp tục giữ revision monotonic, schema 027 và PO-D08. G4 LOCKED · Business Launch NO-GO.
+
+##### G3 infrastructure-first execution · PO-DU-G3-001
+
+**G3_READY_FOR_FINAL_ACCEPTANCE · 2026-12-07.**
+
+- **Phase A PASS.** Canonical readiness là `/api/health/ready`; upstream API dùng `/health/ready`. Apex legacy path trả 308 về canonical. Smoke kiểm MIME JSON, payload readiness và canonical marker trên protected host. Candidate trên PostgreSQL TLS schema 027 cô lập đạt ba vòng liên tiếp, exact Origin, mTLS, pinned ingress, session isolation, CSRF, media và SSE; diagnostics `g3-phase-a-ab09f944`. One-shot read-only trên canonical khớp checksum 001–027, TLS, runtime grants và RLS.
+- **Phase B PASS.** Isolated restore từ rev46 chạy dry-run, apply rev47 Draft/Closed, undo rev48 Archived/Closed; giữ 22 UUID, undo khôi phục 12 placements và 3 links. Evidence `g3-rev46-qmKiVDc1`.
+- **Phase C PASS.** Freeze liên tục, restore 40 products/27 migrations/3 assets và 6 file media. Checkpoint `g3-final-Wngf6vzM`, ADMIN_AGENT verify signature, binding SHA-256 `0e72a611d9d40052a9e61e820c6a147af1af5fc28c08c2f91ccf6dfe7465f3a1`. Apply giữ schema 027, 40 products, Hyatt rev47 Draft/Closed và 22 rooms. Candidate ID G2 giữ nguyên, startup 502 hồi phục trong cửa sổ retry; steady smoke ba vòng 200/200/400, một worker, 0 restarts/OOM. Diagnostics giữ trong checkpoint. ViVu container healthy và TLS verify thành công.
+- **Local và browser.** Launcher mặc định frontend-only qua mTLS Shared API tại `https://localhost:3443`; dev/test backend riêng qua `-IsolatedBackend`. Bridge xác minh chuỗi Let’s Encrypt với depth 3, giữ verify và chứng chỉ localhost. Browser hai origin đã xác thực đúng Admin, đọc cùng Hyatt UUID/rev47, 22 Room UUID, preview KO/VI payload, cùng page Private Tour, SHA-256 cùng file media, CSRF 403 và SSE 200 có event. Browser Production E2E xác minh shared data/media bằng read-only; ghi media và session replay được kiểm trên Phase A cô lập.
+
+G4 LOCKED · Production Business Launch NO-GO. Local DB cũ còn nguyên.
+
+##### Post-Cutover Stabilization
+
+**G3_ACCEPTED · PO-DU-G3-001 · 2026-12-07.** ADMIN_LEAD nghiệm thu G3. Shared API và Protected Ingress phục vụ Local và apex. Launcher mặc định dùng Shared API; phát triển backend riêng dùng `-IsolatedBackend`. G4 LOCKED · Production Business Launch NO-GO.
+
+- Kiểm tra hậu cutover: 3 vòng apex/protected JSON readiness đạt 200/200 và thiếu device cert trả 400. Protected access log hiện có không ghi 502. Candidate có 0 restart/OOM, một worker start và 0 unavailable marker; canonical media mount đúng và RW. ViVu healthy.
+- Freeze đã giải phóng ở tầng vận hành: release lock tự do, không có lock chờ trên bảng Catalog, không có override read-only cho runtime. Quyền UPDATE Catalog theo cột và quyền INSERT audit vẫn có, dưới RLS hiện hành. Xác minh ghi end-to-end đang chờ Product Owner chỉ định một thay đổi nghiệp vụ thật; lượt này không tạo fixture canonical.
+- Backup DB/media, chữ ký, manifest, apply/undo SQL và actor journal được kiểm checksum tại `g3-final-Wngf6vzM`. Launcher mặc định fail-closed khi TLS verification bị tắt và không đi vào nhánh backend cô lập.
+
+**STABILIZATION_ACCEPTED · G0/G1/G2/G3 CLOSED.** ADMIN_LEAD chấp thuận kết quả hậu cutover. Shared API ACTIVE. Phép xác minh ghi/đọc hai origin chờ một thay đổi nghiệp vụ do Product Owner xác nhận. Giữ backup, rollback artifacts, Local DB và media cũ.
+
+**Rollback window đã chốt:** tối thiểu 7 ngày, sớm nhất 2026-12-14 cùng giờ nghiệm thu (Asia/Bangkok). Chỉ đề xuất G4 khi đã hết cửa sổ rollback, readiness ổn định, không có 502 ngoài startup hoặc lỗi bảo mật/worker, thay đổi nghiệp vụ đã xác nhận đọc được từ cả hai origin, backup DB/media cùng chữ ký và undo kiểm được, có kế hoạch giữ post-cutover writes và không còn consumer trỏ Local DB/media cũ. Product Owner phê duyệt G4 riêng.
+
+##### Local Runtime Simplification Audit
+
+**LOCAL_RUNTIME_SIMPLIFICATION_READY_FOR_REVIEW · 2026-12-07.** Audit chỉ đọc. Phân loại dưới đây áp dụng cho đề xuất, chưa triển khai.
+
+**Runtime quan sát.** Web 3000, Admin 4302, HTTPS gateway 3443, bridge 4443 và dev PostgreSQL 55431 đều có listener loopback. Không thấy API 3103 hoặc test PostgreSQL 55432 lắng nghe. GET Catalog tại 3000 và 3443 trả JSON 200, mỗi trang đầu 20 mục. HTTPS kiểm bằng trust leaf workstation. Bridge readiness trả 200 và canonical marker. Admin `auth/me` trả 403 `INVALID_ORIGIN` với HTTP 3000 và 401 `AUTH_REQUIRED` với HTTPS 3443 khi chưa có session.
+
+**Chẩn đoán 3000.** Khi chạy trực tiếp `npm run dev:web` mà thiếu cấu hình launcher, Vite mặc định proxy API đến 3103. Cổng này không có listener trong Shared runtime, nên cấu hình đó có thể làm Catalog lỗi. Vite đang chạy hiện trả GET Catalog 200, vì vậy chưa tái hiện được lỗi đọc Catalog từng báo. Đã tái hiện lỗi origin Admin 403. Tài liệu hiện hành còn hướng người dùng vào 3000, dễ chạy nhầm workflow.
+
+| Đường dẫn / thành phần | Phân loại | Chức năng, dependency và điều kiện |
+|---|---|---|
+| `scripts/local/start-development.ps1` mặc định | SIMPLIFY | Start Docker bridge, probe TLS/canonical rồi gọi launcher frontend. Giữ làm entry command duy nhất; thêm lifecycle record, kiểm owner và readiness trước reuse. |
+| `start-development.ps1 -IsolatedBackend` | REMOVE khỏi workflow thường | Nhánh cũ khởi động PostgreSQL/API, chuẩn bị Catalog và phục vụ UI HTTP. Tách công cụ engineering opt-in với DB/media riêng trước khi bỏ switch. |
+| `scripts/local/{start-shared-frontend.ps1,shared-frontend-probe.mjs}` | INTERNAL_ONLY | Hai Vite child, TLS/ready/auth probe. Shutdown hiện dựa vào finally. Bổ sung lifecycle quản lý được từ terminal khác và recovery khi launcher bị ngắt. |
+| `apps/web/vite.config.js`, `apps/admin/vite.config.ts` | INTERNAL_ONLY / SIMPLIFY | Vite loopback 3000/4302, strict ports. Profile thường yêu cầu HTTPS bridge, bỏ mặc định 3103 và nghiệm thu WebSocket HMR cho cả hai app. |
+| `infrastructure/nginx/superez-local-shared-bridge.conf.example` | KEEP / INTERNAL_ONLY | 3443 là browser origin, 4443 dùng nội bộ. Giữ TLS SNI, chain validation, mTLS, exact Origin, SSE streaming và upload limits. Bổ sung WebSocket upgrade qua gateway; nghiệm thu HMR thực tế trước rollout. |
+| `.local/g3-device-po-du-g3-001/`, G3 browser profiles, runtime logs/lock | PROTECTED_UNTIL_G4 / INTERNAL_ONLY | Device enrollment, trust leaf và evidence. Giữ ACL, key ngoài Git, quản lý expiry/rotation. Chỉ dọn log khi owner xác minh hết retention. |
+| Root `.env`, `apps/web/.env*`, `apps/api/.env.example` và `SUPEREZ_*_ORIGIN` | SIMPLIFY / TEST_ONLY | Kiểm tên biến, không xuất giá trị. Có biến Mapbox frontend và cờ synthetic intake. Chuyển cờ synthetic về test profile sau khi đối chiếu caller. Launcher cấp proxy HTTPS loopback; API URL tương đối, DB secrets chỉ server/test. |
+| Root/workspace `package.json`, `.vscode/settings.json` | SIMPLIFY | Root `dev:web` chạy Vite riêng, `dev:api` chạy backend. Đổi alias mặc định sau review, giữ lệnh cấp thấp cho tooling. IDE hiện có settings, không có launch/tasks; IDE task tương lai gọi lệnh chính thức. |
+| `infrastructure/docker/compose.dev.yml`, DB dev `.local/postgres/dev-data`, media `.local/media-storage`, API 3103 | PROTECTED_UNTIL_G4 / NEEDS_DECISION | DB 71.300.717 B, media 26.119.810 B. Launcher Shared không cần chúng. Xác minh owner, consumer và rollback trước mọi thay đổi legacy runtime. |
+| `infrastructure/docker/compose.test.yml`, `.local/postgres/test-data`, `apps/api/tests/support/` | TEST_ONLY | Test cluster 55432, 1.569.137.837 B. Giữ database-target guard, disposable config/provision/runner, registration và cluster system ID/start epoch/role checks. |
+| `apps/admin/playwright.config.ts`, `apps/admin/tests/server.ts`, workspace test scripts | TEST_ONLY / SIMPLIFY | E2E mặc định 4302/3103 dễ trùng runtime và có external override. Dành port riêng, yêu cầu chứng minh mục tiêu disposable trước mutating specs, dùng media và credentials riêng. |
+| `README.md`, `AGENTS.md`, `.agents/*CONTEXT.md`, Registry/Handoff, `docs/guidelines/DEVELOPMENT.md` và runbook | SIMPLIFY | README còn hướng dẫn Vite 3000, AGENTS và Development còn ghi HTTP 3000 là entry point. Thay hướng dẫn hiện hành sau nghiệm thu launcher. Giữ URL trong evidence lịch sử. |
+| `apps/{web,admin,api}/dist`, Vite cache/browser outputs | REMOVE có điều kiện | Dist lần lượt 39.919.780 / 3.457.118 / 276.134 B. Xác minh preview/API process và task owner không còn dùng trước khi dọn, giữ evidence cần thiết theo retention. |
+| `.local/g2-rc-*`, `.local/g3-release-*`, `.local/data-unification-*`, checkpoint/rollback | PROTECTED_UNTIL_G4 | Frozen build inputs, backup, certificate và signed journal. Giữ nguyên để có thể rollback. |
+
+**Workflow đề xuất.** Start bằng `./scripts/local/start-development.ps1`; stop bằng `./scripts/local/stop-development.ps1` (chưa tồn tại). Start chỉ quản lý gateway/bridge và Vite thuộc lượt launch. Ghi PID kèm thời điểm start và container ID; stop kiểm ownership trước khi dừng đúng workload. Không stop PostgreSQL, Docker engine hoặc process của agent khác.
+
+Customer và Admin dùng `https://localhost:3443/` và `/admin/`. HMR dùng `wss` trên 3443 với đường dẫn WebSocket riêng cho Web/Admin. Relative API qua mTLS bridge, session riêng theo exact Origin với Secure/HttpOnly, CSRF và RBAC. Media đi qua canonical API, giữ Range, SSE streaming và upload limit. Nếu TLS, Origin, canonical marker hoặc upstream không đạt, fail-closed và báo lỗi rõ ràng. Không fallback 3103 hoặc Local DB. Phối hợp WEB_AGENT trước khi sửa Vite, package/IDE hoặc test runner.
+
+**Engineering/test.** Backend riêng chạy trên DB disposable đã đăng ký. Xác minh server identity, database/role marker trước migration, fixture, mutation và teardown. Dùng credentials riêng theo vai trò, media root theo run ID, port riêng và test-only session. External override của mutating E2E phải fail-closed nếu chưa chứng minh mục tiêu disposable; read-only checks có thể trỏ endpoint review theo phạm vi được duyệt. Kiểm HMR, startup/shutdown, hai origin và fail-closed trước khi bỏ launcher cũ khỏi workflow thường. G4 LOCKED.

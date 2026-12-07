@@ -13,9 +13,11 @@ import {
   Image as ImageIcon,
   Info,
   MapPin,
+  Plus,
   Save,
   Sparkles,
   Star,
+  Trash2,
   Truck,
 } from 'lucide-react';
 import {useNavigate} from 'react-router-dom';
@@ -36,7 +38,7 @@ import {
   SupplierModule,
   WebsiteModule,
 } from './AccommodationModules';
-import type {AccommodationExtendedState} from './AccommodationModules';
+import type {AccommodationExtendedState,AccommodationNearbyPlaceDraft,NearbyPlaceCategory,NearbyTravelMode} from './AccommodationModules';
 import {AccommodationRoomsManager} from './AccommodationRoomsManager';
 import {INITIAL_DEMO_ROOMS} from './roomManagerModel';
 import type {RoomTypeItem} from './roomManagerModel';
@@ -79,6 +81,17 @@ const STAR_OPTIONS:[string,string,string][]=[
   ['3','3 sao','3성급'],
   ['2','2 sao','2성급'],
   ['1','1 sao','1성급'],
+];
+
+const NEARBY_CATEGORY_OPTIONS:[NearbyPlaceCategory,string,string][]=[
+  ['airport','Sân bay','공항'],
+  ['beach','Bãi biển','해변'],
+  ['landmark','Danh thắng / Địa danh','명소 / 랜드마크'],
+  ['dining','Ẩm thực','다이닝'],
+  ['shopping','Mua sắm','쇼핑'],
+  ['golf','Sân golf','골프장'],
+  ['transit','Giao thông / Ga','교통'],
+  ['other','Khác','기타'],
 ];
 
 export function AccommodationWorkspace({existing}:{existing?:CatalogDraft}){
@@ -250,8 +263,26 @@ export function AccommodationWorkspace({existing}:{existing?:CatalogDraft}){
         overviewKo:fields.overviewKo.trim()||null,
         overviewVi:fields.overviewVi.trim()||null,
       };
+      const sanitizedNearbyPlaces=(extended.nearbyPlaces??[])
+        .filter(item=>item.nameVi.trim()||item.nameKo.trim())
+        .map((item,idx)=>({
+          id:item.id.trim()||`nearby-${idx+1}`,
+          nameVi:item.nameVi.trim()||item.nameKo.trim(),
+          nameKo:item.nameKo.trim()||item.nameVi.trim(),
+          category:item.category||'landmark',
+          distanceKm:item.distanceKm!=null&&Number.isFinite(Number(item.distanceKm))&&Number(item.distanceKm)>0?Number(item.distanceKm):null,
+          travelMinutes:item.travelMinutes!=null&&Number.isFinite(Number(item.travelMinutes))&&Number(item.travelMinutes)>0?Math.round(Number(item.travelMinutes)):null,
+          travelMode:item.travelMode==='drive'||item.travelMode==='walk'?item.travelMode:null,
+          latitude:item.latitude.trim(),
+          longitude:item.longitude.trim(),
+        }));
       const accommodation={
-        profile:extended,
+        profile:{
+          ...extended,
+          districtKo:(extended.districtKo??'').trim(),
+          addressKo:(extended.addressKo??'').trim(),
+          nearbyPlaces:sanitizedNearbyPlaces,
+        },
         rooms:rooms.map(({isDemo: _demo,...room})=>{
           const serializeMedia=(item:MediaImageItem|MediaVideoItem)=>{
             const replacement='replaceAssetId' in item?item.replaceAssetId:undefined;
@@ -633,21 +664,39 @@ export function AccommodationWorkspace({existing}:{existing?:CatalogDraft}){
                   </select>
                 </label>
                 <label className={css.field}>
-                  {t('Khu vực','세부 지역')}
+                  {t('Khu vực (VI)','세부 지역 (VI)')}
                   <input
                     disabled={locked}
                     value={extended.district}
-                    placeholder={t('VD: Bán đảo Sơn Trà / Biển Mỹ Khê','예: 선짜 반도 / 미케 비치')}
+                    placeholder={t('VD: Ngũ Hành Sơn / Biển Non Nước','예: Ngũ Hành Sơn / Non Nước')}
                     onChange={e=>setExtended(prev=>({...prev,district:e.target.value}))}
                   />
                 </label>
+                <label className={css.field}>
+                  {t('Khu vực (KO)','세부 지역 (KO)')}
+                  <input
+                    disabled={locked}
+                    value={extended.districtKo??''}
+                    placeholder="예: 응우한선 · 논느억 비치"
+                    onChange={e=>setExtended(prev=>({...prev,districtKo:e.target.value}))}
+                  />
+                </label>
                 <label className={`${css.field} ${css.fullSpan}`}>
-                  {t('Địa chỉ chi tiết','상세 주소')}
+                  {t('Địa chỉ chi tiết (VI)','상세 주소 (VI)')}
                   <input
                     disabled={locked}
                     value={extended.address}
-                    placeholder={t('Số nhà, tên đường, phường/xã, quận/huyện','상세 주소를 입력하세요')}
+                    placeholder={t('Số nhà, tên đường, phường/xã, quận/huyện','상세 주소 (VI)')}
                     onChange={e=>setExtended(prev=>({...prev,address:e.target.value}))}
+                  />
+                </label>
+                <label className={`${css.field} ${css.fullSpan}`}>
+                  {t('Địa chỉ chi tiết (KO)','상세 주소 (KO)')}
+                  <input
+                    disabled={locked}
+                    value={extended.addressKo??''}
+                    placeholder="예: 다낭 응우한선 쯔엉사 5번지"
+                    onChange={e=>setExtended(prev=>({...prev,addressKo:e.target.value}))}
                   />
                 </label>
                 <label className={css.field}>
@@ -655,7 +704,7 @@ export function AccommodationWorkspace({existing}:{existing?:CatalogDraft}){
                   <input
                     disabled={locked}
                     value={extended.latitude}
-                    placeholder="16.1205"
+                    placeholder="16.0149"
                     onChange={e=>setExtended(prev=>({...prev,latitude:e.target.value}))}
                   />
                 </label>
@@ -664,10 +713,175 @@ export function AccommodationWorkspace({existing}:{existing?:CatalogDraft}){
                   <input
                     disabled={locked}
                     value={extended.longitude}
-                    placeholder="108.3068"
+                    placeholder="108.2627"
                     onChange={e=>setExtended(prev=>({...prev,longitude:e.target.value}))}
                   />
                 </label>
+              </div>
+
+              <div className={css.nearbyBlock}>
+                <div className={css.nearbyHeader}>
+                  <div>
+                    <h3 className={css.nearbyTitle}><MapPin size={15}/> {t('Địa điểm lân cận & kết nối','주변 주요 명소 및 접근성')}</h3>
+                    <p className={css.fieldHint}>
+                      {t(
+                        'Chỉ nhập khoảng cách/thời gian di chuyển đã xác thực. Tọa độ (tùy chọn) cho phép ghim điểm trên bản đồ khách hàng.',
+                        '검증된 거리 및 소요 시간만 입력하세요. 좌표(선택)를 입력하면 고객 지도에 핀이 표시됩니다.',
+                      )}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className={sharedCss.secondaryBtn}
+                    disabled={locked||(extended.nearbyPlaces?.length??0)>=20}
+                    onClick={()=>{
+                      const nextItem:AccommodationNearbyPlaceDraft={
+                        id:`nearby-${Date.now().toString(36)}`,
+                        nameVi:'',nameKo:'',category:'landmark',
+                        distanceKm:null,travelMinutes:null,travelMode:'drive',
+                        latitude:'',longitude:'',
+                      };
+                      setExtended(prev=>({...prev,nearbyPlaces:[...(prev.nearbyPlaces??[]),nextItem]}));
+                    }}
+                  >
+                    <Plus size={14}/> {t('Thêm địa điểm','명소 추가')}
+                  </button>
+                </div>
+                {(extended.nearbyPlaces?.length??0)>0&&(
+                  <div className={css.nearbyList}>
+                    {(extended.nearbyPlaces??[]).map((place,idx)=>(
+                      <div key={place.id||idx} className={css.nearbyRow}>
+                        <div className={css.nearbyGrid}>
+                          <label className={css.field}>
+                            {t('Tên địa điểm (VI)','명소명 (VI)')}
+                            <input
+                              disabled={locked}
+                              value={place.nameVi}
+                              placeholder={t('VD: Sân bay Quốc tế Đà Nẵng','예: 다낭 국제공항')}
+                              onChange={e=>setExtended(prev=>({
+                                ...prev,
+                                nearbyPlaces:(prev.nearbyPlaces??[]).map((p,i)=>i===idx?{...p,nameVi:e.target.value}:p),
+                              }))}
+                            />
+                          </label>
+                          <label className={css.field}>
+                            {t('Tên địa điểm (KO)','명소명 (KO)')}
+                            <input
+                              disabled={locked}
+                              value={place.nameKo}
+                              placeholder="예: 다낭 국제공항"
+                              onChange={e=>setExtended(prev=>({
+                                ...prev,
+                                nearbyPlaces:(prev.nearbyPlaces??[]).map((p,i)=>i===idx?{...p,nameKo:e.target.value}:p),
+                              }))}
+                            />
+                          </label>
+                          <label className={css.field}>
+                            {t('Phân loại','분류')}
+                            <select
+                              disabled={locked}
+                              value={place.category}
+                              onChange={e=>setExtended(prev=>({
+                                ...prev,
+                                nearbyPlaces:(prev.nearbyPlaces??[]).map((p,i)=>i===idx?{...p,category:e.target.value as NearbyPlaceCategory}:p),
+                              }))}
+                            >
+                              {NEARBY_CATEGORY_OPTIONS.map(([id,vi,ko])=>(
+                                <option key={id} value={id}>{t(vi,ko)}</option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className={css.field}>
+                            {t('Khoảng cách (km)','거리 (km)')}
+                            <input
+                              type="number"
+                              step="0.1"
+                              min="0"
+                              disabled={locked}
+                              value={place.distanceKm??''}
+                              placeholder="1.5"
+                              onChange={e=>{
+                                const v=e.target.value===''?null:Number(e.target.value);
+                                setExtended(prev=>({
+                                  ...prev,
+                                  nearbyPlaces:(prev.nearbyPlaces??[]).map((p,i)=>i===idx?{...p,distanceKm:Number.isFinite(v)?v:null}:p),
+                                }));
+                              }}
+                            />
+                          </label>
+                          <label className={css.field}>
+                            {t('Thời gian (phút)','소요 시간 (분)')}
+                            <input
+                              type="number"
+                              min="1"
+                              disabled={locked}
+                              value={place.travelMinutes??''}
+                              placeholder="15"
+                              onChange={e=>{
+                                const v=e.target.value===''?null:Number(e.target.value);
+                                setExtended(prev=>({
+                                  ...prev,
+                                  nearbyPlaces:(prev.nearbyPlaces??[]).map((p,i)=>i===idx?{...p,travelMinutes:Number.isFinite(v)?v:null}:p),
+                                }));
+                              }}
+                            />
+                          </label>
+                          <label className={css.field}>
+                            {t('Phương thức','이동 수단')}
+                            <select
+                              disabled={locked}
+                              value={place.travelMode??''}
+                              onChange={e=>setExtended(prev=>({
+                                ...prev,
+                                nearbyPlaces:(prev.nearbyPlaces??[]).map((p,i)=>i===idx?{...p,travelMode:(e.target.value||null) as NearbyTravelMode|null}:p),
+                              }))}
+                            >
+                              <option value="">{t('Không chọn','미지정')}</option>
+                              <option value="drive">{t('Ô tô','차량')}</option>
+                              <option value="walk">{t('Đi bộ','도보')}</option>
+                            </select>
+                          </label>
+                          <label className={css.field}>
+                            {t('Vĩ độ (tùy chọn)','위도 (선택)')}
+                            <input
+                              disabled={locked}
+                              value={place.latitude}
+                              placeholder="16.0044"
+                              onChange={e=>setExtended(prev=>({
+                                ...prev,
+                                nearbyPlaces:(prev.nearbyPlaces??[]).map((p,i)=>i===idx?{...p,latitude:e.target.value}:p),
+                              }))}
+                            />
+                          </label>
+                          <label className={css.field}>
+                            {t('Kinh độ (tùy chọn)','경도 (선택)')}
+                            <input
+                              disabled={locked}
+                              value={place.longitude}
+                              placeholder="108.2633"
+                              onChange={e=>setExtended(prev=>({
+                                ...prev,
+                                nearbyPlaces:(prev.nearbyPlaces??[]).map((p,i)=>i===idx?{...p,longitude:e.target.value}:p),
+                              }))}
+                            />
+                          </label>
+                        </div>
+                        <button
+                          type="button"
+                          className={css.nearbyRemoveBtn}
+                          disabled={locked}
+                          aria-label={t('Xóa địa điểm','명소 삭제')}
+                          onClick={()=>setExtended(prev=>({
+                            ...prev,
+                            nearbyPlaces:(prev.nearbyPlaces??[]).filter((_,i)=>i!==idx),
+                          }))}
+                        >
+                          <Trash2 size={14}/>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className={css.protoBanner} role="note">

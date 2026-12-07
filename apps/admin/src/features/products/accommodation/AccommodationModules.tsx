@@ -20,13 +20,31 @@ import {TourPlacements} from '../TourOverview';
 import sharedCss from '../products.module.css';
 import css from './AccommodationWorkspace.module.css';
 
+export type NearbyPlaceCategory='airport'|'beach'|'landmark'|'dining'|'shopping'|'golf'|'transit'|'other';
+export type NearbyTravelMode='drive'|'walk';
+
+export type AccommodationNearbyPlaceDraft={
+  id:string;
+  nameVi:string;
+  nameKo:string;
+  category:NearbyPlaceCategory;
+  distanceKm:number|null;
+  travelMinutes:number|null;
+  travelMode:NearbyTravelMode|null;
+  latitude:string;
+  longitude:string;
+};
+
 export type AccommodationExtendedState={
   propertyType:string;
   starRating:string;
   district:string;
+  districtKo:string;
   address:string;
+  addressKo:string;
   latitude:string;
   longitude:string;
+  nearbyPlaces:AccommodationNearbyPlaceDraft[];
   checkInTime:string;
   checkOutTime:string;
   childPolicyNote:string;
@@ -48,9 +66,12 @@ export const INITIAL_EXTENDED_STATE:AccommodationExtendedState={
   propertyType:'',
   starRating:'',
   district:'',
+  districtKo:'',
   address:'',
+  addressKo:'',
   latitude:'',
   longitude:'',
+  nearbyPlaces:[],
   checkInTime:'15:00',
   checkOutTime:'12:00',
   childPolicyNote:'',

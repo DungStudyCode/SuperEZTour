@@ -1,171 +1,75 @@
+﻿param([switch]$VerifyOnly)
+
 $ErrorActionPreference = 'Stop'
+if ($env:NODE_TLS_REJECT_UNAUTHORIZED -eq '0') { throw 'Shared frontend startup requires Node TLS verification.' }
 
-$repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$postgres = Join-Path $repo '.local/postgres'
-$cluster = Join-Path $postgres 'dev-data'
-$pgCtl = Join-Path $postgres 'distribution-17.12-2/pgsql/bin/pg_ctl.exe'
-$node = (Get-Command node.exe -CommandType Application).Source
-$origin = 'http://localhost:3000'
-
-function Test-Port([int]$port) {
-    foreach ($address in @('127.0.0.1', '::1')) {
-        $tcp = New-Object Net.Sockets.TcpClient -ArgumentList ([Net.IPAddress]::Parse($address).AddressFamily)
-        try { $tcp.Connect([Net.IPAddress]::Parse($address), $port); return $true }
-        catch [Net.Sockets.SocketException] { }
-        finally { $tcp.Dispose() }
-    }
-    return $false
+$workspace = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+$device = Join-Path $workspace '.local/g3-device-po-du-g3-001'
+$trust = Join-Path $device 'browser-trust.pem'
+foreach ($name in 'fullchain.pem','privkey.pem','browser-trust.pem','device.pem','device-key.pem') {
+    if (!(Test-Path -LiteralPath (Join-Path $device $name) -PathType Leaf)) { throw 'The Shared API requires a provisioned local device and local HTTPS certificate.' }
 }
 
-function Read-Response([string]$url) {
+$runtime = Join-Path $workspace '.local/shared-frontend-runtime'
+New-Item -ItemType Directory -Path $runtime -Force | Out-Null
+$lock = [IO.File]::Open((Join-Path $runtime 'launcher.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+$runId = [Guid]::NewGuid().ToString('N')
+$active = Join-Path $runtime 'active-run'
+$stop = Join-Path $runtime "$runId.stop"
+$bridge = $null
+$config = Join-Path $runtime "$runId.conf"
+try {
+    foreach ($port in 3443,3000,4302) {
+        $probe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,$port)
+        try { $probe.Start() } catch { throw "Local port $port is already in use. Coordinate with its owner before starting." }
+        finally { $probe.Stop() }
+    }
+    docker image inspect nginx:alpine --format '{{.Id}}' | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'The local HTTPS bridge image is unavailable.' }
+
+    $random = New-Object byte[] 32
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($random) } finally { $rng.Dispose() }
+    $proof = [BitConverter]::ToString($random).Replace('-','').ToLowerInvariant()
+    $template = Join-Path $workspace 'infrastructure/nginx/superez-local-shared-bridge.conf.example'
+    $content = [IO.File]::ReadAllText($template)
+    $content = $content.Replace('__LOCAL_GATEWAY_PROOF__',$proof).
+        Replace('listen 127.0.0.1:3443 ssl;','listen 3443 ssl;').
+        Replace('http://127.0.0.1:3000','http://host.docker.internal:3000').
+        Replace('http://127.0.0.1:4302','http://host.docker.internal:4302').
+        Replace('/etc/superez/local-browser/edge-trust.pem','/etc/ssl/certs/ca-certificates.crt')
+    [IO.File]::WriteAllText($config,$content,[Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText($active,$runId)
+
+    $bridge = docker run --rm -d --pull never --name superez-local-shared-api `
+        --label "superez.local.run=$runId" -p '127.0.0.1:3443:3443' `
+        --mount "type=bind,source=$device,target=/etc/superez/local-browser,readonly" `
+        --mount "type=bind,source=$config,target=/etc/nginx/conf.d/default.conf,readonly" nginx:alpine
+    if ($LASTEXITCODE -ne 0 -or $bridge -notmatch '^[a-f0-9]{64}$') { throw 'Could not start the protected local HTTPS bridge.' }
+
+    $deadline = [DateTime]::UtcNow.AddSeconds(12)
+    do {
+        if (Test-Path -LiteralPath $stop) { return }
+        & node --use-system-ca (Join-Path $PSScriptRoot 'shared-frontend-probe.mjs') `
+            'https://localhost:3443/api/health/ready' 'ready' 'https://localhost:3443' $trust
+        if ($LASTEXITCODE -eq 0) { break }
+        if ([DateTime]::UtcNow -ge $deadline) { throw 'The protected Shared API did not become ready.' }
+        Start-Sleep -Milliseconds 300
+    } while ($true)
+    $savedProof = $env:SUPEREZ_LOCAL_GATEWAY_PROOF
     try {
-        $request = [Net.HttpWebRequest]::Create($url)
-        $request.Proxy = $null
-        $request.AllowAutoRedirect = $false
-        $request.Timeout = 2500
-        $request.ReadWriteTimeout = 2500
-        $request.Headers['Origin'] = $origin
-        try { $response = $request.GetResponse() }
-        catch [Net.WebException] {
-            $response = $_.Exception.Response
-            if (!$response) { return $null }
-        }
-        try {
-            $reader = New-Object IO.StreamReader($response.GetResponseStream())
-            try { return @{ status = [int]$response.StatusCode; body = $reader.ReadToEnd(); type = $response.ContentType } }
-            finally { $reader.Dispose() }
-        } finally { $response.Dispose() }
-    } catch { return $null }
-}
-
-function Test-Api([string]$base, [string]$healthPath) {
-    $ready = Read-Response "$base$healthPath"
-    $catalog = Read-Response "$base/api/v1/catalog/products?limit=1"
-    $inventory = Read-Response "$base/api/v1/admin/catalog/inventory"
-    $sse = Read-Response "$base/api/v1/admin/notifications/stream"
-    return $ready.status -eq 200 -and $ready.body -match '"status":"ready"' -and
-        $catalog.status -eq 200 -and $catalog.type -match 'application/json' -and
-        $catalog.body -match '"items":\[' -and $sse.status -eq 401 -and
-        $inventory.status -eq 401 -and $inventory.body -match '"code":"AUTH_REQUIRED"'
-}
-
-function Test-Admin([string]$base) {
-    $page = Read-Response "$base/admin/"
-    return $page.status -eq 200 -and $page.body -match '/admin/src/main\.tsx'
-}
-
-function Test-Web {
-    $page = Read-Response "$origin/marketplace"
-    return $page.status -eq 200 -and $page.type -match 'text/html' -and (Test-Admin $origin) -and
-        (Test-Api $origin '/api/health/ready')
-}
-
-function Test-CustomerVite {
-    $page = Read-Response "$origin/"
-    $marketplace = Read-Response "$origin/src/pages/Marketplace/paths.js"
-    return $page.status -eq 200 -and $page.body -match 'src="/src/main\.jsx(?:\?[^"]*)?"' -and
-        $page.body -match 'Super EZ' -and $marketplace.status -eq 200 -and
-        $marketplace.body -match '"VITE_MARKETPLACE_ENABLED"\s*:\s*"true"'
-}
-
-function Wait-Ready([string]$service, [scriptblock]$check, $process) {
-    for ($attempt = 0; $attempt -lt 30; $attempt++) {
-        if (& $check) { return }
-        if ($process) { $process.Refresh(); if ($process.HasExited) { break } }
-        Start-Sleep -Milliseconds 500
-    }
-    throw "$service did not pass readiness. See .local/runtime logs."
-}
-
-function Start-ServiceProcess([string]$service, [string]$directory, [string[]]$arguments) {
-    return Start-Process -FilePath $node -WorkingDirectory $directory -WindowStyle Hidden -PassThru `
-        -ArgumentList $arguments -RedirectStandardOutput (Join-Path $logDir "$service.out") `
-        -RedirectStandardError (Join-Path $logDir "$service.err")
-}
-
-$version = (& $node --version).Trim()
-if ($version -notmatch '^v24\.') { throw 'Unified runtime requires Node.js 24.' }
-foreach ($file in @($cluster, $pgCtl, (Join-Path $postgres 'dev.env'), (Join-Path $postgres 'dev-managed.env'),
-    (Join-Path $repo 'node_modules/vite/bin/vite.js'))) {
-    if (!(Test-Path -LiteralPath $file)) { throw "Required development dependency is missing: $file" }
-}
-$logDir = Join-Path $repo '.local/runtime'
-New-Item -ItemType Directory -Path $logDir -Force | Out-Null
-try {
-    $lock = [IO.File]::Open((Join-Path $logDir 'startup.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
-} catch [IO.IOException] {
-    throw 'Another development launcher holds the startup lock. Let it finish before retrying.'
-}
-$started = @()
-Push-Location $repo
-try {
-    if (!(Test-Port 55431)) {
-        & $pgCtl start -D $cluster -l (Join-Path $logDir 'postgres.log') -w -t 60
-        if ($LASTEXITCODE) { throw 'Development PostgreSQL startup failed.' }
-    }
-    $apiRunning = Test-Port 3103
-    $adminRunning = Test-Port 4302
-    $webRunning = Test-Port 3000
-    if ($apiRunning -and !(Test-Api 'http://127.0.0.1:3103' '/health/ready')) {
-        Start-Sleep -Milliseconds 600
-        if (!(Test-Api 'http://127.0.0.1:3103' '/health/ready')) {
-            throw 'Port 3103 is occupied by a runtime that does not pass unified readiness. Coordinate with its owner.'
-        }
-    }
-    if ($adminRunning -and !(Test-Admin 'http://127.0.0.1:4302')) {
-        throw 'Port 4302 is occupied by an incompatible listener. Coordinate with its owner.'
-    }
-    if ($webRunning -and !(Test-CustomerVite)) {
-        throw 'Port 3000 is occupied by an incompatible listener. Coordinate with its owner.'
-    }
-    if (!$apiRunning) {
-        & $node --env-file=.local/postgres/dev.env --env-file=.local/postgres/dev-managed.env apps/api/tests/support/prepare-development-catalog.ts
-        if ($LASTEXITCODE) { throw 'Development Catalog preparation failed.' }
-        $settings = @{
-            NODE_ENV = 'development'; HOST = '127.0.0.1'; PORT = '3103'; ADMIN_ENABLED = 'true'
-            ADMIN_ORIGIN = $origin; ADMIN_LEADS_ENABLED = 'true'; ADMIN_NOTIFICATIONS_ENABLED = 'true'
-            DATABASE_SSL_MODE = 'disable'; CATALOG_ENABLED = 'true'; CATALOG_PREVIEW_ENABLED = 'false'
-            ADMIN_PRODUCTION_TUNNEL_ONLY = 'false'; ADMIN_PUBLIC_INGRESS = 'false'; TRUSTED_PROXY_IPV4 = ''
-            LEAD_INTAKE_ENABLED = 'false'; OPENAPI_ENABLED = 'false'
-        }
-        $previous = @{}
-        try {
-            foreach ($key in $settings.Keys) {
-                $previous[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
-                [Environment]::SetEnvironmentVariable($key, $settings[$key], 'Process')
-            }
-            $api = Start-ServiceProcess 'api' $repo @('--env-file=.local/postgres/dev-managed.env','apps/api/src/server.ts')
-            $started += $api
-        } finally {
-            foreach ($key in $previous.Keys) { [Environment]::SetEnvironmentVariable($key, $previous[$key], 'Process') }
-        }
-        Wait-Ready 'API' { Test-Api 'http://127.0.0.1:3103' '/health/ready' } $api
-    }
-    if (!$adminRunning) {
-        $admin = Start-ServiceProcess 'admin' (Join-Path $repo 'apps/admin') @('../../node_modules/vite/bin/vite.js')
-        $started += $admin
-        Wait-Ready 'Admin' { Test-Admin 'http://127.0.0.1:4302' } $admin
-    }
-    if (!$webRunning) {
-        $priorMarketplace = $env:VITE_MARKETPLACE_ENABLED
-        try {
-            $env:VITE_MARKETPLACE_ENABLED = 'true'
-            $web = Start-ServiceProcess 'web' (Join-Path $repo 'apps/web') @('../../node_modules/vite/bin/vite.js')
-        } finally {
-            [Environment]::SetEnvironmentVariable('VITE_MARKETPLACE_ENABLED', $priorMarketplace, 'Process')
-        }
-        $started += $web
-        Wait-Ready 'Customer Web' { (Test-CustomerVite) -and (Test-Web) } $web
-    }
-    Wait-Ready 'Unified routing' { Test-Web } $null
-    Write-Output "Super EZ Tour is ready at $origin/"
-} catch {
-    foreach ($process in $started) {
-        $process.Refresh()
-        if (!$process.HasExited) { Stop-Process -InputObject $process -ErrorAction SilentlyContinue }
-    }
-    throw
+        $env:SUPEREZ_LOCAL_GATEWAY_PROOF = $proof
+        & (Join-Path $PSScriptRoot 'start-shared-frontend.ps1') -ProtectedBridge 'https://localhost:3443' `
+            -CaFile $trust -StopFile $stop -VerifyOnly:$VerifyOnly
+    } finally { $env:SUPEREZ_LOCAL_GATEWAY_PROOF = $savedProof }
 } finally {
-    Pop-Location
-    $lock.Dispose()
+    try {
+        if ($bridge -match '^[a-f0-9]{64}$') {
+            docker stop $bridge | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw 'Could not stop the launcher bridge.' }
+        }
+        foreach ($file in $active,$stop,$config) {
+            if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file }
+        }
+    } finally { $lock.Dispose() }
 }

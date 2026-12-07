@@ -173,14 +173,45 @@ function toPair(raw, koKey, viKey) {
   return { ko: String(koKey ?? '').trim(), vi: String(viKey ?? '').trim() };
 }
 
+function normalizeCoordinates(rawCoords, latRaw, lngRaw) {
+  const lat = Number(rawCoords?.lat ?? latRaw);
+  const lng = Number(rawCoords?.lng ?? lngRaw);
+  const hasRaw = (rawCoords?.lat != null && rawCoords?.lng != null) || (String(latRaw ?? '').trim() !== '' && String(lngRaw ?? '').trim() !== '');
+  if (!hasRaw || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    return null;
+  }
+  return { lat, lng };
+}
+
+function normalizeNearbyPlace(place, index) {
+  if (!place || typeof place !== 'object') return null;
+  const name = place.name ? toPair(place.name) : toPair(null, place.nameKo, place.nameVi);
+  if (!name.ko && !name.vi) return null;
+  const distanceKmNum = place.distanceKm != null && place.distanceKm !== '' ? Number(place.distanceKm) : null;
+  const travelMinutesNum = place.travelMinutes != null && place.travelMinutes !== '' ? Number(place.travelMinutes) : null;
+  return {
+    id: String(place.id || `nearby-${index + 1}`),
+    name,
+    category: place.category || 'landmark',
+    distanceKm: distanceKmNum != null && Number.isFinite(distanceKmNum) && distanceKmNum > 0 ? distanceKmNum : null,
+    travelMinutes: travelMinutesNum != null && Number.isFinite(travelMinutesNum) && travelMinutesNum > 0 ? Math.round(travelMinutesNum) : null,
+    travelMode: place.travelMode === 'drive' || place.travelMode === 'walk' ? place.travelMode : null,
+    coordinates: normalizeCoordinates(place.coordinates, place.latitude, place.longitude),
+  };
+}
+
 function normalizeProperty(rawProp) {
   if (!rawProp || typeof rawProp !== 'object') return null;
   const type = rawProp.type || rawProp.propertyType || '';
   const starRating = rawProp.starRating ? String(rawProp.starRating) : '';
   const district = toPair(rawProp.district, rawProp.districtKo, rawProp.district);
   const address = toPair(rawProp.address, rawProp.addressKo, rawProp.address);
-  const latitude = rawProp.coordinates?.lat ?? rawProp.latitude ?? '';
-  const longitude = rawProp.coordinates?.lng ?? rawProp.longitude ?? '';
+  const coordinates = normalizeCoordinates(rawProp.coordinates, rawProp.latitude, rawProp.longitude);
+  const latitude = coordinates ? String(coordinates.lat) : '';
+  const longitude = coordinates ? String(coordinates.lng) : '';
+  const nearbyPlaces = Array.isArray(rawProp.nearbyPlaces)
+    ? rawProp.nearbyPlaces.map(normalizeNearbyPlace).filter(Boolean)
+    : [];
   const checkInTime = rawProp.checkInTime || '';
   const checkOutTime = rawProp.checkOutTime || '';
   const childPolicy = rawProp.childPolicy
@@ -195,6 +226,7 @@ function normalizeProperty(rawProp) {
 
   const hasAny = Boolean(
     type || starRating || district.ko || district.vi || address.ko || address.vi ||
+    coordinates || nearbyPlaces.length > 0 ||
     checkInTime || checkOutTime || childPolicy.ko || childPolicy.vi ||
     extraBedPolicy.ko || extraBedPolicy.vi || cancellationNote.ko || cancellationNote.vi,
   );
@@ -205,8 +237,10 @@ function normalizeProperty(rawProp) {
     starRating,
     district,
     address,
-    latitude: latitude !== '' && latitude != null ? String(latitude) : '',
-    longitude: longitude !== '' && longitude != null ? String(longitude) : '',
+    coordinates,
+    latitude,
+    longitude,
+    nearbyPlaces,
     checkInTime,
     checkOutTime,
     childPolicy,
@@ -244,6 +278,7 @@ function normalizeRoom(room) {
   const maxGuests = Number(cap.maxGuests ?? room.maxGuests) || maxAdults;
   const childAgeFrom = cap.childAgeFrom ?? room.childAgeFrom ?? null;
   const childAgeTo = cap.childAgeTo ?? room.childAgeTo ?? null;
+  const capacityVerified = Boolean(cap.verified ?? room.capacityVerified);
 
   const bedrooms = Array.isArray(room.bedrooms)
     ? room.bedrooms.map((br) => ({
@@ -284,6 +319,21 @@ function normalizeRoom(room) {
     ? room.unitType
     : (room.category === 'villa' ? 'villa' : room.category === 'suite' || room.category === 'family' ? 'suite' : 'hotel-room');
 
+  // Optional referencePrice from Protected Preview DTO (never used in pricing engine or Trip Builder)
+  const rawRefPrice = room.referencePrice;
+  const referencePrice = rawRefPrice
+    && typeof rawRefPrice === 'object'
+    && Number.isFinite(Number(rawRefPrice.amount))
+    && Number(rawRefPrice.amount) > 0
+    && ['KRW', 'VND', 'USD'].includes(rawRefPrice.currency)
+    && ['ROOM_PER_NIGHT', 'UNIT_PER_NIGHT'].includes(rawRefPrice.unit)
+    ? {
+      amount: Number(rawRefPrice.amount),
+      currency: rawRefPrice.currency,
+      unit: rawRefPrice.unit,
+    }
+    : null;
+
   return {
     id: room.id,
     code: room.code || '',
@@ -294,6 +344,7 @@ function normalizeRoom(room) {
     view: room.view ? toPair(room.view) : toPair(null, room.viewKo, room.viewVi),
     highlights,
     area: { min: Number.isFinite(areaMin) && areaMin > 0 ? areaMin : 0, max: areaMax },
+    referencePrice,
     capacity: {
       standardAdults,
       maxAdults,
@@ -301,6 +352,7 @@ function normalizeRoom(room) {
       maxGuests,
       childAgeFrom,
       childAgeTo,
+      verified: capacityVerified,
     },
     // Keep flat aliases for accommodationPricingAdapter compatibility
     standardAdults,
@@ -348,7 +400,7 @@ export function resolveAccommodationData(product) {
   // ZERO fixture fallback.
   const nested = product?.accommodation && typeof product.accommodation === 'object' ? product.accommodation : null;
 
-  const rawProperty = product?.property ?? nested?.property ?? nested?.profile ?? null;
+  const rawProperty = nested?.property ?? product?.property ?? nested?.profile ?? null;
   const rawAmenities = product?.amenities ?? nested?.amenities ?? null;
   const rawRooms = product?.rooms ?? nested?.rooms ?? null;
   const rawRatePlans = product?.ratePlans ?? nested?.ratePlans ?? null;

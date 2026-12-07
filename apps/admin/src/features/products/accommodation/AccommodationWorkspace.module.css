@@ -528,3 +528,79 @@
   border: 0;
 }
 
+.nearbyBlock {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nearbyHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.nearbyTitle {
+  margin: 0 0 2px;
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: #19273c;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nearbyList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nearbyRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fafbfd;
+}
+
+.nearbyGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.nearbyRemoveBtn {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #8b3a3a;
+  border-radius: 6px;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-top: 22px;
+}
+
+.nearbyRemoveBtn:hover:not(:disabled) {
+  background: #fdf2f2;
+  border-color: #e5b8b8;
+}
+
+@media (max-width: 960px) {
+  .nearbyGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+

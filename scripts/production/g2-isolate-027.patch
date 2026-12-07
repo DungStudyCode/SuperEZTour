@@ -1,0 +1,130 @@
+--- a/apps/api/src/modules/admin/catalog-drafts.ts
++++ b/apps/api/src/modules/admin/catalog-drafts.ts
+@@ -411,39 +411,19 @@
+   if(format==='multi-day'&&nights!==null&&minutes!==null&&nights>=minutes/1440)
+     throw new ApiError(422,'INVALID_TOUR_DURATION',[{path:'durationNights',code:'NIGHTS_EXCEED_DURATION'}]);
+ }
+-async function requireVerifiedHyattMedia(db:PoolClient,id:string){
+-  if(id!=='d0accea5-0e38-46b6-bae3-53205d61f02c')return;
+-  // PO-D08: this source record's media is held in its checksum archive.
+-  const {rows:[media]}=await db.query<{present:boolean}>(`SELECT
+-    p.cover_url IS NOT NULL
+-    OR coalesce(p.overview_ko,'') ~* '/api/v1/(admin/)?catalog/media/'
+-    OR coalesce(p.overview_vi,'') ~* '/api/v1/(admin/)?catalog/media/'
+-    OR EXISTS (SELECT 1 FROM superez_catalog.product_media m WHERE m.product_id=p.id)
+-    OR EXISTS (SELECT 1 FROM superez_catalog.accommodation_rooms r WHERE r.product_id=p.id AND (
+-      nullif(r.details->>'coverUrl','') IS NOT NULL
+-      OR coalesce(r.details->'gallery','[]'::jsonb)<>'[]'::jsonb
+-      OR coalesce(r.details->'videos','[]'::jsonb)<>'[]'::jsonb))
+-    OR EXISTS (SELECT 1 FROM superez_catalog.product_content c WHERE c.product_id=p.id AND (
+-      c.body_ko ~* '/api/v1/(admin/)?catalog/media/' OR c.body_vi ~* '/api/v1/(admin/)?catalog/media/')) AS present
+-    FROM superez_catalog.products p WHERE p.id=$1`,[id]);
+-  if(media.present)throw new ApiError(422,'CATALOG_MEDIA_RIGHTS_UNVERIFIED',[{path:'media',code:'PO_D08_HOLD'}]);
+-}
+-
+ export async function updateDraft(db:PoolClient,actor:string,id:string,revision:number,input?:DraftInput){
+   const args:unknown[]=[id,revision];
+   const assignments:string[]=[];
+   let pricing:ReturnType<typeof projectPricing>|undefined;
+   let validatedItinerary:TourItinerary|undefined;
+   if(input){
+-    const {rows:[current]}=await db.query<Pick<Row,'category_id'|'publication'|'revision'|'service_format'|'duration_minutes'|'duration_nights'>&{sales_status:string}>(
+-      `SELECT category_id,publication,revision,service_format,duration_minutes,duration_nights,sales_status FROM superez_catalog.products
++    const {rows:[current]}=await db.query<Pick<Row,'category_id'|'publication'|'revision'|'service_format'|'duration_minutes'|'duration_nights'>>(
++      `SELECT category_id,publication,revision,service_format,duration_minutes,duration_nights FROM superez_catalog.products
+       WHERE id=$1 AND NOT illustrative FOR UPDATE`,[id]);
+     if(!current)throw new ApiError(404,'NOT_FOUND');
+     if(((input.pricing||input.itinerary)&&current.category_id!=='private-tours')||current.revision!==revision)
+       throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
+-    const coverRequired=current.publication==='published'
+-      && !(current.category_id==='accommodation'&&current.sales_status==='closed');
+-    if(input.clearCover&&(coverRequired||input.coverMediaId||input.coverAssetId))
++    if(input.clearCover&&(current.publication==='published'||input.coverMediaId||input.coverAssetId))
+       throw new ApiError(422,'CATALOG_COVER_MUST_BE_REPLACED');
+     if(current.category_id==='private-tours')validateTourDuration(
+       input.serviceFormat===undefined?current.service_format:input.serviceFormat,
+@@ -697,7 +677,6 @@
+     await db.query('DELETE FROM superez_catalog.product_destinations WHERE product_id=$1 AND destination_id=$2',[id,row.primary_destination_id]);
+   }
+   const mediaOut=await readProductMedia(db,id);
+-  if(row.publication==='published')await requireVerifiedHyattMedia(db,id);
+   return {...await writeAudit(db,row,actor,input?'updated':'archived'),content:await readContent(db,id),...mediaOut,
+     ...(row.category_id==='private-tours'?await readTourExtras(db,id):await readAccommodation(db,id))};
+ }
+@@ -715,7 +694,7 @@
+ 
+ const nonEmpty = (value: string | null | undefined) => typeof value === 'string' && value.trim().length > 0;
+ 
+-async function publicationIssues(db:Pick<PoolClient,'query'>, current:PublishCheckRow, salesStatus=current.sales_status) {
++async function publicationIssues(db:Pick<PoolClient,'query'>, current:PublishCheckRow) {
+   const issues:{key:string;error:ApiError}[]=[];
+   const check=(key:string,action:()=>void)=>{
+     try{action();}catch(error){if(!(error instanceof ApiError))throw error;issues.push({key,error});}
+@@ -740,15 +719,10 @@
+   require('name',[current.name_ko,current.name_vi].every(nonEmpty));
+   require('summary',[current.summary_ko,current.summary_vi].every(nonEmpty));
+   require('overview',[current.overview_ko,current.overview_vi].every(nonEmpty));
+-  const editorial=current.category_id==='accommodation'&&salesStatus==='closed';
+-  if(!editorial||current.cover_url!==null){
+-    require('cover',nonEmpty(current.cover_url));
+-    require('cover-alt',[current.cover_alt_ko,current.cover_alt_vi].every(nonEmpty));
+-  }
+-  if(!editorial||current.price_mode!==null){
+-    require('pricing',current.price_mode==='quote-only'||(
+-      ['fixed','starting'].includes(current.price_mode??'')&&Number.isInteger(current.price_amount)&&(current.price_amount??0)>0&&nonEmpty(current.price_unit)));
+-  }
++  require('cover',nonEmpty(current.cover_url));
++  require('cover-alt',[current.cover_alt_ko,current.cover_alt_vi].every(nonEmpty));
++  require('pricing',current.price_mode==='quote-only'||(
++    ['fixed','starting'].includes(current.price_mode??'')&&Number.isInteger(current.price_amount)&&(current.price_amount??0)>0&&nonEmpty(current.price_unit)));
+   return issues;
+ }
+ 
+@@ -911,13 +885,13 @@
+   if (!['draft', 'unpublished'].includes(current.publication)) {
+     throw new ApiError(409, 'INVALID_PUBLICATION_TRANSITION');
+   }
+-  const nextSalesStatus = requestedSalesStatus ?? (current.category_id==='accommodation'
+-    ? current.sales_status : current.price_mode === 'quote-only' ? 'inquiry' : 'open');
+-  const issues=await publicationIssues(db,current,nextSalesStatus);
++  if(id==='d0accea5-0e38-46b6-bae3-53205d61f02c')
++    throw new ApiError(422,'HYATT_PUBLICATION_REQUIRES_SEPARATE_RELEASE');
++  const nextSalesStatus = requestedSalesStatus ?? (current.price_mode === 'quote-only' ? 'inquiry' : 'open');
++  const issues=await publicationIssues(db,current);
+   if(issues[0])throw issues[0].error;
+   if(current.category_id==='private-tours'&&current.price_mode==='quote-only'&&requestedSalesStatus==='open')
+     throw new ApiError(422,'INVALID_PUBLICATION_TRANSITION');
+-  await requireVerifiedHyattMedia(db,id);
+ 
+   const { rows: [updated] } = await db.query<Row & { sales_status: string }>(
+     `UPDATE superez_catalog.products
+--- a/apps/api/src/modules/catalog/routes.ts
++++ b/apps/api/src/modules/catalog/routes.ts
+@@ -179,15 +179,10 @@
+   app.get<{ Params: { slug: string } }>(prefix + '/products/:slug', { schema: { params: slugParams, querystring: emptyQuery }, config: rate },
+     async request => {
+       const row = await lookup(request.params.slug);
+-      const accommodation = row.category_id==='accommodation'&&row.sales_status==='closed'&&!row.illustrative
+-        ? (await pool.query<{accommodation:unknown}>(
+-          'SELECT accommodation FROM superez_catalog.published_closed_accommodation WHERE id=$1',[row.id])).rows[0]?.accommodation
+-        : undefined;
+       return {
+         ...card(row), overview: pair(row.overview_ko, row.overview_vi), revision: row.revision,
+         updatedAt: row.updated_at.toISOString(), media: row.media, content: row.content, itinerary: row.itinerary ?? [], placements: row.placements,
+         ...(row.secondary_destination_ids?.length ? {secondaryDestinationIds:row.secondary_destination_ids} : {}),
+-        ...(accommodation ? {accommodation} : {}),
+       };
+     });
+   app.get<{ Params: { slug: string } }>(prefix + '/products/:slug/related', { schema: { params: slugParams, querystring: emptyQuery }, config: rate },
+--- a/apps/api/src/modules/admin/catalog-draft-grants.ts
++++ b/apps/api/src/modules/admin/catalog-draft-grants.ts
+@@ -2,9 +2,6 @@
+ 
+ export async function grantCatalogDraftRuntime(db:PoolClient,role:string) {
+   if(!/^superez_dev_runtime$|^sez_it_[a-f0-9]{16}_runtime$/.test(role))throw new Error('Expected a local Catalog runtime role');
+-  const {rows:[projection]}=await db.query<{relation:string|null}>(
+-    "SELECT to_regclass('superez_catalog.published_closed_accommodation')::text AS relation");
+-  if(projection.relation)await db.query(`GRANT SELECT ON superez_catalog.published_closed_accommodation TO ${role}`);
+   await db.query(`
+     GRANT USAGE ON SCHEMA superez_catalog TO ${role};
+     GRANT SELECT (id,category_id,slug,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,

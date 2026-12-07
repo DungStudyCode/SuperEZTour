@@ -2923,11 +2923,11 @@
   color: #6B7E91;
 }
 
-/* Full-Width Editorial Room Grid */
+/* Full-Width Luxury Editorial Horizontal Room Cards */
 .sig-s04-room-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  grid-template-columns: 1fr;
+  gap: 18px;
 }
 
 .sig-s04-card {
@@ -2940,18 +2940,55 @@
   transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
 }
 
+.sig-s04-card.has-photo {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+}
+
 .sig-s04-card:hover {
   border-color: rgba(184, 147, 82, 0.45);
-  box-shadow: 0 14px 32px rgba(23, 60, 98, 0.08);
-  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(23, 60, 98, 0.08);
+  transform: translateY(-1px);
 }
 
 .sig-s04-card-media {
   position: relative;
-  aspect-ratio: 16 / 10;
+  min-height: 215px;
   background: #F2F5F8;
   overflow: hidden;
   cursor: pointer;
+}
+
+.sig-s04-card.no-photo .sig-s04-card-media {
+  min-height: 0;
+  height: 46px;
+  border-bottom: 1px solid rgba(23, 60, 98, 0.07);
+  background: linear-gradient(90deg, #F8FAFC 0%, #F3F6FA 100%);
+}
+
+.sig-s04-photo-count {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(15, 31, 48, 0.72);
+  backdrop-filter: blur(4px);
+  color: #FFFFFF;
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 860px) {
+  .sig-s04-card.has-photo {
+    grid-template-columns: 1fr;
+  }
+
+  .sig-s04-card.has-photo .sig-s04-card-media {
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+  }
 }
 
 .sig-s04-card-media img {
@@ -2970,14 +3007,20 @@
   width: 100%;
   height: 100%;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 8px;
-  color: #7D90A3;
-  background: linear-gradient(135deg, #F6F8FB 0%, #EDF2F7 100%);
-  font-size: 0.8rem;
-  font-weight: 550;
+  padding: 0 18px;
+  color: #6B7F93;
+  background: transparent;
+  font-size: 0.78rem;
+  font-weight: 560;
+}
+
+.sig-s04-card.no-photo .sig-s04-card-tags {
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 .sig-s04-card-tags {
@@ -3138,6 +3181,13 @@
   font-size: 0.78rem;
   font-weight: 550;
   color: #64778A;
+}
+
+.sig-s04-price-note {
+  margin-top: 3px;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: #6D7F92;
 }
 
 .sig-s04-card-actions {
@@ -3308,11 +3358,56 @@
 }
 
 .sig-s04-drawer-hero {
+  position: relative;
   margin: 0;
   border-radius: 14px;
   overflow: hidden;
   aspect-ratio: 16 / 10;
   background: #F1F5F8;
+}
+
+.sig-s04-drawer-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(15, 31, 48, 0.62);
+  backdrop-filter: blur(4px);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+.sig-s04-drawer-nav:hover {
+  background: rgba(23, 60, 98, 0.9);
+}
+
+.sig-s04-drawer-nav.is-prev {
+  left: 12px;
+}
+
+.sig-s04-drawer-nav.is-next {
+  right: 12px;
+}
+
+.sig-s04-drawer-counter {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(15, 31, 48, 0.72);
+  backdrop-filter: blur(4px);
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 680;
+  letter-spacing: 0.06em;
 }
 
 .sig-s04-drawer-hero img {
@@ -3645,5 +3740,591 @@
   .sig-s04-drawer-amenities,
   .sig-s04-stay-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================================
+ * ACC-WEB-09 — Section 05: PA1 Minimal Location & Connectivity (Google Maps)
+ * Minimal Luxury · Synced with Section 01–04 (Navy #173C62 · Gold #B89352 · Ivory)
+ * Desktop 40% Info Left / 60% Official Google Maps Right
+ * ========================================================================== */
+
+.sig-s05-section {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 8px 0;
+}
+
+.sig-s05-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sig-s05-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #B89352;
+}
+
+.sig-s05-title {
+  margin: 0;
+  font-size: clamp(1.75rem, 2.7vw, 2.35rem);
+  font-weight: 720;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  color: #173C62;
+  word-break: keep-all;
+}
+
+.sig-s05-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 40%) minmax(0, 60%);
+  gap: 28px;
+  align-items: stretch;
+}
+
+/* Left 40%: Minimal Luxury Info Panel */
+.sig-s05-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 32px;
+  border-radius: 18px;
+  background: #FAF8F4;
+  border: 1px solid rgba(23, 60, 98, 0.1);
+}
+
+.sig-s05-property-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sig-s05-district {
+  align-self: flex-start;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9A7435;
+}
+
+.sig-s05-hotel-name {
+  margin: 0;
+  font-size: 1.32rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: #173C62;
+  word-break: keep-all;
+}
+
+.sig-s05-hotel-focus-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sig-s05-hotel-focus-btn:hover {
+  color: #0F2B47;
+}
+
+.sig-s05-address {
+  margin: 2px 0 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: #4A5562;
+  word-break: keep-all;
+}
+
+.sig-s05-address svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: #B89352;
+}
+
+/* Nearby Places Hairline List */
+.sig-s05-nearby {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(23, 60, 98, 0.1);
+}
+
+.sig-s05-nearby-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sig-s05-nearby-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #6B7785;
+}
+
+.sig-s05-reset-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #9A7435;
+  cursor: pointer;
+}
+
+.sig-s05-reset-btn:hover {
+  text-decoration: underline;
+}
+
+.sig-s05-nearby-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sig-s05-nearby-item {
+  border-bottom: 1px solid rgba(23, 60, 98, 0.08);
+}
+
+.sig-s05-nearby-item:last-child {
+  border-bottom: 0;
+}
+
+.sig-s05-nearby-btn {
+  width: 100%;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 12px 10px;
+  margin: 0 -10px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+.sig-s05-nearby-btn:hover {
+  background: rgba(23, 60, 98, 0.045);
+}
+
+.sig-s05-nearby-btn.is-active {
+  background: rgba(23, 60, 98, 0.075);
+}
+
+.sig-s05-nearby-index {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #173C62;
+  background: #FFFFFF;
+  border: 1px solid rgba(23, 60, 98, 0.18);
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.sig-s05-nearby-btn.is-active .sig-s05-nearby-index {
+  background: #173C62;
+  color: #FFFFFF;
+  border-color: #173C62;
+}
+
+.sig-s05-nearby-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sig-s05-nearby-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #173C62;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
+.sig-s05-nearby-cat {
+  font-size: 0.75rem;
+  color: #7A8694;
+}
+
+.sig-s05-nearby-meta {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #556372;
+  white-space: nowrap;
+}
+
+/* Google Maps Directions CTA */
+.sig-s05-actions {
+  padding-top: 8px;
+}
+
+.sig-s05-directions-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: #173C62;
+  color: #FFFFFF;
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.sig-s05-directions-btn:hover {
+  background: #102B47;
+  color: #FFFFFF;
+}
+
+.sig-s05-directions-btn:focus-visible {
+  outline: 2px solid #B89352;
+  outline-offset: 2px;
+}
+
+/* Right 60%: Official Google Maps Container */
+.sig-s05-map-col {
+  min-height: 440px;
+  display: flex;
+}
+
+.sig-s05-map-shell {
+  position: relative;
+  width: 100%;
+  min-height: 440px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(23, 60, 98, 0.12);
+  background: #F4F1EA;
+}
+
+.sig-s05-map-canvas,
+.sig-s05-map-iframe {
+  width: 100%;
+  height: 100%;
+  min-height: 440px;
+  border: 0;
+  display: block;
+}
+
+.sig-s05-recenter-btn {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(23, 60, 98, 0.16);
+  background: rgba(255, 255, 255, 0.94);
+  color: #173C62;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(17, 34, 52, 0.1);
+  transition: background-color 0.18s ease;
+}
+
+.sig-s05-recenter-btn:hover {
+  background: #FFFFFF;
+}
+
+/* Prominent Hotel Marker (Google Maps JS API Overlay) */
+.sig-s05-marker-hotel {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  z-index: 4;
+}
+
+.sig-s05-marker-hotel-label {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #173C62;
+  color: #FFFFFF;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 1.5px solid #B89352;
+  box-shadow: 0 6px 16px rgba(17, 34, 52, 0.24);
+}
+
+.sig-s05-marker-hotel-pin {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(184, 147, 82, 0.26);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(17, 34, 52, 0.22);
+}
+
+.sig-s05-marker-hotel-core {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #173C62;
+  border: 2.5px solid #FFFFFF;
+}
+
+/* Nearby Place Marker (Google Maps JS API Overlay) */
+.sig-s05-marker-nearby {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.sig-s05-marker-nearby-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #FAF8F4;
+  color: #173C62;
+  border: 2px solid #173C62;
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 10px rgba(17, 34, 52, 0.16);
+  transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.sig-s05-marker-nearby:hover .sig-s05-marker-nearby-dot,
+.sig-s05-marker-nearby.is-active .sig-s05-marker-nearby-dot {
+  background: #B89352;
+  color: #FFFFFF;
+  border-color: #FFFFFF;
+  transform: scale(1.18);
+  box-shadow: 0 6px 16px rgba(23, 60, 98, 0.28);
+}
+
+.sig-s05-marker-hotel-pin {
+  transition: transform 0.2s ease;
+}
+
+.sig-s05-marker-hotel.is-active .sig-s05-marker-hotel-pin {
+  transform: scale(1.1);
+}
+
+.sig-s05-marker-nearby-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgba(23, 60, 98, 0.94);
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  box-shadow: 0 4px 12px rgba(17, 34, 52, 0.2);
+}
+
+.sig-s05-marker-nearby:hover .sig-s05-marker-nearby-tip,
+.sig-s05-marker-nearby.is-active .sig-s05-marker-nearby-tip {
+  opacity: 1;
+}
+
+.sig-s05-marker-nearby.is-active {
+  z-index: 5;
+}
+
+/* Minimal Luxury Fallback (no coordinates) */
+.sig-s05-map-fallback {
+  width: 100%;
+  min-height: 360px;
+  border-radius: 18px;
+  border: 1px solid rgba(23, 60, 98, 0.12);
+  background:
+    linear-gradient(90deg, rgba(23, 60, 98, 0.03) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(rgba(23, 60, 98, 0.03) 1px, transparent 1px) 0 0 / 32px 32px,
+    #F7F4EC;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px;
+}
+
+.sig-s05-fallback-inner {
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.sig-s05-fallback-pin {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1px solid rgba(184, 147, 82, 0.35);
+  color: #173C62;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 18px rgba(23, 60, 98, 0.08);
+}
+
+.sig-s05-fallback-district {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9A7435;
+}
+
+.sig-s05-fallback-name {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #173C62;
+}
+
+.sig-s05-fallback-addr {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: #556372;
+}
+
+.sig-s05-fallback-link {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #173C62;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(23, 60, 98, 0.35);
+  padding-bottom: 2px;
+}
+
+.sig-s05-fallback-link:hover {
+  color: #9A7435;
+  border-color: #9A7435;
+}
+
+/* Responsive Tablet & Mobile */
+@media (max-width: 1024px) {
+  .sig-s05-stage {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .sig-s05-info {
+    padding: 24px;
+  }
+
+  .sig-s05-map-col,
+  .sig-s05-map-shell,
+  .sig-s05-map-canvas,
+  .sig-s05-map-iframe {
+    min-height: 360px;
+  }
+}
+
+@media (max-width: 640px) {
+  .sig-s05-title {
+    font-size: 1.55rem;
+  }
+
+  .sig-s05-info {
+    padding: 20px;
+    gap: 20px;
+  }
+
+  .sig-s05-nearby-btn {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+
+  .sig-s05-nearby-meta {
+    width: 100%;
+    padding-left: 34px;
+    font-size: 0.78rem;
+  }
+
+  .sig-s05-directions-btn {
+    width: 100%;
+  }
+
+  .sig-s05-map-col,
+  .sig-s05-map-shell,
+  .sig-s05-map-canvas,
+  .sig-s05-map-iframe {
+    min-height: 300px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sig-s05-nearby-btn,
+  .sig-s05-nearby-index,
+  .sig-s05-directions-btn,
+  .sig-s05-recenter-btn,
+  .sig-s05-marker-nearby-dot,
+  .sig-s05-marker-nearby-tip {
+    transition: none;
   }
 }

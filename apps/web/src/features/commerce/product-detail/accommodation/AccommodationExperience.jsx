@@ -26,6 +26,7 @@ import {
   MapPin,
   Maximize2,
   Minus,
+  Navigation,
   Plane,
   Plus,
   RotateCcw,
@@ -43,6 +44,7 @@ import {
   X,
 } from 'lucide-react';
 import { SafeRichTextOverview } from '../SafeRichTextOverview';
+import AccommodationLocationMap from './AccommodationLocationMap';
 import SignatureConciergeCta from '../private-tour/SignatureConciergeCta';
 import {
   AMENITY_CATEGORY_LABELS,
@@ -981,38 +983,63 @@ function SignatureFacilitiesSection({ product, locale }) {
  * editorial room cards (KRW-first pricing, zero fake prices), slide-over
  * Room Detail Drawer with visual multi-bedroom layout & on-demand Stay Config.
  * ------------------------------------------------------------------------ */
-function resolveRoomUnitLabel(unitType, locale) {
-  const isWholeUnit = unitType === 'residence' || unitType === 'villa';
+function resolveRoomUnitLabel(unitType, locale, explicitUnit = null) {
+  const isWholeUnit = explicitUnit
+    ? explicitUnit === 'UNIT_PER_NIGHT'
+    : (unitType === 'residence' || unitType === 'villa');
   if (locale === 'ko') return isWholeUnit ? '채 1박' : '객실 1박';
   return isWholeUnit ? 'căn/đêm' : 'phòng/đêm';
 }
 
-function resolveRoomDisplayPrice(room, locale) {
+function formatCurrencyDisplay(amount, currency, locale) {
+  const isUsd = currency === 'USD';
+  const formatted = new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN', {
+    minimumFractionDigits: isUsd && !Number.isInteger(amount) ? 2 : 0,
+    maximumFractionDigits: isUsd ? 2 : 0,
+  }).format(amount);
+  if (currency === 'KRW') return `₩${formatted}`;
+  if (currency === 'VND') return `${formatted} ₫`;
+  if (currency === 'USD') return `$${formatted}`;
+  return `${formatted} ${currency}`;
+}
+
+function resolveRoomDisplayPrice(room, locale, { preview = false } = {}) {
+  // 1. Verified selling/starting price (if provided by future booking DTO)
   const candidate = room?.startingPrice ?? room?.price ?? null;
   const amount = Number(candidate?.amount);
-  const unit = resolveRoomUnitLabel(room?.unitType, locale);
+  const defaultUnit = resolveRoomUnitLabel(room?.unitType, locale);
 
   if (Number.isSafeInteger(amount) && amount > 0) {
     const currency = candidate?.currency || 'KRW';
-    const formatted = new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN').format(amount);
-    const display = currency === 'KRW'
-      ? `₩${formatted}`
-      : currency === 'VND'
-        ? `${formatted} ₫`
-        : `${formatted} ${currency}`;
     return {
       hasVerifiedPrice: true,
-      display,
-      unit,
+      isReference: false,
+      display: formatCurrencyDisplay(amount, currency, locale),
+      unit: defaultUnit,
       caption: locale === 'ko' ? '1박 기준 시작가' : 'Giá từ',
+    };
+  }
+
+  // 2. Protected Preview Reference Price ONLY (never used for Estimate or Trip Builder)
+  const ref = preview ? room?.referencePrice : null;
+  const refAmount = Number(ref?.amount);
+  if (ref && Number.isFinite(refAmount) && refAmount > 0) {
+    const unit = resolveRoomUnitLabel(room?.unitType, locale, ref.unit);
+    return {
+      hasVerifiedPrice: true,
+      isReference: true,
+      display: formatCurrencyDisplay(refAmount, ref.currency || 'KRW', locale),
+      unit,
+      caption: locale === 'ko' ? '참고 요금 (미리보기)' : 'Giá tham khảo (Preview)',
     };
   }
 
   return {
     hasVerifiedPrice: false,
+    isReference: false,
     display: locale === 'ko' ? '맞춤 견적 안내' : 'Báo giá theo ngày',
-    unit,
-    caption: locale === 'ko' ? `${unit} 기준` : `Theo ${unit}`,
+    unit: defaultUnit,
+    caption: locale === 'ko' ? `${defaultUnit} 기준` : `Theo ${defaultUnit}`,
   };
 }
 
@@ -1322,8 +1349,16 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
           {filteredRooms.map((room) => {
             const areaText = formatAreaRange(room.area);
             const viewText = localizedText(room.view, locale);
-            const roomPrice = resolveRoomDisplayPrice(room, locale);
+            const roomPrice = resolveRoomDisplayPrice(room, locale, { preview });
             const isResidenceOrVilla = room.unitType === 'residence' || room.unitType === 'villa';
+            const roomPhotoCount = (() => {
+              const seen = new Set();
+              if (room.coverUrl) seen.add(room.coverUrl);
+              for (const m of room.media ?? []) {
+                if (m && m.kind !== 'video' && m.url) seen.add(m.url);
+              }
+              return seen.size;
+            })();
             const bedSummaryText = room.bedrooms.length > 0
               ? tr(`${room.bedrooms.length} 베드룸`, `${room.bedrooms.length} phòng ngủ`)
               : formatBedSummary(room.beds, locale);
@@ -1363,6 +1398,11 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
                       <span className="sig-s04-br-tag">{room.bedrooms.length}{tr('침실', ' PN')}</span>
                     )}
                   </div>
+                  {room.coverUrl && roomPhotoCount > 1 && (
+                    <span className="sig-s04-photo-count">
+                      {tr(`사진 ${roomPhotoCount}장`, `${roomPhotoCount} ảnh`)}
+                    </span>
+                  )}
                 </div>
 
                 {/* Editorial Card Content */}
@@ -1397,10 +1437,15 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
                     <li>
                       <Users size={13} strokeWidth={1.7} aria-hidden="true" />
                       <span>
-                        {tr(
-                          `기준 ${room.capacity.standardAdults}인 · 최대 ${room.capacity.maxGuests}인`,
-                          `Tiêu chuẩn ${room.capacity.standardAdults} · Tối đa ${room.capacity.maxGuests} khách`,
-                        )}
+                        {room.capacity.verified
+                          ? tr(
+                            `기준 ${room.capacity.standardAdults}인 · 최대 ${room.capacity.maxGuests}인`,
+                            `Tiêu chuẩn ${room.capacity.standardAdults} · Tối đa ${room.capacity.maxGuests} khách`,
+                          )
+                          : tr(
+                            `기준 ${room.capacity.standardAdults}인`,
+                            `Tiêu chuẩn ${room.capacity.standardAdults} người lớn`,
+                          )}
                       </span>
                     </li>
                   </ul>
@@ -1508,6 +1553,29 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
                       src={drawerRoomPhotos[Math.min(drawerPhotoIdx, drawerRoomPhotos.length - 1)].url}
                       alt={localizedText(drawerRoom.name, locale)}
                     />
+                    {drawerRoomPhotos.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          className="sig-s04-drawer-nav is-prev"
+                          aria-label={tr('이전 사진', 'Ảnh trước')}
+                          onClick={() => setDrawerPhotoIdx((prev) => (prev - 1 + drawerRoomPhotos.length) % drawerRoomPhotos.length)}
+                        >
+                          <ChevronLeft size={18} />
+                        </button>
+                        <button
+                          type="button"
+                          className="sig-s04-drawer-nav is-next"
+                          aria-label={tr('다음 사진', 'Ảnh tiếp theo')}
+                          onClick={() => setDrawerPhotoIdx((prev) => (prev + 1) % drawerRoomPhotos.length)}
+                        >
+                          <ChevronRight size={18} />
+                        </button>
+                        <span className="sig-s04-drawer-counter" aria-live="polite">
+                          {String(Math.min(drawerPhotoIdx, drawerRoomPhotos.length - 1) + 1).padStart(2, '0')} / {String(drawerRoomPhotos.length).padStart(2, '0')}
+                        </span>
+                      </>
+                    )}
                   </figure>
                   {drawerRoomPhotos.length > 1 && (
                     <div className="sig-s04-drawer-thumbs">
@@ -1534,15 +1602,20 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
 
               {/* Prominent Price + Specs Strip */}
               {(() => {
-                const dp = resolveRoomDisplayPrice(drawerRoom, locale);
+                const dp = resolveRoomDisplayPrice(drawerRoom, locale, { preview });
                 return (
                   <div className="sig-s04-drawer-price-bar">
-                    <div className={`sig-s04-price-block${dp.hasVerifiedPrice ? ' is-verified' : ' is-quote'}`}>
+                    <div className={`sig-s04-price-block${dp.hasVerifiedPrice ? ' is-verified' : ' is-quote'}${dp.isReference ? ' is-reference' : ''}`}>
                       <span className="sig-s04-price-caption">{dp.caption}</span>
                       <div className="sig-s04-price-row">
                         <strong className="sig-s04-price-value">{dp.display}</strong>
                         {dp.hasVerifiedPrice && <span className="sig-s04-price-unit">/ {dp.unit}</span>}
                       </div>
+                      {dp.isReference && (
+                        <span className="sig-s04-price-note">
+                          {tr('세금/봉사료 별도 · 일정별 변동 가능 (미리보기 전용)', 'Chưa gồm thuế/phí · Thay đổi theo ngày (chỉ xem trước)')}
+                        </span>
+                      )}
                     </div>
                     <div className="sig-s04-drawer-specs">
                       {formatAreaRange(drawerRoom.area) && (
@@ -1554,10 +1627,15 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
                       <div>
                         <span>{tr('정원', 'Sức chứa')}</span>
                         <strong>
-                          {tr(
-                            `기준 ${drawerRoom.capacity.standardAdults}인 / 최대 ${drawerRoom.capacity.maxGuests}인`,
-                            `Tiêu chuẩn ${drawerRoom.capacity.standardAdults} / Tối đa ${drawerRoom.capacity.maxGuests} khách`,
-                          )}
+                          {drawerRoom.capacity.verified
+                            ? tr(
+                              `기준 ${drawerRoom.capacity.standardAdults}인 / 최대 ${drawerRoom.capacity.maxGuests}인`,
+                              `Tiêu chuẩn ${drawerRoom.capacity.standardAdults} / Tối đa ${drawerRoom.capacity.maxGuests} khách`,
+                            )
+                            : tr(
+                              `기준 ${drawerRoom.capacity.standardAdults}인`,
+                              `Tiêu chuẩn ${drawerRoom.capacity.standardAdults} người lớn`,
+                            )}
                         </strong>
                       </div>
                     </div>
@@ -1751,85 +1829,183 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
 }
 
 /* --------------------------------------------------------------------------
- * Section 05: Location & Discovery (Verified coordinates/address only)
+ * Section 05: ACC-WEB-09 — PA1 Minimal Location & Connectivity
  * ------------------------------------------------------------------------ */
+const NEARBY_CATEGORY_LABELS = {
+  airport: { ko: '공항', vi: 'Sân bay' },
+  beach: { ko: '해변', vi: 'Bãi biển' },
+  landmark: { ko: '명소', vi: 'Danh thắng' },
+  dining: { ko: '다이닝', vi: 'Ẩm thực' },
+  shopping: { ko: '쇼핑', vi: 'Mua sắm' },
+  golf: { ko: '골프', vi: 'Sân golf' },
+  transit: { ko: '교통', vi: 'Giao thông' },
+  other: { ko: '주변', vi: 'Lân cận' },
+};
+
+function formatNearbyConnectivity(place, isKo) {
+  const parts = [];
+  if (typeof place.distanceKm === 'number' && Number.isFinite(place.distanceKm) && place.distanceKm > 0) {
+    const formatted = Number.isInteger(place.distanceKm)
+      ? `${place.distanceKm} km`
+      : `${Number(place.distanceKm.toFixed(1))} km`;
+    parts.push(formatted);
+  }
+  if (typeof place.travelMinutes === 'number' && Number.isFinite(place.travelMinutes) && place.travelMinutes > 0) {
+    const modeLabel = place.travelMode === 'walk'
+      ? (isKo ? '도보 ' : 'đi bộ ')
+      : place.travelMode === 'drive'
+        ? (isKo ? '차량 ' : 'ô tô ')
+        : '';
+    parts.push(isKo ? `${modeLabel}약 ${place.travelMinutes}분` : `${modeLabel}~${place.travelMinutes} phút`);
+  }
+  return parts.join(' · ');
+}
+
 function SignatureLocationSection({ product, locale }) {
   const accData = useMemo(() => resolveAccommodationData(product), [product]);
+  const [selectedPlaceId, setSelectedPlaceId] = useState(null);
   const property = accData.property;
   const isKo = locale === 'ko';
+  const hotelName = localizedText(product.name, locale);
   const addressText = localizedText(property?.address, locale);
   const districtText = localizedText(property?.district, locale);
-  const lat = Number(property?.latitude);
-  const lng = Number(property?.longitude);
-  const hasCoords = Boolean(property?.latitude && property?.longitude && Number.isFinite(lat) && Number.isFinite(lng));
+  const coordinates = property?.coordinates ?? null;
+  const nearbyPlaces = property?.nearbyPlaces ?? [];
+  const hasCoords = Boolean(coordinates && Number.isFinite(coordinates.lat) && Number.isFinite(coordinates.lng));
 
-  if (!addressText && !districtText && !hasCoords) return null;
+  if (!addressText && !districtText && !hasCoords && nearbyPlaces.length === 0) return null;
 
-  const mapHref = hasCoords
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`
+  const destinationQuery = hasCoords
+    ? `${coordinates.lat},${coordinates.lng}`
+    : (addressText || hotelName);
+  const directionsHref = destinationQuery
+    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destinationQuery)}`
     : null;
-  const osmEmbedUrl = hasCoords
-    ? `https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.015}%2C${lat - 0.01}%2C${lng + 0.015}%2C${lat + 0.01}&layer=mapnik&marker=${lat}%2C${lng}`
-    : null;
+
+  const handleSelectPlace = (placeId) => {
+    setSelectedPlaceId((prev) => (prev === placeId ? null : placeId));
+  };
 
   return (
-    <div className="sig-section">
-      <div className="sig-section-head">
-        <span className="sig-eyebrow">{isKo ? '05 · LOCATION & DISCOVERY' : '05 · VỊ TRÍ & KHÁM PHÁ'}</span>
-        <h2>{isKo ? '숙소 위치 및 주변 안내' : 'Vị trí & thông tin khu vực'}</h2>
-      </div>
+    <div className="sig-s05-section">
+      <header className="sig-s05-head">
+        <span className="sig-s05-eyebrow">
+          {isKo ? 'LOCATION & CONNECTIVITY' : 'VỊ TRÍ & KẾT NỐI'}
+        </span>
+        <h2 className="sig-s05-title">
+          {isKo ? '위치 및 주변 접근성' : 'Vị trí & kết nối khu vực'}
+        </h2>
+      </header>
 
-      <div className="sig-location-stage">
-        <div className="sig-location-info-panel">
-          {districtText && <span className="sig-unit-tag">{districtText}</span>}
-          <h3>{localizedText(product.name, locale)}</h3>
-          {addressText && (
-            <p className="sig-location-address">
-              <MapPin size={17} aria-hidden="true" />
-              <span>{addressText}</span>
-            </p>
+      <div className="sig-s05-stage">
+        {/* Left 40%: Minimal Luxury Location & Connectivity Info */}
+        <div className="sig-s05-info">
+          <div className="sig-s05-property-block">
+            {districtText && (
+              <span className="sig-s05-district">{districtText}</span>
+            )}
+            <h3 className="sig-s05-hotel-name">
+              {hasCoords ? (
+                <button
+                  type="button"
+                  className={`sig-s05-hotel-focus-btn${!selectedPlaceId ? ' is-active' : ''}`}
+                  onClick={() => setSelectedPlaceId(null)}
+                >
+                  {hotelName}
+                </button>
+              ) : (
+                hotelName
+              )}
+            </h3>
+            {addressText && (
+              <p className="sig-s05-address">
+                <MapPin size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span>{addressText}</span>
+              </p>
+            )}
+          </div>
+
+          {nearbyPlaces.length > 0 && (
+            <div className="sig-s05-nearby">
+              <div className="sig-s05-nearby-head">
+                <span className="sig-s05-nearby-label">
+                  {isKo ? '주변 주요 명소' : 'Địa điểm lân cận'}
+                </span>
+                {selectedPlaceId && hasCoords && (
+                  <button
+                    type="button"
+                    className="sig-s05-reset-btn"
+                    onClick={() => setSelectedPlaceId(null)}
+                  >
+                    {isKo ? '숙소로 돌아가기' : 'Về khách sạn'}
+                  </button>
+                )}
+              </div>
+              <ul className="sig-s05-nearby-list">
+                {nearbyPlaces.map((place, index) => {
+                  const placeName = localizedText(place.name, locale);
+                  const categoryLabel = NEARBY_CATEGORY_LABELS[place.category]?.[locale] ?? '';
+                  const metaText = formatNearbyConnectivity(place, isKo);
+                  const isActive = selectedPlaceId === place.id;
+                  const canFocusMap = Boolean(hasCoords && place.coordinates);
+
+                  return (
+                    <li key={place.id} className="sig-s05-nearby-item">
+                      <button
+                        type="button"
+                        className={`sig-s05-nearby-btn${isActive ? ' is-active' : ''}${canFocusMap ? ' has-pin' : ''}`}
+                        onClick={() => handleSelectPlace(place.id)}
+                        aria-pressed={isActive}
+                      >
+                        <span className="sig-s05-nearby-index" aria-hidden="true">
+                          {place.coordinates ? index + 1 : '·'}
+                        </span>
+                        <span className="sig-s05-nearby-copy">
+                          <span className="sig-s05-nearby-name">{placeName}</span>
+                          {categoryLabel && (
+                            <span className="sig-s05-nearby-cat">{categoryLabel}</span>
+                          )}
+                        </span>
+                        {metaText && (
+                          <span className="sig-s05-nearby-meta">{metaText}</span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           )}
 
-          {(property?.checkInTime || property?.checkOutTime) && (
-            <dl className="sig-arrival-times">
-              <div>
-                <dt>{isKo ? '체크인' : 'Nhận phòng'}</dt>
-                <dd>{property.checkInTime || '—'}</dd>
-              </div>
-              <div>
-                <dt>{isKo ? '체크아웃' : 'Trả phòng'}</dt>
-                <dd>{property.checkOutTime || '—'}</dd>
-              </div>
-            </dl>
-          )}
-
-          {mapHref && (
-            <a href={mapHref} target="_blank" rel="noopener noreferrer" className="sig-map-btn">
-              <span>{isKo ? 'Google 지도에서 열기' : 'Mở trên Google Maps'}</span>
-              <ExternalLink size={14} aria-hidden="true" />
-            </a>
+          {directionsHref && (
+            <div className="sig-s05-actions">
+              <a
+                href={directionsHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="sig-s05-directions-btn"
+              >
+                <Navigation size={15} strokeWidth={1.85} aria-hidden="true" />
+                <span>{isKo ? 'Google 지도 길찾기' : 'Chỉ đường Google Maps'}</span>
+                <ExternalLink size={13} strokeWidth={1.85} aria-hidden="true" />
+              </a>
+            </div>
           )}
         </div>
 
-        <div className="sig-location-map-panel">
-          {osmEmbedUrl ? (
-            <iframe
-              title={localizedText(product.name, locale)}
-              src={osmEmbedUrl}
-              loading="lazy"
-              referrerPolicy="no-referrer"
-            />
-          ) : (
-            <div className="sig-map-placeholder">
-              <MapPin size={28} aria-hidden="true" />
-              <strong>{districtText || localizedText(product.name, locale)}</strong>
-              <p>
-                {isKo
-                  ? '정확한 지도 핀(위도·경도)은 백엔드 좌표 연동 후 자동으로 표시됩니다.'
-                  : 'Bản đồ ghim vị trí chính xác sẽ tự động hiển thị khi Backend mở trường tọa độ trong Customer DTO.'}
-              </p>
-            </div>
-          )}
+        {/* Right 60%: Minimal 2D MapLibre Interactive Map */}
+        <div className="sig-s05-map-col">
+          <AccommodationLocationMap
+            hotelName={hotelName}
+            districtText={districtText}
+            addressText={addressText}
+            coordinates={coordinates}
+            nearbyPlaces={nearbyPlaces}
+            selectedPlaceId={selectedPlaceId}
+            onSelectPlace={setSelectedPlaceId}
+            mapHref={directionsHref}
+            locale={locale}
+          />
         </div>
       </div>
     </div>
@@ -2247,7 +2423,8 @@ export default function getAccommodationExperience(rawProduct, { preview = false
   const hasLocation = Boolean(
     localizedText(accData.property?.address, 'ko') ||
     localizedText(accData.property?.district, 'ko') ||
-    (accData.property?.latitude && accData.property?.longitude),
+    accData.property?.coordinates ||
+    (accData.property?.nearbyPlaces?.length ?? 0) > 0,
   );
 
   const BoundCollection = (props) => <SignatureCollectionSection {...props} preview={preview} />;

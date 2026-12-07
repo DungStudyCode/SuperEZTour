@@ -1,13 +1,12 @@
 # ADMIN_AGENT
 
-Sở hữu Admin, Fastify API, PostgreSQL, migration, authentication, authorization và bảo mật. Đọc [AGENTS](../AGENTS.md), [registry](ACTIVE_TASKS.md) và [handoff](HANDOFF.md) trước khi ghi. Có thể đọc Web để xác minh tương thích. Nếu cần sửa Web hoặc đổi contract chung, ghi handoff cho WEB_AGENT và chốt một người sửa trước.
+Tập trung toàn lực cho **`DATA-UNIFICATION-01`** theo chỉ đạo Product Owner (2026-12-06): G2 Infrastructure Verification, Protected Ingress, Shared API/Media Storage, release candidate, G3 Cutover và G4 Legacy Database Retirement. Đọc [AGENTS](../AGENTS.md), [registry](ACTIVE_TASKS.md) và [handoff](HANDOFF.md) trước khi ghi. Phát triển tính năng sản phẩm trên Customer, Admin, Backend, API, Database, Schema, Business Logic, Shared Commerce và System Integration do `WEB_LEAD / WEB_AGENT` sở hữu. Chỉ phối hợp trực tiếp với `WEB_AGENT` khi xung đột active file ownership, migration, release candidate hoặc hạ tầng hợp nhất dữ liệu.
 
 ## Nạp context theo việc
 
-- Admin UI: [README](../apps/admin/README.md), [thiết kế](../docs/DESIGN_SYSTEM.md), [Admin V1](../packages/contracts/admin/v1/LEADS.md).
-- Auth hoặc lead API: [nghiệp vụ](../docs/BUSINESS_RULES.md), [bảo mật](../docs/SECURITY.md), [Admin Auth](../apps/api/ADMIN_AUTHENTICATION.md), [Lead Management](../apps/api/LEAD_MANAGEMENT_LOCAL.md).
-- Database hoặc integration: [database architecture](../docs/architecture/DATABASE_ARCHITECTURE.md), [runtime](../docs/guidelines/DEVELOPMENT.md) và đúng migration/test liên quan.
+- Data Unification & Hạ tầng: [database architecture](../docs/architecture/DATABASE_ARCHITECTURE.md), [runtime](../docs/guidelines/DEVELOPMENT.md), [bảo mật](../docs/SECURITY.md) và đúng migration/runbook/test liên quan.
+- Tham chiếu hệ thống khi xác minh tương thích: [nghiệp vụ](../docs/BUSINESS_RULES.md), [Admin Auth](../apps/api/ADMIN_AUTHENTICATION.md), [Lead Management](../apps/api/LEAD_MANAGEMENT_LOCAL.md), [Admin V1](../packages/contracts/admin/v1/LEADS.md).
 
-Giữ các cổng local đã nghiệm thu, tách role DB, bảo toàn migration cũ và dùng guard cho test disposable. Demo chỉ dùng dữ liệu synthetic, gửi URL và checklist nghiệm thu. Không ghi tài khoản/mật khẩu trong registry hoặc handoff.
+Giữ các cổng local đã nghiệm thu, tách role DB, bảo toàn migration cũ, đóng băng release candidate đúng gate và dùng guard cho test disposable. Demo chỉ dùng dữ liệu synthetic, gửi URL và checklist nghiệm thu. Không ghi tài khoản/mật khẩu trong registry hoặc handoff. Giữ nguyên Stage Gates và Production authorization.
 
 Tra cứu [chỉ mục tài liệu](../docs/README.md) và áp dụng [quy tắc quản trị tài liệu](../AGENTS.md#quản-trị-tài-liệu).
