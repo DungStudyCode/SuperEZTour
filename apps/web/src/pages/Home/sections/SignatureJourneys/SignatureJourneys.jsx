@@ -1,7 +1,7 @@
 import { TRAVEL_STYLES, TRAVEL_STYLE_LABELS } from '@superez/contracts';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Clock, MapPin } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Clock, MapPin } from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
@@ -9,11 +9,10 @@ import { Flip } from 'gsap/Flip';
 import { useLanguage } from '../../../../context/LanguageContext';
 import {
   AllCategoriesGridIcon,
-  CompassTourIcon,
-  GolfGreenIcon,
-  PrivateVehicleIcon,
+  HeaderGroupTravelersIcon,
+  HeaderJourneyCompassIcon,
   ResortVillaIcon,
-  SpaLotusIcon,
+  StyleCategoryIcon,
 } from '../../../../components/common/SignatureIcons';
 import { catalogPaths, useCatalog } from '../../../Marketplace/catalogClient';
 import { basisLabel, destinations, formatCatalogDuration, formats, mediaUrl } from '../../../Marketplace/marketplaceData';
@@ -27,19 +26,32 @@ if (typeof window !== 'undefined' && gsap) {
   gsap.registerPlugin(ScrollTrigger, SplitText, Flip);
 }
 
-const STYLE_ICONS = {
-  luxury: ResortVillaIcon,
-  family: PrivateVehicleIcon,
-  golf: GolfGreenIcon,
-  honeymoon: SpaLotusIcon,
-  discovery: CompassTourIcon,
-};
+function renderOriginalStyleIcon(id) {
+  switch (id) {
+    case 'all':
+      return <AllCategoriesGridIcon size={34} />;
+    case 'family':
+      return <HeaderGroupTravelersIcon size={30} />;
+    case 'discovery':
+      return <HeaderJourneyCompassIcon size={30} />;
+    case 'honeymoon':
+      return <ResortVillaIcon size={34} />;
+    case 'couple':
+    case 'wellness':
+    case 'culture':
+    case 'luxury':
+    case 'food':
+    case 'golf':
+    case 'nature':
+      return <StyleCategoryIcon styleId={id} size={30} />;
+    default:
+      return <HeaderJourneyCompassIcon size={30} />;
+  }
+}
+
 const STYLE_TABS = [
-  { id: 'all', Icon: AllCategoriesGridIcon, ko: '전체', vi: 'Tất cả' },
-  ...TRAVEL_STYLES.filter(style => !style.legacy).map(style => ({
-    ...style,
-    Icon: STYLE_ICONS[style.id] ?? CompassTourIcon,
-  })),
+  { id: 'all', ko: '전체', vi: 'Tất cả' },
+  ...TRAVEL_STYLES.filter(style => !style.legacy),
 ];
 
 function formatDuration(item, locale) {
@@ -81,6 +93,7 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
   const [failedImages, setFailedImages] = useState(() => new Set());
   const [activeCard, setActiveCard] = useState(null);
   const [isSectionVisible, setIsSectionVisible] = useState(false);
+  const [tabsOverflow, setTabsOverflow] = useState({ left: false, right: false });
 
   const sectionRef = useRef(null);
   const tabsRef = useRef(null);
@@ -172,6 +185,31 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
   }, []);
 
   // S02 — Sliding Orange Underline synced to active tab (smooth GSAP tween + resize/locale sync)
+  const updateTabsOverflow = useCallback(() => {
+    const el = tabsRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    const hasOverflow = maxScroll > 2;
+    const left = hasOverflow && el.scrollLeft > 4;
+    const right = hasOverflow && el.scrollLeft < maxScroll - 4;
+    setTabsOverflow((prev) =>
+      prev.left === left && prev.right === right ? prev : { left, right }
+    );
+  }, []);
+
+  const scrollTabsBy = useCallback(
+    (direction) => {
+      const el = tabsRef.current;
+      if (!el) return;
+      const step = Math.max(180, Math.round(el.clientWidth * 0.55));
+      el.scrollBy({
+        left: direction * step,
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      });
+    },
+    [prefersReducedMotion]
+  );
+
   const syncIndicator = useCallback((immediate = false) => {
     const tabsEl = tabsRef.current;
     const indEl = indicatorRef.current;
@@ -179,8 +217,9 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
     const activeBtn = tabsEl.querySelector(`.sig-style-tab[data-style="${activeStyle}"]`);
     if (!activeBtn) return;
 
-    const targetLeft = activeBtn.offsetLeft + 10;
-    const targetWidth = Math.max(24, activeBtn.offsetWidth - 20);
+    const inset = 6;
+    const targetLeft = activeBtn.offsetLeft + inset;
+    const targetWidth = Math.max(24, activeBtn.offsetWidth - inset * 2);
 
     if (immediate || prefersReducedMotion) {
       gsap.set(indEl, { x: targetLeft, width: targetWidth, opacity: 1 });
@@ -189,7 +228,7 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
         x: targetLeft,
         width: targetWidth,
         opacity: 1,
-        duration: 0.42,
+        duration: 0.36,
         ease: 'power3.out',
         overwrite: 'auto',
       });
@@ -198,14 +237,33 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
 
   useLayoutEffect(() => {
     syncIndicator(false);
-  }, [syncIndicator, locale]);
+    updateTabsOverflow();
+  }, [syncIndicator, updateTabsOverflow, locale]);
 
   useEffect(() => {
     syncIndicator(true);
-    const onResize = () => syncIndicator(true);
+    updateTabsOverflow();
+    const tabsEl = tabsRef.current;
+    const onResize = () => {
+      syncIndicator(true);
+      updateTabsOverflow();
+    };
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [syncIndicator]);
+    tabsEl?.addEventListener('scroll', updateTabsOverflow, { passive: true });
+    let ro;
+    if (tabsEl && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => {
+        syncIndicator(true);
+        updateTabsOverflow();
+      });
+      ro.observe(tabsEl);
+    }
+    return () => {
+      window.removeEventListener('resize', onResize);
+      tabsEl?.removeEventListener('scroll', updateTabsOverflow);
+      ro?.disconnect();
+    };
+  }, [syncIndicator, updateTabsOverflow]);
 
   // S01 — One-Shot Cinematic Section Entrance (GSAP Timeline + SplitText + ScrollTrigger)
   const playCardsWaveReveal = useCallback(() => {
@@ -385,6 +443,17 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
   const handleStyleChange = useCallback(
     (nextStyle) => {
       if (nextStyle === activeStyle) return;
+
+      // Ensure selected tab is cleanly visible when filter bar scrolls horizontally
+      const tabsEl = tabsRef.current;
+      if (tabsEl && tabsEl.scrollWidth > tabsEl.clientWidth + 2) {
+        const nextBtn = tabsEl.querySelector(`.sig-style-tab[data-style="${nextStyle}"]`);
+        nextBtn?.scrollIntoView?.({
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+          inline: 'center',
+          block: 'nearest',
+        });
+      }
 
       // Cancel any in-progress exit / FLIP / height animations cleanly
       exitTweenRef.current?.kill();
@@ -667,39 +736,60 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
           </Link>
         </div>
 
-        {/* 02. Travel Style Filters with Animated Signature Icons & Sliding Orange Underline */}
+        {/* 02. Travel Style Filters — Minimalist Icon-Top Horizontal Tabs */}
         <div
-          ref={tabsRef}
-          className="sig-style-tabs"
-          role="tablist"
-          aria-label={isKorean ? '여행 스타일 필터' : 'Lọc theo phong cách du lịch'}
+          className={`sig-style-tabs-shell${tabsOverflow.left ? ' has-left' : ''}${tabsOverflow.right ? ' has-right' : ''}`}
         >
-          {STYLE_TABS.map(({ id, Icon, ko, vi }) => {
-            const isActive = activeStyle === id;
+          <button
+            type="button"
+            className="sig-style-scroll-btn sig-style-scroll-prev"
+            onClick={() => scrollTabsBy(-1)}
+            aria-label={isKorean ? '이전 스타일 보기' : 'Xem danh mục trước'}
+            tabIndex={tabsOverflow.left ? 0 : -1}
+          >
+            <ChevronLeft size={15} aria-hidden="true" />
+          </button>
 
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                id={`sig-style-${id}`}
-                data-style={id}
-                aria-selected={isActive}
-                aria-controls="sig-tour-grid"
-                className={`sig-style-tab ${isActive ? 'is-active' : ''}`}
-                onClick={() => handleStyleChange(id)}
-              >
-                <span className="sig-style-icon" aria-hidden="true">
-                  <Icon size={28} />
-                </span>
-                <span className="sig-style-text">
-                  <strong>{isKorean ? ko : vi}</strong>
+          <div
+            ref={tabsRef}
+            className="sig-style-tabs"
+            role="tablist"
+            aria-label={isKorean ? '여행 스타일 필터' : 'Lọc theo phong cách du lịch'}
+          >
+            {STYLE_TABS.map(({ id, ko, vi }) => {
+              const isActive = activeStyle === id;
 
-                </span>
-              </button>
-            );
-          })}
-          <span ref={indicatorRef} className="sig-style-indicator" aria-hidden="true" />
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  id={`sig-style-${id}`}
+                  data-style={id}
+                  aria-selected={isActive}
+                  aria-controls="sig-tour-grid"
+                  className={`sig-style-tab ${isActive ? 'is-active' : ''}`}
+                  onClick={() => handleStyleChange(id)}
+                >
+                  <span className="sig-style-icon" aria-hidden="true">
+                    {renderOriginalStyleIcon(id)}
+                  </span>
+                  <span className="sig-style-label">{isKorean ? ko : vi}</span>
+                </button>
+              );
+            })}
+            <span ref={indicatorRef} className="sig-style-indicator" aria-hidden="true" />
+          </div>
+
+          <button
+            type="button"
+            className="sig-style-scroll-btn sig-style-scroll-next"
+            onClick={() => scrollTabsBy(1)}
+            aria-label={isKorean ? '다음 스타일 보기' : 'Xem danh mục tiếp theo'}
+            tabIndex={tabsOverflow.right ? 0 : -1}
+          >
+            <ChevronRight size={15} aria-hidden="true" />
+          </button>
         </div>
 
         {/* 03. Premium 4-Column Tour Cards Stage (Single-Renderer WebGL Depth Overlay + GSAP Flip) */}

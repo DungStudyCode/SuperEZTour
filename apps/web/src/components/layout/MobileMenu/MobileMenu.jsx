@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { BriefcaseBusiness, ChevronDown, Search, X } from 'lucide-react';
+import { ChevronDown, Search, X } from 'lucide-react';
+import MyTripNavLink from '../../../features/my-trip/MyTripNavLink';
 import { BRAND_CONFIG } from '../../../constants/brand.config';
 import BrandLogo from '../../common/BrandLogo/BrandLogo';
 import { useLanguage } from '../../../context/LanguageContext';
@@ -74,9 +75,11 @@ export default function MobileMenu({ onClose, onOpenQuoteModal, onOpenSearch, me
               </details>
             ))}
             <a href="/#why-us" className="home-commerce-mobile-link" onClick={dismiss}>{t('nav.aboutUs', '회사 소개')}</a>
-            <Link to="/destinations/da-nang#trip-builder" className="home-commerce-mobile-link" onClick={dismiss}>
-              <BriefcaseBusiness size={17} aria-hidden="true" />{tripLabel}
-            </Link>
+            <MyTripNavLink
+              className="home-commerce-mobile-link"
+              label={tripLabel}
+              onClick={dismiss}
+            />
           </nav>
 
         </div>

@@ -424,7 +424,7 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
 
 ### MY-TRIP-01 · MT-01
 
-- **MT-03 · ADMIN_AGENT → WEB_AGENT.** Customer V4 bản thô tại `/my-trip`. Presentation ở `MyTrip.jsx`, drawer ở `QuickTrip.jsx`, persistence ở `store.js`, revalidation ở `catalog.js`. Giữ intake v1; v2, CRM snapshot và nghiệm thu synthetic đang mở. Xem checklist tại [MY_TRIP](../docs/features/MY_TRIP.md#mt-03-wire-contract).
+- **MT-03 · ADMIN_AGENT → WEB_AGENT · MT03_FUNCTIONAL_READY_FOR_OWNER_REVIEW.** Customer V4 bản thô tại `https://localhost:3443/my-trip`. Presentation ở `MyTrip.jsx`, `QuickTrip.jsx`, `TripConsultation.jsx`, `myTrip.css`. Store, revalidation, shared validator và server snapshot tách riêng. V1 tương thích, V2/CRM kiểm qua browser + disposable PostgreSQL. Checklist và lệnh test tại [MY_TRIP](../docs/features/MY_TRIP.md#mt-03-wire-contract). Giữ gate canonical, G4, Wave 02 và deploy.
 
 - **MT02_DATA_CONTRACT_READY_FOR_REVIEW · WEB_AGENT/Antigravity.** Dùng Trip/TripItem và configuration 10 loại, import Saved Tour, estimate và Consultation/CRM snapshot theo [field mapping](../docs/features/MY_TRIP.md#mt-02--data-contract-freeze--ready_for_review). Canonical chưa có 028. Chưa triển khai wire schema/runtime. G4 và Accommodation Wave 02 LOCKED.
 
@@ -592,3 +592,72 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
   - Xác nhận **4/4 cổng đã giải phóng hoàn toàn (`0` listeners):** `3443`, `4443`, `3000`, `4302`.
 - **Handoff & Next Step:**
   - Bàn giao toàn quyền chuyển đổi launcher cho `ADMIN_AGENT`. `WEB_AGENT` không tự khởi động lại launcher legacy và không chiếm lại các cổng cho đến khi `ADMIN_AGENT` xác nhận **`RUNTIME_SWITCH_ACCEPTED`**. Sau nghiệm thu, chỉ dùng `start-development.ps1` và `https://localhost:3443` làm entry point Local.
+
+
+### WEB-UX-04 · Experience Collection (PA1)
+
+- **From / To** — WEB_AGENT → Product Owner / WEB_LEAD
+- **Related task** — [WEB-UX-04](ACTIVE_TASKS.md#web-ux-04)
+- **Status** — READY (`READY_FOR_OWNER_REVIEW`)
+- **Resolution** — Hoàn tất thiết kế lại section `#daily-tours` trên `/destinations/da-nang` theo PA1 Luxury Editorial (**"Trải nghiệm Đà Nẵng theo cách của bạn"** / **"나만의 방식으로 즐기는 다낭 체험"**, bỏ số `02`, nền sáng + Navy/Champagne Gold, 5 bộ lọc, card `4:3`, không làm mờ card đóng bán, adaptive `0/1/2/3/carousel`, KO/VI) và sửa `catalogApiAdapter.js` định tuyến `eSIM` và `Fast Track` nghiêm ngặt về `#essentials` (`Travel Essentials`). Khi chưa có sản phẩm trải nghiệm công khai phù hợp cho Đà Nẵng, section hiển thị thẻ **Tư vấn trải nghiệm riêng** kết nối Shared Consultation System (0 sản phẩm giả). Build PASS (`7.46s`), `39/39` unit tests PASS, Playwright Desktop/Tablet/Mobile KO/VI `0` page errors, `overflowX: false`. Xem [báo cáo & 4 screenshots WEB-UX-04](../docs/reports/web/WEB-UX-04_EXPERIENCE-COLLECTION_REPORT.md).
+
+### DANANG-CATALOG-DEMO · PO review và tích hợp Customer
+
+- **Media Quality · 2026-12-08.** Đã kiểm cả 42 hồ sơ, nâng cấp 39 cover qua 34 asset Shared Media, giữ 1 cover đạt. Hyatt và Bảo tàng Đà Nẵng chờ ảnh đúng địa điểm đủ quyền và rộng từ 1600px. Gallery Hyatt/nghiệp vụ giữ nguyên. Chrome 3443 kiểm các section và Marketplace. 29 slug draft và 24 hash cover draft trả 404 trên Production Public. [Bằng chứng và nguồn ảnh](../docs/reports/web/DA-NANG_CATALOG-DEMO-DATA_REPORT.md#media-quality-improvement).
+
+- **DANANG_DEMO_DATA_IMPLEMENTED_AND_VERIFIED · 2026-12-08.** 10 ảnh Shared Media khớp hash và actor Admin. Canonical đã ghi 29 Draft/Closed cùng 4 placement Tour riêng, giữ 42 UUID trên 10 danh mục. [Chrome tại 3443](https://localhost:3443/destinations/da-nang) đã đối chiếu danh sách protected và thấy 4 mục mỗi nhóm trải nghiệm ở KO/VI. Production Public trả 404 cho 29 slug và 10 ảnh minh họa. Không đổi G4. [Bằng chứng nghiệm thu](../docs/reports/web/DA-NANG_CATALOG-DEMO-DATA_REPORT.md#ghi-canonical-và-nghiệm-thu-chrome).
+
+- **Complete Implementation · 2026-12-08.** PO duyệt DDL và release image gốc + đúng hai module. Backup canonical `danang-preview-HjQV1QNH`; API release `danang-protected-preview-20261208-release` chạy, readiness 200, preview 401 ẩn danh và 13 UUID public giữ nguyên. Chờ phiên Admin Chrome 3443 để tải Shared Media và nhập batch có audit actor. Giữ G4 LOCKED. [Bằng chứng](../docs/reports/web/DA-NANG_CATALOG-DEMO-DATA_REPORT.md#triển-khai-protected-preview-shared-api).
+
+- **Runtime Correction · 2026-12-08.** [Đà Nẵng trên 3443](https://localhost:3443/destinations/da-nang) là URL nghiệm thu duy nhất. Đã dừng 4343 và 4319, giữ 42 hồ sơ disposable và 10 ảnh. Shared Catalog trả đúng 13 UUID nền, 29 mẫu trả 404 công khai. WEB_AGENT phối hợp ADMIN_AGENT khi chốt preview qua Shared API và media trên 3443. [Xác minh và chuẩn bị nhập](../docs/reports/web/DA-NANG_CATALOG-DEMO-DATA_REPORT.md#runtime-correction-và-kế-hoạch-nhập-shared-catalog).
+
+- **WEB_AGENT → Product Owner / WEB_LEAD.** Đã rà soát 13 section và chuẩn bị 42 mục trên 10 danh mục. PO duyệt 26 mẫu mới, 3 UUID Lưu trú HOLD có điều kiện và 4 placement Tour riêng dùng UUID hiện hữu. Chưa ghi Catalog.
+- **Tích hợp.** Dùng Shared Catalog destination và category, giữ `day-tour` thuộc `experiences`, giữ eSIM/Fast Track ở Essentials. Trước khi chạy demo cô lập, xác minh inventory Admin, nguồn HOLD, ảnh, highlights và nhãn Xe riêng, rồi kiểm guard và CTA trong cả KO/VI. Dùng protected preview cho Lưu trú Draft/Closed. [Manifest và field mapping](../docs/reports/web/DA-NANG_CATALOG-DEMO-DATA_REPORT.md#field-mapping-và-handoff-web_agent).
+
+
+### WEB-UX-05 · Travel Lifestyle Explorer (PA3)
+
+- **From / To** — WEB_AGENT → Product Owner / WEB_LEAD
+- **Related task** — [WEB-UX-05](ACTIVE_TASKS.md#web-ux-05)
+- **Status** — READY (`READY_FOR_OWNER_REVIEW`)
+- **Resolution** — Hoàn tất thiết kế lại section `#vouchers` trên `/destinations/da-nang` theo PA3 **Travel Lifestyle Explorer** (**"Hoàn thiện kỳ nghỉ của bạn"** / **"완벽한 휴가를 완성하는 셀렉션"**, bỏ số `03`, nền ivory + Navy/Champagne Gold, 3 tab Vé tham quan / Ẩm thực / Spa & Wellness, bố cục Desktop 55/45, chuyển tab crossfade + slide + image scale đồng bộ không nhấp nháy, scroll reveal nhẹ không pin, loại bỏ hoàn toàn `LUXURY_RESORT`, nối Marketplace theo danh mục Đà Nẵng và Shared Consultation System). Build PASS (`10.06s`), `39/39` unit tests PASS, Playwright Desktop/Tablet/Mobile KO/VI + video chuyển tab `0` page errors, `overflowX: false`. Xem [báo cáo, ảnh chụp & video WEB-UX-05](../docs/reports/web/WEB-UX-05_TRAVEL-LIFESTYLE-EXPLORER_REPORT.md).
+
+
+### WEB-UX-02 · Global Scroll Hold Experience (Merged)
+
+- **From / To** — WEB_AGENT → Product Owner / WEB_LEAD
+- **Related task** — [WEB-UX-02](ACTIVE_TASKS.md#web-ux-02)
+- **Status** — READY (`READY_FOR_OWNER_REVIEW`)
+- **Resolution** — Đã bổ sung **Global Scroll Hold Experience** (`ScrollHoldSection.jsx/.css`) vào `/destinations/da-nang` cho 6 section chưa có pin (`#private-packages` 45vh, `#daily-tours` 40vh, `#vouchers` 55vh, `#essentials` 38vh, `#journal` 48vh, `TripBuilderMorph` 42vh), bảo toàn nguyên vẹn 6 section đã có pin cinematic/3D riêng (`#hero`, `#discover`, `#accommodation`, `#attractions`, `#culinary`, `#itinerary`). 4 giai đoạn Entrance → Content Reveal → Reading Hold (nội dung đứng yên 100%) → Smooth Exit, tự động bỏ pin nếu section cao hơn viewport, giảm ~50% trên Tablet, tắt pin trên Mobile & `prefers-reduced-motion`. Build PASS (`9.24s`), `39/39` tests PASS, Playwright cuộn toàn trang Hero → Footer + cuộn ngược + Mobile native scroll đều đạt (`0` page errors, `overflowX: false`). Xem [báo cáo & video cuộn toàn trang WEB-UX-02](../docs/reports/web/WEB-UX-02_RESPONSIVE-VIEWPORT-SCROLL-HOLD_REPORT.md).
+
+
+### WEB-UX-06 · Travel Essentials Scroll Reveal
+
+- **From / To** — WEB_AGENT → Product Owner / WEB_LEAD
+- **Related task** — [WEB-UX-06](ACTIVE_TASKS.md#web-ux-06)
+- **Status** — READY (`READY_FOR_OWNER_REVIEW`)
+- **Resolution** — Hoàn tất nâng cấp `#essentials` (**"Sẵn sàng cho hành trình riêng"** / **"프라이빗 여정을 위한 필수 케어"**, bỏ số `04`) giữ bố cục danh sách dịch vụ tối giản, thứ tự hành trình Fast Track → Xe riêng → eSIM → Hướng dẫn viên, 4 icon duotone Navy & Champagne Gold riêng, GSAP ScrollTrigger + Lenis sequential reveal (`opacity` giữ nguyên sau khi hiện) + CTA cuối timeline + Reading Hold (`100vh` Desktop / `58vh` Tablet / native scroll Mobile), gỡ `ScrollHoldSection` trùng pin trong `DaNangExperiencePage.jsx`. Build PASS (`8.45s`), `39/39` unit tests PASS, Playwright Desktop/Tablet/Mobile KO/VI + video cuộn thực tế `0` page errors, `overflowX: false`. Xem [báo cáo, ảnh & video WEB-UX-06](../docs/reports/web/WEB-UX-06_TRAVEL-ESSENTIALS-SCROLL-REVEAL_REPORT.md).
+
+
+### WEB-UX-07 · Compact Trip Designer (PA1)
+
+- **From / To** — WEB_AGENT → Product Owner / WEB_LEAD
+- **Related task** — [WEB-UX-07](ACTIVE_TASKS.md#web-ux-07)
+- **Status** — READY (`READY_FOR_OWNER_REVIEW`)
+- **Resolution** — Hoàn tất thiết kế lại `TripBuilderMorph` theo PA1 **Compact Trip Designer** (**"Thiết kế chuyến đi của riêng bạn"** / **"나만의 맞춤 여행 설계"**, 4 bước Thông tin → Dịch vụ → Trải nghiệm → Xác nhận bảo toàn toàn bộ trường nghiệp vụ của 7 bước cũ, Desktop 60/40 với Summary sticky Navy & Champagne Gold + ảnh điểm đến, Mobile collapsible summary, không tự gán khách sạn/xe/HDV/vé bay — hiển thị `"Chưa chọn"` khi chưa chọn, tự động đồng bộ `My Trip` & `SavedPrivateTours` chỉ dùng giá Backend hợp lệ, nối Shared Consultation System, gỡ scroll pinning cho form nhập liệu). Build PASS (`8.64s`), `39/39` unit tests PASS, Playwright 4 bước Desktop/Mobile KO/VI + video luồng thực tế `0` page errors, `overflowX: false`. Xem [báo cáo, 9 ảnh chụp & video WEB-UX-07](../docs/reports/web/WEB-UX-07_COMPACT-TRIP-DESIGNER_REPORT.md).
+
+
+### WEB-UX-08 · Shared Footer Unification
+
+- **From / To** — WEB_AGENT → Product Owner / WEB_LEAD
+- **Related task** — [WEB-UX-08](ACTIVE_TASKS.md#web-ux-08)
+- **Status** — READY (`READY_FOR_OWNER_REVIEW`)
+- **Resolution** — Đã thay thế `DestinationFooter` trên `DaNangExperiencePage.jsx` bằng trực tiếp **Shared Homepage Footer** (`components/layout/Footer/Footer.jsx`, không chỉnh sửa 1 dòng nào trên Homepage Footer, bảo toàn 100% Brand Closing Screen `CinematicEndingScene` ngay phía trên). Giữ lại `DestinationFooter.jsx/.css` do `HanoiExperiencePage.jsx` vẫn đang import. Build PASS (`9.40s`), `39/39` unit tests PASS, Playwright xác minh Homepage & Đà Nẵng hiển thị đồng nhất 100% `footer.luxury-editorial-footer`, KO/VI, Desktop/Mobile, `0` page errors, `overflowX: false`.
+
+
+### MY-TRIP-01 · MT-03 UI/UX Finalization
+
+- **From / To** — WEB_AGENT → Product Owner / WEB_LEAD / ADMIN_LEAD
+- **Related task** — MY-TRIP-01 (MT-03)
+- **Status** — READY (`MT03_UIUX_READY_FOR_OWNER_REVIEW`)
+- **Resolution** — Hoàn tất Customer UI/UX Finalization cho `/my-trip` trên nền Functional Implementation đã `ACCEPTED_WITH_LIMITATIONS` (giữ nguyên 100% `store.js`, `catalog.js`, `@superez/contracts/my-trip`, revalidation, price drift và Consultation V2). Đã bỏ nút nổi góc trái `<QuickTrip />` khỏi `App.jsx`, tích hợp Quick Trip Drawer vào Navbar (`Header.jsx`) + link `/my-trip` trên `DestinationHeader.jsx`, thiết kế lại `MyTrip.jsx`, `TripConsultation.jsx`, `myTrip.css` theo phong cách Premium Private Travel Workspace (Desktop 2 cột, sticky cost & consultation panel bên phải, đủ 10 danh mục cấu hình, KO/VI, responsive). Build PASS (`8.22s`), `53/53` tests PASS (`39` web + `14` my-trip store), Playwright Desktop/Tablet/Mobile KO/VI + video tương tác đạt `0` page errors, `overflowX: false`. Xem [MY_TRIP.md](../docs/features/MY_TRIP.md#mt-03--customer-uiux-finalization--mt03_uiux_ready_for_owner_review-2026-12-08). `G4 LOCKED · Wave 02 LOCKED · Live Intake LOCKED · Production Deploy NOT_AUTHORIZED`.

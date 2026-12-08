@@ -12,6 +12,8 @@ import { useLanguage } from '../../../../../context/LanguageContext';
 import { useConsultation } from '../../../../../context/ConsultationContext';
 import { createLiveCatalogRepository } from './catalogApiAdapter.js';
 import { catalogPaths, useCatalog } from '../../../../../pages/Marketplace/catalogClient.js';
+import { useApprovedCatalogPreview, previewProductHref } from '../../../../../pages/Marketplace/approvedCatalogPreview.js';
+import { createInternalPreviewContext } from '../../../../commerce/catalog/publicationPolicy.js';
 import {
   buildCollectionInquiryOptions,
   buildConsultationOptionsFromCommerce,
@@ -35,6 +37,8 @@ const COMMERCE_SECTION_IDS = Object.freeze([
 ]);
 
 const DaNangCommerceContext = createContext(null);
+const emptyItems = Object.freeze([]);
+export const useDaNangPreviewStays = () => useContext(DaNangCommerceContext)?.previewStays ?? emptyItems;
 
 /**
  * Public Catalog API enforces publication policy at PostgreSQL (`published_products` view).
@@ -75,16 +79,22 @@ const DaNangCommerceHost = ({
   const catalogRequest = useCatalog(
     repository ? null : catalogPaths.products({ destination: 'da-nang', privateTourPlacement: 'destination', limit: '50' })
   );
+  const preview = useApprovedCatalogPreview(repository ? null : '/destinations/da-nang');
+  const previewItems = useMemo(() => Array.isArray(preview?.data?.items)
+    ? preview.data.items.map(item => ({ ...item, previewHref: previewProductHref(item.id) }))
+    : emptyItems, [preview]);
+  const previewStays = useMemo(() => previewItems.filter(item => item.categoryId === 'accommodation'), [previewItems]);
 
   const liveRepository = useMemo(
-    () => createLiveCatalogRepository('da-nang', catalogRequest.data?.items ?? []),
-    [catalogRequest.data]
+    () => createLiveCatalogRepository('da-nang', [...(catalogRequest.data?.items ?? []), ...previewItems]),
+    [catalogRequest.data, previewItems]
   );
 
   const activeRepository = repository || liveRepository;
   const visibilityContext = useMemo(
-    () => resolveDaNangCommerceVisibilityContext(visibilityContextOverride),
-    [visibilityContextOverride]
+    () => resolveDaNangCommerceVisibilityContext(visibilityContextOverride)
+      ?? (previewItems.length ? createInternalPreviewContext() : undefined),
+    [visibilityContextOverride, previewItems]
   );
 
   const triggerConsultation = useCallback((consultationOptions, triggerElement = null) => {
@@ -194,6 +204,7 @@ const DaNangCommerceHost = ({
   const contextValue = useMemo(
     () => ({
       repository: activeRepository,
+      previewStays,
       visibilityContext,
       entryRoute,
       overlayControllerRef,
@@ -204,6 +215,7 @@ const DaNangCommerceHost = ({
     }),
     [
       activeRepository,
+      previewStays,
       visibilityContext,
       entryRoute,
       triggerConsultation,

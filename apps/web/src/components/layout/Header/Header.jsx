@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { BriefcaseBusiness, ChevronDown, Menu, Search } from 'lucide-react';
 import MegaMenu from '../MegaMenu/MegaMenu';
 import MobileMenu from '../MobileMenu/MobileMenu';
+import MyTripNavLink from '../../../features/my-trip/MyTripNavLink';
 import DestinationSearchModal from '../../common/DestinationSearch/DestinationSearchModal';
 import BrandLogo from '../../common/BrandLogo/BrandLogo';
 import { BRAND_CONFIG } from '../../../constants/brand.config';
@@ -89,9 +90,7 @@ export default function Header({ onOpenQuoteModal }) {
                 </ul>
               </nav>
               <div className="header-actions">
-                <Link className="home-commerce-trip" to="/destinations/da-nang#trip-builder">
-                  <BriefcaseBusiness size={17} aria-hidden="true" /><span>{tripLabel}</span>
-                </Link>
+                <MyTripNavLink label={tripLabel} />
                 <button ref={searchTrigger} type="button" className="header-search-icon-btn"
                   onClick={() => setSearchOpen(true)} aria-label={t('nav.search', '여행지 검색')}>
                   <Search size={18} aria-hidden="true" />

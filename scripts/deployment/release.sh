@@ -110,7 +110,15 @@ if [[ $action == deploy ]]; then
         if valid_release "$old_current"; then
             cp -- "$old_current/compose.prod.yml" "$candidate/compose.prod.yml"
             if public_admin_mode "$old_current"; then
-                cp -- "$old_current/admin.conf.tunnel" "$old_current/tunnel-release.txt" "$candidate/"
+                if [[ -s $old_current/admin.conf.tunnel && -s $old_current/tunnel-release.txt ]]; then
+                    cp -- "$old_current/admin.conf.tunnel" "$old_current/tunnel-release.txt" "$candidate/"
+                elif [[ ! -e $old_current/admin.conf.tunnel && ! -e $old_current/tunnel-release.txt ]] &&
+                    docker exec superez-api-api-1 node -e 'process.exit(/^[a-f0-9]{64}$/.test(process.env.ADMIN_SHARED_INGRESS_KEY ?? "") ? 0 : 1)'; then
+                    echo 'Shared Admin ingress active. Preserving release rollback without legacy tunnel metadata.'
+                else
+                    echo 'Admin ingress rollback metadata is incomplete.' >&2
+                    exit 1
+                fi
             fi
             if [[ -s $old_current/prod01-apex-previous.txt ]]; then
                 for file in prod01-apex-before.conf prod01-apex-live.conf prod01-apex-previous.txt; do

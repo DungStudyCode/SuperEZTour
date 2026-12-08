@@ -418,6 +418,19 @@
           }
         ]
       },
+      "myTrip": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schemaVersion": { "type": "integer" },
+          "tripId": { "type": "string" },
+          "requestKind": { "type": "string" },
+          "primaryDestinationId": { "type": "string" },
+          "destinationIds": { "type": "array", "items": { "type": "string" } },
+          "items": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "capturedAt": { "type": "string" }
+        }
+      },
       "privateTour": {
         "type": "object",
         "additionalProperties": false,

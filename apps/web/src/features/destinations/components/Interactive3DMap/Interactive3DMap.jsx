@@ -310,6 +310,14 @@ const Interactive3DMap = ({ attractionsData }) => {
   const [isExperiencesOpen, setIsExperiencesOpen] = useState(false);
   const arrivalTimerRef = useRef(null);
   const prevActiveMarkerIdRef = useRef(initialLandmarkId);
+  const manualCameraOverrideRef = useRef(false);
+  const hybridCameraRafRef = useRef(null);
+  const progressBarFillRef = useRef(null);
+  const progressPhaseLabelRef = useRef(null);
+  const isKoreanRef = useRef(isKorean);
+  useEffect(() => {
+    isKoreanRef.current = isKorean;
+  }, [isKorean]);
 
   // Active overview camera configuration based on destination
   const activeOverviewCamera = useMemo(() => {
@@ -605,6 +613,7 @@ const Interactive3DMap = ({ attractionsData }) => {
 
   const handleSelectLandmark = useCallback(
     (landmarkId) => {
+      manualCameraOverrideRef.current = true;
       isUserInteractingRef.current = false;
       enterManualMode();
       flyToLandmark(landmarkId, 'explicit');
@@ -618,6 +627,7 @@ const Interactive3DMap = ({ attractionsData }) => {
   }, [handleSelectLandmark]);
 
   const resetToOverview = useCallback(() => {
+    manualCameraOverrideRef.current = true;
     isUserInteractingRef.current = false;
     enterManualMode();
     setIsOverviewMode(true);
@@ -742,6 +752,7 @@ const Interactive3DMap = ({ attractionsData }) => {
             // Never call mapInstance.stop() inside dragstart/zoomstart when user gesture is already driving MapLibre
             mapInstance.on('dragstart', (evt) => {
               if (evt?.originalEvent) {
+                manualCameraOverrideRef.current = true;
                 isUserInteractingRef.current = true;
                 lastCameraTargetIdRef.current = null;
                 enterManualModeRef.current?.();
@@ -750,6 +761,7 @@ const Interactive3DMap = ({ attractionsData }) => {
 
             mapInstance.on('zoomstart', (evt) => {
               if (evt?.originalEvent) {
+                manualCameraOverrideRef.current = true;
                 isUserInteractingRef.current = true;
                 lastCameraTargetIdRef.current = null;
                 enterManualModeRef.current?.();
@@ -1105,23 +1117,168 @@ const Interactive3DMap = ({ attractionsData }) => {
 
     mm.add(
       {
-        isDesktop: '(min-width: 993px) and (min-height: 561px)',
-        isMobile: '(max-width: 992px)',
-        isShortHeight: '(max-height: 560px)',
+        isFullDesktop: '(min-width: 1200px) and (min-height: 700px)',
+        isCompactDesktopOrTablet:
+          '(min-width: 769px) and (max-width: 1199px), (min-width: 769px) and (max-height: 699px)',
+        isMobile: '(max-width: 768px)',
         reduceMotion: '(prefers-reduced-motion: reduce)'
       },
       (context) => {
-        const { isDesktop, reduceMotion, isShortHeight } = context.conditions;
+        const { isFullDesktop, isCompactDesktopOrTablet, reduceMotion } = context.conditions;
         if (reduceMotion) return;
 
-        // Non-pinned smooth entrance (Da Nang PA1 & Hanoi Travel Atlas):
-        // Never hides Discovery Panel at opacity: 0 when jumping directly or lazy-mounting in view.
+        // Da Nang PA1 Cinematic Hybrid Scroll Experience (Desktop/Laptop full, Tablet reduced, Mobile unpinned)
+        if (!isTravelAtlas) {
+          if (!isFullDesktop && !isCompactDesktopOrTablet) {
+            return; // Mobile: zero pinning, immediate touch interaction
+          }
+
+          const pinDistance = isFullDesktop ? '+=100%' : '+=60%';
+          const startPitch = isFullDesktop ? 24 : 30;
+          const endPitch = isFullDesktop ? 62 : 54;
+          const zoomStartDelta = isFullDesktop ? -0.85 : -0.5;
+          const zoomEndDelta = isFullDesktop ? 0.45 : 0.25;
+          const bearingStartDelta = isFullDesktop ? -14 : -8;
+          const bearingEndDelta = isFullDesktop ? 6 : 4;
+          const panelSlideX = isFullDesktop ? 24 : 14;
+
+          const easeInOutCubic = (t) =>
+            t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+          const baseCenter = activeOverviewCamera.center || OVERVIEW_CAMERA.center;
+          const baseZoom = activeOverviewCamera.zoom ?? OVERVIEW_CAMERA.zoom;
+          const baseBearing = activeOverviewCamera.bearing ?? OVERVIEW_CAMERA.bearing;
+
+          const updatePhaseUi = (p) => {
+            if (progressBarFillRef.current) {
+              progressBarFillRef.current.style.transform = `scaleX(${clamp01(p)})`;
+            }
+            if (progressPhaseLabelRef.current) {
+              const ko = isKoreanRef.current;
+              let label;
+              if (manualCameraOverrideRef.current || p >= 0.8) {
+                label = ko ? '자유 탐색 모드' : 'Tương tác tự do';
+              } else if (p < 0.2) {
+                label = ko ? '01 · 시네마틱 오프닝' : '01 · Mở màn toàn cảnh';
+              } else if (p < 0.5) {
+                label = ko ? '02 · 3D 지형 하강' : '02 · Góc nhìn địa hình 3D';
+              } else {
+                label = ko ? '03 · 명소 & 패널 공개' : '03 · Điểm đến & Khám phá';
+              }
+              if (progressPhaseLabelRef.current.textContent !== label) {
+                progressPhaseLabelRef.current.textContent = label;
+              }
+            }
+          };
+
+          const applyScrollChoreography = (p) => {
+            updatePhaseUi(p);
+
+            // Phase 2 (20% - 50%): Scroll-driven 3D aerial camera descent (yields immediately on manual interaction)
+            if (!manualCameraOverrideRef.current && !isUserInteractingRef.current && mapRef.current) {
+              const camRaw = clamp01((p - 0.2) / 0.3);
+              const camT = easeInOutCubic(camRaw);
+              if (hybridCameraRafRef.current) {
+                cancelAnimationFrame(hybridCameraRafRef.current);
+              }
+              hybridCameraRafRef.current = requestAnimationFrame(() => {
+                hybridCameraRafRef.current = null;
+                const map = mapRef.current;
+                if (!map || manualCameraOverrideRef.current || isUserInteractingRef.current) return;
+                map.jumpTo({
+                  center: baseCenter,
+                  zoom: baseZoom + zoomStartDelta + (zoomEndDelta - zoomStartDelta) * camT,
+                  pitch: startPitch + (endPitch - startPitch) * camT,
+                  bearing: baseBearing + bearingStartDelta + (bearingEndDelta - bearingStartDelta) * camT
+                });
+              });
+            }
+
+            // Phase 3 (50% - 76%): Staggered numbered markers reveal (never mutates MapLibre marker wrapper transform)
+            const markers = markersRef.current;
+            if (markers.length > 0) {
+              const total = markers.length;
+              markers.forEach((marker, idx) => {
+                const visual = marker.getElement()?.querySelector('.atlas-marker-visual');
+                if (!visual) return;
+                if (manualCameraOverrideRef.current || p >= 0.78) {
+                  visual.style.opacity = '';
+                  visual.style.transform = '';
+                  return;
+                }
+                const startAt = 0.5 + (idx / Math.max(total, 1)) * 0.18;
+                const localT = clamp01((p - startAt) / 0.12);
+                const eased = 1 - Math.pow(1 - localT, 3);
+                visual.style.opacity = String(0.18 + eased * 0.82);
+                visual.style.transform = `scale(${(0.72 + eased * 0.28).toFixed(3)})`;
+              });
+            }
+          };
+
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              start: 'top top',
+              end: pinDistance,
+              pin: true,
+              scrub: 0.75,
+              anticipatePin: 1,
+              invalidateOnRefresh: true,
+              onUpdate: (self) => applyScrollChoreography(self.progress)
+            }
+          });
+
+          // Phase 1 (0% - 20%): Cinematic reveal of Header & Map Frame (starts softly visible, never blank)
+          if (headerRef.current) {
+            tl.fromTo(
+              headerRef.current,
+              { opacity: 0.45, y: 14 },
+              { opacity: 1, y: 0, duration: 0.2, ease: 'power2.out' },
+              0
+            );
+          }
+          if (mapContainerRef.current) {
+            tl.fromTo(
+              mapContainerRef.current,
+              { opacity: 0.78, scale: 0.98 },
+              { opacity: 1, scale: 1, duration: 0.2, ease: 'power2.out' },
+              0
+            );
+          }
+
+          // Phase 3 (50% - 80%): Discovery Panel glides smoothly into final 65/35 lock
+          if (panelRef.current) {
+            tl.fromTo(
+              panelRef.current,
+              { opacity: 0.35, x: panelSlideX },
+              { opacity: 1, x: 0, duration: 0.28, ease: 'power2.out' },
+              0.5
+            );
+          }
+
+          // Phase 4 (80% - 100%): Gentle settle hold returning full interactive control
+          tl.to({}, { duration: 0.2 }, 0.8);
+
+          return () => {
+            if (hybridCameraRafRef.current) {
+              cancelAnimationFrame(hybridCameraRafRef.current);
+              hybridCameraRafRef.current = null;
+            }
+            markersRef.current.forEach((marker) => {
+              const visual = marker.getElement()?.querySelector('.atlas-marker-visual');
+              if (visual) {
+                visual.style.opacity = '';
+                visual.style.transform = '';
+              }
+            });
+          };
+        }
+
+        // Hanoi Travel Atlas mode: non-pinned staggered entrance
         if (!pinSection) {
           const rect = containerRef.current.getBoundingClientRect();
-          const alreadyInView = rect.top < window.innerHeight * 0.95;
-          if (alreadyInView) {
-            return;
-          }
+          if (rect.top < window.innerHeight * 0.95) return;
           const filterBarEl = containerRef.current.querySelector('.atlas-filters-bar');
           const footerBarEl = containerRef.current.querySelector('.atlas-footer-bar');
           gsap.fromTo(
@@ -1147,61 +1304,13 @@ const Interactive3DMap = ({ attractionsData }) => {
               }
             }
           );
-          return;
-        }
-
-        // Legacy Da Nang pinned timeline (100% preserved)
-        const pinDistance =
-          isDesktop && !isShortHeight
-            ? '+=200%'
-            : !isShortHeight
-            ? '+=130%'
-            : null;
-
-        if (!pinDistance) return;
-
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: 'top top',
-            end: pinDistance,
-            pin: true,
-            scrub: 1.2,
-            anticipatePin: 1
-          }
-        });
-
-        if (kickerRef.current) {
-          tl.fromTo(kickerRef.current, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.18 }, 0);
-        }
-        if (titleRef.current) {
-          tl.fromTo(titleRef.current, { opacity: 0, y: 25 }, { opacity: 1, y: 0, duration: 0.22 }, 0.05);
-        }
-        if (cartBadgeRef.current) {
-          tl.fromTo(cartBadgeRef.current, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.18 }, 0.08);
-        }
-        if (mapContainerRef.current) {
-          tl.fromTo(
-            mapContainerRef.current,
-            { opacity: 0.75, scale: 0.96 },
-            { opacity: 1, scale: 1, ease: 'power2.out', duration: 0.25 },
-            0.18
-          );
-        }
-        if (panelRef.current) {
-          tl.fromTo(
-            panelRef.current,
-            { opacity: 0, x: 40 },
-            { opacity: 1, x: 0, ease: 'power2.out', duration: 0.28 },
-            0.42
-          );
         }
       },
       containerRef
     );
 
     return () => mm.revert();
-  }, [pinSection]);
+  }, [pinSection, isTravelAtlas, activeOverviewCamera]);
 
   const handleFilterSelect = useCallback(
     (catId) => {
@@ -1293,6 +1402,18 @@ const Interactive3DMap = ({ attractionsData }) => {
             onSelectStep={handleSelectLandmark}
             onResumeDiscovery={resumeScrollDiscovery}
           />
+        )}
+
+        {/* Subtle Navy & Champagne Gold Scroll Progress Indicator (Da Nang PA1 Hybrid) */}
+        {!isTravelAtlas && (
+          <div className="dn-atlas-scroll-progress" aria-hidden="true">
+            <div className="dn-atlas-progress-track">
+              <span className="dn-atlas-progress-fill" ref={progressBarFillRef} />
+            </div>
+            <span className="dn-atlas-progress-phase" ref={progressPhaseLabelRef}>
+              {isKorean ? '01 · 시네마틱 오프닝' : '01 · Mở màn toàn cảnh'}
+            </span>
+          </div>
         )}
 
         {/* Atlas Stage: Map + Editorial Detail Panel */}

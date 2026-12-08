@@ -1,6 +1,7 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addItem, loadTrips, newTrip, updateTrip } from './store.js';
+import { addItem, editItem, loadTrips, newTrip, updateTrip } from './store.js';
+import { normalizeConfiguration, tripFields } from '@superez/contracts/my-trip';
 
 test('expiration is independent and the active trip falls back after 30 days', () => {
   const expired = { ...newTrip('Expired'), updatedAt: '2026-10-01T00:00:00Z' };
@@ -28,4 +29,55 @@ test('unchanged trip does not have its lease renewed', () => {
   const trip = newTrip('Travel');
   const result = updateTrip({ trips: [trip] }, trip.id, previous => previous);
   assert.equal(result.trips[0], trip);
+});
+
+for (const [kind, fields] of Object.entries(tripFields)) {
+  test(`${kind}: discriminated schema and date-specific duplicate rule`, () => {
+    const date = Object.keys(fields).find(field => fields[field] === 'date');
+    const undated = normalizeConfiguration(kind, { kind });
+    const dated = normalizeConfiguration(kind, { kind, [date]: '2027-04-06' });
+    assert.ok(undated && dated);
+    assert.equal(normalizeConfiguration(kind, { kind, [date]: '2027-02-30' }), null);
+    const item = { id:'one', productId:'product', destinationId:'ha-noi', categoryId:kind, configuration:dated, quantity:1 };
+    const trip = addItem(newTrip('Travel'), item);
+    const duplicate = addItem(trip, { ...item, id:'two' });
+    assert.equal(duplicate.items.length, 1);
+    assert.equal(duplicate.items[0].quantity, kind === 'attraction-tickets' ? 2 : 1);
+    assert.equal(addItem(duplicate, { ...item, id:'three', configuration:undated }).items.length, 2);
+  });
+}
+
+test('ticket edits merge same-day quantities and keep the original item ID', () => {
+  const kind = 'attraction-tickets';
+  const item = { id:'first', productId:'product', destinationId:'ha-noi', categoryId:kind,
+    configuration:{kind,serviceDate:'2027-04-06',slotId:'morning'}, quantity:2 };
+  const second = { ...item, id:'second', configuration:{...item.configuration,slotId:'evening'}, quantity:3 };
+  const trip = addItem(addItem(newTrip('Travel'), item), second);
+  const merged = editItem(trip, { ...second, configuration:item.configuration });
+  assert.deepEqual(merged.items.map(entry => [entry.id, entry.quantity]), [['first',5]]);
+});
+
+
+test('equivalent undated travel essentials merge quantity while distinct configurations stay separate', () => {
+  const esimBase = {
+    id: 'esim-1',
+    productId: 'prod-esim',
+    categoryId: 'experiences',
+    destinationId: 'da-nang',
+    configuration: normalizeConfiguration('experiences', { kind: 'experiences' }),
+    quantity: 1,
+    displaySnapshot: { slug: 'vietnam-travel-data-esim', name: { ko: '베트남 eSIM', vi: 'eSIM Việt Nam' }, coverUrl: null },
+  };
+  const trip1 = addItem(newTrip('Da Nang'), esimBase);
+  const trip2 = addItem(trip1, { ...esimBase, id: 'esim-2' });
+  assert.equal(trip2.items.length, 1);
+  assert.equal(trip2.items[0].quantity, 2);
+
+  const datedEsim = {
+    ...esimBase,
+    id: 'esim-3',
+    configuration: normalizeConfiguration('experiences', { kind: 'experiences', serviceDate: '2027-05-01' }),
+  };
+  const trip3 = addItem(trip2, datedEsim);
+  assert.equal(trip3.items.length, 2);
 });

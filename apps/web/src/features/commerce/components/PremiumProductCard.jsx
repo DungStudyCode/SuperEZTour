@@ -145,8 +145,9 @@ export default function PremiumProductCard({
   // PC06: Existing price formatter & quote-only status
   const price = product.price;
   const isPaused = product.salesStatus === 'paused' || product.salesStatus === 'closed';
-  const hidePrice = product.categoryId === 'private-tours' && isPaused;
-  const salesLabel = product.categoryId === 'private-tours' || isPaused
+  const hidePrice = product.illustrative || (product.categoryId === 'private-tours' && isPaused);
+  const salesLabel = product.illustrative ? (isKo ? '상품 예시' : 'Sản phẩm minh họa') :
+    product.categoryId === 'private-tours' || isPaused
     ? privateTourSalesLabel(product.salesStatus, locale) : '';
   const priceText = hidePrice ? null : formatCatalogPriceAmount(price, locale);
   const unitText = price?.unit ? basisLabel(price, locale) : '';

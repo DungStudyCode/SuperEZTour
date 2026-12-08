@@ -135,36 +135,28 @@ export const DEFAULT_TRIP_STATE = {
   durationDays: 4,
   adultsCount: 2,
   childrenCount: 0,
-  
-  // Step 2: Accommodation
-  accommodationType: 'resort', // '4star' | '5star' | 'resort' | 'villa' | 'self'
+
+  // Step 2: Services (all unset by default — never auto-assigned!)
+  accommodationType: '', // '' | '4star' | '5star' | 'resort' | 'villa' | 'self'
   accommodationName: '',
   accommodationPropertyId: '',
-  
-  // Step 3: Transportation
-  transportType: 'suv-7', // 'suv-7' | 'van-16' | 'limousine-vip' | 'coach-35' | 'coach-45' | 'consultant'
-  
-  // Step 4: Guide
-  guideOption: 'dedicated', // 'dedicated' | 'none'
-  guideLanguage: 'Tiếng Việt', // 'Tiếng Việt' | 'Tiếng Anh' | 'Tiếng Hàn' | 'Tiếng Trung'
-  
-  // Step 5: Flights
-  flightOption: 'need_support', // 'need_support' | 'have_ticket' | 'undecided'
+  transportType: '', // '' | 'suv-7' | 'van-16' | 'limousine-vip' | 'coach-35' | 'coach-45' | 'consultant'
+  guideOption: '', // '' | 'dedicated' | 'none'
+  guideLanguage: 'Tiếng Việt',
+  flightOption: '', // '' | 'need_support' | 'have_ticket' | 'undecided'
   departureCity: 'Hà Nội',
-  
-  // Step 6: Attractions & Culinary
-  selectedAttractions: ['ba-na-hills', 'hoi-an-ancient-town', 'my-khe-beach'],
-  culinaryPreferences: ['Đặc sản địa phương', 'Hải sản tươi sống'],
+
+  // Step 3: Experiences (Attractions & Culinary)
+  selectedAttractions: [],
+  culinaryPreferences: [],
   specialRequests: '',
-  
-  // Step 7: Contact Info
+
+  // Step 4: Confirm & Contact Info
   contactName: '',
   contactPhone: '',
   contactEmail: '',
   preferredChannel: 'zalo', // 'zalo' | 'phone' | 'whatsapp'
   agreePrivacy: true,
-  
-  // Status
 };
 
 export const TripBuilderProvider = ({ children, destinationConfig }) => {
@@ -181,19 +173,47 @@ export const TripBuilderProvider = ({ children, destinationConfig }) => {
     return DEFAULT_TRIP_STATE.selectedAttractions;
   }, []);
 
-  const [tripState, setTripState] = useState(() => ({
-    ...DEFAULT_TRIP_STATE,
-    destination: isKorean ? (destinationConfig?.nameKr || '다낭') : (destinationConfig?.name || 'Đà Nẵng'),
-    destinationSlug: destinationConfig?.slug || 'da-nang',
-    durationDays: isHanoi ? 3 : DEFAULT_TRIP_STATE.durationDays,
-    accommodationType: isHanoi ? 'heritage' : DEFAULT_TRIP_STATE.accommodationType,
-    accommodationName: isHanoi ? '' : DEFAULT_TRIP_STATE.accommodationName,
-    accommodationPropertyId: isHanoi ? '' : DEFAULT_TRIP_STATE.accommodationPropertyId,
-    selectedAttractions: getInitialSelectionsForDestination(destinationConfig),
-    culinaryPreferences: isHanoi ? [] : DEFAULT_TRIP_STATE.culinaryPreferences,
-    guideLanguage: isKorean ? '한국어 (전담)' : 'Tiếng Việt',
-    departureCity: isKorean ? '인천 (ICN)' : (isHanoi ? 'TP. Hồ Chí Minh (SGN)' : 'Hà Nội')
-  }));
+  const [tripState, setTripState] = useState(() => {
+    const slug = destinationConfig?.slug || 'da-nang';
+    const baseState = {
+      ...DEFAULT_TRIP_STATE,
+      destination: isKorean ? (destinationConfig?.nameKr || '다낭') : (destinationConfig?.name || 'Đà Nẵng'),
+      destinationSlug: slug,
+      durationDays: isHanoi ? 3 : DEFAULT_TRIP_STATE.durationDays,
+      accommodationType: '',
+      accommodationName: '',
+      accommodationPropertyId: '',
+      selectedAttractions: getInitialSelectionsForDestination(destinationConfig),
+      culinaryPreferences: [],
+      guideLanguage: isKorean ? '한국어 (전담)' : 'Tiếng Việt',
+      departureCity: isKorean ? '인천 (ICN)' : (isHanoi ? 'TP. Hồ Chí Minh (SGN)' : 'Hà Nội'),
+    };
+    try {
+      const saved = sessionStorage.getItem(`superez_trip_designer_${slug}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            ...baseState,
+            ...parsed,
+            currentStep: Math.min(Math.max(Number(parsed.currentStep) || 1, 1), 4),
+          };
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return baseState;
+  });
+
+  useEffect(() => {
+    try {
+      const slug = tripState.destinationSlug || 'da-nang';
+      sessionStorage.setItem(`superez_trip_designer_${slug}`, JSON.stringify(tripState));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [tripState]);
 
   useEffect(() => {
     setTripState((prev) => {
@@ -241,14 +261,14 @@ export const TripBuilderProvider = ({ children, destinationConfig }) => {
   const setStep = useCallback((step) => {
     setTripState((prev) => ({
       ...prev,
-      currentStep: Math.min(Math.max(step, 1), 7)
+      currentStep: Math.min(Math.max(step, 1), 4)
     }));
   }, []);
 
   const nextStep = useCallback(() => {
     setTripState((prev) => ({
       ...prev,
-      currentStep: Math.min(prev.currentStep + 1, 7)
+      currentStep: Math.min(prev.currentStep + 1, 4)
     }));
   }, []);
 
@@ -297,13 +317,13 @@ export const TripBuilderProvider = ({ children, destinationConfig }) => {
         update.currentStep = 2;
       } else if (serviceType === 'transportation') {
         update.transportType = value.id || 'suv-7';
-        update.currentStep = 3;
+        update.currentStep = 2;
       } else if (serviceType === 'guide') {
         update.guideOption = 'dedicated';
-        update.currentStep = 4;
+        update.currentStep = 2;
       } else if (serviceType === 'flights') {
         update.flightOption = 'need_support';
-        update.currentStep = 5;
+        update.currentStep = 2;
       } else if (serviceType === 'attraction') {
         if (!update.selectedAttractions.includes(value)) {
           update.selectedAttractions = [...update.selectedAttractions, value];

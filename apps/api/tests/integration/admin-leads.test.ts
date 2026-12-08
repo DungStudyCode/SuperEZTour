@@ -13,7 +13,8 @@ import { bootstrap } from '../../src/modules/admin/bootstrap.ts';
 import { deliverNotification } from '../../src/modules/notifications/worker.ts';
 import { synthetic } from '../fixtures/setup.ts';
 import { disposableConfig } from '../support/disposable-config.ts';
-import { testClusterDir,verifyPool } from '../support/database-target-guard.ts';
+import { roleFor,testClusterDir,verifyPool } from '../support/database-target-guard.ts';
+import { insertCatalogFixtures } from '../support/seed-catalog.ts';
 
 const origin='http://127.0.0.1:4302';
 const mounted='/api/v1/admin';
@@ -62,6 +63,137 @@ test('Lead Management on the registered disposable PostgreSQL target', {timeout:
   const permanent='Synthetic local lead integration 2026';
   await bootstrap(owner,'lead-admin@example.test','Lead administrator',permanent);
   const admin=await signIn('lead-admin@example.test',permanent);
+  await t.test('My Trip v2 stores a multi-destination general request in existing CRM', async () => {
+    const v2 = { ...synthetic(), schemaVersion: 2, entry: { source: 'my-trip', route: '/my-trip', locale: 'vi' },
+      myTrip: { tripId: randomUUID(), destinationIds: ['ha-noi','da-nang'], requestKind: 'GENERAL', items: [] } };
+    const key = randomUUID();
+    const submit = () => api.inject({method:'POST',url:'/api/v2/leads',headers:{'idempotency-key':key},payload:v2});
+    const response = await submit();
+    assert.equal(response.statusCode,201,response.body);
+    assert.equal((await submit()).statusCode,200);
+    const list = await r('GET','/leads?reference='+response.json().reference,admin);
+    const record = list.json().items[0];
+    const detail = await r('GET','/leads/'+record.id,admin);
+    assert.equal(detail.statusCode,200,detail.body);
+    assert.deepEqual(detail.json().myTrip.destinationIds,['ha-noi','da-nang']);
+    assert.equal(detail.json().myTrip.requestKind,'GENERAL');
+    await owner.query('DELETE FROM superez_leads.leads WHERE id=$1',[record.id]);
+  });
+  await t.test('My Trip services validate canonical product revisions and preserve the snapshot', async () => {
+    const db = await owner.connect();
+    try { await insertCatalogFixtures(db); } finally { db.release(); }
+    const runtimeRole = roleFor(record,'runtime');
+    await owner.query(`GRANT USAGE ON SCHEMA superez_catalog TO ${runtimeRole};
+      GRANT SELECT ON superez_catalog.published_products,superez_catalog.public_private_tour_pricing TO ${runtimeRole}`);
+    const { rows } = await owner.query(`INSERT INTO superez_catalog.products
+      (id,slug,category_id,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,overview_ko,overview_vi,
+       cover_url,cover_alt_ko,cover_alt_vi,price_mode,publication,sales_status,verified_at,first_published_at)
+      SELECT gen_random_uuid(),'mt03-'||category_id,category_id,primary_destination_id,name_ko,name_vi,
+       summary_ko,summary_vi,overview_ko,overview_vi,cover_url,cover_alt_ko,cover_alt_vi,
+       'quote-only','published','inquiry',now(),now()
+      FROM superez_catalog.products WHERE slug IN ('shop03-demo-dining','shop03-demo-spa-wellness')
+      RETURNING id,category_id,primary_destination_id,revision`);
+    assert.equal(rows.length,2);
+    const items = rows.map(row => ({ itemId: randomUUID(), productId: row.id, categoryId: row.category_id,
+      destinationId: row.primary_destination_id, configuration: { kind: row.category_id }, quantity: 1,
+      observedProductRevision: row.revision, estimate: null }));
+    const v2 = { ...synthetic(), schemaVersion: 2, destinationId: 'phu-quoc',
+      entry: { source: 'my-trip', route: '/my-trip', locale: 'vi' },
+      myTrip: { tripId: randomUUID(), destinationIds: ['phu-quoc','nha-trang'], requestKind: 'SERVICES', items } };
+    const submit = () => api.inject({method:'POST',url:'/api/v2/leads',headers:{'idempotency-key':randomUUID()},payload:v2});
+    items[0].observedProductRevision++;
+    const drift = await submit();
+    assert.equal(drift.statusCode,422,drift.body);
+    assert.equal(drift.json().error.fields[0].code,'PRODUCT_CHANGED');
+    items[0].observedProductRevision--;
+    const response = await submit();
+    assert.equal(response.statusCode,201,response.body);
+    const list = await r('GET','/leads?reference='+response.json().reference,admin);
+    const path = '/leads/'+list.json().items[0].id;
+    assert.equal((await r('GET',path)).statusCode,401);
+    const detail = await r('GET',path,admin);
+    assert.deepEqual(detail.json().myTrip.items.map((item:{productId:string})=>item.productId),items.map(item=>item.productId));
+    await owner.query('DELETE FROM superez_leads.leads WHERE id=$1',[list.json().items[0].id]);
+
+    const { rows: [tour] } = await owner.query(`INSERT INTO superez_catalog.products
+      (id,slug,category_id,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,overview_ko,overview_vi,
+       cover_url,cover_alt_ko,cover_alt_vi,price_mode,price_amount,price_unit,publication,sales_status,verified_at,first_published_at)
+      SELECT gen_random_uuid(),'mt03-priced-tour',category_id,primary_destination_id,name_ko,name_vi,
+       summary_ko,summary_vi,overview_ko,overview_vi,cover_url,cover_alt_ko,cover_alt_vi,
+       'fixed',50000,'person','published','inquiry',now(),now()
+      FROM superez_catalog.products WHERE slug='shop03-demo-private-tours' RETURNING id,revision`);
+    await owner.query(`INSERT INTO superez_catalog.private_tour_pricing(product_id,currency,configuration)
+      VALUES ($1,'KRW',$2)`, [tour.id, { mode:'fixed', currency:'KRW', fixed:50000, minGuests:1, maxGuests:10, tiers:[] }]);
+    const future = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+    const pricedItem = { itemId:randomUUID(),productId:tour.id,categoryId:'private-tours',destinationId:'da-nang',
+      configuration:{kind:'private-tours',adults:2,departureDate:future},quantity:1,observedProductRevision:tour.revision,
+      estimate:{amount:99000,currency:'KRW',pricingRevision:tour.revision} };
+    const pricedPayload = { ...v2,destinationId:'da-nang',myTrip:{...v2.myTrip,destinationIds:['da-nang'],items:[pricedItem]} };
+    const submitPrice = () => api.inject({method:'POST',url:'/api/v2/leads',headers:{'idempotency-key':randomUUID()},payload:pricedPayload});
+    const priceDrift = await submitPrice();
+    assert.equal(priceDrift.statusCode,422,priceDrift.body);
+    assert.equal(priceDrift.json().error.fields[0].code,'ESTIMATE_CHANGED');
+    pricedItem.estimate.amount=100000;
+    const priced = await submitPrice();
+    assert.equal(priced.statusCode,201,priced.body);
+    const pricedList = await r('GET','/leads?reference='+priced.json().reference,admin);
+    const pricedId = pricedList.json().items[0].id;
+    assert.equal((await r('GET','/leads/'+pricedId,admin)).json().myTrip.items[0].estimate.amount,100000);
+    await owner.query('DELETE FROM superez_leads.leads WHERE id=$1',[pricedId]);
+
+    if (process.env.MY_TRIP_BROWSER_E2E === 'true') {
+      const { chromium } = await import('@playwright/test');
+      const { createServer } = await import('vite');
+      const customer = await buildApp({ ...config, admin: undefined, adminLeads: undefined,
+        catalogEnabled: true, adminCatalogEnabled: false }, { pool: runtime, logStream: { write() {} } });
+      let frontend: Awaited<ReturnType<typeof createServer>> | undefined;
+      let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+      try {
+        await owner.query(`GRANT SELECT ON superez_catalog.visible_categories,
+          superez_catalog.published_tour_secondary_destinations,superez_catalog.published_closed_accommodation TO ${runtimeRole}`);
+        const backend = await customer.listen({ host: '127.0.0.1', port: 0 });
+        frontend = await createServer({ root: resolve(import.meta.dirname, '../../../web'),
+          define: { 'import.meta.env.VITE_MY_TRIP_SYNTHETIC_POLICY': JSON.stringify(config.policy) },
+          server: { host: '127.0.0.1', port: 0, hmr: false, proxy: { '^/api(?:/|$)': backend } } });
+        await frontend.listen();
+        browser = await chromium.launch({ channel: 'chrome' });
+        const page = await browser.newPage();
+        page.setDefaultTimeout(8000);
+        await page.addInitScript(() => localStorage.setItem('superez_language', 'vi'));
+        await page.goto(frontend.resolvedUrls!.local[0] + 'my-trip', { waitUntil: 'commit', timeout: 20000 });
+        await page.getByRole('button', { name: 'Tạo chuyến đi', exact: true }).click();
+        for (const id of ['phu-quoc','nha-trang']) {
+          await page.getByRole('combobox', { name: 'Điểm đến', exact: true }).selectOption(id);
+          const detailResponse = page.waitForResponse(response => /\/api\/v1\/catalog\/products\/mt03-/.test(response.url()));
+          await page.getByRole('button', { name: 'Thêm', exact: true }).click();
+          const productResponse = await detailResponse;
+          assert.equal(productResponse.status(), 200, await productResponse.text());
+          await page.locator('.my-trip article').last().waitFor();
+        }
+        const form = page.locator('.my-trip aside form');
+        await form.getByLabel('Họ tên', { exact: true }).fill('Synthetic browser');
+        await form.getByLabel('Email', { exact: true }).fill('mytrip@example.test');
+        await form.getByLabel('Người lớn', { exact: true }).fill('2');
+        await form.getByLabel('Trẻ em', { exact: true }).fill('0');
+        await page.getByRole('checkbox', { name: 'Tôi đồng ý xử lý thông tin để tư vấn.' }).check();
+        const intakeResponse = page.waitForResponse(response => response.url().endsWith('/api/v2/leads'));
+        await page.getByRole('button', { name: 'Gửi yêu cầu tư vấn', exact: true }).click();
+        const submitted = await intakeResponse;
+        assert.equal(submitted.status(), 201, await submitted.text());
+        const {reference} = await submitted.json();
+        const crm = await r('GET','/leads?reference='+reference,admin);
+        const {id} = crm.json().items[0];
+        const captured = (await r('GET','/leads/'+id,admin)).json().myTrip;
+        assert.deepEqual(captured.destinationIds, ['phu-quoc','nha-trang']);
+        assert.equal(captured.items.length, 2);
+        await owner.query('DELETE FROM superez_leads.leads WHERE id=$1',[id]);
+      } finally {
+        await browser?.close();
+        await frontend?.close();
+        await customer.close();
+      }
+    }
+  });
   const {employee,temporaryPassword}=(await r('POST','/employees',admin,{email:'lead-consultant@example.test',displayName:'Lead consultant',role:'CONSULTANT'})).json();
   const temporary=await signIn(employee.email,temporaryPassword);
   assert.equal((await r('GET','/leads',temporary)).statusCode,403);

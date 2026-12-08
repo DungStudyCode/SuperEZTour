@@ -149,20 +149,35 @@ Giữ backward compatibility với Consultation v1 một privateTour, wire versi
 Truy vấn canonical READ ONLY ngày 2026-12-07 xác nhận image `superez-api:20261207-hyatt-demo`, cluster `7709921036448056681`, 27 migration đến `027_accommodation_wave01_metadata.sql`, 0 bản ghi 028 và `to_regclass('superez_catalog.published_closed_accommodation') = NULL`. [Source 028](../../apps/api/migrations/028_closed_accommodation_publication.sql) thay constraint publish và tạo public view. Contract không phụ thuộc view 028 hoặc đường projection chỉ có trong source. Dù DTO runtime hiển thị Hyatt, PO05 chặn Published/Closed ở Trip. Không chạy migration 028.
 ## MT-03 wire contract
 
-The browser envelope, category discriminator and item fields follow MY_TRIP.md MT-02. Browser key is superez_my_trip_v1. Catalog and estimate use the existing public endpoints. Consultation v2 adds a trip snapshot to an intake attempt. The server must derive the CRM snapshot from validated Catalog and pricing records before writing a lead. v1 requests remain supported. Live intake remains disabled for My Trip until the versioned server path is available and authorized.
+Store chung dùng khóa `superez_my_trip_v1` và Web Locks theo origin. `[categoryId] → configuration.kind` dùng một validator chung trong `packages/contracts/my-trip.js`. Catalog resolve theo slug rồi đối chiếu UUID, destination, publication, sales và revision. Chỉ Private Tour có estimator đủ dữ liệu. Các dịch vụ còn lại lưu nhu cầu có cấu trúc và báo giá riêng. Option IDs chỉ được gửi khi có nguồn Catalog xác minh. Các trường option chưa có DTO công khai để trống, gồm Rate Plan của Accommodation Wave 02.
+
+`POST /api/v2/leads` giữ các trường liên hệ và consent của V1, thêm `myTrip` với `tripId`, `destinationIds`, `requestKind`, `items[]`. `destinationId` là điểm đến chính. `trip.departure`, `trip.duration` và `trip.guests` tiếp tục dùng cho routing và chi tiết lead. Mỗi dòng gửi `itemId`, `productId`, `categoryId`, `destinationId`, `configuration`, `quantity`, `observedProductRevision` và `estimate` hoặc null. Server xác thực lại trong transaction, lưu snapshot tại `superez_leads.leads.preferences.myTrip`, dùng lại receipt, idempotency, consent, notification và CRM RBAC của hệ thống hiện có. Migration `029_my_trip_consultation.sql` cho phép schema version 1 hoặc 2. V2 chỉ hoạt động trên API test có synthetic intake; V1 giữ nguyên.
 
 ### Handoff và checklist nghiệm thu
 
-Demo dự kiến `https://localhost:3443/my-trip`. Browser context sạch nhận `ERR_CERT_AUTHORITY_INVALID`; kiểm bằng profile đã tin cậy certificate Local hoặc sửa trust theo runbook. Build Web và unit tests có thể xác minh độc lập với TLS.
+Demo `https://localhost:3443/my-trip`. Đã đối chiếu đúng leaf certificate do launcher phục vụ, SAN `localhost`, rồi thêm chính certificate đó vào Windows user trust store. Chrome context sạch truy cập thành công với TLS verification. Chạy synthetic browser/DB/CRM bằng `MY_TRIP_BROWSER_E2E=true` khi gọi `node apps/api/tests/support/run-disposable-integration.ts leads`, từ root và với test cluster đã xác minh ở `127.0.0.1:55432`.
 
-| Quyết định | Evidence hiện tại | Còn cần nghiệm thu |
+| Quyết định | Bằng chứng xác minh | Checklist Owner |
 |---|---|---|
-| PO01–PO02 | Store hỗ trợ nhiều điểm đến, Catalog lấy danh mục và sản phẩm từ API | Browser coverage 10/10 điểm đến |
-| PO03–PO04 | Nhiều chuyến, unit test hết hạn 30 ngày theo từng chuyến | Tạo/sửa/xóa và reload trong browser |
-| PO05 | Adapter kiểm Sales Status và UUID từ detail trước khi thêm | Browser cases Closed và sản phẩm bị gỡ |
-| PO06 | Unit test nhận diện trùng cấu hình Tour có ngày | Quy tắc gộp theo từng loại, cấu hình bằng option Catalog, import Saved Tour và cạnh tranh nhiều tab |
-| PO07–PO08 | Adapter Private Tour estimate, tổng tách currency, trạng thái chờ xác nhận khi thấy giá đổi | Revalidation browser, drift và fallback khi API lỗi |
-| PO09–PO10 | Contract Consultation v2 và CRM Snapshot trong MT-02 | Versioned intake, projection CRM và synthetic E2E; `001_lead_foundation.sql` hiện buộc `schema_version = 1` |
+| PO01–PO02 | Chrome Local đọc đủ 10 danh mục và listing HTTP 200 cho 10/10 điểm đến, lưu hai điểm đến cùng chuyến | Chọn một chuyến nhiều điểm đến, mở từng điểm đến; điểm đến chưa có hàng hiển thị empty state |
+| PO03–PO04 | Store test nhiều chuyến, hết hạn độc lập sau 30 ngày, thay đổi không có hiệu lực không gia hạn | Tạo, đổi tên, chuyển chuyến, reload và xóa |
+| PO05 | Catalog adapter và intake lọc `open`/`inquiry` và UUID/revision | Thử tìm sản phẩm Closed và kiểm nút thêm bị chặn |
+| PO06 | Unit test schema và quy tắc trùng cho 10 loại, giữ stable ID khi cộng vé | Nhập Saved Tour vào chuyến đã chọn, thử lại để kiểm không nhân đôi, sửa cấu hình và hoàn tác xóa |
+| PO07–PO08 | Test PostgreSQL bác estimate cũ và CRM giữ giá Private Tour được tính lại; Web tách tổng theo currency | Xem tổng, kiểm giá mới và xác nhận drift; đối chiếu dòng cần báo giá |
+| PO09–PO10 | PostgreSQL disposable: GENERAL rỗng, replay, nhiều điểm đến; Chrome synthetic gửi hai dịch vụ qua API và snapshot được đọc qua phiên Admin, ẩn danh nhận 401 | Review Basic Customer và chi tiết CRM trên môi trường synthetic |
 
-WEB_AGENT có thể review lớp hiển thị `MyTrip.jsx`, `QuickTrip.jsx` và `myTrip.css`. Store và Catalog adapter lần lượt ở `store.js` và `catalog.js`. Các mục cột cuối vẫn mở; MT-03 chưa sẵn sàng nghiệm thu.
+Handoff Antigravity: chỉnh `MyTrip.jsx`, `QuickTrip.jsx`, `TripConsultation.jsx` và `myTrip.css` theo V4. Giữ các ranh giới `store.js`, `catalog.js`, shared validator và server snapshot. Kết quả: 53 unit/regression, Web/Admin builds, API typecheck và CRM suite disposable đạt. Chạy migration cùng chuỗi 001–029 trên disposable và replay migration trả rỗng; baseline canonical từng đo đến 027, mọi áp dụng canonical cần gate riêng và xử lý 028 theo release đã duyệt. G4, Wave 02, live intake và production deploy LOCKED.
 
+
+
+### MT-03 · Customer UI/UX Finalization (PA1 — Premium Travel Workspace) · `MT03_UIUX_READY_FOR_OWNER_REVIEW` (2026-12-08)
+
+- **Owner:** `WEB_AGENT` (tiếp nhận Cross-Lead Handoff từ `ADMIN_LEAD`, bảo toàn 100% `store.js`, `catalog.js`, `@superez/contracts/my-trip`, `TripConsultation` V2, revalidation, price drift và server snapshot).
+- **Thay đổi giao diện theo PA1 đã duyệt:**
+  - **Workspace Header & Direct Navbar Link:** Đổi tiêu đề gọn thành **"Chuyến đi của tôi"** (KO: **"내 여행"**), tích hợp trạng thái bản nháp & thời hạn lưu 30 ngày, bộ chuyển chuyến đi và nút tạo chuyến mới trong cùng thanh trên. Đã gỡ bỏ hoàn toàn **Quick Trip Popover/Drawer** (`QuickTrip.jsx` + CSS/state/listeners); thay bằng `MyTripNavLink.jsx` có icon My Trip + bộ đếm số dịch vụ live, nhấn trên Navbar (Homepage, Marketplace, Destination, PDP, Mobile) chuyển thẳng đến `/my-trip` không mở popup.
+  - **Journey Overview:** Thẻ hero sử dụng ảnh đại diện điểm đến chính, hiển thị tổng quan tên chuyến, ngày đi/về, số khách và các điểm đến; thay form chỉnh sửa thường trực bằng Modal chỉnh sửa hành trình và menu quản lý `•••` kèm hộp thoại xác nhận xóa chuyến.
+  - **Service Cards phân nhóm theo điểm đến & Duplicate Handling:** Card ngang Compact Premium hiển thị **ảnh thật từ Shared Catalog/Media** (đã sửa `coverUrl` trong `catalog.js` cho cả sản phẩm thêm mới và sản phẩm đã lưu khi revalidation), danh mục KO/VI chính xác (eSIM & Fast Track thuộc nhóm **Travel Essentials** trên Customer UI), tóm tắt cấu hình riêng theo từng loại dịch vụ, bỏ badge giá trùng lặp, đưa thao tác phụ vào menu `•••`, giữ CTA **Cấu hình** rõ ràng và hỗ trợ bộ đếm số lượng trực tiếp (`- 1 +`) cho vé/eSIM/Fast Track. `store.js` gộp các cấu hình tương đương (tăng số lượng khi nghiệp vụ cho phép, giữ riêng cấu hình khác nhau, không tự xóa dữ liệu cũ) và đồng bộ trực tiếp Navbar counter, Price Summary, Revalidation và Consultation Snapshot.
+  - **Price Summary (Desktop 65/35 sticky · Mobile thu gọn mở rộng):** Nền trắng, typography Navy (`#173C62`), điểm nhấn Champagne Gold (`#B89352`) và CTA màu cam thương hiệu (`#FF681E`), hiển thị chi phí từng dịch vụ, tổng theo currency (không cộng Reference Price), xử lý Price Drift/Revalidation/cần báo giá bằng ngôn ngữ dễ hiểu và kết nối Consultation V2.
+- **Xác minh:** `VITE_MARKETPLACE_ENABLED=true npm run build:web` PASS (`9.53s`), Web unit `39/39` PASS, `my-trip/store.test.js` `14/14` PASS (`53/53`). Playwright xác minh Desktop/Mobile KO/VI: `drawerOnMyTrip: 0`, Price Summary nền trắng + CTA cam, Modal chỉnh sửa & cấu hình, `0` page errors, `overflowX: false`.
+- **Bằng chứng PA1:** [Video tương tác PA1](../../audit-evidence/my-trip-mt03/my-trip-pa1-flow.webm) · [Desktop VI](../../audit-evidence/my-trip-mt03/pa1-desktop-vi.png) · [Desktop KO](../../audit-evidence/my-trip-mt03/pa1-desktop-ko.png) · [Edit Journey Modal](../../audit-evidence/my-trip-mt03/pa1-edit-journey-modal.png) · [10-Category Config Modal](../../audit-evidence/my-trip-mt03/pa1-config-modal.png) · [Mobile 390×844](../../audit-evidence/my-trip-mt03/pa1-mobile-vi.png).
+- **Gates giữ nguyên:** `G4 LOCKED · Accommodation Wave 02 LOCKED · Live Intake LOCKED · Production Deploy NOT_AUTHORIZED`.

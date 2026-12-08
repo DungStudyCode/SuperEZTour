@@ -12,13 +12,15 @@ import {
 import type { Config, ContactMethod } from '../../config/env.ts';
 import { ApiError } from '../../shared/errors.ts';
 import type { FieldIssue } from '../../shared/errors.ts';
+import type { MyTripRequest } from './my-trip.ts';
 
 export { normalizeKoreanMobile };
 
 // Request shape is enforced by the versioned route JSON Schema before domain validation.
 export interface LeadRequest {
   privateTour?: { productId:string; slug:string; childAges:number[]; packageId:string|null; surchargeIds:string[] };
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
+  myTrip?: MyTripRequest;
   requestId: string;
   destinationId: string;
   entry: { source: string; route: string; locale: 'ko' | 'vi' };
@@ -52,7 +54,10 @@ function boundedInteger(value: number | null, floor: number) {
 export function canonicalize(input: LeadRequest, policy: Pick<Config, 'policy' | 'methods'>): LeadRequest {
   const fields: FieldIssue[] = [];
   const add = (path: string, code: string) => fields.push({ path, code });
-  if (input.privateTour) {
+  if (input.schemaVersion === 2) {
+    if (!input.myTrip || !knownDestinations.has(input.destinationId)) add('destinationId', 'UNKNOWN_DESTINATION');
+    if (input.entry.source !== 'my-trip' || input.entry.route !== '/my-trip') add('entry', 'INVALID_ENTRY_ROUTE');
+  } else if (input.privateTour) {
     if (!knownDestinations.has(input.destinationId)) add('destinationId', 'UNKNOWN_DESTINATION');
     const { source, route } = input.entry;
     if (source !== 'private-tour-pdp' && source !== 'private-tour-trip-builder') add('entry.source', 'INVALID_SOURCE');

@@ -5,12 +5,12 @@ import { LanguageProvider } from './context/LanguageContext';
 import { ConsultationProvider, useConsultation } from './context/ConsultationContext';
 import FloatingActions from './components/layout/FloatingActions/FloatingActions';
 import { marketplaceEnabled, marketplacePath } from './pages/Marketplace/paths';
-import QuickTrip from './features/my-trip/QuickTrip';
 
 const Marketplace = marketplaceEnabled ? lazy(() => import('./pages/Marketplace/Marketplace')) : null;
 const ProductDetail = marketplaceEnabled ? lazy(() => import('./pages/Marketplace/ProductDetail')) : null;
 const AdminTourPreview = lazy(() => import('./pages/Marketplace/AdminTourPreview'));
 const AdminAccommodationPreview = lazy(() => import('./pages/Marketplace/AdminAccommodationPreview'));
+const AdminCatalogPreview = lazy(() => import('./pages/Marketplace/AdminCatalogPreview'));
 const HomeRoute = lazy(() => import('./pages/Home/HomeRoute'));
 const DestinationPage = lazy(() => import('./features/destinations/DestinationPage'));
 const ExperienceDrawer = lazy(() => import('./components/common/ExperienceDrawer/ExperienceDrawer'));
@@ -25,12 +25,12 @@ function CustomerOverlays() {
   const { modalOpen, drawerOpen } = useConsultation();
   const previewTour = useMatch('/marketplace/admin-preview/:productId');
   const previewAcc = useMatch('/marketplace/admin-preview/accommodation/:productId');
-  if (previewTour || previewAcc) return null;
+  const previewCatalog = useMatch('/marketplace/admin-preview/catalog/:productId');
+  if (previewTour || previewAcc || previewCatalog) return null;
   return <>
     {drawerOpen&&<ErrorBoundary isolated><Suspense fallback={null}><ExperienceDrawer /></Suspense></ErrorBoundary>}
     {modalOpen&&<ErrorBoundary isolated><Suspense fallback={null}><QuoteModal /></Suspense></ErrorBoundary>}
     <ErrorBoundary isolated><FloatingActions /></ErrorBoundary>
-    <QuickTrip />
   </>;
 }
 
@@ -45,6 +45,7 @@ function AppContent() {
             {Marketplace && <Route path={marketplacePath} element={<Marketplace />} />}
             {ProductDetail && <Route path={`${marketplacePath}/products/:slug`} element={<ProductDetail />} />}
             <Route path="/marketplace/admin-preview/accommodation/:productId" element={<AdminAccommodationPreview />} />
+            <Route path="/marketplace/admin-preview/catalog/:productId" element={<AdminCatalogPreview />} />
             <Route path="/marketplace/admin-preview/:productId" element={<AdminTourPreview />} />
 
             <Route

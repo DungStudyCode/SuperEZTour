@@ -1,0 +1,51 @@
+/* ==========================================================================
+   WEB-UX-02 — Global Scroll Hold Experience
+   Subtle Champagne Gold reading-hold indicator & clean pin container.
+   Zero forced height, zero overflow:hidden clipping.
+   ========================================================================== */
+
+.dn-scroll-hold {
+  position: relative;
+  width: 100%;
+}
+
+.dn-scroll-hold__content {
+  width: 100%;
+  will-change: transform, opacity;
+}
+
+/* Whisper-quiet 2px Champagne Gold reading-hold bar visible only while pinned */
+.dn-scroll-hold__progress-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 15;
+  pointer-events: none;
+  background: rgba(184, 147, 82, 0.14);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.dn-scroll-hold[data-scroll-hold-active='true'] .dn-scroll-hold__progress-track {
+  opacity: 1;
+}
+
+.dn-scroll-hold__progress-bar {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, #B89352 0%, #D4B478 65%, #173C62 100%);
+}
+
+@media (max-width: 767px), (prefers-reduced-motion: reduce) {
+  .dn-scroll-hold__progress-track {
+    display: none;
+  }
+
+  .dn-scroll-hold__content {
+    will-change: auto;
+  }
+}

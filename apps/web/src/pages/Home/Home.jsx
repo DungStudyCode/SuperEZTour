@@ -7,7 +7,6 @@ import ProductCollection from './sections/ProductCollection/ProductCollection';
 import DestinationNavigation from './sections/DestinationNavigation/DestinationNavigation';
 import SignatureJourneys from './sections/SignatureJourneys/SignatureJourneys';
 import TravelStyleDiscovery from '../../features/commerce/TravelStyleDiscovery';
-import FeaturedAccommodationPlacement from '../../features/commerce/components/FeaturedAccommodationPlacement';
 import PremiumServices from './sections/PremiumServices/PremiumServices';
 import WhyChooseUs from './sections/WhyChooseUs/WhyChooseUs';
 import TravelReviews from './sections/TravelReviews/TravelReviews';
@@ -129,7 +128,6 @@ const Home = ({ onOpenQuoteModal, onSelectDestination }) => {
 
       {/* 03. Signature Private Journeys (BOBTOUR & Guideman Curated Itineraries) */}
       <SignatureJourneys onOpenQuoteModal={onOpenQuoteModal} />
-      <FeaturedAccommodationPlacement placement="homepage" />
       <TravelStyleDiscovery />
 
       {/* 04. The Art of Private Travel — Premium Services Editorial Experience */}

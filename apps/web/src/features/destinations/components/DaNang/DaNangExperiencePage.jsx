@@ -7,6 +7,7 @@ import DaNangCommerceHost, {
   DaNangCommerceSectionSlot,
 } from './Commerce/DaNangCommerceHost';
 import ViewportLazySection from './ViewportLazySection';
+import ScrollHoldSection from './ScrollHoldSection';
 
 // Strictly lazy-split heavy 3D/WebGL, MapLibre, and below-the-fold editorial sections
 // so initial route entry prioritizes Hero first paint with zero main-thread stalls.
@@ -19,7 +20,8 @@ const DaNangTravelJournal = lazy(() => import('./Journal/DaNangTravelJournal'));
 const CustomerStories = lazy(() => import('../CustomerStories/CustomerStories'));
 const TripBuilderMorph = lazy(() => import('../TripBuilderMorph/TripBuilderMorph'));
 const TravelStyleDiscovery = lazy(() => import('../../../commerce/TravelStyleDiscovery'));
-const DestinationFooter = lazy(() => import('../DestinationFooter/DestinationFooter'));
+const CinematicEndingScene = lazy(() => import('../CinematicEnding/CinematicEndingScene'));
+const SharedFooter = lazy(() => import('../../../../components/layout/Footer/Footer'));
 
 // Verified customer stories remain empty until real Korean traveler reviews are published
 const VERIFIED_DA_NANG_STORIES = Object.freeze([]);
@@ -59,7 +61,9 @@ const DaNangExperiencePage = ({ destination, onOpenConsultModal }) => {
 
         {/* 04. Commerce — Private Packages (Luxury Editorial / Asymmetric Bento) */}
         <ViewportLazySection id="private-packages" minHeight="520px" background="#faf8f4" rootMargin="300px 0px">
-          <DaNangCommerceSectionSlot slot="privatePackages" />
+          <ScrollHoldSection sectionKey="private-packages" holdDesktopVh={45} holdTabletVh={22}>
+            <DaNangCommerceSectionSlot slot="privatePackages" />
+          </ScrollHoldSection>
         </ViewportLazySection>
 
         {/* 05. Attractions — Interactive 3D Map (MapLibre WebGL mounted only near viewport) */}
@@ -69,9 +73,11 @@ const DaNangExperiencePage = ({ destination, onOpenConsultModal }) => {
           </ViewportLazySection>
         </ErrorBoundary>
 
-        {/* 06. Commerce — Daily & Half-Day Private Tours */}
+        {/* 06. Commerce — Daily & Half-Day Private Tours (Experience Collection) */}
         <ViewportLazySection id="daily-tours" minHeight="480px" background="#faf8f4" rootMargin="300px 0px">
-          <DaNangCommerceSectionSlot slot="dailyTours" />
+          <ScrollHoldSection sectionKey="daily-tours" holdDesktopVh={40} holdTabletVh={20}>
+            <DaNangCommerceSectionSlot slot="dailyTours" />
+          </ScrollHoldSection>
         </ViewportLazySection>
 
         {/* 07. Culinary — Editorial Film Scene */}
@@ -81,9 +87,11 @@ const DaNangExperiencePage = ({ destination, onOpenConsultModal }) => {
           </ViewportLazySection>
         </ErrorBoundary>
 
-        {/* 08. Commerce — Dining & Spa Vouchers (Local Lifestyle Split) */}
+        {/* 08. Commerce — Travel Lifestyle Explorer (Tickets, Dining & Spa) */}
         <ViewportLazySection id="vouchers" minHeight="440px" background="#faf8f4" rootMargin="300px 0px">
-          <DaNangCommerceSectionSlot slot="vouchers" />
+          <ScrollHoldSection sectionKey="vouchers" holdDesktopVh={55} holdTabletVh={25}>
+            <DaNangCommerceSectionSlot slot="vouchers" />
+          </ScrollHoldSection>
         </ViewportLazySection>
 
         {/* 09. Itinerary — Curated Sticky Timeline */}
@@ -93,7 +101,7 @@ const DaNangExperiencePage = ({ destination, onOpenConsultModal }) => {
           </ViewportLazySection>
         </ErrorBoundary>
 
-        {/* 10. Commerce — Travel Essentials (Compact Service Hub) */}
+        {/* 10. Commerce — Travel Essentials (WEB-UX-06 Dedicated Scroll-driven Sequential Reveal + Reading Hold) */}
         <ViewportLazySection id="essentials" minHeight="420px" background="#faf8f4" rootMargin="300px 0px">
           <DaNangCommerceSectionSlot slot="essentials" />
         </ViewportLazySection>
@@ -101,7 +109,9 @@ const DaNangExperiencePage = ({ destination, onOpenConsultModal }) => {
         {/* 11. Travel Journal — Editorial Magazine Spread */}
         <ErrorBoundary isolated>
           <ViewportLazySection id="journal" minHeight="620px" background="#faf8f4" rootMargin="300px 0px">
-            <DaNangTravelJournal onOpenConsultModal={onOpenConsultModal} />
+            <ScrollHoldSection sectionKey="journal" holdDesktopVh={48} holdTabletVh={22}>
+              <DaNangTravelJournal onOpenConsultModal={onOpenConsultModal} />
+            </ScrollHoldSection>
           </ViewportLazySection>
         </ErrorBoundary>
 
@@ -114,12 +124,25 @@ const DaNangExperiencePage = ({ destination, onOpenConsultModal }) => {
           </ErrorBoundary>
         )}
 
-        {/* 13. Trip Builder & Footer */}
+        {/* 13. Compact Trip Designer (WEB-UX-07 — Natural Scroll, Zero Forced Pinning) */}
         <ErrorBoundary isolated>
           <ViewportLazySection id="trip-builder" minHeight="70vh" background="#081526" rootMargin="300px 0px">
             <TripBuilderMorph destinationConfig={destination} />
             <TravelStyleDiscovery destination={destination.id} />
-            <DestinationFooter destination={destination} />
+          </ViewportLazySection>
+        </ErrorBoundary>
+
+        {/* 14. Brand Closing Screen — Restored Cinematic Ending (Before Footer) */}
+        <ErrorBoundary isolated>
+          <ViewportLazySection id="final-cta" minHeight="100vh" background="#061426" rootMargin="350px 0px">
+            <CinematicEndingScene ctaData={destination.finalCta} />
+          </ViewportLazySection>
+        </ErrorBoundary>
+
+        {/* 15. Shared Editorial Footer (Unified with Homepage Footer — WEB-UX-08) */}
+        <ErrorBoundary isolated>
+          <ViewportLazySection id="footer" minHeight="360px" background="#040d1b" rootMargin="300px 0px">
+            <SharedFooter onOpenQuoteModal={onOpenConsultModal} />
           </ViewportLazySection>
         </ErrorBoundary>
 

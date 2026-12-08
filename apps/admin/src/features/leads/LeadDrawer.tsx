@@ -77,6 +77,17 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
  <div className={style.tabs} aria-label="Nội dung lead">{(['summary','notes','activity'] as const).map((value,i)=><button key={value} aria-pressed={tab===value} onClick={()=>{if(value!==tab&&discard()){setDraft(false);setFlow(undefined);setTab(value);}}}>{['Tổng quan','Ghi chú','Hoạt động'][i]}</button>)}</div>
  {tab==='summary'&&<><div className={style.summary}><section><h3>Khách hàng</h3><dl><dt>Họ tên</dt><dd>{lead.nameMasked??'—'}</dd><dt>Liên hệ</dt><dd>{lead.contactMasked??'—'}</dd><dt>Ngôn ngữ</dt><dd>{lead.locale==='ko'?'Tiếng Hàn':'Tiếng Việt'}</dd><dt>Đồng ý lưu dữ liệu</dt><dd>{lead.consent?dateTime(lead.consent.acceptedAt):'—'}</dd></dl></section>
  <section><h3>Chuyến đi</h3><dl><dt>Điểm đến</dt><dd>{destinations[lead.destination]??lead.destination}</dd><dt>Ngày đi</dt><dd>{lead.departureDate??'Chưa chốt'}</dd><dt>Số ngày</dt><dd>{lead.durationDays??'Chưa chốt'}</dd><dt>Khách</dt><dd>{lead.adults} người lớn · {lead.children} trẻ em</dd><dt>Sở thích</dt><dd>{[...lead.preferences.attractionIds,...lead.preferences.culinaryIds].join(', ')||'—'}</dd><dt>Phân công</dt><dd>{lead.assigneeId?'Đã phân công':'Chưa phân công'}</dd></dl></section></div>
+ {lead.myTrip&&<section><h3>Yêu cầu chuyến đi tại thời điểm gửi</h3>
+ <p>{lead.myTrip.requestKind==='GENERAL'?'Tư vấn chung':'Tư vấn dịch vụ'} · {dateTime(lead.myTrip.capturedAt)}</p>
+ {lead.myTrip.destinationIds.map(id=><div key={id}>
+   <h4>{destinations[id]??id}{id===lead.myTrip?.primaryDestinationId?' · Điểm đến chính':''}</h4>
+   <ul>{lead.myTrip?.items.filter(item=>item.destinationId===id).map(item=><li key={item.itemId}>
+     <strong>{item.name.vi}</strong>{' · '}{item.quantity}{' · '}
+     {[item.configuration.departureDate??item.configuration.serviceDate??item.configuration.checkIn,item.configuration.checkOut].filter(Boolean).join(' – ')||'Chưa chốt ngày'}{' · '}
+     {item.estimate?new Intl.NumberFormat('vi-VN',{style:'currency',currency:item.estimate.currency}).format(item.estimate.amount):'Cần báo giá'}
+   </li>)}</ul>
+ </div>)}
+ </section>}
  {tour&&<div className={style.summary}><section><h3>Tour riêng tại thời điểm gửi</h3><dl>
  <dt>Tour</dt><dd>{tour.name.vi} · {tour.name.ko}</dd>
  <dt>Ngày khởi hành</dt><dd>{tour.departureDate??'Chưa chốt'}</dd>

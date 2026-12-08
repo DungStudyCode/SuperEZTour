@@ -913,7 +913,7 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 |---|---|---|
 | MT-01 — Phạm vi & Nghiệp vụ | WEB_AGENT theo ownership sản phẩm | MT01_OWNER_ACCEPTED · CLOSED. PO01–PO10 đã cập nhật trong [phạm vi và quyết định](../docs/features/MY_TRIP.md). |
 | MT-02 — Thiết kế giao diện | WEB_AGENT | OWNER_ACCEPTED. Data Contract và Customer V4 đã chốt. |
-| MT-03 — Triển khai & Vận hành | ADMIN_AGENT | IN_PROGRESS. Customer workspace, browser store và Catalog adapter trong `apps/web/src/features/my-trip/`, route shell `apps/web/src/App.jsx`. Consultation v2/CRM và isolated E2E đang mở. G4 và Accommodation Wave 02 LOCKED. |
+| MT-03 — Triển khai & Vận hành | ADMIN_AGENT (Functional) · WEB_AGENT (UI/UX Finalization) | REVIEW · `MT03_UIUX_READY_FOR_OWNER_REVIEW`. Functional Implementation (`store.js`, `catalog.js`, migration 029, Consultation V2 → CRM) giữ nguyên; WEB_AGENT đã hoàn tất PA1 Premium Travel Workspace (`/my-trip`), gỡ bỏ hoàn toàn Quick Trip Popover/Drawer (thay bằng `MyTripNavLink` đi thẳng `/my-trip` kèm bộ đếm số dịch vụ trên mọi Navbar), đồng bộ Shared Header/Footer, KO/VI và responsive. G4, Wave 02, live intake và deploy LOCKED. |
 
 ### DATA-UNIFICATION-01
 
@@ -1021,3 +1021,130 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Dependencies | `ACC-WEB-08`, Full Development Ownership (PO Directive 2026-12-06) |
 | Blockers | Không có — chờ Product Owner nghiệm thu UI/UX |
 | Last Updated | 2026-12-06 |
+
+### DANANG_CATALOG_DEMO_DATA
+
+| Trường | Giá trị |
+|---|---|
+| Owner | WEB_AGENT |
+| Objective | Nhập 42 sản phẩm đã được PO duyệt và nghiệm thu demo Đà Nẵng cô lập |
+| Status | DONE · `DANANG_DEMO_DATA_IMPLEMENTED_AND_VERIFIED` |
+| Write Scope | Hai module Shared API, SQL đúng phạm vi Catalog, tích hợp preview Customer tại 3443 và metadata release/handoff tương ứng. |
+| Shared Resources | Giữ một entry point 3443, Shared Catalog và Shared Media hiện hành. Giữ nguyên G4 và các migration nghiệp vụ ngoài task. |
+| Evidence | [Xác minh runtime và kế hoạch nhập](../docs/reports/web/DA-NANG_CATALOG-DEMO-DATA_REPORT.md#runtime-correction-và-kế-hoạch-nhập-shared-catalog) · [URL nghiệm thu](https://localhost:3443/destinations/da-nang). |
+| Dependencies | Đã xác minh phiên Admin Chrome 3443, actor upload/audit và nghiệm thu KO/VI. G4 giữ LOCKED. |
+| Last Updated | 2026-12-08 |
+
+### DANANG_DEMO_MEDIA_QUALITY
+
+| Trường | Giá trị |
+|---|---|
+| Owner | WEB_AGENT |
+| Objective | Rà soát và nâng cấp cover cho bộ 42 sản phẩm Đà Nẵng |
+| Status | REVIEW · 39 cover đã cập nhật, 1 cover đạt giữ nguyên, 2 cover chờ nguồn đủ điều kiện |
+| Write Scope | Cover và liên kết ảnh minh họa của phạm vi đã kiểm. Manifest nguồn, ảnh và bằng chứng trong báo cáo Đà Nẵng hiện có. |
+| Shared Resources | Shared Catalog, Shared Media, phiên Admin 3443. Bảo toàn Hyatt, gallery nghiệp vụ và G4. |
+| Evidence | [Báo cáo chất lượng media](../docs/reports/web/DA-NANG_CATALOG-DEMO-DATA_REPORT.md#media-quality-improvement). Chrome 3443 và Public Catalog đã xác minh. |
+| Last Updated | 2026-12-08 |
+
+### PRODUCTION_FULL_PROJECT_SYNC
+
+| Trường | Giá trị |
+|---|---|
+| Owner | WEB_AGENT |
+| Objective | Release đồng bộ Customer, Admin, API và Contracts với Business Launch NO-GO |
+| Status | IN_PROGRESS · Build, tests, dry run và backup đang được xác minh |
+| Write Scope | Bản release đã nghiệm thu, migration 028/029 có backup, báo cáo và hồ sơ handoff |
+| Shared Resources | Shared API, PostgreSQL canonical, Shared Media, 3443, production pointers và rollback hiện có. Bảo toàn ViVu, G4 và dữ liệu nghiệp vụ. |
+| Dependencies | Chốt snapshot phát hành và single writer theo ownership trước khi áp dụng |
+| Last Updated | 2026-12-08 |
+
+
+### WEB-UX-04
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | WEB-UX-04 |
+| Owner | WEB_AGENT |
+| Objective | Thiết kế lại section `#daily-tours` trên `/destinations/da-nang` thành PA1 Experience Collection (Luxury Editorial, 5 bộ lọc, adaptive layout, KO/VI) và sửa mapping Shared Catalog tách eSIM & Fast Track về Travel Essentials (`#essentials`) |
+| Status | REVIEW · `READY_FOR_OWNER_REVIEW` |
+| Write Scope | `apps/web/src/features/destinations/components/DaNang/Commerce/{catalogApiAdapter.js,DaNangDailyTours.jsx,DaNangDailyTours.css}`, [Báo cáo WEB-UX-04](../docs/reports/web/WEB-UX-04_EXPERIENCE-COLLECTION_REPORT.md), `audit-evidence/web-ux-04/` |
+| Shared Resources | Bảo toàn Section 01–05 & 07 (`ACC-WEB-10`, `WEB-PERF-01`, `WEB-UX-02`, `WEB-UX-03`), Backend, Database, Contracts và `DATA-UNIFICATION-01` |
+| Dependencies | `WEB-UX-02`, `WEB-UX-03`, Shared Catalog API |
+| Blockers | Không ghi nhận (`Wave 02 LOCKED · Production NO-GO`) |
+| Last Updated | 2026-12-08 |
+
+
+### WEB-UX-05
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | WEB-UX-05 |
+| Owner | WEB_AGENT |
+| Objective | Thiết kế lại section `#vouchers` trên `/destinations/da-nang` thành PA3 Travel Lifestyle Explorer (Luxury Editorial 55/45, 3 tab Vé tham quan / Ẩm thực / Spa & Wellness, animation chuyển tab mượt, loại bỏ `LUXURY_RESORT`, nối Marketplace & Shared Consultation, KO/VI) |
+| Status | REVIEW · `READY_FOR_OWNER_REVIEW` |
+| Write Scope | `apps/web/src/features/destinations/components/DaNang/Commerce/{catalogApiAdapter.js,DaNangVouchers.jsx,DaNangVouchers.css}`, [Báo cáo WEB-UX-05](../docs/reports/web/WEB-UX-05_TRAVEL-LIFESTYLE-EXPLORER_REPORT.md), `audit-evidence/web-ux-05/` |
+| Shared Resources | Bảo toàn toàn bộ các section đã nghiệm thu (`ACC-WEB-10`, `WEB-PERF-01`, `WEB-UX-02`–`04`), Shared Commerce, Backend, Database, Contracts và `DATA-UNIFICATION-01` |
+| Dependencies | `WEB-UX-02`, `WEB-UX-04`, Shared Catalog API |
+| Blockers | Không ghi nhận (`Wave 02 LOCKED · Production NO-GO`) |
+| Last Updated | 2026-12-08 |
+
+
+### WEB-UX-02
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | WEB-UX-02 |
+| Owner | WEB_AGENT |
+| Objective | Responsive Viewport Optimization, Adaptive Product Layout và Global Scroll Hold Experience (4 giai đoạn Entrance → Content Reveal → Reading Hold → Smooth Exit, không chồng pin, adaptive Desktop/Tablet/Mobile) trên `/destinations/da-nang` |
+| Status | REVIEW · `READY_FOR_OWNER_REVIEW` |
+| Write Scope | `apps/web/src/features/destinations/components/DaNang/{ScrollHoldSection.jsx,ScrollHoldSection.css,DaNangExperiencePage.jsx}`, `apps/web/src/features/destinations/components/{Accommodation3D,AirplanePortal,FlyThrough}/`, [Báo cáo WEB-UX-02](../docs/reports/web/WEB-UX-02_RESPONSIVE-VIEWPORT-SCROLL-HOLD_REPORT.md), `audit-evidence/web-ux-02/` |
+| Shared Resources | Bảo toàn `WEB-PERF-01`, `WEB-UX-03/04/05`, Shared Commerce, Backend, Database, Contracts và `DATA-UNIFICATION-01` |
+| Dependencies | `WEB-PERF-01`, `WEB-UX-03`, `WEB-UX-04`, `WEB-UX-05` |
+| Blockers | Không ghi nhận (`Wave 02 LOCKED · Production NO-GO`) |
+| Last Updated | 2026-12-08 |
+
+
+### WEB-UX-06
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | WEB-UX-06 |
+| Owner | WEB_AGENT |
+| Objective | Nâng cấp section `#essentials` trên `/destinations/da-nang` với Scroll-driven Sequential Reveal + Reading Hold (`100vh` Desktop / `58vh` Tablet / native scroll Mobile), thứ tự hành trình Fast Track → Xe riêng → eSIM → Hướng dẫn viên, 4 icon duotone Navy & Champagne Gold riêng, KO/VI |
+| Status | REVIEW · `READY_FOR_OWNER_REVIEW` |
+| Write Scope | `apps/web/src/features/destinations/components/DaNang/Commerce/{DaNangEssentials.jsx,DaNangEssentials.css}`, `apps/web/src/features/destinations/components/DaNang/DaNangExperiencePage.jsx` (gỡ double-pin), [Báo cáo WEB-UX-06](../docs/reports/web/WEB-UX-06_TRAVEL-ESSENTIALS-SCROLL-REVEAL_REPORT.md), `audit-evidence/web-ux-06/` |
+| Shared Resources | Đồng bộ `WEB-UX-02` Global Scroll Hold (0 chồng pin); bảo toàn `WEB-PERF-01`, `WEB-UX-03/04/05`, Backend, Database, Contracts và `DATA-UNIFICATION-01` |
+| Dependencies | `WEB-UX-02`, `WEB-UX-04` (mapping eSIM & Fast Track về Travel Essentials) |
+| Blockers | Không ghi nhận (`Wave 02 LOCKED · Production NO-GO`) |
+| Last Updated | 2026-12-08 |
+
+
+### WEB-UX-07
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | WEB-UX-07 |
+| Owner | WEB_AGENT |
+| Objective | Thiết kế lại Interactive Trip Designer (`TripBuilderMorph`) theo PA1 Compact Trip Designer 4 bước (Thông tin → Dịch vụ → Trải nghiệm → Xác nhận), bố cục Desktop 60/40 với Sticky Summary Navy & Champagne Gold, không tự gán dịch vụ, đồng bộ `My Trip` & Shared Consultation System, cuộn tự nhiên không pin |
+| Status | REVIEW · `READY_FOR_OWNER_REVIEW` |
+| Write Scope | `apps/web/src/features/destinations/context/TripBuilderContext.jsx`, `apps/web/src/features/destinations/components/TripBuilderMorph/{TripBuilderMorph.jsx,TripBuilderMorph.css}`, `apps/web/src/features/destinations/components/DaNang/DaNangExperiencePage.jsx`, [Báo cáo WEB-UX-07](../docs/reports/web/WEB-UX-07_COMPACT-TRIP-DESIGNER_REPORT.md), `audit-evidence/web-ux-07/` |
+| Shared Resources | Bảo toàn Shared Commerce, `My Trip`, Shared Consultation System, `WEB-UX-02`–`06` và `DATA-UNIFICATION-01` |
+| Dependencies | `WEB-UX-02`, `WEB-UX-03` (Discovery Atlas sync), `My Trip` store |
+| Blockers | Không ghi nhận (`Wave 02 LOCKED · Production NO-GO`) |
+| Last Updated | 2026-12-08 |
+
+
+### WEB-UX-08
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | WEB-UX-08 |
+| Owner | WEB_AGENT |
+| Objective | Đồng bộ Footer trang `/destinations/da-nang` bằng Shared Footer gốc của Homepage (`components/layout/Footer/Footer.jsx`, giữ nguyên 100% thiết kế/nội dung/KO-VI, bảo toàn Brand Closing Screen phía trên) |
+| Status | REVIEW · `READY_FOR_OWNER_REVIEW` |
+| Write Scope | `apps/web/src/features/destinations/components/DaNang/DaNangExperiencePage.jsx`, `audit-evidence/web-ux-08/` (`DestinationFooter` được giữ lại vì `HanoiExperiencePage.jsx` vẫn đang sử dụng) |
+| Shared Resources | Không sửa `Footer.jsx/.css` của Homepage; bảo toàn Brand Closing Screen, Trip Builder, GSAP/Lenis và `DATA-UNIFICATION-01` |
+| Dependencies | `WEB-FIX` (Restore Brand Closing Screen) |
+| Blockers | Không ghi nhận (`Wave 02 LOCKED · Production NO-GO`) |
+| Last Updated | 2026-12-08 |

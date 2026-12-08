@@ -899,7 +899,7 @@ export const DA_NANG_CONFIG = {
   finalCta: {
     destinationId: 'da-nang',
     kicker: 'YOUR ADVENTURE AWAITS',
-    title: 'DA NANG IS CALLING.',
+    title: 'SUPER EZ TOUR.',
     subtitle: '세상에 완전히 똑같은 두 개의 여행은 없습니다.',
     lead: '세상에 완전히 똑같은 두 개의 여행은 없습니다.',
     description: '원하시는 여행 스타일을 말씀해 주시면, 30분 이내에 고객님과 소중한 가족만을 위한 독창적인 프라이빗 여행 일정을 완성해 드립니다.',

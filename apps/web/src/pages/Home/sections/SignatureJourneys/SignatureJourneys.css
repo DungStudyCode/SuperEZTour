@@ -27,7 +27,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 28px;
+  margin-bottom: 18px;
 }
 
 .sig-tour-header-copy {
@@ -51,7 +51,7 @@
   color: #173C62;
   letter-spacing: -0.025em;
   line-height: 1.22;
-  margin: 0 0 8px;
+  margin: 0 0 6px;
 }
 
 .sig-tour-subtitle {
@@ -132,18 +132,102 @@
 }
 
 /* =========================================================
-   02. Travel Style Filter Bar — S02 Animated Signature Icons
+   02. Travel Style Filter Bar — Minimalist Icon-Top Horizontal Tabs
    ========================================================= */
+.sig-style-tabs-shell {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+/* Edge fade masks only visible when horizontal overflow exists */
+.sig-style-tabs-shell::before,
+.sig-style-tabs-shell::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 1px;
+  width: 44px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.sig-style-tabs-shell::before {
+  left: 0;
+  background: linear-gradient(to right, #FFFFFF 52%, rgba(255, 255, 255, 0) 100%);
+}
+
+.sig-style-tabs-shell::after {
+  right: 0;
+  background: linear-gradient(to left, #FFFFFF 52%, rgba(255, 255, 255, 0) 100%);
+}
+
+.sig-style-tabs-shell.has-left::before,
+.sig-style-tabs-shell.has-right::after {
+  opacity: 1;
+}
+
+/* Subtle overflow navigation chevrons (Tablet/Mobile or narrow viewports) */
+.sig-style-scroll-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-54%);
+  z-index: 3;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid #DCE4EE;
+  background: rgba(255, 255, 255, 0.96);
+  color: #173C62;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(23, 60, 98, 0.08);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.sig-style-scroll-prev {
+  left: 2px;
+}
+
+.sig-style-scroll-next {
+  right: 2px;
+}
+
+.sig-style-tabs-shell.has-left .sig-style-scroll-prev,
+.sig-style-tabs-shell.has-right .sig-style-scroll-next {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sig-style-scroll-btn:hover {
+  border-color: #E77936;
+  color: #E77936;
+  background: #FFFFFF;
+}
+
+.sig-style-scroll-btn:focus-visible {
+  outline: 2px solid #E77936;
+  outline-offset: 2px;
+}
+
 .sig-style-tabs {
   position: relative;
   display: flex;
-  align-items: stretch;
-  gap: 10px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  border-bottom: 1px solid #DCE4EE;
-  margin-bottom: 30px;
-  padding-bottom: 0;
+  border-bottom: 1px solid #E2E8F0;
+  padding: 2px 4px 0;
 }
 
 .sig-style-tabs::-webkit-scrollbar {
@@ -153,70 +237,65 @@
 .sig-style-tab {
   position: relative;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 10px 14px 14px;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 8px 10px;
   background: transparent;
   border: none;
+  border-radius: 0;
   color: #56687C;
   font-family: inherit;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
   white-space: nowrap;
-  flex-shrink: 0;
-  transition: color 0.24s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  flex: 0 0 auto;
+  transition: color 0.22s ease;
 }
 
-.sig-style-tab:active {
-  transform: scale(0.97);
-}
-
-.sig-style-tab:hover,
-.sig-style-tab.is-active {
+.sig-style-tab:hover {
   color: #173C62;
 }
 
+.sig-style-tab.is-active {
+  color: #E77936;
+}
+
+.sig-style-tab:focus-visible {
+  outline: 2px solid #E77936;
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
 .sig-style-icon {
-  position: relative;
-  overflow: hidden;
-  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 34px;
+  height: 34px;
+  background: transparent;
+  border: none;
+  color: inherit;
   flex-shrink: 0;
-  opacity: 0.78;
-  transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sig-style-tab:hover .sig-style-icon,
 .sig-style-tab.is-active .sig-style-icon {
-  opacity: 1;
-  transform: translateY(-2px);
+  transform: translateY(-1.5px);
 }
 
-.sig-style-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
-}
-
-.sig-style-text strong {
-  font-size: 0.9rem;
-  font-weight: 750;
+.sig-style-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
   color: inherit;
 }
 
-.sig-style-text small {
-  font-size: 0.74rem;
-  font-weight: 500;
-  color: #708297;
-  margin-top: 2px;
-  transition: color 0.24s ease;
-}
-
-.sig-style-tab.is-active .sig-style-text small {
-  color: #E77936;
-  font-weight: 650;
+.sig-style-tab.is-active .sig-style-label {
+  font-weight: 700;
 }
 
 /* S02 — Sliding Orange Underline Indicator */
@@ -224,146 +303,13 @@
   position: absolute;
   left: 0;
   bottom: 0;
-  height: 2.5px;
+  height: 2px;
   width: 0;
   opacity: 0;
   background-color: #E77936;
   border-radius: 2px 2px 0 0;
   pointer-events: none;
   will-change: transform, width;
-}
-
-/* --- S02 Individual Signature SVG Icon Animations --- */
-
-/* 1. Tất cả (AllCategoriesGridIcon): staggered square pop */
-@keyframes sigIconGridPop {
-  0%, 100% { transform: scale(1); }
-  45% { transform: scale(1.16); }
-}
-
-.sig-style-tab[data-style="all"]:is(:hover, .is-active) .sig-style-icon svg rect,
-.sig-style-tab[data-style="all"]:is(:hover, .is-active) .sig-style-icon svg path {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: sigIconGridPop 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
-}
-.sig-style-tab[data-style="all"]:is(:hover, .is-active) .sig-style-icon svg rect:nth-of-type(1) { animation-delay: 0ms; }
-.sig-style-tab[data-style="all"]:is(:hover, .is-active) .sig-style-icon svg rect:nth-of-type(2) { animation-delay: 140ms; }
-.sig-style-tab[data-style="all"]:is(:hover, .is-active) .sig-style-icon svg rect:nth-of-type(3) { animation-delay: 280ms; }
-.sig-style-tab[data-style="all"]:is(:hover, .is-active) .sig-style-icon svg path { animation-delay: 420ms; }
-
-/* 2. Luxury (ResortVillaIcon): light sweep across icon + subtle sun glow */
-.sig-style-tab[data-style="luxury"] .sig-style-icon::after {
-  content: '';
-  position: absolute;
-  top: -20%;
-  left: -130%;
-  width: 65%;
-  height: 140%;
-  background: linear-gradient(
-    110deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.78) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  transform: skewX(-22deg);
-  pointer-events: none;
-}
-
-@keyframes sigIconLuxurySweep {
-  0% { left: -130%; }
-  55%, 100% { left: 150%; }
-}
-
-.sig-style-tab[data-style="luxury"]:is(:hover, .is-active) .sig-style-icon::after {
-  animation: sigIconLuxurySweep 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-@keyframes sigIconSunPulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.22); }
-}
-
-.sig-style-tab[data-style="luxury"]:is(:hover, .is-active) .sig-style-icon svg circle {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: sigIconSunPulse 1.9s ease-in-out infinite;
-}
-
-/* 3. Family (PrivateVehicleIcon): spring suspension motion */
-@keyframes sigIconFamilySpring {
-  0%, 100% { transform: translateY(0) scale(1); }
-  30% { transform: translateY(-2.5px) scale(1.04, 0.97); }
-  60% { transform: translateY(0.8px) scale(0.98, 1.03); }
-}
-
-.sig-style-tab[data-style="family"]:is(:hover, .is-active) .sig-style-icon svg {
-  animation: sigIconFamilySpring 1.15s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
-}
-
-/* 4. Golf (GolfGreenIcon): waving flag + bouncing golf ball */
-@keyframes sigIconGolfFlag {
-  0%, 100% { transform: skewY(0deg) scaleX(1); }
-  50% { transform: skewY(-6deg) scaleX(0.92); }
-}
-
-@keyframes sigIconGolfBall {
-  0%, 100% { transform: translateY(0); }
-  40% { transform: translateY(-5.5px); }
-  70% { transform: translateY(0); }
-  85% { transform: translateY(-2px); }
-}
-
-.sig-style-tab[data-style="golf"]:is(:hover, .is-active) .sig-style-icon svg path:nth-of-type(5) {
-  transform-origin: 33px 21.5px;
-  animation: sigIconGolfFlag 1.1s ease-in-out infinite;
-}
-
-.sig-style-tab[data-style="golf"]:is(:hover, .is-active) .sig-style-icon svg circle {
-  animation: sigIconGolfBall 1.25s cubic-bezier(0.33, 1, 0.68, 1) infinite;
-}
-
-/* 5. Honeymoon (SpaLotusIcon): blooming lotus petals */
-@keyframes sigIconLotusBloomLeft {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-9deg); }
-}
-@keyframes sigIconLotusBloomRight {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(9deg); }
-}
-@keyframes sigIconLotusCenter {
-  0%, 100% { transform: scaleY(1); }
-  50% { transform: scaleY(1.08); }
-}
-
-.sig-style-tab[data-style="honeymoon"]:is(:hover, .is-active) .sig-style-icon svg path:nth-of-type(1),
-.sig-style-tab[data-style="honeymoon"]:is(:hover, .is-active) .sig-style-icon svg path:nth-of-type(3) {
-  transform-origin: 36px 46px;
-  animation: sigIconLotusBloomLeft 1.6s ease-in-out infinite;
-}
-.sig-style-tab[data-style="honeymoon"]:is(:hover, .is-active) .sig-style-icon svg path:nth-of-type(2),
-.sig-style-tab[data-style="honeymoon"]:is(:hover, .is-active) .sig-style-icon svg path:nth-of-type(4) {
-  transform-origin: 36px 46px;
-  animation: sigIconLotusBloomRight 1.6s ease-in-out infinite;
-}
-.sig-style-tab[data-style="honeymoon"]:is(:hover, .is-active) .sig-style-icon svg path:nth-of-type(5) {
-  transform-origin: 36px 46px;
-  animation: sigIconLotusCenter 1.6s ease-in-out infinite;
-}
-
-/* 6. Discovery (CompassTourIcon): rotating compass needle */
-@keyframes sigIconCompassNeedle {
-  0% { transform: rotate(0deg); }
-  30% { transform: rotate(42deg); }
-  65% { transform: rotate(-28deg); }
-  100% { transform: rotate(0deg); }
-}
-
-.sig-style-tab[data-style="discovery"]:is(:hover, .is-active) .sig-style-icon svg path:nth-of-type(3),
-.sig-style-tab[data-style="discovery"]:is(:hover, .is-active) .sig-style-icon svg path:nth-of-type(4) {
-  transform-origin: 36px 39px;
-  animation: sigIconCompassNeedle 2.2s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
 }
 
 /* =========================================================
@@ -762,6 +708,12 @@
    Responsive Breakpoints
    ========================================================= */
 @media (max-width: 1180px) {
+  .sig-style-tabs {
+    justify-content: flex-start;
+    gap: 6px;
+    padding-inline: 4px;
+  }
+
   .sig-tour-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -771,7 +723,12 @@
   .sig-tour-header {
     flex-direction: column;
     align-items: flex-start;
-    gap: 14px;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .sig-style-tabs-shell {
+    margin-bottom: 18px;
   }
 
   .sig-tour-grid {
@@ -790,6 +747,33 @@
 @media (max-width: 640px) {
   .sig-tour-section {
     padding: 52px 0 60px;
+  }
+
+  .sig-tour-header {
+    margin-bottom: 14px;
+  }
+
+  .sig-style-tabs-shell {
+    margin-bottom: 16px;
+  }
+
+  .sig-style-tabs {
+    gap: 4px;
+    padding-inline: 2px;
+  }
+
+  .sig-style-tab {
+    padding: 6px 10px 10px;
+    gap: 5px;
+  }
+
+  .sig-style-label {
+    font-size: 0.78rem;
+  }
+
+  .sig-style-scroll-btn {
+    width: 24px;
+    height: 24px;
   }
 
   .sig-tour-grid {
@@ -821,8 +805,7 @@
   .sig-card-glare,
   .sig-tour-card::before,
   .sig-viewall-sweep,
-  .sig-card-style-badge::after,
-  .sig-style-tab[data-style="luxury"] .sig-style-icon::after {
+  .sig-card-style-badge::after {
     display: none !important;
   }
 

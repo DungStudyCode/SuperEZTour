@@ -1,0 +1,1103 @@
+{
+  "status": "DANANG_DEMO_DATA_READY_FOR_REVIEW",
+  "date": "2026-12-08",
+  "scope": "PO review only",
+  "baselineOrigin": "https://localhost:3443",
+  "baseline": [
+    {
+      "id": "2c2b3365-22aa-5505-a980-7ada4546eed8",
+      "slug": "vietnam-travel-data-esim",
+      "category": "experiences",
+      "salesStatus": "inquiry",
+      "illustrative": false,
+      "destinationIds": [
+        "da-nang"
+      ],
+      "section": "essentials",
+      "visibleInSectionRequest": true
+    },
+    {
+      "id": "391e88dd-d3b1-5577-a615-1c47bf59f352",
+      "slug": "da-nang-korean-speaking-local-guide",
+      "category": "local-guides",
+      "salesStatus": "inquiry",
+      "illustrative": false,
+      "destinationIds": [
+        "da-nang"
+      ],
+      "section": "essentials",
+      "visibleInSectionRequest": true
+    },
+    {
+      "id": "4281d584-c3ea-5c5b-a782-5dc45a1f026f",
+      "slug": "da-nang-private-airport-transfer",
+      "category": "private-transport",
+      "salesStatus": "inquiry",
+      "illustrative": false,
+      "destinationIds": [
+        "da-nang"
+      ],
+      "section": "essentials",
+      "visibleInSectionRequest": true
+    },
+    {
+      "id": "48929e01-328c-5bd4-adfd-2761889b4381",
+      "slug": "sig-tour-luxury-danang-poolvilla",
+      "category": "private-tours",
+      "salesStatus": "inquiry",
+      "illustrative": false,
+      "destinationIds": [
+        "da-nang"
+      ],
+      "section": "privatePackages",
+      "visibleInSectionRequest": false
+    },
+    {
+      "id": "6146130e-1456-50f7-a5ad-8d43d7c2960a",
+      "slug": "sig-tour-family-danang-banahills",
+      "category": "private-tours",
+      "salesStatus": "inquiry",
+      "illustrative": false,
+      "destinationIds": [
+        "da-nang"
+      ],
+      "section": "privatePackages",
+      "visibleInSectionRequest": false
+    },
+    {
+      "id": "7b4d34bf-d926-5906-a864-e9ab9240e84f",
+      "slug": "tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d",
+      "category": "private-tours",
+      "salesStatus": "open",
+      "illustrative": false,
+      "destinationIds": [
+        "da-nang"
+      ],
+      "section": "privatePackages",
+      "visibleInSectionRequest": true
+    },
+    {
+      "id": "8ce98df7-73b0-5081-a4fb-26895947e506",
+      "slug": "da-nang-wellness-aroma-spa-voucher",
+      "category": "spa-wellness",
+      "salesStatus": "inquiry",
+      "illustrative": false,
+      "destinationIds": [
+        "da-nang"
+      ],
+      "section": "vouchers",
+      "visibleInSectionRequest": true
+    },
+    {
+      "id": "a3681d34-7962-5448-a9d6-cdbe0297c776",
+      "slug": "da-nang-airport-fast-track-assistance",
+      "category": "experiences",
+      "salesStatus": "inquiry",
+      "illustrative": false,
+      "destinationIds": [
+        "da-nang"
+      ],
+      "section": "essentials",
+      "visibleInSectionRequest": true
+    },
+    {
+      "id": "b8d223f8-925f-54d6-ab18-a0f5c539670f",
+      "slug": "da-nang-coastal-seafood-dining-voucher",
+      "category": "dining",
+      "salesStatus": "inquiry",
+      "illustrative": false,
+      "destinationIds": [
+        "da-nang"
+      ],
+      "section": "vouchers",
+      "visibleInSectionRequest": true
+    },
+    {
+      "id": "b937e417-8429-5c94-a92c-309c3b31aa59",
+      "slug": "sig-tour-honeymoon-danang-hoian",
+      "category": "private-tours",
+      "salesStatus": "inquiry",
+      "illustrative": false,
+      "destinationIds": [
+        "da-nang"
+      ],
+      "section": "privatePackages",
+      "visibleInSectionRequest": false
+    },
+    {
+      "id": "c611eed5-3bbb-5917-a374-8fa1a004061d",
+      "slug": "sig-tour-golf-danang-championship",
+      "category": "private-tours",
+      "salesStatus": "inquiry",
+      "illustrative": false,
+      "destinationIds": [
+        "da-nang"
+      ],
+      "section": "privatePackages",
+      "visibleInSectionRequest": false
+    },
+    {
+      "id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+      "slug": "acc-audit-01-hyatt-regency-danang",
+      "category": "accommodation",
+      "salesStatus": "closed",
+      "illustrative": false,
+      "destinationIds": [
+        "da-nang"
+      ],
+      "section": "accommodation",
+      "visibleInSectionRequest": true
+    },
+    {
+      "id": "f07c56dc-f04b-5b9a-a168-e0bae21841ad",
+      "slug": "da-nang-major-attraction-ticket-pass",
+      "category": "attraction-tickets",
+      "salesStatus": "inquiry",
+      "illustrative": false,
+      "destinationIds": [
+        "da-nang"
+      ],
+      "section": "vouchers",
+      "visibleInSectionRequest": true
+    }
+  ],
+  "changes": [
+    {
+      "action": "review-existing-placement",
+      "id": "48929e01-328c-5bd4-adfd-2761889b4381",
+      "slug": "sig-tour-luxury-danang-poolvilla",
+      "section": "privatePackages",
+      "placements": {
+        "destination": 10
+      }
+    },
+    {
+      "action": "review-existing-placement",
+      "id": "6146130e-1456-50f7-a5ad-8d43d7c2960a",
+      "slug": "sig-tour-family-danang-banahills",
+      "section": "privatePackages",
+      "placements": {
+        "destination": 11
+      }
+    },
+    {
+      "action": "review-existing-placement",
+      "id": "b937e417-8429-5c94-a92c-309c3b31aa59",
+      "slug": "sig-tour-honeymoon-danang-hoian",
+      "section": "privatePackages",
+      "placements": {
+        "destination": 12
+      }
+    },
+    {
+      "action": "review-existing-placement",
+      "id": "c611eed5-3bbb-5917-a374-8fa1a004061d",
+      "slug": "sig-tour-golf-danang-championship",
+      "section": "privatePackages",
+      "placements": {
+        "destination": 13
+      }
+    }
+  ],
+  "proposals": [
+    {
+      "action": "prepare-isolated-sample",
+      "id": "6c1116ff-e0b0-4211-990d-81a10855dd27",
+      "slug": "da-nang-day-tour-son-tra-coast",
+      "category": "experiences",
+      "destination": "da-nang",
+      "nameKo": "손짜 반도 해안 데이투어",
+      "nameVi": "Tour trong ngày ven bán đảo Sơn Trà",
+      "summaryKo": "린응사 주변과 반도의 해안 전망을 둘러보는 일정 예시.",
+      "summaryVi": "Gợi ý hành trình qua khu vực chùa Linh Ứng và các điểm ngắm biển trên bán đảo.",
+      "previewGroup": "day-tour",
+      "section": "dailyTours",
+      "placements": {
+        "destination": 100
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "해안 전망 · 린응사",
+          "titleVi": "Điểm ngắm biển · Chùa Linh Ứng"
+        }
+      ],
+      "cover": {
+        "file": "media/day-tour.jpg",
+        "altKo": "손짜 반도 해안 데이투어 테마 일러스트",
+        "altVi": "Minh họa chủ đề tour trong ngày ven bán đảo sơn trà"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "6957234e-9ce6-4677-8163-67576eb42154",
+      "slug": "da-nang-day-tour-cam-le-villages",
+      "category": "experiences",
+      "destination": "da-nang",
+      "nameKo": "껌레 마을 데이투어",
+      "nameVi": "Tour trong ngày qua các làng Cẩm Lệ",
+      "summaryKo": "짧은 도보 구간을 따라 마을 골목과 강변 풍경을 살펴본다.",
+      "summaryVi": "Đi bộ từng chặng ngắn qua ngõ làng và cảnh quan ven sông Cẩm Lệ.",
+      "previewGroup": "day-tour",
+      "section": "dailyTours",
+      "placements": {
+        "destination": 101
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "마을 골목 · 강변",
+          "titleVi": "Ngõ làng · Ven sông"
+        }
+      ],
+      "cover": {
+        "file": "media/day-tour.jpg",
+        "altKo": "껌레 마을 데이투어 테마 일러스트",
+        "altVi": "Minh họa chủ đề tour trong ngày qua các làng cẩm lệ"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "6544475b-3b56-4e78-affd-484ac788d425",
+      "slug": "da-nang-day-tour-hai-van-viewpoints",
+      "category": "experiences",
+      "destination": "da-nang",
+      "nameKo": "하이반 고개 전망 데이투어",
+      "nameVi": "Tour trong ngày ngắm cảnh đèo Hải Vân",
+      "summaryKo": "고갯길에서 산과 바다가 만나는 풍경을 감상하는 동선 예시.",
+      "summaryVi": "Gợi ý tuyến ngắm cảnh núi gặp biển dọc đèo Hải Vân.",
+      "previewGroup": "day-tour",
+      "section": "dailyTours",
+      "placements": {
+        "destination": 102
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "산길 · 해안 파노라마",
+          "titleVi": "Đường đèo · Toàn cảnh bờ biển"
+        }
+      ],
+      "cover": {
+        "file": "media/day-tour.jpg",
+        "altKo": "하이반 고개 전망 데이투어 테마 일러스트",
+        "altVi": "Minh họa chủ đề tour trong ngày ngắm cảnh đèo hải vân"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "49e06dd8-8898-407a-b3b2-ad048cbea13a",
+      "slug": "da-nang-day-tour-marble-mountains-craft",
+      "category": "experiences",
+      "destination": "da-nang",
+      "nameKo": "오행산과 석공예 데이투어",
+      "nameVi": "Tour trong ngày Ngũ Hành Sơn và làng đá",
+      "summaryKo": "오행산 산책과 논느억 석공예 거리를 함께 둘러보는 일정 예시.",
+      "summaryVi": "Gợi ý kết hợp dạo Ngũ Hành Sơn và tìm hiểu phố nghề đá Non Nước.",
+      "previewGroup": "day-tour",
+      "section": "dailyTours",
+      "placements": {
+        "destination": 103
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "오행산 · 논느억 석공예",
+          "titleVi": "Ngũ Hành Sơn · Nghề đá Non Nước"
+        }
+      ],
+      "cover": {
+        "file": "media/day-tour.jpg",
+        "altKo": "오행산과 석공예 데이투어 테마 일러스트",
+        "altVi": "Minh họa chủ đề tour trong ngày ngũ hành sơn và làng đá"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "c04e2008-676b-4da5-ab68-5c46660084d6",
+      "slug": "da-nang-mi-quang-workshop",
+      "category": "experiences",
+      "destination": "da-nang",
+      "nameKo": "미꽝 만들기 체험",
+      "nameVi": "Trải nghiệm làm mì Quảng",
+      "summaryKo": "면과 고명을 준비하고 한 그릇을 완성하는 조리 체험 예시.",
+      "summaryVi": "Hồ sơ lớp thực hành chuẩn bị sợi mì, đồ ăn kèm và hoàn thiện một tô mì Quảng.",
+      "previewGroup": "local",
+      "section": "dailyTours",
+      "placements": {
+        "destination": 104
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "재료 알아보기 · 담기",
+          "titleVi": "Tìm hiểu nguyên liệu · Trình bày"
+        }
+      ],
+      "cover": {
+        "file": "media/local.jpg",
+        "altKo": "미꽝 만들기 체험 테마 일러스트",
+        "altVi": "Minh họa chủ đề trải nghiệm làm mì quảng"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "a75bb057-972c-4197-a9fe-e4592ce43019",
+      "slug": "da-nang-vietnamese-coffee-workshop",
+      "category": "experiences",
+      "destination": "da-nang",
+      "nameKo": "베트남 핀 커피 체험",
+      "nameVi": "Trải nghiệm pha cà phê phin",
+      "summaryKo": "핀 필터로 커피를 내리고 추출 방식에 따른 맛을 비교하는 구성.",
+      "summaryVi": "Làm quen với phin và so sánh hương vị theo cách chiết xuất.",
+      "previewGroup": "local",
+      "section": "dailyTours",
+      "placements": {
+        "destination": 105
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "핀 추출 · 맛 비교",
+          "titleVi": "Pha phin · So sánh hương vị"
+        }
+      ],
+      "cover": {
+        "file": "media/local.jpg",
+        "altKo": "베트남 핀 커피 체험 테마 일러스트",
+        "altVi": "Minh họa chủ đề trải nghiệm pha cà phê phin"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "c1db921a-9078-41f5-a4ee-39b9438e9b91",
+      "slug": "da-nang-han-market-ingredients",
+      "category": "experiences",
+      "destination": "da-nang",
+      "nameKo": "한시장 식재료 산책",
+      "nameVi": "Dạo chợ Hàn tìm hiểu nguyên liệu",
+      "summaryKo": "시장 골목에서 허브와 향신료의 쓰임을 알아보는 도보 체험 예시.",
+      "summaryVi": "Dạo các lối chợ và tìm hiểu cách dùng rau thơm, gia vị địa phương.",
+      "previewGroup": "local",
+      "section": "dailyTours",
+      "placements": {
+        "destination": 106
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "허브 · 향신료",
+          "titleVi": "Rau thơm · Gia vị"
+        }
+      ],
+      "cover": {
+        "file": "media/local.jpg",
+        "altKo": "한시장 식재료 산책 테마 일러스트",
+        "altVi": "Minh họa chủ đề dạo chợ hàn tìm hiểu nguyên liệu"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "e2d4fd50-9d6b-425c-b3fa-1b481647d505",
+      "slug": "da-nang-coastal-sketching",
+      "category": "experiences",
+      "destination": "da-nang",
+      "nameKo": "다낭 해변 스케치",
+      "nameVi": "Trải nghiệm ký họa ven biển Đà Nẵng",
+      "summaryKo": "해변의 색과 어선을 관찰하고 엽서 크기의 그림을 그리는 체험 예시.",
+      "summaryVi": "Quan sát màu biển và thuyền đánh cá rồi phác họa trên khổ bưu thiếp.",
+      "previewGroup": "local",
+      "section": "dailyTours",
+      "placements": {
+        "destination": 107
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "풍경 관찰 · 엽서 스케치",
+          "titleVi": "Quan sát cảnh biển · Ký họa bưu thiếp"
+        }
+      ],
+      "cover": {
+        "file": "media/local.jpg",
+        "altKo": "다낭 해변 스케치 테마 일러스트",
+        "altVi": "Minh họa chủ đề trải nghiệm ký họa ven biển đà nẵng"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "42fe4655-45a7-4380-bc22-8ca6b24a8c46",
+      "slug": "da-nang-coastal-links-round",
+      "category": "golf",
+      "destination": "da-nang",
+      "nameKo": "해안 링크스 라운드",
+      "nameVi": "Vòng golf phong cách links ven biển",
+      "summaryKo": "바람과 모래 지형을 고려해 샷 전략을 세우는 단일 라운드 구성 예시.",
+      "summaryVi": "Hồ sơ vòng golf đơn tập trung vào chiến thuật đánh bóng trong gió và địa hình cát.",
+      "previewGroup": "golf",
+      "section": "dailyTours",
+      "placements": {
+        "destination": 108
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "해풍 · 모래 지형",
+          "titleVi": "Gió biển · Địa hình cát"
+        }
+      ],
+      "cover": {
+        "file": "media/golf.jpg",
+        "altKo": "해안 링크스 라운드 테마 일러스트",
+        "altVi": "Minh họa chủ đề vòng golf phong cách links ven biển"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "42190af6-a162-4b18-9248-b4e26e76239e",
+      "slug": "da-nang-foothill-round",
+      "category": "golf",
+      "destination": "da-nang",
+      "nameKo": "산기슭 골프 라운드",
+      "nameVi": "Vòng golf địa hình chân núi",
+      "summaryKo": "고저차가 있는 홀에서 클럽 선택과 거리 판단을 살펴보는 구성.",
+      "summaryVi": "Gợi ý vòng golf luyện chọn gậy và ước lượng cự ly qua các hố có độ dốc.",
+      "previewGroup": "golf",
+      "section": "dailyTours",
+      "placements": {
+        "destination": 109
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "고저차 · 거리 판단",
+          "titleVi": "Độ dốc · Ước lượng cự ly"
+        }
+      ],
+      "cover": {
+        "file": "media/golf.jpg",
+        "altKo": "산기슭 골프 라운드 테마 일러스트",
+        "altVi": "Minh họa chủ đề vòng golf địa hình chân núi"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "4377c33f-4f52-486e-a3f6-699cc9455093",
+      "slug": "da-nang-beginner-short-game",
+      "category": "golf",
+      "destination": "da-nang",
+      "nameKo": "입문자 쇼트게임 세션",
+      "nameVi": "Buổi golf short game cho người mới",
+      "summaryKo": "퍼팅과 어프로치의 기본을 연습하는 입문 구성 예시.",
+      "summaryVi": "Mẫu buổi tập putt và approach dành cho người mới làm quen với golf.",
+      "previewGroup": "golf",
+      "section": "dailyTours",
+      "placements": {
+        "destination": 110
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "퍼팅 · 어프로치",
+          "titleVi": "Putt · Approach"
+        }
+      ],
+      "cover": {
+        "file": "media/golf.jpg",
+        "altKo": "입문자 쇼트게임 세션 테마 일러스트",
+        "altVi": "Minh họa chủ đề buổi golf short game cho người mới"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "e591ea03-b548-42f2-afa7-e1c0b71e0c58",
+      "slug": "da-nang-swing-practice",
+      "category": "golf",
+      "destination": "da-nang",
+      "nameKo": "스윙 연습 세션",
+      "nameVi": "Buổi tập swing tại sân tập",
+      "summaryKo": "그립과 어드레스를 점검하고 스윙 루틴을 연습하는 구성.",
+      "summaryVi": "Buổi tập mẫu kiểm tra cách cầm gậy, tư thế vào bóng và nhịp swing.",
+      "previewGroup": "golf",
+      "section": "dailyTours",
+      "placements": {
+        "destination": 111
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "그립 · 스윙 루틴",
+          "titleVi": "Cầm gậy · Nhịp swing"
+        }
+      ],
+      "cover": {
+        "file": "media/golf.jpg",
+        "altKo": "스윙 연습 세션 테마 일러스트",
+        "altVi": "Minh họa chủ đề buổi tập swing tại sân tập"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "da42b962-39c6-4167-9538-fc7a8b7d8b0c",
+      "slug": "da-nang-han-river-twilight",
+      "category": "cruises",
+      "destination": "da-nang",
+      "nameKo": "한강 노을 크루즈",
+      "nameVi": "Du thuyền ngắm hoàng hôn sông Hàn",
+      "summaryKo": "해 질 무렵 강 위에서 도심 윤곽을 감상하는 항로 예시.",
+      "summaryVi": "Gợi ý ngắm đường chân trời thành phố từ mặt sông lúc chiều tà.",
+      "previewGroup": "cruise",
+      "section": "dailyTours",
+      "placements": {
+        "destination": 112
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "노을 · 도심 전망",
+          "titleVi": "Hoàng hôn · Toàn cảnh đô thị"
+        }
+      ],
+      "cover": {
+        "file": "media/cruise.jpg",
+        "altKo": "한강 노을 크루즈 테마 일러스트",
+        "altVi": "Minh họa chủ đề du thuyền ngắm hoàng hôn sông hàn"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "4618342a-09a5-4dc5-a418-5cdb18196c8c",
+      "slug": "da-nang-han-river-bridges-night",
+      "category": "cruises",
+      "destination": "da-nang",
+      "nameKo": "한강 다리 야경 크루즈",
+      "nameVi": "Du thuyền ngắm cầu sông Hàn về đêm",
+      "summaryKo": "강 위에서 다리의 조명과 도시 야경을 살펴보는 항로 예시.",
+      "summaryVi": "Gợi ý tuyến ngắm ánh sáng các cây cầu và cảnh đô thị về đêm.",
+      "previewGroup": "cruise",
+      "section": "dailyTours",
+      "placements": {
+        "destination": 113
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "다리 조명 · 야경",
+          "titleVi": "Ánh sáng cầu · Cảnh đêm"
+        }
+      ],
+      "cover": {
+        "file": "media/cruise.jpg",
+        "altKo": "한강 다리 야경 크루즈 테마 일러스트",
+        "altVi": "Minh họa chủ đề du thuyền ngắm cầu sông hàn về đêm"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "68b72a3b-de45-4b5c-ad6f-9386648a557d",
+      "slug": "da-nang-son-tra-coastal-sailing",
+      "category": "cruises",
+      "destination": "da-nang",
+      "nameKo": "손짜 연안 세일링",
+      "nameVi": "Chuyến thuyền buồm ven Sơn Trà",
+      "summaryKo": "바다 쪽에서 손짜 반도의 해안선을 감상하는 항로 구상.",
+      "summaryVi": "Ý tưởng tuyến thuyền buồm ngắm bờ bán đảo Sơn Trà từ phía biển.",
+      "previewGroup": "cruise",
+      "section": "dailyTours",
+      "placements": {
+        "destination": 114
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "해안선 · 돛단배",
+          "titleVi": "Đường bờ biển · Thuyền buồm"
+        }
+      ],
+      "cover": {
+        "file": "media/cruise.jpg",
+        "altKo": "손짜 연안 세일링 테마 일러스트",
+        "altVi": "Minh họa chủ đề chuyến thuyền buồm ven sơn trà"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "0bd0fc59-4d37-4f08-90b5-6932dd52254d",
+      "slug": "da-nang-danang-bay-morning",
+      "category": "cruises",
+      "destination": "da-nang",
+      "nameKo": "다낭만 아침 크루즈",
+      "nameVi": "Du thuyền buổi sáng trên vịnh Đà Nẵng",
+      "summaryKo": "아침 빛에 비친 다낭만과 해안 풍경을 감상하는 항로 구상.",
+      "summaryVi": "Ý tưởng du thuyền ngắm cảnh vịnh Đà Nẵng và bờ biển trong ánh sáng sớm.",
+      "previewGroup": "cruise",
+      "section": "dailyTours",
+      "placements": {
+        "destination": 115
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "다낭만 · 아침 풍경",
+          "titleVi": "Vịnh Đà Nẵng · Cảnh buổi sáng"
+        }
+      ],
+      "cover": {
+        "file": "media/cruise.jpg",
+        "altKo": "다낭만 아침 크루즈 테마 일러스트",
+        "altVi": "Minh họa chủ đề du thuyền buổi sáng trên vịnh đà nẵng"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "1b96715a-8d1b-4e28-99cf-40136e57c236",
+      "slug": "da-nang-cham-museum-entry",
+      "category": "attraction-tickets",
+      "destination": "da-nang",
+      "nameKo": "참 조각 박물관 관람권",
+      "nameVi": "Vé tham quan Bảo tàng Điêu khắc Chăm",
+      "summaryKo": "참 조각과 전시 동선에 초점을 맞춘 단일 관람권 구성 예시.",
+      "summaryVi": "Hồ sơ vé lẻ tập trung vào bộ sưu tập điêu khắc Chăm và tuyến xem trưng bày.",
+      "previewGroup": "ticket",
+      "section": "vouchers",
+      "placements": {
+        "destination": 116
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "참 조각 · 전시 관람",
+          "titleVi": "Điêu khắc Chăm · Tham quan trưng bày"
+        }
+      ],
+      "cover": {
+        "file": "media/ticket.jpg",
+        "altKo": "참 조각 박물관 관람권 테마 일러스트",
+        "altVi": "Minh họa chủ đề vé tham quan bảo tàng điêu khắc chăm"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "f12c5e58-c8df-4c37-a390-63d81ba96fe4",
+      "slug": "da-nang-danang-museum-entry",
+      "category": "attraction-tickets",
+      "destination": "da-nang",
+      "nameKo": "다낭 박물관 관람권",
+      "nameVi": "Vé tham quan Bảo tàng Đà Nẵng",
+      "summaryKo": "도시 역사와 생활문화 전시를 둘러보는 단일 관람권 구성 예시.",
+      "summaryVi": "Hồ sơ vé lẻ để khám phá các trưng bày về lịch sử đô thị và đời sống Đà Nẵng.",
+      "previewGroup": "ticket",
+      "section": "vouchers",
+      "placements": {
+        "destination": 117
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "도시 역사 · 생활문화",
+          "titleVi": "Lịch sử đô thị · Đời sống"
+        }
+      ],
+      "cover": {
+        "file": "media/ticket.jpg",
+        "altKo": "다낭 박물관 관람권 테마 일러스트",
+        "altVi": "Minh họa chủ đề vé tham quan bảo tàng đà nẵng"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "fffece0f-0a9b-4406-b328-ef7543d2e75c",
+      "slug": "da-nang-central-vietnam-tasting",
+      "category": "dining",
+      "destination": "da-nang",
+      "nameKo": "중부 베트남 시식 코스",
+      "nameVi": "Thực đơn thử món miền Trung",
+      "summaryKo": "중부 지역의 양념과 다양한 식감을 비교하는 소량 시식 구성 예시.",
+      "summaryVi": "Gợi ý thực đơn phần nhỏ để khám phá gia vị và kết cấu món miền Trung.",
+      "previewGroup": "dining",
+      "section": "vouchers",
+      "placements": {
+        "destination": 118
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "소량 시식 · 지역 양념",
+          "titleVi": "Phần thử nhỏ · Gia vị miền Trung"
+        }
+      ],
+      "cover": {
+        "file": "media/dining.jpg",
+        "altKo": "중부 베트남 시식 코스 테마 일러스트",
+        "altVi": "Minh họa chủ đề thực đơn thử món miền trung"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "e71735aa-abc7-46bc-9d5d-cb42690e3d95",
+      "slug": "da-nang-plant-based-local-lunch",
+      "category": "dining",
+      "destination": "da-nang",
+      "nameKo": "현지식 채식 점심",
+      "nameVi": "Bữa trưa chay theo phong vị địa phương",
+      "summaryKo": "제철 채소와 콩 재료를 중심으로 구성한 현지식 점심 예시.",
+      "summaryVi": "Gợi ý bữa trưa theo phong vị địa phương với rau theo mùa và nguyên liệu từ đậu.",
+      "previewGroup": "dining",
+      "section": "vouchers",
+      "placements": {
+        "destination": 119
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "제철 채소 · 콩 요리",
+          "titleVi": "Rau theo mùa · Món từ đậu"
+        }
+      ],
+      "cover": {
+        "file": "media/dining.jpg",
+        "altKo": "현지식 채식 점심 테마 일러스트",
+        "altVi": "Minh họa chủ đề bữa trưa chay theo phong vị địa phương"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "027b7c70-4255-487a-916b-5601502422a8",
+      "slug": "da-nang-foot-relaxation",
+      "category": "spa-wellness",
+      "destination": "da-nang",
+      "nameKo": "여행자 발 휴식 세션",
+      "nameVi": "Buổi thư giãn bàn chân cho khách đi bộ",
+      "summaryKo": "도보 일정 사이에 발을 쉬게 하는 족욕 중심의 웰니스 구성 예시.",
+      "summaryVi": "Gợi ý buổi ngâm chân thư giãn giữa các chặng đi bộ.",
+      "previewGroup": "wellness",
+      "section": "vouchers",
+      "placements": {
+        "destination": 120
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "족욕 · 휴식",
+          "titleVi": "Ngâm chân · Nghỉ thư giãn"
+        }
+      ],
+      "cover": {
+        "file": "media/wellness.jpg",
+        "altKo": "여행자 발 휴식 세션 테마 일러스트",
+        "altVi": "Minh họa chủ đề buổi thư giãn bàn chân cho khách đi bộ"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "885f70d5-47e2-4ceb-8614-32fd5523d1b3",
+      "slug": "da-nang-beach-mobility",
+      "category": "spa-wellness",
+      "destination": "da-nang",
+      "nameKo": "해변 스트레칭 세션",
+      "nameVi": "Buổi giãn cơ ven biển",
+      "summaryKo": "해변 근처에서 가벼운 동작과 호흡을 연습하는 구성 예시.",
+      "summaryVi": "Gợi ý buổi vận động nhẹ và tập thở gần bờ biển.",
+      "previewGroup": "wellness",
+      "section": "vouchers",
+      "placements": {
+        "destination": 121
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "가벼운 스트레칭 · 호흡",
+          "titleVi": "Giãn cơ nhẹ · Tập thở"
+        }
+      ],
+      "cover": {
+        "file": "media/wellness.jpg",
+        "altKo": "해변 스트레칭 세션 테마 일러스트",
+        "altVi": "Minh họa chủ đề buổi giãn cơ ven biển"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "e0bea132-6bea-4668-9900-dc30c94b3f76",
+      "slug": "da-nang-city-car-by-itinerary",
+      "category": "private-transport",
+      "destination": "da-nang",
+      "nameKo": "다낭 시내 맞춤 전용차",
+      "nameVi": "Xe riêng theo lộ trình nội thành Đà Nẵng",
+      "summaryKo": "도심의 여러 정차 지점을 한 동선으로 연결하는 전용차 구성 예시.",
+      "summaryVi": "Hồ sơ xe riêng ghép nhiều điểm dừng trong nội thành vào cùng một lộ trình.",
+      "previewGroup": "transport",
+      "section": "essentials",
+      "placements": {
+        "destination": 122
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "다중 정차 · 도심 이동",
+          "titleVi": "Nhiều điểm dừng · Nội thành"
+        }
+      ],
+      "cover": {
+        "file": "media/transport.jpg",
+        "altKo": "다낭 시내 맞춤 전용차 테마 일러스트",
+        "altVi": "Minh họa chủ đề xe riêng theo lộ trình nội thành đà nẵng"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "407baf55-cc01-4edf-b925-3412e08322a1",
+      "slug": "da-nang-hai-van-scenic-transfer",
+      "category": "private-transport",
+      "destination": "da-nang",
+      "nameKo": "하이반 고개 전망 경유 전용차",
+      "nameVi": "Xe riêng qua các điểm ngắm đèo Hải Vân",
+      "summaryKo": "고갯길을 따라 전망 정차를 포함하는 이동 구성 예시.",
+      "summaryVi": "Hồ sơ xe riêng đi qua đèo, có các điểm dừng ngắm cảnh trong lộ trình mẫu.",
+      "previewGroup": "transport",
+      "section": "essentials",
+      "placements": {
+        "destination": 123
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "고갯길 · 전망 정차",
+          "titleVi": "Đường đèo · Dừng ngắm cảnh"
+        }
+      ],
+      "cover": {
+        "file": "media/transport.jpg",
+        "altKo": "하이반 고개 전망 경유 전용차 테마 일러스트",
+        "altVi": "Minh họa chủ đề xe riêng qua các điểm ngắm đèo hải vân"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "e4500adb-c4ac-443a-a0b6-778cf65c2b84",
+      "slug": "da-nang-museum-cultural-guide",
+      "category": "local-guides",
+      "destination": "da-nang",
+      "nameKo": "박물관 문화 해설 가이드",
+      "nameVi": "Hướng dẫn viên chuyên đề văn hóa bảo tàng",
+      "summaryKo": "박물관 전시의 배경과 조각의 맥락을 설명하는 동행 구성 예시.",
+      "summaryVi": "Hồ sơ đồng hành giải thích bối cảnh trưng bày và tác phẩm điêu khắc.",
+      "previewGroup": "guide",
+      "section": "essentials",
+      "placements": {
+        "destination": 124
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "전시 해설 · 문화 배경",
+          "titleVi": "Diễn giải trưng bày · Bối cảnh văn hóa"
+        }
+      ],
+      "cover": {
+        "file": "media/guide.jpg",
+        "altKo": "박물관 문화 해설 가이드 테마 일러스트",
+        "altVi": "Minh họa chủ đề hướng dẫn viên chuyên đề văn hóa bảo tàng"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "prepare-isolated-sample",
+      "id": "89789cba-15cb-4fdf-8504-93b21ebe54e7",
+      "slug": "da-nang-street-food-interpreter",
+      "category": "local-guides",
+      "destination": "da-nang",
+      "nameKo": "길거리 음식 탐방 통역 가이드",
+      "nameVi": "Hướng dẫn viên phiên dịch khám phá món đường phố",
+      "summaryKo": "메뉴의 재료와 맛을 설명하고 주문 표현을 통역하는 구성 예시.",
+      "summaryVi": "Hồ sơ hướng dẫn viên giải thích nguyên liệu, hương vị và hỗ trợ phiên dịch khi gọi món.",
+      "previewGroup": "guide",
+      "section": "essentials",
+      "placements": {
+        "destination": 125
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "메뉴 설명 · 주문 통역",
+          "titleVi": "Giải thích thực đơn · Phiên dịch gọi món"
+        }
+      ],
+      "cover": {
+        "file": "media/guide.jpg",
+        "altKo": "길거리 음식 탐방 통역 가이드 테마 일러스트",
+        "altVi": "Minh họa chủ đề hướng dẫn viên phiên dịch khám phá món đường phố"
+      },
+      "illustrative": true,
+      "salesStatus": "closed",
+      "priceMode": "quote-only"
+    },
+    {
+      "action": "reuse-historical-hold-if-approved",
+      "id": "19066045-3420-45db-a542-0bdbf9c26c1c",
+      "slug": "acc-01-golden-river-hotel",
+      "category": "accommodation",
+      "destination": "da-nang",
+      "nameKo": "골든 리버 호텔",
+      "nameVi": "Khách sạn Golden River",
+      "summaryKo": "도심 호텔 유형을 검토하는 합성 숙소 프로필.",
+      "summaryVi": "Hồ sơ lưu trú synthetic để duyệt bố cục khách sạn nội thành.",
+      "previewGroup": "stay",
+      "section": "accommodation",
+      "placements": {
+        "destination": 2
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "도심 호텔",
+          "titleVi": "Khách sạn nội thành"
+        }
+      ],
+      "cover": {
+        "file": "media/stay.jpg",
+        "altKo": "숙소 테마 일러스트",
+        "altVi": "Minh họa chủ đề lưu trú"
+      },
+      "salesStatus": "closed",
+      "priceMode": "quote-only",
+      "classification": "legacy-synthetic-hold"
+    },
+    {
+      "action": "reuse-historical-hold-if-approved",
+      "id": "1c413b75-30a6-499e-ad76-31e78567be02",
+      "slug": "acc-01-ocean-pearl-beach-resort",
+      "category": "accommodation",
+      "destination": "da-nang",
+      "nameKo": "오션 펄 비치 리조트",
+      "nameVi": "Khu nghỉ dưỡng biển Ocean Pearl",
+      "summaryKo": "해안 리조트 유형을 검토하는 합성 숙소 프로필.",
+      "summaryVi": "Hồ sơ lưu trú synthetic để duyệt bố cục khu nghỉ dưỡng ven biển.",
+      "previewGroup": "stay",
+      "section": "accommodation",
+      "placements": {
+        "destination": 3
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "해안 리조트",
+          "titleVi": "Nghỉ dưỡng ven biển"
+        }
+      ],
+      "cover": {
+        "file": "media/stay.jpg",
+        "altKo": "숙소 테마 일러스트",
+        "altVi": "Minh họa chủ đề lưu trú"
+      },
+      "salesStatus": "closed",
+      "priceMode": "quote-only",
+      "classification": "legacy-synthetic-hold"
+    },
+    {
+      "action": "reuse-historical-hold-if-approved",
+      "id": "a006544e-f804-4070-99f0-3835d8188ee0",
+      "slug": "acc-01-blue-ocean-private-villa",
+      "category": "accommodation",
+      "destination": "da-nang",
+      "nameKo": "블루 오션 프라이빗 빌라",
+      "nameVi": "Biệt thự riêng Blue Ocean",
+      "summaryKo": "독채 빌라 유형을 검토하는 합성 숙소 프로필.",
+      "summaryVi": "Hồ sơ lưu trú synthetic để duyệt bố cục biệt thự nguyên căn.",
+      "previewGroup": "stay",
+      "section": "accommodation",
+      "placements": {
+        "destination": 4
+      },
+      "content": [
+        {
+          "kind": "highlight",
+          "titleKo": "독채 빌라",
+          "titleVi": "Biệt thự nguyên căn"
+        }
+      ],
+      "cover": {
+        "file": "media/stay.jpg",
+        "altKo": "숙소 테마 일러스트",
+        "altVi": "Minh họa chủ đề lưu trú"
+      },
+      "salesStatus": "closed",
+      "priceMode": "quote-only",
+      "classification": "legacy-synthetic-hold"
+    }
+  ]
+}

@@ -5,12 +5,17 @@ import { contract, errorSchema } from '../../shared/contracts.ts';
 import { ApiError } from '../../shared/errors.ts';
 import { createLead } from './service.ts';
 import type { LeadRequest } from './validation.ts';
+import { myTripSchema } from './my-trip.ts';
 
 const receiptSchema = contract('receipt.schema');
-const requestSchema = { ...contract('request.schema'), examples: [contract('synthetic')] };
+const requestSchema: Record<string, unknown> = { ...contract('request.schema'), examples: [contract('synthetic')] };
 
 export function registerLeadRoutes(app: FastifyInstance, pool: Pool, config: Config, now: () => Date) {
-  app.post<{ Body: LeadRequest; Headers: { 'idempotency-key': string } }>('/api/v1/leads', {
+  const { privateTour: _privateTour, ...common } = requestSchema.properties as Record<string, unknown>;
+  const v2 = { ...requestSchema, examples: [], properties: { ...common,
+    schemaVersion: { type: 'integer', const: 2 }, myTrip: myTripSchema,
+  }, required: [...requestSchema.required as string[], 'myTrip'] };
+  for (const version of [1, 2]) app.post<{ Body: LeadRequest; Headers: { 'idempotency-key': string } }>(`/api/v${version}/leads`, {
     config: { rateLimit: { max: config.rateMax, timeWindow: config.rateWindow } },
     schema: {
       description: 'Accept a synthetic consultation in an isolated environment. A replay returns the original receipt.',
@@ -18,7 +23,7 @@ export function registerLeadRoutes(app: FastifyInstance, pool: Pool, config: Con
         type: 'object', required: ['idempotency-key'],
         properties: { 'idempotency-key': { type: 'string', pattern: '^[A-Za-z0-9_-]{16,128}$' } },
       },
-      body: requestSchema,
+      body: version === 1 ? requestSchema : v2,
       response: {
         201: receiptSchema, 200: receiptSchema,
         400: errorSchema, 409: errorSchema, 413: errorSchema, 415: errorSchema,
@@ -26,7 +31,9 @@ export function registerLeadRoutes(app: FastifyInstance, pool: Pool, config: Con
       },
     },
     onRequest: async (request) => {
-      if (!config.intake || config.mode === 'production') throw new ApiError(503, 'INTAKE_UNAVAILABLE');
+      if (!config.intake || config.mode === 'production' || (version === 2 && config.mode !== 'test')) {
+        throw new ApiError(503, 'INTAKE_UNAVAILABLE');
+      }
       if (request.headers['content-type']?.split(';')[0]?.trim().toLowerCase() !== 'application/json') {
         throw new ApiError(415, 'UNSUPPORTED_CONTENT_TYPE');
       }

@@ -6,15 +6,16 @@ import type { LeadRequest } from './validation.ts';
 import { ApiError } from '../../shared/errors.ts';
 import { estimateTourPricing } from '../catalog/tour-pricing-routes.ts';
 import type { TourPricing } from '../admin/tour-pricing.ts';
+import { snapshotMyTrip } from './my-trip.ts';
 
 interface ReceiptRow { reference: string; received_at: Date }
-const scope = 'public-consultation-v1';
 const receipt = (row: ReceiptRow) => ({
   reference: row.reference, receivedAt: row.received_at.toISOString(), status: 'received' as const,
 });
 
 export async function persistLead(pool: Pool, input: LeadRequest, attempt: string, digest: string, now: Date) {
   return transaction(pool, async (db) => {
+    const scope = `public-consultation-v${input.schemaVersion}`;
     // Serialize only equal attempt keys across processes. The unique constraint is the final invariant.
     await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`${scope}:${attempt}`]);
     const replay = await db.query<ReceiptRow & { payload_digest: string }>(`
@@ -66,6 +67,7 @@ export async function persistLead(pool: Pool, input: LeadRequest, attempt: strin
         throw new ApiError(422,'VALIDATION_FAILED',[{path:'privateTour',code:error.code}]);
       }
     }
+    const tripSnapshot = input.myTrip ? await snapshotMyTrip(db, input.myTrip, input.destinationId, now) : null;
     let row: ReceiptRow | undefined;
     for (let i = 0; i < 3 && !row; i += 1) {
       const result = await db.query<ReceiptRow>(`
@@ -78,7 +80,8 @@ export async function persistLead(pool: Pool, input: LeadRequest, attempt: strin
       `, [id, publicReference(), input.schemaVersion, entry.locale, input.destinationId, entry.source, entry.route,
         trip.departure.status, trip.departure.date, trip.duration.status, trip.duration.days,
         trip.guests.adults, trip.guests.children, trip.itineraryId,
-        JSON.stringify(tourSnapshot ? {...trip.preferences,privateTour:tourSnapshot} : trip.preferences)]);
+        JSON.stringify({ ...trip.preferences, ...(tourSnapshot && { privateTour: tourSnapshot }),
+          ...(tripSnapshot && { myTrip: tripSnapshot }) })]);
       row = result.rows[0];
     }
     if (!row) throw new Error('Reference allocation failed');

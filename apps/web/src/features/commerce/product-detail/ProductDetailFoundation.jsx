@@ -281,10 +281,11 @@ export default function ProductDetailFoundation({
               {belowGalleryEl}
             </div>
           )}
-          {!singleColumnLayout && (
+          {!singleColumnLayout && !activeProduct.illustrative && (
             <Panel key={activeProduct.slug} product={activeProduct} extraFields={config?.fields ?? []} tr={tr} locale={locale} formatPriceBasis={formatPriceBasis}
               selection={selection} onSelection={onSelection} action={setActionType} onPricingConditions={setPricingConditions} />
           )}
+          {activeProduct.illustrative && <p className="pd-section">{tr('상품 예시', 'Sản phẩm minh họa')}</p>}
           <div className="pd-col-details">
             {!fullWidthGallery && navEl}
             {!replaceDefault && <CategoryContent product={activeProduct} layout={config} tr={tr} locale={locale} />}
@@ -325,7 +326,7 @@ export default function ProductDetailFoundation({
           </div>
         </div>
       </div>
-      {!preview&&<div className="pd-mobile-bar">
+      {!preview&&!activeProduct.illustrative&&<div className="pd-mobile-bar">
         {product.categoryId === 'private-tours' ? (
           <a className="pd-primary" href="#product-config">{tr('투어 요금 보기', 'Xem giá tour')}</a>
         ) : <>

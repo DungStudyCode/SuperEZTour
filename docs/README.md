@@ -14,6 +14,7 @@
 ## Báo cáo triển khai
 
 - Shared · [PROJECT-CLEANUP-01 Repository Cleanup](reports/shared/PROJECT-CLEANUP-01_REPORT.md).
+- Customer Web · [Đà Nẵng Catalog Demo Data](reports/web/DA-NANG_CATALOG-DEMO-DATA_REPORT.md).
 - Shared · [03.5 Security, Integration QA & Production Readiness](reports/shared/TASK-03.5_SECURITY-INTEGRATION-QA_REPORT.md).
 
 - Admin · [ACC-AUDIT-01 Onboarding lưu trú thực tế](reports/admin/ACC-AUDIT-01_REAL_WORLD_ACCOMMODATION_REPORT.md).
@@ -52,3 +53,11 @@
 
 - [PDP-00 Targeted Source Discovery](reports/web/TASK-PDP-00_TARGETED-SOURCE-DISCOVERY_REPORT.md).
 - [PDP-01 Shared Product Detail Foundation](reports/web/TASK-PDP-01_SHARED-PRODUCT-DETAIL-FOUNDATION_REPORT.md).
+
+## Destination UX & Performance
+
+- [WEB-UX-02 Responsive Viewport, Adaptive Layout & Global Scroll Hold](reports/web/WEB-UX-02_RESPONSIVE-VIEWPORT-SCROLL-HOLD_REPORT.md).
+- [WEB-UX-04 Experience Collection (PA1)](reports/web/WEB-UX-04_EXPERIENCE-COLLECTION_REPORT.md).
+- [WEB-UX-05 Travel Lifestyle Explorer (PA3)](reports/web/WEB-UX-05_TRAVEL-LIFESTYLE-EXPLORER_REPORT.md).
+- [WEB-UX-06 Travel Essentials Scroll Reveal](reports/web/WEB-UX-06_TRAVEL-ESSENTIALS-SCROLL-REVEAL_REPORT.md).
+- [WEB-UX-07 Compact Trip Designer (PA1)](reports/web/WEB-UX-07_COMPACT-TRIP-DESIGNER_REPORT.md).

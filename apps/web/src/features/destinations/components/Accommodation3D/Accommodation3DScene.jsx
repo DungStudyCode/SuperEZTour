@@ -22,6 +22,8 @@ import { catalogPaths, useCatalog } from '../../../../pages/Marketplace/catalogC
 import { mediaUrl } from '../../../../pages/Marketplace/marketplaceData';
 import { marketplaceEnabled, marketplacePath, productDetailPath } from '../../../../pages/Marketplace/paths';
 import { useProtectedAccommodationPreviewCard } from '../../../commerce/product-detail/accommodation/useProtectedAccommodationPreviewCard';
+import { useDaNangPreviewStays } from '../DaNang/Commerce/DaNangCommerceHost.jsx';
+import { approvedPreviewMedia } from '../../../../pages/Marketplace/approvedCatalogPreview.js';
 import './Accommodation3DScene.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -32,6 +34,14 @@ function normalizeHotelKey(name) {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '');
+}
+
+function matchesHotelName(staticName, catalogNames) {
+  const staticKey = normalizeHotelKey(staticName);
+  return staticKey && catalogNames.some(name => {
+    const key = normalizeHotelKey(name);
+    return key && (staticKey.includes(key.slice(0, 12)) || key.includes(staticKey.slice(0, 12)));
+  });
 }
 
 const Accommodation3DScene = ({ accommodationData, destinationId = 'da-nang' }) => {
@@ -76,6 +86,7 @@ const Accommodation3DScene = ({ accommodationData, destinationId = 'da-nang' }) 
       : null
   );
   const previewCard = useProtectedAccommodationPreviewCard({ destination: destinationId });
+  const previewStays = useDaNangPreviewStays();
 
   const categories = useMemo(
     () => [
@@ -88,30 +99,31 @@ const Accommodation3DScene = ({ accommodationData, destinationId = 'da-nang' }) 
   const items = useMemo(() => {
     const staticItems = accommodationData?.items || [];
     const published = (catalogReq.data?.items ?? []).filter((p) => p.salesStatus === 'closed');
-    const sharedProducts =
-      previewCard && !published.some((item) => item.id === previewCard.id)
-        ? [previewCard, ...published]
-        : published;
+    const sharedProducts = [...new Map(
+      [...published, ...previewStays].map(item => [item.id, item])
+    ).values()];
+    if (previewCard && !sharedProducts.some(item => item.id === previewCard.id)) sharedProducts.unshift(previewCard);
 
     if (!sharedProducts.length) return staticItems;
 
     const firstCategoryId = accommodationData?.categories?.[0]?.id || 'beachfront';
     const mappedShared = sharedProducts.map((product) => {
       const name = product.name?.[locale] || product.name?.vi || product.name?.ko || '';
-      const key = normalizeHotelKey(name);
-      const matchedStatic = staticItems.find((s) => {
-        const sKey = normalizeHotelKey(s.name);
-        return sKey && key && (sKey.includes(key.slice(0, 12)) || key.includes(sKey.slice(0, 12)));
-      });
+      const matchedStatic = staticItems.find(item =>
+        matchesHotelName(item.name, Object.values(product.name ?? {})));
       return {
         id: product.id,
         name,
         category: matchedStatic?.category || firstCategoryId,
-        stars: matchedStatic?.stars || 5,
-        location: matchedStatic?.location || (isKorean ? '다낭 · 논느억 해변' : 'Đà Nẵng · Non Nước'),
-        image: product.cover?.url ? mediaUrl(product.cover.url) : matchedStatic?.image || '',
+        illustrative: product.illustrative,
+        stars: product.illustrative ? null : matchedStatic?.stars || 5,
+        location: product.illustrative ? null : matchedStatic?.location || (isKorean ? '다낭 · 논느억 해변' : 'Đà Nẵng · Non Nước'),
+        image: approvedPreviewMedia(product.previewHref && product.cover?.url)
+          || mediaUrl(product.cover?.url) || matchedStatic?.image || '',
         summary: product.summary?.[locale] || matchedStatic?.summary || '',
-        highlights: matchedStatic?.highlights || [],
+        highlights: product.illustrative
+          ? (product.content ?? []).filter(item => item.kind === 'highlight').map(item => item.body?.[locale]).filter(Boolean)
+          : matchedStatic?.highlights || [],
         startingPrice: null,
         detailPath: product.previewHref
           ? `${product.previewHref}?lang=${locale}`
@@ -120,16 +132,11 @@ const Accommodation3DScene = ({ accommodationData, destinationId = 'da-nang' }) 
       };
     });
 
-    const sharedKeys = new Set(mappedShared.map((m) => normalizeHotelKey(m.name)));
-    const remainingStatic = staticItems.filter((s) => {
-      const sKey = normalizeHotelKey(s.name);
-      return !Array.from(sharedKeys).some(
-        (k) => sKey && k && (sKey.includes(k.slice(0, 12)) || k.includes(sKey.slice(0, 12)))
-      );
-    });
+    const sharedNames = sharedProducts.flatMap(product => Object.values(product.name ?? {}));
+    const remainingStatic = staticItems.filter(item => !matchesHotelName(item.name, sharedNames));
 
     return [...mappedShared, ...remainingStatic];
-  }, [accommodationData?.items, accommodationData?.categories, catalogReq.data, previewCard, locale, isKorean]);
+  }, [accommodationData?.items, accommodationData?.categories, catalogReq.data, previewCard, previewStays, locale, isKorean]);
 
   const filteredItems = useMemo(() => {
     if (activeCategory === 'all') return items;
@@ -521,7 +528,7 @@ const Accommodation3DScene = ({ accommodationData, destinationId = 'da-nang' }) 
 
   // 7. Trip Builder Selection (Preserves stable property ID)
   const handleToggleTripSelection = () => {
-    if (!activeProperty?.id) return;
+    if (!activeProperty?.id || activeProperty.illustrative) return;
     preselectService('accommodation', activeProperty, false);
   };
 
@@ -612,8 +619,10 @@ const Accommodation3DScene = ({ accommodationData, destinationId = 'da-nang' }) 
               <div className="acc-modal-scroll" data-lenis-prevent>
                 <div className="acc-modal-eyebrow">
                   <span className="acc-modal-stars">
-                    <Star size={12} fill="#D4BE91" color="#D4BE91" />
-                    <span>{formatStarLabel(activeProperty?.stars)}</span>
+                    {!activeProperty?.illustrative && <Star size={12} fill="#D4BE91" color="#D4BE91" />}
+                    <span>{activeProperty?.illustrative
+                      ? (isKorean ? '상품 예시' : 'Sản phẩm minh họa')
+                      : formatStarLabel(activeProperty?.stars)}</span>
                   </span>
                   {activeProperty?.location && (
                     <>
@@ -658,12 +667,12 @@ const Accommodation3DScene = ({ accommodationData, destinationId = 'da-nang' }) 
                   </div>
                 )}
 
-                <div className="acc-modal-rate-row">
+                {!activeProperty?.illustrative && <div className="acc-modal-rate-row">
                   <span className="acc-modal-rate-label">
                     {accommodationData?.startingPriceLabel || (isKorean ? '요금 안내' : 'Mức giá')}
                   </span>
                   <span className="acc-modal-rate-value">{priceStatusText}</span>
-                </div>
+                </div>}
               </div>
 
               {/* Streamlined Footer */}
@@ -675,7 +684,7 @@ const Accommodation3DScene = ({ accommodationData, destinationId = 'da-nang' }) 
                 >
                   {accommodationData?.modalClose || (isKorean ? '닫기' : 'Đóng')}
                 </button>
-                <button
+                {!activeProperty?.illustrative && <button
                   type="button"
                   className={`acc-modal-primary-btn ${isChosen ? 'is-chosen' : ''}`}
                   onClick={() => {
@@ -700,7 +709,7 @@ const Accommodation3DScene = ({ accommodationData, destinationId = 'da-nang' }) 
                       </span>
                     </>
                   )}
-                </button>
+                </button>}
               </div>
             </div>
           </div>,
@@ -853,8 +862,10 @@ const Accommodation3DScene = ({ accommodationData, destinationId = 'da-nang' }) 
           <div className="acc-stage-editorial-col" ref={rightColRef}>
             <div className="acc-editorial-eyebrow">
               <span className="acc-editorial-stars">
-                <Star size={12} fill="#D4BE91" color="#D4BE91" />
-                <span>{formatStarLabel(activeProperty?.stars)}</span>
+                {!activeProperty?.illustrative && <Star size={12} fill="#D4BE91" color="#D4BE91" />}
+                <span>{activeProperty?.illustrative
+                  ? (isKorean ? '상품 예시' : 'Sản phẩm minh họa')
+                  : formatStarLabel(activeProperty?.stars)}</span>
               </span>
               {activeProperty?.location && (
                 <>
@@ -883,12 +894,12 @@ const Accommodation3DScene = ({ accommodationData, destinationId = 'da-nang' }) 
             )}
 
             <div className="acc-editorial-footer">
-              <div className="acc-editorial-rate-line">
+              {!activeProperty?.illustrative && <div className="acc-editorial-rate-line">
                 <span className="acc-rate-label">
                   {accommodationData?.startingPriceLabel || (isKorean ? '요금 안내' : 'Mức giá')}
                 </span>
                 <span className="acc-rate-value">{priceStatusText}</span>
-              </div>
+              </div>}
 
               <div className="acc-cta-row">
                 {/* Primary CTA: Live Shared Catalog PDP Link OR Quick Detail Modal */}
@@ -920,7 +931,7 @@ const Accommodation3DScene = ({ accommodationData, destinationId = 'da-nang' }) 
                 )}
 
                 {/* Secondary Action: Save to Trip Builder */}
-                <button
+                {!activeProperty?.illustrative && <button
                   type="button"
                   className={`acc-btn-secondary-trip ${isChosen ? 'is-chosen' : ''}`}
                   onClick={handleToggleTripSelection}
@@ -942,7 +953,7 @@ const Accommodation3DScene = ({ accommodationData, destinationId = 'da-nang' }) 
                       </span>
                     </>
                   )}
-                </button>
+                </button>}
               </div>
             </div>
           </div>

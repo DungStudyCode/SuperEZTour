@@ -4,7 +4,9 @@ import { ArrowRight, Calendar, ChevronDown, Minus, Plus, Users } from 'lucide-re
 import SignatureDatePicker from './SignatureDatePicker';
 import { usePublicTourPricing } from './usePublicTourPricing';
 import { useConsultation } from '../../../../context/ConsultationContext';
-import { readPrivateTours, savePrivateTour } from '../../../destinations/context/TripBuilderContext';
+import { readPrivateTours } from '../../../destinations/context/TripBuilderContext';
+import { checkProduct, createItem } from '../../../my-trip/catalog';
+import { saveItemToActiveTrip } from '../../../my-trip/store';
 import { privateTourConsultation } from './privateTourConsultation';
 import './PrivateTourPricingPanel.css';
 
@@ -120,10 +122,15 @@ export default function PrivateTourPricingPanel({ product, locale, tr, onPricing
     && conversionSelection.adults >= 1 && conversionSelection.adults <= 999
     && children.every(age => age !== null && childAgeAllowed(config, age))
     && (contactRequired ? conversionSelection.adults + children.length > max : Boolean(result));
-  const saveTrip = () => {
+  const saveTrip = async () => {
+    if (saveStatus === 'saving') return;
+    setSaveStatus('saving');
     try {
-      savePrivateTour({ productId:product.id,slug:product.slug,name:product.name,selection:conversionSelection,
-        largeGroup:contactRequired,currency:config.currency,total:result?.total ?? null,revision:config.revision });
+      const destinationId = product.destinationIds?.[0];
+      const verified = await checkProduct(product.slug, product.id, destinationId);
+      if (verified.revision !== product.revision) throw new Error('Product changed');
+      await saveItemToActiveTrip(createItem(verified, destinationId, { kind: 'private-tours', ...conversionSelection, largeGroup: contactRequired }),
+        tr('새 여행', 'Chuyến đi mới'));
       setSaveStatus('saved');
     } catch {
       setSaveStatus('error');
@@ -265,10 +272,10 @@ export default function PrivateTourPricingPanel({ product, locale, tr, onPricing
           onClick={() => openNewConsultation(privateTourConsultation(product,conversionSelection,config,'private-tour-pdp'))}>
           {tr('상담 요청', 'Yêu cầu tư vấn')} <ArrowRight size={17} aria-hidden="true" />
         </button>
-        <button type="button" className="pa3-cta-secondary" disabled={!validConversion} onClick={saveTrip}>
+        <button type="button" className="pa3-cta-secondary" disabled={!validConversion || saveStatus === 'saving'} onClick={saveTrip}>
           {saved ? tr('일정 업데이트', 'Cập nhật lựa chọn') : tr('내 여행에 저장', 'Lưu vào hành trình')}
         </button>
-        {saveStatus === 'saved' && <Link to="/destinations/da-nang#trip-builder">{tr('내 여행 보기', 'Xem hành trình')}</Link>}
+        {saveStatus === 'saved' && <Link to="/my-trip">{tr('내 여행 보기', 'Xem hành trình')}</Link>}
         {saveStatus === 'error' && <p role="status">{tr('일정을 저장할 수 없습니다.', 'Không lưu được hành trình.')}</p>}
       </>}
     </div>

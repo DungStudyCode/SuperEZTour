@@ -38,12 +38,12 @@ const CinematicEndingScene = ({ ctaData }) => {
         { scale: 1.0, filter: 'brightness(1.05)', ease: 'none' },
         0
       )
-      .fromTo(
-        typographyRef.current,
-        { opacity: 0, y: 60, scale: 0.95 },
-        { opacity: 1, y: 0, scale: 1, ease: 'power2.out' },
-        0.1
-      );
+        .fromTo(
+          typographyRef.current,
+          { opacity: 0, y: 60, scale: 0.95 },
+          { opacity: 1, y: 0, scale: 1, ease: 'power2.out' },
+          0.1
+        );
     }, containerRef);
 
     return () => ctx.revert();
@@ -85,7 +85,7 @@ const CinematicEndingScene = ({ ctaData }) => {
         </span>
 
         <h2 className="ending-title">
-          {ctaData?.title || 'DA NANG IS CALLING.'}
+          {ctaData?.title || 'SUPER EZ TOUR'}
         </h2>
 
         <p className="ending-philosophy-quote">

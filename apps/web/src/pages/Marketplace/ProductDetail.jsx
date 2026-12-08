@@ -39,7 +39,8 @@ export default function ProductDetail() {
       related={related} destinationCatalog={destinationCatalog}
       relatedPath={productDetailPath} relatedStatus={<CatalogState request={related} text={tr} />}
       Image={CatalogImage} resolveMedia={mediaUrl} formatPriceBasis={basisLabel}
-      experience={product.categoryId === 'accommodation' ? getAccommodationExperience(product) : getPrivateTourExperience(product)} />
+      experience={product.illustrative ? undefined :
+        product.categoryId === 'accommodation' ? getAccommodationExperience(product) : getPrivateTourExperience(product)} />
       : <main className="market pd"><div className="market-wrap pd-missing">
         <CatalogState request={detail} text={tr} missing />
         <Link className="pd-back" to={returnTo}><ArrowLeft size={17} />{tr('상품 목록으로', 'Quay lại Marketplace')}</Link>

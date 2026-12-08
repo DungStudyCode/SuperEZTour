@@ -36,6 +36,7 @@ export function detail(l:Row,p:Principal) {
     departureDate:l.departure_date,durationDays:l.duration_days,adults:l.adults,children:l.children,locale:l.locale,itineraryId:l.itinerary_id,
     preferences:{attractionIds:choices('attractionIds'),culinaryIds:choices('culinaryIds')},
     ...(l.preferences?.privateTour ? { privateTour:l.preferences.privateTour } : {}),
+    ...(l.preferences?.myTrip ? { myTrip:l.preferences.myTrip } : {}),
     permissions:{assign:p.role==='ADMIN'&&l.status!=='CLOSED',changeStatus:l.status!=='CLOSED',addNote:l.status!=='CLOSED',
       reopen:p.role==='ADMIN'&&l.status==='CLOSED',reveal:true},
     hasSpecialRequests:l.has_special_requests,consent:l.policy_version?{policyVersion:l.policy_version,acceptedAt:l.accepted_at,locale:l.consent_locale}:null};

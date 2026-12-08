@@ -146,6 +146,9 @@ const DaNangDiscoveryPanel = ({
         <div
           className="dn-atlas-list"
           role="listbox"
+          data-lenis-prevent
+          data-lenis-prevent-wheel
+          data-lenis-prevent-touch
           aria-label={isKorean ? '명소 선택 목록' : 'Chọn địa điểm trên bản đồ'}
         >
           {destinations.map((dest) => {

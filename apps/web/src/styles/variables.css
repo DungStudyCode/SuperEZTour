@@ -87,6 +87,8 @@
   --line-height-relaxed: 1.65;
 
   /* Layout & Sizing */
+  --layout-container-max: 1440px;
+  --layout-container-px: 32px;
   --container-max-width: 1240px;
   --container-padding: 20px;
   --header-height-top: 0px;
@@ -177,4 +179,16 @@
   --z-overlay: 1400;
   --z-modal: 1500;
   --z-toast: 2000;
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --layout-container-px: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --layout-container-px: 16px;
+  }
 }

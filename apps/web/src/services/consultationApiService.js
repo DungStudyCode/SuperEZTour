@@ -43,11 +43,11 @@ function knownError(body) {
 }
 
 // The caller owns attempts and retries. This function sends exactly one request.
-export async function submitConsultationAttempt(attempt, { fetcher = fetch, timeoutMs = 15000, now = Date.now } = {}) {
+export async function submitConsultationAttempt(attempt, { fetcher = fetch, timeoutMs = 15000, now = Date.now, version = 1 } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetcher('/api/v1/leads', {
+    const response = await fetcher(version === 2 ? '/api/v2/leads' : '/api/v1/leads', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': attempt.key },
       body: attempt.body,

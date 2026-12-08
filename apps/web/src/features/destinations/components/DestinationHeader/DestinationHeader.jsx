@@ -10,6 +10,7 @@ import { getDestinationNav } from '../../data/destinationNav.config';
 import { getLenis } from '../../../../utils/lenisManager';
 import { useNavbarScroll } from '../../../../hooks/useNavbarScroll';
 import { marketplaceEnabled, marketplacePath } from '../../../../pages/Marketplace/paths';
+import MyTripNavLink from '../../../my-trip/MyTripNavLink';
 import './DestinationHeader.css';
 
 function isReducedMotionPreferred() {
@@ -402,6 +403,10 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
               );
             })}
             {marketplaceEnabled && <Link className="dest-nav-link" to={marketplaceDestination}>{marketplaceLabel}</Link>}
+            <MyTripNavLink
+              className="dest-nav-link"
+              label={isKorean ? '내 여행' : 'Chuyến đi'}
+            />
           </nav>
 
           {/* Action CTAs & Language Switcher */}

@@ -15,9 +15,9 @@
   --home-orange: #E77936;
   --home-border-subtle: #E2E8F0;
 
-  /* Unified Homepage Container Tokens */
-  --home-container-max: 1440px;
-  --home-container-px: 32px;
+  /* Unified Homepage Container Tokens (Shared with Global Navbar) */
+  --home-container-max: var(--layout-container-max, 1440px);
+  --home-container-px: var(--layout-container-px, 32px);
 
   /* Unified Motion Design System Tokens */
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -66,7 +66,6 @@
 /* Single Unified Homepage Container across all content sections */
 .home-page-main > section:not(.hero-banner-section) > :is(
   .product-collection__inner,
-  .cinematic-dest-container,
   .sig-tour-container,
   .how-it-works-container,
   .comparison-container,
@@ -80,20 +79,12 @@
 }
 
 @media (max-width: 1024px) {
-  .home-page-main {
-    --home-container-px: 24px;
-  }
-
   .home-page-main > section:not(.hero-banner-section) {
     padding-block: 36px;
   }
 }
 
 @media (max-width: 640px) {
-  .home-page-main {
-    --home-container-px: 16px;
-  }
-
   .home-page-main > section:not(.hero-banner-section) {
     padding-block: 28px;
   }

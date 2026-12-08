@@ -1,4 +1,5 @@
 import {previewPricing,pricingPreviewResult,pricingPreviewSchema} from './tour-pricing.ts';
+import {listApprovedCatalogPreview,previewCopySchema,readApprovedCatalogPreview,updateApprovedCatalogPreview} from './catalog-preview.ts';
 import type {TourPricing} from './tour-pricing.ts';
 import type {TourStart} from './catalog-drafts.ts';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
@@ -294,6 +295,25 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
     route('GET','/catalog/inventory','admin',{querystring:inventoryParams},{200:inventorySchema},request=>
       listInventory(pool,request.query as InventoryQuery));
     const id = (request: FastifyRequest) => (request.params as {productId:string}).productId;
+    const requireLocalPreview = (request: FastifyRequest) => {
+      if (requestOrigins.get(request) !== 'https://localhost:3443') throw new ApiError(403, 'INVALID_ORIGIN');
+    };
+    route('GET','/catalog/preview/destinations/da-nang','admin',{},{},(request,reply)=>{
+      requireLocalPreview(request);
+      reply.header('X-Robots-Tag','noindex, nofollow');
+      return listApprovedCatalogPreview(pool,'da-nang');
+    });
+    route('GET','/catalog/preview/products/:productId','admin',{params:productParams},{},(request,reply)=>{
+      requireLocalPreview(request);
+      reply.header('X-Robots-Tag','noindex, nofollow');
+      return readApprovedCatalogPreview(pool,id(request));
+    });
+    route('PATCH','/catalog/preview/products/:productId','admin',{params:productParams,body:previewCopySchema},{},
+      (request,_reply,actor)=>{
+        requireLocalPreview(request);
+        return inside(request,actor!,true,(db,current)=>
+          updateApprovedCatalogPreview(db,id(request),current.id,request.body));
+      });
     route('POST','/catalog/tours/:productId/duplicate','admin',{params:productParams,body:revisionSchema},{201:recordSchema},
       async(request,reply,actor)=>{
         const {revision}=request.body as {revision:number};
