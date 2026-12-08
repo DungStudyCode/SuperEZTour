@@ -57,8 +57,9 @@ Run all commands from the repository root:
 
 | Command | Action |
 |---|---|
-| `npm run dev:web` | Start customer SPA dev server (`http://127.0.0.1:3000`) |
-| `npm run dev:api` | Start Fastify Lead API in watch mode (`http://127.0.0.1:3103`) |
+| `./scripts/local/start-development.ps1` | Start Customer, Marketplace and Admin at `https://localhost:3443` via the Shared API |
+| `./scripts/local/stop-development.ps1` | Stop the launcher-owned frontend and HTTPS bridge |
+| `npm run dev:api` | Engineering-only Fastify watch process with an explicitly configured isolated backend |
 | `npm run build` | Build both `@superez/web` (`apps/web/dist`) and `@superez/api` (`apps/api/dist`) |
 | `npm run build:web` | Build `@superez/web` production bundle |
 | `./scripts/production/deploy.sh all --dry-run` | Preview deployment of the current commit from Git Bash |

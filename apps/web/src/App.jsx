@@ -5,6 +5,7 @@ import { LanguageProvider } from './context/LanguageContext';
 import { ConsultationProvider, useConsultation } from './context/ConsultationContext';
 import FloatingActions from './components/layout/FloatingActions/FloatingActions';
 import { marketplaceEnabled, marketplacePath } from './pages/Marketplace/paths';
+import QuickTrip from './features/my-trip/QuickTrip';
 
 const Marketplace = marketplaceEnabled ? lazy(() => import('./pages/Marketplace/Marketplace')) : null;
 const ProductDetail = marketplaceEnabled ? lazy(() => import('./pages/Marketplace/ProductDetail')) : null;
@@ -14,6 +15,7 @@ const HomeRoute = lazy(() => import('./pages/Home/HomeRoute'));
 const DestinationPage = lazy(() => import('./features/destinations/DestinationPage'));
 const ExperienceDrawer = lazy(() => import('./components/common/ExperienceDrawer/ExperienceDrawer'));
 const QuoteModal = lazy(() => import('./components/common/QuoteModal/QuoteModal'));
+const MyTrip = lazy(() => import('./features/my-trip/MyTrip'));
 
 function RouteLoadingFallback() {
   return <div style={{ minHeight: '100vh', background: '#0c1117' }} aria-busy="true" />;
@@ -28,6 +30,7 @@ function CustomerOverlays() {
     {drawerOpen&&<ErrorBoundary isolated><Suspense fallback={null}><ExperienceDrawer /></Suspense></ErrorBoundary>}
     {modalOpen&&<ErrorBoundary isolated><Suspense fallback={null}><QuoteModal /></Suspense></ErrorBoundary>}
     <ErrorBoundary isolated><FloatingActions /></ErrorBoundary>
+    <QuickTrip />
   </>;
 }
 
@@ -38,6 +41,7 @@ function AppContent() {
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
             <Route path="/" element={<HomeRoute />} />
+            <Route path="/my-trip" element={<MyTrip />} />
             {Marketplace && <Route path={marketplacePath} element={<Marketplace />} />}
             {ProductDetail && <Route path={`${marketplacePath}/products/:slug`} element={<ProductDetail />} />}
             <Route path="/marketplace/admin-preview/accommodation/:productId" element={<AdminAccommodationPreview />} />

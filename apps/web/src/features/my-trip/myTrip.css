@@ -1,0 +1,9 @@
+﻿.my-trip { max-width: 72rem; margin: auto; padding: 2rem; }
+.my-trip-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: 2rem; margin-top: 1rem; }
+.my-trip-layout aside, .my-trip article { padding: 1rem; border: 1px solid #767676; border-radius: .5rem; }
+.my-trip-layout aside { align-self: start; }
+.my-trip form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
+.my-trip form label { display: grid; }
+.my-trip button, .my-trip input, .my-trip select, .my-trip-quick button { padding: .4rem .6rem; }
+.my-trip-quick { position: fixed; inset: auto auto 1rem 1rem; z-index: 20; padding: .5rem; background: #fff; color: #17212b; border-radius: .5rem; }
+@media (max-width: 760px) { .my-trip-layout { grid-template-columns: 1fr; } }

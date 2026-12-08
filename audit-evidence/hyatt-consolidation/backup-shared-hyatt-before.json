@@ -1,0 +1,1490 @@
+﻿{
+  "capturedAt": "2026-12-07T11:54:38.568Z",
+  "hyattId": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+  "vpsApiCapabilities": {
+    "hasReferencePrice": false,
+    "hasNearbyPlaces": false,
+    "hasCoordinatesPreview": false,
+    "hasPoD08Guard": false
+  },
+  "tables": {
+    "products": [
+      {
+        "id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "slug": "acc-audit-01-hyatt-regency-danang",
+        "category_id": "accommodation",
+        "primary_destination_id": "da-nang",
+        "publication": "draft",
+        "sales_status": "closed",
+        "revision": 47,
+        "name_ko": "하얏트 리젠시 다낭 리조트 앤 스파",
+        "name_vi": "Hyatt Regency Danang Resort and Spa",
+        "summary_ko": "다낭 논누옥 해변을 따라 펼쳐진 5성급 오션프런트 리조트. 호텔 객실, 스위트, 주방이 완비된 레지던스, 프라이빗 풀빌라와 5개의 야외 수영장, 비에 스파, 캠프 하얏트 키즈 클럽을 갖추고 있습니다.",
+        "summary_vi": "Khu nghỉ dưỡng 5 sao bên bãi biển Non Nước với phòng khách sạn, suite, căn hộ Residence có bếp riêng, villa hồ bơi, 5 hồ bơi ngoài trời, VIE Spa và Camp Hyatt cho gia đình.",
+        "overview_ko": "<p>오행산 인근의 해변 리조트로 수영장, 스파, 레스토랑 및 어린이 프로그램을 운영합니다. 레지던스에는 주방이 있으며 일부 객실과 스위트는 리젠시 클럽 혜택을 제공합니다. 혜택은 객실 및 요금 조건을 확인해야 합니다.</p>",
+        "overview_vi": "<p>Nằm trên đường Trường Sa gần Ngũ Hành Sơn, resort có hồ bơi, spa, lựa chọn ẩm thực và Camp Hyatt cho trẻ em. Căn hộ có bếp, còn một số suite và phòng Club có quyền sử dụng Regency Club. Điều kiện áp dụng tùy loại phòng và gói.</p>",
+        "cover_url": null,
+        "cover_alt_ko": "01_cover_aerial_beach_ocean.jpg",
+        "cover_alt_vi": "01_cover_aerial_beach_ocean.jpg",
+        "price_mode": null,
+        "price_amount": null,
+        "price_unit": null
+      }
+    ],
+    "accommodation_profiles": [
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "profile": {
+          "address": "5 Trường Sa, phường Hòa Hải, quận Ngũ Hành Sơn, Đà Nẵng 550000, Việt Nam",
+          "district": "Ngũ Hành Sơn · Non Nước",
+          "latitude": "16.0149",
+          "longitude": "108.2627",
+          "starRating": "5",
+          "checkInTime": "15:00",
+          "checkOutTime": "11:00",
+          "extraBedNote": "Tùy hạng và kênh bán. Hyatt FAQ: tối đa 1 giường phụ ở suite/residence/villa theo yêu cầu; phòng Standard/Ocean/Club Ocean không đặt giường phụ.",
+          "propertyType": "resort",
+          "supplierName": "Hyatt Regency Danang Resort and Spa · tên thương hiệu công khai, pháp nhân hợp đồng chưa xác minh",
+          "roomAmenities": [],
+          "supplierEmail": "danang.regency@hyatt.com",
+          "extraBedNoteKo": "스위트·레지던스·빌라는 요청 시 최대 1개 가능. 스탠더드·오션뷰·클럽 오션뷰는 설치 불가. 판매 채널별 확인 필요.",
+          "hotelAmenities": [],
+          "childPolicyNote": "Hyatt: tiêu chuẩn 2 người lớn và 1 trẻ dưới 12 tuổi ở phòng khách sạn. Nôi cho trẻ dưới 3 tuổi tùy tình trạng.",
+          "supplierContact": "Tổng đài cơ sở công khai: +84 236 3981 234. Chưa có người phụ trách hợp đồng.",
+          "cancellationNote": "Xác nhận thời hạn và mức phí theo gói đã chọn; điều kiện no-show và đặt cọc chưa xác minh.",
+          "internalCostNote": "ACC-AUDIT-01 | NOT_VERIFIED: hợp đồng, giá NET, hoa hồng, thanh toán và allotment.",
+          "childPolicyNoteKo": "일반 객실은 성인 2명과 만 12세 미만 아동 1명이 기준입니다. 만 3세 미만 유아용 침대는 요청 시 확인.",
+          "propertyAmenities": [
+            {
+              "id": "pa-custom-80eab609-5afd-49d6-9c98-b38a45f2e564",
+              "icon": "sparkles",
+              "nameKo": "전 구역 무료 와이파이",
+              "nameVi": "Wi-Fi toàn khu",
+              "noteKo": "하얏트 FAQ 기준 무료 제공.",
+              "noteVi": "Miễn phí theo FAQ Hyatt.",
+              "category": "leisure",
+              "featured": false,
+              "isCustom": true,
+              "selected": true,
+              "condition": "free"
+            },
+            {
+              "id": "pa-custom-3313fbdc-b150-4b28-8bba-b56fb7a8ea9a",
+              "icon": "sparkles",
+              "nameKo": "야외 수영장",
+              "nameVi": "Hồ bơi ngoài trời",
+              "noteKo": "하얏트 안내 기준 수영장 5곳은 06:00–18:00 운영합니다. 워터슬라이드는 날씨에 따라 운영되며 신장 80cm 이상 이용 가능합니다.",
+              "noteVi": "Theo Hyatt, 5 hồ bơi mở 06:00–18:00. Cầu trượt phụ thuộc thời tiết, yêu cầu cao từ 80 cm.",
+              "category": "leisure",
+              "featured": true,
+              "isCustom": true,
+              "selected": true,
+              "condition": "free"
+            },
+            {
+              "id": "pa-custom-a1cd1f38-b6e2-4317-99c2-598d8c7c9ee0",
+              "icon": "sparkles",
+              "nameKo": "논누옥 프라이빗 비치",
+              "nameVi": "Bãi biển riêng Non Nước",
+              "noteKo": "리조트 바로 앞 논누옥 해변 전용 비치 공간.",
+              "noteVi": "Bãi cát trắng trải dài trực tiếp trước khu nghỉ dưỡng.",
+              "category": "leisure",
+              "featured": true,
+              "isCustom": true,
+              "selected": true,
+              "condition": "free"
+            },
+            {
+              "id": "pa-custom-3bcc14e9-856e-453f-a8ed-b18bda33b21d",
+              "icon": "sparkles",
+              "nameKo": "비에 스파 (VIE Spa)",
+              "nameVi": "VIE Spa & Trị liệu thảo mộc",
+              "noteKo": "열대 정원 속 프라이빗 트리트먼트룸과 야외 욕조를 갖춘 럭셔리 스파.",
+              "noteVi": "Spa trong vườn nhiệt đới với phòng trị liệu riêng và bồn tắm ngoài trời.",
+              "category": "leisure",
+              "featured": true,
+              "isCustom": true,
+              "selected": true,
+              "condition": "paid"
+            },
+            {
+              "id": "pa-custom-2925a65c-ed5d-443f-bffc-9893f25366c9",
+              "icon": "sparkles",
+              "nameKo": "24시간 피트니스 센터 & 테니스장",
+              "nameVi": "Phòng tập Gym 24/7 & Sân Tennis",
+              "noteKo": "24시간 피트니스 센터, 25m 랩 풀 및 테니스 코트.",
+              "noteVi": "Phòng gym mở cửa 24 giờ; hồ bơi tập luyện 25m và sân tennis.",
+              "category": "leisure",
+              "featured": false,
+              "isCustom": true,
+              "selected": true,
+              "condition": "free"
+            },
+            {
+              "id": "pa-custom-976c72cc-a692-4d34-817a-546c10d5827e",
+              "icon": "sparkles",
+              "nameKo": "오스테리아 알 마레 (Osteria al Mare)",
+              "nameVi": "Nhà hàng Osteria al Mare",
+              "noteKo": "오션뷰와 함께 즐기는 이탈리안 다이닝 및 조식 뷔페 레스토랑.",
+              "noteVi": "Ẩm thực Ý ven biển và phục vụ Buffet sáng hàng ngày.",
+              "category": "dining",
+              "featured": true,
+              "isCustom": true,
+              "selected": true,
+              "condition": "by-plan"
+            },
+            {
+              "id": "pa-custom-828e02f0-4830-4ebb-b0d0-dc3a7e08a38a",
+              "icon": "sparkles",
+              "nameKo": "비브 오세안 비치 클럽 & 레스토랑",
+              "nameVi": "Vive Océane Beach Club & Restaurant",
+              "noteKo": "해변과 수영장 옆에서 즐기는 지중해·프렌치 & 베트남 다이닝.",
+              "noteVi": "Ẩm thực Địa Trung Hải – Pháp và Việt Nam sát biển Non Nước.",
+              "category": "dining",
+              "featured": true,
+              "isCustom": true,
+              "selected": true,
+              "condition": "paid"
+            },
+            {
+              "id": "pa-custom-3ef88297-42d1-4c85-ad09-f65a7617f2ec",
+              "icon": "sparkles",
+              "nameKo": "풀 하우스 (Pool House)",
+              "nameVi": "Pool House",
+              "noteKo": "메인 수영장 옆에서 즐기는 베트남 현지식 및 인터내셔널 메뉴.",
+              "noteVi": "Món Việt truyền thống và quốc tế phục vụ cạnh hồ bơi chính.",
+              "category": "dining",
+              "featured": false,
+              "isCustom": true,
+              "selected": true,
+              "condition": "paid"
+            },
+            {
+              "id": "pa-custom-e136becf-1000-4b0f-b2d7-7a4309fe7a4d",
+              "icon": "sparkles",
+              "nameKo": "리젠시 클럽 라운지",
+              "nameVi": "Regency Club Lounge",
+              "noteKo": "클럽 객실 및 해당 스위트 투숙객 전용 라운지 혜택.",
+              "noteVi": "Quyền lợi riêng cho hạng phòng Club, Suite và Villa áp dụng.",
+              "category": "dining",
+              "featured": true,
+              "isCustom": true,
+              "selected": true,
+              "condition": "by-plan"
+            },
+            {
+              "id": "pa-custom-bdbfe31a-91c8-4a98-9a4d-bbb86f39069c",
+              "icon": "sparkles",
+              "nameKo": "캠프 하얏트 (키즈 클럽)",
+              "nameVi": "Camp Hyatt (Khu vui chơi trẻ em)",
+              "noteKo": "실내외 키즈 프로그램, 미니 축구장 및 주니어 카페 운영.",
+              "noteVi": "Không gian trong nhà & ngoài trời với hoạt động sáng tạo, sân bóng mini và Junior Cafe.",
+              "category": "family",
+              "featured": true,
+              "isCustom": true,
+              "selected": true,
+              "condition": "paid"
+            },
+            {
+              "id": "pa-custom-c4469939-5bb5-44f2-bc87-0595db3cc77a",
+              "icon": "sparkles",
+              "nameKo": "유아용 침대 (만 3세 미만)",
+              "nameVi": "Nôi em bé (trẻ dưới 3 tuổi)",
+              "noteKo": "사전 요청 시 객실 상황에 따라 무료 제공.",
+              "noteVi": "Cung cấp theo yêu cầu tùy tình trạng thực tế khi đặt phòng.",
+              "category": "family",
+              "featured": false,
+              "isCustom": true,
+              "selected": true,
+              "condition": "on-request"
+            },
+            {
+              "id": "pa-custom-9d414e88-f891-48d0-a752-925761ea00f1",
+              "icon": "sparkles",
+              "nameKo": "다낭 국제공항 픽업·샌딩",
+              "nameVi": "Đưa đón sân bay Đà Nẵng",
+              "noteKo": "다낭 국제공항에서 차량 약 15~20분 거리 (사전 예약 유료 서비스).",
+              "noteVi": "Cách sân bay quốc tế Đà Nẵng khoảng 15–20 phút đi xe (cần đặt trước).",
+              "category": "transport",
+              "featured": false,
+              "isCustom": true,
+              "selected": true,
+              "condition": "paid"
+            },
+            {
+              "id": "pa-custom-24798f00-9636-4516-bdf6-b810495d2704",
+              "icon": "sparkles",
+              "nameKo": "체크아웃 후 수하물 보관 & 샤워실",
+              "nameVi": "Gửi hành lý & Phòng tắm sau trả phòng",
+              "noteKo": "체크아웃 당일 벨 데스크 수하물 보관 및 수영장·샤워실 이용 가능.",
+              "noteVi": "Khách có thể gửi hành lý tại Bell Desk và dùng hồ bơi, phòng tắm trong ngày trả phòng.",
+              "category": "general",
+              "featured": true,
+              "isCustom": true,
+              "selected": true,
+              "condition": "free"
+            },
+            {
+              "id": "pa-custom-38d3532c-d997-4267-b8d1-26e19f0a7da4",
+              "icon": "sparkles",
+              "nameKo": "휠체어 접근 객실 및 경사로",
+              "nameVi": "Phòng & lối đi hỗ trợ xe lăn",
+              "noteKo": "사전 요청 시 휠체어 접근 가능 객실 배정 지원.",
+              "noteVi": "Hỗ trợ bố trí phòng tiếp cận và lối đi không bậc theo yêu cầu.",
+              "category": "accessibility",
+              "featured": false,
+              "isCustom": true,
+              "selected": true,
+              "condition": "on-request"
+            }
+          ],
+          "cancellationNoteKo": "선택한 요금의 취소 기한과 수수료 확인 필요. 노쇼 및 보증금 조건은 미확인."
+        }
+      }
+    ],
+    "accommodation_rooms": [
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "7aff7adf-6291-422b-9536-44ae36a34cf1",
+        "position": 0,
+        "details": {
+          "id": "7aff7adf-6291-422b-9536-44ae36a34cf1",
+          "beds": [
+            {
+              "id": "bed-3a06ce31-47b4-426b-ae04-13d155fcb104",
+              "type": "king",
+              "quantity": 1
+            }
+          ],
+          "code": "AUD-KING",
+          "nameKo": "킹 베드 객실",
+          "nameVi": "Phòng King",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "객실에 따라 다름",
+          "viewVi": "Tùy phòng",
+          "areaSqm": 40,
+          "gallery": [],
+          "category": "standard",
+          "coverUrl": null,
+          "featured": false,
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 2,
+          "maxGuests": 3,
+          "maxChildren": 1,
+          "coverMediaId": null,
+          "displayOrder": 1,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "하얏트 객실 분류를 기준으로 합니다. 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다.",
+          "descriptionVi": "Cấu hình phòng theo danh mục Hyatt. Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử.",
+          "ratePlanCount": 0,
+          "customCategory": "",
+          "standardAdults": 2,
+          "extraBedPolicyKo": "스탠더드, 오션뷰 및 클럽 오션뷰에는 엑스트라 베드 설치 불가. 소파 베드는 요청 시 확인.",
+          "extraBedPolicyVi": "Standard, Ocean View và Club Ocean View không đặt giường phụ; có thể yêu cầu đổi sofa nếu phòng hỗ trợ."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "57228b07-6c07-44a8-8c08-658e329f7ed9",
+        "position": 1,
+        "details": {
+          "id": "57228b07-6c07-44a8-8c08-658e329f7ed9",
+          "beds": [
+            {
+              "id": "bed-ce27df8c-46a3-4166-b0c7-10645fb37eb1",
+              "type": "twin",
+              "quantity": 2
+            }
+          ],
+          "code": "AUD-TWIN",
+          "nameKo": "트윈 베드 객실",
+          "nameVi": "Phòng Twin",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "객실에 따라 다름",
+          "viewVi": "Tùy phòng",
+          "areaSqm": 40,
+          "gallery": [],
+          "category": "standard",
+          "coverUrl": null,
+          "featured": false,
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 2,
+          "maxGuests": 3,
+          "maxChildren": 1,
+          "coverMediaId": null,
+          "displayOrder": 2,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "하얏트 객실 분류를 기준으로 합니다. 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다.",
+          "descriptionVi": "Cấu hình phòng theo danh mục Hyatt. Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử.",
+          "ratePlanCount": 0,
+          "customCategory": "",
+          "standardAdults": 2,
+          "extraBedPolicyKo": "스탠더드, 오션뷰 및 클럽 오션뷰에는 엑스트라 베드 설치 불가. 소파 베드는 요청 시 확인.",
+          "extraBedPolicyVi": "Standard, Ocean View và Club Ocean View không đặt giường phụ; có thể yêu cầu đổi sofa nếu phòng hỗ trợ."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "cb2aabf4-1d5e-4688-85ca-fa93a2a06f13",
+        "position": 2,
+        "details": {
+          "id": "cb2aabf4-1d5e-4688-85ca-fa93a2a06f13",
+          "beds": [
+            {
+              "id": "bed-129d57e5-b1d7-4d1a-bb4a-8254c36b6bda",
+              "type": "king",
+              "quantity": 1
+            }
+          ],
+          "code": "AUD-OVK",
+          "nameKo": "오션뷰 킹",
+          "nameVi": "Phòng King hướng biển",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "오션뷰",
+          "viewVi": "Hướng biển",
+          "areaSqm": 40,
+          "gallery": [],
+          "category": "deluxe",
+          "coverUrl": null,
+          "featured": false,
+          "unitType": "hotel-room",
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 2,
+          "maxGuests": 3,
+          "maxChildren": 1,
+          "coverMediaId": null,
+          "displayOrder": 3,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "하얏트 객실 분류를 기준으로 합니다. 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다.",
+          "descriptionVi": "Cấu hình phòng theo danh mục Hyatt. Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử.",
+          "ratePlanCount": 0,
+          "customCategory": "",
+          "standardAdults": 2,
+          "extraBedPolicyKo": "스탠더드, 오션뷰 및 클럽 오션뷰에는 엑스트라 베드 설치 불가. 소파 베드는 요청 시 확인.",
+          "extraBedPolicyVi": "Standard, Ocean View và Club Ocean View không đặt giường phụ; có thể yêu cầu đổi sofa nếu phòng hỗ trợ."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "69cb6b92-93a3-4b93-88e8-af9fb3cfb875",
+        "position": 3,
+        "details": {
+          "id": "69cb6b92-93a3-4b93-88e8-af9fb3cfb875",
+          "beds": [
+            {
+              "id": "bed-790e4daa-3d34-49d6-8501-7a82f29c65cb",
+              "type": "twin",
+              "quantity": 2
+            }
+          ],
+          "code": "AUD-OVT",
+          "nameKo": "오션뷰 트윈",
+          "nameVi": "Phòng Twin hướng biển",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "오션뷰",
+          "viewVi": "Hướng biển",
+          "areaSqm": 40,
+          "gallery": [],
+          "category": "deluxe",
+          "coverUrl": null,
+          "featured": true,
+          "unitType": "hotel-room",
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe",
+            "bathtub"
+          ],
+          "maxAdults": 2,
+          "maxGuests": 3,
+          "childAgeTo": null,
+          "maxChildren": 1,
+          "childAgeFrom": null,
+          "coverMediaId": null,
+          "displayOrder": 4,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "하얏트 객실 분류를 기준으로 합니다. 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다.",
+          "descriptionVi": "Phòng 40 m² có hai giường đơn, ban công hướng biển, bồn tắm và vòi sen mưa. Kiểm tra điều kiện trẻ em trước báo giá.",
+          "ratePlanCount": 0,
+          "customCategory": "",
+          "standardAdults": 2,
+          "extraBedPolicyKo": "스탠더드, 오션뷰 및 클럽 오션뷰에는 엑스트라 베드 설치 불가. 소파 베드는 요청 시 확인.",
+          "extraBedPolicyVi": "Standard, Ocean View và Club Ocean View không đặt giường phụ; có thể yêu cầu đổi sofa nếu phòng hỗ trợ."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "9c46b8f6-29e2-4a31-9139-74c600eba9cb",
+        "position": 4,
+        "details": {
+          "id": "9c46b8f6-29e2-4a31-9139-74c600eba9cb",
+          "beds": [
+            {
+              "id": "bed-981c230c-4cd7-4625-b8a4-76aad540ea32",
+              "type": "king",
+              "quantity": 1
+            }
+          ],
+          "code": "AUD-OCK",
+          "nameKo": "오션뷰 킹 클럽 이용",
+          "nameVi": "Phòng King hướng biển có Club",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "오션뷰",
+          "viewVi": "Hướng biển",
+          "areaSqm": 40,
+          "gallery": [],
+          "category": "deluxe",
+          "coverUrl": null,
+          "featured": false,
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 2,
+          "maxGuests": 3,
+          "maxChildren": 1,
+          "coverMediaId": null,
+          "displayOrder": 5,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "하얏트 객실 분류를 기준으로 합니다. 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다.",
+          "descriptionVi": "Cấu hình phòng theo danh mục Hyatt. Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử.",
+          "ratePlanCount": 0,
+          "customCategory": "",
+          "standardAdults": 2,
+          "extraBedPolicyKo": "스탠더드, 오션뷰 및 클럽 오션뷰에는 엑스트라 베드 설치 불가. 소파 베드는 요청 시 확인.",
+          "extraBedPolicyVi": "Standard, Ocean View và Club Ocean View không đặt giường phụ; có thể yêu cầu đổi sofa nếu phòng hỗ trợ."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "0c0da883-2344-4f8a-8d63-c4f4b7467883",
+        "position": 5,
+        "details": {
+          "id": "0c0da883-2344-4f8a-8d63-c4f4b7467883",
+          "beds": [
+            {
+              "id": "bed-93fc29e8-a5a7-4b23-8427-8b36c3357d51",
+              "type": "twin",
+              "quantity": 2
+            }
+          ],
+          "code": "AUD-OCT",
+          "nameKo": "오션뷰 트윈 클럽 이용",
+          "nameVi": "Phòng Twin hướng biển có Club",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "오션뷰",
+          "viewVi": "Hướng biển",
+          "areaSqm": 40,
+          "gallery": [],
+          "category": "deluxe",
+          "coverUrl": null,
+          "featured": false,
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 2,
+          "maxGuests": 3,
+          "maxChildren": 1,
+          "coverMediaId": null,
+          "displayOrder": 6,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "하얏트 객실 분류를 기준으로 합니다. 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다.",
+          "descriptionVi": "Cấu hình phòng theo danh mục Hyatt. Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử.",
+          "ratePlanCount": 0,
+          "customCategory": "",
+          "standardAdults": 2,
+          "extraBedPolicyKo": "스탠더드, 오션뷰 및 클럽 오션뷰에는 엑스트라 베드 설치 불가. 소파 베드는 요청 시 확인.",
+          "extraBedPolicyVi": "Standard, Ocean View và Club Ocean View không đặt giường phụ; có thể yêu cầu đổi sofa nếu phòng hỗ trợ."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "d13e3d21-7f9d-4f9b-ae36-cece5413a8ef",
+        "position": 6,
+        "details": {
+          "id": "d13e3d21-7f9d-4f9b-ae36-cece5413a8ef",
+          "beds": [
+            {
+              "id": "bed-7c31e149-35dc-4417-9689-7c87ea60b898",
+              "type": "twin",
+              "quantity": 2
+            }
+          ],
+          "code": "AUD-GDT",
+          "nameKo": "정원 이용 트윈",
+          "nameVi": "Phòng Twin có vườn",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "가든뷰",
+          "viewVi": "Hướng vườn",
+          "areaSqm": 40,
+          "gallery": [],
+          "category": "deluxe",
+          "coverUrl": null,
+          "featured": false,
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 2,
+          "maxGuests": 3,
+          "maxChildren": 1,
+          "coverMediaId": null,
+          "displayOrder": 7,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "하얏트 객실 분류를 기준으로 합니다. 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다.",
+          "descriptionVi": "Cấu hình phòng theo danh mục Hyatt. Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử.",
+          "ratePlanCount": 0,
+          "customCategory": "",
+          "standardAdults": 2,
+          "extraBedPolicyKo": "스탠더드, 오션뷰 및 클럽 오션뷰에는 엑스트라 베드 설치 불가. 소파 베드는 요청 시 확인.",
+          "extraBedPolicyVi": "Standard, Ocean View và Club Ocean View không đặt giường phụ; có thể yêu cầu đổi sofa nếu phòng hỗ trợ."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "aef69beb-f42f-4e53-935e-ccf033ab8821",
+        "position": 7,
+        "details": {
+          "id": "aef69beb-f42f-4e53-935e-ccf033ab8821",
+          "beds": [
+            {
+              "id": "bed-57db5055-82e3-4a8b-9880-539ddcc07430",
+              "type": "king",
+              "quantity": 1
+            }
+          ],
+          "code": "AUD-R1G",
+          "nameKo": "1 베드룸 가든뷰 레지던스",
+          "nameVi": "Residence 1 phòng ngủ hướng vườn",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "가든뷰",
+          "viewVi": "Hướng vườn",
+          "areaSqm": 54,
+          "gallery": [],
+          "category": "custom",
+          "coverUrl": null,
+          "featured": false,
+          "unitType": "residence",
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 2,
+          "maxGuests": 2,
+          "areaSqmMax": 71,
+          "maxChildren": 0,
+          "coverMediaId": null,
+          "displayOrder": 8,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "주방과 별도 거실이 있습니다. 54–71 m². 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다. 침대 구성은 확인이 필요합니다.",
+          "descriptionVi": "Có bếp và không gian sinh hoạt riêng. 54–71 m². Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử. Cấu hình giường cần xác nhận.",
+          "ratePlanCount": 0,
+          "customCategory": "Residence",
+          "standardAdults": 2,
+          "extraBedPolicyKo": "하얏트 FAQ 기준 거실에 무료 엑스트라 베드 1개까지 요청 가능하며 제공 여부는 확인 필요.",
+          "extraBedPolicyVi": "Hyatt FAQ: có thể yêu cầu tối đa một giường phụ miễn phí ở khu sinh hoạt, tùy tình trạng. Xác nhận điều kiện kênh bán."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "c5545a1f-4077-43b2-9afe-caf6837cb4ca",
+        "position": 8,
+        "details": {
+          "id": "c5545a1f-4077-43b2-9afe-caf6837cb4ca",
+          "beds": [
+            {
+              "id": "bed-51d78962-ad3b-497e-9ebb-7c23dfaffd46",
+              "type": "king",
+              "quantity": 1
+            }
+          ],
+          "code": "AUD-R1O",
+          "nameKo": "1 베드룸 오션뷰 레지던스",
+          "nameVi": "Residence 1 phòng ngủ hướng biển",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "오션뷰",
+          "viewVi": "Hướng biển",
+          "areaSqm": 54,
+          "gallery": [],
+          "category": "custom",
+          "coverUrl": null,
+          "featured": false,
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 2,
+          "maxGuests": 2,
+          "maxChildren": 0,
+          "coverMediaId": null,
+          "displayOrder": 9,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "주방과 별도 거실이 있습니다. 54–71 m². 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다. 침대 구성은 확인이 필요합니다.",
+          "descriptionVi": "Có bếp và không gian sinh hoạt riêng. 54–71 m². Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử. Cấu hình giường cần xác nhận.",
+          "ratePlanCount": 0,
+          "customCategory": "Residence",
+          "standardAdults": 2,
+          "extraBedPolicyKo": "하얏트 FAQ 기준 거실에 무료 엑스트라 베드 1개까지 요청 가능하며 제공 여부는 확인 필요.",
+          "extraBedPolicyVi": "Hyatt FAQ: có thể yêu cầu tối đa một giường phụ miễn phí ở khu sinh hoạt, tùy tình trạng. Xác nhận điều kiện kênh bán."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "a8994a85-78fb-4125-a6db-19f54e986301",
+        "position": 9,
+        "details": {
+          "id": "a8994a85-78fb-4125-a6db-19f54e986301",
+          "beds": [
+            {
+              "id": "bed-18c96e36-c693-4240-ba9f-920af965d56a",
+              "type": "king",
+              "quantity": 1
+            }
+          ],
+          "code": "AUD-SG",
+          "nameKo": "리젠시 가든뷰 스위트",
+          "nameVi": "Regency Suite hướng vườn",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "가든뷰",
+          "viewVi": "Hướng vườn",
+          "areaSqm": 80,
+          "gallery": [],
+          "category": "suite",
+          "coverUrl": null,
+          "featured": false,
+          "unitType": "suite",
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 2,
+          "maxGuests": 2,
+          "maxChildren": 0,
+          "coverMediaId": null,
+          "displayOrder": 10,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "하얏트 객실 분류를 기준으로 합니다. 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다.",
+          "descriptionVi": "Cấu hình phòng theo danh mục Hyatt. Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử.",
+          "ratePlanCount": 0,
+          "customCategory": "",
+          "standardAdults": 2,
+          "extraBedPolicyKo": "하얏트 FAQ 기준 거실에 무료 엑스트라 베드 1개까지 요청 가능하며 제공 여부는 확인 필요.",
+          "extraBedPolicyVi": "Hyatt FAQ: có thể yêu cầu tối đa một giường phụ miễn phí ở khu sinh hoạt, tùy tình trạng. Xác nhận điều kiện kênh bán."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "e44654f6-6083-4593-afeb-7e5567272eab",
+        "position": 10,
+        "details": {
+          "id": "e44654f6-6083-4593-afeb-7e5567272eab",
+          "beds": [
+            {
+              "id": "bed-7a4cc1c1-f3ce-41de-9fa9-befb9a0098ae",
+              "type": "king",
+              "quantity": 1
+            }
+          ],
+          "code": "AUD-SO",
+          "nameKo": "리젠시 오션뷰 스위트",
+          "nameVi": "Regency Suite hướng biển",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "오션뷰",
+          "viewVi": "Hướng biển",
+          "areaSqm": 80,
+          "gallery": [],
+          "category": "suite",
+          "coverUrl": null,
+          "featured": false,
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 2,
+          "maxGuests": 2,
+          "maxChildren": 0,
+          "coverMediaId": null,
+          "displayOrder": 11,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "하얏트 객실 분류를 기준으로 합니다. 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다.",
+          "descriptionVi": "Cấu hình phòng theo danh mục Hyatt. Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử.",
+          "ratePlanCount": 0,
+          "customCategory": "",
+          "standardAdults": 2,
+          "extraBedPolicyKo": "하얏트 FAQ 기준 거실에 무료 엑스트라 베드 1개까지 요청 가능하며 제공 여부는 확인 필요.",
+          "extraBedPolicyVi": "Hyatt FAQ: có thể yêu cầu tối đa một giường phụ miễn phí ở khu sinh hoạt, tùy tình trạng. Xác nhận điều kiện kênh bán."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "a3966284-08ad-4d98-b008-5e7f79d75d28",
+        "position": 11,
+        "details": {
+          "id": "a3966284-08ad-4d98-b008-5e7f79d75d28",
+          "beds": [
+            {
+              "id": "bed-fd4d64da-3868-4396-8c07-7fa04c763998",
+              "type": "king",
+              "quantity": 2
+            }
+          ],
+          "code": "AUD-R2G",
+          "nameKo": "2 베드룸 가든뷰 레지던스",
+          "nameVi": "Residence 2 phòng ngủ hướng vườn",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "가든뷰",
+          "viewVi": "Hướng vườn",
+          "areaSqm": 105,
+          "gallery": [],
+          "category": "custom",
+          "coverUrl": null,
+          "featured": false,
+          "unitType": "residence",
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 4,
+          "maxGuests": 4,
+          "maxChildren": 0,
+          "coverMediaId": null,
+          "displayOrder": 12,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "주방과 별도 거실이 있습니다. 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다. 침대 구성은 확인이 필요합니다.",
+          "descriptionVi": "Có bếp và không gian sinh hoạt riêng. Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử. Cấu hình giường cần xác nhận.",
+          "ratePlanCount": 0,
+          "customCategory": "Residence",
+          "standardAdults": 4,
+          "extraBedPolicyKo": "하얏트 FAQ 기준 거실에 무료 엑스트라 베드 1개까지 요청 가능하며 제공 여부는 확인 필요.",
+          "extraBedPolicyVi": "Hyatt FAQ: có thể yêu cầu tối đa một giường phụ miễn phí ở khu sinh hoạt, tùy tình trạng. Xác nhận điều kiện kênh bán."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "12e20c3d-95ec-493c-a0e6-5bfa6674e5c7",
+        "position": 12,
+        "details": {
+          "id": "12e20c3d-95ec-493c-a0e6-5bfa6674e5c7",
+          "beds": [
+            {
+              "id": "bed-dd1aecf6-bda2-44c5-b441-67d1f5b15381",
+              "type": "king",
+              "quantity": 2
+            }
+          ],
+          "code": "AUD-R2O",
+          "nameKo": "2 베드룸 오션뷰 레지던스",
+          "nameVi": "Residence 2 phòng ngủ hướng biển",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "오션뷰",
+          "viewVi": "Hướng biển",
+          "areaSqm": 105,
+          "gallery": [],
+          "category": "custom",
+          "coverUrl": null,
+          "featured": false,
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 4,
+          "maxGuests": 4,
+          "maxChildren": 0,
+          "coverMediaId": null,
+          "displayOrder": 13,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "주방과 별도 거실이 있습니다. 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다. 침대 구성은 확인이 필요합니다.",
+          "descriptionVi": "Có bếp và không gian sinh hoạt riêng. Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử. Cấu hình giường cần xác nhận.",
+          "ratePlanCount": 0,
+          "customCategory": "Residence",
+          "standardAdults": 4,
+          "extraBedPolicyKo": "하얏트 FAQ 기준 거실에 무료 엑스트라 베드 1개까지 요청 가능하며 제공 여부는 확인 필요.",
+          "extraBedPolicyVi": "Hyatt FAQ: có thể yêu cầu tối đa một giường phụ miễn phí ở khu sinh hoạt, tùy tình trạng. Xác nhận điều kiện kênh bán."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "81e00bd3-08e8-45bf-a9da-a4567f0b4ae3",
+        "position": 13,
+        "details": {
+          "id": "81e00bd3-08e8-45bf-a9da-a4567f0b4ae3",
+          "beds": [
+            {
+              "id": "bed-7b984bdd-3fe4-4508-b834-7d6391af96bb",
+              "type": "king",
+              "quantity": 3
+            }
+          ],
+          "code": "AUD-R3G",
+          "nameKo": "3 베드룸 가든뷰 레지던스",
+          "nameVi": "Residence 3 phòng ngủ hướng vườn",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "가든뷰",
+          "viewVi": "Hướng vườn",
+          "areaSqm": 108,
+          "gallery": [],
+          "category": "custom",
+          "coverUrl": null,
+          "featured": false,
+          "unitType": "residence",
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 6,
+          "maxGuests": 6,
+          "areaSqmMax": 113,
+          "maxChildren": 0,
+          "coverMediaId": null,
+          "displayOrder": 14,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "주방과 별도 거실이 있습니다. 108–113 m². 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다. 침대 구성은 확인이 필요합니다.",
+          "descriptionVi": "Có bếp và không gian sinh hoạt riêng. 108–113 m². Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử. Cấu hình giường cần xác nhận.",
+          "ratePlanCount": 0,
+          "customCategory": "Residence",
+          "standardAdults": 6,
+          "extraBedPolicyKo": "하얏트 FAQ 기준 거실에 무료 엑스트라 베드 1개까지 요청 가능하며 제공 여부는 확인 필요.",
+          "extraBedPolicyVi": "Hyatt FAQ: có thể yêu cầu tối đa một giường phụ miễn phí ở khu sinh hoạt, tùy tình trạng. Xác nhận điều kiện kênh bán."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "3ac843db-8fea-42ae-bb68-16e3a89e450e",
+        "position": 14,
+        "details": {
+          "id": "3ac843db-8fea-42ae-bb68-16e3a89e450e",
+          "beds": [
+            {
+              "id": "df1a62f3-2562-47a3-9861-97e1e2d36048",
+              "type": "king",
+              "quantity": 1
+            },
+            {
+              "id": "08078e47-8a29-4b65-ad26-766a8215862d",
+              "type": "twin",
+              "quantity": 2
+            }
+          ],
+          "code": "AUD-FSG",
+          "nameKo": "2 베드룸 패밀리 스위트 클럽 이용",
+          "nameVi": "Family Suite 2 phòng ngủ có Club",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "리조트 전망",
+          "viewVi": "Hướng resort",
+          "areaSqm": 120,
+          "gallery": [],
+          "bedrooms": [
+            {
+              "id": "16a4ddb0-5ff9-4733-ae90-005630f8fe7c",
+              "nameKo": "침실 1",
+              "nameVi": "Phòng ngủ 1",
+              "configurations": [
+                {
+                  "id": "b8d58cc8-2936-486b-a2e8-ea57e5970097",
+                  "beds": [
+                    {
+                      "id": "df1a62f3-2562-47a3-9861-97e1e2d36048",
+                      "type": "king",
+                      "quantity": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "071db26f-1207-443e-9112-890500c40e72",
+              "nameKo": "침실 2",
+              "nameVi": "Phòng ngủ 2",
+              "configurations": [
+                {
+                  "id": "8d30bd11-f9cc-4be4-b4ea-5c0c944fab39",
+                  "beds": [
+                    {
+                      "id": "08078e47-8a29-4b65-ad26-766a8215862d",
+                      "type": "twin",
+                      "quantity": 2
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "category": "family",
+          "coverUrl": null,
+          "featured": false,
+          "unitType": "suite",
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 4,
+          "maxGuests": 4,
+          "maxChildren": 0,
+          "coverMediaId": null,
+          "displayOrder": 15,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "킹 룸과 트윈 룸을 연결하며 리젠시 클럽 혜택이 포함됩니다. 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다.",
+          "descriptionVi": "Tổ hợp phòng King và phòng Twin nối cửa; có quyền lợi Regency Club. Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử.",
+          "ratePlanCount": 0,
+          "customCategory": "",
+          "standardAdults": 4,
+          "extraBedPolicyKo": "하얏트 FAQ 기준 거실에 무료 엑스트라 베드 1개까지 요청 가능하며 제공 여부는 확인 필요.",
+          "extraBedPolicyVi": "Hyatt FAQ: có thể yêu cầu tối đa một giường phụ miễn phí ở khu sinh hoạt, tùy tình trạng. Xác nhận điều kiện kênh bán."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "441372a6-48f9-4280-a1a9-4ca3249b94f8",
+        "position": 15,
+        "details": {
+          "id": "441372a6-48f9-4280-a1a9-4ca3249b94f8",
+          "beds": [
+            {
+              "id": "bf895b41-fe6f-4c8b-9ee5-0fc43c67ced0",
+              "type": "king",
+              "quantity": 1
+            },
+            {
+              "id": "bfbf88c4-c0d2-4187-ad2f-2f0904904e0d",
+              "type": "twin",
+              "quantity": 2
+            }
+          ],
+          "code": "AUD-FSO",
+          "nameKo": "2 베드룸 오션뷰 패밀리 스위트 클럽 이용",
+          "nameVi": "Family Suite 2 phòng ngủ hướng biển có Club",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "오션뷰",
+          "viewVi": "Hướng biển",
+          "areaSqm": 120,
+          "gallery": [],
+          "bedrooms": [
+            {
+              "id": "e0e29d98-a001-4215-ba5a-424faf77259c",
+              "nameKo": "킹 베드 침실",
+              "nameVi": "Phòng ngủ King",
+              "configurations": [
+                {
+                  "id": "86eaf299-9821-4093-90ba-b4ac43f530a2",
+                  "beds": [
+                    {
+                      "id": "bf895b41-fe6f-4c8b-9ee5-0fc43c67ced0",
+                      "type": "king",
+                      "quantity": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "7d3c9554-2e3b-4b5f-b6d3-39b46d6fe020",
+              "nameKo": "트윈 베드 침실",
+              "nameVi": "Phòng ngủ Twin",
+              "configurations": [
+                {
+                  "id": "1093d5e2-1392-4075-b5f2-1005d715ff56",
+                  "beds": [
+                    {
+                      "id": "bfbf88c4-c0d2-4187-ad2f-2f0904904e0d",
+                      "type": "twin",
+                      "quantity": 2
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "category": "family",
+          "coverUrl": null,
+          "featured": false,
+          "unitType": "suite",
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 4,
+          "maxGuests": 4,
+          "maxChildren": 0,
+          "coverMediaId": null,
+          "displayOrder": 16,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "120㎡ 오션뷰 패밀리 스위트로 킹 베드 침실과 싱글 베드 2개가 있는 침실이 연결됩니다. 전용 발코니 면적은 총 39㎡입니다. 리젠시 클럽 혜택은 예약 조건에 따릅니다. 표시 정원은 테스트 데이터이며 견적 전에 인원과 아동 연령을 확인해야 합니다.",
+          "descriptionVi": "Suite hướng biển 120 m² gồm một phòng giường King nối với phòng hai giường đơn. Tổng diện tích ban công riêng 39 m². Quyền lợi Regency Club phụ thuộc điều kiện đặt. Sức chứa hiển thị là dữ liệu kiểm thử; cần xác nhận số khách và độ tuổi trước báo giá.",
+          "ratePlanCount": 0,
+          "customCategory": "",
+          "standardAdults": 4,
+          "extraBedPolicyKo": "하얏트 FAQ 기준 거실에 무료 엑스트라 베드 1개까지 요청 가능하며 제공 여부는 확인 필요.",
+          "extraBedPolicyVi": "Hyatt FAQ: có thể yêu cầu tối đa một giường phụ miễn phí ở khu sinh hoạt, tùy tình trạng. Xác nhận điều kiện kênh bán."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "b8399150-1ec6-476a-8108-aa4858c40e35",
+        "position": 16,
+        "details": {
+          "id": "b8399150-1ec6-476a-8108-aa4858c40e35",
+          "beds": [
+            {
+              "id": "bed-691d867e-8514-4aaa-9f11-9b6a7b7aafd1",
+              "type": "king",
+              "quantity": 1
+            }
+          ],
+          "code": "AUD-ES",
+          "nameKo": "리젠시 이그제큐티브 스위트",
+          "nameVi": "Regency Executive Suite",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "오션뷰",
+          "viewVi": "Hướng biển",
+          "areaSqm": 124,
+          "gallery": [],
+          "category": "suite",
+          "coverUrl": null,
+          "featured": false,
+          "unitType": "suite",
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 2,
+          "maxGuests": 2,
+          "maxChildren": 0,
+          "coverMediaId": null,
+          "displayOrder": 17,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "하얏트 객실 분류를 기준으로 합니다. 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다.",
+          "descriptionVi": "Cấu hình phòng theo danh mục Hyatt. Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử.",
+          "ratePlanCount": 0,
+          "customCategory": "",
+          "standardAdults": 2,
+          "extraBedPolicyKo": "하얏트 FAQ 기준 거실에 무료 엑스트라 베드 1개까지 요청 가능하며 제공 여부는 확인 필요.",
+          "extraBedPolicyVi": "Hyatt FAQ: có thể yêu cầu tối đa một giường phụ miễn phí ở khu sinh hoạt, tùy tình trạng. Xác nhận điều kiện kênh bán."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "e977b7ae-fd83-46b7-905f-6813532a2b70",
+        "position": 17,
+        "details": {
+          "id": "e977b7ae-fd83-46b7-905f-6813532a2b70",
+          "beds": [
+            {
+              "id": "bed-7162b050-b91f-4d79-ad5c-bbd5c9189711",
+              "type": "king",
+              "quantity": 1
+            },
+            {
+              "id": "bed-2a5e090e-7491-4d2c-b1d2-84b903f26c94",
+              "type": "twin",
+              "quantity": 2
+            }
+          ],
+          "code": "AUD-ES2",
+          "nameKo": "2 베드룸 이그제큐티브 스위트 클럽 이용",
+          "nameVi": "Executive Suite 2 phòng ngủ có Club",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "오션뷰",
+          "viewVi": "Hướng biển",
+          "areaSqm": 160,
+          "gallery": [],
+          "category": "suite",
+          "coverUrl": null,
+          "featured": false,
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 4,
+          "maxGuests": 4,
+          "maxChildren": 0,
+          "coverMediaId": null,
+          "displayOrder": 18,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "킹 룸과 트윈 룸을 연결하며 리젠시 클럽 혜택이 포함됩니다. 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다.",
+          "descriptionVi": "Tổ hợp phòng King và phòng Twin nối cửa; có quyền lợi Regency Club. Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử.",
+          "ratePlanCount": 0,
+          "customCategory": "",
+          "standardAdults": 4,
+          "extraBedPolicyKo": "하얏트 FAQ 기준 거실에 무료 엑스트라 베드 1개까지 요청 가능하며 제공 여부는 확인 필요.",
+          "extraBedPolicyVi": "Hyatt FAQ: có thể yêu cầu tối đa một giường phụ miễn phí ở khu sinh hoạt, tùy tình trạng. Xác nhận điều kiện kênh bán."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "7f700014-1469-47cd-84f8-fc008f59f14b",
+        "position": 18,
+        "details": {
+          "id": "7f700014-1469-47cd-84f8-fc008f59f14b",
+          "beds": [
+            {
+              "id": "bed-6faddca1-8e7a-4a2e-a438-f93fb2e8edb8",
+              "type": "king",
+              "quantity": 3
+            }
+          ],
+          "code": "AUD-R3O",
+          "nameKo": "3 베드룸 오션뷰 레지던스",
+          "nameVi": "Residence 3 phòng ngủ hướng biển",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "오션뷰",
+          "viewVi": "Hướng biển",
+          "areaSqm": 165,
+          "gallery": [],
+          "category": "custom",
+          "coverUrl": null,
+          "featured": false,
+          "unitType": "residence",
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 6,
+          "maxGuests": 6,
+          "areaSqmMax": 224,
+          "maxChildren": 0,
+          "coverMediaId": null,
+          "displayOrder": 19,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "주방과 별도 거실이 있습니다. 165–224 m². 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다. 침대 구성은 확인이 필요합니다.",
+          "descriptionVi": "Có bếp và không gian sinh hoạt riêng. 165–224 m². Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử. Cấu hình giường cần xác nhận.",
+          "ratePlanCount": 0,
+          "customCategory": "Residence",
+          "standardAdults": 6,
+          "extraBedPolicyKo": "하얏트 FAQ 기준 거실에 무료 엑스트라 베드 1개까지 요청 가능하며 제공 여부는 확인 필요.",
+          "extraBedPolicyVi": "Hyatt FAQ: có thể yêu cầu tối đa một giường phụ miễn phí ở khu sinh hoạt, tùy tình trạng. Xác nhận điều kiện kênh bán."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "9f300a62-eea4-4f21-836f-2cfe262e4f58",
+        "position": 19,
+        "details": {
+          "id": "9f300a62-eea4-4f21-836f-2cfe262e4f58",
+          "beds": [
+            {
+              "id": "bed-d8bf14ed-f8b7-4045-91a8-3f35351db6ff",
+              "type": "king",
+              "quantity": 1
+            }
+          ],
+          "code": "AUD-PS",
+          "nameKo": "파노라마 스위트",
+          "nameVi": "Panorama Suite",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "오션뷰",
+          "viewVi": "Hướng biển",
+          "areaSqm": 168,
+          "gallery": [],
+          "category": "suite",
+          "coverUrl": null,
+          "featured": false,
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 2,
+          "maxGuests": 2,
+          "maxChildren": 0,
+          "coverMediaId": null,
+          "displayOrder": 20,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "하얏트 객실 분류를 기준으로 합니다. 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다.",
+          "descriptionVi": "Cấu hình phòng theo danh mục Hyatt. Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử.",
+          "ratePlanCount": 0,
+          "customCategory": "",
+          "standardAdults": 2,
+          "extraBedPolicyKo": "하얏트 FAQ 기준 거실에 무료 엑스트라 베드 1개까지 요청 가능하며 제공 여부는 확인 필요.",
+          "extraBedPolicyVi": "Hyatt FAQ: có thể yêu cầu tối đa một giường phụ miễn phí ở khu sinh hoạt, tùy tình trạng. Xác nhận điều kiện kênh bán."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "08695039-77ac-4588-8ac3-521bc7ed6115",
+        "position": 20,
+        "details": {
+          "id": "08695039-77ac-4588-8ac3-521bc7ed6115",
+          "beds": [
+            {
+              "id": "bed-bfb18551-c00f-4ef4-84a6-85b25425119d",
+              "type": "king",
+              "quantity": 2
+            },
+            {
+              "id": "bed-d718d87a-c7ec-4f87-84b7-4aeac94cbabf",
+              "type": "twin",
+              "quantity": 2
+            }
+          ],
+          "code": "AUD-VPO",
+          "nameKo": "3 베드룸 오션뷰 풀 빌라",
+          "nameVi": "Villa hồ bơi 3 phòng ngủ hướng biển",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "오션뷰",
+          "viewVi": "Hướng biển",
+          "areaSqm": 307,
+          "gallery": [],
+          "category": "villa",
+          "coverUrl": null,
+          "featured": false,
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 6,
+          "maxGuests": 6,
+          "maxChildren": 0,
+          "coverMediaId": null,
+          "displayOrder": 21,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "전용 수영장이 있습니다. 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다.",
+          "descriptionVi": "Có hồ bơi riêng. Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử.",
+          "ratePlanCount": 0,
+          "customCategory": "",
+          "standardAdults": 6,
+          "extraBedPolicyKo": "하얏트 FAQ 기준 거실에 무료 엑스트라 베드 1개까지 요청 가능하며 제공 여부는 확인 필요.",
+          "extraBedPolicyVi": "Hyatt FAQ: có thể yêu cầu tối đa một giường phụ miễn phí ở khu sinh hoạt, tùy tình trạng. Xác nhận điều kiện kênh bán."
+        }
+      },
+      {
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "id": "0dccc443-b5d3-4591-b9c0-1b00b4d2cea9",
+        "position": 21,
+        "details": {
+          "id": "0dccc443-b5d3-4591-b9c0-1b00b4d2cea9",
+          "beds": [
+            {
+              "id": "bed-6eb04688-121c-4ab3-9006-f7cc1b43778e",
+              "type": "king",
+              "quantity": 2
+            },
+            {
+              "id": "bed-4c8f604e-e91c-4375-831a-af68098e5513",
+              "type": "twin",
+              "quantity": 2
+            }
+          ],
+          "code": "AUD-VPB",
+          "nameKo": "3 베드룸 비치프런트 풀 빌라",
+          "nameVi": "Villa hồ bơi 3 phòng ngủ sát biển",
+          "status": "draft",
+          "videos": [],
+          "viewKo": "오션뷰",
+          "viewVi": "Hướng biển",
+          "areaSqm": 307,
+          "gallery": [],
+          "category": "villa",
+          "coverUrl": null,
+          "featured": false,
+          "unitType": "villa",
+          "amenities": [
+            "king-linen",
+            "high-speed-wifi",
+            "air-con",
+            "in-room-safe"
+          ],
+          "maxAdults": 6,
+          "maxGuests": 6,
+          "maxChildren": 0,
+          "coverMediaId": null,
+          "displayOrder": 22,
+          "highlightsKo": [],
+          "highlightsVi": [],
+          "descriptionKo": "전용 수영장이 있습니다. 테스트 정원이며 견적 전 인원 및 연령 조건의 확인이 필요합니다.",
+          "descriptionVi": "Có hồ bơi riêng. Kiểm tra sức chứa và độ tuổi trước khi báo giá. Với Suite/Residence/Villa, số nhập là dữ liệu kiểm thử.",
+          "ratePlanCount": 0,
+          "customCategory": "",
+          "standardAdults": 6,
+          "extraBedPolicyKo": "하얏트 FAQ 기준 거실에 무료 엑스트라 베드 1개까지 요청 가능하며 제공 여부는 확인 필요.",
+          "extraBedPolicyVi": "Hyatt FAQ: có thể yêu cầu tối đa một giường phụ miễn phí ở khu sinh hoạt, tùy tình trạng. Xác nhận điều kiện kênh bán."
+        }
+      }
+    ],
+    "product_media": [],
+    "product_content": [
+      {
+        "id": "233d7e81-82fd-4f5b-80e1-fc14ddfb59b0",
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "kind": "faq",
+        "position": 0,
+        "heading_ko": "체크아웃 후 수영장을 이용할 수 있나요?",
+        "heading_vi": "Khách có thể dùng hồ bơi sau khi trả phòng không?",
+        "body_ko": "퇴실 당일 운영 시간 내에 수영장과 피트니스 시설을 이용할 수 있으며 일부 서비스는 유료입니다.",
+        "body_vi": "Hyatt cho phép sử dụng hồ bơi và phòng tập trong giờ hoạt động vào ngày trả phòng. Một số dịch vụ tính phí."
+      },
+      {
+        "id": "78535125-1922-4d2b-9359-038051975be8",
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "kind": "highlight",
+        "position": 0,
+        "heading_ko": null,
+        "heading_vi": null,
+        "body_ko": "오행산 인근 논누억 해변 리조트",
+        "body_vi": "Resort ven biển Non Nước gần Ngũ Hành Sơn"
+      },
+      {
+        "id": "f7c23495-a089-416a-a14c-25284dd61bf0",
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "kind": "policy",
+        "position": 0,
+        "heading_ko": "체크인·체크아웃",
+        "heading_vi": "Nhận và trả phòng",
+        "body_ko": "하얏트 기준 체크인 15:00, 체크아웃 11:00. 이른 체크인은 객실 상황에 따릅니다. 18:00까지 연장은 공개 객실 요금의 50%, 이후에는 1박 요금이며 이용 전 확인이 필요합니다.",
+        "body_vi": "Hyatt: nhận phòng từ 15:00, trả phòng lúc 11:00. Nhận sớm tùy tình trạng. Hyatt niêm yết trả muộn đến 18:00 tính 50% giá phòng công khai, sau 18:00 tính thêm 1 đêm. Xác nhận lại khi tư vấn."
+      },
+      {
+        "id": "585f55c2-daa9-4ef2-abff-31cffe699489",
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "kind": "highlight",
+        "position": 1,
+        "heading_ko": null,
+        "heading_vi": null,
+        "body_ko": "주방이 있는 레지던스, 연결형 스위트, 풀 빌라",
+        "body_vi": "Có căn hộ có bếp, suite nối phòng và villa hồ bơi"
+      },
+      {
+        "id": "bed8eff8-bbff-48c6-a642-b105f6720ccf",
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "kind": "policy",
+        "position": 1,
+        "heading_ko": "흡연 및 반려동물",
+        "heading_vi": "Hút thuốc và vật nuôi",
+        "body_ko": "하얏트 안내에 따르면 객실은 금연이며 반려동물 동반이 불가합니다.",
+        "body_vi": "Theo Hyatt, phòng khách không hút thuốc và cơ sở không nhận vật nuôi."
+      },
+      {
+        "id": "e53247cb-2eae-444e-9c7e-655b2e4231f5",
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "kind": "faq",
+        "position": 1,
+        "heading_ko": "한국어 지원이 가능한가요?",
+        "heading_vi": "Có hỗ trợ tiếng Hàn không?",
+        "body_ko": "영어와 베트남어 안내가 확인됩니다. 한국어 지원은 사전 문의가 필요합니다.",
+        "body_vi": "Hyatt xác nhận hỗ trợ tiếng Anh và tiếng Việt. Tiếng Hàn chưa xác minh, cần hỏi trước nếu cần."
+      },
+      {
+        "id": "64bf263b-77f2-4d44-b42d-dcc62ddd69f2",
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "kind": "highlight",
+        "position": 2,
+        "heading_ko": null,
+        "heading_vi": null,
+        "body_ko": "수영장, 어린이 프로그램 및 다양한 레스토랑",
+        "body_vi": "Có hồ bơi, chương trình trẻ em và lựa chọn ẩm thực đa dạng"
+      },
+      {
+        "id": "ccd1a5f5-190d-4ad5-8513-17764c66f867",
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "kind": "faq",
+        "position": 2,
+        "heading_ko": "휠체어 접근이 가능한가요?",
+        "heading_vi": "Có hỗ trợ người dùng xe lăn không?",
+        "body_ko": "접근 가능한 동선과 객실이 안내됩니다. 필요한 객실과 차량은 예약 전에 확인해 주세요.",
+        "body_vi": "Hyatt công bố tuyến tiếp cận nhiều khu vực và phòng phù hợp; cần xác nhận hạng phòng cụ thể và phương tiện trước khi đặt."
+      },
+      {
+        "id": "4de463bb-1ccc-4e5a-b3b8-1c5890c1f603",
+        "product_id": "d0accea5-0e38-46b6-bae3-53205d61f02c",
+        "kind": "faq",
+        "position": 3,
+        "heading_ko": "공항 교통편을 이용할 수 있나요?",
+        "heading_vi": "Resort có đưa đón sân bay không?",
+        "body_ko": "하얏트 FAQ 기준 공항 전용 차량을 요청할 수 있습니다. 차량, 시간 및 요금은 사전 확인이 필요하며 호이안 셔틀은 별도입니다.",
+        "body_vi": "Có thể yêu cầu xe riêng theo Hyatt FAQ. Xác nhận trước loại xe, giờ đón và phí. Resort công bố xe ghép theo giờ đến Hội An riêng với dịch vụ sân bay."
+      }
+    ],
+    "product_placements": []
+  }
+}

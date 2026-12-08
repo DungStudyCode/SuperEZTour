@@ -1006,6 +1006,14 @@ export function AccommodationWorkspace({existing}:{existing?:CatalogDraft}){
               record={record}
               fields={fields}
               coverUrl={effectiveCover}
+              hasAttachedMedia={Boolean(
+                effectiveCover ||
+                gallery.length > 0 ||
+                videos.length > 0 ||
+                rooms.some(r=>Boolean(r.coverUrl)||r.gallery.length>0||r.videos.length>0),
+              )}
+              mediaRightsStatus={extended.mediaRightsStatus??'verified'}
+              onMediaRightsChange={mediaRightsStatus=>setExtended(prev=>({...prev,mediaRightsStatus}))}
               placements={placements}
               onPlacementsChange={setPlacements}
               dirty={dirty}

@@ -183,6 +183,10 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
     const element = document.getElementById(id);
     if (!element) return false;
 
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('superez:reveal-destination-sections'));
+    }
+
     suppressAutoHide(1400);
 
     const reducedMotion = immediate || isReducedMotionPreferred();

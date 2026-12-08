@@ -5,8 +5,8 @@
 
 .dn-commerce-essentials {
   position: relative;
-  padding-top: var(--dest-section-pad, clamp(4.5rem, 8vw, 7.5rem));
-  padding-bottom: var(--dest-section-pad, clamp(4.5rem, 8vw, 7.5rem));
+  padding-top: clamp(2.5rem, 4.5vw, 3.75rem);
+  padding-bottom: clamp(2.5rem, 4.5vw, 3.75rem);
   background: linear-gradient(
     180deg,
     var(--dest-ivory-light, #FDFCF9) 0%,

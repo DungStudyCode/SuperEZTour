@@ -9,7 +9,8 @@ export default defineConfig(async (environment) => {
   const config = app === 'web'
     ? (await import('../../apps/web/vite.config.js')).default
     : (await import('../../apps/admin/vite.config.ts')).default;
-  return mergeConfig(typeof config === 'function' ? await config(environment) : config, {
+  const resolved = typeof config === 'function' ? await config(environment) : config;
+  const shared = mergeConfig(resolved, {
     plugins: [{
       name: 'shared-local-gateway',
       enforce: 'pre',
@@ -25,4 +26,6 @@ export default defineConfig(async (environment) => {
       hmr: { protocol: 'wss', host: 'localhost', clientPort: 3443, path: '__hmr' },
     },
   });
+  delete shared.server.proxy;
+  return shared;
 });

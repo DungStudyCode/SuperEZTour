@@ -277,6 +277,72 @@ export function NavConsultIcon({ size = 22, className = '' }) {
   );
 }
 
+/** Nav 6. Tiện ích — Luxury Resort Sparkle & Wellness Icon */
+export function NavAmenitiesIcon({ size = 22, className = '' }) {
+  return (
+    <HeaderIconFrame size={size} className={className}>
+      <circle cx="15" cy="17" r="9.5" fill={LIGHT_BLUE} />
+      <path
+        d="M14.5 6.8L16.7 13.3L23.2 15.5L16.7 17.7L14.5 24.2L12.3 17.7L5.8 15.5L12.3 13.3L14.5 6.8Z"
+        fill="#FFFFFF"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M23.2 7.2L24.1 9.6L26.5 10.5L24.1 11.4L23.2 13.8L22.3 11.4L19.9 10.5L22.3 9.6L23.2 7.2Z"
+        fill={ORANGE}
+      />
+      <circle cx="22.8" cy="22.5" r="2" fill={CHAMPAGNE} stroke="currentColor" strokeWidth="1.15" />
+    </HeaderIconFrame>
+  );
+}
+
+/** Nav 7. Hạng phòng — Luxury Suite Bed Icon */
+export function NavRoomsIcon({ size = 22, className = '' }) {
+  return (
+    <HeaderIconFrame size={size} className={className}>
+      <rect x="7" y="7.5" width="18" height="9" rx="2.6" fill={LIGHT_BLUE} stroke="currentColor" strokeWidth="1.55" />
+      <rect x="9.6" y="10.8" width="5.2" height="3.6" rx="1.4" fill={CHAMPAGNE} stroke="currentColor" strokeWidth="1.2" />
+      <rect x="17.2" y="10.8" width="5.2" height="3.6" rx="1.4" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.2" />
+      <rect x="4.8" y="15.2" width="22.4" height="7.6" rx="2.4" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.55" />
+      <path d="M9.5 19H22.5" stroke={ORANGE} strokeWidth="1.7" strokeLinecap="round" />
+      <path d="M7.5 22.8V25.4M24.5 22.8V25.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </HeaderIconFrame>
+  );
+}
+
+/** Nav 8. Vị trí — Coastal Destination Pin Icon */
+export function NavLocationIcon({ size = 22, className = '' }) {
+  return (
+    <HeaderIconFrame size={size} className={className}>
+      <ellipse cx="16" cy="24.2" rx="8.5" ry="2.6" fill={LIGHT_BLUE} stroke="currentColor" strokeWidth="1.25" />
+      <path
+        d="M16 5.5C11.4 5.5 7.8 9.1 7.8 13.7C7.8 18.8 14.2 23.1 15.5 23.9C15.8 24.1 16.2 24.1 16.5 23.9C17.8 23.1 24.2 18.8 24.2 13.7C24.2 9.1 20.6 5.5 16 5.5Z"
+        fill={LIGHT_BLUE}
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinejoin="round"
+      />
+      <circle cx="16" cy="13.5" r="3.8" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.3" />
+      <circle cx="16" cy="13.5" r="1.7" fill={ORANGE} />
+    </HeaderIconFrame>
+  );
+}
+
+/** Nav 9. Sản phẩm liên quan — Curated Collection Grid Icon */
+export function NavRelatedIcon({ size = 22, className = '' }) {
+  return (
+    <HeaderIconFrame size={size} className={className}>
+      <rect x="5.5" y="5.5" width="9" height="9" rx="2.3" fill={LIGHT_BLUE} stroke="currentColor" strokeWidth="1.55" />
+      <rect x="17.5" y="5.5" width="9" height="9" rx="2.3" fill={CHAMPAGNE} stroke={ORANGE} strokeWidth="1.45" />
+      <rect x="5.5" y="17.5" width="9" height="9" rx="2.3" fill="#FFFFFF" stroke="currentColor" strokeWidth="1.55" />
+      <rect x="17.5" y="17.5" width="9" height="9" rx="2.3" fill={LIGHT_BLUE} stroke="currentColor" strokeWidth="1.55" />
+      <circle cx="22" cy="10" r="1.5" fill={ORANGE} />
+    </HeaderIconFrame>
+  );
+}
+
 /* ==========================================================================
    PRODUCT CATEGORY / TRAVEL STYLE DUOTONE SVG ICONS (18–20px)
    ========================================================================== */

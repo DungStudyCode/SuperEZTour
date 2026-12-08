@@ -4328,3 +4328,439 @@
     transition: none;
   }
 }
+
+/* Public Demo Notice Banner (Minimal Luxury) */
+.sig-s01-demo-notice {
+  margin-top: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #FAF6EE;
+  border: 1px solid rgba(184, 147, 82, 0.32);
+  color: #3D4956;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.sig-s01-demo-notice svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #9A7435;
+}
+
+.sig-s01-demo-notice strong {
+  display: block;
+  color: #173C62;
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+/* ============================================================================
+ * ACC-WEB-10 — Section 06: Luxury Concierge (Stay Policies, FAQ & Concierge)
+ * Borderless Minimal Editorial · 65/35 Desktop Split · Smooth Hairline Accordions
+ * ========================================================================== */
+.sig-s06-section {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.sig-s06-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sig-s06-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #B89352;
+}
+
+.sig-s06-title {
+  margin: 0;
+  font-size: clamp(1.75rem, 2.7vw, 2.35rem);
+  font-weight: 720;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  color: #173C62;
+  word-break: keep-all;
+}
+
+.sig-s06-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+  gap: 40px;
+  align-items: start;
+}
+
+/* Left 65%: Check-in/Check-out + Policies + FAQ */
+.sig-s06-main {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  min-width: 0;
+}
+
+/* Prominent Check-in / Check-out Strip */
+.sig-s06-times {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+  padding: 2px 0 20px;
+  border-bottom: 1px solid rgba(23, 60, 98, 0.14);
+}
+
+.sig-s06-time-block {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.sig-s06-time-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #B89352;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.sig-s06-time-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sig-s06-time-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8A7656;
+}
+
+.sig-s06-time-value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sig-s06-time-value {
+  font-size: clamp(1.9rem, 2.8vw, 2.35rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: #173C62;
+}
+
+.sig-s06-time-note {
+  font-size: 0.85rem;
+  color: #5D6B78;
+  font-weight: 500;
+}
+
+.sig-s06-time-divider {
+  width: 1px;
+  height: 42px;
+  background: rgba(23, 60, 98, 0.12);
+}
+
+/* Policy & FAQ Accordion Groups */
+.sig-s06-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sig-s06-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(23, 60, 98, 0.14);
+}
+
+.sig-s06-subhead {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #173C62;
+}
+
+.sig-s06-count {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  color: #B89352;
+}
+
+.sig-s06-accordion-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.sig-s06-acc-item {
+  border-bottom: 1px solid rgba(23, 60, 98, 0.11);
+}
+
+.sig-s06-acc-trigger {
+  width: 100%;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 13px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+  cursor: pointer;
+  color: #173C62;
+  transition: color 0.18s ease;
+}
+
+.sig-s06-acc-trigger:hover {
+  color: #9A7435;
+}
+
+.sig-s06-acc-trigger:focus-visible {
+  outline: 2px solid #B89352;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.sig-s06-acc-title {
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+}
+
+.sig-s06-acc-icon {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #B89352;
+  flex-shrink: 0;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease;
+}
+
+.sig-s06-acc-item.is-open .sig-s06-acc-icon {
+  color: #173C62;
+}
+
+.sig-s06-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+
+.sig-s06-acc-item.is-open .sig-s06-acc-panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.sig-s06-acc-inner {
+  overflow: hidden;
+}
+
+.sig-s06-acc-body {
+  margin: 0;
+  padding: 0 28px 14px 0;
+  font-size: 0.91rem;
+  line-height: 1.62;
+  color: #4A5966;
+  word-break: keep-all;
+}
+
+/* Right 35%: Super EZ Tour Luxury Concierge Column */
+.sig-s06-concierge {
+  position: sticky;
+  top: 108px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 2px;
+}
+
+.sig-s06-concierge-media {
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #EFECE5;
+}
+
+.sig-s06-concierge-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+}
+
+.sig-s06-concierge-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 2px;
+  border-top: 1px solid rgba(184, 147, 82, 0.38);
+}
+
+.sig-s06-concierge-eyebrow {
+  padding-top: 12px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #B89352;
+}
+
+.sig-s06-concierge-title {
+  margin: 0;
+  font-size: 1.28rem;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  color: #173C62;
+  word-break: keep-all;
+}
+
+.sig-s06-concierge-desc {
+  margin: 0;
+  font-size: 0.89rem;
+  line-height: 1.62;
+  color: #4A5966;
+  word-break: keep-all;
+}
+
+.sig-s06-concierge-points {
+  list-style: none;
+  margin: 2px 0 6px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sig-s06-concierge-points li {
+  position: relative;
+  padding-left: 15px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: #2B3B4B;
+  font-weight: 500;
+}
+
+.sig-s06-concierge-points li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.54em;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #B89352;
+}
+
+.sig-s06-concierge-cta {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #173C62;
+  color: #FFFFFF;
+  font-size: 0.92rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sig-s06-concierge-cta:hover {
+  background: #0F2B47;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(23, 60, 98, 0.2);
+}
+
+.sig-s06-concierge-cta:focus-visible {
+  outline: 2px solid #B89352;
+  outline-offset: 3px;
+}
+
+@media (max-width: 1024px) {
+  .sig-s06-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .sig-s06-concierge {
+    position: static;
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .sig-s06-section {
+    gap: 18px;
+  }
+
+  .sig-s06-title {
+    font-size: 1.5rem;
+  }
+
+  .sig-s06-main {
+    gap: 22px;
+  }
+
+  .sig-s06-times {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 2px 0 16px;
+  }
+
+  .sig-s06-time-divider {
+    width: 100%;
+    height: 1px;
+  }
+
+  .sig-s06-acc-trigger {
+    padding: 12px 0;
+  }
+
+  .sig-s06-acc-body {
+    padding: 0 6px 14px 0;
+    font-size: 0.88rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sig-s06-acc-panel,
+  .sig-s06-acc-icon,
+  .sig-s06-acc-trigger,
+  .sig-s06-concierge-cta {
+    transition: none;
+  }
+}

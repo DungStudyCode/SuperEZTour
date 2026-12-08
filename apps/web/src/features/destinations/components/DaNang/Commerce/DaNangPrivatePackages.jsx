@@ -211,12 +211,14 @@ const DaNangPrivatePackages = ({
   const featuredImage = featuredProduct.images?.[0];
   const featuredRubric = productRubric(featuredProduct, lang);
   const featuredDuration = resolveLocalized(featuredProduct.duration?.label, lang);
-  const featuredHighlights = resolveLocalizedList(featuredProduct.highlights, lang).slice(0, 2);
+  const featuredHighlights = resolveLocalizedList(featuredProduct.highlights, lang).slice(0, 3);
+  const itemCount = enrichedItems.length;
+  const layoutMode = itemCount === 1 ? 'single' : itemCount === 2 ? 'two' : 'bento';
 
   return (
     <section
       id={id}
-      className="dn-commerce-packages"
+      className={`dn-commerce-packages dn-commerce-packages--${layoutMode}`}
       lang={lang}
       aria-labelledby={`${id}-heading`}
     >
@@ -241,9 +243,9 @@ const DaNangPrivatePackages = ({
           </p>
         </header>
 
-        <div className="dn-commerce-packages__bento">
-          {/* Primary Signature Editorial Feature (Left Column on Desktop) */}
-          <article className="dn-commerce-packages__featured">
+        <div className={`dn-commerce-packages__bento dn-commerce-packages__bento--${layoutMode}`}>
+          {/* Primary Signature Editorial Feature (Horizontal Showcase when 1 item; Left Column when 2+) */}
+          <article className={`dn-commerce-packages__featured${layoutMode === 'single' ? ' dn-commerce-packages__featured--horizontal' : ''}`}>
             <div className="dn-commerce-packages__featured-media">
               {featuredImage?.src && (
                 <img
@@ -253,16 +255,18 @@ const DaNangPrivatePackages = ({
                   decoding="async"
                 />
               )}
-              <span className="dn-commerce-packages__featured-tag">
-                {featuredDuration ? `${featuredRubric} · ${featuredDuration}` : featuredRubric}
-              </span>
+              {featuredDuration && (
+                <span className="dn-commerce-packages__featured-tag">
+                  {featuredDuration}
+                </span>
+              )}
             </div>
 
             <div className="dn-commerce-packages__featured-body">
               <div className="dn-commerce-packages__featured-copy">
-                <p className="dn-commerce-packages__kicker-meta">
-                  {featuredDuration ? `${featuredRubric} · ${featuredDuration}` : featuredRubric}
-                </p>
+                {featuredRubric && (
+                  <p className="dn-commerce-packages__kicker-meta">{featuredRubric}</p>
+                )}
                 <h3 className="dn-commerce-packages__featured-title">
                   {resolveLocalized(featuredProduct.title, lang)}
                 </h3>

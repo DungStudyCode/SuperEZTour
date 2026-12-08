@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, Suspense, lazy } from 'react';
+import React, { useEffect, useLayoutEffect, useState, useMemo, Suspense, lazy } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -7,14 +7,23 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useConsultation } from '../../context/ConsultationContext';
 import { TripBuilderProvider } from './context/TripBuilderContext';
 import { initSmoothScroll, destroySmoothScroll } from '../../utils/lenisManager';
+import {
+  cancelScheduledScrollTriggerRefresh,
+  scheduleScrollTriggerRefresh,
+} from './components/DaNang/ViewportLazySection';
 import { marketplaceEnabled, marketplacePath } from '../../pages/Marketplace/paths';
 import TravelStyleDiscovery from '../commerce/TravelStyleDiscovery';
 import './styles/destination-theme.css';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const HanoiExperiencePage = lazy(() => import('./components/Hanoi/HanoiExperiencePage'));
-const DaNangExperiencePage = lazy(() => import('./components/DaNang/DaNangExperiencePage'));
+const loadHanoiPage = () => import('./components/Hanoi/HanoiExperiencePage');
+const loadDaNangPage = () => import('./components/DaNang/DaNangExperiencePage');
+const HanoiExperiencePage = lazy(loadHanoiPage);
+const DaNangExperiencePage = lazy(loadDaNangPage);
+
+// Module-level config cache eliminates warm-navigation double waterfall & blank flash
+const destinationConfigCache = new Map();
 
 function resolvePublishedDestinationKey(slug) {
   const normalized = (slug || '').toLowerCase().trim();
@@ -34,9 +43,11 @@ const DestinationPage = ({ slugProp }) => {
   const { language, isKorean } = useLanguage();
   const { openNewConsultation } = useConsultation();
 
-  const [configLoader, setConfigLoader] = useState(null);
+  const [configLoader, setConfigLoader] = useState(() =>
+    publishedKey ? destinationConfigCache.get(publishedKey) || null : null
+  );
 
-  // Dynamically load ONLY the active destination's configuration module
+  // Dynamically load ONLY the active destination's configuration + page chunk in parallel
   useEffect(() => {
     let cancelled = false;
     if (!publishedKey) {
@@ -44,17 +55,27 @@ const DestinationPage = ({ slugProp }) => {
       return undefined;
     }
 
+    const cached = destinationConfigCache.get(publishedKey);
+    if (cached) {
+      setConfigLoader(cached);
+      return undefined;
+    }
+
+    // Kick off page chunk download in parallel with config to remove sequential waterfall
+    if (publishedKey === 'ha-noi') {
+      loadHanoiPage();
+    } else {
+      loadDaNangPage();
+    }
+
     const load = publishedKey === 'ha-noi'
       ? import('./data/ha-noi.config.js').then((m) => ({ key: 'ha-noi', getConfig: m.getLocalizedHaNoiConfig }))
       : import('./data/da-nang.config.js').then((m) => ({ key: 'da-nang', getConfig: m.getLocalizedDaNangConfig }));
 
     load.then((entry) => {
+      destinationConfigCache.set(publishedKey, entry);
       if (!cancelled) {
         setConfigLoader(entry);
-        requestAnimationFrame(() => {
-          ScrollTrigger.sort();
-          ScrollTrigger.refresh();
-        });
       }
     });
 
@@ -72,19 +93,24 @@ const DestinationPage = ({ slugProp }) => {
   const isLoadingPublished = Boolean(publishedKey && (!configLoader || configLoader.key !== publishedKey));
   const destinationMeta = VIETNAM_DESTINATIONS.find((d) => d.id === (publishedKey || slug)) || null;
 
+  // Reset scroll synchronously before paint & child IntersectionObservers on warm SPA entry
+  useLayoutEffect(() => {
+    if (typeof window !== 'undefined' && !window.location.hash) {
+      window.scrollTo(0, 0);
+    }
+  }, [slug]);
+
   // 1. ROUTE LIFECYCLE: Mount, Unmount & Destination navigation ([slug])
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (!window.location.hash) {
+      window.scrollTo(0, 0);
+    }
     initSmoothScroll();
 
-    const timer = setTimeout(() => {
-      ScrollTrigger.sort();
-      ScrollTrigger.refresh();
-    }, 250);
-
     return () => {
-      clearTimeout(timer);
+      cancelScheduledScrollTriggerRefresh();
       destroySmoothScroll();
+      ScrollTrigger.clearScrollMemory?.();
     };
   }, [slug]);
 
@@ -121,40 +147,23 @@ const DestinationPage = ({ slugProp }) => {
     };
   }, [destination, isKorean, destinationMeta, slug]);
 
-  // 3. LAYOUT-AWARE SCROLLTRIGGER REFRESH (Handles DOM text expansion on KO <-> VI toggle)
+  // 3. SINGLE DEBOUNCED LAYOUT-AWARE SCROLLTRIGGER REFRESH (Handles mount & KO <-> VI toggle)
   useEffect(() => {
     if (!destination) return undefined;
     let isCancelled = false;
-    let rafId1 = null;
-    let rafId2 = null;
 
-    const performRefresh = () => {
-      if (isCancelled) return;
-      rafId1 = requestAnimationFrame(() => {
-        if (isCancelled) return;
-        rafId2 = requestAnimationFrame(() => {
-          if (isCancelled) return;
-          ScrollTrigger.refresh();
-        });
-      });
+    const triggerRefresh = () => {
+      if (!isCancelled) scheduleScrollTriggerRefresh(120);
     };
 
     if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
-      document.fonts.ready
-        .then(() => {
-          if (!isCancelled) performRefresh();
-        })
-        .catch(() => {
-          if (!isCancelled) performRefresh();
-        });
+      document.fonts.ready.then(triggerRefresh).catch(triggerRefresh);
     } else {
-      performRefresh();
+      triggerRefresh();
     }
 
     return () => {
       isCancelled = true;
-      if (rafId1) cancelAnimationFrame(rafId1);
-      if (rafId2) cancelAnimationFrame(rafId2);
     };
   }, [language, destination]);
 

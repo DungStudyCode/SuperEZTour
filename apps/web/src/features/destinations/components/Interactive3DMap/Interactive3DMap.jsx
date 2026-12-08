@@ -15,6 +15,7 @@ import { useTripBuilder } from '../../context/TripBuilderContext';
 import { useLanguage } from '../../../../context/LanguageContext';
 import AttractionFilters from './components/AttractionFilters';
 import AttractionDetailPanel from './components/AttractionDetailPanel';
+import DaNangDiscoveryPanel from './components/DaNangDiscoveryPanel';
 import DiscoveryProgress from './components/DiscoveryProgress';
 import { useAtlasScrollDiscovery } from './hooks/useAtlasScrollDiscovery';
 import { incrementAtlasCounter } from './utils/atlasRuntimeDiagnostics';
@@ -281,7 +282,7 @@ const Interactive3DMap = ({ attractionsData }) => {
   const scrollExperienceEnabled = Boolean(isTravelAtlas && scrollExperienceConfig.enabled);
   const features = attractionsData?.features || {};
 
-  const pinSection = features.pinSection !== undefined ? features.pinSection : true;
+  const pinSection = features.pinSection !== undefined ? features.pinSection : false;
   const showElevation = features.showElevation !== undefined ? features.showElevation : true;
   const showLiveBadge = features.showLiveBadge !== undefined ? features.showLiveBadge : true;
   const showAmbientGrid = features.showAmbientGrid !== undefined ? features.showAmbientGrid : true;
@@ -290,8 +291,8 @@ const Interactive3DMap = ({ attractionsData }) => {
   const showSelectionSummary = Boolean(features.showSelectionSummary);
   const showDuration = Boolean(features.showDuration);
   const showPhotoAttribution = Boolean(features.showPhotoAttribution);
-  const markerVariant = features.markerVariant || 'legacy';
-  const useLazyInit = Boolean(features.lazyInit);
+  const markerVariant = features.markerVariant || 'numbered';
+  const useLazyInit = features.lazyInit !== undefined ? Boolean(features.lazyInit) : true;
   const useCooperativeGestures = Boolean(features.cooperativeGestures);
 
   const terrainEnabled = attractionsData?.terrain?.enabled !== false;
@@ -1113,8 +1114,14 @@ const Interactive3DMap = ({ attractionsData }) => {
         const { isDesktop, reduceMotion, isShortHeight } = context.conditions;
         if (reduceMotion) return;
 
-        // Travel Atlas mode: NO long pinning, staggered entrance once on first entry
+        // Non-pinned smooth entrance (Da Nang PA1 & Hanoi Travel Atlas):
+        // Never hides Discovery Panel at opacity: 0 when jumping directly or lazy-mounting in view.
         if (!pinSection) {
+          const rect = containerRef.current.getBoundingClientRect();
+          const alreadyInView = rect.top < window.innerHeight * 0.95;
+          if (alreadyInView) {
+            return;
+          }
           const filterBarEl = containerRef.current.querySelector('.atlas-filters-bar');
           const footerBarEl = containerRef.current.querySelector('.atlas-footer-bar');
           gsap.fromTo(
@@ -1125,17 +1132,17 @@ const Interactive3DMap = ({ attractionsData }) => {
               panelRef.current,
               footerBarEl
             ].filter(Boolean),
-            { opacity: 0, y: 16 },
+            { opacity: 0, y: 14 },
             {
               opacity: 1,
               y: 0,
-              duration: 0.6,
-              stagger: 0.065,
+              duration: 0.5,
+              stagger: 0.055,
               ease: 'power2.out',
               clearProps: 'opacity,transform',
               scrollTrigger: {
                 trigger: containerRef.current,
-                start: 'top 84%',
+                start: 'top 90%',
                 once: true
               }
             }
@@ -1216,7 +1223,7 @@ const Interactive3DMap = ({ attractionsData }) => {
 
   return (
     <section
-      className={`interactive-3d-map-scene ${isTravelAtlas ? 'is-travel-atlas' : ''} ${
+      className={`interactive-3d-map-scene ${isTravelAtlas ? 'is-travel-atlas' : 'is-danang-pa1-atlas'} ${
         scrollExperienceEnabled ? 'is-scroll-discovery' : ''
       } ${isPinActive ? 'is-atlas-pinned' : ''}`}
       ref={containerRef}
@@ -1367,27 +1374,41 @@ const Interactive3DMap = ({ attractionsData }) => {
             )}
           </div>
 
-          {/* Right / Inline Detail Panel */}
-          <AttractionDetailPanel
-            panelRef={panelRef}
-            activeLandmark={activeLandmark}
-            attractionsData={attractionsData}
-            visibleDestinations={visibleDestinations}
-            isTravelAtlas={isTravelAtlas}
-            isKorean={isKorean}
-            isCurrentInCart={isCurrentInCart}
-            showElevation={showElevation}
-            showDuration={showDuration}
-            showPreviousNext={showPreviousNext}
-            showPhotoAttribution={showPhotoAttribution}
-            prefersReducedMotion={prefersReducedMotion()}
-            onToggleAttraction={handleToggleAttractionManual}
-            onSelectLandmark={handleSelectLandmark}
-            onExperiencesToggle={(nextOpen) => {
-              setIsExperiencesOpen(Boolean(nextOpen));
-              enterManualMode();
-            }}
-          />
+          {/* Right / Inline Discovery Panel */}
+          {isTravelAtlas ? (
+            <AttractionDetailPanel
+              panelRef={panelRef}
+              activeLandmark={activeLandmark}
+              attractionsData={attractionsData}
+              visibleDestinations={visibleDestinations}
+              isTravelAtlas={isTravelAtlas}
+              isKorean={isKorean}
+              isCurrentInCart={isCurrentInCart}
+              showElevation={showElevation}
+              showDuration={showDuration}
+              showPreviousNext={showPreviousNext}
+              showPhotoAttribution={showPhotoAttribution}
+              prefersReducedMotion={prefersReducedMotion()}
+              onToggleAttraction={handleToggleAttractionManual}
+              onSelectLandmark={handleSelectLandmark}
+              onExperiencesToggle={(nextOpen) => {
+                setIsExperiencesOpen(Boolean(nextOpen));
+                enterManualMode();
+              }}
+            />
+          ) : (
+            <DaNangDiscoveryPanel
+              panelRef={panelRef}
+              activeLandmark={activeLandmark}
+              destinations={visibleDestinations}
+              selectedIds={selectedIds}
+              attractionsData={attractionsData}
+              isKorean={isKorean}
+              isCurrentInCart={isCurrentInCart}
+              onSelectLandmark={handleSelectLandmark}
+              onToggleAttraction={handleToggleAttractionManual}
+            />
+          )}
         </div>
 
         {/* Unified Compact Atlas Footer: Selection Summary + Single Navigation Bar */}

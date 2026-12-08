@@ -5,8 +5,8 @@
 
 .dn-commerce-packages {
   position: relative;
-  padding-top: var(--dest-section-pad, clamp(4.5rem, 8vw, 7.5rem));
-  padding-bottom: var(--dest-section-pad, clamp(4.5rem, 8vw, 7.5rem));
+  padding-top: clamp(2.5rem, 4.8vw, 4rem);
+  padding-bottom: clamp(2.5rem, 4.8vw, 4rem);
   background:
     radial-gradient(circle at 12% 15%, rgba(255, 181, 43, 0.08) 0%, transparent 42%),
     radial-gradient(circle at 88% 85%, rgba(255, 104, 30, 0.05) 0%, transparent 45%),
@@ -26,7 +26,7 @@
 }
 
 .dn-commerce-packages__header {
-  margin-bottom: clamp(2rem, 4vw, 3rem);
+  margin-bottom: clamp(1.25rem, 2.4vw, 2rem);
 }
 
 .dn-commerce-packages__header-top {
@@ -60,9 +60,9 @@
 }
 
 .dn-commerce-packages__title {
-  margin: 0 0 0.75rem;
+  margin: 0 0 0.5rem;
   font-family: var(--font-serif, 'Noto Serif KR', Georgia, serif);
-  font-size: clamp(2rem, 4.2vw, 3.25rem);
+  font-size: clamp(1.75rem, 3.2vw, 2.65rem);
   font-weight: 600;
   line-height: 1.18;
   letter-spacing: -0.02em;
@@ -72,17 +72,57 @@
 .dn-commerce-packages__subtitle {
   margin: 0;
   max-width: 660px;
-  font-size: clamp(1rem, 1.5vw, 1.15rem);
-  line-height: 1.6;
+  font-size: clamp(0.94rem, 1.35vw, 1.05rem);
+  line-height: 1.55;
   color: var(--dest-muted, #6B7280);
 }
 
-/* Asymmetric Editorial Bento Grid */
+/* Adaptive Editorial Layout: 1 item = Horizontal Showcase, 2 items = Equal 2-Col, 3+ = Asymmetric Bento */
 .dn-commerce-packages__bento {
   display: grid;
   grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
-  gap: clamp(1.25rem, 2.4vw, 2rem);
+  gap: clamp(1.15rem, 2.2vw, 1.75rem);
   align-items: stretch;
+}
+
+.dn-commerce-packages__bento--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dn-commerce-packages__bento--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dn-commerce-packages__featured.dn-commerce-packages__featured--horizontal {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.dn-commerce-packages__featured.dn-commerce-packages__featured--horizontal .dn-commerce-packages__featured-media {
+  aspect-ratio: auto;
+  min-height: clamp(280px, 38dvh, 390px);
+  height: 100%;
+}
+
+.dn-commerce-packages__featured.dn-commerce-packages__featured--horizontal .dn-commerce-packages__featured-body {
+  padding: clamp(1.4rem, 2.6vw, 2.25rem);
+  gap: 1.15rem;
+}
+
+@media (max-width: 900px) {
+  .dn-commerce-packages__featured.dn-commerce-packages__featured--horizontal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dn-commerce-packages__featured.dn-commerce-packages__featured--horizontal .dn-commerce-packages__featured-media {
+    aspect-ratio: 16 / 10;
+    min-height: 210px;
+  }
+
+  .dn-commerce-packages__bento--two {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .dn-commerce-packages__featured {

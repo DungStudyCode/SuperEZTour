@@ -78,6 +78,7 @@ export const accommodationSchema = object({
   },{
     districtKo:text,
     addressKo:text,
+    mediaRightsStatus:{type:'string',enum:['verified','demo-licensed','unverified']},
     propertyAmenities:list(localizedAmenity,60),
     nearbyPlaces:list(nearbyPlace,20),
   }),

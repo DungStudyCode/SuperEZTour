@@ -7,7 +7,7 @@
 | Kiến trúc và quyết định | [Hệ thống](architecture/SYSTEM_ARCHITECTURE.md), [PostgreSQL](architecture/DATABASE_ARCHITECTURE.md), [ADR](decisions/ADR.md) |
 | Nghiệp vụ, bảo mật, thiết kế | [Business Rules](BUSINESS_RULES.md), [Security](SECURITY.md), [Design System](DESIGN_SYSTEM.md) |
 | Phát triển và vận hành | [Môi trường local](guidelines/DEVELOPMENT.md), [Bản địa hóa](guidelines/LOCALIZATION.md), [Deployment](operations/DEPLOYMENT.md), [Supabase](operations/SUPABASE.md) |
-| Tính năng | [Tư vấn](features/CONSULTATION.md), [Đà Nẵng](features/DA_NANG.md), [Hà Nội](features/HANOI.md) |
+| Tính năng | [Tư vấn](features/CONSULTATION.md), [Chuyến đi của tôi · MT-01](features/MY_TRIP.md), [Đà Nẵng](features/DA_NANG.md), [Hà Nội](features/HANOI.md) |
 | Admin và API | [Admin Portal](../apps/admin/README.md), [Admin Auth](../apps/api/ADMIN_AUTHENTICATION.md), [Lead Management](../apps/api/LEAD_MANAGEMENT_LOCAL.md) |
 | Contracts | [Admin V1](../packages/contracts/admin/v1/README.md), [Lead Management V1](../packages/contracts/admin/v1/LEADS.md), [Consultation V1](../packages/contracts/consultation/v1/README.md) |
 

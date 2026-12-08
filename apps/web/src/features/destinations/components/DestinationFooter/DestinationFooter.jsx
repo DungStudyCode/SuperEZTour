@@ -21,19 +21,8 @@ const DestinationFooter = ({ destination }) => {
       setHasEssentialsSection(false);
       return undefined;
     }
-
-    const checkEssentials = () => {
-      setHasEssentialsSection(Boolean(document.getElementById('essentials')));
-    };
-    checkEssentials();
-
-    if (typeof MutationObserver === 'undefined' || !document.body) {
-      return undefined;
-    }
-
-    const observer = new MutationObserver(checkEssentials);
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    setHasEssentialsSection(Boolean(document.getElementById('essentials')));
+    return undefined;
   }, [isHanoi]);
 
   const essentialsTargetHash = isHanoi

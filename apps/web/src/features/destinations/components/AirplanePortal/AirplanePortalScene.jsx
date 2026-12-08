@@ -65,13 +65,37 @@ const AirplanePortalScene = ({ heroData }) => {
       'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=2000&q=85',
   };
 
-  // Preload all 4 journey images into browser cache immediately
+  // Prioritize Hero stage1 immediately; defer stages 2–4 preload until browser is idle
   useEffect(() => {
-    Object.values(stageImages).forEach((src) => {
-      if (!src) return;
-      const img = new Image();
-      img.src = src;
-    });
+    if (stageImages.stage1) {
+      const first = new Image();
+      first.fetchPriority = 'high';
+      first.src = stageImages.stage1;
+    }
+
+    const deferred = [stageImages.stage2, stageImages.stage3, stageImages.stage4].filter(Boolean);
+    const preloadRest = () => {
+      deferred.forEach((src) => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = src;
+      });
+    };
+
+    let idleId = null;
+    let timerId = null;
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(preloadRest, { timeout: 900 });
+    } else {
+      timerId = setTimeout(preloadRest, 300);
+    }
+
+    return () => {
+      if (idleId !== null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) clearTimeout(timerId);
+    };
   }, [stageImages.stage1, stageImages.stage2, stageImages.stage3, stageImages.stage4]);
 
   // Subtle Mouse Parallax inside Cabin (Desktop only, when near top)

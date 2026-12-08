@@ -170,8 +170,16 @@ const DaNangVouchers = ({
           </p>
         </header>
 
-        {/* Two-Column Local Lifestyle Split (Dining vs. Wellness) */}
-        <div className="dn-commerce-vouchers__split">
+        {/* Adaptive Layout: 1 item = Horizontal Featured Showcase, 2 = Split, 3+ = Responsive Multi-Col */}
+        <div
+          className={`dn-commerce-vouchers__split${
+            enrichedItems.length === 1
+              ? ' dn-commerce-vouchers__split--single'
+              : enrichedItems.length >= 3
+                ? ' dn-commerce-vouchers__split--multi'
+                : ''
+          }`}
+        >
           {enrichedItems.map((entry) => {
             const { product, priceDisplay, basisLabel, capability } = entry;
             const img = product.images?.[0];

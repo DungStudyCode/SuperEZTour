@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
@@ -17,11 +18,23 @@ import { useTripBuilder } from '../../context/TripBuilderContext';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { getLenis } from '../../../../utils/lenisManager';
 import { formatKrwAmount } from '../../../commerce/pricing/priceFormatter';
+import { catalogPaths, useCatalog } from '../../../../pages/Marketplace/catalogClient';
+import { mediaUrl } from '../../../../pages/Marketplace/marketplaceData';
+import { marketplaceEnabled, marketplacePath, productDetailPath } from '../../../../pages/Marketplace/paths';
+import { useProtectedAccommodationPreviewCard } from '../../../commerce/product-detail/accommodation/useProtectedAccommodationPreviewCard';
 import './Accommodation3DScene.css';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const Accommodation3DScene = ({ accommodationData }) => {
+function normalizeHotelKey(name) {
+  return String(name || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
+
+const Accommodation3DScene = ({ accommodationData, destinationId = 'da-nang' }) => {
   const containerRef = useRef(null);
   const heroFrameRef = useRef(null);
   const contentRef = useRef(null);
@@ -49,6 +62,20 @@ const Accommodation3DScene = ({ accommodationData }) => {
 
   const { tripState, preselectService } = useTripBuilder();
   const { isKorean } = useLanguage();
+  const locale = isKorean ? 'ko' : 'vi';
+
+  // Preserve Shared Catalog data inside Accommodation Showcase (eliminates duplicate section)
+  const catalogReq = useCatalog(
+    marketplaceEnabled && destinationId
+      ? catalogPaths.featured({
+          placement: 'destination',
+          destination: destinationId,
+          category: 'accommodation',
+          limit: 12,
+        })
+      : null
+  );
+  const previewCard = useProtectedAccommodationPreviewCard({ destination: destinationId });
 
   const categories = useMemo(
     () => [
@@ -58,7 +85,51 @@ const Accommodation3DScene = ({ accommodationData }) => {
     [accommodationData?.allLabel, accommodationData?.categories, isKorean]
   );
 
-  const items = accommodationData?.items || [];
+  const items = useMemo(() => {
+    const staticItems = accommodationData?.items || [];
+    const published = (catalogReq.data?.items ?? []).filter((p) => p.salesStatus === 'closed');
+    const sharedProducts =
+      previewCard && !published.some((item) => item.id === previewCard.id)
+        ? [previewCard, ...published]
+        : published;
+
+    if (!sharedProducts.length) return staticItems;
+
+    const firstCategoryId = accommodationData?.categories?.[0]?.id || 'beachfront';
+    const mappedShared = sharedProducts.map((product) => {
+      const name = product.name?.[locale] || product.name?.vi || product.name?.ko || '';
+      const key = normalizeHotelKey(name);
+      const matchedStatic = staticItems.find((s) => {
+        const sKey = normalizeHotelKey(s.name);
+        return sKey && key && (sKey.includes(key.slice(0, 12)) || key.includes(sKey.slice(0, 12)));
+      });
+      return {
+        id: product.id,
+        name,
+        category: matchedStatic?.category || firstCategoryId,
+        stars: matchedStatic?.stars || 5,
+        location: matchedStatic?.location || (isKorean ? '다낭 · 논느억 해변' : 'Đà Nẵng · Non Nước'),
+        image: product.cover?.url ? mediaUrl(product.cover.url) : matchedStatic?.image || '',
+        summary: product.summary?.[locale] || matchedStatic?.summary || '',
+        highlights: matchedStatic?.highlights || [],
+        startingPrice: null,
+        detailPath: product.previewHref
+          ? `${product.previewHref}?lang=${locale}`
+          : productDetailPath(product.slug),
+        fromSharedCatalog: true,
+      };
+    });
+
+    const sharedKeys = new Set(mappedShared.map((m) => normalizeHotelKey(m.name)));
+    const remainingStatic = staticItems.filter((s) => {
+      const sKey = normalizeHotelKey(s.name);
+      return !Array.from(sharedKeys).some(
+        (k) => sKey && k && (sKey.includes(k.slice(0, 12)) || k.includes(sKey.slice(0, 12)))
+      );
+    });
+
+    return [...mappedShared, ...remainingStatic];
+  }, [accommodationData?.items, accommodationData?.categories, catalogReq.data, previewCard, locale, isKorean]);
 
   const filteredItems = useMemo(() => {
     if (activeCategory === 'all') return items;
@@ -123,23 +194,41 @@ const Accommodation3DScene = ({ accommodationData }) => {
     return activeProperty?.summary || activeProperty?.idealFor || '';
   }, [activeProperty?.summary, activeProperty?.idealFor]);
 
-  // 1. Preload property images
+  // 1. Preload property images when browser is idle (avoid competing with Hero)
   useEffect(() => {
-    items.forEach((item) => {
-      if (item.image) {
-        const img = new Image();
-        img.src = item.image;
+    const preload = () => {
+      items.forEach((item) => {
+        if (item.image) {
+          const img = new Image();
+          img.decoding = 'async';
+          img.src = item.image;
+        }
+      });
+    };
+    let idleId = null;
+    let timerId = null;
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(preload, { timeout: 1200 });
+    } else {
+      timerId = setTimeout(preload, 350);
+    }
+    return () => {
+      if (idleId !== null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
       }
-    });
+      if (timerId !== null) clearTimeout(timerId);
+    };
   }, [items]);
 
-  // 2. Subtle ambient water shimmer canvas (Champagne Gold #D4BE91, no orange)
+  // 2. Subtle ambient water shimmer canvas — paused whenever off-screen
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) return undefined;
     const ctx = canvas.getContext('2d');
-    let animationId;
+    if (!ctx) return undefined;
+    let animationId = null;
     let time = 0;
+    let isVisible = false;
 
     const resize = () => {
       if (!canvas) return;
@@ -147,9 +236,13 @@ const Accommodation3DScene = ({ accommodationData }) => {
       canvas.height = canvas.offsetHeight;
     };
     resize();
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', resize, { passive: true });
 
     const renderRipples = () => {
+      if (!isVisible) {
+        animationId = null;
+        return;
+      }
       time += 0.018;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -174,9 +267,38 @@ const Accommodation3DScene = ({ accommodationData }) => {
       animationId = requestAnimationFrame(renderRipples);
     };
 
-    renderRipples();
+    const start = () => {
+      if (!animationId && isVisible) {
+        animationId = requestAnimationFrame(renderRipples);
+      }
+    };
+
+    const stop = () => {
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+    };
+
+    let observer = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          isVisible = entries.some((entry) => entry.isIntersecting);
+          if (isVisible) start();
+          else stop();
+        },
+        { rootMargin: '200px 0px', threshold: 0 },
+      );
+      observer.observe(canvas);
+    } else {
+      isVisible = true;
+      start();
+    }
 
     return () => {
+      if (observer) observer.disconnect();
+      stop();
       window.removeEventListener('resize', resize);
       cancelAnimationFrame(animationId);
     };
@@ -661,25 +783,39 @@ const Accommodation3DScene = ({ accommodationData }) => {
             <span className="acc-tab-indicator" ref={indicatorRef} />
           </div>
 
-          <button
-            type="button"
-            className="acc-view-all-header-btn"
-            onClick={() =>
-              handleShowToast(
-                accommodationData?.toastViewAll ||
-                  (isKorean
-                    ? '다낭 전체 숙소 탐색 화면은 다음 단계에서 제공됩니다.'
-                    : 'Danh mục toàn bộ lưu trú Đà Nẵng sẽ được mở ở giai đoạn tiếp theo.')
-              )
-            }
-          >
-            <span>
-              {accommodationData?.btnViewAll ||
-                (isKorean ? '다낭 숙소 전체 보기' : 'Xem tất cả lưu trú Đà Nẵng')}{' '}
-              ({items.length})
-            </span>
-            <ArrowUpRight size={14} className="acc-view-all-icon" />
-          </button>
+          {marketplaceEnabled ? (
+            <Link
+              to={`${marketplacePath}?category=accommodation${destinationId ? `&destination=${encodeURIComponent(destinationId)}` : ''}`}
+              className="acc-view-all-header-btn"
+            >
+              <span>
+                {accommodationData?.btnViewAll ||
+                  (isKorean ? '다낭 숙소 전체 보기' : 'Xem tất cả lưu trú Đà Nẵng')}{' '}
+                ({items.length})
+              </span>
+              <ArrowUpRight size={14} className="acc-view-all-icon" />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="acc-view-all-header-btn"
+              onClick={() =>
+                handleShowToast(
+                  accommodationData?.toastViewAll ||
+                    (isKorean
+                      ? '다낭 전체 숙소 탐색 화면은 다음 단계에서 제공됩니다.'
+                      : 'Danh mục toàn bộ lưu trú Đà Nẵng sẽ được mở ở giai đoạn tiếp theo.')
+                )
+              }
+            >
+              <span>
+                {accommodationData?.btnViewAll ||
+                  (isKorean ? '다낭 숙소 전체 보기' : 'Xem tất cả lưu trú Đà Nẵng')}{' '}
+                ({items.length})
+              </span>
+              <ArrowUpRight size={14} className="acc-view-all-icon" />
+            </button>
+          )}
         </div>
 
         {/* Luxury Editorial Showcase Stage */}
@@ -755,19 +891,33 @@ const Accommodation3DScene = ({ accommodationData }) => {
               </div>
 
               <div className="acc-cta-row">
-                {/* Primary CTA: Explore Property */}
-                <button
-                  type="button"
-                  ref={exploreBtnRef}
-                  className="acc-btn-primary-explore"
-                  onClick={handleOpenDetailModal}
-                >
-                  <span>
-                    {accommodationData?.btnExplore ||
-                      (isKorean ? '숙소 살펴보기' : 'Khám phá khách sạn')}
-                  </span>
-                  <ArrowUpRight size={15} className="acc-btn-arrow" />
-                </button>
+                {/* Primary CTA: Live Shared Catalog PDP Link OR Quick Detail Modal */}
+                {activeProperty?.detailPath ? (
+                  <Link
+                    to={activeProperty.detailPath}
+                    ref={exploreBtnRef}
+                    className="acc-btn-primary-explore"
+                  >
+                    <span>
+                      {accommodationData?.btnExplore ||
+                        (isKorean ? '숙소 살펴보기' : 'Khám phá khách sạn')}
+                    </span>
+                    <ArrowUpRight size={15} className="acc-btn-arrow" />
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    ref={exploreBtnRef}
+                    className="acc-btn-primary-explore"
+                    onClick={handleOpenDetailModal}
+                  >
+                    <span>
+                      {accommodationData?.btnExplore ||
+                        (isKorean ? '숙소 살펴보기' : 'Khám phá khách sạn')}
+                    </span>
+                    <ArrowUpRight size={15} className="acc-btn-arrow" />
+                  </button>
+                )}
 
                 {/* Secondary Action: Save to Trip Builder */}
                 <button

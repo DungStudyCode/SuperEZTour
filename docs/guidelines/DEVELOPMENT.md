@@ -7,8 +7,8 @@ All dependency installation and verification run from the repository root (`D:\w
 | Command | Description |
 |---|---|
 | `npm ci` | Clean, deterministic install of all workspace dependencies from root `package-lock.json` |
-| `.\scripts\local\start-development.ps1` | Start or reuse the shared development system at `http://localhost:3000/` |
-| `npm run dev:web`, `npm run dev:api` | Component commands for runtime maintenance |
+| `.\scripts\local\start-development.ps1` | Start shared development at `https://localhost:3443/` |
+| `./scripts/local/stop-development.ps1` | Stop launcher-owned frontends and bridge |
 | `npm run build` | Build shared checks, `@superez/web` (`apps/web/dist`), and `@superez/api` (`apps/api/dist`) |
 | `npm run build:web` | Build `@superez/web` production SPA bundle |
 | `npm run build:api` | Compile `@superez/api` TypeScript to `apps/api/dist` |
@@ -57,18 +57,16 @@ All engineers and AI coding agents working in this repository **must** enforce t
 
 ## Runtime ownership and demo
 
-The single-entry launcher is prepared. Same-origin Web integration waits for the WEB_AGENT handoff in [UNIFIED-RUNTIME-WEB](../../.agents/HANDOFF.md#unified-runtime-web).
+Use `https://localhost:3443/` for Customer, `/marketplace` for Catalog and `/admin/` for Admin. API and WSS HMR cross the same TLS gateway. Docker Desktop, workstation device enrollment and localhost trust are prerequisites. The launcher checks canonical JSON readiness and the unauthenticated Admin challenge.
 
-Use `http://localhost:3000/` for Customer and destinations, `/marketplace` for Catalog, `/admin/` for Admin, and `/api/` for API routes. The launcher verifies readiness at `/api/health/ready`, checks Catalog JSON and confirms that unauthenticated SSE is rejected.
+| Runtime | Port |
+|---|---|
+| Shared HTTPS gateway | 3443 |
+| Customer and Admin Vite | 3000 / 4302, internal |
+| Protected connector | 4443, inside bridge container |
+| Historical Local PostgreSQL | 55431 if already running, retained until G4 |
+| Disposable PostgreSQL | 55432, test only |
 
-| Runtime | Loopback port | Owner |
-|---|---|---|
-| Customer Vite and shared proxy | 3000 | WEB_AGENT and ADMIN_AGENT coordination |
-| Fastify, including Catalog | 3103 | ADMIN_AGENT |
-| Admin Vite | 4302 | ADMIN_AGENT |
-| PostgreSQL `superez_lead_dev` | 55431 | ADMIN_AGENT |
-| PostgreSQL integration and disposable targets | 55432 | ADMIN_AGENT, test use only |
-
-The launcher uses the existing verified PostgreSQL installation and ignored `.local/postgres/dev.env` and `dev-managed.env`. It prepares additive Catalog schema changes and inserts labeled illustrative fixtures if the Catalog is empty. Keep CRM and Catalog data in the development cluster. Use [Admin README](../../apps/admin/README.md) and [Lead Management local runbook](../../apps/api/LEAD_MANAGEMENT_LOCAL.md) for account and test provisioning. Recheck listeners and process identity before startup or shutdown. A listener that fails readiness is reported for its owner to inspect. Use the separate test cluster and verified disposable databases for destructive tests.
+The shared launcher starts neither Fastify nor PostgreSQL. For backend work, use workspace API commands with explicit isolated DB/media configuration. Use the [Admin README](../../apps/admin/README.md) and [Lead Management runbook](../../apps/api/LEAD_MANAGEMENT_LOCAL.md) for test provisioning. An occupied port stops launcher startup so its owner can release it safely.
 
 For feature demos report URL/route, startup, private access instructions for synthetic accounts, checklist and limitations. Notify `READY_FOR_OWNER_REVIEW` when the demo is available. Distinguish passing tests from explicit Product Owner acceptance. Report current runtime owner and any intentional left-running processes. Keep secrets and customer data out of reports.

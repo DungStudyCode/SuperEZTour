@@ -35,6 +35,8 @@ export type AccommodationNearbyPlaceDraft={
   longitude:string;
 };
 
+export type MediaRightsStatus='verified'|'demo-licensed'|'unverified';
+
 export type AccommodationExtendedState={
   propertyType:string;
   starRating:string;
@@ -44,6 +46,7 @@ export type AccommodationExtendedState={
   addressKo:string;
   latitude:string;
   longitude:string;
+  mediaRightsStatus?:MediaRightsStatus;
   nearbyPlaces:AccommodationNearbyPlaceDraft[];
   checkInTime:string;
   checkOutTime:string;
@@ -501,6 +504,9 @@ export function WebsiteModule({
   record,
   fields,
   coverUrl,
+  hasAttachedMedia=false,
+  mediaRightsStatus='verified',
+  onMediaRightsChange,
   placements,
   onPlacementsChange,
   dirty,
@@ -512,6 +518,9 @@ export function WebsiteModule({
   record?:CatalogDraft;
   fields:{slug:string;destination:string;nameVi:string;nameKo:string;summaryVi:string;summaryKo:string;overviewVi:string;overviewKo:string};
   coverUrl:string|null;
+  hasAttachedMedia?:boolean;
+  mediaRightsStatus?:MediaRightsStatus;
+  onMediaRightsChange?:(next:MediaRightsStatus)=>void;
   placements:string[];
   onPlacementsChange:(next:string[])=>void;
   dirty:boolean;
@@ -521,13 +530,20 @@ export function WebsiteModule({
   onArchive:()=>void;
 }){
   const {t}=useLocale();
+  const isMediaRightsBlocked=mediaRightsStatus==='unverified'&&hasAttachedMedia;
+  const isEditorialClosed=record?.salesStatus==='closed';
   const checks=[
     {label:t('Tên hiển thị VI & KO','VI/KO 표시명'),ok:Boolean(fields.nameVi.trim()&&fields.nameKo.trim())},
     {label:t('Slug & Điểm đến','슬러그 및 여행지'),ok:Boolean(fields.slug.trim()&&fields.destination)},
     {label:t('Mô tả ngắn VI & KO','VI/KO 짧은 설명'),ok:Boolean(fields.summaryVi.trim()&&fields.summaryKo.trim())},
-    {label:t('Mô tả chi tiết','상세 설명'),ok:Boolean(fields.overviewVi.trim()||fields.overviewKo.trim())},
-    {label:t('Ảnh đại diện cơ sở lưu trú','숙소 대표 이미지'),ok:Boolean(coverUrl)},
+    {label:t('Mô tả chi tiết VI & KO','VI/KO 상세 설명'),ok:Boolean(fields.overviewVi.trim()&&fields.overviewKo.trim())},
+    {label:t('Ảnh đại diện cơ sở lưu trú','숙소 대표 이미지'),ok:Boolean(coverUrl)||isEditorialClosed},
     {label:t('Vị trí hiển thị trên website','웹사이트 노출 위치'),ok:placements.length>0},
+    {
+      label:t('Quyền sử dụng media công khai','공개 미디어 저작권 상태'),
+      ok:!isMediaRightsBlocked,
+      blockedLabel:t('Chưa xác minh quyền media','미디어 저작권 미검증'),
+    },
   ];
   const readyCount=checks.filter(c=>c.ok).length;
 
@@ -576,12 +592,64 @@ export function WebsiteModule({
                 <span>{item.label}</span>
               </span>
               <span className={sharedCss.status} data-value={item.ok?'published':'draft'}>
-                {item.ok?t('Đạt','완료'):t('Cần bổ sung','보완 필요')}
+                {item.ok?t('Đạt','완료'):('blockedLabel' in item&&item.blockedLabel?item.blockedLabel:t('Cần bổ sung','보완 필요'))}
               </span>
             </div>
           ))}
         </div>
+        {onMediaRightsChange&&(
+          <div style={{marginTop:14}}>
+            <label className={css.field} style={{maxWidth:420}}>
+              {t('Quyền sử dụng media công khai','공개 미디어 저작권 상태')}
+              <select
+                disabled={locked}
+                value={mediaRightsStatus}
+                onChange={e=>onMediaRightsChange(e.target.value as MediaRightsStatus)}
+              >
+                <option value="verified">{t('Đã xác minh bản quyền (Verified)','저작권 검증 완료 (Verified)')}</option>
+                <option value="demo-licensed">{t('Media Demo được phép công khai (Demo Release)','허가된 데모 미디어 (Demo Release)')}</option>
+                <option value="unverified">{t('Chưa xác minh — khóa xuất bản (Unverified)','미검증 — 공개 차단 (Unverified)')}</option>
+              </select>
+            </label>
+          </div>
+        )}
+        {isMediaRightsBlocked&&(
+          <div className={css.protoBanner} role="note" style={{marginTop:12}}>
+            <Info size={16}/>
+            <div>
+              {t(
+                'Hệ thống đang chặn công khai vì quyền sử dụng media ở trạng thái Chưa xác minh. Hãy thay bằng media hợp lệ/media demo được cấp phép hoặc dùng các liên kết Protected Preview bên dưới.',
+                '미디어 저작권 상태가 미검증이므로 공개가 차단됩니다. 허가된 미디어로 교체하거나 아래 보호된 미리보기 링크를 사용하세요.',
+              )}
+            </div>
+          </div>
+        )}
       </div>
+
+      {record&&(
+        <div>
+          <h3 className={css.sectionTitle} style={{marginBottom:8}}>
+            {t('Trải nghiệm luồng Customer (Protected Preview)','고객 흐름 보호 미리보기')}
+          </h3>
+          <div className={css.actionRow} style={{flexWrap:'wrap'}}>
+            <a href={'/marketplace/admin-preview/accommodation/'+encodeURIComponent(record.id)+'?lang=vi'} target="_blank" rel="noopener noreferrer" className="link-button">
+              <Globe size={14}/> {t('PDP (VI)','상세 (VI)')}
+            </a>
+            <a href={'/marketplace/admin-preview/accommodation/'+encodeURIComponent(record.id)+'?lang=ko'} target="_blank" rel="noopener noreferrer" className="link-button">
+              <Globe size={14}/> {t('PDP (KO)','상세 (KO)')}
+            </a>
+            <a href={'/marketplace?category=accommodation&adminPreviewAccommodation='+encodeURIComponent(record.id)} target="_blank" rel="noopener noreferrer" className="link-button">
+              <Globe size={14}/> {t('Marketplace Lưu trú','숙소 마켓플레이스')}
+            </a>
+            <a href={'/?adminPreviewAccommodation='+encodeURIComponent(record.id)} target="_blank" rel="noopener noreferrer" className="link-button">
+              <Globe size={14}/> {t('Trang chủ','홈페이지')}
+            </a>
+            <a href={'/destinations/da-nang?adminPreviewAccommodation='+encodeURIComponent(record.id)} target="_blank" rel="noopener noreferrer" className="link-button">
+              <Globe size={14}/> {t('Trang Đà Nẵng','다낭 페이지')}
+            </a>
+          </div>
+        </div>
+      )}
 
       {record&&(
         <>

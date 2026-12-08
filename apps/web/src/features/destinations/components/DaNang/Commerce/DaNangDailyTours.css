@@ -5,8 +5,8 @@
 
 .dn-commerce-daily {
   position: relative;
-  padding-top: var(--dest-section-pad, clamp(4.5rem, 8vw, 7.5rem));
-  padding-bottom: var(--dest-section-pad, clamp(4.5rem, 8vw, 7.5rem));
+  padding-top: clamp(2.5rem, 4.8vw, 4rem);
+  padding-bottom: clamp(2.5rem, 4.8vw, 4rem);
   background: linear-gradient(
     180deg,
     var(--dest-white, #FFFFFF) 0%,
@@ -160,9 +160,9 @@
   color: var(--dest-white, #FFFFFF);
 }
 
-/* Stable-Height Horizontal Carousel Track */
+/* Adaptive Product Stage: 1 = Horizontal Showcase, 2/3 = Grid, 4+ = Carousel */
 .dn-commerce-daily__stage {
-  min-height: 470px;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
@@ -175,9 +175,66 @@
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  padding-bottom: 0.85rem;
+  padding-bottom: 0.65rem;
   scrollbar-width: thin;
   scrollbar-color: rgba(8, 29, 66, 0.2) transparent;
+}
+
+.dn-commerce-daily__track--single {
+  grid-auto-flow: row;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-x: visible;
+  padding-bottom: 0;
+}
+
+.dn-commerce-daily__track--single .dn-commerce-daily__card-trigger {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.dn-commerce-daily__track--single .dn-commerce-daily__card-media {
+  aspect-ratio: auto;
+  min-height: clamp(250px, 34dvh, 350px);
+  height: 100%;
+}
+
+.dn-commerce-daily__track--two {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow-x: visible;
+  padding-bottom: 0;
+}
+
+.dn-commerce-daily__track--two .dn-commerce-daily__card-media {
+  aspect-ratio: 16 / 10;
+}
+
+.dn-commerce-daily__track--three {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow-x: visible;
+  padding-bottom: 0;
+}
+
+.dn-commerce-daily__track--three .dn-commerce-daily__card-media {
+  aspect-ratio: 4 / 3;
+}
+
+@media (max-width: 900px) {
+  .dn-commerce-daily__track--single .dn-commerce-daily__card-trigger {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dn-commerce-daily__track--single .dn-commerce-daily__card-media {
+    aspect-ratio: 16 / 10;
+    min-height: 200px;
+  }
+
+  .dn-commerce-daily__track--two,
+  .dn-commerce-daily__track--three {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .dn-commerce-daily__card {

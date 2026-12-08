@@ -7,6 +7,8 @@ param(
     [ValidateRange(1024, 65535)]
     [int]$AdminPort = 4302,
     [string]$CaFile,
+    [Parameter(Mandatory = $true)]
+    [string]$StopFile,
     [switch]$VerifyOnly
 )
 
@@ -25,8 +27,8 @@ function Assert-LoopbackOrigin([Uri]$Origin) {
 
 Assert-LoopbackOrigin $ProtectedBridge
 Assert-LoopbackOrigin $BrowserOrigin
-if (@($ProtectedBridge.Port, $BrowserOrigin.Port, $WebPort, $AdminPort) | Group-Object | Where-Object Count -gt 1) {
-    throw 'Bridge, browser ingress, Web and Admin ports must be distinct.'
+if ($ProtectedBridge -ne $BrowserOrigin -or $env:SUPEREZ_LOCAL_GATEWAY_PROOF -notmatch '^[a-f0-9]{64}$') {
+    throw 'Use the official start-development.ps1 launcher.'
 }
 
 $bridge = $ProtectedBridge.GetLeftPart([UriPartial]::Authority)
@@ -48,6 +50,7 @@ if (!(Test-Endpoint "$bridge/api/v1/admin/auth/me" 'auth')) {
 
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $vite = Join-Path $repo 'node_modules/vite/bin/vite.js'
+$config = Join-Path $PSScriptRoot 'shared-vite.config.js'
 if (!(Test-Path -LiteralPath $vite -PathType Leaf)) { throw 'Vite dependencies are missing.' }
 $settings = @{
     SUPEREZ_WEB_PORT = "$WebPort"
@@ -58,6 +61,7 @@ $settings = @{
 }
 if ($CaFile) { $settings['NODE_EXTRA_CA_CERTS'] = $CaFile }
 $previous = @{}
+$previousApp = $env:SUPEREZ_INTERNAL_APP
 $children = @()
 $logDir = Join-Path $repo '.local/shared-frontend-runtime'
 New-Item -ItemType Directory -Path $logDir -Force | Out-Null
@@ -69,26 +73,29 @@ try {
     }
     try {
         foreach ($app in @(@{Name='web'; Port=$WebPort}, @{Name='admin'; Port=$AdminPort})) {
+            $env:SUPEREZ_INTERNAL_APP = $app.Name
             $start = @{
                 FilePath = $node
                 WorkingDirectory = Join-Path $repo "apps/$($app.Name)"
                 WindowStyle = 'Hidden'
                 PassThru = $true
-                ArgumentList = @('--use-system-ca', ('"{0}"' -f $vite), '--host', '127.0.0.1', '--port', "$($app.Port)", '--strictPort')
+                ArgumentList = @('--use-system-ca', ('"{0}"' -f $vite), '--config', ('"{0}"' -f $config), '--host', '127.0.0.1', '--port', "$($app.Port)", '--strictPort')
                 RedirectStandardOutput = Join-Path $logDir "$($app.Name).out"
                 RedirectStandardError = Join-Path $logDir "$($app.Name).err"
             }
             $children += Start-Process @start
         }
     } finally {
+        $env:SUPEREZ_INTERNAL_APP = $previousApp
         foreach ($key in $previous.Keys) {
             [Environment]::SetEnvironmentVariable($key, $previous[$key], 'Process')
         }
     }
-    $frontends = @("http://127.0.0.1:$WebPort/", "http://127.0.0.1:$AdminPort/admin/login", "$origin/", "$origin/admin/login")
+    $frontends = @("$origin/", "$origin/admin/login")
     $deadline = [DateTime]::UtcNow.AddSeconds(30)
     foreach ($url in $frontends) {
         do {
+            if (Test-Path -LiteralPath $StopFile) { return }
             if (@($children | Where-Object HasExited).Count) { throw 'A frontend exited during startup.' }
             $frontendReady = Test-Endpoint $url 'frontend'
             if (!$frontendReady) { Start-Sleep -Milliseconds 250 }
@@ -97,7 +104,7 @@ try {
     }
     Write-Host "Frontend ready through the protected browser ingress at $origin"
     if ($VerifyOnly) { return }
-    while ($true) {
+    while (!(Test-Path -LiteralPath $StopFile)) {
         Start-Sleep -Seconds 1
         foreach ($child in $children) {
             $child.Refresh()

@@ -13,8 +13,10 @@
 
   position: relative;
   width: 100%;
-  min-height: 100vh;
-  overflow: hidden;
+  min-height: 100svh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  overflow-y: visible;
   background-color: var(--acc-midnight);
   color: #F8F5EE;
   box-sizing: border-box;
@@ -113,9 +115,10 @@
   z-index: 10;
   width: 100%;
   max-width: 1280px;
-  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
   margin: 0 auto;
-  padding: 4.25rem 1.75rem 2.75rem;
+  padding: clamp(2.6rem, 5.2dvh, 4rem) clamp(1rem, 2.4vw, 1.75rem) clamp(1.4rem, 3dvh, 2.4rem);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -124,8 +127,8 @@
 
 .acc-3d-section .acc-3d-hero-header {
   text-align: center;
-  max-width: 760px;
-  margin: 0 auto 1.15rem;
+  max-width: 720px;
+  margin: 0 auto clamp(0.65rem, 1.4dvh, 1rem);
 }
 
 .acc-3d-section .acc-kicker-mask {
@@ -152,11 +155,11 @@
 
 .acc-3d-section .acc-3d-title {
   font-family: 'Playfair Display', Georgia, serif;
-  font-size: clamp(1.9rem, 3.1vw, 2.75rem);
+  font-size: clamp(1.55rem, 2.45vw, 2.35rem);
   font-weight: 600;
   color: #FAF8F3;
-  margin: 0 0 0.45rem;
-  line-height: 1.18;
+  margin: 0 0 0.32rem;
+  line-height: 1.15;
   letter-spacing: -0.015em;
 }
 
@@ -188,9 +191,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1.65rem;
-  padding-bottom: 0.65rem;
+  gap: 0.75rem 1rem;
+  margin-bottom: clamp(0.85rem, 1.8dvh, 1.35rem);
+  padding-bottom: 0.5rem;
   border-bottom: 1px solid rgba(212, 190, 145, 0.16);
   flex-wrap: wrap;
 }
@@ -250,8 +253,9 @@
   font-family: 'Manrope', sans-serif;
   font-size: 0.78rem;
   font-weight: 600;
-  padding: 0.4rem 0.95rem;
+  padding: 0.38rem 0.9rem;
   border-radius: 9999px;
+  text-decoration: none;
   cursor: pointer;
   transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
 }
@@ -275,23 +279,26 @@
    -------------------------------------------------------------------------- */
 .acc-3d-section .acc-featured-stage {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 1.5rem clamp(2rem, 4vw, 3.5rem);
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: clamp(0.9rem, 1.6dvh, 1.35rem) clamp(1.5rem, 3.2vw, 3rem);
   align-items: center;
   width: 100%;
   box-sizing: border-box;
 }
 
 /* Left Column: Clean Gallery Hero Frame (No slogan overlay, no blue box) */
-.acc-3d-section .acc-stage-visual-col {
+.acc-3d-section .acc-stage-visual-col,
+.acc-3d-section .acc-stage-editorial-col {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .acc-3d-section .acc-hero-frame {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 10;
-  max-height: 390px;
+  max-height: clamp(220px, 37dvh, 360px);
   border-radius: 16px;
   overflow: hidden;
   background: #081322;
@@ -551,10 +558,13 @@
    -------------------------------------------------------------------------- */
 .acc-3d-section .acc-filmstrip-bar {
   grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  padding-top: 0.5rem;
+  gap: 0.45rem;
+  padding-top: 0.25rem;
 }
 
 .acc-3d-section .acc-filmstrip-header {
@@ -628,7 +638,7 @@
 
 .acc-3d-section .acc-filmstrip-card {
   position: relative;
-  height: 102px;
+  height: clamp(68px, 9.5dvh, 88px);
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid rgba(248, 245, 238, 0.14);
@@ -1091,39 +1101,161 @@
 }
 
 /* --------------------------------------------------------------------------
-   8. Responsive Breakpoints
+   8. Responsive Breakpoints (Width + Height-based for Laptop/Desktop/Tablet/Mobile)
    -------------------------------------------------------------------------- */
+.acc-3d-section .acc-btn-primary-explore {
+  text-decoration: none;
+}
+
+/* Laptop & Short Desktop Viewports (1536x864, 1366x768, 1024x768) */
+@media (max-height: 900px) and (min-width: 1024px) {
+  .acc-3d-section .acc-3d-hero-content {
+    padding: 3.6rem 1.5rem 1.35rem;
+  }
+
+  .acc-3d-section .acc-3d-hero-header {
+    margin-bottom: 0.55rem;
+  }
+
+  .acc-3d-section .acc-3d-title {
+    font-size: clamp(1.45rem, 2.2vw, 2rem);
+    margin-bottom: 0.2rem;
+  }
+
+  .acc-3d-section .acc-3d-sub {
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  .acc-3d-section .acc-tabs-wrapper {
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.4rem;
+  }
+
+  .acc-3d-section .acc-hero-frame {
+    max-height: clamp(205px, 34dvh, 300px);
+  }
+
+  .acc-3d-section .acc-editorial-title {
+    font-size: clamp(1.25rem, 1.9vw, 1.7rem);
+    margin-bottom: 0.35rem;
+  }
+
+  .acc-3d-section .acc-editorial-summary {
+    font-size: 0.84rem;
+    line-height: 1.5;
+    margin-bottom: 0.6rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .acc-3d-section .acc-editorial-amenities {
+    gap: 0.32rem 0.85rem;
+    margin-bottom: 0.7rem;
+  }
+
+  .acc-3d-section .acc-editorial-footer {
+    gap: 0.55rem;
+    padding-top: 0.6rem;
+  }
+
+  .acc-3d-section .acc-filmstrip-card {
+    height: 70px;
+  }
+}
+
+@media (max-height: 780px) and (min-width: 1024px) {
+  .acc-3d-section .acc-3d-hero-content {
+    padding: 3.1rem 1.5rem 1rem;
+  }
+
+  .acc-3d-section .acc-kicker-mask {
+    margin-bottom: 0.2rem;
+  }
+
+  .acc-3d-section .acc-3d-sub {
+    display: none;
+  }
+
+  .acc-3d-section .acc-hero-frame {
+    max-height: clamp(190px, 31dvh, 255px);
+  }
+
+  .acc-3d-section .acc-filmstrip-card {
+    height: 64px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .acc-3d-section .acc-filmstrip-track {
+    grid-template-columns: repeat(auto-fit, minmax(144px, 1fr));
+  }
+}
+
 @media (max-width: 992px) {
   .acc-3d-section {
     min-height: auto;
     height: auto;
-    padding-bottom: 2.5rem;
+    padding-bottom: 2.25rem;
   }
 
   .acc-3d-section .acc-3d-hero-content {
     min-height: auto;
-    padding: 3.25rem 1.25rem 2rem;
+    padding: 3rem 1.25rem 1.75rem;
   }
 
   .acc-3d-section .acc-featured-stage {
     grid-template-columns: 1fr;
-    gap: 1.5rem;
+    gap: 1.25rem;
+  }
+
+  .acc-3d-section .acc-hero-frame {
+    max-height: min(46dvh, 340px);
   }
 
   .acc-3d-section .acc-filmstrip-track {
-    grid-template-columns: repeat(6, 176px);
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(160px, 180px);
   }
 }
 
 @media (max-width: 768px) {
+  .acc-3d-section .acc-3d-hero-content {
+    padding: 2.5rem 1rem 1.5rem;
+  }
+
   .acc-3d-section .acc-3d-title {
-    font-size: 1.7rem;
+    font-size: clamp(1.45rem, 6vw, 1.75rem);
   }
 
   .acc-3d-section .acc-tabs-wrapper {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 0.75rem;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .acc-3d-section .acc-3d-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 0.2rem;
+    max-width: 100%;
+  }
+
+  .acc-3d-section .acc-3d-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .acc-3d-section .acc-tab-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .acc-3d-section .acc-view-all-header-btn {
+    align-self: flex-start;
   }
 
   .acc-3d-section .acc-tab-indicator {
@@ -1136,7 +1268,7 @@
 
   .acc-3d-section .acc-editorial-amenities {
     grid-template-columns: 1fr;
-    gap: 0.5rem;
+    gap: 0.45rem;
   }
 
   .acc-3d-section .acc-cta-row {
@@ -1145,11 +1277,11 @@
   }
 
   .acc-3d-section .acc-filmstrip-track {
-    grid-template-columns: repeat(6, 156px);
+    grid-auto-columns: minmax(142px, 158px);
   }
 
   .acc-3d-section .acc-filmstrip-card {
-    height: 94px;
+    height: 82px;
   }
 
   .acc-modal-dialog {

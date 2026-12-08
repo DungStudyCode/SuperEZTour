@@ -39,6 +39,10 @@ export {
   NavBriefcaseIcon,
   NavShieldDocIcon,
   NavConsultIcon,
+  NavAmenitiesIcon,
+  NavRoomsIcon,
+  NavLocationIcon,
+  NavRelatedIcon,
   StyleCategoryIcon,
 } from './SignatureHeaderIcons';
 

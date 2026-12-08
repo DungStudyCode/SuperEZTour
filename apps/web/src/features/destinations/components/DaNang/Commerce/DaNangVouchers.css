@@ -5,8 +5,8 @@
 
 .dn-commerce-vouchers {
   position: relative;
-  padding-top: var(--dest-section-pad, clamp(4.5rem, 8vw, 7.5rem));
-  padding-bottom: var(--dest-section-pad, clamp(4.5rem, 8vw, 7.5rem));
+  padding-top: clamp(2.5rem, 4.8vw, 4rem);
+  padding-bottom: clamp(2.5rem, 4.8vw, 4rem);
   background:
     radial-gradient(circle at 85% 15%, rgba(255, 181, 43, 0.08) 0%, transparent 45%),
     linear-gradient(180deg, var(--dest-ivory, #F7F5EF) 0%, #EFECE2 100%);
@@ -76,11 +76,42 @@
   color: var(--dest-muted, #6B7280);
 }
 
-/* Two-Column Editorial Split */
+/* Adaptive Layout: 1 = Horizontal Showcase, 2 = 2-Col Split, 3+ = 3-Col Grid */
 .dn-commerce-vouchers__split {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1.35rem, 2.8vw, 2.25rem);
+  gap: clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.dn-commerce-vouchers__split--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dn-commerce-vouchers__split--single .dn-commerce-vouchers__panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.dn-commerce-vouchers__split--single .dn-commerce-vouchers__media {
+  aspect-ratio: auto;
+  min-height: clamp(260px, 35dvh, 360px);
+  height: 100%;
+}
+
+.dn-commerce-vouchers__split--multi {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+}
+
+@media (max-width: 900px) {
+  .dn-commerce-vouchers__split--single .dn-commerce-vouchers__panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dn-commerce-vouchers__split--single .dn-commerce-vouchers__media {
+    aspect-ratio: 16 / 10;
+    min-height: 210px;
+  }
 }
 
 .dn-commerce-vouchers__panel {

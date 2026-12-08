@@ -15,10 +15,11 @@ export default function TravelStyleDiscovery({ destination }) {
     ? isKorean ? '여행 스타일로 투어 찾기' : 'Tìm tour theo phong cách'
     : t('home.themes.title');
   return (
-    <section className="travel-style-discovery" id={destination ? 'destination-travel-styles' : 'travel-your-way'}>
-      {!destination && <p className="travel-style-kicker">{t('home.themes.kicker')}</p>}
-      <h2>{heading}</h2>
-      <TravelStyleLinks codes={codes} locale={isKorean ? 'ko' : 'vi'} destination={destination} />
-    </section>
+    // <<section className="travel-style-discovery" id={destination ? 'destination-travel-styles' : 'travel-your-way'}>
+    //   {!destination && <p className="travel-style-kicker">{t('home.themes.kicker')}</p>}
+    //   <h2>{heading}</h2>
+    //   <TravelStyleLinks codes={codes} locale={isKorean ? 'ko' : 'vi'} destination={destination} />
+    // </section>
+    <></>
   );
 }

@@ -411,11 +411,10 @@ function validateTourDuration(format:string|null,minutes:number|null,nights:numb
   if(format==='multi-day'&&nights!==null&&minutes!==null&&nights>=minutes/1440)
     throw new ApiError(422,'INVALID_TOUR_DURATION',[{path:'durationNights',code:'NIGHTS_EXCEED_DURATION'}]);
 }
-async function requireVerifiedHyattMedia(db:PoolClient,id:string){
-  if(id!=='d0accea5-0e38-46b6-bae3-53205d61f02c')return;
-  // PO-D08: this source record's media is held in its checksum archive.
-  const {rows:[media]}=await db.query<{present:boolean}>(`SELECT
-    p.cover_url IS NOT NULL
+async function requirePublishableMediaRights(db:PoolClient,id:string){
+  const {rows:[state]}=await db.query<{rights:string|null;present:boolean}>(`SELECT
+    a.profile->>'mediaRightsStatus' AS rights,
+    (p.cover_url IS NOT NULL
     OR coalesce(p.overview_ko,'') ~* '/api/v1/(admin/)?catalog/media/'
     OR coalesce(p.overview_vi,'') ~* '/api/v1/(admin/)?catalog/media/'
     OR EXISTS (SELECT 1 FROM superez_catalog.product_media m WHERE m.product_id=p.id)
@@ -424,9 +423,13 @@ async function requireVerifiedHyattMedia(db:PoolClient,id:string){
       OR coalesce(r.details->'gallery','[]'::jsonb)<>'[]'::jsonb
       OR coalesce(r.details->'videos','[]'::jsonb)<>'[]'::jsonb))
     OR EXISTS (SELECT 1 FROM superez_catalog.product_content c WHERE c.product_id=p.id AND (
-      c.body_ko ~* '/api/v1/(admin/)?catalog/media/' OR c.body_vi ~* '/api/v1/(admin/)?catalog/media/')) AS present
-    FROM superez_catalog.products p WHERE p.id=$1`,[id]);
-  if(media.present)throw new ApiError(422,'CATALOG_MEDIA_RIGHTS_UNVERIFIED',[{path:'media',code:'PO_D08_HOLD'}]);
+      c.body_ko ~* '/api/v1/(admin/)?catalog/media/' OR c.body_vi ~* '/api/v1/(admin/)?catalog/media/'))) AS present
+    FROM superez_catalog.products p
+    LEFT JOIN superez_catalog.accommodation_profiles a ON a.product_id=p.id
+    WHERE p.id=$1`,[id]);
+  if(state?.rights==='unverified'&&state.present){
+    throw new ApiError(422,'CATALOG_MEDIA_RIGHTS_UNVERIFIED',[{path:'media',code:'MEDIA_RIGHTS_UNVERIFIED'}]);
+  }
 }
 
 export async function updateDraft(db:PoolClient,actor:string,id:string,revision:number,input?:DraftInput){
@@ -697,7 +700,7 @@ export async function updateDraft(db:PoolClient,actor:string,id:string,revision:
     await db.query('DELETE FROM superez_catalog.product_destinations WHERE product_id=$1 AND destination_id=$2',[id,row.primary_destination_id]);
   }
   const mediaOut=await readProductMedia(db,id);
-  if(row.publication==='published')await requireVerifiedHyattMedia(db,id);
+  if(row.publication==='published')await requirePublishableMediaRights(db,id);
   return {...await writeAudit(db,row,actor,input?'updated':'archived'),content:await readContent(db,id),...mediaOut,
     ...(row.category_id==='private-tours'?await readTourExtras(db,id):await readAccommodation(db,id))};
 }
@@ -814,6 +817,9 @@ export async function readAccommodationPreview(db:Pick<PoolClient,'query'>,id:st
   const propertyLat=profileText('latitude').trim();
   const propertyLng=profileText('longitude').trim();
   const propertyCoordinates=parseCoords(propertyLat,propertyLng);
+  const rawMediaRights=profileText('mediaRightsStatus');
+  const mediaRightsStatus=rawMediaRights==='verified'||rawMediaRights==='demo-licensed'||rawMediaRights==='unverified'?rawMediaRights:undefined;
+  const demoListing=mediaRightsStatus==='demo-licensed';
   const nearbyPlaces=(profile?.nearbyPlaces??[]).map(place=>({
     id:place.id,
     name:pair(place.nameKo,place.nameVi),
@@ -835,6 +841,8 @@ export async function readAccommodationPreview(db:Pick<PoolClient,'query'>,id:st
       type:profileText('propertyType'),starRating:profileText('starRating'),address:profileText('address'),
       district:profileText('district'),latitude:propertyLat,longitude:propertyLng,
       coordinates:propertyCoordinates,nearbyPlaces,
+      ...(mediaRightsStatus?{mediaRightsStatus}:{}),
+      ...(demoListing?{demoListing:true}:{}),
       checkInTime:profileText('checkInTime'),checkOutTime:profileText('checkOutTime'),
       childPolicy:pair(profileText('childPolicyNoteKo'),profileText('childPolicyNote')),
       extraBedPolicy:propertyExtraBed,
@@ -895,6 +903,87 @@ export async function readAccommodationPreview(db:Pick<PoolClient,'query'>,id:st
   };
 }
 
+/** Public allowlist projection for Published + Closed accommodations (never exposes supplier/cost/hidden rooms). */
+export async function readPublishedClosedAccommodation(db:Pick<PoolClient,'query'>,id:string){
+  const data=await readAccommodation(db,id);
+  const accommodation='accommodation' in data?(data.accommodation as Accommodation|undefined):undefined;
+  if(!accommodation)return undefined;
+  const profile=accommodation.profile;
+  const pair=(ko?:string|null,vi?:string|null)=>({ko:ko??'',vi:vi??''});
+  const profileText=(key:string)=>typeof profile?.[key]==='string'?String(profile[key]):'';
+  const parseCoords=(latRaw?:string|null,lngRaw?:string|null)=>{
+    const latStr=(latRaw??'').trim();
+    const lngStr=(lngRaw??'').trim();
+    if(!latStr||!lngStr)return null;
+    const lat=Number(latStr);
+    const lng=Number(lngStr);
+    if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return null;
+    return {lat,lng};
+  };
+  const rawMediaRights=profileText('mediaRightsStatus');
+  const mediaRightsStatus=rawMediaRights==='verified'||rawMediaRights==='demo-licensed'||rawMediaRights==='unverified'?rawMediaRights:undefined;
+  const demoListing=mediaRightsStatus==='demo-licensed';
+  const propertyExtraBed=pair(profileText('extraBedNoteKo'),profileText('extraBedNote'));
+  const media=(items:{id:string;url:string;altKo?:string|null;altVi?:string|null}[],kind:'image'|'video')=>items.map(item=>({
+    id:item.id,kind,url:item.url,alt:pair(item.altKo,item.altVi),
+  }));
+  return {
+    property:{
+      type:profileText('propertyType'),starRating:profileText('starRating'),
+      address:pair(profileText('addressKo'),profileText('address')),
+      district:pair(profileText('districtKo'),profileText('district')),
+      coordinates:parseCoords(profileText('latitude'),profileText('longitude')),
+      nearbyPlaces:(profile?.nearbyPlaces??[]).map(place=>({
+        id:place.id,name:pair(place.nameKo,place.nameVi),category:place.category,
+        distanceKm:typeof place.distanceKm==='number'&&Number.isFinite(place.distanceKm)&&place.distanceKm>0?place.distanceKm:null,
+        travelMinutes:typeof place.travelMinutes==='number'&&Number.isFinite(place.travelMinutes)&&place.travelMinutes>0?Math.round(place.travelMinutes):null,
+        travelMode:place.travelMode==='drive'||place.travelMode==='walk'?place.travelMode:null,
+        coordinates:parseCoords(place.latitude,place.longitude),
+      })),
+      ...(mediaRightsStatus?{mediaRightsStatus}:{}),
+      ...(demoListing?{demoListing:true}:{}),
+      checkInTime:profileText('checkInTime'),checkOutTime:profileText('checkOutTime'),
+      childPolicy:pair(profileText('childPolicyNoteKo'),profileText('childPolicyNote')),
+      extraBedPolicy:propertyExtraBed,
+      cancellationNote:pair(profileText('cancellationNoteKo'),profileText('cancellationNote')),
+    },
+    amenities:(profile?.propertyAmenities??[]).filter(item=>item.selected).map(item=>({
+      id:item.id,category:item.category,condition:item.condition,featured:item.featured,
+      name:pair(item.nameKo,item.nameVi),note:pair(item.noteKo,item.noteVi),
+    })),
+    rooms:(accommodation.rooms??[]).filter(room=>room.status!=='hidden')
+      .sort((a,b)=>a.displayOrder-b.displayOrder).map(room=>{
+        const roomExtraBed=pair(room.extraBedPolicyKo.trim(),room.extraBedPolicyVi.trim());
+        const hasRoomExtraBed=Boolean(roomExtraBed.ko||roomExtraBed.vi);
+        return {
+          id:room.id,category:room.category,unitType:room.unitType??(
+            room.category==='villa'?'villa':room.category==='suite'||room.category==='family'?'suite':
+              room.category==='custom'&&/^residence$/i.test(room.customCategory.trim())?'residence':'hotel-room'),
+          referencePrice:room.referencePrice??null,
+          name:pair(room.nameKo,room.nameVi),description:pair(room.descriptionKo,room.descriptionVi),
+          view:pair(room.viewKo,room.viewVi),highlights:{ko:room.highlightsKo,vi:room.highlightsVi},
+          area:{min:room.areaSqm,max:room.areaSqmMax??null},
+          capacity:{standardAdults:room.standardAdults,maxAdults:room.maxAdults,maxChildren:room.maxChildren,
+            maxGuests:room.maxGuests,childAgeFrom:room.childAgeFrom??null,childAgeTo:room.childAgeTo??null},
+          beds:room.beds.map(({type,quantity})=>({type,quantity})),
+          bedrooms:(room.bedrooms??[]).map(bedroom=>({
+            id:bedroom.id,name:pair(bedroom.nameKo,bedroom.nameVi),
+            configurations:bedroom.configurations.map(config=>({
+              id:config.id,beds:config.beds.map(({type,quantity})=>({type,quantity})),
+            })),
+          })),
+          amenities:room.amenities,featured:room.featured,coverUrl:room.coverUrl??'',
+          media:[...media(room.gallery,'image'),...media(room.videos,'video')],
+          policy:pair(room.roomPolicyKo,room.roomPolicyVi),
+          extraBedPolicy:hasRoomExtraBed?roomExtraBed:propertyExtraBed,
+          extraBedPolicySource:hasRoomExtraBed?'room' as const:propertyExtraBed.ko||propertyExtraBed.vi?'property' as const:null,
+        };
+      }),
+    ratePlans:[],
+    pricing:{status:'QUOTE_REQUIRED' as const},
+  };
+}
+
 export async function readTourPreview(db:Pick<PoolClient,'query'>,id:string){
   const record=await readDraft(db,id);
   if(record.category!=='private-tours'||!('pricing' in record))throw new ApiError(404,'NOT_FOUND');
@@ -941,7 +1030,7 @@ export async function publishProduct(db: PoolClient, actor: string, id: string, 
   if(issues[0])throw issues[0].error;
   if(current.category_id==='private-tours'&&current.price_mode==='quote-only'&&requestedSalesStatus==='open')
     throw new ApiError(422,'INVALID_PUBLICATION_TRANSITION');
-  await requireVerifiedHyattMedia(db,id);
+  await requirePublishableMediaRights(db,id);
 
   const { rows: [updated] } = await db.query<Row & { sales_status: string }>(
     `UPDATE superez_catalog.products

@@ -197,6 +197,10 @@ const DaNangDailyTours = ({
     }
   };
 
+  const itemCount = filteredItems.length;
+  const trackMode = itemCount === 1 ? 'single' : itemCount === 2 ? 'two' : itemCount === 3 ? 'three' : 'carousel';
+  const showCarouselArrows = trackMode === 'carousel';
+
   return (
     <section
       id={id}
@@ -226,24 +230,26 @@ const DaNangDailyTours = ({
             </p>
           </div>
 
-          <div className="dn-commerce-daily__nav-controls">
-            <button
-              type="button"
-              className="dn-commerce-daily__arrow-btn"
-              aria-label={copy.prevAria}
-              onClick={() => scrollTrackByDirection(-1)}
-            >
-              <ChevronLeft size={20} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="dn-commerce-daily__arrow-btn"
-              aria-label={copy.nextAria}
-              onClick={() => scrollTrackByDirection(1)}
-            >
-              <ChevronRight size={20} aria-hidden="true" />
-            </button>
-          </div>
+          {showCarouselArrows && (
+            <div className="dn-commerce-daily__nav-controls">
+              <button
+                type="button"
+                className="dn-commerce-daily__arrow-btn"
+                aria-label={copy.prevAria}
+                onClick={() => scrollTrackByDirection(-1)}
+              >
+                <ChevronLeft size={20} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="dn-commerce-daily__arrow-btn"
+                aria-label={copy.nextAria}
+                onClick={() => scrollTrackByDirection(1)}
+              >
+                <ChevronRight size={20} aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </header>
 
         {/* Quick Subtype Filter Pills */}
@@ -274,9 +280,9 @@ const DaNangDailyTours = ({
           </div>
         )}
 
-        {/* Stable-Height Natural Horizontal Scroll Track (Zero Wheel Hijacking / Zero Pinning) */}
-        <div className="dn-commerce-daily__stage">
-          <div ref={trackRef} className="dn-commerce-daily__track">
+        {/* Adaptive Product Stage: 1 = Horizontal Showcase, 2/3 = Balanced Grid, 4+ = Swipeable Carousel */}
+        <div className={`dn-commerce-daily__stage dn-commerce-daily__stage--${trackMode}`}>
+          <div ref={trackRef} className={`dn-commerce-daily__track dn-commerce-daily__track--${trackMode}`}>
             {filteredItems.map((entry) => {
               const { product, priceDisplay, capability } = entry;
               const img = product.images?.[0];

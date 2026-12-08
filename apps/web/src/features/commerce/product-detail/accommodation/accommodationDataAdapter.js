@@ -212,6 +212,11 @@ function normalizeProperty(rawProp) {
   const nearbyPlaces = Array.isArray(rawProp.nearbyPlaces)
     ? rawProp.nearbyPlaces.map(normalizeNearbyPlace).filter(Boolean)
     : [];
+  const rawRights = rawProp.mediaRightsStatus;
+  const mediaRightsStatus = rawRights === 'verified' || rawRights === 'demo-licensed' || rawRights === 'unverified'
+    ? rawRights
+    : undefined;
+  const demoListing = Boolean(rawProp.demoListing || mediaRightsStatus === 'demo-licensed');
   const checkInTime = rawProp.checkInTime || '';
   const checkOutTime = rawProp.checkOutTime || '';
   const childPolicy = rawProp.childPolicy
@@ -241,6 +246,8 @@ function normalizeProperty(rawProp) {
     latitude,
     longitude,
     nearbyPlaces,
+    mediaRightsStatus,
+    demoListing,
     checkInTime,
     checkOutTime,
     childPolicy,

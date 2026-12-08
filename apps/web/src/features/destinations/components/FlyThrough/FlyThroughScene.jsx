@@ -488,10 +488,17 @@ const FlyThroughScene = ({ introData }) => {
     });
 
     // =========================================================================
-    // 7. RENDER LOOP WITH ORGANIC BREATHING INERTIA
+    // 7. VIEWPORT-GATED RENDER LOOP (0% GPU/CPU when scrolled off-screen)
     // =========================================================================
-    const animate = () => {
-      animFrameId = requestAnimationFrame(animate);
+    let isSceneVisible = true;
+    let isLoopRunning = false;
+
+    const renderFrame = () => {
+      if (!isSceneVisible) {
+        isLoopRunning = false;
+        return;
+      }
+      animFrameId = requestAnimationFrame(renderFrame);
       time += 0.016;
 
       if (!reduceMotion) {
@@ -522,12 +529,39 @@ const FlyThroughScene = ({ introData }) => {
       renderer.render(scene, camera);
     };
 
-    animate();
+    const startLoop = () => {
+      if (!isLoopRunning && isSceneVisible) {
+        isLoopRunning = true;
+        renderFrame();
+      }
+    };
 
-    const refreshRaf = requestAnimationFrame(() => {
-      ScrollTrigger.sort();
-      ScrollTrigger.refresh();
-    });
+    const stopLoop = () => {
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      isLoopRunning = false;
+    };
+
+    // Pause WebGL rendering whenever the section is outside the extended viewport
+    let visibilityObserver = null;
+    if (typeof IntersectionObserver !== 'undefined' && sceneRef.current) {
+      visibilityObserver = new IntersectionObserver(
+        (entries) => {
+          const visible = entries.some((entry) => entry.isIntersecting);
+          isSceneVisible = visible;
+          if (visible) startLoop();
+          else stopLoop();
+        },
+        { rootMargin: '250px 0px', threshold: 0 },
+      );
+      visibilityObserver.observe(sceneRef.current);
+    }
+
+    // Render initial frame so scene is ready immediately
+    renderer.render(scene, camera);
+    startLoop();
 
     // =========================================================================
     // 8. RESIZE OBSERVER & CLEANUP
@@ -539,14 +573,13 @@ const FlyThroughScene = ({ introData }) => {
       camera.aspect = newWidth / newHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(newWidth, newHeight);
-      ScrollTrigger.refresh();
     };
 
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('resize', handleResize, { passive: true });
 
     return () => {
-      cancelAnimationFrame(refreshRaf);
-      cancelAnimationFrame(animFrameId);
+      if (visibilityObserver) visibilityObserver.disconnect();
+      stopLoop();
       window.removeEventListener('resize', handleResize);
       scrollTriggerInstance.kill();
 

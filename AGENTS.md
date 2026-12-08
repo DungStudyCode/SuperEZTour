@@ -29,7 +29,7 @@ ChatGPT Lead phân tích, lên kế hoạch, giao việc và review. `WEB_LEAD` 
 
 ## Tài liệu chính
 
-Entry point development dùng chung là `http://localhost:3000/`. Customer, Marketplace, Admin và API dùng cùng origin. Khởi động bằng `./scripts/local/start-development.ps1`. Cổng nội bộ thuộc runtime dùng chung, chỉ mở thêm listener cho kiểm thử cô lập có phạm vi và không dùng làm URL demo. Dùng PostgreSQL development đã xác minh cho runtime. Giữ test và disposable databases riêng.
+Entry point development duy nhất là `https://localhost:3443/`. Customer, Marketplace và Admin dùng Shared API cùng origin. Start bằng `./scripts/local/start-development.ps1`, stop bằng `./scripts/local/stop-development.ps1`. Cổng Vite chỉ phục vụ gateway và HMR. Launcher fail-closed khi TLS hoặc Shared API không đạt. Backend engineering và test dùng PostgreSQL/media cô lập, giữ riêng khỏi Local DB/media lịch sử và canonical.
 
 Trước khi phát hành tính năng, kiểm thử production build với cấu hình phát hành thực tế. Nếu có feature flag, kiểm tra cả trạng thái bật và tắt. Dùng `./scripts/production/deploy.sh` trên máy release và chỉ triển khai khi được Owner cấp quyền.
 

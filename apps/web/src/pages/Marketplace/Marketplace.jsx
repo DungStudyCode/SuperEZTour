@@ -21,6 +21,7 @@ import { catalogPaths, useCatalog } from './catalogClient';
 import { CatalogImage, CatalogState } from './CatalogState';
 import { productDetailPath } from './paths';
 import PremiumProductCard from '../../features/commerce/components/PremiumProductCard';
+import { useProtectedAccommodationPreviewCard } from '../../features/commerce/product-detail/accommodation/useProtectedAccommodationPreviewCard';
 import './Marketplace.css';
 
 const amounts = [10000, 30000, 50000, 100000, 200000, 500000, 1000000];
@@ -71,7 +72,7 @@ function ProductCard({ product, locale, listSearch, categories, index }) {
       product={product}
       locale={locale}
       categoryName={category?.name[locale]}
-      to={productDetailPath(product.slug)}
+      to={product.previewHref ? `${product.previewHref}?lang=${locale}` : productDetailPath(product.slug)}
       linkState={{ listSearch }}
       onClick={() => rememberList(listSearch)}
       revealIndex={index}
@@ -95,7 +96,14 @@ export default function Marketplace() {
   const listing = useCatalog(catalogPaths.products({ ...query, privateTourPlacement: 'marketplace' }));
   const categories = categoryRequest.data?.items ?? [];
   const category = categories.find(item => item.id === query.category);
-  const visible = listing.data?.items ?? [];
+  const previewAccommodation = useProtectedAccommodationPreviewCard({ destination: query.destination || undefined });
+  const rawVisible = listing.data?.items ?? [];
+  const showPreviewInList = Boolean(
+    previewAccommodation &&
+    (!query.category || query.category === 'accommodation') &&
+    !rawVisible.some(item => item.id === previewAccommodation.id),
+  );
+  const visible = showPreviewInList ? [previewAccommodation, ...rawVisible] : rawVisible;
   const page = Number(query.page);
   const q = params.get('q') ?? '';
   const destination = params.get('destination') ?? '';

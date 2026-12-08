@@ -3,6 +3,7 @@ import type {SupportedMediaMime} from './media-storage.ts';
 ﻿import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { KNOWN_DESTINATIONS, TRAVEL_STYLE_IDS } from '@superez/contracts';
+import { readPublishedClosedAccommodation } from '../admin/catalog-drafts.ts';
 import { ApiError } from '../../shared/errors.ts';
 import { registerPublicTourPricingRoutes } from './tour-pricing-routes.ts';
 
@@ -180,8 +181,7 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
     async request => {
       const row = await lookup(request.params.slug);
       const accommodation = row.category_id==='accommodation'&&row.sales_status==='closed'&&!row.illustrative
-        ? (await pool.query<{accommodation:unknown}>(
-          'SELECT accommodation FROM superez_catalog.published_closed_accommodation WHERE id=$1',[row.id])).rows[0]?.accommodation
+        ? await readPublishedClosedAccommodation(pool, row.id)
         : undefined;
       return {
         ...card(row), overview: pair(row.overview_ko, row.overview_vi), revision: row.revision,

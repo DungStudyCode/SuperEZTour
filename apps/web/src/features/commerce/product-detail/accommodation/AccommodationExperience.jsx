@@ -45,7 +45,7 @@ import {
 } from 'lucide-react';
 import { SafeRichTextOverview } from '../SafeRichTextOverview';
 import AccommodationLocationMap from './AccommodationLocationMap';
-import SignatureConciergeCta from '../private-tour/SignatureConciergeCta';
+import { useConsultation } from '../../../../context/ConsultationContext';
 import {
   AMENITY_CATEGORY_LABELS,
   AMENITY_CONDITION_LABELS,
@@ -1003,7 +1003,7 @@ function formatCurrencyDisplay(amount, currency, locale) {
   return `${formatted} ${currency}`;
 }
 
-function resolveRoomDisplayPrice(room, locale, { preview = false } = {}) {
+function resolveRoomDisplayPrice(room, locale, { preview = false, demoListing = false } = {}) {
   // 1. Verified selling/starting price (if provided by future booking DTO)
   const candidate = room?.startingPrice ?? room?.price ?? null;
   const amount = Number(candidate?.amount);
@@ -1020,8 +1020,8 @@ function resolveRoomDisplayPrice(room, locale, { preview = false } = {}) {
     };
   }
 
-  // 2. Protected Preview Reference Price ONLY (never used for Estimate or Trip Builder)
-  const ref = preview ? room?.referencePrice : null;
+  // 2. Reference Price (Protected Preview OR Public Demo Listing — never used for Estimate or Trip Builder)
+  const ref = (preview || demoListing) ? room?.referencePrice : null;
   const refAmount = Number(ref?.amount);
   if (ref && Number.isFinite(refAmount) && refAmount > 0) {
     const unit = resolveRoomUnitLabel(room?.unitType, locale, ref.unit);
@@ -1030,7 +1030,9 @@ function resolveRoomDisplayPrice(room, locale, { preview = false } = {}) {
       isReference: true,
       display: formatCurrencyDisplay(refAmount, ref.currency || 'KRW', locale),
       unit,
-      caption: locale === 'ko' ? '참고 요금 (미리보기)' : 'Giá tham khảo (Preview)',
+      caption: preview
+        ? (locale === 'ko' ? '참고 요금 (미리보기)' : 'Giá tham khảo (Preview)')
+        : (locale === 'ko' ? '참고 요금 (데모)' : 'Giá tham khảo (Demo)'),
     };
   }
 
@@ -1349,7 +1351,7 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
           {filteredRooms.map((room) => {
             const areaText = formatAreaRange(room.area);
             const viewText = localizedText(room.view, locale);
-            const roomPrice = resolveRoomDisplayPrice(room, locale, { preview });
+            const roomPrice = resolveRoomDisplayPrice(room, locale, { preview, demoListing: Boolean(accData.property?.demoListing) });
             const isResidenceOrVilla = room.unitType === 'residence' || room.unitType === 'villa';
             const roomPhotoCount = (() => {
               const seen = new Set();
@@ -1602,7 +1604,7 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
 
               {/* Prominent Price + Specs Strip */}
               {(() => {
-                const dp = resolveRoomDisplayPrice(drawerRoom, locale, { preview });
+                const dp = resolveRoomDisplayPrice(drawerRoom, locale, { preview, demoListing: Boolean(accData.property?.demoListing) });
                 return (
                   <div className="sig-s04-drawer-price-bar">
                     <div className={`sig-s04-price-block${dp.hasVerifiedPrice ? ' is-verified' : ' is-quote'}${dp.isReference ? ' is-reference' : ''}`}>
@@ -2013,13 +2015,98 @@ function SignatureLocationSection({ product, locale }) {
 }
 
 /* --------------------------------------------------------------------------
- * Section 06: Policies & FAQ + Section 08: Super EZ Consultation
+ * Section 06: ACC-WEB-10 — Luxury Concierge (Stay Policies, FAQ & Concierge)
  * ------------------------------------------------------------------------ */
-function SignaturePoliciesAndConsultationSection({ product, locale, action, preview = false }) {
+const CONCIERGE_EDITORIAL_IMAGE = '/assets/home/product-collection/local-guides.jpg';
+const CHECKIN_HEADING_RE = /check[\s-]*in|check[\s-]*out|nh[aậ]n\s*(ph[oò]ng)?\s*(v[aà]|&)\s*tr[aả]\s*ph[oò]ng|체크인|체크아웃/i;
+const EARLY_LATE_BODY_RE = /nh[aậ]n\s*s[oớ]m|tr[aả]\s*mu[oộ]n|gia\s*h[aạ]n|early\s*check|late\s*check|이른\s*체크인|늦은\s*체크아웃|연장/i;
+
+function stripRedundantCheckInLead(body, checkInTime, checkOutTime) {
+  const trimmed = String(body || '').trim();
+  if (!trimmed || (!checkInTime && !checkOutTime)) return trimmed;
+  const sentences = trimmed.split(/(?<=[.!?])\s+/);
+  if (sentences.length <= 1) {
+    const hasIn = !checkInTime || trimmed.includes(checkInTime);
+    const hasOut = !checkOutTime || trimmed.includes(checkOutTime);
+    if (hasIn && hasOut && !EARLY_LATE_BODY_RE.test(trimmed)) return '';
+    return trimmed;
+  }
+  const first = sentences[0];
+  const mentionsIn = Boolean(checkInTime && first.includes(checkInTime));
+  const mentionsOut = Boolean(checkOutTime && first.includes(checkOutTime));
+  if (mentionsIn && mentionsOut && !EARLY_LATE_BODY_RE.test(first)) {
+    return sentences.slice(1).join(' ').trim();
+  }
+  return trimmed;
+}
+
+function buildMinimalPolicyItems(property, apiPolicies, locale) {
+  const isKo = locale === 'ko';
+  const items = [];
+  const seenBodies = new Set();
+
+  const pushUnique = (key, title, body) => {
+    const cleanBody = String(body || '').trim();
+    if (!cleanBody) return;
+    const fingerprint = normalizeSearchText(cleanBody);
+    if (seenBodies.has(fingerprint)) return;
+    seenBodies.add(fingerprint);
+    items.push({ key, title, body: cleanBody });
+  };
+
+  pushUnique(
+    'child',
+    isKo ? '아동 투숙 정책' : 'Chính sách trẻ em',
+    localizedText(property?.childPolicy, locale),
+  );
+  pushUnique(
+    'extrabed',
+    isKo ? '엑스트라 베드 안내' : 'Chính sách giường phụ',
+    localizedText(property?.extraBedPolicy, locale),
+  );
+  pushUnique(
+    'cancel',
+    isKo ? '취소 및 일정 변경 규정' : 'Chính sách hủy & đổi ngày',
+    localizedText(property?.cancellationNote, locale),
+  );
+
+  for (const item of apiPolicies) {
+    const rawHeading = localizedText(item.heading, locale);
+    const rawBody = localizedText(item.body, locale);
+    if (!rawBody) continue;
+
+    const isCheckInBlock = CHECKIN_HEADING_RE.test(rawHeading);
+    const hasTimeHeader = Boolean(property?.checkInTime || property?.checkOutTime);
+
+    if (isCheckInBlock && hasTimeHeader) {
+      const cleanedBody = stripRedundantCheckInLead(rawBody, property?.checkInTime, property?.checkOutTime);
+      if (!cleanedBody) continue;
+      const title = EARLY_LATE_BODY_RE.test(cleanedBody)
+        ? (isKo ? '이른 체크인 · 늦은 체크아웃' : 'Nhận phòng sớm & Trả phòng muộn')
+        : (rawHeading || (isKo ? '체크인 · 체크아웃 안내' : 'Quy định nhận & trả phòng'));
+      pushUnique(`policy-${item.id}`, title, cleanedBody);
+      continue;
+    }
+
+    pushUnique(
+      `policy-${item.id}`,
+      rawHeading || (isKo ? '투숙 규정 안내' : 'Quy định lưu trú'),
+      rawBody,
+    );
+  }
+
+  return items;
+}
+
+function SignaturePoliciesAndConsultationSection({ product, locale, preview = false }) {
   const accData = useMemo(() => resolveAccommodationData(product), [product]);
+  const { openNewConsultation } = useConsultation();
   const [previewConsultNotice, setPreviewConsultNotice] = useState(false);
+  const [openPolicyKey, setOpenPolicyKey] = useState(null);
+  const [openFaqIds, setOpenFaqIds] = useState(() => new Set());
   const isKo = locale === 'ko';
   const property = accData.property;
+
   const apiPolicies = useMemo(
     () => (product.content ?? []).filter((item) => item.kind === 'policy'),
     [product.content],
@@ -2029,98 +2116,212 @@ function SignaturePoliciesAndConsultationSection({ product, locale, action, prev
     [product.content],
   );
 
-  const structuredPolicies = [
-    (property?.checkInTime || property?.checkOutTime) && {
-      key: 'checkin',
-      title: isKo ? '체크인 · 체크아웃' : 'Nhận phòng & Trả phòng',
-      body: isKo
-        ? `체크인 ${property.checkInTime || '—'} 이후 · 체크아웃 ${property.checkOutTime || '—'} 이전`
-        : `Nhận phòng từ ${property.checkInTime || '—'} · Trả phòng trước ${property.checkOutTime || '—'}`,
-    },
-    localizedText(property?.childPolicy, locale) && {
-      key: 'child',
-      title: isKo ? '아동 투숙 안내' : 'Chính sách trẻ em',
-      body: localizedText(property.childPolicy, locale),
-    },
-    localizedText(property?.extraBedPolicy, locale) && {
-      key: 'extrabed',
-      title: isKo ? '엑스트라 베드 안내' : 'Chính sách giường phụ',
-      body: localizedText(property.extraBedPolicy, locale),
-    },
-    localizedText(property?.cancellationNote, locale) && {
-      key: 'cancel',
-      title: isKo ? '취소 및 변경 규정' : 'Chính sách hủy & đổi ngày',
-      body: localizedText(property.cancellationNote, locale),
-    },
-  ].filter(Boolean);
+  const policyItems = useMemo(
+    () => buildMinimalPolicyItems(property, apiPolicies, locale),
+    [property, apiPolicies, locale],
+  );
 
-  const handleConsultAction = (type) => {
+  const hasCheckTimes = Boolean(property?.checkInTime || property?.checkOutTime);
+  const activePolicyKey = openPolicyKey === '__closed__'
+    ? null
+    : (openPolicyKey ?? policyItems[0]?.key ?? null);
+
+  const togglePolicy = (key) => {
+    setOpenPolicyKey((current) => {
+      const resolved = current === '__closed__' ? null : (current ?? policyItems[0]?.key ?? null);
+      return resolved === key ? '__closed__' : key;
+    });
+  };
+
+  const toggleFaq = (id) => {
+    setOpenFaqIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleConciergeClick = () => {
     if (preview) {
       setPreviewConsultNotice(true);
       return;
     }
-    action?.(type);
+    openNewConsultation({
+      source: 'accommodation-concierge',
+      destinationId: product?.destinationIds?.[0] || '',
+    });
   };
 
   return (
-    <div className="sig-section">
-      {(structuredPolicies.length > 0 || apiPolicies.length > 0 || apiFaqs.length > 0) && (
-        <>
-          <div className="sig-section-head">
-            <span className="sig-eyebrow">{isKo ? '06 · POLICIES & FAQ' : '06 · CHÍNH SÁCH & CÂU HỎI THƯỜNG GẶP'}</span>
-            <h2>{isKo ? '투숙 규정 및 자주 묻는 질문' : 'Chính sách lưu trú & FAQ'}</h2>
-          </div>
+    <div className="sig-s06-section">
+      <header className="sig-s06-head">
+        <span className="sig-s06-eyebrow">
+          {isKo ? 'STAY POLICIES & CONCIERGE' : 'CHÍNH SÁCH LƯU TRÚ & CONCIERGE'}
+        </span>
+        <h2 className="sig-s06-title">
+          {isKo ? '투숙 규정 및 자주 묻는 질문' : 'Chính sách lưu trú & Giải đáp'}
+        </h2>
+      </header>
 
-          {structuredPolicies.length > 0 && (
-            <div className="sig-policy-grid">
-              {structuredPolicies.map((p) => (
-                <article key={p.key} className="sig-policy-item">
-                  <h3>{p.title}</h3>
-                  <p>{p.body}</p>
-                </article>
-              ))}
+      <div className="sig-s06-grid">
+        {/* Left 65%: Check-in/Check-out + Minimal Policies Accordion + Smooth FAQ Accordion */}
+        <div className="sig-s06-main">
+          {hasCheckTimes && (
+            <div
+              className="sig-s06-times"
+              aria-label={isKo ? '체크인 및 체크아웃 시간' : 'Giờ nhận và trả phòng'}
+            >
+              <div className="sig-s06-time-block">
+                <span className="sig-s06-time-icon" aria-hidden="true">
+                  <Clock size={22} strokeWidth={1.5} />
+                </span>
+                <div className="sig-s06-time-copy">
+                  <span className="sig-s06-time-label">
+                    {isKo ? '체크인 · CHECK-IN' : 'NHẬN PHÒNG · CHECK-IN'}
+                  </span>
+                  <div className="sig-s06-time-value-row">
+                    <strong className="sig-s06-time-value">{property?.checkInTime || '—'}</strong>
+                    <span className="sig-s06-time-note">{isKo ? '이후' : 'trở đi'}</span>
+                  </div>
+                </div>
+              </div>
+
+              <span className="sig-s06-time-divider" aria-hidden="true" />
+
+              <div className="sig-s06-time-block">
+                <span className="sig-s06-time-icon" aria-hidden="true">
+                  <Clock size={22} strokeWidth={1.5} />
+                </span>
+                <div className="sig-s06-time-copy">
+                  <span className="sig-s06-time-label">
+                    {isKo ? '체크아웃 · CHECK-OUT' : 'TRẢ PHÒNG · CHECK-OUT'}
+                  </span>
+                  <div className="sig-s06-time-value-row">
+                    <strong className="sig-s06-time-value">{property?.checkOutTime || '—'}</strong>
+                    <span className="sig-s06-time-note">{isKo ? '이전' : 'trở về trước'}</span>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 
-          {apiPolicies.length > 0 && (
-            <div className="sig-accordion-list">
-              {apiPolicies.map((item) => (
-                <details key={item.id} className="sig-accordion" open>
-                  <summary>
-                    <span>{localizedText(item.heading, locale) || (isKo ? '유의사항' : 'Quy định')}</span>
-                    <ChevronDown size={16} aria-hidden="true" />
-                  </summary>
-                  <p>{localizedText(item.body, locale)}</p>
-                </details>
-              ))}
+          {policyItems.length > 0 && (
+            <div className="sig-s06-group">
+              <div className="sig-s06-group-head">
+                <h3 className="sig-s06-subhead">
+                  {isKo ? '세부 투숙 규정' : 'Điều kiện & quy định lưu trú'}
+                </h3>
+              </div>
+              <div className="sig-s06-accordion-list" role="region" aria-label={isKo ? '세부 투숙 규정' : 'Điều kiện lưu trú'}>
+                {policyItems.map((item) => {
+                  const isOpen = activePolicyKey === item.key;
+                  const panelId = `sig-s06-policy-panel-${item.key}`;
+                  return (
+                    <div key={item.key} className={`sig-s06-acc-item${isOpen ? ' is-open' : ''}`}>
+                      <button
+                        type="button"
+                        className="sig-s06-acc-trigger"
+                        aria-expanded={isOpen}
+                        aria-controls={panelId}
+                        onClick={() => togglePolicy(item.key)}
+                      >
+                        <span className="sig-s06-acc-title">{item.title}</span>
+                        <span className="sig-s06-acc-icon" aria-hidden="true">
+                          {isOpen ? <Minus size={17} strokeWidth={1.65} /> : <Plus size={17} strokeWidth={1.65} />}
+                        </span>
+                      </button>
+                      <div id={panelId} className="sig-s06-acc-panel" hidden={false}>
+                        <div className="sig-s06-acc-inner">
+                          <p className="sig-s06-acc-body">{item.body}</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
 
           {apiFaqs.length > 0 && (
-            <div className="sig-faq-wrap">
-              <h3 className="sig-faq-title">
-                <HelpCircle size={17} aria-hidden="true" />
-                <span>{isKo ? '자주 묻는 질문' : 'Câu hỏi thường gặp'}</span>
-              </h3>
-              <div className="sig-accordion-list">
-                {apiFaqs.map((item) => (
-                  <details key={item.id} className="sig-accordion">
-                    <summary>
-                      <span>{localizedText(item.heading, locale) || 'FAQ'}</span>
-                      <ChevronDown size={16} aria-hidden="true" />
-                    </summary>
-                    <p>{localizedText(item.body, locale)}</p>
-                  </details>
-                ))}
+            <div className="sig-s06-group sig-s06-faq-group">
+              <div className="sig-s06-group-head">
+                <h3 className="sig-s06-subhead">
+                  {isKo ? '자주 묻는 질문' : 'Câu hỏi thường gặp'}
+                </h3>
+                <span className="sig-s06-count">{String(apiFaqs.length).padStart(2, '0')}</span>
+              </div>
+              <div className="sig-s06-accordion-list" role="region" aria-label={isKo ? '자주 묻는 질문' : 'Câu hỏi thường gặp'}>
+                {apiFaqs.map((item) => {
+                  const isOpen = openFaqIds.has(item.id);
+                  const panelId = `sig-s06-faq-panel-${item.id}`;
+                  return (
+                    <div key={item.id} className={`sig-s06-acc-item${isOpen ? ' is-open' : ''}`}>
+                      <button
+                        type="button"
+                        className="sig-s06-acc-trigger"
+                        aria-expanded={isOpen}
+                        aria-controls={panelId}
+                        onClick={() => toggleFaq(item.id)}
+                      >
+                        <span className="sig-s06-acc-title">
+                          {localizedText(item.heading, locale) || 'FAQ'}
+                        </span>
+                        <span className="sig-s06-acc-icon" aria-hidden="true">
+                          {isOpen ? <Minus size={17} strokeWidth={1.65} /> : <Plus size={17} strokeWidth={1.65} />}
+                        </span>
+                      </button>
+                      <div id={panelId} className="sig-s06-acc-panel">
+                        <div className="sig-s06-acc-inner">
+                          <p className="sig-s06-acc-body">{localizedText(item.body, locale)}</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
-        </>
-      )}
+        </div>
 
-      {/* Section 08: Super EZ Consultation (Reusing Shared SignatureConciergeCta) */}
-      <div className="sig-consultation-wrap" id="pdp-consultation">
-        <SignatureConciergeCta product={product} locale={locale} action={handleConsultAction} />
+        {/* Right 35%: Super EZ Tour Luxury Concierge */}
+        <aside className="sig-s06-concierge" id="pdp-consultation" aria-label="Super EZ Tour Concierge">
+          <figure className="sig-s06-concierge-media">
+            <img
+              src={CONCIERGE_EDITORIAL_IMAGE}
+              alt={isKo ? 'Super EZ Tour 전담 컨시어지 상담' : 'Chuyên viên Super EZ Tour Concierge hỗ trợ khách hàng'}
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+
+          <div className="sig-s06-concierge-body">
+            <span className="sig-s06-concierge-eyebrow">SUPER EZ TOUR CONCIERGE</span>
+            <h3 className="sig-s06-concierge-title">
+              {isKo ? '여정을 함께 설계하는 전담 컨시어지' : 'Đồng hành cùng kỳ nghỉ của bạn'}
+            </h3>
+            <p className="sig-s06-concierge-desc">
+              {isKo
+                ? '객실 선택부터 프라이빗 일정 구성, 공항 픽업 및 세부 투숙 조건 확인까지 Super EZ Tour 전담 팀이 1:1로 안내해 드립니다.'
+                : 'Đội ngũ chuyên viên Super EZ Tour hỗ trợ tư vấn chọn hạng phòng, thiết kế lịch trình riêng, đưa đón sân bay và xác nhận chi tiết điều kiện lưu trú.'}
+            </p>
+
+            <ul className="sig-s06-concierge-points">
+              <li>{isKo ? '1:1 맞춤형 전담 여행 상담' : 'Tư vấn 1:1 theo nhu cầu thực tế'}</li>
+              <li>{isKo ? '전용 차량 · 프라이빗 일정 연계' : 'Kết nối xe riêng & lịch trình cá nhân hóa'}</li>
+              <li>{isKo ? '투숙 규정 및 이용 조건 사전 확인' : 'Xác nhận rõ ràng các điều kiện lưu trú'}</li>
+            </ul>
+
+            <button
+              type="button"
+              className="sig-s06-concierge-cta"
+              onClick={handleConciergeClick}
+            >
+              <span>{isKo ? '여행 상담 문의' : 'Tư vấn chuyến đi'}</span>
+              <ArrowRight size={16} strokeWidth={1.85} aria-hidden="true" />
+            </button>
+          </div>
+        </aside>
       </div>
 
       {previewConsultNotice && (
@@ -2297,6 +2498,22 @@ function SignatureAccommodationHeader({ product, locale, place, eyebrowBrand, ac
               <span>{locationLabel}</span>
             </span>
           )}
+        </div>
+      )}
+
+      {(accData?.property?.demoListing || product?.salesStatus === 'closed') && (
+        <div className="sig-s01-demo-notice" role="note">
+          <Info size={16} strokeWidth={1.85} aria-hidden="true" />
+          <div>
+            <strong>
+              {isKo ? '데모 상품 안내 · 참고 요금 전용' : 'Sản phẩm Demo · Giá chỉ mang tính tham khảo'}
+            </strong>
+            <span>
+              {isKo
+                ? '본 숙소 정보, 데모 이미지 및 참고 요금은 화면 체험용이며, 예약·결제·서비스 제공 약정이 불가합니다.'
+                : 'Thông tin lưu trú, hình ảnh demo và mức giá tham khảo chỉ phục vụ trải nghiệm giao diện. Hiện không nhận đặt phòng, thanh toán hay cam kết cung cấp dịch vụ.'}
+            </span>
+          </div>
         </div>
       )}
     </header>

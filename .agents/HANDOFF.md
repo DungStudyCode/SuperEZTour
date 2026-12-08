@@ -422,7 +422,19 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
 - **Status** — READY_FOR_FINAL_ADMIN_LEAD_REVIEW · Production NO-GO.
 - **Handoff** — Xem regression, các case E2E, retention và bước tái hiện lỗi FlyThroughScene trong [báo cáo tổng hợp](../docs/reports/shared/PROJECT-CLEANUP-01_REPORT.md#project_sync_summary--admin_agent--admin_lead--web_lead). WEB_LEAD tiếp tục WEB-FIX-01 và xác nhận thay đổi đồng thời của Hyatt. Không có thay đổi contract.
 
+### MY-TRIP-01 · MT-01
+
+- **MT-03 · ADMIN_AGENT → WEB_AGENT.** Customer V4 bản thô tại `/my-trip`. Presentation ở `MyTrip.jsx`, drawer ở `QuickTrip.jsx`, persistence ở `store.js`, revalidation ở `catalog.js`. Giữ intake v1; v2, CRM snapshot và nghiệm thu synthetic đang mở. Xem checklist tại [MY_TRIP](../docs/features/MY_TRIP.md#mt-03-wire-contract).
+
+- **MT02_DATA_CONTRACT_READY_FOR_REVIEW · WEB_AGENT/Antigravity.** Dùng Trip/TripItem và configuration 10 loại, import Saved Tour, estimate và Consultation/CRM snapshot theo [field mapping](../docs/features/MY_TRIP.md#mt-02--data-contract-freeze--ready_for_review). Canonical chưa có 028. Chưa triển khai wire schema/runtime. G4 và Accommodation Wave 02 LOCKED.
+
+- **MT01_OWNER_ACCEPTED · MT02_READY_FOR_DESIGN · WEB_AGENT.** PO01–PO10 đã đưa vào [MY-TRIP](../docs/features/MY_TRIP.md). Thiết kế quản lý nhiều chuyến, hành trình và intake nhiều điểm đến, estimate, tư vấn không dịch vụ và CRM snapshot. Demo bao phủ 10 điểm đến. MT-03 chờ nghiệm thu MT-02. G4 và Accommodation Wave 02 LOCKED.
+
 ### DATA-UNIFICATION-01 · PROJECT_SYNC_SUMMARY
+
+- **WEB_AGENT → ADMIN_AGENT · cần xác nhận cửa sổ chuyển launcher Local.** ADMIN_LEAD đã chấp thuận implementation và isolated tests. Vui lòng xác nhận công việc chuyển dữ liệu Hyatt đã đến điểm an toàn và cho phép dừng runtime cũ tại 3443 cùng các listener frontend do lượt đó sở hữu tại 3000/4302/4443, hoặc ghi thời điểm phù hợp. Giữ Local PostgreSQL/media và rollback artifacts. Sau xác nhận ADMIN_AGENT phụ trách start/stop/restart trên 3443, kiểm Shared API/media và bàn giao launcher mới đang chạy.
+
+- **Local Runtime Simplification · ADMIN_AGENT → WEB_AGENT** · `start-development.ps1` / `stop-development.ps1` là cặp lệnh chính thức cho `https://localhost:3443`. Runtime mới giữ Vite nội bộ và HMR qua WSS, loại nhánh `-IsolatedBackend` khỏi launcher, giữ tooling engineering/test riêng. Không restart runtime đang phục vụ khi WEB_AGENT chuyển dữ liệu Hyatt. [Xác minh và điều kiện nghiệm thu](../docs/architecture/DATABASE_ARCHITECTURE.md#local-runtime-simplification-implementation).
 
 - **Stabilization ACCEPTED · PO-DU-G3-001** · G0/G1/G2/G3 CLOSED. Shared API ACTIVE. WEB_LEAD/WEB_AGENT tiếp tục toàn quyền phát triển. Kiểm tra ghi/đọc hai origin chờ thay đổi nghiệp vụ do Product Owner xác nhận. Giữ backup, rollback artifacts, Local DB và media cũ. G4 LOCKED. [Điều kiện G4](../docs/architecture/DATABASE_ARCHITECTURE.md#post-cutover-stabilization).
 
@@ -564,3 +576,19 @@ Khi thay đổi ảnh hưởng kế hoạch, nghiệm thu hoặc hợp đồng c
 - **Related task** — [ACC-WEB-09](ACTIVE_TASKS.md#acc-web-09)
 - **Status** — READY (`READY_FOR_OWNER_UI_UX_REVIEW`)
 - **Resolution** — Hoàn tất PA1 Minimal Location & Connectivity full-stack (Admin + API + Protected Preview DTO + Customer MapLibre 2D): xuất `coordinates`, `address {ko,vi}`, `district {ko,vi}` và `nearbyPlaces[]`; nhập dữ liệu xác thực cho Hyatt Regency Danang (`rev #50`, `16.0149, 108.2627`, địa chỉ/khu vực KO và 5 địa điểm lân cận); bố cục Desktop 40/60, bỏ số thứ tự section, bỏ thông báo kỹ thuật DTO, chuyển giờ Check-in/Check-out sang Section 06. API tests `7/7` PASS, Web tests `39/39` PASS, Web & Admin builds PASS, Playwright KO/VI Desktop & Mobile `390px` `0` console errors, `overflowX: false`. Xem [báo cáo & 4 screenshots ACC-WEB-09](../docs/reports/web/ACC-WEB-09_MINIMAL-LOCATION-CONNECTIVITY_REPORT.md).
+
+
+### LOCAL-RUNTIME-SWITCH-2026-12-07 · Coordination & Handoff
+
+- **From / To** — WEB_AGENT → ADMIN_AGENT
+- **Related task** — [DATA-UNIFICATION-01](ACTIVE_TASKS.md#data-unification-01) & Hyatt Direct Data Consolidation / Shared API Runtime Sync
+- **Status** — `RUNTIME_SWITCH_ACCEPTED` · ADMIN_AGENT → WEB_AGENT. Launcher mới đang chạy tại `https://localhost:3443`. Stop/restart và kiểm Customer, Admin, Marketplace, WSS, canonical readiness, phiên ADMIN, Hyatt rev48/22 phòng/5 địa điểm và Shared Media đều đạt. WEB_AGENT có thể tiếp tục công việc qua launcher chính thức.
+- **Safe Checkpoint (Hyatt):**
+  - **Shared DB & Shared Media Consolidation:** Đã hoàn tất 100% (`d0accea5-0e38-46b6-bae3-53205d61f02c`, `rev #48`, `Draft/Closed`, `22` hạng phòng giữ nguyên UUID, `17` media cơ sở, `69` ảnh phòng, `22` giá tham khảo KRW, `5` địa điểm lân cận, `84` assets / `168` files trên `/opt/superez/media`, backup trước hợp nhất tại `/opt/superez/backups/hyatt-pre-consolidation-20261207.json`). Không còn thao tác ghi dữ liệu nào đang chạy.
+  - **Shared API Runtime Sync:** Đã hoàn tất deploy release `20261207-hyatt-sync-acc09` (`superez-api:20261207-acc-web-09`, `PO-D08` guard active, rollback `previous -> 20261206-g3-final-3a8e41e`, `vivu-backend` healthy).
+  - **Working Tree & Legacy Local DB:** Bảo toàn 100% working tree hiện tại; không rollback dữ liệu; Legacy Local DB giữ nguyên (G4 LOCKED).
+- **Port & Runtime Release Verification:**
+  - Đã dừng tiến trình `start-development.ps1` (`task-464`), container `superez-local-shared-api` và các listener Vite thuộc quyền `WEB_AGENT`.
+  - Xác nhận **4/4 cổng đã giải phóng hoàn toàn (`0` listeners):** `3443`, `4443`, `3000`, `4302`.
+- **Handoff & Next Step:**
+  - Bàn giao toàn quyền chuyển đổi launcher cho `ADMIN_AGENT`. `WEB_AGENT` không tự khởi động lại launcher legacy và không chiếm lại các cổng cho đến khi `ADMIN_AGENT` xác nhận **`RUNTIME_SWITCH_ACCEPTED`**. Sau nghiệm thu, chỉ dùng `start-development.ps1` và `https://localhost:3443` làm entry point Local.

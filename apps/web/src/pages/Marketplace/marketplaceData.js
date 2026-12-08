@@ -2,18 +2,18 @@ import { TRAVEL_STYLES, TRAVEL_STYLE_LABELS } from '@superez/contracts';
 import { VIETNAM_DESTINATIONS } from '../../data/vietnamDestinations.js';
 
 export const destinations = VIETNAM_DESTINATIONS;
-export function productPlaceLabel(product,locale) {
-  const labels=product.destinationIds.map(id=>destinations.find(item=>item.id===id)).filter(Boolean)
-    .map(item=>locale==='ko'?item.nameKr:item.nameVi);
-  if(product.secondaryDestinationIds?.includes('hoi-an'))labels.push(locale==='ko'?'호이안':'Hội An');
+export function productPlaceLabel(product, locale) {
+  const labels = product.destinationIds.map(id => destinations.find(item => item.id === id)).filter(Boolean)
+    .map(item => locale === 'ko' ? item.nameKr : item.nameVi);
+  if (product.secondaryDestinationIds?.includes('hoi-an')) labels.push(locale === 'ko' ? '호이안' : 'Hội An');
   return labels.join(' · ');
 }
 export const categoryKey = id => id === 'private-tours' ? 'tours' : id;
 const labels = {
-  person: ['1인','khách'], group: ['그룹','đoàn'], 'room-night': ['객실 1박','phòng/đêm'],
-  'vehicle-trip': ['차량 1대 · 편도','xe/chuyến một chiều'], 'vehicle-day': ['차량 1대 · 1일','xe/ngày'],
-  'person-round': ['1인 1라운드','người/lượt'], ticket: ['입장권 1매','vé'], session: ['이용권 1매','suất'],
-  'person-cruise': ['1인 · 크루즈 1회','khách/chuyến du thuyền'], 'guide-day': ['가이드 1일','hướng dẫn viên/ngày'],
+  person: ['1인', 'khách'], group: ['그룹', 'đoàn'], 'room-night': ['객실 1박', 'phòng/đêm'],
+  'vehicle-trip': ['차량 1대 · 편도', 'xe/chuyến một chiều'], 'vehicle-day': ['차량 1대 · 1일', 'xe/ngày'],
+  'person-round': ['1인 1라운드', 'người/lượt'], ticket: ['입장권 1매', 'vé'], session: ['이용권 1매', 'suất'],
+  'person-cruise': ['1인 · 크루즈 1회', 'khách/chuyến du thuyền'], 'guide-day': ['가이드 1일', 'hướng dẫn viên/ngày'],
 };
 export const styles = Object.fromEntries(TRAVEL_STYLES.map(({ id, ko, vi }) => [id, [ko, vi]]));
 export const serviceModes = {
@@ -22,8 +22,8 @@ export const serviceModes = {
   custom: ['맞춤형 유연 서비스', 'Dịch vụ linh hoạt theo yêu cầu'],
 };
 export const formats = {
-  'multi-day': ['다일 투어','Tour nhiều ngày'], day: ['당일 투어','Tour trong ngày'], 'half-day': ['반일','Nửa ngày'],
-  'single-use': ['1회','Một lượt'], flexible: ['맞춤 일정','Theo yêu cầu'],
+  'multi-day': ['다일 투어', 'Tour nhiều ngày'], day: ['당일 투어', 'Tour trong ngày'], 'half-day': ['반일', 'Nửa ngày'],
+  'single-use': ['1회', 'Một lượt'], flexible: ['맞춤 일정', 'Theo yêu cầu'],
 };
 
 export function formatCatalogDuration(product, locale) {
@@ -70,7 +70,6 @@ export function formatCatalogPriceAmount(price, locale) {
 
 export function privateTourSalesLabel(status, locale) {
   if (status === 'closed' || status === 'paused') return locale === 'ko' ? '판매 일시 중단' : 'Tạm ngừng bán';
-  if (status === 'inquiry') return locale === 'ko' ? '견적 문의' : 'Nhận yêu cầu báo giá';
   return '';
 }
 
@@ -89,7 +88,7 @@ export function listingQuery(params, locale) {
   const query = {};
   const category = params.get('category');
   if (category) query.category = category === 'tours' ? 'private-tours' : category;
-  for (const key of ['destination','style','format','q']) {
+  for (const key of ['destination', 'style', 'format', 'q']) {
     const value = params.get(key);
     if (value && (key !== 'style' || Object.hasOwn(TRAVEL_STYLE_LABELS, value))) query[key] = value;
   }
@@ -99,7 +98,7 @@ export function listingQuery(params, locale) {
   if (basis.unit) {
     Object.assign(query, basis);
     if (sort === 'low' || sort === 'high') query.sort = sort === 'low' ? 'price-asc' : 'price-desc';
-    for (const key of ['min','max']) {
+    for (const key of ['min', 'max']) {
       if (params.get(key)) query[key === 'min' ? 'minPrice' : 'maxPrice'] = params.get(key);
     }
   }

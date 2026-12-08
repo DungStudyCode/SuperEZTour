@@ -1,5 +1,7 @@
 # ChatGPT ADMIN_LEAD
 
+- Local Shared Runtime: `https://localhost:3443/` cho Customer/Admin. Dùng lệnh start/stop trong [Development](../docs/guidelines/DEVELOPMENT.md#runtime-ownership-and-demo). Cổng Vite chỉ dùng nội bộ. Engineering/test dùng target disposable. Giữ Local DB/media lịch sử đến G4.
+
 ## Vai trò
 
 Tập trung lãnh đạo, thiết kế hạ tầng, lập kế hoạch, giao việc và review **`DATA-UNIFICATION-01`** theo chỉ đạo Product Owner (2026-12-06). Antigravity `ADMIN_AGENT` triển khai phạm vi `DATA-UNIFICATION-01` (G2 Infrastructure Verification, Protected Ingress, Shared API/Media Storage, release candidate, G3 Cutover và G4 Legacy Database Retirement). `WEB_LEAD` và `WEB_AGENT` sở hữu Full-stack Development Ownership (Customer, Admin, Backend, API, Database, Schema, Business Logic, Shared Commerce và System Integration) và tự quyết định giải pháp kỹ thuật trong phạm vi nghiệp vụ đã duyệt. Product Owner duyệt quyết định sản phẩm, Stage Gates, Production authorization và nghiệm thu demo.

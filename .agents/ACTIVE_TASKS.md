@@ -907,6 +907,14 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Blockers | Bản quyền ảnh thật Hyatt (`PENDING_IMAGE_LICENSE_APPROVAL`); Backend Preview DTO thiếu `latitude`/`longitude` & `amenities[].icon`; Admin thiếu `addressKo`/`districtKo` |
 | Last Updated | 2026-12-06 |
 
+### MY-TRIP-01
+
+| Nhiệm vụ | Owner | Trạng thái và phạm vi |
+|---|---|---|
+| MT-01 — Phạm vi & Nghiệp vụ | WEB_AGENT theo ownership sản phẩm | MT01_OWNER_ACCEPTED · CLOSED. PO01–PO10 đã cập nhật trong [phạm vi và quyết định](../docs/features/MY_TRIP.md). |
+| MT-02 — Thiết kế giao diện | WEB_AGENT | OWNER_ACCEPTED. Data Contract và Customer V4 đã chốt. |
+| MT-03 — Triển khai & Vận hành | ADMIN_AGENT | IN_PROGRESS. Customer workspace, browser store và Catalog adapter trong `apps/web/src/features/my-trip/`, route shell `apps/web/src/App.jsx`. Consultation v2/CRM và isolated E2E đang mở. G4 và Accommodation Wave 02 LOCKED. |
+
 ### DATA-UNIFICATION-01
 
 | Trường | Giá trị |
@@ -915,6 +923,7 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Owner | ADMIN_AGENT |
 | Objective | Hoàn tất G2 Infrastructure Verification cho Protected Ingress, Shared API, Shared Media Storage và release candidate. Chuẩn bị G3 Cutover và G4 Legacy Database Retirement. |
 | Status | G0/G1/G2/G3 CLOSED · STABILIZATION_ACCEPTED · SHARED API ACTIVE · G4 LOCKED |
+| Local Runtime Simplification | RUNTIME_SWITCH_ACCEPTED · LOCAL_RUNTIME_SIMPLIFICATION_READY_FOR_ACCEPTANCE. Start/stop/restart trên 3443, WSS, Admin và Shared Media đạt; Hyatt rev48, 22 phòng. Launcher mới đang chạy và đã bàn giao WEB_AGENT. G4 LOCKED. |
 | Write Scope | ADMIN_AGENT chỉ phụ trách DATA-UNIFICATION-01, gồm G2 verification, G3/G4 runbook và bằng chứng. Giữ release candidate đã đóng băng. WEB_LEAD/WEB_AGENT tiếp nhận phát triển tính năng Admin, Backend, API, Database và Customer, kể cả dependency mới ngoài task này. |
 | Shared Resources | File dùng chung giữa tính năng và DATA-UNIFICATION-01 cần hai bên chốt trực tiếp một người ghi và thứ tự trước khi sửa. Bảo vệ ACC-WEB-03/04/05/06/07/08, Private Tour và Shared Commerce. |
 | Dependencies | DATA-ENV-AUDIT-01; Product Owner đã duyệt G3; operator cần release artifact đúng identity, DNS/PKI và actor/checkpoint signer đã chỉ định. |

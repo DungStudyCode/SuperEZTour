@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BedDouble, Layers, MapPin, Sparkles } from 'lucide-react';
 import {
+  NavAmenitiesIcon,
   NavBriefcaseIcon,
   NavCompassIcon,
   NavConsultIcon,
+  NavLocationIcon,
+  NavRelatedIcon,
+  NavRoomsIcon,
   NavRouteMapIcon,
   NavShieldDocIcon,
 } from '../../../components/common/SignatureIcons';
@@ -11,9 +14,9 @@ import {
 const COMPACT_NAV_META = {
   'pdp-overview': { Icon: NavCompassIcon, ko: '개요', vi: 'Tổng quan' },
   'product-overview': { Icon: NavCompassIcon, ko: '개요', vi: 'Tổng quan' },
-  'pdp-amenities': { Icon: Sparkles, ko: '편의시설', vi: 'Tiện ích' },
-  'pdp-rooms': { Icon: BedDouble, ko: '객실 컬렉션', vi: 'Hạng phòng' },
-  'pdp-location': { Icon: MapPin, ko: '위치', vi: 'Vị trí' },
+  'pdp-amenities': { Icon: NavAmenitiesIcon, ko: '편의시설', vi: 'Tiện ích' },
+  'pdp-rooms': { Icon: NavRoomsIcon, ko: '객실 컬렉션', vi: 'Hạng phòng' },
+  'pdp-location': { Icon: NavLocationIcon, ko: '위치', vi: 'Vị trí' },
   'pdp-itinerary': { Icon: NavRouteMapIcon, ko: '일정', vi: 'Lịch trình' },
   'pdp-inclusions': { Icon: NavBriefcaseIcon, ko: '서비스 · 요금', vi: 'Dịch vụ & phụ thu' },
   'pdp-services': { Icon: NavBriefcaseIcon, ko: '핵심 서비스', vi: 'Dịch vụ' },
@@ -23,11 +26,11 @@ const COMPACT_NAV_META = {
   'product-policies': { Icon: NavShieldDocIcon, ko: '정책 · FAQ', vi: 'Chính sách & FAQ' },
   'pdp-consultation': { Icon: NavConsultIcon, ko: '상담', vi: 'Tư vấn' },
   'pdp-stories': { Icon: NavRouteMapIcon, ko: '고객 블로그', vi: 'Blog khách hàng' },
-  'pdp-cross-sell': { Icon: Layers, ko: '관련 상품', vi: 'Sản phẩm liên quan' },
-  'pdp-related': { Icon: Layers, ko: '관련 상품', vi: 'Sản phẩm liên quan' },
+  'pdp-cross-sell': { Icon: NavRelatedIcon, ko: '관련 상품', vi: 'Sản phẩm liên quan' },
+  'pdp-related': { Icon: NavRelatedIcon, ko: '관련 상품', vi: 'Sản phẩm liên quan' },
   'pdp-reviews': { Icon: NavConsultIcon, ko: '후기', vi: 'Đánh giá' },
   'pdp-journal': { Icon: NavRouteMapIcon, ko: '고객 블로그', vi: 'Blog khách hàng' },
-  'product-related': { Icon: Layers, ko: '관련 상품', vi: 'Sản phẩm liên quan' },
+  'product-related': { Icon: NavRelatedIcon, ko: '관련 상품', vi: 'Sản phẩm liên quan' },
 };
 
 export default function ProductSectionNav({ sections, locale, ariaLabel }) {

@@ -72,6 +72,8 @@ export interface AccommodationNearbyPlace {
   coordinates: AccommodationCoordinates | null;
 }
 
+export type AccommodationMediaRightsStatus = 'verified' | 'demo-licensed' | 'unverified';
+
 export interface AccommodationCustomerProperty {
   type: string;
   starRating: string;
@@ -79,6 +81,8 @@ export interface AccommodationCustomerProperty {
   district: AccommodationLocalized;
   coordinates?: AccommodationCoordinates | null;
   nearbyPlaces?: AccommodationNearbyPlace[];
+  mediaRightsStatus?: AccommodationMediaRightsStatus;
+  demoListing?: boolean;
   checkInTime: string;
   checkOutTime: string;
   childPolicy: AccommodationLocalized;
