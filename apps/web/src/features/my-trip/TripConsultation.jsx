@@ -1,3 +1,4 @@
+import { useCustomerAccount } from '../customer-account/CustomerAccount';
 import { useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, MessageSquare, RefreshCw, Send } from 'lucide-react';
 import { submitConsultationAttempt } from '../../services/consultationApiService';
@@ -13,6 +14,7 @@ export default function TripConsultation({
   refresh,
   onOpenGeneralConsultation,
 }) {
+  const customer = useCustomerAccount()?.profile;
   const attempt = useRef(null);
   const busy = useRef(false);
   const [state, setState] = useState(null);
@@ -32,6 +34,7 @@ export default function TripConsultation({
             ) + 1
           : null;
       attempt.current = {
+        customerId: customer?.id ?? 'guest',
         key: crypto.randomUUID(),
         body: JSON.stringify({
           schemaVersion: 2,
@@ -139,12 +142,12 @@ export default function TripConsultation({
       <fieldset className="mt-consult-fieldset" disabled={retry || state?.state === 'sending'}>
         <label className="mt-field">
           <span>{tr('이름 *', 'Họ và tên *')}</span>
-          <input name="name" required maxLength={100} placeholder={tr('예: 김민준', 'Nguyễn Văn An')} />
+          <input name="name" defaultValue={customer?.name ?? ""} required maxLength={100} placeholder={tr('예: 김민준', 'Nguyễn Văn An')} />
         </label>
 
         <label className="mt-field">
           <span>{tr('이메일 *', 'Email *')}</span>
-          <input type="email" name="email" required maxLength={254} placeholder="email@example.com" />
+          <input type="email" name="email" defaultValue={customer?.email ?? ""} required maxLength={254} placeholder="email@example.com" />
         </label>
 
         <div className="mt-consult-grid-2">

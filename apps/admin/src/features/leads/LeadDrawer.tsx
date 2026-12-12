@@ -1,3 +1,5 @@
+import {Link} from 'react-router-dom';
+import {useLocale} from '../../app/locale';
 import {useEffect,useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {AdminError,apiQuery,item} from '../../api/client';
@@ -47,6 +49,7 @@ function LeadAction({flow,lead,path,close,refresh}:{flow:WriteFlow;lead:Detail;p
  </form></Modal>;
 }
 export function LeadDrawer({id,close}:{id:string;close:()=>void}){
+ const {t}=useLocale();
  const {api,state}=useSession(),cache=useQueryClient();
  const path='/leads/'+item(id);
  const detail=useQuery({queryKey:['lead',state.kind==='ready'?state.identity.id:'',id],queryFn:({signal})=>api.get<Detail>(path,'lead_detail',signal)});
@@ -72,7 +75,7 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
  },[draft]);
  return <Modal drawer title={(!detail.isError&&lead?.reference)||'Chi tiết lead'} description="Thông tin và các thao tác được cấp quyền." close={()=>{if(discard())close();}}>
  {detail.isPending?<StateView kind="loading"/>:detail.isError?<div className="stack"><ErrorMessage error={detail.error}/><button onClick={()=>void detail.refetch()}>Tải lại</button></div>:lead&&<div className="stack">
- <div><Badge status={lead.status}/></div>
+ <div><Badge status={lead.status}/>{state.kind==='ready' && state.identity.role==='ADMIN' && 'customerId' in lead && typeof lead.customerId==='string' && lead.customerId && <Link to={'/customers/'+encodeURIComponent(lead.customerId)}>{t("Hồ sơ khách hàng","고객 프로필")}</Link>}</div>
  <div className={style.actions}>{lead.permissions.assign&&choice('assignment','Phân công')}{lead.permissions.changeStatus&&next(lead.status)&&next(lead.status)!=='CLOSED'&&choice('status','Chuyển trạng thái')}{lead.permissions.changeStatus&&choice('close','Đóng lead')}{lead.permissions.reopen&&choice('reopen','Mở lại lead')}</div>
  <div className={style.tabs} aria-label="Nội dung lead">{(['summary','notes','activity'] as const).map((value,i)=><button key={value} aria-pressed={tab===value} onClick={()=>{if(value!==tab&&discard()){setDraft(false);setFlow(undefined);setTab(value);}}}>{['Tổng quan','Ghi chú','Hoạt động'][i]}</button>)}</div>
  {tab==='summary'&&<><div className={style.summary}><section><h3>Khách hàng</h3><dl><dt>Họ tên</dt><dd>{lead.nameMasked??'—'}</dd><dt>Liên hệ</dt><dd>{lead.contactMasked??'—'}</dd><dt>Ngôn ngữ</dt><dd>{lead.locale==='ko'?'Tiếng Hàn':'Tiếng Việt'}</dd><dt>Đồng ý lưu dữ liệu</dt><dd>{lead.consent?dateTime(lead.consent.acceptedAt):'—'}</dd></dl></section>

@@ -1,5 +1,6 @@
 const key = 'superez_my_trip_v1';
 import { normalizeConfiguration } from '@superez/contracts/my-trip';
+import { customerRequest } from '../customer-account/customerApi.js';
 
 const lifetime = 30 * 86400000;
 const QUANTITY_ESSENTIAL_PATTERN = /\b(e-?sim|sim\s*card|fast[\s-]*track)\b/i;
@@ -17,7 +18,36 @@ export function supportsQuantityMerge(item) {
   return QUANTITY_ESSENTIAL_PATTERN.test(corpus);
 }
 
-export function loadTrips(storage = localStorage, now = Date.now()) {
+let customerId = null;
+let accountTrips = null;
+const notify = () => window.dispatchEvent(new Event('my-trip-updated'));
+const emptyAccountTrips = () => ({schemaVersion:1,activeTripId:null,trips:[],legacyImport:{state:'pending',importedKeys:[]}});
+
+export async function connectTripAccount(id) {
+  if (id !== customerId) {
+    customerId = id;
+    accountTrips = null;
+    notify();
+  }
+  if (id) await refreshAccountTrips().catch(() => {});
+}
+
+export async function refreshAccountTrips() {
+  const id = customerId;
+  if (!id) return;
+  const data = await customerRequest('/trips',{customerId:id});
+  if (customerId === id && (!accountTrips || data.revision >= accountTrips.revision)) {
+    accountTrips = data;
+    notify();
+  }
+}
+
+export function loadTrips(storage, now = Date.now()) {
+  if (!storage && customerId) return accountTrips ?? emptyAccountTrips();
+  return loadGuestTrips(storage, now);
+}
+
+export function loadGuestTrips(storage = localStorage, now = Date.now()) {
   const envelope = JSON.parse(
     storage.getItem(key) ??
       '{"schemaVersion":1,"activeTripId":null,"trips":[],"legacyImport":{"state":"pending","importedKeys":[]}}'
@@ -32,13 +62,44 @@ export function loadTrips(storage = localStorage, now = Date.now()) {
   return { ...envelope, trips, activeTripId };
 }
 
-export async function storeTrips(update, storage = localStorage) {
+export async function storeTrips(update, storage) {
+  const id = !storage && customerId;
+  if (id) return navigator.locks.request(key + ':' + id, async () => {
+    if (id !== customerId) throw Error('Customer session changed');
+    if (!accountTrips) await refreshAccountTrips();
+    if (!accountTrips || id !== customerId) throw Error('Customer trips unavailable');
+    const next = update(accountTrips);
+    try {
+      const data = await customerRequest('/trips',{method:'PUT',customerId:id,body:next});
+      if (id !== customerId) throw Error('Customer session changed');
+      accountTrips = data;
+      notify();
+      return data;
+    } catch (error) {
+      if (error.status === 409) await refreshAccountTrips().catch(() => {});
+      if (error.status === 401 || error.status === 403) window.dispatchEvent(new Event('customer-session-changed'));
+      throw error;
+    }
+  });
+  if (!storage && customerId) throw Error('Customer session changed');
   return navigator.locks.request(key, () => {
-    const next = update(loadTrips(storage));
-    storage.setItem(key, JSON.stringify(next));
-    window.dispatchEvent(new Event('my-trip-updated'));
+    if (!storage && customerId) throw Error('Customer session changed');
+    const target = storage ?? localStorage;
+    const next = update(loadGuestTrips(target));
+    target.setItem(key, JSON.stringify(next));
+    notify();
     return next;
   });
+}
+
+export async function clearMergedGuestTrips(trips) {
+  if (!trips.length) return;
+  const snapshots = new Map(trips.map(trip=>[trip.id,JSON.stringify(trip)]));
+  await storeTrips(envelope => {
+    const remaining = envelope.trips.filter(trip => snapshots.get(trip.id) !== JSON.stringify(trip));
+    return {...envelope,trips:remaining,activeTripId:remaining.some(trip=>trip.id===envelope.activeTripId)
+      ? envelope.activeTripId : remaining[0]?.id ?? null};
+  }, localStorage);
 }
 
 export function newTrip(name) {

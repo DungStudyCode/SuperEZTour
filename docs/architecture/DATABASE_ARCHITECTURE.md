@@ -1,5 +1,11 @@
 # Database Architecture — Super EZ Tour
 
+## AUTH-02/03/04 · migration 031 · kiểm thử cô lập
+
+[031_customer_accounts.sql](../../apps/api/migrations/031_customer_accounts.sql) tạo schema riêng superez_customer trong PostgreSQL hiện hành. accounts.id là UUID ổn định. identities duy nhất theo provider và subject. sessions và challenges chỉ lưu digest. login_attempts giới hạn đăng nhập. consents và activity lưu lịch sử. trips khóa theo customer_id và id, trip_imports lưu digest chống nhập lại. consultations liên kết lead_id với UUID khi gửi. Trạng thái deleted giữ quan hệ CRM và audit, xóa phiên, danh tính, chuyến đi và thông tin trực tiếp trên hồ sơ.
+
+RLS, thu hồi PUBLIC và [grants](../../scripts/deployment/customer-runtime-grants.sql) áp dụng cho role máy chủ. Kiểm tra role thực, TLS, backup và quyền đọc cột CRM trước phát hành. Rollback đã kiểm tra ở mức transaction trên PostgreSQL disposable. Khi đã có tài khoản thực, tắt feature và bảo toàn dữ liệu để phục hồi theo kế hoạch được duyệt.
+
 ## 1. Provider & Environment Isolation
 
 Super EZ Tour uses **PostgreSQL 17** via `pg` (`node-postgres`) with reviewed, versioned SQL migrations.

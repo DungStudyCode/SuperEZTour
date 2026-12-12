@@ -10,7 +10,12 @@ import { getDestinationItineraryPath } from '../../data/destinationRoutes.config
 
 // Strictly Discovery-only lazy chunks — ZERO Commerce / Pricing / Catalog Host imported on this route
 const DaNangDestinationFilm = lazy(() => import('./DestinationFilm/DaNangDestinationFilm'));
-const Interactive3DMap = lazy(() => import('../Interactive3DMap/Interactive3DMap'));
+const SignatureClimateExplorer = lazy(
+  () => import('../ClimateExplorer/SignatureClimateExplorer')
+);
+const SignatureNatureLandscapes = lazy(
+  () => import('../NatureLandscapes/SignatureNatureLandscapes')
+);
 const CulinaryFilmScene = lazy(() => import('../CulinaryFilm/CulinaryFilmScene'));
 const DaNangTravelJournal = lazy(() => import('./Journal/DaNangTravelJournal'));
 const CinematicEndingScene = lazy(() => import('../CinematicEnding/CinematicEndingScene'));
@@ -48,7 +53,7 @@ const DaNangDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         </div>
       </ErrorBoundary>
 
-      {/* 02. Discover — Signature Destination Film (WEB-UX-10 · 7-Stage Master Scroll Timeline) */}
+      {/* 02. Discover — Signature Destination Film (WEB-UX-10 · PA4 5-Scene Master Scroll Timeline) */}
       <ErrorBoundary isolated>
         <Suspense
           fallback={
@@ -63,28 +68,37 @@ const DaNangDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         </Suspense>
       </ErrorBoundary>
 
-      {/* 03. Attractions — Interactive 3D Discovery Atlas (MapLibre WebGL, saves favorite places) */}
+      {/* 03. Climate — Signature Climate Explorer (WEB-UX-11 · PA4 4-Scene Interactive Climate Guide) */}
       <ErrorBoundary isolated>
-        <ViewportLazySection
-          id="attractions"
-          minHeight="95vh"
-          background="#081629"
-          rootMargin="350px 0px"
+        <Suspense
+          fallback={
+            <section
+              id="climate"
+              style={{ minHeight: '100vh', background: '#F7F5EF' }}
+              aria-busy="true"
+            />
+          }
         >
-          <Interactive3DMap attractionsData={destination.attractions} />
-        </ViewportLazySection>
+          <SignatureClimateExplorer />
+        </Suspense>
       </ErrorBoundary>
 
-      {/* Contextual Transition Ribbon from Discovery Atlas to Itinerary & Commerce */}
+      {/* 04. Nature & Landscapes — The Elements of Da Nang (WEB-UX-12 · PA4) */}
       <ErrorBoundary isolated>
-        <DaNangDiscoveryBridge
-          destinationId={destination.id}
-          variant="compact"
-          id="discovery-atlas-bridge"
-        />
+        <Suspense
+          fallback={
+            <section
+              id="nature"
+              style={{ minHeight: '100vh', background: '#061426' }}
+              aria-busy="true"
+            />
+          }
+        >
+          <SignatureNatureLandscapes />
+        </Suspense>
       </ErrorBoundary>
 
-      {/* 04. Culinary — Editorial Film Scene (Synchronized with TripBuilderContext) */}
+      {/* 05. Culinary — Editorial Film Scene (Synchronized with TripBuilderContext) */}
       <ErrorBoundary isolated>
         <ViewportLazySection
           id="culinary"

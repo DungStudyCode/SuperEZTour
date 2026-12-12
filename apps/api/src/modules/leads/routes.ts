@@ -5,12 +5,13 @@ import { contract, errorSchema } from '../../shared/contracts.ts';
 import { ApiError } from '../../shared/errors.ts';
 import { createLead } from './service.ts';
 import type { LeadRequest } from './validation.ts';
+import { customerIdForLead } from '../customer/security.ts';
 import { myTripSchema } from './my-trip.ts';
 
 const receiptSchema = contract('receipt.schema');
 const requestSchema: Record<string, unknown> = { ...contract('request.schema'), examples: [contract('synthetic')] };
 
-export function registerLeadRoutes(app: FastifyInstance, pool: Pool, config: Config, now: () => Date) {
+export function registerLeadRoutes(app: FastifyInstance, pool: Pool, config: Config, now: () => Date, customer?: {pool:Pool;origin:string}) {
   const { privateTour: _privateTour, ...common } = requestSchema.properties as Record<string, unknown>;
   const v2 = { ...requestSchema, examples: [], properties: { ...common,
     schemaVersion: { type: 'integer', const: 2 }, myTrip: myTripSchema,
@@ -39,7 +40,8 @@ export function registerLeadRoutes(app: FastifyInstance, pool: Pool, config: Con
       }
     },
   }, async (request, reply) => {
-    const result = await createLead(pool, config, request.body, request.headers['idempotency-key'], now());
+    const customerId = customer && await customerIdForLead(customer.pool,request,customer.origin);
+    const result = await createLead(pool, config, request.body, request.headers['idempotency-key'], now(), customerId);
     return reply.code(result.kind === 'created' ? 201 : 200).send(result.receipt);
   });
 }

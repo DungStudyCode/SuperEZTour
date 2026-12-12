@@ -74,28 +74,58 @@ function validate(form) {
 
 function AccountForm({ panel, profile, actions, policyLinks, t }) {
   const [errors, setErrors] = useState({});
-  const [unavailable, setUnavailable] = useState(false);
+  const [failure, setFailure] = useState(null);
+  const [pending, setPending] = useState(false);
+  const formRef = useRef(null);
   const signIn = panel === 'signIn';
   const register = panel === 'register';
   const forgot = panel === 'forgot';
   const reset = panel === 'reset';
   const editing = panel === 'profile';
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     const form = event.currentTarget;
     const invalid = validate(form);
     setErrors(invalid);
-    setUnavailable(false);
+    setFailure(null);
     const first = Object.keys(invalid)[0];
     if (first) {
       requestAnimationFrame(() => form.elements[first]?.focus());
       return;
     }
 
+    const data = actions.authenticate && !editing ? Object.fromEntries(new FormData(form)) : null;
     if (form.elements.password) form.elements.password.value = '';
     if (form.elements.confirmation) form.elements.confirmation.value = '';
-    setUnavailable(true);
+    if (!data) {
+      setFailure('unavailable');
+      return;
+    }
+    setPending(true);
+    try {
+      await actions.authenticate(panel, data);
+    } catch (error) {
+      setFailure(({INVALID_CREDENTIALS:'invalidCredentials',ACCOUNT_LOCKED:'locked',EMAIL_NOT_VERIFIED:'unverified',INVALID_TOKEN:'invalidToken',RATE_LIMITED:'rateLimited'})[error.code] || 'unavailable');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function kakao() {
+    if (!actions.kakao) {
+      setFailure('unavailable');
+      return;
+    }
+    const fields = formRef.current.elements;
+    if (register && fields.terms && (!fields.terms.checked || !fields.privacy.checked)) {
+      setErrors({ ...(!fields.terms.checked && {terms:'requiredConsent'}), ...(!fields.privacy.checked && {privacy:'requiredConsent'}) });
+      (fields.terms.checked ? fields.privacy : fields.terms).focus();
+      return;
+    }
+    setPending(true);
+    try { await actions.kakao({terms:fields.terms?.checked?'on':undefined,privacy:fields.privacy?.checked?'on':undefined}); }
+    catch { setFailure('unavailable'); setPending(false); }
   }
 
   const issue = field => errors[field] ? t(errors[field]) : undefined;
@@ -103,15 +133,15 @@ function AccountForm({ panel, profile, actions, policyLinks, t }) {
     <>
       {(signIn || register) && (
         <>
-          <button type="button" className="customer-account-kakao" onClick={() => setUnavailable(true)}>
+          <button type="button" className="customer-account-kakao" onClick={kakao} disabled={pending}>
             <MessageCircle size={20} fill="currentColor" aria-hidden="true" />
             {t('kakao')}
           </button>
           <p className="customer-account-divider">{t('emailOption')}</p>
         </>
       )}
-      <form className="customer-account-form" noValidate onSubmit={submit}>
-        <fieldset>
+      <form ref={formRef} className="customer-account-form" noValidate onSubmit={submit} aria-busy={pending}>
+        <fieldset disabled={pending}>
           {(register || editing) && (
             <Field name="name" label={t('name')} autoComplete="name" maxLength={80} defaultValue={profile?.name} error={issue('name')} />
           )}
@@ -140,10 +170,14 @@ function AccountForm({ panel, profile, actions, policyLinks, t }) {
             </div>
           )}
           <button type="submit" className="customer-account-primary">
-            {t(forgot ? 'send' : editing ? 'save' : panel)}
+            {t(pending ? 'sending' : forgot ? 'send' : editing ? 'save' : panel)}
             <ArrowRight size={17} aria-hidden="true" />
           </button>
-          {unavailable && <p className="customer-account-feedback" role="alert">{t('unavailable')}</p>}
+          {failure && <p className="customer-account-feedback" role="alert">{t(failure)}</p>}
+          {failure === 'unverified' && <button type="button" className="customer-account-link" onClick={async () => {
+            try { await actions.requestVerification(formRef.current.elements.email.value); }
+            catch { setFailure('unavailable'); }
+          }}>{t('resend')}</button>}
         </fieldset>
       </form>
       {(signIn || register) && (
@@ -168,6 +202,8 @@ function AccountMenu({ profile, actions, t }) {
       <div className="customer-account-menu">
         <button type="button" onClick={() => actions.show('profile')}><UserRound size={19} aria-hidden="true" />{t('profile')}<ArrowRight size={17} aria-hidden="true" /></button>
         <Link to="/my-trip" onClick={actions.close}>{isKorean ? '내 여행' : 'Chuyến đi của tôi'}<ArrowRight size={17} aria-hidden="true" /></Link>
+        <Link to="/account/requests" onClick={actions.close}>{t("requests")}</Link>
+        <Link to="/account/security" onClick={actions.close}>{t("security")}</Link>
         <button type="button" onClick={actions.signOut}><LogOut size={19} aria-hidden="true" />{t('signOut')}</button>
       </div>
     </>
@@ -176,7 +212,8 @@ function AccountMenu({ profile, actions, t }) {
 
 const formPanels = new Set(['signIn', 'register', 'forgot', 'reset', 'profile']);
 
-export default function AccountDialog({ panel, profile, actions, policyLinks, email }) {
+export default function AccountDialog({ panel, profile, actions, policyLinks, email, sessionError }) {
+  const [resendStatus, setResendStatus] = useState(null);
   const dialogRef = useRef(null);
   const titleRef = useRef(null);
   const contentRef = useRef(null);
@@ -190,9 +227,25 @@ export default function AccountDialog({ panel, profile, actions, policyLinks, em
   }, []);
 
   useEffect(() => {
+    setResendStatus(null);
     contentRef.current.scrollTop = 0;
     titleRef.current.focus({ preventScroll: true });
   }, [panel]);
+
+  async function resend() {
+    if (resendStatus === 'sending') return;
+    if (!actions.resendVerification) {
+      setResendStatus('unavailable');
+      return;
+    }
+    setResendStatus('sending');
+    try {
+      await actions.resendVerification();
+      setResendStatus('resent');
+    } catch {
+      setResendStatus('unavailable');
+    }
+  }
 
   const showBack = ['forgot', 'reset', 'profile', 'recovery', 'verify'].includes(panel);
   const backPanel = panel === 'profile' ? 'account' : panel === 'reset' ? 'forgot' : panel === 'verify' ? 'register' : 'signIn';
@@ -223,21 +276,24 @@ export default function AccountDialog({ panel, profile, actions, policyLinks, em
           </div>
           <div className="customer-account-panel" key={panel}>
             {mail && <Mail className="customer-account-state-icon" size={24} aria-hidden="true" />}
-            {panel === 'resetDone' && <Check className="customer-account-state-icon" size={24} aria-hidden="true" />}
+            {['resetDone','verified'].includes(panel) && <Check className="customer-account-state-icon" size={24} aria-hidden="true" />}
             <h2 id="customer-account-title" tabIndex={-1} ref={titleRef}>{t(panel)}</h2>
             {intro && <p className="customer-account-intro">{intro}</p>}
+            {sessionError && <p className="customer-account-feedback" role="alert">{t(sessionError)}</p>}
             {formPanels.has(panel) && <AccountForm panel={panel} profile={profile} actions={actions} policyLinks={policyLinks} t={t} />}
             {panel === 'account' && <AccountMenu profile={profile} actions={actions} t={t} />}
             {mail && (
               <>
                 {email && <p className="customer-account-address">{email}</p>}
+                {panel === 'verify' && <button type="button" className="customer-account-link" disabled={resendStatus === 'sending'} onClick={resend}>{t(resendStatus === 'sending' ? 'sending' : 'resend')}</button>}
+                {['unavailable', 'resent'].includes(resendStatus) && <p role={resendStatus === 'resent' ? 'status' : 'alert'} className="customer-account-feedback">{t(resendStatus)}</p>}
                 <button type="button" className="customer-account-primary"
                   onClick={() => actions.show('signIn')}>
                   {t('signIn')}<ArrowRight size={17} aria-hidden="true" />
                 </button>
               </>
             )}
-            {panel === 'resetDone' && <button type="button" className="customer-account-primary" onClick={() => actions.show('signIn')}>{t('signIn')}</button>}
+            {['resetDone','verified'].includes(panel) && <button type="button" className="customer-account-primary" onClick={() => actions.show('signIn')}>{t('signIn')}</button>}
           </div>
         </section>
       </div>

@@ -23,7 +23,7 @@ const body=(r:FastifyRequest)=>r.body as Record<string,string|undefined>;
 const query=(r:FastifyRequest)=>r.query as Input;
 const scopeKey=(p:Principal,values:unknown)=>JSON.stringify([p.id,p.role,values]);
 
-export function registerManagedLeadRoutes(route:LeadRoute,pool:Pool,key:Buffer) {
+export function registerManagedLeadRoutes(route:LeadRoute,pool:Pool,key:Buffer,customerPool?:Pool) {
   const buckets=new Map<string,{count:number,until:number}>();
   function disclosureLimit(actor:string,id:string) {
     const now=Date.now();
@@ -69,6 +69,10 @@ export function registerManagedLeadRoutes(route:LeadRoute,pool:Pool,key:Buffer) 
     const {rows:[l]}=await pool.query(`${scopedCte} SELECT ${detailColumns} FROM scoped l ${detailJoin} WHERE l.id=$5`,
       [...actorParams(p),leadId(r)]);
     if(!l)throw new ApiError(404,'LEAD_NOT_FOUND');
+    if(customerPool&&p.role==='ADMIN') {
+      const {rows:[relation]}=await customerPool.query('SELECT customer_id FROM superez_customer.consultations WHERE lead_id=$1',[leadId(r)]);
+      if(relation)return {...detail(l,p),customerId:relation.customer_id};
+    }
     return detail(l,p);
   });
 

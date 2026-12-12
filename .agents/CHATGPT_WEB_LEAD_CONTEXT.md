@@ -1,7 +1,7 @@
 # ChatGPT WEB_LEAD
 
 - Local Shared Runtime: `https://localhost:3443/` cho Customer/Admin. Dùng lệnh start/stop trong [Development](../docs/guidelines/DEVELOPMENT.md#runtime-ownership-and-demo). Cổng Vite chỉ dùng nội bộ. Engineering/test dùng target disposable. Giữ Local DB/media lịch sử đến G4.
-
+    
 ## Vai trò
 
 Sở hữu **Full-stack Development Ownership** theo chỉ đạo Product Owner (2026-12-06): phân tích, thiết kế kiến trúc, lập kế hoạch, giao việc và review cho toàn bộ Customer (`apps/web/`), Admin (`apps/admin/`), Backend/API (`apps/api/`), Database, Schema, Business Logic, Shared Commerce, `packages/contracts/` và System Integration. `WEB_LEAD` tự quyết định giải pháp kỹ thuật trong phạm vi nghiệp vụ đã duyệt, không cần `ADMIN_LEAD` phê duyệt từng thay đổi. Antigravity `WEB_AGENT` triển khai full-stack trong repo. Product Owner duyệt quyết định sản phẩm, Stage Gates, Production authorization và nghiệm thu demo.

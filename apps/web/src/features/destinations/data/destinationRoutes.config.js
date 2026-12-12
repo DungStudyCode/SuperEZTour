@@ -34,10 +34,17 @@ export const DISCOVERY_SECTION_HASHES = Object.freeze({
   hero: 'hero',
   'hero-portal': 'hero',
   discover: 'discover',
-  attractions: 'attractions',
+  climate: 'climate',
+  nature: 'nature',
+  attractions: 'nature',
   culinary: 'culinary',
   journal: 'journal',
   'final-cta': 'final-cta',
+});
+
+// Legacy Da Nang Discovery hashes remapped to their current canonical Discovery section
+export const LEGACY_DISCOVERY_HASH_ALIASES = Object.freeze({
+  attractions: 'nature',
 });
 
 export function normalizeDestinationSlug(slug) {
@@ -86,6 +93,11 @@ export function resolveDestinationHashRedirect(slug, mode, rawHash = '') {
   if (mode === 'discovery' && ITINERARY_SECTION_HASHES[cleanHash]) {
     const mapped = ITINERARY_SECTION_HASHES[cleanHash];
     return `${getDestinationItineraryPath(canonical)}#${mapped}`;
+  }
+
+  if (mode === 'discovery' && LEGACY_DISCOVERY_HASH_ALIASES[cleanHash]) {
+    const mapped = LEGACY_DISCOVERY_HASH_ALIASES[cleanHash];
+    return `${getDestinationDiscoveryPath(canonical)}#${mapped}`;
   }
 
   if (mode === 'itinerary' && DISCOVERY_SECTION_HASHES[cleanHash]) {

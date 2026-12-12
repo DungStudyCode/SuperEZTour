@@ -61,21 +61,36 @@ test('redirects legacy commerce/itinerary hashes from Discovery to Itinerary', (
   );
 });
 
-test('keeps Discovery hashes on Discovery and redirects reverse hashes from Itinerary', () => {
+test('keeps Discovery hashes on Discovery and redirects reverse/legacy hashes cleanly', () => {
   assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#discover'), null);
-  assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#attractions'), null);
+  assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#climate'), null);
+  assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#nature'), null);
   assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#culinary'), null);
   assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#journal'), null);
   assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#final-cta'), null);
 
+  // Legacy #attractions on Da Nang redirects cleanly to #nature without affecting Hanoi
+  assert.equal(
+    resolveDestinationHashRedirect('da-nang', 'discovery', '#attractions'),
+    '/destinations/da-nang#nature'
+  );
   assert.equal(
     resolveDestinationHashRedirect('da-nang', 'itinerary', '#attractions'),
-    '/destinations/da-nang#attractions'
+    '/destinations/da-nang#nature'
+  );
+  assert.equal(
+    resolveDestinationHashRedirect('da-nang', 'itinerary', '#climate'),
+    '/destinations/da-nang#climate'
+  );
+  assert.equal(
+    resolveDestinationHashRedirect('da-nang', 'itinerary', '#nature'),
+    '/destinations/da-nang#nature'
   );
   assert.equal(
     resolveDestinationHashRedirect('da-nang', 'itinerary', '#culinary'),
     '/destinations/da-nang#culinary'
   );
+  assert.equal(resolveDestinationHashRedirect('ha-noi', 'discovery', '#attractions'), null);
   assert.equal(resolveDestinationHashRedirect('ha-noi', 'discovery', '#itinerary'), null);
 });
 

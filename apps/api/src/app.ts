@@ -8,11 +8,14 @@ import { createPool } from './database/pool.ts';
 import { registerHealthRoutes } from './modules/health/routes.ts';
 import { registerCatalogRoutes } from './modules/catalog/routes.ts';
 import { registerLeadRoutes } from './modules/leads/routes.ts';
+import { registerCustomerRoutes } from './modules/customer/routes.ts';
+import { customerOptions } from './modules/customer/options.ts';
+import type { CustomerOptions } from './modules/customer/options.ts';
 import { registerAdmin } from './modules/admin/routes.ts';
 import { startNotificationWorker } from './modules/notifications/worker.ts';
 import { ApiError, databaseError } from './shared/errors.ts';
 
-export async function buildApp(config: Config, options: { pool?: Pool; now?: () => Date; logStream?: { write(line: string): unknown } } = {}) {
+export async function buildApp(config: Config, options: { pool?: Pool; customer?: CustomerOptions; now?: () => Date; logStream?: { write(line: string): unknown } } = {}) {
   const app = Fastify({
     logger: options.logStream ? { stream: options.logStream } : true,
     logController: new LogController({ disableRequestLogging: true }),
@@ -70,7 +73,18 @@ export async function buildApp(config: Config, options: { pool?: Pool; now?: () 
   }
   await app.register(rateLimit, { global: false });
 
-  registerLeadRoutes(app, pool, config, now);
+  const customer = options.customer ?? customerOptions(process.env);
+  const customerUrl = process.env.CUSTOMER_DATABASE_URL;
+  if (customer && !customer.pool && !customerUrl && config.mode === 'production') throw Error('Customer service database role required');
+  const customerPool = customer && (customer.pool ?? (customerUrl
+    ? new Pool({ ...config.database, connectionString: customerUrl, max: 5 })
+    : pool));
+  if (customerPool && customerPool !== pool && customerPool !== customer?.pool) {
+    customerPool.on('error', () => app.log.warn({code:'CUSTOMER_DB_IDLE_ERROR'},'Customer database connection interrupted'));
+    app.addHook('onClose', async () => { await customerPool.end(); });
+  }
+  if (customer && customerPool) registerCustomerRoutes(app, customerPool, customer);
+  registerLeadRoutes(app, pool, config, now, customer && customerPool ? {pool:customerPool,origin:customer.origin} : undefined);
   if (config.catalogEnabled) registerCatalogRoutes(app, pool, config.catalogPreview);
   if (config.admin) {
     const admin = config.admin;
@@ -101,7 +115,7 @@ export async function buildApp(config: Config, options: { pool?: Pool; now?: () 
     }
     await app.register(async instance => registerAdmin(instance, pool, admin,
       leads && leadPool ? {pool:leadPool,key:leads.key,notificationsEnabled} : undefined,
-      config.adminCatalogEnabled), { prefix: '/api/v1/admin' });
+      config.adminCatalogEnabled, customerPool), { prefix: '/api/v1/admin' });
   } else {
     registerHealthRoutes(app,pool);
   }

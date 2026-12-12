@@ -266,3 +266,10 @@ export async function readDisplay(key: string, mime: SupportedMediaMime = 'image
     return readFile(storagePath(key, 'display', 'image/png'));
   }
 }
+
+export async function saveCustomerAvatar(customerId: string, upload: Awaited<ReturnType<typeof prepareMedia>>) {
+  if (!['image/png','image/jpeg','image/webp'].includes(upload.mime)) throw invalid();
+  const key = createHash('sha256').update('customer-avatar:' + customerId + ':').update(upload.bytes).digest('hex');
+  await putFile(key,'display',upload.mime,upload.safe);
+  return {key,mime:upload.mime};
+}

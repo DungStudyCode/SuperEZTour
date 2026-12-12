@@ -36,7 +36,7 @@ export const categoryKo:Record<string,string>={
 };
 
 export const navigationKo:Record<string,string>={
-  dashboard:'대시보드',leads:'고객 및 상담',products:'상품 관리',suppliers:'공급업체',destinations:'여행지',
+  dashboard:'대시보드',leads:'상담 요청',customers:'고객',products:'상품 관리',suppliers:'공급업체',destinations:'여행지',
   website:'웹사이트 콘텐츠',media:'미디어 라이브러리',reports:'보고서 및 통계',employees:'직원',
   notifications:'알림',account:'계정',
 };

@@ -14,7 +14,7 @@ export function createConsultationAttempts({ publish, accepted, transport = send
     // Only presentation metadata leaves the coordinator. The serialized body stays in its closure.
     if (!value) publish(id, null);
     else {
-      const { key: _key, body: _body, ...presentation } = value;
+      const { key: _key, body: _body, customerId: _customerId, ...presentation } = value;
       publish(id, presentation);
     }
   }
@@ -41,9 +41,9 @@ export function createConsultationAttempts({ publish, accepted, transport = send
     }
   }
   return {
-    submit(id, payload) {
+    submit(id, payload, customerId) {
       if (locksDraft(active.get(id)?.state)) return;
-      return send(id, { key: key(), draftId: payload.requestId, body: JSON.stringify(payload) });
+      return send(id, { key: key(), draftId: payload.requestId, body: JSON.stringify(payload), customerId });
     },
     retry(id) {
       const attempt = active.get(id);

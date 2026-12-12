@@ -418,6 +418,7 @@
           }
         ]
       },
+      "customerId": { "type": "string", "pattern": "^[0-9a-f-]{36}$" },
       "myTrip": {
         "type": "object",
         "additionalProperties": false,

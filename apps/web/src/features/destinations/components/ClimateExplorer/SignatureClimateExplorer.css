@@ -1,0 +1,1610 @@
+/* ==========================================================================
+   WEB-UX-11 V2 · Screen 03 Signature Climate Explorer — Premium Travel Editorial
+   Palette: Warm Ivory (#F7F5EF), Coastal Alabaster (#FBF9F4), Crisp White (#FFFFFF),
+   Deep Coastal Navy (#0B1E3B), Ocean Blue (#2B7A9B / #165A72), Champagne Gold (#C49D52).
+   ========================================================================== */
+
+.sce-stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background-color: #f7f5ef;
+  color: #0b1e3b;
+  isolation: isolate;
+  font-family: var(--font-sans, 'Pretendard', 'Noto Sans KR', 'Inter', system-ui, sans-serif);
+}
+
+.sce-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.sce-scene[data-scene-active='true'] {
+  z-index: 4;
+  pointer-events: auto;
+}
+
+.sce-scene--s2,
+.sce-scene--s3,
+.sce-scene--s4 {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sce-container {
+  width: 100%;
+  max-width: min(1300px, calc(100vw - 128px));
+  height: 100%;
+  margin: 0 auto;
+  padding-top: clamp(56px, 6.8vh, 78px);
+  padding-bottom: clamp(94px, 11.4vh, 114px);
+  box-sizing: border-box;
+}
+
+/* Shared Editorial Typography */
+.sce-kicker {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #9a7437;
+  margin-bottom: clamp(5px, 0.85vh, 10px);
+}
+
+.sce-kicker--light {
+  color: #ebd097;
+}
+
+.sce-kicker--inline {
+  margin-bottom: 0;
+}
+
+.sce-heading {
+  margin: 0 0 clamp(8px, 1.1vh, 12px);
+  font-family: var(--font-display, 'Cormorant Garamond', 'Noto Serif KR', Georgia, serif);
+  font-size: clamp(1.68rem, 2.4vw, 2.48rem);
+  font-weight: 500;
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+  color: #0b1e3b;
+  word-break: keep-all;
+}
+
+.sce-lead {
+  margin: 0;
+  font-size: clamp(0.89rem, 0.98vw, 0.99rem);
+  line-height: 1.6;
+  color: rgba(11, 30, 59, 0.78);
+  word-break: keep-all;
+}
+
+.sce-metric-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgba(11, 30, 59, 0.68);
+}
+
+/* ==========================================================================
+   SCENE 01 — CINEMATIC OPENING
+   ========================================================================== */
+.sce-scene--s1 {
+  background-color: #0e253e;
+}
+
+.sce-opening-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
+.sce-opening-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 48%;
+  display: block;
+}
+
+.sce-opening-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 30, 59, 0.2) 0%,
+    rgba(11, 30, 59, 0.3) 48%,
+    rgba(9, 22, 40, 0.78) 100%
+  );
+  pointer-events: none;
+}
+
+.sce-opening-copy {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(104px, 14vh, 146px);
+  transform: translateX(-50%);
+  z-index: 3;
+  width: min(880px, calc(100vw - 80px));
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sce-opening-heading {
+  margin: 0 0 16px;
+  font-family: var(--font-display, 'Cormorant Garamond', 'Noto Serif KR', Georgia, serif);
+  font-size: clamp(2.25rem, 4.1vw, 3.85rem);
+  font-weight: 500;
+  line-height: 1.22;
+  color: #fbf9f4;
+  word-break: keep-all;
+  text-shadow: 0 8px 28px rgba(8, 20, 38, 0.35);
+}
+
+.sce-opening-desc {
+  margin: 0 auto 18px;
+  max-width: 56ch;
+  font-size: clamp(0.98rem, 1.25vw, 1.18rem);
+  line-height: 1.66;
+  color: rgba(247, 245, 239, 0.92);
+  word-break: keep-all;
+}
+
+.sce-opening-meta {
+  display: inline-block;
+  padding-top: 12px;
+  border-top: 1px solid rgba(232, 207, 153, 0.45);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  color: #ebd097;
+}
+
+/* ==========================================================================
+   SCENE 02 — INTERACTIVE CLIMATE EXPLORER (58% / 42% + Upgraded Chart & Timeline)
+   ========================================================================== */
+.sce-scene--s2 {
+  background: linear-gradient(180deg, #f9f7f2 0%, #f5f2ea 100%);
+}
+
+.sce-s2-layout {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(12px, 1.6vh, 18px);
+}
+
+.sce-s2-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sce-explorer-split {
+  display: grid;
+  grid-template-columns: minmax(0, 56%) minmax(0, 44%);
+  gap: clamp(22px, 2.8vw, 40px);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  align-items: stretch;
+}
+
+/* Left — Natural Atmospheric Da Nang Panorama */
+.sce-panorama-pane {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 310px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #102a46;
+  box-shadow: 0 18px 44px rgba(11, 30, 59, 0.11);
+}
+
+.sce-panorama-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 44%;
+  transition: filter 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: filter;
+}
+
+.sce-atmo-tint,
+.sce-atmo-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.sce-atmo-tint {
+  z-index: 2;
+  transition: background 0.7s ease;
+}
+
+.sce-atmo-canvas {
+  z-index: 3;
+}
+
+.sce-panorama-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: linear-gradient(
+    180deg,
+    rgba(9, 22, 40, 0.04) 0%,
+    rgba(9, 22, 40, 0.02) 48%,
+    rgba(9, 22, 40, 0.82) 100%
+  );
+  pointer-events: none;
+}
+
+.sce-panorama-overlay {
+  position: absolute;
+  left: clamp(22px, 2.4vw, 34px);
+  right: clamp(22px, 2.4vw, 34px);
+  bottom: clamp(18px, 2.3vh, 28px);
+  z-index: 5;
+  color: #fbf9f4;
+}
+
+.sce-panorama-season {
+  display: inline-block;
+  font-size: 0.77rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #ebd097;
+  margin-bottom: 5px;
+}
+
+.sce-panorama-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+
+.sce-panorama-month {
+  margin: 0;
+  font-family: var(--font-display, 'Cormorant Garamond', 'Noto Serif KR', serif);
+  font-size: clamp(2.1rem, 3.1vw, 3.1rem);
+  font-weight: 500;
+  line-height: 1.05;
+  color: #fbf9f4;
+}
+
+.sce-panorama-en {
+  font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
+  font-size: clamp(1.08rem, 1.45vw, 1.4rem);
+  font-style: italic;
+  color: rgba(247, 245, 239, 0.8);
+}
+
+.sce-panorama-note {
+  margin: 0;
+  max-width: 52ch;
+  font-size: clamp(0.8rem, 0.9vw, 0.88rem);
+  line-height: 1.52;
+  color: rgba(247, 245, 239, 0.88);
+  word-break: keep-all;
+}
+
+/* Right — Aligned 3 Metrics + Large Editorial Chart + Guidance */
+.sce-dossier-pane {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(10px, 1.35vh, 16px);
+  min-height: 0;
+}
+
+/* 3 Uniform Baseline Metrics Strip */
+.sce-metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 22px);
+  padding-bottom: clamp(10px, 1.3vh, 15px);
+  border-bottom: 1px solid rgba(11, 30, 59, 0.12);
+}
+
+.sce-metric-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.sce-metric-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.sce-metric-figure {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.sce-metric-num {
+  font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
+  font-size: clamp(1.85rem, 2.4vw, 2.45rem);
+  font-weight: 600;
+  color: #0b1e3b;
+  letter-spacing: -0.02em;
+}
+
+.sce-metric-unit {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #9a7437;
+}
+
+.sce-metric-sub {
+  font-size: 0.77rem;
+  color: rgba(11, 30, 59, 0.66);
+  white-space: nowrap;
+}
+
+/* Full-Width Editorial Climate Chart (140–172px) */
+.sce-chart-card {
+  position: relative;
+  width: 100%;
+  padding-bottom: clamp(8px, 1.1vh, 14px);
+  border-bottom: 1px solid rgba(11, 30, 59, 0.12);
+}
+
+.sce-chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.sce-chart-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sce-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: rgba(11, 30, 59, 0.78);
+}
+
+.sce-legend-swatch {
+  display: inline-block;
+}
+
+.sce-legend-swatch--temp {
+  width: 14px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: #c49d52;
+}
+
+.sce-legend-swatch--rain {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: #2b7a9b;
+}
+
+.sce-source-tag {
+  font-size: 0.71rem;
+  color: rgba(11, 30, 59, 0.56);
+}
+
+.sce-chart-stage {
+  position: relative;
+  width: 100%;
+}
+
+.sce-climate-svg {
+  width: 100%;
+  height: clamp(140px, 18.5vh, 174px);
+  display: block;
+}
+
+.sce-chart-bar {
+  transition: fill 0.25s ease;
+}
+
+.sce-axis-unit {
+  font-size: 9px;
+  fill: rgba(11, 30, 59, 0.48);
+  font-weight: 500;
+}
+
+.sce-axis-month {
+  font-size: 9.5px;
+  fill: rgba(11, 30, 59, 0.64);
+  font-weight: 500;
+}
+
+.sce-axis-month.is-selected {
+  fill: #0b1e3b;
+  font-weight: 700;
+}
+
+.sce-chart-tooltip {
+  position: absolute;
+  top: 0;
+  transform: translate(-50%, -18%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #0b1e3b;
+  color: #fbf9f4;
+  font-size: 0.74rem;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(11, 30, 59, 0.2);
+  pointer-events: none;
+}
+
+.sce-chart-tooltip strong {
+  color: #ebd097;
+}
+
+/* Visual Guidance List */
+.sce-guidance-list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(7px, 1vh, 11px);
+}
+
+.sce-guidance-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.sce-cond-label {
+  display: block;
+  font-size: 0.71rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #9a7437;
+  margin-bottom: 1px;
+}
+
+.sce-cond-value {
+  margin: 0;
+  font-size: clamp(0.83rem, 0.92vw, 0.9rem);
+  line-height: 1.46;
+  color: rgba(11, 30, 59, 0.88);
+  word-break: keep-all;
+}
+
+.sce-data-disclaimer {
+  margin: 0;
+  font-size: 0.73rem;
+  line-height: 1.45;
+  color: rgba(11, 30, 59, 0.56);
+}
+
+/* Upgraded 12-Month Timeline with Signature Weather SVG Icons */
+.sce-s2-timeline-host {
+  flex: 0 0 auto;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sce-timeline-bar {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(11, 30, 59, 0.1);
+  box-shadow: 0 6px 20px rgba(11, 30, 59, 0.05);
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.sce-month-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: clamp(7px, 1vh, 10px) 4px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: rgba(11, 30, 59, 0.78);
+  cursor: pointer;
+  transition:
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    transform 0.2s ease;
+}
+
+.sce-month-btn:hover {
+  background: rgba(11, 30, 59, 0.045);
+  border-color: rgba(196, 157, 82, 0.4);
+  color: #0b1e3b;
+}
+
+.sce-month-btn.is-season-match {
+  background: rgba(196, 157, 82, 0.14);
+  border-color: rgba(196, 157, 82, 0.35);
+}
+
+.sce-month-btn.is-selected {
+  background: #0b1e3b;
+  border-color: #0b1e3b;
+  color: #fbf9f4;
+  box-shadow: inset 0 2.5px 0 #d4b478;
+}
+
+.sce-month-btn:focus-visible {
+  outline: 2px solid #c49d52;
+  outline-offset: 2px;
+}
+
+.sce-month-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.sce-month-temp {
+  font-size: 0.71rem;
+  opacity: 0.78;
+}
+
+.sce-month-btn.is-selected .sce-month-temp {
+  color: #ebd097;
+  opacity: 1;
+}
+
+.sce-month-match-dot {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #c49d52;
+}
+
+.sce-month-btn.is-selected .sce-month-match-dot {
+  background: #ebd097;
+}
+
+/* ==========================================================================
+   SCENE 03 — FIND YOUR PERFECT SEASON (6 Photo Cards + Connected Champagne Ribbon)
+   ========================================================================== */
+.sce-scene--s3 {
+  background: linear-gradient(180deg, #f7f5ef 0%, #f3efe5 100%);
+}
+
+.sce-s3-layout {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(12px, 1.8vh, 20px);
+}
+
+.sce-s3-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  align-items: end;
+  gap: clamp(24px, 3.6vw, 52px);
+  padding-bottom: clamp(10px, 1.4vh, 16px);
+  border-bottom: 1px solid rgba(168, 132, 70, 0.28);
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sce-s3-header .sce-heading {
+  margin-bottom: 0;
+}
+
+.sce-seasons-body {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 1.7vh, 18px);
+}
+
+/* 6 Luxury Visual Photography Cards (3×2 Desktop) */
+.sce-photo-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.4vw, 18px);
+}
+
+.sce-photo-theme-card {
+  position: relative;
+  height: clamp(136px, 18.2vh, 178px);
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #102a46;
+  text-align: left;
+  color: #fbf9f4;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(11, 30, 59, 0.1);
+  transition:
+    border-color 0.28s ease,
+    box-shadow 0.28s ease,
+    transform 0.28s ease;
+}
+
+.sce-photo-theme-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(11, 30, 59, 0.16);
+}
+
+/* Selected state: Crisp Champagne Gold border & check — NEVER solid navy cover! */
+.sce-photo-theme-card.is-selected {
+  border-color: #c8a86b;
+  box-shadow:
+    0 0 0 2px rgba(200, 168, 107, 0.34),
+    0 16px 34px rgba(11, 30, 59, 0.18);
+}
+
+.sce-photo-theme-card:focus-visible {
+  outline: 2px solid #0b1e3b;
+  outline-offset: 3px;
+}
+
+.sce-photo-theme-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.01);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sce-photo-theme-card:hover .sce-photo-theme-img,
+.sce-photo-theme-card.is-selected .sce-photo-theme-img {
+  transform: scale(1.07);
+}
+
+.sce-photo-theme-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(9, 22, 40, 0.16) 0%,
+    rgba(9, 22, 40, 0.12) 44%,
+    rgba(9, 22, 40, 0.78) 100%
+  );
+  pointer-events: none;
+}
+
+.sce-photo-theme-top {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.sce-photo-theme-icon {
+  line-height: 0;
+  filter: drop-shadow(0 2px 6px rgba(9, 22, 40, 0.35));
+}
+
+.sce-photo-theme-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #c8a86b;
+  color: #0b1e3b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(9, 22, 40, 0.3);
+}
+
+.sce-photo-theme-bottom {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  z-index: 2;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sce-photo-theme-card:hover .sce-photo-theme-bottom {
+  transform: translateY(-2px);
+}
+
+.sce-photo-theme-en {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #ebd097;
+  margin-bottom: 2px;
+}
+
+.sce-photo-theme-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sce-photo-theme-title {
+  font-family: var(--font-display, 'Cormorant Garamond', 'Noto Serif KR', serif);
+  font-size: clamp(1.06rem, 1.32vw, 1.28rem);
+  font-weight: 600;
+  color: #fbf9f4;
+  text-shadow: 0 2px 10px rgba(8, 20, 38, 0.4);
+}
+
+.sce-photo-theme-period {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: rgba(247, 245, 239, 0.9);
+  white-space: nowrap;
+}
+
+/* Connected Champagne 12-Month Recommendation Timeline */
+.sce-rec-timeline-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sce-rec-timeline-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sce-rec-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.sce-rec-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.73rem;
+  color: rgba(11, 30, 59, 0.72);
+}
+
+.sce-rec-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.sce-rec-dot--rec {
+  background: linear-gradient(90deg, #c8a86b 0%, #dfc084 100%);
+}
+
+.sce-rec-dot--current {
+  background: #0b1e3b;
+}
+
+.sce-connected-ribbon {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0;
+  padding: 5px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(11, 30, 59, 0.1);
+}
+
+.sce-conn-cell {
+  position: relative;
+  height: 36px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: rgba(11, 30, 59, 0.62);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.sce-conn-cell:hover {
+  color: #0b1e3b;
+  background: rgba(11, 30, 59, 0.05);
+}
+
+/* Consecutive recommended months joined seamlessly into a continuous Champagne band */
+.sce-conn-cell.is-match {
+  background: linear-gradient(180deg, rgba(200, 168, 107, 0.32) 0%, rgba(200, 168, 107, 0.22) 100%);
+  color: #0b1e3b;
+  font-weight: 700;
+  border-radius: 0;
+  box-shadow: inset 0 1px 0 rgba(168, 132, 70, 0.45), inset 0 -1px 0 rgba(168, 132, 70, 0.45);
+}
+
+.sce-conn-cell.is-range-start {
+  border-top-left-radius: 999px;
+  border-bottom-left-radius: 999px;
+}
+
+.sce-conn-cell.is-range-end {
+  border-top-right-radius: 999px;
+  border-bottom-right-radius: 999px;
+}
+
+.sce-conn-cell.is-current .sce-conn-month {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #0b1e3b;
+  color: #fbf9f4;
+  font-weight: 600;
+}
+
+/* Clean Editorial Rationale Strip */
+.sce-season-editorial {
+  padding-top: clamp(10px, 1.4vh, 14px);
+  border-top: 1px solid rgba(11, 30, 59, 0.12);
+  min-height: clamp(74px, 9.5vh, 96px);
+}
+
+.sce-season-editorial-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.sce-season-editorial-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.sce-season-click-hint {
+  font-size: 0.76rem;
+  color: rgba(11, 30, 59, 0.58);
+}
+
+.sce-clear-btn {
+  padding: 3px 11px;
+  border: 1px solid rgba(11, 30, 59, 0.24);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: rgba(11, 30, 59, 0.78);
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.sce-clear-btn:hover {
+  border-color: #0b1e3b;
+  color: #0b1e3b;
+}
+
+.sce-season-rationale {
+  margin: 0 0 5px;
+  font-size: clamp(0.87rem, 0.96vw, 0.95rem);
+  line-height: 1.56;
+  color: #0b1e3b;
+  word-break: keep-all;
+}
+
+.sce-season-acts {
+  margin: 0;
+  font-size: clamp(0.82rem, 0.9vw, 0.88rem);
+  line-height: 1.5;
+  color: rgba(11, 30, 59, 0.78);
+  word-break: keep-all;
+}
+
+.sce-season-empty {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  color: rgba(11, 30, 59, 0.66);
+}
+
+/* ==========================================================================
+   SCENE 04 — TRAVEL TIPS (38% Lifestyle Photo / 62% Premium Accordion + Custom Picker)
+   ========================================================================== */
+.sce-scene--s4 {
+  background: linear-gradient(180deg, #fbf9f4 0%, #f6f3eb 100%);
+}
+
+.sce-s4-layout {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(14px, 1.9vh, 22px);
+}
+
+.sce-tips-masthead {
+  position: relative;
+  z-index: 15;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: end;
+  gap: clamp(20px, 3vw, 48px);
+  padding-bottom: clamp(12px, 1.6vh, 18px);
+  border-bottom: 1px solid rgba(168, 132, 70, 0.28);
+}
+
+.sce-tips-masthead .sce-heading {
+  margin-bottom: 0;
+}
+
+.sce-tips-head-right {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+/* Custom Luxury Month Selector (Prev / Current Month 4×3 Popover / Next) */
+.sce-custom-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid rgba(11, 30, 59, 0.16);
+  box-shadow: 0 4px 14px rgba(11, 30, 59, 0.06);
+  flex: 0 0 auto;
+}
+
+.sce-picker-step {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #0b1e3b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.sce-picker-step:hover {
+  background: rgba(11, 30, 59, 0.07);
+}
+
+.sce-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #0b1e3b;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sce-picker-trigger:hover {
+  background: rgba(11, 30, 59, 0.04);
+}
+
+.sce-picker-current {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.sce-picker-en {
+  font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
+  font-style: italic;
+  font-size: 0.84rem;
+  color: rgba(11, 30, 59, 0.62);
+}
+
+.sce-picker-chevron {
+  color: #9a7437;
+  transition: transform 0.22s ease;
+}
+
+.sce-picker-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.sce-picker-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: 276px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(11, 30, 59, 0.14);
+  box-shadow: 0 18px 40px rgba(11, 30, 59, 0.16);
+}
+
+.sce-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.sce-picker-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 4px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: #0b1e3b;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.sce-picker-cell:hover {
+  background: rgba(11, 30, 59, 0.05);
+}
+
+.sce-picker-cell.is-match {
+  background: rgba(196, 157, 82, 0.16);
+  border-color: rgba(196, 157, 82, 0.35);
+}
+
+.sce-picker-cell.is-selected {
+  background: #0b1e3b;
+  color: #fbf9f4;
+}
+
+/* 38% Left Lifestyle Photo / 62% Right Premium Accordion */
+.sce-tips-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 38%) minmax(0, 62%);
+  gap: clamp(26px, 3.6vw, 52px);
+  align-items: stretch;
+}
+
+.sce-tips-visual-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sce-tips-photo-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: clamp(320px, 47vh, 450px);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #102a46;
+  box-shadow: 0 16px 38px rgba(11, 30, 59, 0.11);
+}
+
+.sce-tips-crossfade-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.55s ease;
+}
+
+.sce-tips-crossfade-img.is-visible {
+  opacity: 1;
+}
+
+.sce-tips-photo-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    180deg,
+    rgba(9, 22, 40, 0.04) 40%,
+    rgba(9, 22, 40, 0.8) 100%
+  );
+  pointer-events: none;
+}
+
+.sce-tips-photo-overlay {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 18px;
+  z-index: 3;
+  color: #fbf9f4;
+}
+
+.sce-tips-overlay-season {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #ebd097;
+  margin-bottom: 4px;
+}
+
+.sce-tips-overlay-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sce-tips-overlay-month {
+  font-family: var(--font-display, 'Cormorant Garamond', 'Noto Serif KR', serif);
+  font-size: 1.55rem;
+  font-weight: 500;
+}
+
+.sce-tips-overlay-temp {
+  font-size: 0.84rem;
+  color: rgba(247, 245, 239, 0.9);
+}
+
+.sce-tips-source {
+  margin: 0;
+  font-size: 0.73rem;
+  line-height: 1.48;
+  color: rgba(11, 30, 59, 0.58);
+}
+
+/* Single-Column 6-Group Premium Accordion */
+.sce-accordion-list {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-top: 1px solid rgba(11, 30, 59, 0.12);
+}
+
+.sce-acc-item {
+  border-bottom: 1px solid rgba(11, 30, 59, 0.12);
+}
+
+.sce-acc-trigger {
+  width: 100%;
+  padding: clamp(10px, 1.3vh, 14px) 2px;
+  border: 0;
+  background: transparent;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  color: #0b1e3b;
+  cursor: pointer;
+}
+
+.sce-acc-trigger:focus-visible {
+  outline: 2px solid #c49d52;
+  outline-offset: 2px;
+}
+
+.sce-acc-icon {
+  line-height: 0;
+}
+
+.sce-acc-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sce-acc-title {
+  font-size: clamp(0.92rem, 1.02vw, 1rem);
+  font-weight: 600;
+  color: #0b1e3b;
+}
+
+.sce-acc-summary {
+  font-size: clamp(0.81rem, 0.9vw, 0.87rem);
+  color: rgba(11, 30, 59, 0.72);
+  word-break: keep-all;
+}
+
+.sce-acc-chevron {
+  color: #9a7437;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sce-acc-item.is-open .sce-acc-chevron {
+  transform: rotate(180deg);
+}
+
+.sce-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sce-acc-item.is-open .sce-acc-panel {
+  grid-template-rows: 1fr;
+}
+
+.sce-acc-panel-inner {
+  overflow: hidden;
+}
+
+.sce-acc-detail {
+  margin: 0 0 12px 52px;
+  font-size: clamp(0.82rem, 0.91vw, 0.88rem);
+  line-height: 1.58;
+  color: rgba(11, 30, 59, 0.82);
+  word-break: keep-all;
+}
+
+/* ==========================================================================
+   FLOATING QUICK NAVIGATION DOCK + LIVE 2.5px CHAMPAGNE GOLD PROGRESS BAR
+   ========================================================================== */
+.sce-nav-dock {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(16px, 2.2vh, 24px);
+  transform: translate(-50%, 10px);
+  z-index: 20;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(9, 20, 35, 0.8);
+  border: 1px solid rgba(247, 245, 239, 0.16);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease,
+    background-color 0.35s ease,
+    border-color 0.35s ease;
+}
+
+.sce-nav-dock[data-visible='true'] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+
+.sce-nav-dock[data-theme='ivory'] {
+  background: rgba(247, 245, 239, 0.94);
+  border-color: rgba(11, 30, 59, 0.16);
+  box-shadow: 0 8px 24px rgba(11, 30, 59, 0.08);
+}
+
+.sce-dock-progress-track {
+  position: relative;
+  width: 100%;
+  height: 2.5px;
+  background: rgba(212, 180, 120, 0.18);
+  overflow: hidden;
+}
+
+.sce-nav-dock[data-theme='ivory'] .sce-dock-progress-track {
+  background: rgba(154, 116, 55, 0.15);
+}
+
+.sce-dock-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #c8a86b 0%, #ead2a0 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.sce-nav-dock[data-theme='ivory'] .sce-dock-progress-fill {
+  background: linear-gradient(90deg, #9a7437 0%, #c8a86b 100%);
+}
+
+.sce-nav-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 18px 8px;
+}
+
+.sce-nav-items {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sce-nav-btn {
+  padding: 5px 10px;
+  border: 0;
+  background: transparent;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgba(247, 245, 239, 0.65);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.25s ease;
+}
+
+.sce-nav-btn:hover,
+.sce-nav-btn.is-active {
+  color: #f6e7c5;
+}
+
+.sce-nav-btn.is-active {
+  font-weight: 600;
+}
+
+.sce-nav-dock[data-theme='ivory'] .sce-nav-btn {
+  color: rgba(11, 30, 59, 0.56);
+}
+
+.sce-nav-dock[data-theme='ivory'] .sce-nav-btn:hover,
+.sce-nav-dock[data-theme='ivory'] .sce-nav-btn.is-active {
+  color: #0b1e3b;
+}
+
+.sce-nav-sep {
+  width: 1px;
+  height: 16px;
+  background: rgba(247, 245, 239, 0.22);
+}
+
+.sce-nav-dock[data-theme='ivory'] .sce-nav-sep {
+  background: rgba(11, 30, 59, 0.18);
+}
+
+.sce-skip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #e2c58c;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sce-nav-dock[data-theme='ivory'] .sce-skip-btn {
+  color: #8f6b32;
+}
+
+/* ==========================================================================
+   LAPTOP COMPACT HEIGHT TUNING (1366×768 · 1536×864)
+   ========================================================================== */
+@media (max-height: 870px) and (min-width: 1025px) {
+  .sce-container {
+    padding-top: 48px;
+    padding-bottom: 94px;
+  }
+
+  .sce-heading {
+    font-size: clamp(1.42rem, 2.05vw, 2.05rem);
+  }
+
+  .sce-lead {
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+
+  .sce-metric-num {
+    font-size: 1.78rem;
+  }
+
+  .sce-climate-svg {
+    height: clamp(128px, 16.5vh, 148px);
+  }
+
+  .sce-cond-value {
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+
+  .sce-month-btn {
+    padding: 5px 2px;
+  }
+
+  .sce-photo-theme-card {
+    height: clamp(118px, 16vh, 148px);
+  }
+
+  .sce-conn-cell {
+    height: 32px;
+  }
+
+  .sce-tips-photo-frame {
+    min-height: clamp(270px, 42vh, 360px);
+  }
+
+  .sce-acc-trigger {
+    padding: 8px 2px;
+  }
+
+  .sce-acc-icon svg {
+    width: 34px;
+    height: 34px;
+  }
+
+  .sce-acc-detail {
+    margin: 0 0 9px 48px;
+    font-size: 0.79rem;
+    line-height: 1.48;
+  }
+}
+
+/* ==========================================================================
+   MOBILE, TABLET & REDUCED-MOTION NATURAL FLOW LAYOUT
+   ========================================================================== */
+.sce-flow {
+  width: 100%;
+  background-color: #f7f5ef;
+  color: #0b1e3b;
+  font-family: var(--font-sans, 'Pretendard', 'Noto Sans KR', 'Inter', system-ui, sans-serif);
+}
+
+.sce-flow-opening {
+  position: relative;
+  min-height: clamp(440px, 68svh, 640px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.sce-flow-opening .sce-opening-img {
+  position: absolute;
+  inset: 0;
+}
+
+.sce-flow-opening-copy {
+  position: relative;
+  z-index: 3;
+  padding: 48px 22px 44px;
+  max-width: 680px;
+  text-align: center;
+}
+
+.sce-flow-block {
+  padding: clamp(48px, 7vw, 84px) clamp(18px, 4.5vw, 44px);
+}
+
+.sce-flow-block--ivory {
+  background-color: #f7f5ef;
+}
+
+.sce-flow-block--alabaster {
+  background-color: #fbf9f4;
+}
+
+.sce-flow-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sce-flow .sce-explorer-split {
+  grid-template-columns: 1fr;
+  gap: 22px;
+}
+
+.sce-flow .sce-panorama-pane {
+  height: auto;
+  aspect-ratio: 16 / 10;
+  min-height: 240px;
+}
+
+.sce-flow .sce-timeline-bar {
+  overflow-x: auto;
+  grid-template-columns: repeat(12, minmax(56px, 1fr));
+  -webkit-overflow-scrolling: touch;
+}
+
+.sce-flow .sce-photo-theme-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sce-flow .sce-photo-theme-card {
+  height: 164px;
+}
+
+.sce-flow .sce-connected-ribbon {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  row-gap: 4px;
+}
+
+.sce-flow .sce-tips-masthead,
+.sce-flow .sce-tips-grid {
+  grid-template-columns: 1fr;
+}
+
+.sce-flow .sce-tips-photo-frame {
+  min-height: 260px;
+  aspect-ratio: 16 / 10;
+}
+
+@media (max-width: 640px) {
+  .sce-flow .sce-metrics-strip {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .sce-flow .sce-photo-theme-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sce-flow .sce-picker-popover {
+    left: 0;
+    right: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sce-panorama-img,
+  .sce-atmo-tint,
+  .sce-nav-dock,
+  .sce-photo-theme-card,
+  .sce-photo-theme-img,
+  .sce-month-btn,
+  .sce-tips-crossfade-img,
+  .sce-acc-panel {
+    transition: none !important;
+  }
+}

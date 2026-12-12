@@ -1,5 +1,5 @@
 import {pricingPreviewResult} from '../api/src/modules/admin/tour-pricing.ts';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import Ajv from 'ajv';
 import type {AnySchema} from 'ajv';
@@ -10,18 +10,22 @@ import { bulkArchiveResult, destinationsSchema, pageSchema, inventorySchema, rec
 const resolvePackage=createRequire(import.meta.url).resolve;
 const schemaFile=(name:string)=>JSON.parse(readFileSync(resolvePackage('@superez/contracts/admin/v1/'+name),'utf8')) as Record<string,AnySchema>;
 
-function schemas() {
+function schemas(): Plugin {
   const virtual = 'virtual:admin-schemas';
   return {
     name:'admin-standalone-schemas',
     resolveId: (id:string) => id === virtual ? '\0'+virtual : undefined,
     load(id:string) {
       if (id !== '\0'+virtual) return;
+      for (const file of ['schemas.json','lead-schemas.json','customer-schemas.json']) {
+        this.addWatchFile(resolvePackage('@superez/contracts/admin/v1/'+file));
+      }
       const ajv = new Ajv({code:{source:true,esm:true}});
       const entries = Object.entries({
         ...Object.fromEntries(Object.entries(schemaFile('schemas.json')).map(([key,schema])=>['auth_'+key,schema])),
         ...Object.fromEntries(Object.entries(schemaFile('lead-schemas.json')).map(([key,schema])=>['lead_'+key,schema])),
-        notifications:JSON.parse(readFileSync(new URL('../api/src/modules/notifications/response.json',import.meta.url),'utf8')) as AnySchema,
+        ...Object.fromEntries(Object.entries(schemaFile('customer-schemas.json')).map(([key,schema])=>['customer_'+key,schema])),
+      notifications:JSON.parse(readFileSync(new URL('../api/src/modules/notifications/response.json',import.meta.url),'utf8')) as AnySchema,
         catalog_draft:recordSchema as AnySchema,
         catalog_website_status:websiteStatusSchema as AnySchema,
         media_uploaded:{type:'object',required:['id'],properties:{

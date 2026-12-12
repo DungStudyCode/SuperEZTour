@@ -88,3 +88,16 @@ Một master `GSAP ScrollTrigger` duy nhất (`pin: true`, `pinSpacing: true`, `
 1. **Tài nguyên ảnh minh họa:** 11 ảnh chất lượng cao hiện tại là ảnh tư liệu số tạo riêng cho demo local (`public/assets/destinations/da-nang/film/`). Khi triển khai chính thức trên Production, có thể thay thế trực tiếp từng file cùng tỷ lệ khung hình bằng ảnh chụp thực tế có bản quyền thương mại của Super EZ Tour (nếu thay `da-nang-arrival-panorama.jpg` bằng ảnh flycam khác, cần cập nhật tương ứng `SON_TRA_RIDGE_PATH` để đường depth masking khớp đỉnh núi mới).
 2. **Tinh chỉnh tốc độ cuộn theo thiết bị thực tế:** Tổng hành trình `980vh` (`140/220/240/220/160vh`) đã cân bằng tốt cho cả chuột cuộn bậc (mouse wheel) và trackpad trên `1440×900` / `1920×1080` / `1366×768`; Product Owner có thể đề nghị tinh chỉnh nhẹ từng phân cảnh sau khi trải nghiệm trực tiếp trên màn hình thực tế.
 3. **Phạm vi dừng:** Dừng tại **`READY_FOR_OWNER_UI_UX_REVIEW`**. Chưa triển khai Screen 03 và không deploy Production (`Wave 02 LOCKED · Production NO-GO`).
+
+---
+
+## 5. Cập nhật V2.1 — Visual Refinement & Scroll Feedback (2026-12-12)
+
+Tinh chỉnh trực tiếp 4 hạng mục theo phản hồi Product Owner (không lưu thêm screenshot/video vào repository theo Artifact Retention Policy):
+
+1. **Scene 01 — `DA NANG` Typography & Depth Masking:** Hợp nhất toàn cảnh Đà Nẵng, chữ `DA NANG` và lớp cắt sống núi Sơn Trà trong cùng hệ tọa độ SVG `1600×900` có dải mở rộng bầu trời bình minh liền mạch (`SKY_SHIFT_Y = +112`), đảm bảo chữ trồi dần từ sau núi theo scroll, chỉ che ~10–15% chân chữ, đọc trọn vẹn `DA NANG`, không cắt bởi Navbar hay khung hình trên cả Desktop (`1920×1080`, `1536×864`, `1440×900`, `1366×768`), Tablet (`768px`) và Mobile (`390px`).
+2. **Scene 03 & Cả 5 Phân Cảnh — Unified Scroll Progress Indicator:** Tích hợp 1 thanh tiến trình mảnh `2.5px` màu Champagne Gold đồng nhất ở viền trên thanh điều hướng đáy (`.sdf-dock-progress-fill`), đồng bộ 1:1 với tiến độ cuộn thực tế của phân cảnh hiện tại (`0 → 1`, tăng khi cuộn xuôi, giảm khi cuộn ngược, không tự chạy theo thời gian, không phụ thuộc card hover, tự thích ứng theme tối/trắng ngà ở Scene 05, không tạo thanh trùng lặp).
+3. **Scene 04 — Central Vietnam Safe Area & Card Framing:** Đẩy cụm nội dung lên ~65px, điều chỉnh chiều cao ảnh theo viewport (`clamp(168px, 26.5vh, 276px)`), căn điểm khởi đầu `x = 0` và buffer phải `+4px`. Xác minh khoảng hở an toàn trên thanh điều hướng: `219px` (`1920×1080`), `158px` (`1536×864`), `156px` (`1440×900`), `103px` (`1366×768`) — vượt yêu cầu tối thiểu `32px`; card đầu (`다낭`) và card cuối (`후에`) không bị cắt chữ.
+4. **Scene 05 — Premium Travel Facts:** Gỡ bỏ toàn bộ đường kẻ dọc chia bảng, thiết kế lại **6 Signature SVG Icons hai màu** (`48px` desktop, `44px` laptop gọn, `46px` tablet/mobile), nâng kích thước giá trị chính, rút gọn mô tả KO/VI, bổ sung họa tiết bản đồ bờ biển Việt Nam & đường bay Hàn Quốc → Đà Nẵng chìm tinh tế (`VietnamFlightMotif`) và hiệu ứng stagger reveal nhẹ theo scroll.
+
+- **Xác minh V2.1:** `npm run build --workspace @superez/web` **PASS**; Chrome trực tiếp trên `1920×1080`, `1536×864`, `1440×900`, `1366×768`, `768×1024`, `390×844` (zoom 100%, KO/VI, cuộn xuôi/ngược): `0` console errors, `0` page errors, `0px` horizontal overflow, `0px` nhảy cuộn KO ↔ VI. Dừng tại **`READY_FOR_OWNER_UI_UX_REVIEW`**.

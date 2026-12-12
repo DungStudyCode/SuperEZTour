@@ -13,6 +13,8 @@
 
 ## Báo cáo triển khai
 
+- Customer Web và Admin · [AUTH-01B và AUTH-02/03/04 · Tài khoản, My Trip, CRM và Kakao](reports/shared/AUTH-01B_CUSTOMER-ADMIN-ACCOUNT-UI_REPORT.md).
+
 - Customer Web · [NAVBAR-01 Customer Navbar Layout](reports/web/NAVBAR-01_CUSTOMER-NAVBAR-LAYOUT_REPORT.md).
 
 - Customer Web · [AUTH-01 Customer Authentication UI/UX](reports/web/AUTH-01_CUSTOMER-AUTHENTICATION-UIUX_REPORT.md).
@@ -72,3 +74,5 @@
 - [WEB-UX-06 Travel Essentials Scroll Reveal](reports/web/WEB-UX-06_TRAVEL-ESSENTIALS-SCROLL-REVEAL_REPORT.md).
 - [WEB-UX-07 Compact Trip Designer (PA1)](reports/web/WEB-UX-07_COMPACT-TRIP-DESIGNER_REPORT.md).
 - [WEB-UX-10 (V2 · PA4) Screen 02 Signature Immersive Storytelling](reports/web/WEB-UX-10_SIGNATURE-DESTINATION-FILM_REPORT.md).
+- [WEB-UX-11 (PA4) Screen 03 Signature Climate Explorer](reports/web/WEB-UX-11_SIGNATURE-CLIMATE-EXPLORER_REPORT.md).
+- [WEB-UX-12 (PA4) Screen 04 Signature Nature & Landscapes](reports/web/WEB-UX-12_SIGNATURE-NATURE-LANDSCAPES_REPORT.md).

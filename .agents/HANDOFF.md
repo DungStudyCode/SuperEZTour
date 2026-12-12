@@ -1,5 +1,9 @@
 # Handoff
 
+### AUTH-02/03/04 · 2026-12-12
+
+WEB_AGENT → WEB_LEAD / Product Owner · REVIEW. AUTH-01 và AUTH-01B đã nghiệm thu, UI FREEZE. Migration 031, quyền runtime và thao tác tài khoản đã kiểm thử trên PostgreSQL riêng. Canonical, G4 và Production cần quyết định phát hành riêng. Đối chiếu cấu hình mail, Kakao, consent, lưu trữ và kiểm tra ingress trước khi kích hoạt. [Ma trận](../docs/reports/shared/AUTH-01B_CUSTOMER-ADMIN-ACCOUNT-UI_REPORT.md).
+
 ### PROD-DEMO-DATA-PUBLICATION
 
 - From / To · WEB_AGENT → ADMIN_AGENT

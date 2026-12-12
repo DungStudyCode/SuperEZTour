@@ -13,9 +13,9 @@ const receipt = (row: ReceiptRow) => ({
   reference: row.reference, receivedAt: row.received_at.toISOString(), status: 'received' as const,
 });
 
-export async function persistLead(pool: Pool, input: LeadRequest, attempt: string, digest: string, now: Date) {
+export async function persistLead(pool: Pool, input: LeadRequest, attempt: string, digest: string, now: Date, customerId?:string) {
   return transaction(pool, async (db) => {
-    const scope = `public-consultation-v${input.schemaVersion}`;
+    const scope = `public-consultation-v${input.schemaVersion}${customerId ? ":"+customerId : ""}`;
     // Serialize only equal attempt keys across processes. The unique constraint is the final invariant.
     await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`${scope}:${attempt}`]);
     const replay = await db.query<ReceiptRow & { payload_digest: string }>(`
@@ -85,6 +85,11 @@ export async function persistLead(pool: Pool, input: LeadRequest, attempt: strin
       row = result.rows[0];
     }
     if (!row) throw new Error('Reference allocation failed');
+    if (customerId) {
+      const linked=await db.query(`INSERT INTO superez_customer.consultations(lead_id,customer_id)
+        SELECT $1,id FROM superez_customer.accounts WHERE id=$2 AND status='active'`,[id,customerId]);
+      if(!linked.rowCount)throw new ApiError(403,'ACCOUNT_UNAVAILABLE');
+    }
     await db.query('INSERT INTO superez_leads.lead_private (lead_id,customer_name,contact_method,contact_value,special_requests) VALUES ($1,$2,$3,$4,$5)',
       [id, traveler.name, traveler.contact.method, traveler.contact.value, trip.specialRequests]);
     await db.query('INSERT INTO superez_leads.consent_receipts (lead_id,policy_version,accepted,accepted_at,locale) VALUES ($1,$2,true,$3,$4)',

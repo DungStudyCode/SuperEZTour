@@ -1233,7 +1233,48 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 |---|---|
 | Owner | WEB_AGENT |
 | Objective | Complete Customer and Admin account UI, adapter boundaries and isolated browser verification |
-| Status | IN_PROGRESS |
+| Status | ACCEPTED · AUTH-01 and AUTH-01B UI FREEZE |
 | Write Scope | Customer account feature and entry links; Admin customers feature, route/navigation and CRM link slot; docs and task evidence |
 | Shared Resources | AUTH-01, NAVBAR-01 and destination film are in review. Active accommodation files, Shared Database, auth guard and My Trip store stay outside write scope. |
+| Last Updated | 2026-12-12 |
+
+
+### WEB-UX-11
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | WEB-UX-11 |
+| Owner | WEB_AGENT |
+| Objective | PA4 + V2 — Screen 03 Signature Climate Explorer (`#climate`) trên `/destinations/da-nang`: 4 phân cảnh (`760vh`, 60%+ reading/interaction hold), dữ liệu khí hậu 12 tháng chính thức WMO 1991–2020 tách riêng dùng chung cho 10 điểm đến, bố cục 58/42 kèm hiệu ứng thời tiết động 2D Canvas tự nhiên + biểu đồ khí hậu tương tác toàn chiều rộng + Interactive 12-Month Timeline, 6 thẻ hình ảnh chủ đề mùa (`3×2`) kèm dải tháng Champagne nối liền, Travel Tips 38/62 với Premium Accordion & Custom Month Selector `4×3`, KO/VI, 6 viewport & reduced-motion |
+| Status | DONE · `OWNER_APPROVED` |
+| Write Scope | `apps/web/src/features/destinations/data/climate/da-nang.climate.js`, `apps/web/src/features/destinations/components/ClimateExplorer/`, `apps/web/src/features/destinations/components/DaNang/DaNangDiscoveryPage.jsx`, `docs/reports/web/WEB-UX-11_SIGNATURE-CLIMATE-EXPLORER_REPORT.md` (đã đóng task, không ghi tiếp) |
+| Shared Resources | Bảo toàn Screen 01 (`AirplanePortalScene`), Screen 02 (`DaNangDestinationFilm`), Navbar, Footer, Discovery Atlas (`#attractions`), `/destinations/da-nang/itinerary`, My Trip, Shared Commerce, Hanoi và `DATA-UNIFICATION-01` |
+| Dependencies | `WEB-UX-09`, `WEB-UX-10` |
+| Blockers | Đã đóng task (`OWNER_APPROVED` cho V2 ngày 2026-12-12); chuyển sang chuẩn bị thiết kế Screen 04 |
+| Last Updated | 2026-12-12 |
+
+### AUTH-02/03/04
+
+| Field | Value |
+|---|---|
+| Owner | WEB_AGENT |
+| Objective | Integrate customer account backend and frozen AUTH-01/01B UI |
+| Status | REVIEW · CUSTOMER_ACCOUNT_SYSTEM_READY_FOR_OWNER_REVIEW · isolated only · external email, Kakao and live gates pending |
+| Write Scope | New customer API and migration 031, authorized integration points in Customer, Admin and Consultation, existing reports |
+| Shared Resources | New product migration only. Existing release candidate, canonical Shared Database, media and protected launcher remain outside test and write scope. |
+| Last Updated | 2026-12-12 |
+
+
+### WEB-UX-12
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | WEB-UX-12 |
+| Owner | WEB_AGENT |
+| Objective | PA4 — Screen 04 Signature Nature & Landscapes ("The Elements of Da Nang", `#nature`) trên `/destinations/da-nang`: thay thế Interactive 3D Discovery Atlas trên Discovery Đà Nẵng bằng 3 phân cảnh (Scene 01 Where Mountains Meet the Sea, Scene 02 Explore the Elements 6 chủ đề thiên nhiên + hiệu ứng động + gallery + ambient audio opt-in, Scene 03 A Closer Look Warm Ivory Fine Art Magazine + Lightbox), ảnh thực địa địa phương WebP có xác minh nguồn Wikimedia Commons, cập nhật routing `#nature`/`#climate`/legacy `#attractions`, không tải MapLibre trên Discovery Đà Nẵng |
+| Status | REVIEW · `READY_FOR_OWNER_UI_UX_REVIEW` |
+| Write Scope | `apps/web/src/features/destinations/data/nature/`, `apps/web/src/features/destinations/components/NatureLandscapes/`, `apps/web/public/assets/destinations/da-nang/nature/`, `apps/web/src/features/destinations/components/DaNang/DaNangDiscoveryPage.jsx`, `apps/web/src/features/destinations/data/destinationRoutes.config.js`, `apps/web/src/features/destinations/data/destinationRoutes.test.js`, `docs/reports/web/WEB-UX-12_SIGNATURE-NATURE-LANDSCAPES_REPORT.md` |
+| Shared Resources | Bảo toàn Screen 01–03, Screen 05+, `Interactive3DMap` (giữ nguyên cho Hà Nội), Itinerary & Commerce, My Trip, Trip Builder, Consultation, Backend/API/DB và nhánh `AUTH-02/03/04` đang chạy song song |
+| Dependencies | `WEB-UX-09`, `WEB-UX-10`, `WEB-UX-11` (`OWNER_APPROVED`) |
+| Blockers | Không ghi nhận (`Wave 02 LOCKED · Production NO-GO`) |
 | Last Updated | 2026-12-12 |

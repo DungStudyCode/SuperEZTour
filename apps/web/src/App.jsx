@@ -16,6 +16,7 @@ const HomeRoute = lazy(() => import('./pages/Home/HomeRoute'));
 const DestinationPage = lazy(() => import('./features/destinations/DestinationPage'));
 const ExperienceDrawer = lazy(() => import('./components/common/ExperienceDrawer/ExperienceDrawer'));
 const QuoteModal = lazy(() => import('./components/common/QuoteModal/QuoteModal'));
+const AccountWorkspace = lazy(() => import('./features/customer-account/AccountWorkspace'));
 const MyTrip = lazy(() => import('./features/my-trip/MyTrip'));
 
 function RouteLoadingFallback() {
@@ -44,6 +45,7 @@ function AppContent() {
             <Routes>
               <Route path="/" element={<HomeRoute />} />
               <Route path="/my-trip" element={<MyTrip />} />
+            <Route path="/account/:section?/:requestId?" element={<AccountWorkspace />} />
               {Marketplace && <Route path={marketplacePath} element={<Marketplace />} />}
               {ProductDetail && <Route path={`${marketplacePath}/products/:slug`} element={<ProductDetail />} />}
               <Route path="/marketplace/admin-preview/accommodation/:productId" element={<AdminAccommodationPreview />} />

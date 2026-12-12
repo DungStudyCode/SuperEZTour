@@ -15,7 +15,8 @@ export const deferred=[
 export const navigation:{title:string;links:NavigationLink[]}[]=[
   {title:'Tổng quan',links:[{path:'/dashboard',label:'Tổng quan',icon:LayoutDashboard}]},
   {title:'Kinh doanh',links:[
-    {path:'/leads',label:'Khách hàng & Tư vấn',icon:ContactRound},
+    {path:'/leads',label:'Yêu cầu tư vấn',icon:ContactRound},
+    {path:'/customers',label:'Khách hàng',icon:UsersRound,admin:true},
     {path:'/products',label:'Quản lý sản phẩm',icon:Package,children:[{path:'/products',label:'Tất cả sản phẩm'},...productNavigation],admin:true},
     {...deferred[0],admin:true},
   ]},

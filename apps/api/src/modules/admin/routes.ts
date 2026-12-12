@@ -1,3 +1,4 @@
+import { registerCustomerAdmin } from '../customer/admin.ts';
 import {previewPricing,pricingPreviewResult,pricingPreviewSchema} from './tour-pricing.ts';
 import {listApprovedCatalogPreview,previewCopySchema,readApprovedCatalogPreview,updateApprovedCatalogPreview} from './catalog-preview.ts';
 import type {TourPricing} from './tour-pricing.ts';
@@ -79,7 +80,7 @@ async function persistEmployee(db: PoolClient, id: string, state: Employee) {
   return rows[0];
 }
 
-export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth, leads?: {pool:Pool;key:Buffer;notificationsEnabled:boolean}, catalogDrafts=false) {
+export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth, leads?: {pool:Pool;key:Buffer;notificationsEnabled:boolean}, catalogDrafts=false, customerPool?:Pool) {
   const prefix = auth.secure ? '__Secure-sez_admin' : 'sez_admin_local';
   const ingress = auth.sharedIngress ?? auth.rehearsalIngress;
   const requestOrigins = new WeakMap<FastifyRequest, string>();
@@ -383,9 +384,12 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
         sessionDigest:scopedDigest(identity!.token, requestOrigins.get(request)),restricted:identity!.restricted,
       }));
     };
-    registerManagedLeadRoutes(managedRoute,leads.pool,leads.key);
+    registerManagedLeadRoutes(managedRoute,leads.pool,leads.key,customerPool);
     if (leads.notificationsEnabled) registerNotifications(app,managedRoute,leads.pool,leads.key);
   }
+
+  if (customerPool) registerCustomerAdmin((method,url,handler) => route(method,url,'admin',{}, {},
+    (request,reply,identity) => handler(request,reply,identity!.id)), customerPool);
 
   route('GET', '/auth/csrf', 'optional', {}, { 200: schema.csrf }, async (request, reply, identity) => {
     if (identity) return { csrfToken: csrfFor(auth.key, identity.token) };

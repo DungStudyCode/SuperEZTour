@@ -1,0 +1,191 @@
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+import { mkdir, readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import { chromium } from 'playwright';
+import { Pool } from 'pg';
+import { buildApp } from '../../src/app.ts';
+import { migrate } from '../../src/database/migrate.ts';
+import { testConfig, synthetic } from '../fixtures/setup.ts';
+import { bootstrap } from '../../src/modules/admin/bootstrap.ts';
+import type { Page } from 'playwright';
+import type { CustomerMail } from '../../src/modules/customer/options.ts';
+
+const origin='https://localhost:3443';
+
+test('localhost browser to disposable PostgreSQL: verification, profile and two-device My Trip', {timeout:120000}, async t=>{
+  const connectionString=process.env.AUTH_ISOLATED_TEST_URL;
+  assert.ok(connectionString);
+  const url=new URL(connectionString);
+  assert.deepEqual([url.protocol,url.hostname,url.port,url.pathname,url.username,url.search,url.hash],
+    ['postgresql:','127.0.0.1','35437','/superez_auth_test','postgres','','']);
+  const pool=new Pool({connectionString,connectionTimeoutMillis:2000});
+  t.after(()=>pool.end());
+  assert.equal((await pool.query("SELECT shobj_description(oid,'pg_database') AS marker FROM pg_database WHERE datname=current_database()")).rows[0].marker,
+    'superez-auth-disposable-031');
+  await migrate(pool);
+  for(const role of ['superez_customer_runtime','superez_consultation_runtime']) {
+    if(!(await pool.query('SELECT 1 FROM pg_roles WHERE rolname=$1',[role])).rowCount)
+      await pool.query('CREATE ROLE '+role+' NOLOGIN');
+  }
+  await pool.query(await readFile('scripts/deployment/customer-runtime-grants.sql','utf8'));
+  const customerPool=new Pool({connectionString,options:'-c role=superez_customer_runtime'});
+  t.after(()=>customerPool.end());
+  assert.equal((await customerPool.query('SELECT current_user')).rows[0].current_user,'superez_customer_runtime');
+  const inbox:CustomerMail[]=[];
+  const admin={email:'staff@example.invalid',password:'Employee isolated secret for QA.'};
+  if (!(await pool.query('SELECT 1 FROM superez_admin.employees WHERE email=$1',[admin.email])).rowCount)
+    await bootstrap(pool,admin.email,'Synthetic operator',admin.password);
+  process.env.SUPEREZ_MEDIA_DIRECTORY=resolve('.local/auth-full-isolated-media');
+  const app=await buildApp(testConfig(undefined,{OPENAPI_ENABLED:'false',ADMIN_ENABLED:'true',ADMIN_ORIGIN:origin,ADMIN_SECURITY_KEY:'ea'.repeat(32)}),{pool,
+    customer:{origin,pool:customerPool,allowDeletion:true,consentVersion:'browser-qa',termsUrl:origin+'/terms',privacyUrl:origin+'/privacy',
+      deliver:async message=>{inbox.push(message);}},
+    logStream:{write(){}},
+  });
+  t.after(()=>app.close());
+  const executablePath=process.env.AUTH_CHROMIUM_PATH;
+  const browser=await chromium.launch({headless:true,...(executablePath&&{executablePath})});
+  t.after(()=>browser.close());
+  const output=resolve('audit-evidence/auth-full');
+  await mkdir(output,{recursive:true});
+  async function open(locale:'ko'|'vi',viewport:{width:number;height:number}) {
+    const context=await browser.newContext({viewport,reducedMotion:'reduce'});
+    await context.addInitScript(value=>localStorage.setItem('superez_language',value),locale);
+    await context.route(/\/api\/v\d+\//,async route=>{
+      const request=route.request(),target=new URL(request.url());
+      // All browser mutations in this test terminate at this in-process API and disposable PostgreSQL.
+      if(target.origin!==origin) return route.abort();
+      const headers=await request.allHeaders();
+      const response=await app.inject({
+        method:request.method() as 'GET'|'POST'|'PUT',
+        url:target.pathname+target.search,headers,remoteAddress:'127.0.0.'+(viewport.width===1440?1:viewport.width===390?2:3),
+        payload:request.postData()??undefined,
+      });
+      const outgoing:Record<string,string>={};
+      for(const [name,value] of Object.entries(response.headers)) {
+        if(value!==undefined&&name!=='content-length')outgoing[name]=Array.isArray(value)?value.join('\n'):String(value);
+      }
+      await route.fulfill({status:response.statusCode,headers:outgoing,body:response.rawPayload});
+    });
+    const tab=await context.newPage();
+    tab.on('pageerror',error=>t.diagnostic(error.message.slice(0,140)));
+    tab.on('response',response=>{
+      const path=new URL(response.url()).pathname;
+      if(path.startsWith('/api/v1/admin/')||response.status()>=500)t.diagnostic(path+' '+response.status());
+    });
+    return tab;
+  }
+  const page=await open('ko',{width:1440,height:900});
+  const address='browser-'+Date.now()+'@example.invalid';
+  const password='Synthetic browser account phrase 2026.';
+  const auth=page.locator('.customer-account-dialog');
+
+  await page.goto(origin+'/my-trip?isolated-auth-review=1',{waitUntil:'commit'});
+  await page.getByRole('button',{name:'첫 여행 만들기',exact:true}).click();
+  const tripName=await page.locator('.mt-journey-title').textContent();
+  assert.ok(tripName);
+  await page.locator('.header-account-trigger').click();
+  await auth.getByRole('button',{name:'회원가입',exact:true}).click();
+  await auth.locator('[name=name]').fill('Synthetic browser customer');
+  await auth.locator('[name=email]').fill(address);
+  await auth.locator('[name=password]').fill(password);
+  await auth.locator('[name=confirmation]').fill(password);
+  await auth.locator('[name=terms]').check();
+  await auth.locator('[name=privacy]').check();
+  await auth.locator('[type=submit]').click();
+  await auth.locator('h2').filter({hasText:'이메일을 확인해 주세요'}).waitFor();
+  const verification=inbox.find(message=>message.to===address&&message.purpose==='verify')?.link;
+  assert.ok(verification);
+  await page.goto(verification,{waitUntil:'commit'});
+  await auth.locator('h2').filter({hasText:'이메일 인증이 완료되었습니다'}).waitFor();
+  await auth.getByRole('button',{name:'로그인',exact:true}).click();
+  await auth.locator('[name=email]').fill(address);
+  await auth.locator('[name=password]').fill(password);
+  await auth.locator('[type=submit]').click();
+  await auth.waitFor({state:'hidden'});
+  await page.goto(origin+'/account/profile',{waitUntil:'commit'});
+  const workspace=page.locator('.ac-workspace');
+  const merge=workspace.locator('.ac-merge');
+  await merge.getByRole('checkbox').check();
+  await merge.locator('[type=submit]').click();
+  await workspace.locator('dialog button[type=submit]').click();
+  await merge.waitFor({state:'hidden'});
+  const profile=workspace.locator('form').filter({has:page.locator('[name=phone]')});
+  await profile.locator('[name=phone]').fill('+82 10 1234 5678');
+  await profile.locator('[name=avatar]').setInputFiles('apps/web/public/assets/brand/zizi-mascot.png');
+  await profile.locator('[type=submit]').click();
+  await workspace.getByText('변경 사항을 저장했습니다.',{exact:true}).waitFor();
+  await page.screenshot({path:resolve(output,'profile-desktop-ko.png'),animations:'disabled'});
+
+  const second=await open('vi',{width:390,height:844});
+  await second.goto(origin+'/my-trip',{waitUntil:'commit'});
+  await second.locator('.header-account-trigger').click();
+  const secondAuth=second.locator('.customer-account-dialog');
+  await secondAuth.locator('[name=email]').fill(address);
+  await secondAuth.locator('[name=password]').fill(password);
+  await secondAuth.locator('[type=submit]').click();
+  await secondAuth.waitFor({state:'hidden'});
+  await second.locator('.mt-journey-title').waitFor();
+  const row=await pool.query('SELECT snapshot FROM superez_customer.trips t JOIN superez_customer.accounts a ON a.id=t.customer_id WHERE a.email=$1',[address]);
+  assert.equal(row.rowCount,1);
+  assert.equal(row.rows[0].snapshot.name,tripName);
+  await second.screenshot({path:resolve(output,'synced-trip-mobile-vi.png'),animations:'disabled'});
+  async function request(tab:Page,path:string,status:number,body?:object,headers:Record<string,string>={}) {
+    const result=await tab.evaluate(async args=>{
+      const response=await fetch('/api/v1/'+args.path,{
+        method:args.body?'POST':'GET',body:JSON.stringify(args.body),
+        headers:{...(args.body && {'Content-Type':'application/json'}),...args.headers},
+      });
+      return {status:response.status,data:await response.json()};
+    },{path,body,headers});
+    assert.equal(result.status,status,path+' '+result.data?.error?.code);
+    return result.data;
+  }
+  const customer=await request(page,'customer/session',200);
+  assert.ok(customer.avatarUrl);
+  const registration={name:'Customer',email:address,password,terms:true,privacy:true,locale:'vi',consentVersion:'browser-qa'};
+  const count=inbox.length;
+  await request(page,'customer/register',202,registration);
+  assert.equal(inbox.length,count);
+  await request(page,'leads',201,synthetic(),{'Idempotency-Key':crypto.randomUUID(),'X-Customer-Id':customer.id});
+  assert.equal((await request(second,'customer/account',200)).requests.length,1);
+  const other=await open('vi',{width:1366,height:768});
+  await other.goto(origin+'/account/profile',{waitUntil:'domcontentloaded'});
+  const email='second-'+address;
+  await request(other,'customer/register',202,{...registration,email});
+  const token=(to:string,purpose:string)=>new URLSearchParams(new URL(inbox.findLast(x=>x.to===to&&x.purpose===purpose)!.link!).hash.slice(1)).get('token');
+  await request(other,'customer/verify',200,{token:token(email,'verify')});
+  await request(other,'customer/login',200,{email,password});
+  assert.deepEqual((await request(other,'customer/account',200)).requests,[]);
+  assert.deepEqual((await request(other,'customer/trips',200)).trips,[]);
+  const csrf=async()=>({'x-csrf-token':(await request(other,'admin/auth/csrf',200)).csrfToken});
+  await request(other,'admin/auth/login',200,admin,await csrf());
+  const items=(await request(other,'admin/customers?search='+encodeURIComponent(address),200)).items;
+  assert.ok(items.some((item:{id:string})=>item.id===customer.id));
+  const detail='admin/customers/'+customer.id;
+  assert.equal((await request(other,detail,200)).consultationRequests.length,1);
+  await other.goto(origin+'/admin/customers/'+customer.id,{waitUntil:'domcontentloaded'});
+  await other.getByRole('button',{name:/Khóa tài khoản|계정 잠금/}).waitFor({timeout:12000}).catch(async error=>{
+    t.diagnostic((await other.locator('body').innerText()).slice(-240));
+    throw error;
+  });
+  await other.getByRole('button',{name:/Yêu cầu tư vấn|상담 요청/,exact:true}).last().click();
+  await other.getByText(/^SEZ-/).first().waitFor();
+  await other.screenshot({path:resolve(output,'admin-requests.png'),animations:'disabled'});
+  await request(other,detail+'/action',200,{kind:'lock',reason:'Isolated check'},await csrf());
+  await request(page,'customer/session',401);
+  await request(other,detail+'/action',200,{kind:'unlock'},await csrf());
+  await request(page,'customer/login',200,{email:address,password});
+  await request(page,'customer/forgot',202,{email:address});
+  const replacement=password+'2';
+  await request(page,'customer/reset',200,{token:token(address,'reset'),password:replacement});
+  await request(page,'customer/login',200,{email:address,password:replacement});
+  await request(page,'customer/password',200,{currentPassword:replacement,password});
+  await request(page,'customer/sessions/revoke',200,{all:true});
+  await request(page,'customer/session',401);
+  await request(page,'customer/login',200,{email:address,password});
+  await request(page,'customer/delete',200,{confirm:true,password});
+  await request(page,'customer/session',401);
+  for(let i=0;i<9;i++)await request(second,'customer/login',i<8?401:429,{email,password:'wrong'});
+});
+

@@ -49,7 +49,8 @@ export async function submitConsultationAttempt(attempt, { fetcher = fetch, time
   try {
     const response = await fetcher(version === 2 ? '/api/v2/leads' : '/api/v1/leads', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': attempt.key },
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': attempt.key,
+        ...(attempt.customerId && { 'X-Customer-Id': attempt.customerId }) },
       body: attempt.body,
       credentials: 'same-origin',
       cache: 'no-store',

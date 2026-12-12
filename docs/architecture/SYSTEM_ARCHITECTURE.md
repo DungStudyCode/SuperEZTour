@@ -1,5 +1,11 @@
 # System Architecture — Super EZ Tour
 
+## Customer Account · AUTH-02/03/04 · 2026-12-12
+
+Shared Fastify API quản lý xác thực Customer và phiên opaque trong cùng PostgreSQL. Chọn phương án này để khóa tài khoản, thu hồi phiên và audit cùng transaction, tái sử dụng môi trường PostgreSQL cô lập và guard Admin hiện có. Cấu hình Supabase Auth hosted chưa được xác minh. Cookie Customer riêng, Secure, HttpOnly, SameSite=Lax. Write yêu cầu JSON và Origin chính xác. OAuth callback dùng state một lần và cookie riêng. Liên kết Kakao yêu cầu mật khẩu, xóa qua Kakao yêu cầu đăng nhập lại đúng subject và phiên.
+
+My Trip sử dụng store hiện có, khóa ghi theo tài khoản và kiểm tra revision phía server. Trình duyệt chỉ xóa bản khách khớp snapshot đã được server chấp nhận. CRM ghi liên kết UUID trong transaction tạo Lead. Shared Media lưu ảnh đã xử lý, API kiểm tra phiên Customer hoặc quyền ADMIN trước khi đọc. [Hợp đồng và điều kiện kích hoạt](../reports/shared/AUTH-01B_CUSTOMER-ADMIN-ACCOUNT-UI_REPORT.md).
+
 ## 1. Business & Product Positioning
 
 **Super EZ Tour** is a Korean-first inbound private travel platform specializing in 100% tailor-made journeys across Vietnam for South Korean travelers (`market = 'KR'`), with full bilingual runtime support in **Korean (`ko`, primary customer default)** and **Vietnamese (`vi`, internal review & editorial parity)**.

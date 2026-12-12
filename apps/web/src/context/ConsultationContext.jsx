@@ -1,3 +1,4 @@
+import { getVerifiedCustomerContact } from '../features/customer-account/customerApi';
 import React, { createContext, useContext, useState, useCallback, useMemo, useRef } from 'react';
 import { isValidCalendarDate } from '@superez/contracts';
 import { VIETNAM_DESTINATIONS, TRAVEL_THEMES, SIGNATURE_JOURNEYS } from '../data/vietnamDestinations';
@@ -148,7 +149,7 @@ export const ConsultationProvider = ({ children }) => {
     if (!canSendHere || !attempts.canEdit(quickId) || quickDraft.pending) return { status: 'unavailable' };
     const result = buildConsultationPayload(quickDraft, { config: quickPolicy, locale });
     if (result.status === 'valid') {
-      attempts.submit(quickId, result.payload);
+      attempts.submit(quickId, result.payload, getVerifiedCustomerContact()?.id ?? 'guest');
       return { status: 'pending' };
     }
     return result;
@@ -250,6 +251,9 @@ export const ConsultationProvider = ({ children }) => {
       if (options.specialRequests) specialRequests = options.specialRequests;
     }
 
+    const verified = getVerifiedCustomerContact();
+    const phone = verified?.phone?.replace(/[\s().-]/g,"") ?? "";
+    const countryCode = phone.startsWith("+82") ? "+82" : phone.startsWith("+84") ? "+84" : isKorean ? "+82" : "+84";
     const newDraft = {
       sessionId: newSessionId,
       source,
@@ -264,10 +268,10 @@ export const ConsultationProvider = ({ children }) => {
       customDuration: '',
       travelers,
       departureDate,
-      customerName: '',
+      customerName: verified?.name || '',
       contactMethod,
-      countryCode: isKorean ? '+82' : '+84',
-      phone: '',
+      countryCode,
+      phone: phone.startsWith(countryCode) ? phone.slice(countryCode.length) : phone.startsWith('+') ? '' : phone,
       kakaoId: '',
       zaloAccount: '',
       specialRequests,

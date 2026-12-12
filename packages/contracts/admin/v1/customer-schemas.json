@@ -1,0 +1,244 @@
+{
+  "list": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "items",
+      "hasNext"
+    ],
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "name",
+            "email",
+            "phone",
+            "method",
+            "registeredAt",
+            "lastLoginAt",
+            "status",
+            "emailVerified"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "email": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "phone": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "method": {
+              "enum": [
+                "EMAIL",
+                "KAKAO"
+              ]
+            },
+            "registeredAt": {
+              "type": "string"
+            },
+            "lastLoginAt": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "status": {
+              "enum": [
+                "active",
+                "locked"
+              ]
+            },
+            "avatarUrl": {"type":"string","pattern":"^/api/v1/admin/customers/[a-f0-9-]+/avatar$"},
+            "emailVerified": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "hasNext": {
+        "type": "boolean"
+      }
+    }
+  },
+  "detail": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "name",
+      "email",
+      "phone",
+      "method",
+      "registeredAt",
+      "lastLoginAt",
+      "status",
+      "emailVerified",
+      "canManage",
+      "trips",
+      "consultationRequests",
+      "history"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "email": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "phone": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "method": {
+        "enum": [
+          "EMAIL",
+          "KAKAO"
+        ]
+      },
+      "registeredAt": {
+        "type": "string"
+      },
+      "lastLoginAt": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "status": {
+        "enum": [
+          "active",
+          "locked"
+        ]
+      },
+      "avatarUrl": {"type":"string","pattern":"^/api/v1/admin/customers/[a-f0-9-]+/avatar$"},
+      "emailVerified": {
+        "type": "boolean"
+      },
+      "canManage": {
+        "type": "boolean"
+      },
+      "trips": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "name",
+            "updatedAt"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "updatedAt": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "consultationRequests": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "leadId",
+            "title",
+            "createdAt"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "leadId": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "createdAt": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "history": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "description",
+            "occurredAt",
+            "employeeId",
+            "reason"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "occurredAt": {
+              "type": "string"
+            },
+            "employeeId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "reason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "action": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "complete"
+    ],
+    "properties": {
+      "complete": {
+        "const": true
+      }
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLanguage } from '../../../../../context/LanguageContext';
 import { getLenis } from '../../../../../utils/lenisManager';
 import { DA_NANG_STORY_COPY, DA_NANG_STORY_MEDIA } from './daNangFilm.data';
-import { DESTINATION_FACT_ICONS } from './DestinationFilmIcons';
+import { DESTINATION_FACT_ICONS, VietnamFlightMotif } from './DestinationFilmIcons';
 import './DaNangDestinationFilm.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -24,15 +24,18 @@ const SCENE_BOUNDS = Object.freeze([
   { id: 'first-impression', start: 0, end: 140, hold: 68 },
   { id: 'why-da-nang', start: 140, end: 360, hold: 248 },
   { id: 'holiday-styles', start: 360, end: 600, hold: 472 },
-  { id: 'central-vietnam', start: 600, end: 820, hold: 685 },
+  { id: 'central-vietnam', start: 600, end: 820, hold: 676 },
   { id: 'travel-at-a-glance', start: 820, end: 980, hold: 905 },
 ]);
 
 /**
- * Normalized SVG ridge silhouette matching da-nang-arrival-panorama.jpg (1600×900)
- * so monumental "DA NANG" typography sits behind the Son Tra mountains & coastline
- * with pixel-accurate depth masking across every desktop/tablet aspect ratio.
+ * Pixel-traced Son Tra mountain ridge silhouette from da-nang-arrival-panorama.jpg (1600×900).
+ * Shifted downward inside the SVG canvas by SKY_SHIFT_Y (+112) with a seamless sunrise sky
+ * extension above so "DA NANG" sits 85–90% open in the sky and only 10–15% of its foot rests
+ * behind the emerald ridge across every viewport aspect ratio (zero Navbar or viewport clipping).
  */
+const SKY_SHIFT_Y = 112;
+
 const SON_TRA_RIDGE_PATH =
   'M0,182 L20,183 L40,185 L60,190 L80,198 L100,200 L120,205 L140,212 L160,245 ' +
   'L180,258 L200,245 L220,214 L240,211 L260,211 L280,217 L300,221 L320,221 ' +
@@ -82,6 +85,105 @@ const renderMultiline = (text) =>
       </React.Fragment>
     ));
 
+/**
+ * Shared pixel-locked Depth Mask SVG for Scene 01 (both Desktop & Responsive Flow).
+ * Keeps base panorama, monumental "DA NANG" typography, and Son Tra mountain cutout
+ * in the exact same 1600×900 coordinate system so only 10–15% of the letter feet are
+ * tucked behind the mountain ridge across all screen ratios.
+ */
+const FirstImpressionDepthCanvas = ({ idPrefix, title, alt, titleGroupRef }) => (
+  <svg
+    className="sdf-depth-svg"
+    viewBox="0 0 1600 900"
+    preserveAspectRatio="xMidYMid slice"
+    role="img"
+    aria-label={alt}
+  >
+    <defs>
+      {/* Seamless sunrise sky gradient sampled directly from da-nang-arrival-panorama.jpg */}
+      <linearGradient id={`${idPrefix}-sky-horiz`} x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stopColor="#ADC8DB" />
+        <stop offset="28%" stopColor="#AFC7DB" />
+        <stop offset="52%" stopColor="#BACDDA" />
+        <stop offset="78%" stopColor="#DEDFDB" />
+        <stop offset="100%" stopColor="#FAF2E6" />
+      </linearGradient>
+
+      {/* Subtle zenith depth tint so monumental ivory letters carry refined contrast */}
+      <linearGradient id={`${idPrefix}-sky-zenith`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#1B3657" stopOpacity="0.26" />
+        <stop offset="46%" stopColor="#1B3657" stopOpacity="0.08" />
+        <stop offset="100%" stopColor="#1B3657" stopOpacity="0" />
+      </linearGradient>
+
+      {/* Soft top-edge feather blending panorama seamlessly into the extended morning sky */}
+      <linearGradient id={`${idPrefix}-feather-grad`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#000000" />
+        <stop offset="11%" stopColor="#FFFFFF" />
+        <stop offset="100%" stopColor="#FFFFFF" />
+      </linearGradient>
+      <mask id={`${idPrefix}-sky-feather`}>
+        <rect
+          x="0"
+          y={SKY_SHIFT_Y}
+          width="1600"
+          height="900"
+          fill={`url(#${idPrefix}-feather-grad)`}
+        />
+      </mask>
+
+      {/* Precision Son Tra mountain ridge cutout aligned to shifted panorama */}
+      <clipPath id={`${idPrefix}-ridge-clip`}>
+        <path d={SON_TRA_RIDGE_PATH} transform={`translate(0, ${SKY_SHIFT_Y})`} />
+      </clipPath>
+
+      {/* Subtle atmospheric letter shadow */}
+      <filter id={`${idPrefix}-title-glow`} x="-10%" y="-20%" width="120%" height="140%">
+        <feDropShadow dx="0" dy="8" stdDeviation="12" floodColor="#0B1E3B" floodOpacity="0.22" />
+      </filter>
+    </defs>
+
+    {/* Layer 0: Seamless extended morning sky */}
+    <rect x="0" y="0" width="1600" height="360" fill={`url(#${idPrefix}-sky-horiz)`} />
+    <rect x="0" y="0" width="1600" height="340" fill={`url(#${idPrefix}-sky-zenith)`} />
+
+    {/* Layer 1: Full-bleed aerial Da Nang panorama (shifted down +112 for generous sky headroom) */}
+    <image
+      href={DA_NANG_STORY_MEDIA.firstImpression}
+      x="0"
+      y={SKY_SHIFT_Y}
+      width="1600"
+      height="900"
+      preserveAspectRatio="none"
+      mask={`url(#${idPrefix}-sky-feather)`}
+    />
+
+    {/* Layer 2: Monumental "DA NANG" rising cleanly behind Son Tra ridge (only 10–15% foot tucked) */}
+    <g ref={titleGroupRef} className="sdf-s1-svg-title-group">
+      <text
+        x="800"
+        y="293"
+        textAnchor="middle"
+        className="sdf-s1-svg-title"
+        filter={`url(#${idPrefix}-title-glow)`}
+      >
+        {title}
+      </text>
+    </g>
+
+    {/* Layer 3: Foreground Son Tra mountain ridge & coastal skyline cutout */}
+    <image
+      href={DA_NANG_STORY_MEDIA.firstImpression}
+      x="0"
+      y={SKY_SHIFT_Y}
+      width="1600"
+      height="900"
+      preserveAspectRatio="none"
+      clipPath={`url(#${idPrefix}-ridge-clip)`}
+    />
+  </svg>
+);
+
 const DaNangDestinationFilm = () => {
   const { isKorean } = useLanguage();
   const copy = isKorean ? DA_NANG_STORY_COPY.ko : DA_NANG_STORY_COPY.vi;
@@ -124,15 +226,14 @@ const DaNangDestinationFilm = () => {
   // Scene 05 refs
   const s5LayerRef = useRef(null);
   const s5HeaderRef = useRef(null);
-  const s5GridRef = useRef(null);
+  const s5FactRefs = useRef([]);
   const s5FootRef = useRef(null);
 
-  // Quick navigation dock ref
+  // Quick navigation dock + unified per-scene scroll progress bar ref
   const navDockRef = useRef(null);
+  const dockProgressFillRef = useRef(null);
 
   // Warm Scene 02–04 photographs during browser idle time after Screen 02 mounts
-  // so horizontal scroll (Scene 04) and interactive frames (Scene 03) never flash blank boxes
-  // while keeping Screen 01 initial load / LCP completely unaffected.
   useEffect(() => {
     const urls = [
       DA_NANG_STORY_MEDIA.whyDaNang.sea,
@@ -196,8 +297,18 @@ const DaNangDestinationFilm = () => {
         setActiveSceneIdx(nextScene);
       }
 
-      // Sync Scene 04 coastal route bar (4 stops across t = 678..784)
-      const routeProgress = Math.max(0, Math.min(1, (t - 678) / 106));
+      // Unified per-scene scroll progress indicator (0 -> 1 inside active scene; forward & reverse)
+      const activeBounds = SCENE_BOUNDS[nextScene];
+      const sceneLocalProgress = Math.max(
+        0,
+        Math.min(1, (t - activeBounds.start) / (activeBounds.end - activeBounds.start))
+      );
+      if (dockProgressFillRef.current) {
+        dockProgressFillRef.current.style.transform = `scaleX(${sceneLocalProgress})`;
+      }
+
+      // Sync Scene 04 coastal route bar (4 stops across t = 686..780)
+      const routeProgress = Math.max(0, Math.min(1, (t - 686) / 94));
       if (s4ProgressFillRef.current) {
         s4ProgressFillRef.current.style.transform = `scaleX(${routeProgress})`;
       }
@@ -218,8 +329,8 @@ const DaNangDestinationFilm = () => {
     const ctx = gsap.context(() => {
       // Strict initial state: ZERO premature content before user scrolls into each scene
       gsap.set(s1LayerRef.current, { autoAlpha: 1 });
-      gsap.set(s1CameraRef.current, { scale: 1.075, yPercent: 0 });
-      gsap.set(s1TitleRef.current, { autoAlpha: 0, y: 54 });
+      gsap.set(s1CameraRef.current, { scale: 1.055, yPercent: 0 });
+      gsap.set(s1TitleRef.current, { autoAlpha: 0, y: 118 });
       gsap.set(s1CaptionRef.current, { autoAlpha: 0, y: 24 });
 
       gsap.set(s2LayerRef.current, { autoAlpha: 0 });
@@ -249,14 +360,15 @@ const DaNangDestinationFilm = () => {
       gsap.set(s4TrackRef.current, { x: 0, autoAlpha: 0, y: 22 });
 
       gsap.set(s5LayerRef.current, { autoAlpha: 0 });
-      gsap.set(s5HeaderRef.current, { autoAlpha: 0, y: 24 });
-      gsap.set(s5GridRef.current, { autoAlpha: 0, y: 26 });
+      gsap.set(s5HeaderRef.current, { autoAlpha: 0, y: 22 });
+      const factNodes = s5FactRefs.current.filter(Boolean);
+      gsap.set(factNodes, { autoAlpha: 0, y: 24 });
       gsap.set(s5FootRef.current, { autoAlpha: 0, y: 12 });
 
       const getHorizontalTravel = () => {
         if (!s4ViewportRef.current || !s4TrackRef.current) return 0;
         const overflow = s4TrackRef.current.scrollWidth - s4ViewportRef.current.clientWidth;
-        return overflow > 0 ? -overflow : 0;
+        return overflow > 0 ? -(overflow + 4) : 0;
       };
 
       const tl = gsap.timeline({
@@ -283,16 +395,17 @@ const DaNangDestinationFilm = () => {
 
       /* =====================================================================
          SCENE 01 — FIRST IMPRESSION (0 .. 140 · 140vh)
-         0–14   (10%) Pure aerial arrival (no copy yet)
-         14–28  (10%) Monumental "DA NANG" emerges behind Son Tra mountains
+         0–14   (10%) Pure aerial arrival (zero typography yet)
+         14–32  (13%) Monumental "DA NANG" rises slowly behind Son Tra ridge
+                      stopping with only 10–15% of foot occluded
          28–42  (10%) Native name & poetic tagline reveal
-         42–126 (60%) Static reading hold (typography 100% still, gentle aerial drift)
+         42–126 (60%) Static reading hold (typography frozen; subtle aerial push)
          126–140(10%) Smooth dissolve out
       ===================================================================== */
-      tl.to(s1CameraRef.current, { scale: 1.055, duration: 14, ease: 'power1.out' }, 0)
+      tl.to(s1CameraRef.current, { scale: 1.04, duration: 14, ease: 'power1.out' }, 0)
         .to(
           s1TitleRef.current,
-          { autoAlpha: 1, y: 0, duration: 14, ease: 'power2.out' },
+          { autoAlpha: 1, y: 0, duration: 18, ease: 'power2.out' },
           14
         )
         .to(
@@ -300,8 +413,8 @@ const DaNangDestinationFilm = () => {
           { autoAlpha: 1, y: 0, duration: 14, ease: 'power2.out' },
           28
         )
-        // 60% reading hold: ONLY subtle camera push on panorama; copy stays frozen
-        .to(s1CameraRef.current, { scale: 1.01, duration: 84, ease: 'none' }, 42)
+        // 60% reading hold: ONLY subtle camera push on panorama; typography 100% still
+        .to(s1CameraRef.current, { scale: 1.005, duration: 84, ease: 'none' }, 42)
         // 10% exit
         .to(
           s1LayerRef.current,
@@ -311,11 +424,6 @@ const DaNangDestinationFilm = () => {
 
       /* =====================================================================
          SCENE 02 — WHY DA NANG? (140 .. 360 · 220vh)
-         140–162 (10%) Scene canvas transition in
-         162–184 (10%) 3-layer asymmetric collage reveals (sea, city, people)
-         184–206 (10%) Editorial story reveals
-         206–338 (60%) Static editorial reading hold (ultra-subtle photo depth drift)
-         338–360 (10%) Transition out
       ===================================================================== */
       tl.to(s2LayerRef.current, { autoAlpha: 1, duration: 18, ease: 'power1.out' }, 142)
         .to(
@@ -356,11 +464,9 @@ const DaNangDestinationFilm = () => {
           { autoAlpha: 1, y: 0, duration: 22, ease: 'power2.out' },
           184
         )
-        // 60% static reading hold: typography stays 100% still; quiet depth drift on plates
         .to(s2SeaPlateRef.current, { y: -8, scale: 1.0, duration: 132, ease: 'none' }, 206)
         .to(s2CityPlateRef.current, { y: 10, scale: 1.0, duration: 132, ease: 'none' }, 206)
         .to(s2PeoplePlateRef.current, { y: -6, scale: 1.0, duration: 132, ease: 'none' }, 206)
-        // 10% exit
         .to(
           s2LayerRef.current,
           { autoAlpha: 0, duration: 22, ease: 'power1.inOut' },
@@ -369,11 +475,6 @@ const DaNangDestinationFilm = () => {
 
       /* =====================================================================
          SCENE 03 — DESIGNED FOR YOUR HOLIDAY (360 .. 600 · 240vh)
-         360–384 (10%) Scene transition in
-         384–408 (10%) Masthead reveal
-         408–432 (10%) Four interactive vertical portrait frames reveal
-         432–576 (60%) Static reading & interactive exploration hold (144vh)
-         576–600 (10%) Transition out
       ===================================================================== */
       tl.to(s3LayerRef.current, { autoAlpha: 1, duration: 20, ease: 'power1.out' }, 362)
         .to(
@@ -386,7 +487,7 @@ const DaNangDestinationFilm = () => {
           { autoAlpha: 1, y: 0, duration: 24, ease: 'power2.out' },
           408
         )
-        // 432..576: 100% static reading & interactive hover/click window (144vh)
+        // 432..576: 60% reading & interactive hover/click window (144vh)
         .to(
           s3LayerRef.current,
           { autoAlpha: 0, duration: 24, ease: 'power1.inOut' },
@@ -395,12 +496,9 @@ const DaNangDestinationFilm = () => {
 
       /* =====================================================================
          SCENE 04 — THE BEAUTY OF CENTRAL VIETNAM (600 .. 820 · 220vh)
-         600–622 (10%) Scene transition in
-         622–644 (10%) Masthead & coastal route header reveal
-         644–666 (10%) Horizontal documentary track reveals at Stop 01 (Da Nang)
-         666–798 (60%) Calm reading pause on Da Nang -> smooth horizontal journey
-                       across Hoi An, My Son -> calm reading pause on Hue
-         798–820 (10%) Transition out into Warm Magazine Ivory
+         666–686: Calm initial pause at x = 0 (Da Nang 100% unclipped)
+         686–780: Smooth horizontal scroll across Hoi An & My Son to Hue
+         780–798: Calm ending pause on Hue (100% unclipped)
       ===================================================================== */
       tl.to(s4LayerRef.current, { autoAlpha: 1, duration: 20, ease: 'power1.out' }, 602)
         .to(
@@ -413,15 +511,14 @@ const DaNangDestinationFilm = () => {
           { autoAlpha: 1, y: 0, duration: 22, ease: 'power2.out' },
           644
         )
-        // Calm initial hold 666..678 on Da Nang, smooth horizontal glide 678..784, calm end hold 784..798 on Hue
         .to(
           s4TrackRef.current,
           {
             x: getHorizontalTravel,
-            duration: 106,
+            duration: 94,
             ease: 'none',
           },
-          678
+          686
         )
         .to(
           s4LayerRef.current,
@@ -431,11 +528,7 @@ const DaNangDestinationFilm = () => {
 
       /* =====================================================================
          SCENE 05 — TRAVEL AT A GLANCE (820 .. 980 · 160vh)
-         820–836 (10%) Warm Magazine Ivory canvas enters
-         836–852 (10%) Editorial masthead & hairline rule appear
-         852–868 (10%) 6-fact architectural ledger & footnote appear
-         868–964 (60%) 100% static luxury magazine reading hold (96vh)
-         964–980 (10%) Gentle breath before releasing smoothly into Screen 03
+         Gentle scroll-driven stagger reveal across the 6 editorial facts
       ===================================================================== */
       tl.to(s5LayerRef.current, { autoAlpha: 1, duration: 16, ease: 'power1.out' }, 820)
         .to(
@@ -444,16 +537,22 @@ const DaNangDestinationFilm = () => {
           836
         )
         .to(
-          s5GridRef.current,
-          { autoAlpha: 1, y: 0, duration: 16, ease: 'power2.out' },
-          852
+          factNodes,
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 12,
+            stagger: 2.2,
+            ease: 'power2.out',
+          },
+          848
         )
         .to(
           s5FootRef.current,
-          { autoAlpha: 1, y: 0, duration: 12, ease: 'power2.out' },
-          858
+          { autoAlpha: 1, y: 0, duration: 10, ease: 'power2.out' },
+          862
         )
-        // 868..964: 100% static reading hold (96vh)
+        // 872..964: 100% static luxury magazine reading hold
         .to(
           s5LayerRef.current,
           { opacity: 0.92, duration: 16, ease: 'power1.inOut' },
@@ -513,7 +612,7 @@ const DaNangDestinationFilm = () => {
       const st = scrollTriggerRef.current;
       if (!st) return;
       const stopFraction = stopIndex / 3;
-      const timelineUnit = 678 + 106 * stopFraction;
+      const timelineUnit = stopIndex === 0 ? 676 : 686 + 94 * stopFraction;
       const y = st.start + (st.end - st.start) * (timelineUnit / TOTAL_TIMELINE_VH);
       smoothScrollToY(y);
     },
@@ -549,46 +648,15 @@ const DaNangDestinationFilm = () => {
         className="sdf-flow"
         aria-label={copy.ariaLabel}
       >
-        {/* Flow Scene 01 — First Impression with Depth Mask */}
+        {/* Flow Scene 01 — First Impression with Pixel-Locked Depth Mask */}
         <div id="sdf-flow-first-impression" className="sdf-flow-s1">
           <div className="sdf-flow-s1-visual">
-            <svg
-              className="sdf-depth-svg sdf-depth-svg--base"
-              viewBox="0 0 1600 900"
-              preserveAspectRatio="xMidYMid slice"
-              role="img"
-              aria-label={copy.scene1.alt}
-            >
-              <image
-                href={DA_NANG_STORY_MEDIA.firstImpression}
-                width="1600"
-                height="900"
-                preserveAspectRatio="none"
-              />
-            </svg>
-            <div className="sdf-s1-sky-scrim" aria-hidden="true" />
-            <div className="sdf-flow-s1-title-wrap">
-              <h2 className="sdf-s1-monumental">{copy.scene1.title}</h2>
-            </div>
-            <svg
-              className="sdf-depth-svg sdf-depth-svg--ridge"
-              viewBox="0 0 1600 900"
-              preserveAspectRatio="xMidYMid slice"
-              aria-hidden="true"
-            >
-              <defs>
-                <clipPath id="sdf-flow-ridge-clip">
-                  <path d={SON_TRA_RIDGE_PATH} />
-                </clipPath>
-              </defs>
-              <image
-                href={DA_NANG_STORY_MEDIA.firstImpression}
-                width="1600"
-                height="900"
-                preserveAspectRatio="none"
-                clipPath="url(#sdf-flow-ridge-clip)"
-              />
-            </svg>
+            <h2 className="sdf-sr-only">{copy.scene1.title}</h2>
+            <FirstImpressionDepthCanvas
+              idPrefix="sdf-flow"
+              title={copy.scene1.title}
+              alt={copy.scene1.alt}
+            />
             <div className="sdf-s1-ground-scrim" aria-hidden="true" />
             <div className="sdf-flow-s1-caption">
               <span className="sdf-s1-native">{copy.scene1.nativeName}</span>
@@ -676,6 +744,7 @@ const DaNangDestinationFilm = () => {
                       src={card.image}
                       alt={card.alt}
                       className="sdf-flow-holiday-img"
+                      style={{ objectPosition: HOLIDAY_FOCAL_POSITIONS[card.id] || '50% 45%' }}
                       loading="lazy"
                       decoding="async"
                     />
@@ -728,9 +797,10 @@ const DaNangDestinationFilm = () => {
           </div>
         </div>
 
-        {/* Flow Scene 05 — Travel at a Glance (Warm Magazine Ivory) */}
+        {/* Flow Scene 05 — Travel at a Glance (Warm Magazine Ivory Editorial) */}
         <div id="sdf-flow-travel-at-a-glance" className="sdf-flow-block sdf-flow-block--ivory">
-          <div className="sdf-flow-inner">
+          <VietnamFlightMotif />
+          <div className="sdf-flow-inner sdf-s5-content-layer">
             <div className="sdf-s5-masthead">
               <div>
                 <span className="sdf-kicker sdf-kicker--ivory">{copy.scene5.kicker}</span>
@@ -741,13 +811,13 @@ const DaNangDestinationFilm = () => {
               <p className="sdf-lead sdf-lead--ivory">{copy.scene5.lead}</p>
             </div>
 
-            <div className="sdf-facts-ledger">
+            <div className="sdf-facts-editorial">
               {copy.scene5.facts.map((fact) => {
                 const IconComp = DESTINATION_FACT_ICONS[fact.icon];
                 return (
                   <div key={fact.id} className="sdf-fact-item">
                     <div className="sdf-fact-icon-wrap" aria-hidden="true">
-                      {IconComp ? <IconComp size={32} theme="ivory" /> : null}
+                      {IconComp ? <IconComp size={46} theme="ivory" /> : null}
                     </div>
                     <span className="sdf-fact-label">{fact.label}</span>
                     <strong className="sdf-fact-value">{fact.value}</strong>
@@ -776,6 +846,7 @@ const DaNangDestinationFilm = () => {
     >
       {/* ---------------------------------------------------------------------
           SCENE 01 — FIRST IMPRESSION (0..140vh)
+          Pixel-locked 3D depth masking: only 10–15% of DA NANG foot behind ridge
       --------------------------------------------------------------------- */}
       <div
         ref={s1LayerRef}
@@ -783,51 +854,14 @@ const DaNangDestinationFilm = () => {
         data-scene-active={activeSceneIdx === 0 ? 'true' : 'false'}
         aria-hidden={activeSceneIdx !== 0}
       >
+        <h2 className="sdf-sr-only">{copy.scene1.title}</h2>
         <div ref={s1CameraRef} className="sdf-s1-camera">
-          {/* Layer 1: Full-bleed sunlit aerial Da Nang panorama */}
-          <svg
-            className="sdf-depth-svg sdf-depth-svg--base"
-            viewBox="0 0 1600 900"
-            preserveAspectRatio="xMidYMid slice"
-            role="img"
-            aria-label={copy.scene1.alt}
-          >
-            <image
-              href={DA_NANG_STORY_MEDIA.firstImpression}
-              width="1600"
-              height="900"
-              preserveAspectRatio="none"
-            />
-          </svg>
-
-          {/* Subtle sky tonal veil for monumental serif contrast */}
-          <div className="sdf-s1-sky-scrim" aria-hidden="true" />
-
-          {/* Layer 2: Monumental "DA NANG" typography tucked behind Son Tra peaks */}
-          <div ref={s1TitleRef} className="sdf-s1-title-layer">
-            <h2 className="sdf-s1-monumental">{copy.scene1.title}</h2>
-          </div>
-
-          {/* Layer 3: Precision SVG cutout of Son Tra mountains & skyline */}
-          <svg
-            className="sdf-depth-svg sdf-depth-svg--ridge"
-            viewBox="0 0 1600 900"
-            preserveAspectRatio="xMidYMid slice"
-            aria-hidden="true"
-          >
-            <defs>
-              <clipPath id="sdf-desktop-ridge-clip">
-                <path d={SON_TRA_RIDGE_PATH} />
-              </clipPath>
-            </defs>
-            <image
-              href={DA_NANG_STORY_MEDIA.firstImpression}
-              width="1600"
-              height="900"
-              preserveAspectRatio="none"
-              clipPath="url(#sdf-desktop-ridge-clip)"
-            />
-          </svg>
+          <FirstImpressionDepthCanvas
+            idPrefix="sdf-desktop"
+            title={copy.scene1.title}
+            alt={copy.scene1.alt}
+            titleGroupRef={s1TitleRef}
+          />
         </div>
 
         {/* Lower atmospheric vignette for effortless reading */}
@@ -854,7 +888,6 @@ const DaNangDestinationFilm = () => {
         aria-hidden={activeSceneIdx !== 1}
       >
         <div className="sdf-container sdf-s2-grid">
-          {/* Asymmetric 3-Photo Depth Collage */}
           <div className="sdf-s2-collage">
             <figure ref={s2SeaPlateRef} className="sdf-s2-plate sdf-s2-plate--sea">
               <img
@@ -884,7 +917,6 @@ const DaNangDestinationFilm = () => {
             </figure>
           </div>
 
-          {/* Editorial Narrative Column */}
           <div ref={s2EditorialRef} className="sdf-s2-editorial">
             <span className="sdf-kicker">{copy.scene2.kicker}</span>
             <h3 className="sdf-heading">{renderMultiline(copy.scene2.heading)}</h3>
@@ -1013,7 +1045,6 @@ const DaNangDestinationFilm = () => {
                     <img
                       src={stop.image}
                       alt={stop.alt}
-                      loading="lazy"
                       decoding="async"
                     />
                   </div>
@@ -1032,7 +1063,7 @@ const DaNangDestinationFilm = () => {
 
       {/* ---------------------------------------------------------------------
           SCENE 05 — TRAVEL AT A GLANCE (820..980vh)
-          Warm Magazine Ivory Editorial Ledger (Zero Dashboard Cards)
+          Warm Magazine Ivory Editorial Spread (Zero Vertical Table Lines)
       --------------------------------------------------------------------- */}
       <div
         ref={s5LayerRef}
@@ -1040,7 +1071,9 @@ const DaNangDestinationFilm = () => {
         data-scene-active={activeSceneIdx === 4 ? 'true' : 'false'}
         aria-hidden={activeSceneIdx !== 4}
       >
-        <div className="sdf-container sdf-s5-layout">
+        <VietnamFlightMotif />
+
+        <div className="sdf-container sdf-s5-layout sdf-s5-content-layer">
           <div ref={s5HeaderRef} className="sdf-s5-masthead">
             <div>
               <span className="sdf-kicker sdf-kicker--ivory">{copy.scene5.kicker}</span>
@@ -1051,13 +1084,19 @@ const DaNangDestinationFilm = () => {
             <p className="sdf-lead sdf-lead--ivory">{copy.scene5.lead}</p>
           </div>
 
-          <div ref={s5GridRef} className="sdf-facts-ledger">
-            {copy.scene5.facts.map((fact) => {
+          <div className="sdf-facts-editorial">
+            {copy.scene5.facts.map((fact, idx) => {
               const IconComp = DESTINATION_FACT_ICONS[fact.icon];
               return (
-                <div key={fact.id} className="sdf-fact-item">
+                <div
+                  key={fact.id}
+                  ref={(el) => {
+                    s5FactRefs.current[idx] = el;
+                  }}
+                  className="sdf-fact-item"
+                >
                   <div className="sdf-fact-icon-wrap" aria-hidden="true">
-                    {IconComp ? <IconComp size={32} theme="ivory" /> : null}
+                    {IconComp ? <IconComp size={48} theme="ivory" /> : null}
                   </div>
                   <span className="sdf-fact-label">{fact.label}</span>
                   <strong className="sdf-fact-value">{fact.value}</strong>
@@ -1074,7 +1113,7 @@ const DaNangDestinationFilm = () => {
       </div>
 
       {/* ---------------------------------------------------------------------
-          MINIMALIST QUICK SCENE NAVIGATION DOCK + SKIP BUTTON
+          UNIFIED QUICK SCENE NAVIGATION DOCK + LIVE SCENE SCROLL PROGRESS BAR
       --------------------------------------------------------------------- */}
       <nav
         ref={navDockRef}
@@ -1083,37 +1122,44 @@ const DaNangDestinationFilm = () => {
         data-visible="false"
         data-theme="dark"
       >
-        <div className="sdf-nav-items">
-          {copy.navLabels.map((label, idx) => (
-            <button
-              key={SCENE_BOUNDS[idx].id}
-              type="button"
-              className={`sdf-nav-btn ${activeSceneIdx === idx ? 'is-active' : ''}`}
-              aria-current={activeSceneIdx === idx ? 'step' : undefined}
-              onClick={() => scrollToScene(idx)}
-            >
-              {label}
-            </button>
-          ))}
+        {/* Subtle 2.5px Champagne Gold real-time scroll progress bar for active scene (all 5 scenes) */}
+        <div className="sdf-dock-progress-track" aria-hidden="true">
+          <span ref={dockProgressFillRef} className="sdf-dock-progress-fill" />
         </div>
-        <span className="sdf-nav-sep" aria-hidden="true" />
-        <button
-          type="button"
-          className="sdf-skip-btn"
-          aria-label={copy.skipAria}
-          onClick={handleSkipSection}
-        >
-          <span>{copy.skipLabel}</span>
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path
-              d="M4 6L8 10L12 6"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
+
+        <div className="sdf-nav-row">
+          <div className="sdf-nav-items">
+            {copy.navLabels.map((label, idx) => (
+              <button
+                key={SCENE_BOUNDS[idx].id}
+                type="button"
+                className={`sdf-nav-btn ${activeSceneIdx === idx ? 'is-active' : ''}`}
+                aria-current={activeSceneIdx === idx ? 'step' : undefined}
+                onClick={() => scrollToScene(idx)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <span className="sdf-nav-sep" aria-hidden="true" />
+          <button
+            type="button"
+            className="sdf-skip-btn"
+            aria-label={copy.skipAria}
+            onClick={handleSkipSection}
+          >
+            <span>{copy.skipLabel}</span>
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M4 6L8 10L12 6"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
       </nav>
     </section>
   );
