@@ -27,10 +27,10 @@
 
 ## 3. Bằng chứng trực quan
 
-- [Desktop 1440×900 (VI)](../../../audit-evidence/web-ux-04/exp-desktop-1440-vi.png)
-- [Desktop 1440×900 (KO)](../../../audit-evidence/web-ux-04/exp-desktop-1440-ko.png)
-- [Tablet 768×1024 (VI)](../../../audit-evidence/web-ux-04/exp-tablet-768x1024.png)
-- [Mobile 390×844 (VI)](../../../audit-evidence/web-ux-04/exp-mobile-390x844.png)
+- `Desktop 1440×900 (VI)`
+- `Desktop 1440×900 (KO)`
+- `Tablet 768×1024 (VI)`
+- `Mobile 390×844 (VI)`
 
 ## 4. Demo URL
 

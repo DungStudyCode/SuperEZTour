@@ -1160,3 +1160,80 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Dependencies | `WEB-FIX` (Restore Brand Closing Screen) |
 | Blockers | Không ghi nhận (`Wave 02 LOCKED · Production NO-GO`) |
 | Last Updated | 2026-12-08 |
+
+
+### WEB-UX-09
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | WEB-UX-09 |
+| Owner | WEB_AGENT |
+| Objective | PA1 Da Nang Destination Experience Separation: tách `/destinations/da-nang` (Discovery) và `/destinations/da-nang/itinerary` (Itinerary & Commerce), chuẩn hóa Shared Destination Navbar theo route, lazy-load độc lập, cleanup GSAP/Lenis/WebGL, bảo toàn My Trip, Shared Commerce, Consultation V2 và Brand Closing Screen |
+| Status | REVIEW · `READY_FOR_OWNER_REVIEW` |
+| Write Scope | `apps/web/src/App.jsx`, `apps/web/src/features/destinations/DestinationPage.jsx`, `apps/web/src/features/destinations/data/{destinationNav.config.js,destinationRoutes.config.js,destinationRoutes.test.js}`, `apps/web/src/features/destinations/components/DestinationHeader/DestinationHeader.{jsx,css}`, `apps/web/src/features/destinations/components/DaNang/`, `apps/web/src/features/destinations/components/{AirplanePortal/AirplanePortalScene.jsx,CinematicEnding/CinematicEndingScene.jsx}`, `apps/web/src/context/ConsultationContext.jsx`, `apps/web/src/services/consultationIntake.js`, `apps/web/src/components/layout/{FloatingActions/FloatingActions.jsx,MegaMenu/MegaMenu.jsx}`, `apps/web/src/pages/Home/sections/ProductCollection/productCategories.js`, `apps/web/src/hooks/useNavbarScroll.js`, `audit-evidence/web-ux-09/` |
+| Shared Resources | Bảo toàn MT-03, Shared Commerce, `DATA-UNIFICATION-01`, Shared Footer, Hanoi Experience Page, `apps/api/`, `apps/admin/`, `packages/contracts/` và toàn bộ Stage Gates (`Wave 02 LOCKED · Production NO-GO`) |
+| Dependencies | `WEB-UX-02`–`08`, `MT-03`, Shared Catalog API & Protected Preview (`https://localhost:3443/`) |
+| Blockers | Không ghi nhận |
+| Last Updated | 2026-12-12 |
+
+
+### WEB-UX-10
+
+| Trường | Giá trị |
+|---|---|
+| Task ID | WEB-UX-10 |
+| Owner | WEB_AGENT |
+| Objective | V2 PA4 — Signature Immersive Storytelling cho Screen 02 (`#discover`) trên `/destinations/da-nang`: 5 phân cảnh liên tục (First Impression depth masking, Why Da Nang? 3-layer asymmetric collage, Designed for Your Holiday 4 khung đứng tương tác, The Beauty of Central Vietnam cuộn ngang 4 điểm đến, Travel at a Glance nền trắng ngà + 6 Signature SVG Icons), master timeline 980vh (60% reading hold mỗi phân cảnh), quick scene nav + Skip, Korean-first & VI, Desktop/Laptop/Tablet/Mobile & reduced-motion |
+| Status | REVIEW · `READY_FOR_OWNER_UI_UX_REVIEW` |
+| Write Scope | `apps/web/src/features/destinations/components/DaNang/DestinationFilm/`, `apps/web/src/features/destinations/components/DaNang/DaNangDiscoveryPage.jsx`, `apps/web/public/assets/destinations/da-nang/film/`, `docs/reports/web/WEB-UX-10_SIGNATURE-DESTINATION-FILM_REPORT.md`, `audit-evidence/web-ux-10/` |
+| Shared Resources | Bảo toàn Screen 01 (`AirplanePortalScene`), Shared Destination Navbar, Screen 03+ (`Interactive3DMap`, `CulinaryFilmScene`, `CinematicEndingScene`, `SharedFooter`), `/destinations/da-nang/itinerary`, My Trip, Shared Commerce, Hanoi và `DATA-UNIFICATION-01` |
+| Dependencies | `WEB-UX-09` (Discovery route separation) |
+| Blockers | Không ghi nhận (`Wave 02 LOCKED · Production NO-GO`; chưa triển khai Screen 03) |
+| Last Updated | 2026-12-12 |
+
+### MT-04
+
+| Field | Value |
+|---|---|
+| Owner | WEB_AGENT |
+| Objective | Premium My Trip presentation and localhost verification |
+| Status | REVIEW · MT04_UIUX_READY_FOR_OWNER_REVIEW |
+| Write Scope | MyTrip.jsx, myTrip.css, MT-04 evidence and web report, Project Status and Documentation Index |
+| Shared Resources | Existing protected localhost runtime and public catalog, read-only |
+| Dependencies | MT-03 |
+| Last Updated | 2026-12-12 |
+
+### AUTH-01
+
+| Field | Value |
+|---|---|
+| Owner | WEB_AGENT |
+| Objective | Refine customer authentication UI, isolate review fixtures and enforce verified states |
+| Status | REVIEW · AUTH01_UI_REFINED_READY_FOR_OWNER_REVIEW |
+| Write Scope | Customer account feature, Customer App provider, shared Customer Header and DestinationHeader account slot, report and Playwright evidence |
+| Shared Resources | WEB-UX-09 is in review. Amend only provider mount and account control insertion points. WEB-UX-10 active film scope is separate. |
+| Dependencies | Existing KO/VI context and protected localhost runtime |
+| Last Updated | 2026-12-12 |
+
+### NAVBAR-01
+
+| Field | Value |
+|---|---|
+| Owner | WEB_AGENT |
+| Objective | Refine Shared Customer Navbar layout and disclosures, verify KO/VI and responsive in browser |
+| Status | REVIEW · NAVBAR01_READY_FOR_OWNER_REVIEW |
+| Write Scope | Shared Header and mobile navigation presentation, Navbar-only My Trip and account adapters/styles, report and Playwright evidence |
+| Shared Resources | AUTH-01 and MT-04 are in review. WEB-UX-10 active film scope is separate. Existing protected localhost runtime. |
+| Dependencies | Shared Customer Header, AUTH-01, MT-04 |
+| Last Updated | 2026-12-12 |
+
+### AUTH-01B
+
+| Field | Value |
+|---|---|
+| Owner | WEB_AGENT |
+| Objective | Complete Customer and Admin account UI, adapter boundaries and isolated browser verification |
+| Status | IN_PROGRESS |
+| Write Scope | Customer account feature and entry links; Admin customers feature, route/navigation and CRM link slot; docs and task evidence |
+| Shared Resources | AUTH-01, NAVBAR-01 and destination film are in review. Active accommodation files, Shared Database, auth guard and My Trip store stay outside write scope. |
+| Last Updated | 2026-12-12 |

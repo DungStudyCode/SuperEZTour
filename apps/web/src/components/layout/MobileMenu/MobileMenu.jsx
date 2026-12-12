@@ -8,7 +8,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { CollectionLink, DestinationLinks, ProductLinks } from '../MegaMenu/MegaMenu';
 import './MobileMenu.css';
 
-export default function MobileMenu({ onClose, onOpenQuoteModal, onOpenSearch, menuItems, tripLabel }) {
+export default function MobileMenu({ onClose, onOpenQuoteModal, onOpenSearch, menuItems, tripLabel, consultationLabel }) {
   const dialog = useRef(null);
   const closeButton = useRef(null);
   const { isKorean, setLanguage, t } = useLanguage();
@@ -62,7 +62,7 @@ export default function MobileMenu({ onClose, onOpenQuoteModal, onOpenSearch, me
             <button type="button" className="mobile-primary-cta-btn" onClick={() => {
               dismiss();
               onOpenQuoteModal?.({ source: 'mobile-menu' });
-            }}>{t('nav.primaryCta', '맞춤 여행 상담')}</button>
+            }}>{consultationLabel}</button>
           </div>
           <nav aria-label={isKorean ? '주요 메뉴' : 'Điều hướng chính'}>
             {menuItems.map(([type, label]) => (

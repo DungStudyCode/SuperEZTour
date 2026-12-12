@@ -44,10 +44,10 @@ Chỉ chỉnh sửa **icon thanh điều hướng 6 mục** và **Section 02 (`S
 - **Build & Unit Tests:** `npm run build --workspace @superez/web` **PASS** (`✓ built in 8.40s`); `npm test --workspace @superez/web` **PASS** (`39/39`).
 - **Playwright Live Verification:** `0` console errors, `0` broken images, `overflowX: false`, `uniqueNavIcons: 6/6`, `metaRibbonCount: 0`.
 - **Screenshots (`audit-evidence/acc-web-06/`):**
-  - KO Desktop (`1440px`): [01_ko_s02_desktop_1440.png](../../../audit-evidence/acc-web-06/01_ko_s02_desktop_1440.png)
-  - VI Desktop (`1440px`): [02_vi_s02_desktop_1440.png](../../../audit-evidence/acc-web-06/02_vi_s02_desktop_1440.png)
-  - VI Mobile (`390px`): [03_vi_s02_mobile_390.png](../../../audit-evidence/acc-web-06/03_vi_s02_mobile_390.png)
-  - KO Mobile (`390px`): [04_ko_s02_mobile_390.png](../../../audit-evidence/acc-web-06/04_ko_s02_mobile_390.png)
+  - KO Desktop (`1440px`): `01_ko_s02_desktop_1440.png`
+  - VI Desktop (`1440px`): `02_vi_s02_desktop_1440.png`
+  - VI Mobile (`390px`): `03_vi_s02_mobile_390.png`
+  - KO Mobile (`390px`): `04_ko_s02_mobile_390.png`
 
 ---
 
@@ -77,9 +77,9 @@ Chỉ chỉnh sửa **icon thanh điều hướng 6 mục** và **Section 02 (`S
 7. **Build & Verification:** `npm run build --workspace @superez/web` PASS (`8.31s`), `39/39` unit tests PASS, Playwright KO/VI Desktop & Mobile `0` console errors, `overflowX: false`.
 
 ### Screenshots PA1 (`audit-evidence/acc-web-06/`)
-- KO Desktop (`1440px`): [pa1_01_ko_desktop_1440.png](../../../audit-evidence/acc-web-06/pa1_01_ko_desktop_1440.png)
-- VI Desktop (`1440px`): [pa1_02_vi_desktop_1440.png](../../../audit-evidence/acc-web-06/pa1_02_vi_desktop_1440.png)
-- VI Mobile (`390px`): [pa1_03_vi_mobile_390.png](../../../audit-evidence/acc-web-06/pa1_03_vi_mobile_390.png)
-- KO Mobile (`390px`): [pa1_04_ko_mobile_390.png](../../../audit-evidence/acc-web-06/pa1_04_ko_mobile_390.png)
+- KO Desktop (`1440px`): `pa1_01_ko_desktop_1440.png`
+- VI Desktop (`1440px`): `pa1_02_vi_desktop_1440.png`
+- VI Mobile (`390px`): `pa1_03_vi_mobile_390.png`
+- KO Mobile (`390px`): `pa1_04_ko_mobile_390.png`
 
 **STATUS: READY_FOR_OWNER_UI_REVIEW**

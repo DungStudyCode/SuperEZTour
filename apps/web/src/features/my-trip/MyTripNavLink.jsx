@@ -26,6 +26,7 @@ export default function MyTripNavLink({
   label,
   onClick,
   showIcon = true,
+  badgeLimit,
 }) {
   const { isKorean } = useLanguage();
   const location = useLocation();
@@ -59,7 +60,7 @@ export default function MyTripNavLink({
           className="mt-nav-badge"
           aria-label={isKorean ? `담은 서비스 ${itemCount}개` : `${itemCount} dịch vụ đã lưu`}
         >
-          {itemCount}
+          {badgeLimit && itemCount > badgeLimit ? badgeLimit + '+' : itemCount}
         </span>
       )}
     </Link>

@@ -8,8 +8,8 @@ Hyatt Regency Danang Resort and Spa · Hồ sơ kiểm thử, UUID `d0accea5-0e3
 
 - [Admin Hyatt](http://localhost:3000/admin/products/accommodation/d0accea5-0e38-46b6-bae3-53205d61f02c)
 - [Customer Preview VI](http://localhost:3000/marketplace/admin-preview/accommodation/d0accea5-0e38-46b6-bae3-53205d61f02c?lang=vi) · [KO](http://localhost:3000/marketplace/admin-preview/accommodation/d0accea5-0e38-46b6-bae3-53205d61f02c?lang=ko). Cần phiên Admin.
-- [Nhập tóm tắt](../../../audit-evidence/acc-admin-usability-01/01-admin-content-entry.png) · [Nhập tiện ích](../../../audit-evidence/acc-admin-usability-01/02-amenity-entry.png) · [Nhập phòng ngủ](../../../audit-evidence/acc-admin-usability-01/03-suite-bedroom-entry.png)
-- [Ảnh Preview VI](../../../audit-evidence/acc-admin-usability-01/04-customer-preview-vi.png) · [Drawer FSO](../../../audit-evidence/acc-admin-usability-01/05-customer-suite-detail.png) · [Ảnh Preview KO](../../../audit-evidence/acc-admin-usability-01/06-customer-preview-ko.png)
+- `Nhập tóm tắt` · `Nhập tiện ích` · `Nhập phòng ngủ`
+- `Ảnh Preview VI` · `Drawer FSO` · `Ảnh Preview KO`
 
 ## Nguồn và giới hạn dữ liệu
 

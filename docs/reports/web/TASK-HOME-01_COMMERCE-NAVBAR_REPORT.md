@@ -15,7 +15,7 @@
 
 - Web tests 39/39 và locale parity PASS. Vite production build PASS, có cảnh báo kích thước chunk.
 - Chromium 1440, 1024, 768, 390 và 320 px: kiểm hai Mega Menu, KO/VI, nội dung/destinations, Search, CTA tư vấn, Enter/Tab/Escape, click outside, focus return và overflow. Console Home không ghi nhận lỗi trong lượt kiểm. Route Đà Nẵng có đủ anchor cho Trip Builder, Lưu trú và Ẩm thực. Đã mở Trip Builder từ Navbar và xác nhận deep link cuộn tới section. Route Hà Nội mở từ drawer mobile.
-- [Desktop · Product Mega Menu](../../../audit-evidence/home-01-products-desktop.png) · [Mobile · Destination drawer](../../../audit-evidence/home-01-destinations-mobile.png).
+- `Desktop · Product Mega Menu` · `Mobile · Destination drawer`.
 
 ## Limitations
 

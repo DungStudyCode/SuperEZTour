@@ -16,10 +16,10 @@
 >   - Residence: `Residence 2 phòng ngủ hướng vườn` (1 ảnh), `Residence 3 phòng ngủ hướng vườn` (1 ảnh), `Residence 3 phòng ngủ hướng biển` (1 ảnh)
 >   - Villa: `Villa hồ bơi 3 phòng ngủ sát biển` (1 ảnh)
 > - **Screenshots Customer Preview có ảnh thật (`audit-evidence/acc-web-04/`):**
->   - Hero & Full-width Gallery thật (KO): [real-01-ko-hero-gallery-1440.png](../../../audit-evidence/acc-web-04/real-01-ko-hero-gallery-1440.png)
->   - Toàn trang KO (`1440px`): [real-02-ko-fullpage-1440.png](../../../audit-evidence/acc-web-04/real-02-ko-fullpage-1440.png)
->   - Room Explorer với 8 hạng phòng có ảnh thật (KO): [real-03-ko-rooms-with-photos-1440.png](../../../audit-evidence/acc-web-04/real-03-ko-rooms-with-photos-1440.png)
->   - Toàn trang VI (`1440px`): [real-04-vi-fullpage-1440.png](../../../audit-evidence/acc-web-04/real-04-vi-fullpage-1440.png)
+>   - Hero & Full-width Gallery thật (KO): `real-01-ko-hero-gallery-1440.png`
+>   - Toàn trang KO (`1440px`): `real-02-ko-fullpage-1440.png`
+>   - Room Explorer với 8 hạng phòng có ảnh thật (KO): `real-03-ko-rooms-with-photos-1440.png`
+>   - Toàn trang VI (`1440px`): `real-04-vi-fullpage-1440.png`
 
 ---
 
@@ -81,13 +81,13 @@
 - **Customer Preview PA4 (VI):** `http://localhost:3000/marketplace/admin-preview/accommodation/d0accea5-0e38-46b6-bae3-53205d61f02c?lang=vi`
 
 **Screenshots (`audit-evidence/acc-web-04/`, 0 console errors):**
-- Toàn trang KO (`1440px`): [01-ko-fullpage-1440.png](../../../audit-evidence/acc-web-04/01-ko-fullpage-1440.png)
-- Hero & Editorial Overview (KO): [02-ko-hero-overview-1440.png](../../../audit-evidence/acc-web-04/02-ko-hero-overview-1440.png)
-- 14 Tiện ích · 6 nhóm lọc (KO): [03-ko-amenities-1440.png](../../../audit-evidence/acc-web-04/03-ko-amenities-1440.png)
-- Chi tiết **Hotel Room** (`오션뷰 트윈` có ảnh thật): [04-detail-hotel-room-ovt.png](../../../audit-evidence/acc-web-04/04-detail-hotel-room-ovt.png)
-- Chi tiết **Suite** (`2 베드룸 오션뷰 패밀리 스위트`, 2 phòng ngủ): [05-detail-suite-fso.png](../../../audit-evidence/acc-web-04/05-detail-suite-fso.png)
-- Chi tiết **Residence** (`3 베드룸 오션뷰 레지던스`, `165–224㎡`): [06-detail-residence-r3o.png](../../../audit-evidence/acc-web-04/06-detail-residence-r3o.png)
-- Chi tiết **Villa** (`3 베드룸 비치프런트 풀 빌라`, `307㎡`): [07-detail-villa-bfv.png](../../../audit-evidence/acc-web-04/07-detail-villa-bfv.png)
-- Toàn trang VI (`1440px`): [08-vi-fullpage-1440.png](../../../audit-evidence/acc-web-04/08-vi-fullpage-1440.png)
-- Tablet `768px` (VI): [09-vi-tablet-768.png](../../../audit-evidence/acc-web-04/09-vi-tablet-768.png)
-- Mobile `390px` (VI): [10-vi-mobile-390.png](../../../audit-evidence/acc-web-04/10-vi-mobile-390.png)
+- Toàn trang KO (`1440px`): `01-ko-fullpage-1440.png`
+- Hero & Editorial Overview (KO): `02-ko-hero-overview-1440.png`
+- 14 Tiện ích · 6 nhóm lọc (KO): `03-ko-amenities-1440.png`
+- Chi tiết **Hotel Room** (`오션뷰 트윈` có ảnh thật): `04-detail-hotel-room-ovt.png`
+- Chi tiết **Suite** (`2 베드룸 오션뷰 패밀리 스위트`, 2 phòng ngủ): `05-detail-suite-fso.png`
+- Chi tiết **Residence** (`3 베드룸 오션뷰 레지던스`, `165–224㎡`): `06-detail-residence-r3o.png`
+- Chi tiết **Villa** (`3 베드룸 비치프런트 풀 빌라`, `307㎡`): `07-detail-villa-bfv.png`
+- Toàn trang VI (`1440px`): `08-vi-fullpage-1440.png`
+- Tablet `768px` (VI): `09-vi-tablet-768.png`
+- Mobile `390px` (VI): `10-vi-mobile-390.png`

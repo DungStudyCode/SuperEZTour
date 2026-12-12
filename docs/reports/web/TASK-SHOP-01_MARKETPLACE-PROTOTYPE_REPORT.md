@@ -16,7 +16,7 @@
 
 - Chromium 1440/820/390 px xác nhận grid 4/3/2 cột và không tràn ngang. Kiểm KO/VI, 11 mục điều hướng, 10 điểm đến, facet lưu trú và xe riêng, giá/đơn vị, drawer mobile, empty/reset, CTA chi tiết prototype, Load More 8→16 và Back/Forward khôi phục filter/sort. Click từ HOME-03 mở đúng Tour riêng, kiểm đủ 10 URL, CTA tất cả và 4 link cũ. Console không ghi nhận lỗi trong lượt kiểm Marketplace.
 - Kiểm tra dữ liệu mục tiêu đạt với category mapping, search không dấu, destination, facet, basis/range/sort và quote-only. Web **39/39**, Commerce **31/31**, production build **PASS** với cảnh báo kích thước chunk. Bundle production không chứa route hoặc fixture marker SHOP-01.
-- [Desktop](../../../audit-evidence/shop-01-desktop.png) · [Mobile](../../../audit-evidence/shop-01-mobile.png).
+- `Desktop` · `Mobile`.
 
 ## Limitations
 

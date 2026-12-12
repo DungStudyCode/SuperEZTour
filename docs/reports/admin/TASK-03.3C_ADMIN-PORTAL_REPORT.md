@@ -61,7 +61,7 @@ Admin browser checks include valid/invalid login, page refresh, real dashboard, 
 
 Desktop, tablet and mobile layout checks used 1440 / 820 / 390 px. Screenshots contain only login or masked/operational synthetic dashboard state. The initial route bundle reported about 469.5 kB JS and 114.8 kB gzip; Dashboard, Leads and Employees load separate route chunks. This is local build/functional evidence, not production latency or an exhaustive assistive-technology audit.
 
-[Desktop dashboard](../../../audit-evidence/task03.3c-admin-portal-ui-implementation/dashboard-desktop.png) · [Tablet dashboard](../../../audit-evidence/task03.3c-admin-portal-ui-implementation/dashboard-tablet.png) · [Mobile dashboard](../../../audit-evidence/task03.3c-admin-portal-ui-implementation/dashboard-mobile.png) · [Desktop login](../../../audit-evidence/task03.3c-admin-portal-ui-implementation/login-desktop.png) · [Mobile login](../../../audit-evidence/task03.3c-admin-portal-ui-implementation/login-mobile.png).
+`Desktop dashboard` · `Tablet dashboard` · `Mobile dashboard` · `Desktop login` · `Mobile login`.
 
 ## Source, data and runtime
 

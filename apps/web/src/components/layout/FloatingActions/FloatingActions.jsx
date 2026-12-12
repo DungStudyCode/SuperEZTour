@@ -400,7 +400,7 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
       localTripEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
-    navigate('/destinations/da-nang#trip-builder');
+    navigate('/destinations/da-nang/itinerary#trip-builder');
   };
 
   // Future AI backend message sender (never generates fake replies when adapter.isAvailable === false)

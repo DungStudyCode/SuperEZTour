@@ -11,6 +11,22 @@ coverage/
 .vite/
 .local-postgres/
 .playwright-mcp/
+.playwright-cli/
+playwright-report/
+test-results/
+blob-report/
+*.trace.zip
+
+# Visual test evidence & temporary screen recordings (prevent repo bloat)
+audit-evidence/**/*.png
+audit-evidence/**/*.jpg
+audit-evidence/**/*.jpeg
+audit-evidence/**/*.webp
+audit-evidence/**/*.gif
+audit-evidence/**/*.webm
+audit-evidence/**/*.mp4
+audit-evidence/**/*.zip
+audit-evidence/**/*.har
 
 # Logs & Local overrides
 logs/

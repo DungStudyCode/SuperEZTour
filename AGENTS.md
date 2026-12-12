@@ -18,6 +18,14 @@ Dùng chung workspace Enterprise Monorepo hiện tại. Chỉ sửa phạm vi đ
 
 Không ghi đè công việc của agent khác. Tiếp tục phần độc lập khi xung đột chỉ ảnh hưởng một phần. Tự xử lý lỗi kỹ thuật thông thường trong phạm vi đã duyệt. Không đọc toàn bộ lịch sử hoặc tạo báo cáo trùng lặp.
 
+## Tiêu chuẩn giao diện Customer
+
+Thiết kế giao diện Customer theo tiêu chuẩn sản phẩm thương mại ngay từ đầu. Hoàn thiện luồng, kiểm tra trên giao diện thực tế, sau đó cải thiện dựa trên kết quả đánh giá.
+
+Giao diện Customer chỉ hiển thị nội dung dành cho khách. Cấm hiển thị nhãn Bản demo, Demo, Prototype, Preview, Mock, email và tài khoản thử, dữ liệu kiểm thử, hướng dẫn nghiệm thu, thông báo kỹ thuật nội bộ và giải thích về trạng thái phát triển Backend/API. Đặt dữ liệu kiểm thử trong bộ kiểm thử cô lập và ghi hướng dẫn nghiệm thu trong tài liệu nội bộ.
+
+Chỉ xác nhận hoàn thành tác vụ sau khi có kết quả xác thực từ hệ thống. Khi chức năng tạm thời chưa sử dụng được, hiển thị thông báo phù hợp với khách và giữ các luồng đang hoạt động.
+
 ## Hai cấp AI
 
 | Cấp | Data Unification (`DATA-UNIFICATION-01`) | Full-stack Product Development |
@@ -59,6 +67,12 @@ Trước khi phát hành tính năng, kiểm thử production build với cấu 
 
 ### Artifact Retention Policy
 
+- **Quy định Screenshot & Visual Evidence (áp dụng cho cả WEB_AGENT và ADMIN_AGENT):**
+  - Không tự động lưu screenshot vào repository sau mỗi nhiệm vụ.
+  - Chỉ chụp screenshot khi Product Owner yêu cầu hoặc thực sự cần xác minh UI.
+  - Ưu tiên lưu screenshot và video tạm ngoài repository (ví dụ thư mục scratch ngoài repo).
+  - Dọn tài nguyên kiểm thử tạm sau khi hoàn thành nhiệm vụ.
+  - Không commit screenshot nghiệm thu nếu chưa được Product Owner yêu cầu.
 - Khi đóng task, giữ báo cáo cuối và bằng chứng bắt buộc. Dọn screenshot, video, trace, Playwright results, test media, build tạm, cache và bản trùng đã hết vòng đời.
 - Kiểm tra cả tracked, untracked và ignored. Đối chiếu tham chiếu trong báo cáo, dependency, file ownership và runtime trước khi xóa. Cập nhật liên kết bị ảnh hưởng trong cùng lượt.
 - Giữ product media, source assets, dữ liệu đang dùng và bằng chứng bảo mật/forensic. Phối hợp ADMIN_AGENT trước khi thay đổi bộ lưu giữ DATA-UNIFICATION-01. Bảo vệ backup, release candidate, certificate, device enrollment, checkpoint, rollback artifacts và Local DB/media đến khi G4 được duyệt riêng.

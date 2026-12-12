@@ -89,7 +89,14 @@ export const ConsultationProvider = ({ children }) => {
       setQuickEntry(null);
       return;
     }
-    const seed = quickSeed({ ...legacy, route: window.location.pathname }, options);
+    const rawRoute = window.location.pathname;
+    const normalizedRoute =
+      options.privateTour &&
+      legacy.source === 'private-tour-trip-builder' &&
+      rawRoute.endsWith('/itinerary')
+        ? rawRoute.replace(/\/itinerary$/, '')
+        : rawRoute;
+    const seed = quickSeed({ ...legacy, route: normalizedRoute }, options);
     setQuickEntry({ destinationId: legacy.destinationId, ...seed.entry,
       ...(options.privateTour ? { tourOptions: options } : {}) });
     if (attempts.canEdit(id)) {

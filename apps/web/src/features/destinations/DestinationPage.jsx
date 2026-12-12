@@ -1,58 +1,125 @@
-import React, { useEffect, useLayoutEffect, useState, useMemo, Suspense, lazy } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import React, { useEffect, useLayoutEffect, useState, useMemo, useRef, Suspense, lazy } from 'react';
+import { useParams, useLocation, useNavigationType, Link, Navigate } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { VIETNAM_DESTINATIONS } from '../../data/vietnamDestinations';
 import { useLanguage } from '../../context/LanguageContext';
 import { useConsultation } from '../../context/ConsultationContext';
 import { TripBuilderProvider } from './context/TripBuilderContext';
-import { initSmoothScroll, destroySmoothScroll } from '../../utils/lenisManager';
+import { initSmoothScroll, destroySmoothScroll, getLenis } from '../../utils/lenisManager';
+import { readCurrentScrollY } from '../../hooks/useNavbarScroll';
 import {
   cancelScheduledScrollTriggerRefresh,
   scheduleScrollTriggerRefresh,
 } from './components/DaNang/ViewportLazySection';
+import {
+  isSplitExperienceDestination,
+  normalizeDestinationSlug,
+  resolveDestinationHashRedirect,
+} from './data/destinationRoutes.config';
 import { marketplaceEnabled, marketplacePath } from '../../pages/Marketplace/paths';
 import TravelStyleDiscovery from '../commerce/TravelStyleDiscovery';
 import './styles/destination-theme.css';
 
 gsap.registerPlugin(ScrollTrigger);
 
+// Strictly separate async chunks: Discovery & Itinerary never bundle or mount simultaneously
 const loadHanoiPage = () => import('./components/Hanoi/HanoiExperiencePage');
-const loadDaNangPage = () => import('./components/DaNang/DaNangExperiencePage');
+const loadDaNangDiscoveryPage = () => import('./components/DaNang/DaNangDiscoveryPage');
+const loadDaNangItineraryPage = () => import('./components/DaNang/DaNangItineraryPage');
+
 const HanoiExperiencePage = lazy(loadHanoiPage);
-const DaNangExperiencePage = lazy(loadDaNangPage);
+const DaNangDiscoveryPage = lazy(loadDaNangDiscoveryPage);
+const DaNangItineraryPage = lazy(loadDaNangItineraryPage);
 
 // Module-level config cache eliminates warm-navigation double waterfall & blank flash
 const destinationConfigCache = new Map();
 
-function resolvePublishedDestinationKey(slug) {
-  const normalized = (slug || '').toLowerCase().trim();
-  if (normalized === 'ha-noi' || normalized === 'hanoi' || normalized === 'vietnam-hanoi') {
-    return 'ha-noi';
+// Per-route scroll restoration memory (keyed by history key & pathname)
+const routeScrollMemoryByKey = new Map();
+const routeScrollMemoryByPath = new Map();
+
+function saveRouteScrollPosition(historyKey, pathname) {
+  if (typeof window === 'undefined') return;
+  const y = Math.max(0, Math.round(readCurrentScrollY()));
+  if (historyKey) routeScrollMemoryByKey.set(historyKey, y);
+  if (pathname) routeScrollMemoryByPath.set(pathname, y);
+}
+
+function readSavedRouteScrollPosition(historyKey, pathname) {
+  if (historyKey && routeScrollMemoryByKey.has(historyKey)) {
+    return routeScrollMemoryByKey.get(historyKey);
   }
-  if (normalized === 'da-nang' || normalized === 'danang' || normalized === 'vietnam-danang') {
-    return 'da-nang';
+  if (pathname && routeScrollMemoryByPath.has(pathname)) {
+    return routeScrollMemoryByPath.get(pathname);
+  }
+  return 0;
+}
+
+function cleanupOrphanedScrollTriggers() {
+  try {
+    const all = ScrollTrigger.getAll();
+    for (const st of all) {
+      const trig = st?.trigger;
+      if (!trig || (trig instanceof Element && !trig.isConnected)) {
+        st.kill(true);
+      }
+    }
+    ScrollTrigger.clearScrollMemory?.();
+  } catch {
+    // Ignore GSAP cleanup errors during unmount
+  }
+}
+
+function resolvePublishedDestinationKey(slug) {
+  const canonical = normalizeDestinationSlug(slug);
+  if (canonical === 'ha-noi' || canonical === 'da-nang') {
+    return canonical;
   }
   return null;
 }
 
-const DestinationPage = ({ slugProp }) => {
+const DestinationPage = ({ slugProp, mode = 'discovery' }) => {
   const { slug: routeSlug } = useParams();
+  const location = useLocation();
+  const navigationType = useNavigationType();
+
   const slug = slugProp || routeSlug || 'da-nang';
   const publishedKey = resolvePublishedDestinationKey(slug);
+  const isSplitEnabled = Boolean(publishedKey && isSplitExperienceDestination(publishedKey));
+  const effectiveMode = isSplitEnabled && mode === 'itinerary' ? 'itinerary' : 'discovery';
+  const routeInstanceKey = `${publishedKey || slug}:${effectiveMode}`;
+
   const { language, isKorean } = useLanguage();
   const { openNewConsultation } = useConsultation();
+
+  const restoreTimersRef = useRef([]);
 
   const [configLoader, setConfigLoader] = useState(() =>
     publishedKey ? destinationConfigCache.get(publishedKey) || null : null
   );
 
-  // Dynamically load ONLY the active destination's configuration + page chunk in parallel
+  // 0. LEGACY HASH COMPATIBILITY REDIRECT (e.g. /destinations/da-nang#accommodation -> /destinations/da-nang/itinerary#accommodation)
+  const pendingHashRedirect = useMemo(() => {
+    if (!publishedKey || !isSplitEnabled || !location.hash) return null;
+    return resolveDestinationHashRedirect(publishedKey, effectiveMode, location.hash);
+  }, [publishedKey, isSplitEnabled, effectiveMode, location.hash]);
+
+  // Dynamically load ONLY the active destination's configuration + active route page chunk in parallel
   useEffect(() => {
     let cancelled = false;
     if (!publishedKey) {
       setConfigLoader(null);
       return undefined;
+    }
+
+    // Kick off ONLY the active route's chunk in parallel with config (never preload sibling heavy bundle)
+    if (publishedKey === 'ha-noi') {
+      loadHanoiPage();
+    } else if (effectiveMode === 'itinerary') {
+      loadDaNangItineraryPage();
+    } else {
+      loadDaNangDiscoveryPage();
     }
 
     const cached = destinationConfigCache.get(publishedKey);
@@ -61,16 +128,16 @@ const DestinationPage = ({ slugProp }) => {
       return undefined;
     }
 
-    // Kick off page chunk download in parallel with config to remove sequential waterfall
-    if (publishedKey === 'ha-noi') {
-      loadHanoiPage();
-    } else {
-      loadDaNangPage();
-    }
-
-    const load = publishedKey === 'ha-noi'
-      ? import('./data/ha-noi.config.js').then((m) => ({ key: 'ha-noi', getConfig: m.getLocalizedHaNoiConfig }))
-      : import('./data/da-nang.config.js').then((m) => ({ key: 'da-nang', getConfig: m.getLocalizedDaNangConfig }));
+    const load =
+      publishedKey === 'ha-noi'
+        ? import('./data/ha-noi.config.js').then((m) => ({
+            key: 'ha-noi',
+            getConfig: m.getLocalizedHaNoiConfig,
+          }))
+        : import('./data/da-nang.config.js').then((m) => ({
+            key: 'da-nang',
+            getConfig: m.getLocalizedDaNangConfig,
+          }));
 
     load.then((entry) => {
       destinationConfigCache.set(publishedKey, entry);
@@ -82,7 +149,7 @@ const DestinationPage = ({ slugProp }) => {
     return () => {
       cancelled = true;
     };
-  }, [publishedKey]);
+  }, [publishedKey, effectiveMode]);
 
   // Synchronous localization lookup on language toggle — zero remount, zero scroll reset
   const destination = useMemo(() => {
@@ -90,29 +157,100 @@ const DestinationPage = ({ slugProp }) => {
     return configLoader.getConfig(language);
   }, [publishedKey, configLoader, language]);
 
-  const isLoadingPublished = Boolean(publishedKey && (!configLoader || configLoader.key !== publishedKey));
+  const isLoadingPublished = Boolean(
+    publishedKey && (!configLoader || configLoader.key !== publishedKey)
+  );
   const destinationMeta = VIETNAM_DESTINATIONS.find((d) => d.id === (publishedKey || slug)) || null;
 
-  // Reset scroll synchronously before paint & child IntersectionObservers on warm SPA entry
+  // Reset scroll synchronously before paint on PUSH/REPLACE (or keep ready for POP restoration)
   useLayoutEffect(() => {
-    if (typeof window !== 'undefined' && !window.location.hash) {
+    if (typeof window === 'undefined' || pendingHashRedirect) return;
+    if (location.hash) return;
+    if (navigationType !== 'POP') {
       window.scrollTo(0, 0);
     }
-  }, [slug]);
+  }, [routeInstanceKey, location.hash, navigationType, pendingHashRedirect]);
 
-  // 1. ROUTE LIFECYCLE: Mount, Unmount & Destination navigation ([slug])
+  // 1. ROUTE LIFECYCLE: Smooth Scroll, Scroll Restoration (POP) & Strict GSAP/Lenis Cleanup
   useEffect(() => {
-    if (!window.location.hash) {
-      window.scrollTo(0, 0);
+    if (typeof window === 'undefined' || pendingHashRedirect) return undefined;
+
+    const currentKey = location.key;
+    const currentPath = location.pathname;
+
+    // Clear any leftover scroll restoration timers
+    for (const tid of restoreTimersRef.current) {
+      window.clearTimeout(tid);
     }
-    initSmoothScroll();
+    restoreTimersRef.current = [];
+
+    // Ensure any stale triggers from an unmounted sibling route are purged
+    cleanupOrphanedScrollTriggers();
+
+    const lenis = initSmoothScroll();
+
+    const hasHash = Boolean(location.hash);
+    const savedY = navigationType === 'POP' ? readSavedRouteScrollPosition(currentKey, currentPath) : 0;
+
+    if (!hasHash && navigationType === 'POP' && savedY > 40) {
+      // Reveal lazy sections so scroll height matches the previous visit before restoring
+      if (savedY > window.innerHeight * 0.7) {
+        window.dispatchEvent(new Event('superez:reveal-destination-sections'));
+      }
+
+      const applyRestoredScroll = () => {
+        const activeLenis = getLenis();
+        ScrollTrigger.sort();
+        ScrollTrigger.refresh();
+        if (activeLenis && typeof activeLenis.scrollTo === 'function') {
+          activeLenis.resize();
+          activeLenis.scrollTo(savedY, { immediate: true, force: true });
+        } else {
+          window.scrollTo({ top: savedY, behavior: 'auto' });
+        }
+      };
+
+      applyRestoredScroll();
+      restoreTimersRef.current.push(window.setTimeout(applyRestoredScroll, 180));
+      restoreTimersRef.current.push(window.setTimeout(applyRestoredScroll, 520));
+    } else if (!hasHash) {
+      window.scrollTo(0, 0);
+      if (lenis && typeof lenis.scrollTo === 'function') {
+        lenis.scrollTo(0, { immediate: true, force: true });
+      }
+    }
+
+    // Track scroll position continuously so Browser Back/Forward restores accurately
+    let scrollSaveRaf = 0;
+    const onTrackScroll = () => {
+      if (scrollSaveRaf) return;
+      scrollSaveRaf = window.requestAnimationFrame(() => {
+        scrollSaveRaf = 0;
+        saveRouteScrollPosition(currentKey, currentPath);
+      });
+    };
+    window.addEventListener('scroll', onTrackScroll, { passive: true });
+    lenis?.on?.('scroll', onTrackScroll);
 
     return () => {
+      if (scrollSaveRaf) window.cancelAnimationFrame(scrollSaveRaf);
+      for (const tid of restoreTimersRef.current) {
+        window.clearTimeout(tid);
+      }
+      restoreTimersRef.current = [];
+
+      saveRouteScrollPosition(currentKey, currentPath);
+      window.removeEventListener('scroll', onTrackScroll);
+      lenis?.off?.('scroll', onTrackScroll);
+
       cancelScheduledScrollTriggerRefresh();
       destroySmoothScroll();
-      ScrollTrigger.clearScrollMemory?.();
+      // Allow child component cleanups (ctx.revert / mm.revert / WebGL dispose) to finish, then sweep orphans
+      window.requestAnimationFrame(() => {
+        cleanupOrphanedScrollTriggers();
+      });
     };
-  }, [slug]);
+  }, [routeInstanceKey, location.key, location.pathname, location.hash, navigationType, pendingHashRedirect]);
 
   // 2. LANGUAGE & SEO METADATA LIFECYCLE
   useEffect(() => {
@@ -135,9 +273,15 @@ const DestinationPage = ({ slugProp }) => {
       ? destination.nameKr || destination.name
       : destination.name || destination.nameVi || destination.nameKr;
 
-    document.title = isKorean
-      ? `${destTitle} — 럭셔리 프라이빗 맞춤 여행 | Super EZ Tour`
-      : `${destTitle} — Trải nghiệm Độc Bản 3D | Super EZ Tour - Tour Riêng 100%`;
+    if (effectiveMode === 'itinerary') {
+      document.title = isKorean
+        ? `${destTitle} 추천 일정 · 프라이빗 서비스 | Super EZ Tour`
+        : `${destTitle} — Lịch trình & Dịch vụ Tour Riêng | Super EZ Tour`;
+    } else {
+      document.title = isKorean
+        ? `${destTitle} — 럭셔리 프라이빗 맞춤 여행 | Super EZ Tour`
+        : `${destTitle} — Khám phá Trải nghiệm 3D | Super EZ Tour - Tour Riêng 100%`;
+    }
 
     document.documentElement.lang = isKorean ? 'ko' : 'vi';
 
@@ -145,7 +289,7 @@ const DestinationPage = ({ slugProp }) => {
       document.title = origTitle;
       document.documentElement.lang = origLang || 'ko';
     };
-  }, [destination, isKorean, destinationMeta, slug]);
+  }, [destination, effectiveMode, isKorean, destinationMeta, slug]);
 
   // 3. SINGLE DEBOUNCED LAYOUT-AWARE SCROLLTRIGGER REFRESH (Handles mount & KO <-> VI toggle)
   useEffect(() => {
@@ -165,10 +309,14 @@ const DestinationPage = ({ slugProp }) => {
     return () => {
       isCancelled = true;
     };
-  }, [language, destination]);
+  }, [language, destination, effectiveMode]);
+
+  if (pendingHashRedirect) {
+    return <Navigate to={pendingHashRedirect} replace />;
+  }
 
   if (isLoadingPublished) {
-    return <div style={{ minHeight: '100vh', background: '#0c1117' }} aria-busy="true" />;
+    return <div style={{ minHeight: '100vh', background: '#061426' }} aria-busy="true" />;
   }
 
   if (!destination) {
@@ -199,7 +347,10 @@ const DestinationPage = ({ slugProp }) => {
           {destinationMeta && <TravelStyleDiscovery destination={destinationMeta.id} />}
           <div className="dest-coming-soon-actions">
             {marketplaceEnabled && destinationMeta && (
-              <Link className="dest-coming-soon-btn" to={`${marketplacePath}?destination=${encodeURIComponent(destinationMeta.id)}`}>
+              <Link
+                className="dest-coming-soon-btn"
+                to={`${marketplacePath}?destination=${encodeURIComponent(destinationMeta.id)}`}
+              >
                 {isKorean ? '여행 상품' : 'Sản phẩm du lịch'}
               </Link>
             )}
@@ -226,11 +377,25 @@ const DestinationPage = ({ slugProp }) => {
 
   return (
     <TripBuilderProvider destinationConfig={destination}>
-      <Suspense fallback={<div style={{ minHeight: '100vh', background: '#0c1117' }} aria-busy="true" />}>
+      <Suspense fallback={<div style={{ minHeight: '100vh', background: '#061426' }} aria-busy="true" />}>
         {destination.id === 'ha-noi' ? (
-          <HanoiExperiencePage destination={destination} onOpenConsultModal={openNewConsultation} />
+          <HanoiExperiencePage
+            key="ha-noi:discovery"
+            destination={destination}
+            onOpenConsultModal={openNewConsultation}
+          />
+        ) : effectiveMode === 'itinerary' ? (
+          <DaNangItineraryPage
+            key="da-nang:itinerary"
+            destination={destination}
+            onOpenConsultModal={openNewConsultation}
+          />
         ) : (
-          <DaNangExperiencePage destination={destination} onOpenConsultModal={openNewConsultation} />
+          <DaNangDiscoveryPage
+            key="da-nang:discovery"
+            destination={destination}
+            onOpenConsultModal={openNewConsultation}
+          />
         )}
       </Suspense>
     </TripBuilderProvider>

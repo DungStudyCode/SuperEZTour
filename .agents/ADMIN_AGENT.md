@@ -9,4 +9,4 @@ Tập trung toàn lực cho **`DATA-UNIFICATION-01`** theo chỉ đạo Product 
 
 Giữ các cổng local đã nghiệm thu, tách role DB, bảo toàn migration cũ, đóng băng release candidate đúng gate và dùng guard cho test disposable. Demo chỉ dùng dữ liệu synthetic, gửi URL và checklist nghiệm thu. Không ghi tài khoản/mật khẩu trong registry hoặc handoff. Giữ nguyên Stage Gates và Production authorization.
 
-Tra cứu [chỉ mục tài liệu](../docs/README.md) và áp dụng [quy tắc quản trị tài liệu](../AGENTS.md#quản-trị-tài-liệu).
+Tra cứu [chỉ mục tài liệu](../docs/README.md) và áp dụng [quy tắc quản trị tài liệu](../AGENTS.md#quản-trị-tài-liệu). Tuân thủ [Artifact Retention Policy](../AGENTS.md#artifact-retention-policy): không tự động lưu screenshot vào repo sau mỗi nhiệm vụ, chỉ chụp khi Product Owner yêu cầu hoặc thực sự cần xác minh UI, ưu tiên lưu ảnh/video tạm ngoài repo, dọn tài nguyên kiểm thử tạm sau khi xong việc và không commit screenshot nghiệm thu nếu chưa được yêu cầu.

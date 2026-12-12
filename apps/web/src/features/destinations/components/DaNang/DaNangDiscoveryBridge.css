@@ -1,0 +1,273 @@
+/* ==========================================================================
+   Da Nang Discovery -> Itinerary Editorial Transition Bridges (WEB-UX-09)
+   Coastal Luxury Navy (#061426 / #0A2042) & Champagne Gold (#D4B478)
+   ========================================================================== */
+
+/* Compact Ribbon (below Discovery Atlas) */
+.dn-discovery-ribbon {
+  background: linear-gradient(90deg, #07162b 0%, #0b2242 50%, #07162b 100%);
+  border-top: 1px solid rgba(212, 180, 120, 0.16);
+  border-bottom: 1px solid rgba(212, 180, 120, 0.16);
+  padding: 1rem 0;
+}
+
+.dn-discovery-ribbon__inner {
+  width: 100%;
+  max-width: var(--layout-container-max, 1440px);
+  margin-inline: auto;
+  padding-inline: var(--layout-container-px, 32px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  flex-wrap: wrap;
+}
+
+.dn-discovery-ribbon__copy {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.dn-discovery-ribbon__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: rgba(212, 180, 120, 0.12);
+  border: 1px solid rgba(212, 180, 120, 0.3);
+  color: #e4c992;
+  flex-shrink: 0;
+}
+
+.dn-discovery-ribbon__text {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: rgba(247, 245, 239, 0.86);
+}
+
+.dn-discovery-ribbon__text strong {
+  color: #f3dfb3;
+  font-weight: 700;
+}
+
+.dn-discovery-ribbon__sep {
+  margin: 0 0.5rem;
+  color: rgba(212, 180, 120, 0.55);
+}
+
+.dn-discovery-ribbon__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.62rem 1.25rem;
+  border-radius: 9999px;
+  background: rgba(255, 104, 30, 0.14);
+  border: 1px solid rgba(255, 104, 30, 0.55);
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+}
+
+.dn-discovery-ribbon__cta:hover {
+  background: #ff681e;
+  border-color: #ff681e;
+  transform: translateY(-1px);
+}
+
+.dn-discovery-ribbon__cta:focus-visible {
+  outline: 2px solid #ff681e;
+  outline-offset: 3px;
+}
+
+/* Full Editorial Transition Band (after Culinary, before Brand Closing Screen) */
+.dn-discovery-bridge {
+  position: relative;
+  background:
+    radial-gradient(ellipse 680px 320px at 84% 20%, rgba(212, 180, 120, 0.1), transparent 70%),
+    radial-gradient(ellipse 520px 280px at 14% 84%, rgba(255, 104, 30, 0.08), transparent 70%),
+    linear-gradient(180deg, #0b1624 0%, #07162a 54%, #061426 100%);
+  padding: clamp(3.5rem, 6vw, 5.5rem) 0;
+  color: #f7f5ef;
+}
+
+.dn-discovery-bridge__container {
+  width: 100%;
+  max-width: var(--layout-container-max, 1440px);
+  margin-inline: auto;
+  padding-inline: var(--layout-container-px, 32px);
+  box-sizing: border-box;
+}
+
+.dn-discovery-bridge__panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) auto;
+  align-items: center;
+  gap: clamp(1.75rem, 4vw, 3.5rem);
+  padding: clamp(2rem, 4vw, 3.25rem) clamp(1.75rem, 4vw, 3.5rem);
+  border-radius: 24px;
+  background: linear-gradient(135deg, rgba(13, 35, 68, 0.82) 0%, rgba(8, 24, 48, 0.92) 100%);
+  border: 1px solid rgba(212, 180, 120, 0.24);
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.45);
+}
+
+.dn-discovery-bridge__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e4c992;
+  margin-bottom: 0.9rem;
+}
+
+.dn-discovery-bridge__title {
+  font-family: var(--font-serif, 'Noto Serif KR', 'Playfair Display', Georgia, serif);
+  font-size: clamp(1.65rem, 3vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  margin: 0 0 1rem;
+}
+
+.dn-discovery-bridge__desc {
+  font-size: clamp(0.94rem, 1.2vw, 1.04rem);
+  line-height: 1.68;
+  color: rgba(247, 245, 239, 0.78);
+  max-width: 60ch;
+  margin: 0;
+}
+
+.dn-discovery-bridge__saved {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.dn-discovery-bridge__saved-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.38rem 0.85rem;
+  border-radius: 9999px;
+  background: rgba(212, 180, 120, 0.12);
+  border: 1px solid rgba(212, 180, 120, 0.3);
+  color: rgba(247, 245, 239, 0.88);
+  font-size: 0.82rem;
+}
+
+.dn-discovery-bridge__saved-chip strong {
+  color: #f3dfb3;
+  font-weight: 700;
+}
+
+.dn-discovery-bridge__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  min-width: 260px;
+}
+
+.dn-discovery-bridge__btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.95rem 1.75rem;
+  border-radius: 9999px;
+  background: #ff681e;
+  color: #ffffff;
+  font-size: 0.94rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 12px 28px -8px rgba(255, 104, 30, 0.45);
+  transition: background-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+  white-space: nowrap;
+}
+
+.dn-discovery-bridge__btn-primary:hover {
+  background: #e55712;
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px -8px rgba(255, 104, 30, 0.55);
+}
+
+.dn-discovery-bridge__btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.85rem 1.5rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(212, 180, 120, 0.35);
+  color: #f7f5ef;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+  white-space: nowrap;
+}
+
+.dn-discovery-bridge__btn-secondary:hover {
+  background: rgba(212, 180, 120, 0.14);
+  border-color: rgba(212, 180, 120, 0.6);
+  transform: translateY(-1px);
+}
+
+.dn-discovery-bridge__btn-primary:focus-visible,
+.dn-discovery-bridge__btn-secondary:focus-visible {
+  outline: 2px solid #ff681e;
+  outline-offset: 3px;
+}
+
+@media (max-width: 960px) {
+  .dn-discovery-bridge__panel {
+    grid-template-columns: 1fr;
+    align-items: flex-start;
+  }
+
+  .dn-discovery-bridge__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .dn-discovery-ribbon__cta {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .dn-discovery-bridge__actions {
+    flex-direction: column;
+  }
+
+  .dn-discovery-bridge__btn-primary,
+  .dn-discovery-bridge__btn-secondary {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dn-discovery-ribbon__cta,
+  .dn-discovery-bridge__btn-primary,
+  .dn-discovery-bridge__btn-secondary {
+    transition: none;
+  }
+}

@@ -1,14 +1,15 @@
 /* =========================================================
    SUPER EZ TOUR — SINGLE-LAYER PREMIUM NAVBAR
    Style: Light Korean Travel Luxury Editorial
-   Desktop Height: 76px | Mobile Height: 64px | Sticky In-Flow
+   Desktop Height: 82px | Mobile Height: 64px | Sticky In-Flow
 ========================================================= */
 
 /* Header Wrapper with constant in-flow height:
    Prevents layout shifts / scroll jumps when inner header compacts on scroll */
 .site-header-wrapper {
   width: 100%;
-  height: var(--navbar-height-desktop);
+  --shared-header-height: 82px;
+  height: var(--shared-header-height);
   position: sticky;
   top: 0;
   z-index: 1000;
@@ -60,10 +61,10 @@
 }
 
 /* =========================================================
-   01. MAIN NAVIGATION BAR: 76px Initial -> 62px Compacted
+   01. MAIN NAVIGATION BAR: 82px Initial -> 62px Compacted
 ========================================================= */
 .header-main-bar {
-  height: var(--navbar-height-desktop);
+  height: calc(var(--shared-header-height) - 1px);
   display: flex;
   align-items: center;
   background: transparent;
@@ -143,37 +144,10 @@
   flex-shrink: 0;
 }
 
-.nav-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 42px;
-  padding: 0 4px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: #24343B;
-  text-decoration: none;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: color 0.2s ease;
-}
-
-.nav-link:hover {
-  color: #E66B37;
-}
-
 .nav-chevron {
   transition: transform 0.2s ease;
   color: #64747B;
   flex-shrink: 0;
-}
-
-.nav-chevron.rotate {
-  transform: rotate(180deg);
 }
 
 /* =========================================================
@@ -184,29 +158,6 @@
   align-items: center;
   gap: clamp(10px, 1vw, 16px);
   flex-shrink: 0;
-}
-
-/* Search Icon Button */
-.header-search-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--navbar-control-bg);
-  border: 1px solid var(--navbar-control-border);
-  color: var(--navbar-ink-primary);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: all 0.2s ease;
-}
-
-.header-search-icon-btn:hover {
-  background: #FFFFFF;
-  border-color: #E66B37;
-  color: #E66B37;
-  box-shadow: 0 2px 10px rgba(16, 48, 92, 0.08);
 }
 
 /* Unified Bilingual Language Switcher (KO / VI) */
@@ -295,15 +246,6 @@
   transform: translateY(-1px);
 }
 
-.cta-arrow {
-  transition: transform 0.2s ease;
-  flex-shrink: 0;
-}
-
-.header-primary-cta:hover .cta-arrow {
-  transform: translateX(2px);
-}
-
 /* Mobile Hamburger Menu Button */
 .mobile-hamburger-btn {
   display: none;
@@ -326,68 +268,7 @@
 /* =========================================================
    03. RESPONSIVE BREAKPOINTS
 ========================================================= */
-@media (min-width: 1200px) and (max-width: 1439px) {
-  .header-primary-cta {
-    padding: 0 18px;
-  }
-}
-
-@media (min-width: 1024px) and (max-width: 1199px) {
-  .header-nav {
-    margin-inline: 16px;
-  }
-  .nav-list {
-    gap: 20px;
-  }
-  .nav-link {
-    font-size: 0.9rem;
-  }
-  .header-primary-cta {
-    padding: 0 16px;
-    font-size: 0.84rem;
-  }
-}
-
-/* Tablet & Mobile: Switch to Clean Mobile Navbar */
-@media (max-width: 1023px) {
-  .header-nav {
-    display: none;
-  }
-  .header-primary-cta {
-    display: none;
-  }
-  .mobile-hamburger-btn {
-    display: flex;
-    order: 3;
-  }
-  .header-search-icon-btn {
-    order: 2;
-    width: 36px;
-    height: 36px;
-  }
-  .navbar-lang-switcher {
-    order: 1;
-    height: 34px;
-    padding: 2px;
-  }
-  .nav-lang-btn {
-    min-width: 28px;
-    height: 28px;
-    font-size: 0.72rem;
-    padding: 0 5px;
-  }
-  .header-actions {
-    gap: 8px;
-  }
-}
-
 @media (max-width: 768px) {
-  .site-header-wrapper {
-    height: var(--navbar-height-mobile);
-  }
-  .header-main-bar {
-    height: var(--navbar-height-mobile);
-  }
   .site-header.header-sticky .header-main-bar {
     height: var(--navbar-height-mobile-compact);
   }
@@ -408,29 +289,6 @@
 /* ==========================================================================
    HOME-MOTION-01: Navbar Micro-Interactions (Underline, CTA Press, Icons)
    ========================================================================== */
-.nav-menu-trigger {
-  position: relative;
-}
-
-.nav-menu-trigger::after {
-  content: '';
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 4px;
-  height: 2px;
-  border-radius: 9999px;
-  background-color: #E77936;
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.nav-menu-trigger:hover::after,
-.nav-menu-trigger[aria-expanded='true']::after {
-  transform: scaleX(1);
-}
-
 .header-primary-cta {
   transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
               transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -456,11 +314,165 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-menu-trigger::after,
   .header-primary-cta,
   .home-commerce-trip svg,
   .header-search-icon-btn svg {
     transition: none !important;
     transform: none !important;
   }
+}
+
+/* Shared Customer Navbar */
+@media (max-width: 1151px) {
+  .site-header-wrapper { --shared-header-height: var(--navbar-height-desktop); }
+}
+
+@media (max-width: 768px) {
+  .site-header-wrapper { --shared-header-height: var(--navbar-height-mobile); }
+}
+.site-header .header-main-container {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: clamp(16px, 2vw, 32px);
+}
+.site-header .header-nav { justify-content: center; margin: 0; }
+.site-header .header-nav .nav-list { gap: clamp(8px, 1.35vw, 22px); }
+.site-header .header-actions { gap: 8px; justify-content: flex-end; }
+
+.site-header .nav-link,
+.header-utility-trigger,
+.site-header .mobile-hamburger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding-inline: 7px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #24343b;
+  font: inherit;
+  font-size: .92rem;
+  font-weight: 650;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .16s ease, color .16s ease;
+}
+.site-header .nav-link:hover,
+.site-header .nav-link[aria-expanded=true],
+.site-header .nav-link[aria-current=page],
+.header-utility-trigger:hover,
+.header-utility-trigger[aria-expanded=true],
+.site-header .mobile-hamburger-btn:hover {
+  background: #ffffff78;
+  color: #a74219;
+}
+.site-header .header-search-icon-btn { width: 42px; padding: 0; box-shadow: none; }
+.site-header .header-trip-link {
+  position: relative;
+  gap: 6px;
+  padding-inline-end: 38px;
+  margin-inline-end: -5px;
+}
+.header-trip-link .mt-nav-badge {
+  position: absolute;
+  inset-inline-end: 5px;
+  width: 25px;
+  min-width: 0;
+  padding: 0;
+  background: #b84617;
+  font-variant-numeric: tabular-nums;
+}
+.site-header .header-primary-cta { height: 44px; min-width: 76px; padding-inline: 17px; }
+.site-header [aria-expanded=true] > .nav-chevron { transform: rotate(180deg); }
+
+.header-utility { position: relative; }
+.header-lang-switch { padding-inline-end: 5px; border-inline-end: 1px solid #173c6229; }
+.header-language-code { min-width: 2ch; }
+.header-account-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #173c62;
+  color: #fff;
+  font-size: .72rem;
+  line-height: 1;
+}
+.header-utility-panel {
+  position: absolute;
+  z-index: 2;
+  inset: calc(100% + 8px) 0 auto auto;
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  min-width: 164px;
+  max-width: min(250px, calc(100vw - 24px));
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  border: 1px solid #dbe7f0;
+  border-top: 2px solid #e77936;
+  border-radius: 0 0 10px 10px;
+  background: #fff;
+  color: #173c62;
+  box-shadow: 0 14px 36px #173c6224;
+}
+.header-utility-panel :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 5px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 650;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.header-utility-panel :is(a, button):hover,
+.header-utility-panel button[aria-pressed=true] { background: #edf4f9; }
+.header-utility-panel small { margin-inline-start: auto; color: #536b7f; }
+.header-account-panel { min-width: 206px; }
+.header-account-identity {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid #dbe7f0;
+  overflow-wrap: anywhere;
+  font-size: .87rem;
+}
+.header-account-identity span { color: #526779; font-size: .79rem; }
+.site-header .mobile-hamburger-btn { display: none; }
+
+@media (max-width: 1151px) {
+  .site-header .header-nav .nav-item:not(.header-nav-essential),
+  .site-header .header-primary-cta { display: none; }
+  .site-header .mobile-hamburger-btn { display: inline-flex; width: 44px; }
+}
+@media (max-width: 640px) {
+  .site-header .header-main-container { grid-template-columns: auto minmax(0, 1fr); padding-inline: 12px; column-gap: 8px; }
+  .site-header .header-nav { display: none; }
+  .site-header .header-actions { gap: 2px; }
+  .header-account-label { display: none; }
+  .header-utility-trigger { min-width: 44px; padding-inline: 5px; }
+  .header-lang-switch { padding-inline-end: 1px; }
+}
+@media (max-width: 360px) {
+  .site-header .se-brand-logo--navbar { gap: 3px; }
+  .site-header .se-brand-logo__mascot { height: 24px; }
+  .site-header .se-brand-logo__wordmark { font-size: .69rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header :is(.nav-link, .header-utility-trigger, .nav-chevron, .mobile-hamburger-btn) { transition: none; }
 }

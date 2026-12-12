@@ -38,10 +38,10 @@ Redesign toàn bộ Section 03 đồng nhất với PA1 Luxury Editorial ở Sec
 - **Build & Unit Tests:** `npm run build --workspace @superez/web` **PASS** (`✓ built in 8.48s`); `npm test --workspace @superez/web` **PASS** (`39/39`).
 - **Playwright Live Verification:** `0` console errors, `0` broken images, `overflowX: false` trên Desktop (`1440px`), Tablet (`768px`), Mobile (`390px`), đồng bộ KO/VI; kiểm tra đủ 14/14 tiện ích, lọc nhóm `Dining (4)`, mở rộng `+2`, `overlap: []`, `uniqueDirSvgs: 10/10`.
 - **Screenshots (`audit-evidence/acc-web-07/`):**
-  - KO Desktop (`1440px`): [01_ko_s03_desktop_1440.png](../../../audit-evidence/acc-web-07/01_ko_s03_desktop_1440.png)
-  - VI Desktop (`1440px`): [02_vi_s03_desktop_1440.png](../../../audit-evidence/acc-web-07/02_vi_s03_desktop_1440.png)
-  - VI Tablet (`768px`): [03_vi_s03_tablet_768.png](../../../audit-evidence/acc-web-07/03_vi_s03_tablet_768.png)
-  - VI Mobile (`390px`): [04_vi_s03_mobile_390.png](../../../audit-evidence/acc-web-07/04_vi_s03_mobile_390.png)
+  - KO Desktop (`1440px`): `01_ko_s03_desktop_1440.png`
+  - VI Desktop (`1440px`): `02_vi_s03_desktop_1440.png`
+  - VI Tablet (`768px`): `03_vi_s03_tablet_768.png`
+  - VI Mobile (`390px`): `04_vi_s03_mobile_390.png`
 
 ---
 
@@ -68,9 +68,9 @@ Redesign toàn bộ Section 03 đồng nhất với PA1 Luxury Editorial ở Sec
 4. **Build & Tests:** `galleryOrder.test.js` `5/5` PASS, `@superez/web` tests `39/39` PASS, `vite build` PASS (`9.56s`), `0` console errors, `overflowX: false`.
 
 ### Screenshots PA3 Gallery (`audit-evidence/acc-web-07/`)
-- KO Desktop (`1440px`): [pa3_gallery_01_ko_desktop_1440.png](../../../audit-evidence/acc-web-07/pa3_gallery_01_ko_desktop_1440.png)
-- VI Desktop (`1440px`): [pa3_gallery_02_vi_desktop_1440.png](../../../audit-evidence/acc-web-07/pa3_gallery_02_vi_desktop_1440.png)
-- VI Mobile (`390px`): [pa3_gallery_03_vi_mobile_390.png](../../../audit-evidence/acc-web-07/pa3_gallery_03_vi_mobile_390.png)
-- KO Mobile (`390px`): [pa3_gallery_04_ko_mobile_390.png](../../../audit-evidence/acc-web-07/pa3_gallery_04_ko_mobile_390.png)
+- KO Desktop (`1440px`): `pa3_gallery_01_ko_desktop_1440.png`
+- VI Desktop (`1440px`): `pa3_gallery_02_vi_desktop_1440.png`
+- VI Mobile (`390px`): `pa3_gallery_03_vi_mobile_390.png`
+- KO Mobile (`390px`): `pa3_gallery_04_ko_mobile_390.png`
 
 **STATUS: READY_FOR_OWNER_UI_UX_REVIEW**

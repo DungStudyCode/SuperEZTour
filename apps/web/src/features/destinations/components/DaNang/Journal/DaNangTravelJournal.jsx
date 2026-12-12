@@ -4,9 +4,12 @@ import { useLanguage } from '../../../../../context/LanguageContext';
 import { useConsultation } from '../../../../../context/ConsultationContext';
 import { getLenis } from '../../../../../utils/lenisManager';
 import { resolveVisibilityContext } from '../../../../commerce/catalog/publicationPolicy.js';
-import { resolveDaNangCommerceVisibilityContext } from '../Commerce/DaNangCommerceHost';
 import { DA_NANG_JOURNAL_ARTICLES } from './daNangJournal.data';
 import './DaNangTravelJournal.css';
+
+function resolveJournalVisibilityContext(overrideContext) {
+  return overrideContext !== undefined ? overrideContext : undefined;
+}
 
 const COPY = Object.freeze({
   ko: {
@@ -100,7 +103,7 @@ const DaNangTravelJournal = ({
   const snapshotRef = useRef({ scrollY: 0, triggerElement: null });
 
   const effectiveVisibilityContext = useMemo(
-    () => resolveDaNangCommerceVisibilityContext(visibilityContextOverride),
+    () => resolveJournalVisibilityContext(visibilityContextOverride),
     [visibilityContextOverride]
   );
 

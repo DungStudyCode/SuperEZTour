@@ -29,14 +29,14 @@
 
 ## 3. Bằng chứng trực quan & Video chuyển tab
 
-- **Video chuyển tab (Desktop 1440×900):** [lifestyle-tab-switch.webm](../../../audit-evidence/web-ux-05/lifestyle-tab-switch.webm)
+- **Video chuyển tab (Desktop 1440×900):** `lifestyle-tab-switch.webm`
 - **Desktop 1440×900 (VI — 3 tab):**
-  - [Vé tham quan](../../../audit-evidence/web-ux-05/lifestyle-desktop-1440-vi-tickets.png)
-  - [Ẩm thực](../../../audit-evidence/web-ux-05/lifestyle-desktop-1440-vi-dining.png)
-  - [Spa & Wellness](../../../audit-evidence/web-ux-05/lifestyle-desktop-1440-vi-spa.png)
-- **Desktop 1440×900 (KO):** [lifestyle-desktop-1440-ko.png](../../../audit-evidence/web-ux-05/lifestyle-desktop-1440-ko.png)
-- **Tablet 768×1024 (VI):** [lifestyle-tablet-768x1024.png](../../../audit-evidence/web-ux-05/lifestyle-tablet-768x1024.png)
-- **Mobile 390×844 (VI):** [lifestyle-mobile-390x844.png](../../../audit-evidence/web-ux-05/lifestyle-mobile-390x844.png)
+  - `Vé tham quan`
+  - `Ẩm thực`
+  - `Spa & Wellness`
+- **Desktop 1440×900 (KO):** `lifestyle-desktop-1440-ko.png`
+- **Tablet 768×1024 (VI):** `lifestyle-tablet-768x1024.png`
+- **Mobile 390×844 (VI):** `lifestyle-mobile-390x844.png`
 
 ## 4. Demo URL
 

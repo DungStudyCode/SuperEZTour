@@ -1,8 +1,11 @@
 /**
  * Super EZ Tour — Destination Navigation Registry
  * Architecture: "ONE SHARED HEADER — MULTIPLE DESTINATION IDENTITIES"
- * 
- * Provides destination-specific navigation configurations mapped to real DOM section IDs.
+ *
+ * Supports both:
+ * - Route-separated multi-page destinations (`da-nang`: Discovery + Itinerary & Commerce + Blog)
+ * - Single-page anchor destinations (`ha-noi`, `default`)
+ *
  * Used by DestinationHeader for both Desktop and Mobile views.
  */
 
@@ -10,32 +13,36 @@ export const DESTINATION_NAV_CONFIG = {
   'da-nang': [
     {
       id: 'discover',
-      sectionId: 'discover',
+      type: 'route',
+      to: '/destinations/da-nang',
+      matchPaths: ['/destinations/da-nang', '/destinations/danang', '/destinations/vietnam-danang'],
       labelKey: 'destinationNav.daNang.discover',
       labelVi: 'Khám phá',
       labelKo: '다낭 탐방',
     },
     {
       id: 'itinerary',
-      sectionId: 'itinerary',
+      type: 'route',
+      to: '/destinations/da-nang/itinerary',
+      matchPaths: [
+        '/destinations/da-nang/itinerary',
+        '/destinations/danang/itinerary',
+        '/destinations/vietnam-danang/itinerary',
+      ],
       labelKey: 'destinationNav.daNang.itinerary',
       labelVi: 'Lịch trình',
       labelKo: '추천 일정',
     },
     {
       id: 'journal',
+      type: 'route-anchor',
+      to: '/destinations/da-nang#journal',
+      targetPath: '/destinations/da-nang',
+      matchPaths: ['/destinations/da-nang', '/destinations/danang', '/destinations/vietnam-danang'],
       sectionId: 'journal',
       labelKey: 'destinationNav.daNang.journal',
       labelVi: 'Blog',
       labelKo: '트래블 저널',
-    },
-    {
-      id: 'consultation',
-      action: 'consultation',
-      labelKey: 'destinationNav.daNang.consultation',
-      labelVi: 'Tư vấn',
-      labelKo: '맞춤 상담',
-      isHighlight: true,
     },
   ],
 
@@ -85,7 +92,7 @@ export const DESTINATION_NAV_CONFIG = {
     },
   ],
 
-  'default': [
+  default: [
     {
       id: 'discover',
       sectionId: 'discover',
@@ -134,7 +141,7 @@ export function getDestinationNav(destinationId) {
   if (normalized.includes('hanoi') || normalized.includes('ha-noi')) {
     return DESTINATION_NAV_CONFIG['ha-noi'];
   }
-  return DESTINATION_NAV_CONFIG['default'];
+  return DESTINATION_NAV_CONFIG.default;
 }
 
 export default DESTINATION_NAV_CONFIG;

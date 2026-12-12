@@ -1,15 +1,23 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Menu, X, Phone, ArrowUpRight, ChevronRight } from 'lucide-react';
-import { BRAND_CONFIG } from '../../../../constants/brand.config';
 import BrandLogo from '../../../../components/common/BrandLogo/BrandLogo';
+import {
+  SIGNATURE_DESTINATION_ICONS,
+  SignatureDestinationIcon,
+} from '../../../../components/common/SignatureIcons';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { useConsultation } from '../../../../context/ConsultationContext';
 import { getDestinationNav } from '../../data/destinationNav.config';
+import {
+  getDestinationDiscoveryPath,
+  isSplitExperienceDestination,
+  matchesDestinationPathname,
+} from '../../data/destinationRoutes.config';
 import { getLenis } from '../../../../utils/lenisManager';
-import { useNavbarScroll } from '../../../../hooks/useNavbarScroll';
-import { marketplaceEnabled, marketplacePath } from '../../../../pages/Marketplace/paths';
+import { useNavbarScroll, readCurrentScrollY } from '../../../../hooks/useNavbarScroll';
+import { CustomerAccountButton } from '../../../customer-account/CustomerAccount';
 import MyTripNavLink from '../../../my-trip/MyTripNavLink';
 import './DestinationHeader.css';
 
@@ -20,14 +28,43 @@ function isReducedMotionPreferred() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+function getCompactHeaderOffset() {
+  if (typeof window === 'undefined') return 62;
+  return window.innerWidth <= 768 ? 56 : 62;
+}
+
+/**
+ * Resolves the stable outer DOM container for a destination section ID:
+ * - Prefers `[data-lazy-section="<id>"]` (ViewportLazySection host) because it never
+ *   unmounts on Suspense resolution and always wraps GSAP's `.pin-spacer` cleanly.
+ * - Falls back to `.pin-spacer` parent or the element itself for non-lazy sections.
+ */
+function getSectionAnchorElement(sectionId) {
+  if (!sectionId || typeof document === 'undefined') return null;
+  const escapedId =
+    typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+      ? CSS.escape(sectionId)
+      : sectionId.replace(/["\\]/g, '\\$&');
+  const lazyHost = document.querySelector(`[data-lazy-section="${escapedId}"]`);
+  if (lazyHost) return lazyHost;
+
+  const el = document.getElementById(sectionId);
+  if (!el) return null;
+  if (el.parentElement && el.parentElement.classList.contains('pin-spacer')) {
+    return el.parentElement;
+  }
+  return el;
+}
+
 /**
  * Super EZ Tour — Destination Smart Navigation Header
- * Standardized across all 3D Interactive Destination pages (Da Nang, Hanoi, etc.)
- * Architectural Principle: "ONE SHARED HEADER — MULTIPLE DESTINATION IDENTITIES"
+ * Standardized across 3D Interactive Destination pages (Da Nang, Hanoi, etc.)
+ * Three-group layout: Brand (left) · Section Anchors (center) · My Trip, KO/VI & CTA (right)
  */
 const DestinationHeader = ({ destination, onOpenConsultModal }) => {
   const { setLanguage, t, isKorean } = useLanguage();
   const { openNewConsultation } = useConsultation();
+  const location = useLocation();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { isScrolled, isHidden, scrollProgress, suppressAutoHide } = useNavbarScroll({
@@ -37,8 +74,25 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
   const [mountedSectionIds, setMountedSectionIds] = useState(() => new Set());
   const [domRevision, setDomRevision] = useState(0);
 
+  const headerRef = useRef(null);
   const observedElementsRef = useRef(new Map());
   const mountedSignatureRef = useRef('');
+  const programmaticScrollRef = useRef({ targetId: '', until: 0 });
+  const settleTimersRef = useRef([]);
+  const settleObserverRef = useRef(null);
+  const langRestoreTimerRef = useRef(null);
+  const userInteractedRef = useRef(false);
+
+  const clearSettleTimers = useCallback(() => {
+    for (const timerId of settleTimersRef.current) {
+      window.clearTimeout(timerId);
+    }
+    settleTimersRef.current = [];
+    if (settleObserverRef.current) {
+      settleObserverRef.current.disconnect();
+      settleObserverRef.current = null;
+    }
+  }, []);
 
   // Destination-specific navigation items from centralized registry
   const navItems = useMemo(() => {
@@ -47,10 +101,10 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
 
   // Destination identity & scoped variants
   const destId = destination?.id || destination?.slug || 'da-nang';
-  const marketplaceDestination = `${marketplacePath}?destination=${encodeURIComponent(destId)}`;
-  const marketplaceLabel = isKorean ? '여행 상품' : 'Sản phẩm du lịch';
   const isHanoi = destId === 'ha-noi';
   const isDaNang = destId === 'da-nang';
+  const isSplitDestination = isSplitExperienceDestination(destId);
+  const hasBrandDestIcon = Boolean(!isHanoi && SIGNATURE_DESTINATION_ICONS[destId]);
   const showHotline = !isHanoi && !isDaNang;
 
   // Destination dynamic localized name
@@ -58,9 +112,13 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
     ? destination?.nameKr || destination?.name || '베트남'
     : destination?.name || destination?.nameVi || 'Việt Nam';
 
-  // Track which configured navigation target IDs actually exist in the live DOM
-  // (prevents dead anchors when optional/commerce sections are hidden in PUBLIC mode,
-  // and re-binds IntersectionObserver if a <Suspense> section swaps its DOM node)
+  const tripLabelDesktop = isKorean ? '내 여행' : 'Chuyến đi';
+  const tripLabelMobile = isKorean ? '내 여행' : 'Chuyến đi của tôi';
+  const ctaLabel = isDaNang
+    ? t('destinationNav.daNang.consultation', isKorean ? '맞춤 상담' : 'Tư vấn')
+    : t('destinationNav.primaryCta', isKorean ? '나만의 여행 만들기' : 'Thiết kế chuyến đi');
+
+  // Track which configured navigation target IDs exist in the live DOM
   useEffect(() => {
     if (typeof document === 'undefined') return undefined;
 
@@ -70,7 +128,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
 
       for (const item of navItems) {
         if (!item.sectionId) continue;
-        const el = document.getElementById(item.sectionId);
+        const el = getSectionAnchorElement(item.sectionId);
         if (el) {
           nextSet.add(item.sectionId);
         }
@@ -96,67 +154,214 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
       return undefined;
     }
 
+    let rafId = 0;
     const mutationObserver = new MutationObserver(() => {
-      syncMountedTargets();
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        syncMountedTargets();
+      });
     });
     mutationObserver.observe(document.body, { childList: true, subtree: true });
 
     return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
       mutationObserver.disconnect();
     };
   }, [navItems]);
 
   const visibleNavItems = useMemo(() => {
-    return navItems.filter((item) =>
-      item.action ? true : Boolean(item.sectionId && mountedSectionIds.has(item.sectionId))
-    );
+    return navItems.filter((item) => {
+      if (item.type === 'route' || item.type === 'route-anchor') {
+        return true;
+      }
+      return Boolean(item.sectionId && mountedSectionIds.has(item.sectionId));
+    });
   }, [navItems, mountedSectionIds]);
 
-  // Clear activeSection when returning to top hero
-  useEffect(() => {
-    if (!isScrolled) {
-      setActiveSection('');
-    }
-  }, [isScrolled]);
-
-  // Active Section Observer via IntersectionObserver (re-binds when lazy DOM nodes swap)
-  useEffect(() => {
-    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return undefined;
-
-    const elements = visibleNavItems
-      .filter((item) => Boolean(item.sectionId))
-      .map((item) => document.getElementById(item.sectionId))
-      .filter(Boolean);
-
-    if (elements.length === 0) return undefined;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const intersecting = entries.filter((entry) => entry.isIntersecting);
-        if (intersecting.length > 0) {
-          intersecting.sort(
-            (a, b) => Math.abs(a.boundingClientRect.top) - Math.abs(b.boundingClientRect.top)
-          );
-          setActiveSection(intersecting[0].target.id);
-        }
-      },
-      {
-        rootMargin: '-80px 0px -55% 0px',
-        threshold: [0, 0.2, 0.5],
+  const activeRouteAnchorId = useMemo(() => {
+    const cleanHash = location.hash ? location.hash.replace(/^#/, '') : '';
+    for (const item of visibleNavItems) {
+      if (item.type !== 'route-anchor') continue;
+      const onTargetRoute = matchesDestinationPathname(location.pathname, item.matchPaths || []);
+      if (!onTargetRoute) continue;
+      if (
+        (item.sectionId && activeSection === item.sectionId) ||
+        (item.sectionId && cleanHash === item.sectionId)
+      ) {
+        return item.id;
       }
-    );
+    }
+    return '';
+  }, [visibleNavItems, location.pathname, location.hash, activeSection]);
 
-    elements.forEach((el) => observer.observe(el));
+  const isNavItemActive = useCallback(
+    (item) => {
+      if (item.type === 'route-anchor') {
+        return activeRouteAnchorId === item.id;
+      }
+      if (item.type === 'route') {
+        const matchesRoute = matchesDestinationPathname(location.pathname, item.matchPaths || [item.to]);
+        if (!matchesRoute) return false;
+        // If a route-anchor (e.g. Blog) on this same route is active, defer active underline to it
+        return !activeRouteAnchorId;
+      }
+      return Boolean(item.sectionId && activeSection === item.sectionId);
+    },
+    [activeRouteAnchorId, activeSection, location.pathname]
+  );
+
+  // Close mobile drawer automatically on route or hash navigation
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location.pathname, location.hash]);
+
+  // Cancel programmatic scroll settle & language scroll restore if user manually interacts
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onUserScrollIntent = () => {
+      userInteractedRef.current = true;
+      programmaticScrollRef.current = { targetId: '', until: 0 };
+      clearSettleTimers();
+      if (langRestoreTimerRef.current !== null) {
+        window.clearTimeout(langRestoreTimerRef.current);
+        langRestoreTimerRef.current = null;
+      }
+    };
+    window.addEventListener('wheel', onUserScrollIntent, { passive: true });
+    window.addEventListener('touchstart', onUserScrollIntent, { passive: true });
+    return () => {
+      window.removeEventListener('wheel', onUserScrollIntent);
+      window.removeEventListener('touchstart', onUserScrollIntent);
+    };
+  }, [clearSettleTimers]);
+
+  // Deterministic Scroll Spy (handles GSAP pin-spacers, fast scroll, and reverse scroll reliably)
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+
+    const sectionIds = visibleNavItems
+      .filter((item) => item.type !== 'route' && Boolean(item.sectionId))
+      .map((item) => item.sectionId);
+    if (sectionIds.length === 0) {
+      setActiveSection('');
+      return undefined;
+    }
+
+    let rafId = 0;
+
+    const computeActiveSection = () => {
+      rafId = 0;
+
+      const now = Date.now();
+      if (
+        programmaticScrollRef.current.targetId &&
+        now < programmaticScrollRef.current.until
+      ) {
+        setActiveSection(programmaticScrollRef.current.targetId);
+        return;
+      }
+
+      const currentY = readCurrentScrollY();
+      if (currentY <= 40) {
+        setActiveSection('');
+        return;
+      }
+
+      const headerHeight =
+        headerRef.current?.getBoundingClientRect().height || getCompactHeaderOffset();
+      const probeY = currentY + headerHeight + Math.min(180, window.innerHeight * 0.22);
+
+      const measured = [];
+      for (const sid of sectionIds) {
+        const el = getSectionAnchorElement(sid);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        // Skip hidden/empty fail-closed sections (0px height) so Scroll Spy doesn't mis-highlight them
+        if (rect.height < 8) continue;
+        measured.push({
+          id: sid,
+          top: rect.top + currentY,
+        });
+      }
+
+      if (measured.length === 0) {
+        setActiveSection('');
+        return;
+      }
+
+      measured.sort((a, b) => a.top - b.top);
+
+      if (probeY < measured[0].top) {
+        setActiveSection('');
+        return;
+      }
+
+      let nextActive = measured[0].id;
+      for (let i = 0; i < measured.length; i += 1) {
+        if (probeY >= measured[i].top) {
+          nextActive = measured[i].id;
+        } else {
+          break;
+        }
+      }
+
+      setActiveSection((prev) => (prev === nextActive ? prev : nextActive));
+    };
+
+    const scheduleSpy = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(computeActiveSection);
+    };
+
+    computeActiveSection();
+    window.addEventListener('scroll', scheduleSpy, { passive: true });
+    window.addEventListener('resize', scheduleSpy, { passive: true });
+
+    let boundLenis = null;
+    const attachLenis = () => {
+      const lenis = getLenis();
+      if (lenis && lenis !== boundLenis && typeof lenis.on === 'function') {
+        if (boundLenis && typeof boundLenis.off === 'function') {
+          boundLenis.off('scroll', scheduleSpy);
+        }
+        boundLenis = lenis;
+        boundLenis.on('scroll', scheduleSpy);
+      }
+    };
+    attachLenis();
+    const lenisTimer = window.setTimeout(attachLenis, 250);
 
     return () => {
-      observer.disconnect();
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.clearTimeout(lenisTimer);
+      window.removeEventListener('scroll', scheduleSpy);
+      window.removeEventListener('resize', scheduleSpy);
+      if (boundLenis && typeof boundLenis.off === 'function') {
+        boundLenis.off('scroll', scheduleSpy);
+      }
     };
   }, [visibleNavItems, domRevision]);
 
-  // Prevent background scroll & support Escape key when mobile drawer is open
+  // Close mobile drawer automatically when resizing to desktop breakpoint
   useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+    const desktopMq = window.matchMedia(isDaNang ? '(min-width: 901px)' : '(min-width: 1041px)');
+    const handleViewportChange = (event) => {
+      if (event.matches) {
+        setIsMobileMenuOpen(false);
+      }
+    };
+    desktopMq.addEventListener('change', handleViewportChange);
+    return () => desktopMq.removeEventListener('change', handleViewportChange);
+  }, [isDaNang]);
+
+  // Lock background scroll (native + Lenis) & support Escape key when mobile drawer is open
+  useEffect(() => {
+    const lenis = getLenis();
     if (isMobileMenuOpen) {
       document.body.style.overflow = 'hidden';
+      lenis?.stop?.();
       const handleKeyDown = (e) => {
         if (e.key === 'Escape') {
           setIsMobileMenuOpen(false);
@@ -165,71 +370,162 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
       window.addEventListener('keydown', handleKeyDown);
       return () => {
         document.body.style.overflow = '';
+        getLenis()?.start?.();
         window.removeEventListener('keydown', handleKeyDown);
       };
-    } else {
-      document.body.style.overflow = '';
     }
+
+    document.body.style.overflow = '';
+    lenis?.start?.();
     return () => {
       document.body.style.overflow = '';
     };
   }, [isMobileMenuOpen]);
 
-  // Smooth scroll handler with Lenis support, reduced-motion respect, URL #hash sync & ScrollTrigger refresh
-  const scrollToSection = useCallback((id, options = {}) => {
-    const { updateHistory = true, immediate = false } = options;
-    setIsMobileMenuOpen(false);
-    if (!id || typeof document === 'undefined') return false;
-
-    const element = document.getElementById(id);
-    if (!element) return false;
-
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('superez:reveal-destination-sections'));
-    }
-
-    suppressAutoHide(1400);
-
-    const reducedMotion = immediate || isReducedMotionPreferred();
-
-    ScrollTrigger.sort();
-    ScrollTrigger.refresh();
-
-    const headerOffset = 76;
-    const lenis = getLenis();
-    if (lenis && typeof lenis.scrollTo === 'function') {
-      lenis.resize();
-      lenis.scrollTo(element, {
-        offset: -headerOffset,
-        duration: reducedMotion ? 0 : 1.15,
-        immediate: reducedMotion,
-      });
-    } else {
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition = Math.max(0, elementPosition + window.pageYOffset - headerOffset);
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: reducedMotion ? 'auto' : 'smooth',
-      });
-    }
-
-    setActiveSection(id);
-
-    if (updateHistory && typeof window !== 'undefined') {
-      const nextHash = `#${id}`;
-      if (window.location.hash !== nextHash) {
-        window.history.pushState(
-          { sectionId: id },
-          '',
-          `${window.location.pathname}${window.location.search}${nextHash}`
-        );
+  // Cleanup pending timers on unmount
+  useEffect(() => {
+    return () => {
+      clearSettleTimers();
+      if (langRestoreTimerRef.current !== null) {
+        window.clearTimeout(langRestoreTimerRef.current);
       }
-    }
+    };
+  }, [clearSettleTimers]);
 
-    return true;
-  }, [suppressAutoHide]);
+  // Smooth anchor scroll with Lenis + GSAP ScrollTrigger sync + lazy-mount settle correction
+  const scrollToSection = useCallback(
+    (id, options = {}) => {
+      const { updateHistory = true, immediate = false } = options;
+      setIsMobileMenuOpen(false);
+      if (!id || typeof document === 'undefined') return false;
 
-  // Deep-link on initial URL #hash + Browser Back/Forward (popstate / hashchange) + Footer section sync
+      const initialAnchor = getSectionAnchorElement(id);
+      if (!initialAnchor) return false;
+
+      clearSettleTimers();
+      userInteractedRef.current = false;
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('superez:reveal-destination-sections'));
+      }
+
+      const reducedMotion = immediate || isReducedMotionPreferred();
+      suppressAutoHide(2600);
+      programmaticScrollRef.current = {
+        targetId: id,
+        until: Date.now() + (reducedMotion ? 400 : 2800),
+      };
+      setActiveSection(id);
+
+      const performScrollToAnchor = (durationSec, forceImmediate = false) => {
+        const anchorEl = getSectionAnchorElement(id);
+        if (!anchorEl) return;
+
+        ScrollTrigger.sort();
+        ScrollTrigger.refresh();
+
+        const headerOffset = getCompactHeaderOffset();
+        const currentY = readCurrentScrollY();
+        const targetTop = Math.max(
+          0,
+          Math.round(anchorEl.getBoundingClientRect().top + currentY - headerOffset)
+        );
+
+        const lenis = getLenis();
+        if (lenis && typeof lenis.scrollTo === 'function') {
+          lenis.resize();
+          lenis.scrollTo(targetTop, {
+            duration: forceImmediate || reducedMotion ? 0 : durationSec,
+            immediate: forceImmediate || reducedMotion,
+          });
+        } else {
+          window.scrollTo({
+            top: targetTop,
+            behavior: forceImmediate || reducedMotion ? 'auto' : 'smooth',
+          });
+        }
+      };
+
+      const checkAndCorrectDrift = (durationSec = 0.45) => {
+        if (userInteractedRef.current) return;
+        const anchorEl = getSectionAnchorElement(id);
+        if (!anchorEl) return;
+
+        ScrollTrigger.sort();
+        ScrollTrigger.refresh();
+        getLenis()?.resize?.();
+
+        const headerOffset = getCompactHeaderOffset();
+        const drift = Math.abs(anchorEl.getBoundingClientRect().top - headerOffset);
+        if (drift > 24) {
+          suppressAutoHide(1400);
+          programmaticScrollRef.current = {
+            targetId: id,
+            until: Date.now() + 1200,
+          };
+          performScrollToAnchor(durationSec, false);
+        }
+      };
+
+      performScrollToAnchor(0.95, false);
+
+      // Watch document height mutations (lazy chunks & GSAP pin-spacers mounting above target)
+      if (typeof ResizeObserver !== 'undefined' && document.documentElement) {
+        let lastDocHeight = document.documentElement.scrollHeight;
+        let debounceId = null;
+        const ro = new ResizeObserver(() => {
+          if (userInteractedRef.current) {
+            ro.disconnect();
+            return;
+          }
+          const nextHeight = document.documentElement.scrollHeight;
+          if (Math.abs(nextHeight - lastDocHeight) < 20) return;
+          lastDocHeight = nextHeight;
+          if (debounceId !== null) window.clearTimeout(debounceId);
+          debounceId = window.setTimeout(() => {
+            debounceId = null;
+            checkAndCorrectDrift(0.4);
+          }, 140);
+          settleTimersRef.current.push(debounceId);
+        });
+        ro.observe(document.documentElement);
+        settleObserverRef.current = ro;
+      }
+
+      // Scheduled verification passes + automatic cleanup once layout settles
+      const scheduleSettleCheck = (delayMs) => {
+        const timerId = window.setTimeout(() => checkAndCorrectDrift(0.4), delayMs);
+        settleTimersRef.current.push(timerId);
+      };
+      scheduleSettleCheck(420);
+      scheduleSettleCheck(1150);
+      scheduleSettleCheck(2000);
+
+      const cleanupTimer = window.setTimeout(() => {
+        if (settleObserverRef.current) {
+          settleObserverRef.current.disconnect();
+          settleObserverRef.current = null;
+        }
+      }, 2800);
+      settleTimersRef.current.push(cleanupTimer);
+
+      if (updateHistory && typeof window !== 'undefined') {
+        const nextHash = `#${id}`;
+        if (window.location.hash !== nextHash) {
+          window.history.pushState(
+            { sectionId: id },
+            '',
+            `${window.location.pathname}${window.location.search}${nextHash}`
+          );
+        }
+      }
+
+      return true;
+    },
+    [clearSettleTimers, suppressAutoHide]
+  );
+
+  // Deep-link on initial URL #hash + Browser Back/Forward (popstate / hashchange) + Footer sync
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
 
@@ -237,10 +533,11 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
       const rawHash = decodeURIComponent(window.location.hash.replace(/^#/, '')).trim();
       if (!rawHash) {
         const reducedMotion = isReducedMotionPreferred();
+        suppressAutoHide(900);
         const lenis = getLenis();
         if (lenis && typeof lenis.scrollTo === 'function') {
           lenis.scrollTo(0, {
-            duration: reducedMotion ? 0 : 0.9,
+            duration: reducedMotion ? 0 : 0.85,
             immediate: reducedMotion,
           });
         } else {
@@ -294,10 +591,99 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
       window.removeEventListener('hashchange', applyLocationHash);
       window.removeEventListener('sez:section-navigate', handleFooterSync);
     };
-  }, [destId, scrollToSection]);
+  }, [destId, location.pathname, location.hash, scrollToSection, suppressAutoHide]);
 
-  // In-place Quick Consultation trigger (preserves scrollY & injects current destination context)
-  const handleOpenConsultationInPlace = useCallback(() => {
+  const scrollToTopSmooth = useCallback(() => {
+    setIsMobileMenuOpen(false);
+    clearSettleTimers();
+    const reducedMotion = isReducedMotionPreferred();
+    suppressAutoHide(900);
+    const lenis = getLenis();
+    if (lenis && typeof lenis.scrollTo === 'function') {
+      lenis.scrollTo(0, {
+        duration: reducedMotion ? 0 : 0.75,
+        immediate: reducedMotion,
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+    }
+    setActiveSection('');
+  }, [clearSettleTimers, suppressAutoHide]);
+
+  const handleRouteItemClick = useCallback(
+    (item, event) => {
+      setIsMobileMenuOpen(false);
+      const alreadyOnTarget = matchesDestinationPathname(
+        location.pathname,
+        item.matchPaths || [item.to]
+      );
+
+      if (item.type === 'route-anchor') {
+        if (alreadyOnTarget && item.sectionId) {
+          event.preventDefault();
+          const anchorEl = getSectionAnchorElement(item.sectionId);
+          if (anchorEl && anchorEl.getBoundingClientRect().height >= 8) {
+            scrollToSection(item.sectionId);
+          } else {
+            // If fail-closed journal has no visible height, jump cleanly to the editorial bridge / journal anchor
+            const fallbackId = getSectionAnchorElement('discovery-itinerary-bridge')
+              ? 'discovery-itinerary-bridge'
+              : item.sectionId;
+            scrollToSection(fallbackId);
+          }
+        }
+        return;
+      }
+
+      if (item.type === 'route' && alreadyOnTarget) {
+        event.preventDefault();
+        if (window.location.hash) {
+          window.history.replaceState(
+            null,
+            '',
+            `${window.location.pathname}${window.location.search}`
+          );
+        }
+        scrollToTopSmooth();
+      }
+    },
+    [location.pathname, scrollToSection, scrollToTopSmooth]
+  );
+
+  // Language switcher: preserves scroll position & prevents auto-hide flicker during text reflow
+  const handleLanguageChange = useCallback(
+    (nextLang) => {
+      const currentLang = isKorean ? 'ko' : 'vi';
+      if (nextLang === currentLang) return;
+
+      suppressAutoHide(1000);
+      const savedY = readCurrentScrollY();
+      userInteractedRef.current = false;
+      setLanguage(nextLang);
+
+      if (langRestoreTimerRef.current !== null) {
+        window.clearTimeout(langRestoreTimerRef.current);
+      }
+      langRestoreTimerRef.current = window.setTimeout(() => {
+        langRestoreTimerRef.current = null;
+        if (userInteractedRef.current) return;
+        const currentY = readCurrentScrollY();
+        if (Math.abs(currentY - savedY) > 60) {
+          const lenis = getLenis();
+          if (lenis && typeof lenis.scrollTo === 'function') {
+            lenis.resize();
+            lenis.scrollTo(savedY, { immediate: true });
+          } else {
+            window.scrollTo({ top: savedY, behavior: 'auto' });
+          }
+        }
+      }, 220);
+    },
+    [isKorean, setLanguage, suppressAutoHide]
+  );
+
+  // Far-right Primary CTA: opens consultation modal in-place (preserves scrollY & destination context)
+  const handleCtaClick = useCallback(() => {
     setIsMobileMenuOpen(false);
     const payload = {
       destinationId: destination?.id || 'da-nang',
@@ -309,53 +695,26 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
     }
     if (typeof openNewConsultation === 'function') {
       openNewConsultation(payload);
-    }
-  }, [destination?.id, onOpenConsultModal, openNewConsultation]);
-
-  const handleNavItemClick = useCallback(
-    (item) => {
-      if (item?.action === 'consultation') {
-        handleOpenConsultationInPlace();
-        return;
-      }
-      if (item?.sectionId) {
-        scrollToSection(item.sectionId);
-      }
-    },
-    [handleOpenConsultationInPlace, scrollToSection]
-  );
-
-  // CTA Click: Opens consultation context with destination or scrolls to TripBuilder
-  const handleCtaClick = useCallback(() => {
-    setIsMobileMenuOpen(false);
-    if (typeof onOpenConsultModal === 'function') {
-      onOpenConsultModal({
-        destinationId: destination?.id || 'da-nang',
-        source: 'destination-header',
-      });
       return;
     }
     const tripBuilderEl = document.getElementById('trip-builder');
     if (tripBuilderEl) {
       scrollToSection('trip-builder');
-    } else if (openNewConsultation) {
-      openNewConsultation({
-        destinationId: destination?.id || 'da-nang',
-        source: 'destination-header',
-      });
     }
   }, [destination?.id, onOpenConsultModal, openNewConsultation, scrollToSection]);
 
   return (
     <>
       <header
+        ref={headerRef}
         className={`dest-header ${isScrolled ? 'dest-header-scrolled' : ''} ${
           isHidden ? 'dest-header-hidden' : ''
         }`}
         data-destination={destId}
+        onFocusCapture={() => suppressAutoHide(1200)}
       >
         <div className="dest-header-container">
-          {/* Logo & Destination Badge */}
+          {/* Group 1 (Left): Brand Logo & Destination Identity */}
           <div className="dest-header-brand">
             <Link
               to="/"
@@ -369,49 +728,93 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
               <BrandLogo variant="light" size="navbar" />
             </Link>
             <div className="dest-header-divider" aria-hidden="true" />
-            <div className="dest-header-cur-dest">
-              <span className="dest-header-flag" aria-hidden="true">🇻🇳</span>
-              <span className="dest-header-dest-name">{destDisplayName}</span>
-              {!isDaNang && (
-                <span className="dest-header-tag">
-                  {t('destinationNav.privateBadge', isKorean ? '100% 프라이빗 투어' : 'Tour Riêng 100%')}
-                </span>
-              )}
-            </div>
+            {isSplitDestination ? (
+              <Link
+                to={getDestinationDiscoveryPath(destId)}
+                className="dest-header-cur-dest dest-header-cur-dest--link"
+                onClick={(e) => {
+                  if (matchesDestinationPathname(location.pathname, [getDestinationDiscoveryPath(destId)])) {
+                    e.preventDefault();
+                    scrollToTopSmooth();
+                  }
+                }}
+              >
+                {hasBrandDestIcon ? (
+                  <span className="dest-header-dest-icon" aria-hidden="true">
+                    <SignatureDestinationIcon id={destId} size={22} />
+                  </span>
+                ) : (
+                  <span className="dest-header-flag" aria-hidden="true">🇻🇳</span>
+                )}
+                <span className="dest-header-dest-name">{destDisplayName}</span>
+              </Link>
+            ) : (
+              <div className="dest-header-cur-dest">
+                {hasBrandDestIcon ? (
+                  <span className="dest-header-dest-icon" aria-hidden="true">
+                    <SignatureDestinationIcon id={destId} size={22} />
+                  </span>
+                ) : (
+                  <span className="dest-header-flag" aria-hidden="true">🇻🇳</span>
+                )}
+                <span className="dest-header-dest-name">{destDisplayName}</span>
+                {!isDaNang && (
+                  <span className="dest-header-tag">
+                    {t('destinationNav.privateBadge', isKorean ? '100% 프라이빗 투어' : 'Tour Riêng 100%')}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* Dynamic Desktop Navigation Links */}
+          {/* Group 2 (Center): Route / Section Navigation */}
           <nav
             className="dest-header-nav"
             aria-label={t('destinationNav.menuAria', 'Destination navigation')}
           >
             {visibleNavItems.map((item) => {
               const label = t(item.labelKey, isKorean ? item.labelKo : item.labelVi);
-              const isActive = Boolean(item.sectionId && activeSection === item.sectionId);
+              const isActive = isNavItemActive(item);
+              const linkClass = `dest-nav-link ${isActive ? 'is-active' : ''} ${
+                item.isHighlight ? 'dest-nav-link-highlight' : ''
+              }`;
+
+              if (item.type === 'route' || item.type === 'route-anchor') {
+                return (
+                  <Link
+                    key={item.id}
+                    to={item.to}
+                    onClick={(e) => handleRouteItemClick(item, e)}
+                    className={linkClass}
+                    aria-current={isActive ? 'page' : undefined}
+                  >
+                    {label}
+                  </Link>
+                );
+              }
+
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => handleNavItemClick(item)}
-                  className={`dest-nav-link ${isActive ? 'is-active' : ''} ${
-                    item.isHighlight ? 'dest-nav-link-highlight' : ''
-                  }`}
+                  onClick={() => scrollToSection(item.sectionId)}
+                  className={linkClass}
                   aria-current={isActive ? 'true' : undefined}
                 >
                   {label}
                 </button>
               );
             })}
-            {marketplaceEnabled && <Link className="dest-nav-link" to={marketplaceDestination}>{marketplaceLabel}</Link>}
-            <MyTripNavLink
-              className="dest-nav-link"
-              label={isKorean ? '내 여행' : 'Chuyến đi'}
-            />
           </nav>
 
-          {/* Action CTAs & Language Switcher */}
+          {/* Group 3 (Right): My Trip, KO/VI Language Switcher & Primary CTA (Far Right) */}
           <div className="dest-header-actions">
-            {/* Desktop Language Switcher */}
+            <CustomerAccountButton />
+            <MyTripNavLink
+              className="dest-header-trip"
+              label={tripLabelDesktop}
+            />
+
             <div
               className="dest-header-lang-switcher"
               role="group"
@@ -420,7 +823,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
               <button
                 type="button"
                 className={`dest-lang-btn ${isKorean ? 'is-active' : ''}`}
-                onClick={() => setLanguage('ko')}
+                onClick={() => handleLanguageChange('ko')}
                 title={t('common.langKorean', '한국어')}
                 aria-pressed={isKorean}
                 aria-label="한국어 (Korean)"
@@ -431,7 +834,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
               <button
                 type="button"
                 className={`dest-lang-btn ${!isKorean ? 'is-active' : ''}`}
-                onClick={() => setLanguage('vi')}
+                onClick={() => handleLanguageChange('vi')}
                 title={t('common.langVietnamese', 'Tiếng Việt')}
                 aria-pressed={!isKorean}
                 aria-label="Tiếng Việt (Vietnamese)"
@@ -440,7 +843,6 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
               </button>
             </div>
 
-            {/* Hotline Link (Hidden on Hanoi & Da Nang until Korean hotline is verified) */}
             {showHotline && (
               <a
                 href="tel:19008899"
@@ -456,32 +858,23 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
               </a>
             )}
 
-            {/* Primary Action Button (Omitted on Da Nang Compact Navbar where item 4 is Consultation) */}
-            {!isDaNang && (
-              <button
-                type="button"
-                onClick={handleCtaClick}
-                className="dest-header-btn-quote"
-              >
-                <span>
-                  {t(
-                    'destinationNav.primaryCta',
-                    isKorean ? '나만의 여행 만들기' : 'Thiết kế chuyến đi'
-                  )}
-                </span>
-                <ArrowUpRight size={16} />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={handleCtaClick}
+              className="dest-header-btn-quote"
+            >
+              <span>{ctaLabel}</span>
+              {!isDaNang && <ArrowUpRight size={16} aria-hidden="true" />}
+            </button>
 
-            {/* Mobile Menu Toggle */}
             <button
               type="button"
               className="dest-mobile-toggle"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              onClick={() => setIsMobileMenuOpen((open) => !open)}
               aria-label={t('destinationNav.menuToggle', 'Toggle navigation menu')}
               aria-expanded={isMobileMenuOpen}
             >
-              {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+              {isMobileMenuOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
             </button>
           </div>
         </div>
@@ -505,7 +898,13 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
           onClick={() => setIsMobileMenuOpen(false)}
           aria-hidden="true"
         />
-        <div className="dest-mobile-drawer-content" role="dialog" aria-modal="true">
+        <div
+          className="dest-mobile-drawer-content"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('destinationNav.menuAria', 'Mobile destination navigation')}
+          data-lenis-prevent
+        >
           <div className="dest-mobile-drawer-header">
             <Link
               to="/"
@@ -525,11 +924,10 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
               onClick={() => setIsMobileMenuOpen(false)}
               aria-label="Close navigation"
             >
-              <X size={22} />
+              <X size={22} aria-hidden="true" />
             </button>
           </div>
 
-          {/* Current Destination Context Banner */}
           <div className="dest-mobile-dest-info">
             <span className="dest-mobile-dest-label">
               {t('destinationNav.currentViewing', isKorean ? '현재 여행지' : 'Điểm đến đang xem')}
@@ -541,7 +939,6 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
             </h3>
           </div>
 
-          {/* Mobile Language Switcher Row */}
           <div className="dest-mobile-lang-wrap">
             <span className="dest-mobile-lang-label">
               {isKorean ? '언어 선택 (Language)' : 'Ngôn ngữ hiển thị'}:
@@ -550,7 +947,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
               <button
                 type="button"
                 className={`dest-mobile-lang-btn ${isKorean ? 'is-active' : ''}`}
-                onClick={() => setLanguage('ko')}
+                onClick={() => handleLanguageChange('ko')}
                 aria-pressed={isKorean}
               >
                 한국어
@@ -558,7 +955,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
               <button
                 type="button"
                 className={`dest-mobile-lang-btn ${!isKorean ? 'is-active' : ''}`}
-                onClick={() => setLanguage('vi')}
+                onClick={() => handleLanguageChange('vi')}
                 aria-pressed={!isKorean}
               >
                 Tiếng Việt
@@ -566,7 +963,6 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
             </div>
           </div>
 
-          {/* Dynamic Mobile Navigation Links */}
           <nav
             className="dest-mobile-nav"
             aria-label={t('destinationNav.menuAria', 'Mobile destination navigation')}
@@ -574,52 +970,73 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
             {visibleNavItems.map((item, index) => {
               const numStr = String(index + 1).padStart(2, '0') + '. ';
               const label = t(item.labelKey, isKorean ? item.labelKo : item.labelVi);
-              const isActive = Boolean(item.sectionId && activeSection === item.sectionId);
+              const isActive = isNavItemActive(item);
+              const itemClass = `dest-mobile-nav-item ${isActive ? 'dest-mobile-nav-active' : ''} ${
+                item.isHighlight ? 'dest-mobile-nav-featured' : ''
+              }`;
+
+              if (item.type === 'route' || item.type === 'route-anchor') {
+                return (
+                  <Link
+                    key={item.id}
+                    to={item.to}
+                    onClick={(e) => handleRouteItemClick(item, e)}
+                    className={itemClass}
+                    aria-current={isActive ? 'page' : undefined}
+                  >
+                    <span>
+                      {numStr}
+                      {label}
+                    </span>
+                    {item.isHighlight ? <ArrowUpRight size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
+                  </Link>
+                );
+              }
+
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => handleNavItemClick(item)}
-                  className={`${isActive ? 'dest-mobile-nav-active' : ''} ${
-                    item.isHighlight ? 'dest-mobile-nav-featured' : ''
-                  }`}
+                  onClick={() => scrollToSection(item.sectionId)}
+                  className={itemClass}
                   aria-current={isActive ? 'true' : undefined}
                 >
                   <span>
                     {numStr}
                     {label}
                   </span>
-                  {item.isHighlight ? <ArrowUpRight size={18} /> : <ChevronRight size={18} />}
+                  {item.isHighlight ? <ArrowUpRight size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
                 </button>
               );
             })}
-            {marketplaceEnabled && (
-              <Link className="dest-mobile-marketplace" to={marketplaceDestination} onClick={() => setIsMobileMenuOpen(false)}>
-                {marketplaceLabel}<ChevronRight size={18} />
-              </Link>
-            )}
+
+            <MyTripNavLink
+              className="dest-mobile-trip-link"
+              label={tripLabelMobile}
+              onClick={() => setIsMobileMenuOpen(false)}
+            />
           </nav>
 
-          {/* Mobile Footer CTAs */}
           <div className="dest-mobile-footer">
-            {!isDaNang && (
-              <button
-                type="button"
-                className="dest-mobile-consult-btn"
-                onClick={handleCtaClick}
-              >
-                <span>
-                  {t(
-                    'destinationNav.mobileConsultCta',
-                    isKorean ? '프라이빗 투어 상담받기' : 'Nhận tư vấn tour riêng'
-                  )}
-                </span>
-                <ArrowUpRight size={17} />
-              </button>
-            )}
+            <button
+              type="button"
+              className="dest-mobile-consult-btn"
+              onClick={handleCtaClick}
+            >
+              <span>
+                {isDaNang
+                  ? ctaLabel
+                  : t(
+                      'destinationNav.mobileConsultCta',
+                      isKorean ? '프라이빗 투어 상담받기' : 'Nhận tư vấn tour riêng'
+                    )}
+              </span>
+              <ArrowUpRight size={17} aria-hidden="true" />
+            </button>
+
             {showHotline && (
               <a href="tel:19008899" className="dest-mobile-hotline-btn">
-                <Phone size={16} />
+                <Phone size={16} aria-hidden="true" />
                 <span>
                   {isKorean
                     ? t('destinationNav.hotlineLabel', '24시간 한국어 케어: 1900 8899')

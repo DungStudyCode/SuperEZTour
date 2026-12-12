@@ -10,7 +10,7 @@ import './MegaMenu.css';
 
 const products = [
   { id: 'tours', href: '#signature-journeys', ko: ['프라이빗 투어', '우리 일행만을 위한 맞춤 일정'], vi: ['Tour riêng', 'Hành trình thiết kế riêng cho từng nhóm'] },
-  { id: 'stays', to: '/destinations/da-nang#accommodation', ko: ['호텔 · 리조트 · 빌라', '다낭의 추천 숙소 둘러보기'], vi: ['Khách sạn, Resort & Villa', 'Khám phá bộ sưu tập lưu trú Đà Nẵng'] },
+  { id: 'stays', to: '/destinations/da-nang/itinerary#accommodation', ko: ['호텔 · 리조트 · 빌라', '다낭의 추천 숙소 둘러보기'], vi: ['Khách sạn, Resort & Villa', 'Khám phá bộ sưu tập lưu trú Đà Nẵng'] },
   { id: 'transport', ko: ['전용 차량', '공항 픽업 및 전용 이동'], vi: ['Phương tiện riêng', 'Đưa đón sân bay và di chuyển riêng'] },
   { id: 'golf', ko: ['골프', '베트남 골프 여행'], vi: ['Golf', 'Hành trình golf tại Việt Nam'] },
   { id: 'dining', to: '/destinations/da-nang#culinary', ko: ['미식', '다낭의 현지 음식과 미식 이야기'], vi: ['Ẩm thực', 'Món ngon và câu chuyện ẩm thực Đà Nẵng'] },

@@ -6,7 +6,7 @@ import './AirplanePortalScene.css';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const AirplanePortalScene = ({ heroData }) => {
+const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
   const containerRef = useRef(null);
   const cabinFrameRef = useRef(null);
   const portalMaskRef = useRef(null);
@@ -715,6 +715,10 @@ const AirplanePortalScene = ({ heroData }) => {
                 className="dest-btn-primary portal-cta-btn"
                 ref={ctaPrimaryRef}
                 onClick={() => {
+                  if (typeof onPrimaryAction === 'function') {
+                    onPrimaryAction();
+                    return;
+                  }
                   const el = document.getElementById('trip-builder');
                   if (el) el.scrollIntoView({ behavior: 'smooth' });
                 }}

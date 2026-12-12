@@ -4,6 +4,10 @@ Cập nhật ngày 2026-11-30 theo xác nhận Product Owner và source/verifica
 
 | Phạm vi | Trạng thái |
 |---|---|
+| WEB-UX-10 V2 · Screen 02 Signature Immersive Storytelling | **READY_FOR_OWNER_UI_UX_REVIEW** · PA4 5 phân cảnh liên tục (`980vh`, 60% reading hold), depth masking Sơn Trà, 3-layer collage, 4 khung kỳ nghỉ tương tác, cuộn ngang miền Trung, nền trắng ngà tạp chí + 6 Signature SVG Icons, KO/VI, 6 viewport/mode & video Chrome localhost. Chưa triển khai Screen 03. [Demo](https://localhost:3443/destinations/da-nang) · [Báo cáo](reports/web/WEB-UX-10_SIGNATURE-DESTINATION-FILM_REPORT.md). |
+| NAVBAR-01 · Shared Customer Navbar | **NAVBAR01_READY_FOR_OWNER_REVIEW** · Bố cục KO/VI, 6 viewport và Playwright localhost. [Báo cáo](reports/web/NAVBAR-01_CUSTOMER-NAVBAR-LAYOUT_REPORT.md). |
+| AUTH-01 · Customer Account | **AUTH01_UI_REFINED_READY_FOR_OWNER_REVIEW** · Giao diện KO/VI, validation và kiểm tra sáu cấu hình Playwright. [Báo cáo](reports/web/AUTH-01_CUSTOMER-AUTHENTICATION-UIUX_REPORT.md). |
+| MT-04 · My Trip | **MT04_UIUX_READY_FOR_OWNER_REVIEW** · Giao diện KO/VI và Playwright localhost. [Báo cáo](reports/web/MT-04_MY-TRIP-PREMIUM-UIUX_REPORT.md). |
 | DA-NANG · Catalog Demo Data | **DANANG_DEMO_DATA_IMPLEMENTED_AND_VERIFIED** · 42 UUID, 10 danh mục, 29 Draft/Closed và 4 placement bổ sung. Nghiệm thu Chrome Admin KO/VI, 29 slug mẫu và 10 ảnh trả 404 trên Production Public. [URL nghiệm thu duy nhất](https://localhost:3443/destinations/da-nang) · [Báo cáo](reports/web/DA-NANG_CATALOG-DEMO-DATA_REPORT.md). |
 | DA-NANG · Demo Media Quality | **40/42 cover** · Đổi 39 và giữ 1 cover đạt. Hyatt và Bảo tàng Đà Nẵng chờ ảnh đúng địa điểm đủ quyền và kích thước. Public Catalog không lộ draft hay cover draft. [Báo cáo và provenance](reports/web/DA-NANG_CATALOG-DEMO-DATA_REPORT.md#media-quality-improvement). |
 | 03.1 và 03.2 | Nền tảng tiếp nhận lead, hợp đồng V1, luồng tư vấn và kiểm thử local đã triển khai. Public intake production vẫn đóng. |

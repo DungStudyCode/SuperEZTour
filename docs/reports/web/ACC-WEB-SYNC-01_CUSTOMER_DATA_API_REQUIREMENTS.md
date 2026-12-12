@@ -44,9 +44,9 @@
   ### 1.3. URL Demo & Bằng chứng Screenshot
 
   - **Marketplace Accommodation Listing:** `http://localhost:3000/marketplace?category=accommodation`
-    - Screenshot (`1440px`, 0 console errors): [marketplace-accommodation-1440.png](../../../audit-evidence/acc-web-sync-01/marketplace-accommodation-1440.png)
+    - Screenshot (`1440px`, 0 console errors): `marketplace-accommodation-1440.png`
   - **Accommodation PDP — Golden River Hotel:** `http://localhost:3000/marketplace/products/acc-01-golden-river-hotel`
-    - Screenshot full-page (`1440px`, 0 console errors): [golden-river-pdp-1440.png](../../../audit-evidence/acc-web-sync-01/golden-river-pdp-1440.png)
+    - Screenshot full-page (`1440px`, 0 console errors): `golden-river-pdp-1440.png`
   - **Accommodation PDP — Quote-only Demo:** `http://localhost:3000/marketplace/products/shop03-demo-accommodation`
   - **Admin Protected Preview (Wave 01 — Hyatt Regency Danang 22 hạng phòng):** `http://localhost:3000/admin/products/accommodation/d0accea5-0e38-46b6-bae3-53205d61f02c/preview?lang=ko`
 

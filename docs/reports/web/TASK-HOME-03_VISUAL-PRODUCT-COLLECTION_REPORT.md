@@ -18,7 +18,7 @@
 
 - Web tests **39/39**. Targeted data check xác minh 10 ID và thứ tự duy nhất, song ngữ, 10 file ảnh, 4 navigation targets và trạng thái bán. Production build **PASS**, còn cảnh báo kích thước chunk.
 - Chromium 1440/768/390 px xác nhận grid 5/3/2 cột, KO/VI, 4 thẻ có đích và 6 thẻ đang chuẩn bị. Kiểm tra ảnh tải đủ 10. Mô phỏng lỗi ảnh xác nhận fallback giữ nguyên chiều cao khung. Tab đi qua các thẻ có đích và Enter mở đúng Travel Themes. Phần được kiểm không phát sinh overflow, console Home không ghi nhận lỗi.
-- [Ảnh desktop](../../../audit-evidence/home-03-desktop.png) · [Ảnh mobile](../../../audit-evidence/home-03-mobile.png).
+- `Ảnh desktop` · `Ảnh mobile`.
 
 Kiểm tra closure bằng Node đạt. Đã đối chiếu chính xác bốn chuỗi KO/VI, hai đích điều hướng tạm, đường dẫn ảnh và trạng thái hiển thị của hai danh mục, tổng 10 danh mục, 4 liên kết và CTA Marketplace chưa nối. Ảnh chụp ở trên là bằng chứng trước chỉnh copy.
 

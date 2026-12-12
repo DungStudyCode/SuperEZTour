@@ -7,7 +7,7 @@ export function syntheticPolicy(draft, entry, env = import.meta.env) {
         || !/^synthetic-[a-z0-9-]{1,60}$/.test(env.VITE_PRIVATE_TOUR_SYNTHETIC_POLICY || '')
         || draft.destinationId !== entry?.destinationId || draft.entry?.route !== entry.route
         || !(entry.source === 'private-tour-pdp' && entry.route === '/marketplace/products/'+draft.privateTour.slug
-          || entry.source === 'private-tour-trip-builder' && ['/destinations/da-nang','/destinations/ha-noi','/destinations/hanoi'].includes(entry.route))) return null;
+          || entry.source === 'private-tour-trip-builder' && ['/destinations/da-nang','/destinations/da-nang/itinerary','/destinations/ha-noi','/destinations/hanoi'].includes(entry.route))) return null;
     return { policyVersion: env.VITE_PRIVATE_TOUR_SYNTHETIC_POLICY, verified: { phone: true, email: false, kakao: false } };
   }
   if (!env?.DEV || env.VITE_HANOI_SYNTHETIC_INTAKE !== 'true'

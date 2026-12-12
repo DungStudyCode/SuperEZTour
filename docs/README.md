@@ -13,6 +13,12 @@
 
 ## Báo cáo triển khai
 
+- Customer Web · [NAVBAR-01 Customer Navbar Layout](reports/web/NAVBAR-01_CUSTOMER-NAVBAR-LAYOUT_REPORT.md).
+
+- Customer Web · [AUTH-01 Customer Authentication UI/UX](reports/web/AUTH-01_CUSTOMER-AUTHENTICATION-UIUX_REPORT.md).
+
+- Customer Web · [MT-04 My Trip Premium UI/UX](reports/web/MT-04_MY-TRIP-PREMIUM-UIUX_REPORT.md).
+
 - Shared · [Production Demo Catalog Publication](reports/shared/PROD-DEMO-DATA_CATALOG-PUBLICATION_REPORT.md).
 
 - Shared · [Production Full Project Sync](reports/shared/PROD-FULL-SYNC_RELEASE_REPORT.md).
@@ -65,3 +71,4 @@
 - [WEB-UX-05 Travel Lifestyle Explorer (PA3)](reports/web/WEB-UX-05_TRAVEL-LIFESTYLE-EXPLORER_REPORT.md).
 - [WEB-UX-06 Travel Essentials Scroll Reveal](reports/web/WEB-UX-06_TRAVEL-ESSENTIALS-SCROLL-REVEAL_REPORT.md).
 - [WEB-UX-07 Compact Trip Designer (PA1)](reports/web/WEB-UX-07_COMPACT-TRIP-DESIGNER_REPORT.md).
+- [WEB-UX-10 (V2 · PA4) Screen 02 Signature Immersive Storytelling](reports/web/WEB-UX-10_SIGNATURE-DESTINATION-FILM_REPORT.md).

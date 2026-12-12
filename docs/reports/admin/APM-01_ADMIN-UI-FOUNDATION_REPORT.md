@@ -36,7 +36,7 @@
 
 [Admin tour synthetic](http://localhost:3000/admin/products/private-tours/05777ded-eff0-556c-a0c8-0481b14b1d47) · [Preview chỉ đọc](http://localhost:3000/marketplace/admin-preview/05777ded-eff0-556c-a0c8-0481b14b1d47?lang=vi) · [Lead CRM từ thông báo](http://localhost:3000/admin/leads/cd3c6030-a0a2-4acd-bce1-17403c381e37)
 
-Ảnh Chrome [Preview](../../../.local/phase06/preview.png) · [Biên nhận](../../../.local/phase06/receipt.png) · [CRM](../../../.local/phase06/crm.png) · [Sau gỡ công khai](../../../.local/phase06/unpublished.png). [Kết quả test ingress](../../../.local/phase06/admin-ingress-test.txt).
+Ảnh Chrome `Preview` · `Biên nhận` · `CRM` · `Sau gỡ công khai`. [Kết quả test ingress](../../../.local/phase06/admin-ingress-test.txt).
 
 ## Đợt 05.6 · Product Management Finalization (F08) · 2026-12-04
 
@@ -52,7 +52,7 @@ Migration 025 đã áp dụng trên PostgreSQL development. API và Admin typech
 
 [Admin bản sao](http://localhost:3000/admin/products/private-tours/96f16996-1ed8-40f7-816d-75154af1e34a) · [Preview bản sao sau khi gỡ công khai](http://localhost:3000/marketplace/admin-preview/96f16996-1ed8-40f7-816d-75154af1e34a?lang=vi) · [Preview bản nháp hiện có](http://localhost:3000/marketplace/admin-preview/05e24813-6465-5012-ad85-013449164c54?lang=ko)
 
-Ảnh Chrome [Preview desktop VI](../../../.local/phase05-6/preview-desktop-vi.png) · [Preview mobile KO](../../../.local/phase05-6/preview-mobile-ko.png) · [Checklist bản nháp](../../../.local/phase05-6/checklist-draft.png) · [Vị trí sau công khai](../../../.local/phase05-6/checklist-published.png) · [Hội An trên PDP](../../../.local/phase05-6/customer-hoi-an.png).
+Ảnh Chrome `Preview desktop VI` · `Preview mobile KO` · `Checklist bản nháp` · `Vị trí sau công khai` · `Hội An trên PDP`.
 
 ## Đợt 05.5 · Commerce Conversion (F03 + xác minh F04) · 2026-12-04
 
@@ -75,7 +75,7 @@ API và Admin typecheck, API 27/27 test, Web 39/39 test, production build Web v�
 
 [PDP tour mẫu](http://localhost:3000/marketplace/products/tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d#product-config) · [Trip Builder](http://localhost:3000/destinations/da-nang#trip-builder) · [CRM](http://localhost:3000/admin/leads) · [Notification Center](http://localhost:3000/admin/notifications)
 
-Ảnh Chrome [Biên nhận PDP](../../../.local/phase05-5/private-tour-pdp-1.png) · [Tour đã lưu](../../../.local/phase05-5/trip-builder.png) · [Biên nhận mobile KO](../../../.local/phase05-5/mobile-ko-advanced.png) · [Snapshot CRM](../../../.local/phase05-5/crm-snapshot.png) · [Notification Center](../../../.local/phase05-5/notification.png).
+Ảnh Chrome `Biên nhận PDP` · `Tour đã lưu` · `Biên nhận mobile KO` · `Snapshot CRM` · `Notification Center`.
 
 ## Đợt 05.4 · Product Placement (F05) · 2026-12-04
 
@@ -93,7 +93,7 @@ Catalog dùng nguồn published-only ở runtime nghiệm thu. Kiểm tra thêm 
 
 [Admin](http://localhost:3000/admin/products/private-tours/7b4d34bf-d926-5906-a864-e9ab9240e84f) · [Homepage](http://localhost:3000/) · [Marketplace](http://localhost:3000/marketplace?category=tours) · [Đà Nẵng](http://localhost:3000/destinations/da-nang#private-packages) · [PDP](http://localhost:3000/marketplace/products/tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d)
 
-Ảnh Chrome [Homepage VI](../../../.local/phase05-4/before-homepage.png) · [Marketplace VI](../../../.local/phase05-4/before-marketplace.png) · [Đà Nẵng VI](../../../.local/phase05-4/before-destination.png) · [Đà Nẵng mobile KO](../../../.local/phase05-4/mobile-destination.png).
+Ảnh Chrome `Homepage VI` · `Marketplace VI` · `Đà Nẵng VI` · `Đà Nẵng mobile KO`.
 
 ## Đợt 05.3 · Customer PDP Pricing · 2026-12-04
 
@@ -110,7 +110,7 @@ Dropdown gói chỉ xuất hiện khi có từ hai gói. Một gói duy nhất �
 
 - **PASS.** Giảm từ 4 xuống 3 người lớn cập nhật đơn giá 460.000 → 520.000 KRW/khách và tổng 1.840.000 → 1.560.000 KRW. Tăng lại 4 người lớn khôi phục giá tương ứng. Cấu hình có trẻ 2 tuổi, 15/07/2027, gói Cao cấp và ghế trẻ em cho 564.550 KRW/khách và tổng 2.822.750 KRW.
 - **PASS.** Chuyển KO/VI giữ lựa chọn. Chi tiết mở từ dòng tổng, điều kiện xuất hiện trong chính sách, CTA mở hộp thoại demo. Chuỗi tăng 2 → 12 khách gửi một POST. Chrome xác minh 429, thử lại sau 503 và phản hồi đến muộn. Production build Web với Marketplace bật đạt.
-- Ảnh sau khi cập nhật bố cục · [Desktop](../../../.local/phase05-3/compact-after-desktop.png) · [Mobile](../../../.local/phase05-3/compact-after-mobile.png).
+- Ảnh sau khi cập nhật bố cục · `Desktop` · `Mobile`.
 
 ### Kết quả triển khai ban đầu
 
@@ -129,7 +129,7 @@ Dropdown gói chỉ xuất hiện khi có từ hai gói. Một gói duy nhất �
 - **Chrome với phản hồi API kiểm soát.** PASS fixed KRW, group VND, quote-only, thiếu cấu hình 404, tạm ngừng và revision lệch. Khi revision GET và POST khác nhau, Customer tải cấu hình mới trước khi hiển thị tổng. PASS phản hồi đến muộn, 503 rồi thử lại, và 429 với đếm ngược theo `Retry-After`. Các lựa chọn được giữ trong lúc thử lại.
 - **Build và phạm vi.** 39/39 test Web, production build với Marketplace bật và tắt đều PASS. Vite vẫn cảnh báo kích thước bundle MapLibre. Ngày khởi hành có thể để trống theo hợp đồng 05.2. Nút báo giá mở hộp thoại demo hiện có.
 
-Ảnh Chrome: [Desktop KO](../../../.local/phase05-3/01-desktop-ko.png) · [2.822.750 KRW và chi tiết](../../../.local/phase05-3/02-advanced-ko.png) · [Mobile VI](../../../.local/phase05-3/03-mobile-vi.png) · [HTTP 429](../../../.local/phase05-3/04-rate-limit-ko.png) · [Giá cập nhật từ Admin](../../../.local/phase05-3/05-admin-synced-ko.png).
+Ảnh Chrome: `Desktop KO` · `2.822.750 KRW và chi tiết` · `Mobile VI` · `HTTP 429` · `Giá cập nhật từ Admin`.
 
 ## Đợt 05.2 · Shared Pricing Engine (F01) · 2026-12-04
 
@@ -160,7 +160,7 @@ Fixture trước chỉ chọn nhóm 2–11 tuổi trên Admin và không lưu tu
 
 PostgreSQL disposable đạt fixed, tiered, group, quote-only; KRW/VND; trạng thái nháp, gỡ, đóng bán và minh họa; tuổi hoặc số khách ngoài phạm vi, ngày sai, ID không hợp lệ, dữ liệu giá do client gửi và rate limit. API unit 27/27, typecheck và build API đạt. Chỉ áp dụng migration trên local/disposable.
 
-[Public Pricing cấu hình tour mẫu](http://localhost:3000/api/v1/catalog/products/tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d/pricing) · [Admin tính thử mặc định](../../../.local/phase01/12-tinh-thu-4-khach.png) · [Admin tính thử nâng cao](../../../.local/phase05-2/02-admin-advanced.png) · [Kết quả đối chiếu](../../../.local/phase05-2/sample-verification.json).
+[Public Pricing cấu hình tour mẫu](http://localhost:3000/api/v1/catalog/products/tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d/pricing) · `Admin tính thử mặc định` · `Admin tính thử nâng cao` · [Kết quả đối chiếu](../../../.local/phase05-2/sample-verification.json).
 
 ## Đợt 05.1 · Ổn định Admin Tour riêng · 2026-12-04
 
@@ -168,10 +168,10 @@ PostgreSQL disposable đạt fixed, tiered, group, quote-only; KRW/VND; trạng 
 
 | Hạng mục | Kết quả | Bằng chứng |
 |---|---|---|
-| F06 · Thời lượng và quy mô đoàn | PASS | Admin giữ giá trị sai, báo ngay tại trường. Kiểm tra 1 ngày, 5 ngày 9 đêm, 24 giờ 30 phút, số khách tối đa thấp hơn tối thiểu và bậc giá vượt quy mô đoàn. Backend trả 422 cho ngày/đêm và bậc giá không hợp lệ. [Số đêm](../../../.local/phase05-1/02-invalid-nights.png) · [Giờ/phút](../../../.local/phase05-1/11-day-duration-retained.png) |
-| F06 · Lịch trình và công khai | PASS | Bản sao 5N4Đ lưu và mở lại đủ 6 ngày, giữ nội dung ngày dư. Admin và API chặn công khai. Sau khi nhân viên chủ động xử lý ngày dư, Chrome xác nhận công khai và gỡ công khai thành công. [Chặn công khai](../../../.local/phase05-1/08-publish-blocked.png) |
-| F07 · Revision media | PASS | Đồng bộ cover và trả revision cuối giao dịch. Hai lần lưu ảnh liên tiếp qua Chrome trả 200, revision 3 rồi 4; mở lại nhận revision 4. Xung đột thật từ hai tab vẫn trả 409 và giữ bản đang chỉnh. [Hai lần lưu](../../../.local/phase05-1/05-media-consecutive.png) · [Xung đột hai tab](../../../.local/phase05-1/06-conflict-preserved.png) |
-| F07 · Giới hạn tần suất và lưu trùng | PASS | API trả thời gian còn lại của bộ đếm. Chrome nhận phản hồi 429 mô phỏng có `Retry-After: 3`, giữ nội dung, đếm ngược, cho lưu lại khi hết hạn và chỉ gửi một PATCH từ hai submit liên tiếp. Kịch bản xác thực PostgreSQL kiểm tra bộ giới hạn thật. [Chrome](../../../.local/phase05-1/07-rate-countdown.png) |
+| F06 · Thời lượng và quy mô đoàn | PASS | Admin giữ giá trị sai, báo ngay tại trường. Kiểm tra 1 ngày, 5 ngày 9 đêm, 24 giờ 30 phút, số khách tối đa thấp hơn tối thiểu và bậc giá vượt quy mô đoàn. Backend trả 422 cho ngày/đêm và bậc giá không hợp lệ. `Số đêm` · `Giờ/phút` |
+| F06 · Lịch trình và công khai | PASS | Bản sao 5N4Đ lưu và mở lại đủ 6 ngày, giữ nội dung ngày dư. Admin và API chặn công khai. Sau khi nhân viên chủ động xử lý ngày dư, Chrome xác nhận công khai và gỡ công khai thành công. `Chặn công khai` |
+| F07 · Revision media | PASS | Đồng bộ cover và trả revision cuối giao dịch. Hai lần lưu ảnh liên tiếp qua Chrome trả 200, revision 3 rồi 4; mở lại nhận revision 4. Xung đột thật từ hai tab vẫn trả 409 và giữ bản đang chỉnh. `Hai lần lưu` · `Xung đột hai tab` |
+| F07 · Giới hạn tần suất và lưu trùng | PASS | API trả thời gian còn lại của bộ đếm. Chrome nhận phản hồi 429 mô phỏng có `Retry-After: 3`, giữ nội dung, đếm ngược, cho lưu lại khi hết hạn và chỉ gửi một PATCH từ hai submit liên tiếp. Kịch bản xác thực PostgreSQL kiểm tra bộ giới hạn thật. `Chrome` |
 
 Build Admin/API, Admin unit test 15/15 và API unit test 27/27 đạt. PostgreSQL disposable đạt tích hợp Catalog CRUD và tích hợp xác thực/RBAC. Lượt chạy toàn file Admin integration có một kiểm tra ngoài phạm vi thất bại vì kỳ vọng thông báo cấu hình production chứa `loopback`, trong khi cấu hình hiện tại trả `Admin requires its approved ingress and a 32-byte security key`.
 
@@ -183,18 +183,18 @@ Build Admin/API, Admin unit test 15/15 và API unit test 27/27 đạt. PostgreSQ
 
 | Mã | Kết quả | Quan sát Chrome |
 |---|---|---|
-| W01 Signature Journeys | PASS | Tour xuất hiện ở Tất cả và Gia đình. Thẻ dẫn đúng PDP. Vị trí Homepage dùng danh sách featured. [Chrome](../../../.local/phase03/W01-signature.png) |
-| W02 Travel Your Way | PASS | Nhấn Gia đình mở Marketplace với `style=family&category=private-tours`, tìm thấy tour mẫu. [Chrome](../../../.local/phase03/W02-travel-your-way.png) |
-| W03 Marketplace | PASS / UX ISSUE | Thẻ đúng tên, ảnh, điểm đến, Land tour, 5N4Đ, 2–12 khách, phong cách và giá từ 390.000 ₩. Tìm tên, lọc Đà Nẵng/Gia đình, sắp xếp theo tên và mở PDP đạt. Nhãn giá chỉ ghi «nhóm 9 khách», trong khi bậc Admin áp dụng 9–12. [Chrome](../../../.local/phase03/W03-marketplace.png) |
-| W04 Điểm đến Đà Nẵng | FAIL | Tour hiện trong Gói Tour Riêng và vẫn hiện sau khi tắt placement điểm đến. Khu vực này đọc listing theo điểm đến. Card báo «Cần báo giá riêng», nút «Đang cập nhật», trong khi Marketplace có giá số và PDP đã mở. Bộ lọc phong cách Đà Nẵng dẫn đúng Marketplace. [Khi tắt placement](../../../.local/phase03/W04-destination-placement-off.png) |
-| W05 Media PDP | PASS | Cover khớp Admin. Album có 2 ảnh, 1 video. Ảnh thứ hai tải và giải mã được, alt VI đúng. Video WebM phát qua trình xem trên PDP. [Ảnh thứ hai](../../../.local/phase03/W05-second-image.png) · [Video](../../../.local/phase03/W05-video.png) |
-| W06 Thông tin và giới thiệu PDP | PASS | Tên, tóm tắt, mô tả, 3 điểm nổi bật, ngày/đêm, đoàn, điểm đến, Land tour và 3 nhãn phong cách khớp. Mã sản phẩm nội bộ chưa hiển thị trên PDP. [Chrome](../../../.local/phase03/W06-content.png) |
-| W07 Lịch trình | PASS | Cả VI và KO có 5 ngày, 10 hoạt động, giờ, địa điểm, mô tả, bữa, lưu trú, phương tiện và ảnh hoạt động đã gắn. [VI](../../../.local/phase03/W07-itinerary-vi.png) · [KO](../../../.local/phase03/W07-itinerary-ko.png) |
-| W08 Giá | MISSING / FAIL | PDP chỉ có giá từ và ngày, số người lớn/trẻ em. Không có bảng bậc giá, tuổi trẻ, gói, phụ thu, mùa, điều kiện giá và tổng tính thử. Nhập được 13 người lớn dù giới hạn là 12. Public DTO chỉ trả giá tóm tắt. [Admin](../../../.local/phase02/03-child-season-package-surcharge.png) · [Customer](../../../.local/phase03/W08-customer-advanced.png) · [13 khách](../../../.local/phase03/W08-above-guest-limit.png) |
-| W09 Bao gồm, chính sách và FAQ | PASS | 5 mục bao gồm, 3 không gồm, 3 chính sách và 2 FAQ đều đọc được sau khi mở các mục ở cả VI/KO. Các phụ thu cấu hình trong Pricing được ghi nhận ở W08. [VI](../../../.local/phase03/W09-open-policies-vi.png) · [KO](../../../.local/phase03/W09-open-policies-ko.png) |
-| W10 Lựa chọn, Trip Builder và tư vấn | MISSING | Chọn ngày và số khách được. «Lưu vào hành trình» và «Yêu cầu tư vấn & báo giá» mở dialog minh họa, không có form ở PDP. Dialog Trip Builder gọi tour thật là «sản phẩm minh họa». Không phát sinh POST tư vấn. [Trip Builder](../../../.local/phase03/W10-trip-dialog.png) · [Tư vấn](../../../.local/phase03/W10-quote-dialog.png) |
-| W11 Đồng bộ và trạng thái | PASS / FAIL | Sửa mô tả Admin hiện trên PDP sau refresh, không rebuild. Gỡ công khai làm API PDP trả 404. Tạm ngừng kinh doanh giữ PDP ở HTTP 200 nhưng PDP không hiện nhãn tạm ngừng và vẫn có cả hai CTA. Khôi phục công khai/mở bán và so sánh dữ liệu đạt. [Sửa mô tả](../../../.local/phase03/W11-edit-reflected.png) · [CTA khi tạm ngừng](../../../.local/phase03/W11-paused-ctas.png) · [Khôi phục](../../../.local/phase03/W11-restored.png) |
-| W12 KO/VI và màn hình | PASS | Tên đúng ở hai locale, đối chiếu nội dung ở W06/W07/W09. Desktop 1440 px và mobile 390 px. Mobile không tràn chiều ngang, CTA cuộn đến khu vực cấu hình. [KO desktop](../../../.local/phase03/W12-KO-desktop.png) · [VI mobile](../../../.local/phase03/W12-VI-mobile.png) |
+| W01 Signature Journeys | PASS | Tour xuất hiện ở Tất cả và Gia đình. Thẻ dẫn đúng PDP. Vị trí Homepage dùng danh sách featured. `Chrome` |
+| W02 Travel Your Way | PASS | Nhấn Gia đình mở Marketplace với `style=family&category=private-tours`, tìm thấy tour mẫu. `Chrome` |
+| W03 Marketplace | PASS / UX ISSUE | Thẻ đúng tên, ảnh, điểm đến, Land tour, 5N4Đ, 2–12 khách, phong cách và giá từ 390.000 ₩. Tìm tên, lọc Đà Nẵng/Gia đình, sắp xếp theo tên và mở PDP đạt. Nhãn giá chỉ ghi «nhóm 9 khách», trong khi bậc Admin áp dụng 9–12. `Chrome` |
+| W04 Điểm đến Đà Nẵng | FAIL | Tour hiện trong Gói Tour Riêng và vẫn hiện sau khi tắt placement điểm đến. Khu vực này đọc listing theo điểm đến. Card báo «Cần báo giá riêng», nút «Đang cập nhật», trong khi Marketplace có giá số và PDP đã mở. Bộ lọc phong cách Đà Nẵng dẫn đúng Marketplace. `Khi tắt placement` |
+| W05 Media PDP | PASS | Cover khớp Admin. Album có 2 ảnh, 1 video. Ảnh thứ hai tải và giải mã được, alt VI đúng. Video WebM phát qua trình xem trên PDP. `Ảnh thứ hai` · `Video` |
+| W06 Thông tin và giới thiệu PDP | PASS | Tên, tóm tắt, mô tả, 3 điểm nổi bật, ngày/đêm, đoàn, điểm đến, Land tour và 3 nhãn phong cách khớp. Mã sản phẩm nội bộ chưa hiển thị trên PDP. `Chrome` |
+| W07 Lịch trình | PASS | Cả VI và KO có 5 ngày, 10 hoạt động, giờ, địa điểm, mô tả, bữa, lưu trú, phương tiện và ảnh hoạt động đã gắn. `VI` · `KO` |
+| W08 Giá | MISSING / FAIL | PDP chỉ có giá từ và ngày, số người lớn/trẻ em. Không có bảng bậc giá, tuổi trẻ, gói, phụ thu, mùa, điều kiện giá và tổng tính thử. Nhập được 13 người lớn dù giới hạn là 12. Public DTO chỉ trả giá tóm tắt. `Admin` · `Customer` · `13 khách` |
+| W09 Bao gồm, chính sách và FAQ | PASS | 5 mục bao gồm, 3 không gồm, 3 chính sách và 2 FAQ đều đọc được sau khi mở các mục ở cả VI/KO. Các phụ thu cấu hình trong Pricing được ghi nhận ở W08. `VI` · `KO` |
+| W10 Lựa chọn, Trip Builder và tư vấn | MISSING | Chọn ngày và số khách được. «Lưu vào hành trình» và «Yêu cầu tư vấn & báo giá» mở dialog minh họa, không có form ở PDP. Dialog Trip Builder gọi tour thật là «sản phẩm minh họa». Không phát sinh POST tư vấn. `Trip Builder` · `Tư vấn` |
+| W11 Đồng bộ và trạng thái | PASS / FAIL | Sửa mô tả Admin hiện trên PDP sau refresh, không rebuild. Gỡ công khai làm API PDP trả 404. Tạm ngừng kinh doanh giữ PDP ở HTTP 200 nhưng PDP không hiện nhãn tạm ngừng và vẫn có cả hai CTA. Khôi phục công khai/mở bán và so sánh dữ liệu đạt. `Sửa mô tả` · `CTA khi tạm ngừng` · `Khôi phục` |
+| W12 KO/VI và màn hình | PASS | Tên đúng ở hai locale, đối chiếu nội dung ở W06/W07/W09. Desktop 1440 px và mobile 390 px. Mobile không tràn chiều ngang, CTA cuộn đến khu vực cấu hình. `KO desktop` · `VI mobile` |
 
 ### Đối chiếu dữ liệu Admin → Customer
 
@@ -223,15 +223,15 @@ PDP mẫu dựa trên Catalog và lịch trình đã lưu. Nhánh fixture PDP ki
 
 | Màn hình | Kết quả | Bằng chứng và đề xuất |
 |---|---|---|
-| Tổng quan | PASS | Đối chiếu trạng thái công khai, 5N4Đ, 2–12 khách, giá từ 390.000 KRW, 2 ảnh và 1 video. [Chrome](../../../.local/phase02/01-final-original.png) |
-| Thông tin & phân loại | FAIL / MISSING / UX ISSUE | Thay điểm đến, ngày/đêm, phong cách, số khách rồi mở lại thành công. Bản sao 5 ngày 9 đêm vẫn lưu HTTP 200 và giữ sau reload. Nhập 1 ngày bị hoàn nguyên về 5 mà không giải thích. Hội An thiếu trong bộ chọn điểm đến. Bổ sung validation liên trường ở Admin/API và báo lỗi tại ô. Xem xét bổ sung Hội An vào danh mục. [5 ngày 9 đêm](../../../.local/phase02/02-invalid-5-days-9-nights-saved.png) |
-| Quản lý giá | PASS | Lưu giá cố định, đọc lại năm bậc giá, chặn bậc chồng lấn. Mô phỏng 4 khách giá gốc 1.840.000 KRW, gói cao cấp + mùa hè + phụ thu 2.376.000 KRW, thêm một trẻ 2–11 tuổi 2.822.750 KRW. [Bậc chồng lấn](../../../.local/phase02/03-overlap.png) · [Mô phỏng nâng cao](../../../.local/phase02/03-child-season-package-surcharge.png) |
-| Hình ảnh & Video | FAIL | Thêm/thay/gỡ/sắp xếp, đổi ảnh đại diện và lưu video qua reload đạt. Nguồn video không hỗ trợ bị chặn. Lưu chỉnh ảnh liên tiếp tái hiện HTTP 409 `CATALOG_REVISION_CONFLICT`, request `87515572-54ce-48cf-a1b2-d4d21dd17608`. Lượt đối chiếu thấy PATCH lần hai gửi revision 3, cập nhật thành công, lần GET sau đó trả revision 5. Source có nhánh đồng bộ ảnh bìa bằng UPDATE riêng sau khi đã lấy bản ghi trả về. Đề xuất trả revision cuối giao dịch và kiểm thử hai lần lưu media liên tiếp. [Lượt lưu 409](../../../.local/phase02/04-media-save-2-http-409.png) · [Nguồn video lỗi](../../../.local/phase02/04-invalid-video-link.png) |
-| Nội dung giới thiệu | PASS | Mô tả VI/KO và điểm nổi bật lưu qua reload. Thiếu bản dịch KO báo tại hàng. Sắp xếp và xóa điểm nổi bật đạt. [Thiếu KO](../../../.local/phase02/05-missing-ko.png) |
-| Lịch trình | PASS | Thêm, sửa, xóa và đổi thứ tự ngày/hoạt động. Giờ kết thúc trước giờ bắt đầu bị chặn tại trường. Bản sao giữ ngày thứ sáu và đánh dấu vượt thời lượng. Xóa ngày thấp hơn số ngày cấu hình tạo lại một ô ngày trống. [Giờ sai](../../../.local/phase02/06-invalid-time.png) · [Ngày vượt thời lượng](../../../.local/phase02/06-overflow-preserved.png) |
-| Bao gồm / Không gồm | PASS / UX ISSUE | Thêm nhanh, chỉnh VI/KO, đổi thứ tự, chuyển nhóm và xóa qua reload đạt. Lượt kiểm tra liên tục gặp HTTP 429, request `065def3a-d6e2-4701-a28d-057b1546886e`. Chạy lại sau thời gian chờ đạt. Đề xuất chỉ dẫn thời điểm thử lại và giữ form đang chỉnh. [Lượt đạt](../../../.local/phase02/07-services-retest.png) |
-| Chính sách & FAQ | PASS | Thêm chính sách VI/KO, nhân bản/sửa/sắp xếp/xóa FAQ, xóa chính sách thử và xác nhận dữ liệu sau reload. [Chrome](../../../.local/phase02/08-policy-retest.png) |
-| Hiển thị website | PASS | Ba vị trí lưu/reload. Bật vị trí trên bản nháp không mở Customer. Gỡ công khai tour mẫu làm PDP trả 404. Công khai lại thành công, giữ nguyên ba vị trí và dữ liệu ban đầu. [PDP khi gỡ](../../../.local/phase02/09-unpublished-customer.png) · [Admin sau khôi phục](../../../.local/phase01/10-admin-cong-khai.png) |
+| Tổng quan | PASS | Đối chiếu trạng thái công khai, 5N4Đ, 2–12 khách, giá từ 390.000 KRW, 2 ảnh và 1 video. `Chrome` |
+| Thông tin & phân loại | FAIL / MISSING / UX ISSUE | Thay điểm đến, ngày/đêm, phong cách, số khách rồi mở lại thành công. Bản sao 5 ngày 9 đêm vẫn lưu HTTP 200 và giữ sau reload. Nhập 1 ngày bị hoàn nguyên về 5 mà không giải thích. Hội An thiếu trong bộ chọn điểm đến. Bổ sung validation liên trường ở Admin/API và báo lỗi tại ô. Xem xét bổ sung Hội An vào danh mục. `5 ngày 9 đêm` |
+| Quản lý giá | PASS | Lưu giá cố định, đọc lại năm bậc giá, chặn bậc chồng lấn. Mô phỏng 4 khách giá gốc 1.840.000 KRW, gói cao cấp + mùa hè + phụ thu 2.376.000 KRW, thêm một trẻ 2–11 tuổi 2.822.750 KRW. `Bậc chồng lấn` · `Mô phỏng nâng cao` |
+| Hình ảnh & Video | FAIL | Thêm/thay/gỡ/sắp xếp, đổi ảnh đại diện và lưu video qua reload đạt. Nguồn video không hỗ trợ bị chặn. Lưu chỉnh ảnh liên tiếp tái hiện HTTP 409 `CATALOG_REVISION_CONFLICT`, request `87515572-54ce-48cf-a1b2-d4d21dd17608`. Lượt đối chiếu thấy PATCH lần hai gửi revision 3, cập nhật thành công, lần GET sau đó trả revision 5. Source có nhánh đồng bộ ảnh bìa bằng UPDATE riêng sau khi đã lấy bản ghi trả về. Đề xuất trả revision cuối giao dịch và kiểm thử hai lần lưu media liên tiếp. `Lượt lưu 409` · `Nguồn video lỗi` |
+| Nội dung giới thiệu | PASS | Mô tả VI/KO và điểm nổi bật lưu qua reload. Thiếu bản dịch KO báo tại hàng. Sắp xếp và xóa điểm nổi bật đạt. `Thiếu KO` |
+| Lịch trình | PASS | Thêm, sửa, xóa và đổi thứ tự ngày/hoạt động. Giờ kết thúc trước giờ bắt đầu bị chặn tại trường. Bản sao giữ ngày thứ sáu và đánh dấu vượt thời lượng. Xóa ngày thấp hơn số ngày cấu hình tạo lại một ô ngày trống. `Giờ sai` · `Ngày vượt thời lượng` |
+| Bao gồm / Không gồm | PASS / UX ISSUE | Thêm nhanh, chỉnh VI/KO, đổi thứ tự, chuyển nhóm và xóa qua reload đạt. Lượt kiểm tra liên tục gặp HTTP 429, request `065def3a-d6e2-4701-a28d-057b1546886e`. Chạy lại sau thời gian chờ đạt. Đề xuất chỉ dẫn thời điểm thử lại và giữ form đang chỉnh. `Lượt đạt` |
+| Chính sách & FAQ | PASS | Thêm chính sách VI/KO, nhân bản/sửa/sắp xếp/xóa FAQ, xóa chính sách thử và xác nhận dữ liệu sau reload. `Chrome` |
+| Hiển thị website | PASS | Ba vị trí lưu/reload. Bật vị trí trên bản nháp không mở Customer. Gỡ công khai tour mẫu làm PDP trả 404. Công khai lại thành công, giữ nguyên ba vị trí và dữ liệu ban đầu. `PDP khi gỡ` · `Admin sau khôi phục` |
 
 [Admin tour mẫu](http://localhost:3000/admin/products/private-tours/7b4d34bf-d926-5906-a864-e9ab9240e84f) · [Customer PDP](http://localhost:3000/marketplace/products/tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d). Phạm vi này chỉ kiểm thử và ghi nhận lỗi.
 

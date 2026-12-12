@@ -1,0 +1,1209 @@
+/* ==========================================================================
+   WEB-UX-10 V2 · PA4 Signature Immersive Storytelling
+   Luxury Travel Magazine × Cinematic Documentary × Interactive Storytelling
+   Brand Palette: Deep Coastal Navy (#0B1E3B / #091423), Warm Magazine Ivory
+   (#F7F5EF), Champagne Gold (#C8A86B / #9A7437), Natural Photography.
+   ========================================================================== */
+
+.sdf-stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background-color: #091423;
+  color: #f7f5ef;
+  isolation: isolate;
+  font-family: var(--font-sans, 'Pretendard', 'Noto Sans KR', 'Inter', system-ui, sans-serif);
+}
+
+.sdf-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.sdf-scene[data-scene-active='true'] {
+  z-index: 4;
+  pointer-events: auto;
+}
+
+/* Strict initial hidden defaults so non-active scenes never flash before GSAP initializes */
+.sdf-scene--s2,
+.sdf-scene--s3,
+.sdf-scene--s4,
+.sdf-scene--s5 {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sdf-container {
+  width: 100%;
+  max-width: min(1320px, calc(100vw - 96px));
+  height: 100%;
+  margin: 0 auto;
+  padding-top: clamp(78px, 10.5vh, 104px);
+  padding-bottom: clamp(72px, 9.5vh, 92px);
+  box-sizing: border-box;
+}
+
+/* Shared Editorial Typography */
+.sdf-kicker {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #d4b478;
+  margin-bottom: clamp(10px, 1.3vh, 16px);
+}
+
+.sdf-kicker--ivory {
+  color: #9a7437;
+}
+
+.sdf-heading {
+  margin: 0 0 clamp(12px, 1.8vh, 20px);
+  font-family: var(--font-display, 'Cormorant Garamond', 'Noto Serif KR', Georgia, serif);
+  font-size: clamp(1.85rem, 2.7vw, 2.85rem);
+  font-weight: 500;
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+  color: #f7f5ef;
+  word-break: keep-all;
+}
+
+.sdf-heading--ivory {
+  color: #0b1e3b;
+}
+
+.sdf-lead {
+  margin: 0;
+  font-size: clamp(0.95rem, 1.08vw, 1.06rem);
+  line-height: 1.72;
+  color: rgba(247, 245, 239, 0.86);
+  word-break: keep-all;
+}
+
+.sdf-lead--ivory {
+  color: rgba(11, 30, 59, 0.76);
+}
+
+.sdf-body-stack {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.3vh, 14px);
+  margin-top: clamp(14px, 1.9vh, 20px);
+}
+
+.sdf-body {
+  margin: 0;
+  font-size: clamp(0.88rem, 0.96vw, 0.96rem);
+  line-height: 1.74;
+  color: rgba(235, 231, 222, 0.76);
+  word-break: keep-all;
+}
+
+/* ==========================================================================
+   SCENE 01 — FIRST IMPRESSION (Depth-Masked Aerial Monumental Title)
+   ========================================================================== */
+.sdf-scene--s1 {
+  background-color: #0b192c;
+}
+
+.sdf-s1-camera {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 42%;
+  will-change: transform;
+}
+
+.sdf-depth-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sdf-depth-svg--base {
+  z-index: 1;
+}
+
+.sdf-s1-sky-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 26, 48, 0.34) 0%,
+    rgba(11, 26, 48, 0.14) 24%,
+    rgba(11, 26, 48, 0) 44%
+  );
+  pointer-events: none;
+}
+
+.sdf-s1-title-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: clamp(9vh, 11.2vh, 13.4vh);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.sdf-s1-monumental {
+  margin: 0;
+  font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
+  font-size: clamp(5.2rem, 12.6vw, 13.4rem);
+  font-weight: 500;
+  line-height: 0.88;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+  color: rgba(251, 249, 244, 0.96);
+  text-shadow: 0 12px 38px rgba(10, 26, 48, 0.28);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.sdf-depth-svg--ridge {
+  z-index: 4;
+  pointer-events: none;
+}
+
+.sdf-s1-ground-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 19, 36, 0) 56%,
+    rgba(8, 19, 36, 0.56) 78%,
+    rgba(8, 19, 36, 0.86) 100%
+  );
+  pointer-events: none;
+}
+
+.sdf-s1-caption {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(78px, 10.5vh, 104px);
+  transform: translateX(-50%);
+  z-index: 6;
+  width: min(860px, calc(100vw - 80px));
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sdf-s1-caption-top {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+
+.sdf-s1-native {
+  font-family: var(--font-display, 'Cormorant Garamond', 'Noto Serif KR', serif);
+  font-size: clamp(1.05rem, 1.35vw, 1.3rem);
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  color: #e2c58c;
+}
+
+.sdf-s1-divider {
+  width: 28px;
+  height: 1px;
+  background: rgba(212, 180, 120, 0.65);
+  display: inline-block;
+}
+
+.sdf-s1-note {
+  font-size: 0.84rem;
+  letter-spacing: 0.04em;
+  color: rgba(247, 245, 239, 0.82);
+}
+
+.sdf-s1-tagline {
+  margin: 0;
+  font-family: var(--font-display, 'Cormorant Garamond', 'Noto Serif KR', serif);
+  font-size: clamp(1.3rem, 2.05vw, 1.95rem);
+  font-weight: 400;
+  line-height: 1.4;
+  color: #fbf9f4;
+  word-break: keep-all;
+  text-shadow: 0 4px 20px rgba(7, 17, 32, 0.45);
+}
+
+/* ==========================================================================
+   SCENE 02 — WHY DA NANG? (Asymmetric 3-Layer Editorial Collage)
+   ========================================================================== */
+.sdf-scene--s2 {
+  background: radial-gradient(circle at 22% 25%, #122745 0%, #0a1729 58%, #081220 100%);
+}
+
+.sdf-s2-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.88fr);
+  align-items: center;
+  gap: clamp(36px, 4.4vw, 68px);
+}
+
+.sdf-s2-collage {
+  position: relative;
+  width: 100%;
+  height: clamp(410px, 64vh, 610px);
+}
+
+.sdf-s2-plate {
+  position: absolute;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 3px;
+  background-color: #0e1e36;
+  box-shadow: 0 24px 52px rgba(3, 10, 20, 0.44);
+  will-change: transform, clip-path;
+}
+
+.sdf-s2-plate img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Plate 1: Dominant Sea & Son Tra Panorama (top-left) */
+.sdf-s2-plate--sea {
+  top: 0;
+  left: 0;
+  width: 80%;
+  height: 58%;
+  z-index: 1;
+  border: 1px solid rgba(212, 180, 120, 0.22);
+}
+
+/* Plate 2: People & Warm Hospitality Detail (bottom-left) */
+.sdf-s2-plate--people {
+  bottom: 0;
+  left: 4%;
+  width: 47%;
+  height: 36%;
+  z-index: 2;
+  border: 4px solid #0a1729;
+}
+
+.sdf-s2-plate--people img {
+  object-position: 50% 22%;
+}
+
+/* Plate 3: Vertical City & Han River Skyline (overlapping lower-right) */
+.sdf-s2-plate--city {
+  right: 0;
+  bottom: 3%;
+  width: 43%;
+  height: 58%;
+  z-index: 3;
+  border: 5px solid #0a1729;
+}
+
+.sdf-s2-editorial {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sdf-pillars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 26px);
+  margin-top: clamp(18px, 2.4vh, 28px);
+  padding-top: clamp(14px, 1.9vh, 22px);
+  border-top: 1px solid rgba(212, 180, 120, 0.24);
+}
+
+.sdf-pillar-title {
+  margin: 0 0 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #f4efe4;
+  word-break: keep-all;
+}
+
+.sdf-pillar-desc {
+  margin: 0;
+  font-size: 0.83rem;
+  line-height: 1.58;
+  color: rgba(235, 231, 222, 0.68);
+  word-break: keep-all;
+}
+
+/* ==========================================================================
+   SCENE 03 — DESIGNED FOR YOUR HOLIDAY (4 Interactive Portrait Frames)
+   ========================================================================== */
+.sdf-scene--s3 {
+  background: linear-gradient(165deg, #0d1d34 0%, #091423 100%);
+}
+
+.sdf-s3-layout {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(20px, 2.8vh, 34px);
+}
+
+.sdf-s3-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: end;
+  gap: clamp(24px, 4vw, 56px);
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sdf-s3-header .sdf-heading {
+  margin-bottom: 0;
+}
+
+.sdf-s3-lead {
+  padding-bottom: 4px;
+}
+
+.sdf-s3-gallery {
+  display: flex;
+  gap: clamp(12px, 1.3vw, 18px);
+  width: 100%;
+  height: clamp(340px, 50vh, 500px);
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sdf-holiday-frame {
+  position: relative;
+  flex: 1 1 0%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 1px solid rgba(247, 245, 239, 0.14);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #0d1c31;
+  text-align: left;
+  color: #f7f5ef;
+  cursor: pointer;
+  transition:
+    flex 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease;
+}
+
+.sdf-holiday-frame:focus-visible {
+  outline: 2px solid #d4b478;
+  outline-offset: 3px;
+}
+
+.sdf-holiday-frame.is-expanded {
+  flex: 2.55 1 0%;
+  border-color: rgba(212, 180, 120, 0.55);
+}
+
+.sdf-holiday-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 26%;
+  transform: scale(1.04);
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+  filter: brightness(0.84) saturate(0.95);
+}
+
+.sdf-holiday-frame.is-expanded .sdf-holiday-img {
+  transform: scale(1);
+  filter: brightness(0.94) saturate(1.04);
+}
+
+.sdf-holiday-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 18, 33, 0.04) 30%,
+    rgba(8, 18, 33, 0.42) 62%,
+    rgba(8, 18, 33, 0.9) 100%
+  );
+  transition: opacity 0.4s ease;
+}
+
+.sdf-holiday-content {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: clamp(16px, 1.9vw, 24px) clamp(18px, 2.1vw, 28px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  z-index: 2;
+}
+
+.sdf-holiday-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #e2c58c;
+  margin-bottom: 8px;
+}
+
+.sdf-holiday-title {
+  margin: 0;
+  font-family: var(--font-display, 'Cormorant Garamond', 'Noto Serif KR', serif);
+  font-size: clamp(1.12rem, 1.55vw, 1.6rem);
+  font-weight: 500;
+  line-height: 1.3;
+  color: #fbf9f4;
+  word-break: keep-all;
+}
+
+.sdf-holiday-summary {
+  margin: 10px 0 0;
+  font-size: 0.88rem;
+  line-height: 1.58;
+  color: rgba(247, 245, 239, 0.84);
+  word-break: keep-all;
+  max-width: 44ch;
+  opacity: 0;
+  max-height: 0;
+  overflow: hidden;
+  transition: opacity 0.35s ease, max-height 0.45s ease;
+}
+
+.sdf-holiday-expandable {
+  max-width: 52ch;
+  opacity: 0;
+  max-height: 0;
+  overflow: hidden;
+  transition: opacity 0.4s ease 0.08s, max-height 0.5s ease;
+}
+
+.sdf-holiday-frame.is-expanded .sdf-holiday-summary {
+  opacity: 1;
+  max-height: 80px;
+}
+
+.sdf-holiday-frame.is-expanded .sdf-holiday-expandable {
+  opacity: 1;
+  max-height: 160px;
+  margin-top: 10px;
+}
+
+.sdf-holiday-story {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+  line-height: 1.66;
+  color: rgba(236, 232, 223, 0.82);
+  word-break: keep-all;
+}
+
+.sdf-holiday-atmosphere {
+  display: inline-block;
+  padding-top: 10px;
+  border-top: 1px solid rgba(212, 180, 120, 0.36);
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+  color: #e2c58c;
+}
+
+/* ==========================================================================
+   SCENE 04 — THE BEAUTY OF CENTRAL VIETNAM (Horizontal Scroll Journey)
+   ========================================================================== */
+.sdf-scene--s4 {
+  background: linear-gradient(180deg, #081322 0%, #0b192d 100%);
+}
+
+.sdf-s4-layout {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(20px, 2.8vh, 34px);
+}
+
+.sdf-s4-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(260px, 0.8fr);
+  align-items: end;
+  gap: clamp(24px, 4vw, 56px);
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sdf-s4-heading-col .sdf-heading {
+  margin-bottom: 10px;
+}
+
+.sdf-s4-lead {
+  max-width: 56ch;
+}
+
+.sdf-s4-route {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 6px;
+}
+
+.sdf-s4-route-stops {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sdf-s4-stop-btn {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: rgba(247, 245, 239, 0.5);
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+
+.sdf-s4-stop-btn:hover,
+.sdf-s4-stop-btn.is-active {
+  color: #e2c58c;
+}
+
+.sdf-s4-route-track {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  background: rgba(247, 245, 239, 0.14);
+  overflow: hidden;
+}
+
+.sdf-s4-route-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #c8a86b 0%, #ead2a0 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.sdf-s4-viewport {
+  width: 100%;
+  overflow: hidden;
+}
+
+.sdf-s4-track {
+  display: flex;
+  gap: clamp(24px, 2.8vw, 38px);
+  width: max-content;
+  will-change: transform;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sdf-central-card {
+  width: clamp(385px, 39.5vw, 515px);
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: #0d1d33;
+  border: 1px solid rgba(247, 245, 239, 0.11);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.sdf-central-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 8.8;
+  overflow: hidden;
+  background: #091525;
+}
+
+.sdf-central-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sdf-central-body {
+  padding: clamp(16px, 2vh, 22px) clamp(18px, 2vw, 26px) clamp(18px, 2.2vh, 24px);
+}
+
+.sdf-central-distance {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: #d4b478;
+  margin-bottom: 6px;
+}
+
+.sdf-central-name {
+  margin: 0;
+  font-family: var(--font-display, 'Cormorant Garamond', 'Noto Serif KR', serif);
+  font-size: clamp(1.35rem, 1.75vw, 1.7rem);
+  font-weight: 500;
+  color: #fbf9f4;
+}
+
+.sdf-central-sub {
+  margin: 4px 0 10px;
+  font-size: 0.84rem;
+  color: rgba(247, 245, 239, 0.68);
+}
+
+.sdf-central-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.66;
+  color: rgba(236, 232, 223, 0.84);
+  word-break: keep-all;
+}
+
+/* ==========================================================================
+   SCENE 05 — TRAVEL AT A GLANCE (Warm Magazine Ivory Editorial Ledger)
+   ========================================================================== */
+.sdf-scene--s5 {
+  background-color: #f7f5ef;
+  color: #0b1e3b;
+}
+
+.sdf-s5-layout {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.sdf-s5-masthead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: end;
+  gap: clamp(24px, 4vw, 60px);
+  padding-bottom: clamp(18px, 2.6vh, 28px);
+  border-bottom: 1px solid rgba(11, 30, 59, 0.16);
+}
+
+.sdf-s5-masthead .sdf-heading {
+  margin-bottom: 0;
+}
+
+.sdf-facts-ledger {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid rgba(11, 30, 59, 0.16);
+}
+
+.sdf-fact-item {
+  padding: clamp(20px, 2.8vh, 32px) clamp(18px, 2.2vw, 30px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border-right: 1px solid rgba(11, 30, 59, 0.12);
+  border-bottom: 1px solid rgba(11, 30, 59, 0.12);
+}
+
+.sdf-fact-item:nth-child(3n) {
+  border-right: 0;
+}
+
+.sdf-fact-item:nth-child(n + 4) {
+  border-bottom: 0;
+}
+
+.sdf-fact-item:nth-child(3n + 1) {
+  padding-left: 0;
+}
+
+.sdf-fact-icon-wrap {
+  margin-bottom: clamp(10px, 1.5vh, 16px);
+  line-height: 0;
+}
+
+.sdf-fact-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8f6b32;
+  margin-bottom: 8px;
+}
+
+.sdf-fact-value {
+  font-family: var(--font-display, 'Cormorant Garamond', 'Noto Serif KR', serif);
+  font-size: clamp(1.22rem, 1.65vw, 1.58rem);
+  font-weight: 600;
+  line-height: 1.3;
+  color: #0b1e3b;
+  margin-bottom: 8px;
+  word-break: keep-all;
+}
+
+.sdf-fact-detail {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: rgba(11, 30, 59, 0.68);
+  word-break: keep-all;
+}
+
+.sdf-s5-footnote {
+  margin: clamp(14px, 2vh, 22px) 0 0;
+  font-size: 0.79rem;
+  color: rgba(11, 30, 59, 0.54);
+  letter-spacing: 0.01em;
+}
+
+/* ==========================================================================
+   FLOATING QUICK NAVIGATION DOCK + SKIP BUTTON (Desktop Pinned)
+   ========================================================================== */
+.sdf-nav-dock {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(16px, 2.2vh, 24px);
+  transform: translate(-50%, 10px);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(9, 20, 35, 0.78);
+  border: 1px solid rgba(247, 245, 239, 0.16);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease,
+    background-color 0.35s ease,
+    border-color 0.35s ease;
+}
+
+.sdf-nav-dock[data-visible='true'] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+
+.sdf-nav-dock[data-theme='ivory'] {
+  background: rgba(247, 245, 239, 0.92);
+  border-color: rgba(11, 30, 59, 0.16);
+  box-shadow: 0 8px 24px rgba(11, 30, 59, 0.08);
+}
+
+.sdf-nav-items {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sdf-nav-btn {
+  position: relative;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(247, 245, 239, 0.66);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.25s ease;
+}
+
+.sdf-nav-btn::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 1px;
+  height: 1.5px;
+  background: #d4b478;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.28s ease;
+}
+
+.sdf-nav-btn:hover,
+.sdf-nav-btn.is-active {
+  color: #fbf9f4;
+}
+
+.sdf-nav-btn.is-active::after {
+  transform: scaleX(1);
+}
+
+.sdf-nav-dock[data-theme='ivory'] .sdf-nav-btn {
+  color: rgba(11, 30, 59, 0.56);
+}
+
+.sdf-nav-dock[data-theme='ivory'] .sdf-nav-btn:hover,
+.sdf-nav-dock[data-theme='ivory'] .sdf-nav-btn.is-active {
+  color: #0b1e3b;
+}
+
+.sdf-nav-dock[data-theme='ivory'] .sdf-nav-btn::after {
+  background: #9a7437;
+}
+
+.sdf-nav-sep {
+  width: 1px;
+  height: 16px;
+  background: rgba(247, 245, 239, 0.2);
+}
+
+.sdf-nav-dock[data-theme='ivory'] .sdf-nav-sep {
+  background: rgba(11, 30, 59, 0.18);
+}
+
+.sdf-skip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #e2c58c;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.2s ease;
+}
+
+.sdf-skip-btn:hover {
+  opacity: 0.8;
+}
+
+.sdf-nav-dock[data-theme='ivory'] .sdf-skip-btn {
+  color: #8f6b32;
+}
+
+/* ==========================================================================
+   LAPTOP COMPACT HEIGHT TUNING (1366×768 and similar 620..800px heights)
+   ========================================================================== */
+@media (max-height: 800px) and (min-width: 1025px) {
+  .sdf-container {
+    padding-top: 74px;
+    padding-bottom: 68px;
+  }
+
+  .sdf-heading {
+    font-size: clamp(1.6rem, 2.3vw, 2.25rem);
+    margin-bottom: 10px;
+  }
+
+  .sdf-lead {
+    font-size: 0.9rem;
+    line-height: 1.62;
+  }
+
+  .sdf-body {
+    font-size: 0.84rem;
+    line-height: 1.6;
+  }
+
+  .sdf-s2-collage {
+    height: clamp(360px, 60vh, 470px);
+  }
+
+  .sdf-s3-gallery {
+    height: clamp(320px, 47vh, 390px);
+  }
+
+  .sdf-central-card {
+    width: clamp(360px, 38vw, 470px);
+  }
+
+  .sdf-central-media {
+    aspect-ratio: 16 / 9;
+  }
+
+  .sdf-central-body {
+    padding: 14px 18px 16px;
+  }
+
+  .sdf-central-desc {
+    font-size: 0.82rem;
+    line-height: 1.56;
+  }
+
+  .sdf-fact-item {
+    padding: 16px 20px;
+  }
+
+  .sdf-fact-value {
+    font-size: 1.18rem;
+  }
+
+  .sdf-fact-detail {
+    font-size: 0.8rem;
+  }
+}
+
+/* ==========================================================================
+   MOBILE, TABLET & REDUCED-MOTION NATURAL FLOW LAYOUT
+   ========================================================================== */
+.sdf-flow {
+  width: 100%;
+  background: #091423;
+  color: #f7f5ef;
+  font-family: var(--font-sans, 'Pretendard', 'Noto Sans KR', 'Inter', system-ui, sans-serif);
+}
+
+.sdf-flow-s1-visual {
+  position: relative;
+  width: 100%;
+  min-height: clamp(500px, 76svh, 720px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.sdf-flow-s1-title-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: clamp(72px, 14vh, 130px);
+  pointer-events: none;
+}
+
+.sdf-flow-s1-title-wrap .sdf-s1-monumental {
+  font-size: clamp(3rem, 13vw, 7.2rem);
+}
+
+.sdf-flow-s1-caption {
+  position: relative;
+  z-index: 6;
+  padding: 28px 24px 36px;
+  text-align: center;
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.sdf-flow-block {
+  padding: clamp(56px, 8vw, 96px) clamp(20px, 5vw, 48px);
+}
+
+.sdf-flow-block--navy {
+  background: #0a1729;
+}
+
+.sdf-flow-block--slate {
+  background: #0d1d34;
+}
+
+.sdf-flow-block--midnight {
+  background: #081322;
+}
+
+.sdf-flow-block--ivory {
+  background: #f7f5ef;
+  color: #0b1e3b;
+}
+
+.sdf-flow-inner {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.sdf-flow-collage {
+  margin: 28px 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sdf-flow-collage-main,
+.sdf-flow-collage-item {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.sdf-flow-collage-main img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+}
+
+.sdf-flow-collage-sub {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sdf-flow-collage-item img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
+}
+
+.sdf-flow-holiday-list {
+  margin-top: 26px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sdf-flow-holiday-card {
+  position: relative;
+  width: 100%;
+  min-height: 290px;
+  padding: 0;
+  border: 1px solid rgba(247, 245, 239, 0.14);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #0d1c31;
+  text-align: left;
+  color: #f7f5ef;
+  cursor: pointer;
+}
+
+.sdf-flow-holiday-card.is-expanded {
+  border-color: rgba(212, 180, 120, 0.56);
+}
+
+.sdf-flow-holiday-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 24%;
+}
+
+.sdf-flow-holiday-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 18, 33, 0.14) 0%,
+    rgba(8, 18, 33, 0.68) 54%,
+    rgba(8, 18, 33, 0.94) 100%
+  );
+}
+
+.sdf-flow-holiday-copy {
+  position: relative;
+  z-index: 2;
+  padding: 130px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sdf-flow-holiday-card .sdf-holiday-summary {
+  opacity: 1;
+  max-height: none;
+  margin-top: 4px;
+}
+
+.sdf-holiday-detail {
+  margin-top: 8px;
+}
+
+.sdf-flow-central-rail {
+  margin-top: 28px;
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 10px;
+}
+
+.sdf-flow-central-rail .sdf-central-card {
+  width: min(82vw, 420px);
+  scroll-snap-align: start;
+}
+
+.sdf-flow .sdf-s5-masthead {
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.sdf-flow .sdf-facts-ledger {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sdf-flow .sdf-fact-item {
+  padding: 20px 16px;
+  border-right: 1px solid rgba(11, 30, 59, 0.12);
+  border-bottom: 1px solid rgba(11, 30, 59, 0.12);
+}
+
+.sdf-flow .sdf-fact-item:nth-child(2n) {
+  border-right: 0;
+}
+
+.sdf-flow .sdf-fact-item:nth-child(2n + 1) {
+  padding-left: 0;
+}
+
+.sdf-flow .sdf-fact-item:nth-child(n + 5) {
+  border-bottom: 0;
+}
+
+@media (max-width: 640px) {
+  .sdf-pillars {
+    grid-template-columns: 1fr;
+  }
+
+  .sdf-flow-holiday-list {
+    grid-template-columns: 1fr;
+  }
+
+  .sdf-flow .sdf-facts-ledger {
+    grid-template-columns: 1fr;
+  }
+
+  .sdf-flow .sdf-fact-item {
+    border-right: 0;
+    padding: 18px 0;
+  }
+
+  .sdf-flow .sdf-fact-item:last-child {
+    border-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sdf-holiday-frame,
+  .sdf-holiday-img,
+  .sdf-holiday-summary,
+  .sdf-holiday-expandable,
+  .sdf-nav-dock {
+    transition: none !important;
+  }
+}

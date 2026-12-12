@@ -4,6 +4,7 @@ import ErrorBoundary from './components/common/ErrorBoundary/ErrorBoundary';
 import { LanguageProvider } from './context/LanguageContext';
 import { ConsultationProvider, useConsultation } from './context/ConsultationContext';
 import FloatingActions from './components/layout/FloatingActions/FloatingActions';
+import { CustomerAccountProvider } from './features/customer-account/CustomerAccount';
 import { marketplaceEnabled, marketplacePath } from './pages/Marketplace/paths';
 
 const Marketplace = marketplaceEnabled ? lazy(() => import('./pages/Marketplace/Marketplace')) : null;
@@ -18,7 +19,7 @@ const QuoteModal = lazy(() => import('./components/common/QuoteModal/QuoteModal'
 const MyTrip = lazy(() => import('./features/my-trip/MyTrip'));
 
 function RouteLoadingFallback() {
-  return <div style={{ minHeight: '100vh', background: '#0c1117' }} aria-busy="true" />;
+  return <div style={{ minHeight: '100vh', background: '#061426' }} aria-busy="true" />;
 }
 
 function CustomerOverlays() {
@@ -37,41 +38,61 @@ function CustomerOverlays() {
 function AppContent() {
   return (
     <Router>
-      <div className="travel-platform-app">
-        <Suspense fallback={<RouteLoadingFallback />}>
-          <Routes>
-            <Route path="/" element={<HomeRoute />} />
-            <Route path="/my-trip" element={<MyTrip />} />
-            {Marketplace && <Route path={marketplacePath} element={<Marketplace />} />}
-            {ProductDetail && <Route path={`${marketplacePath}/products/:slug`} element={<ProductDetail />} />}
-            <Route path="/marketplace/admin-preview/accommodation/:productId" element={<AdminAccommodationPreview />} />
-            <Route path="/marketplace/admin-preview/catalog/:productId" element={<AdminCatalogPreview />} />
-            <Route path="/marketplace/admin-preview/:productId" element={<AdminTourPreview />} />
+      <CustomerAccountProvider>
+        <div className="travel-platform-app">
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <Routes>
+              <Route path="/" element={<HomeRoute />} />
+              <Route path="/my-trip" element={<MyTrip />} />
+              {Marketplace && <Route path={marketplacePath} element={<Marketplace />} />}
+              {ProductDetail && <Route path={`${marketplacePath}/products/:slug`} element={<ProductDetail />} />}
+              <Route path="/marketplace/admin-preview/accommodation/:productId" element={<AdminAccommodationPreview />} />
+              <Route path="/marketplace/admin-preview/catalog/:productId" element={<AdminCatalogPreview />} />
+              <Route path="/marketplace/admin-preview/:productId" element={<AdminTourPreview />} />
 
-            <Route
-              path="/destinations/da-nang"
-              element={
-                <ErrorBoundary isolated>
-                  <DestinationPage slugProp="da-nang" />
-                </ErrorBoundary>
-              }
-            />
+              <Route
+                path="/destinations/da-nang"
+                element={
+                  <ErrorBoundary isolated>
+                    <DestinationPage slugProp="da-nang" mode="discovery" />
+                  </ErrorBoundary>
+                }
+              />
 
-            <Route
-              path="/destinations/:slug"
-              element={
-                <ErrorBoundary isolated>
-                  <DestinationPage />
-                </ErrorBoundary>
-              }
-            />
+              <Route
+                path="/destinations/da-nang/itinerary"
+                element={
+                  <ErrorBoundary isolated>
+                    <DestinationPage slugProp="da-nang" mode="itinerary" />
+                  </ErrorBoundary>
+                }
+              />
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
+              <Route
+                path="/destinations/:slug/itinerary"
+                element={
+                  <ErrorBoundary isolated>
+                    <DestinationPage mode="itinerary" />
+                  </ErrorBoundary>
+                }
+              />
 
-        <CustomerOverlays />
-      </div>
+              <Route
+                path="/destinations/:slug"
+                element={
+                  <ErrorBoundary isolated>
+                    <DestinationPage mode="discovery" />
+                  </ErrorBoundary>
+                }
+              />
+
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+
+          <CustomerOverlays />
+        </div>
+      </CustomerAccountProvider>
     </Router>
   );
 }

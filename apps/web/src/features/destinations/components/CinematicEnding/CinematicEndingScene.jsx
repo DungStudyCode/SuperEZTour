@@ -9,7 +9,7 @@ import './CinematicEndingScene.css';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const CinematicEndingScene = ({ ctaData }) => {
+const CinematicEndingScene = ({ ctaData, onPrimaryAction }) => {
   const containerRef = useRef(null);
   const sunsetBgRef = useRef(null);
   const typographyRef = useRef(null);
@@ -50,6 +50,10 @@ const CinematicEndingScene = ({ ctaData }) => {
   }, []);
 
   const handleAction = () => {
+    if (typeof onPrimaryAction === 'function') {
+      onPrimaryAction();
+      return;
+    }
     if (ctaData?.openConsultation || !document.getElementById('trip-builder')) {
       openNewConsultation({
         source: 'cinematic-ending',

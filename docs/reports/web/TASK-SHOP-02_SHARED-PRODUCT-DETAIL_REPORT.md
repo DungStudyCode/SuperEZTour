@@ -17,7 +17,7 @@
 - Kiểm có mục tiêu xác nhận 23 slug duy nhất, đủ 10 cấu hình, tổng tour 4 khách **2.160.000 KRW** và 2 khách **1.320.000 KRW**, mẫu lưu trú **740.000 KRW** cho 2 phòng × 2 đêm, ngày checkout không hợp lệ và quote-only.
 - Chromium 1440/820/390 px kiểm bố cục và overflow, KO/VI, mở từ danh sách, gallery và Escape, thay đổi số khách/ngày, refresh, filter và scroll khi quay lại. Back về danh sách trang 2 khôi phục đúng 16 thẻ và scroll 700 px. Đã duyệt 10 nội dung theo danh mục, trạng thái chưa mở bán, quote-only và route thiếu sản phẩm. Không ghi nhận lỗi console Marketplace trong lượt kiểm.
 - Commerce **31/31**, Web **39/39**, production build đạt. Đã kiểm bundle để xác nhận route và mẫu SHOP-02 được loại bỏ. Build có cảnh báo kích thước chunk.
-- [Desktop](../../../audit-evidence/shop-02-desktop.png) · [Mobile](../../../audit-evidence/shop-02-mobile.png).
+- `Desktop` · `Mobile`.
 
 ## Limitations
 

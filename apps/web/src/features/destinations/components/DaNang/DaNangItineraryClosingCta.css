@@ -1,0 +1,211 @@
+/* ==========================================================================
+   Da Nang Itinerary Page — Section 09: Closing Consultation CTA (WEB-UX-09)
+   ========================================================================== */
+
+.dn-itin-closing {
+  position: relative;
+  background:
+    radial-gradient(ellipse 680px 320px at 85% 20%, rgba(212, 180, 120, 0.12), transparent 72%),
+    radial-gradient(ellipse 520px 280px at 15% 85%, rgba(255, 104, 30, 0.08), transparent 70%),
+    linear-gradient(180deg, #081526 0%, #061224 65%, #040d1b 100%);
+  padding: clamp(3.25rem, 6vw, 5.25rem) 0;
+  color: #f7f5ef;
+  border-top: 1px solid rgba(212, 180, 120, 0.14);
+}
+
+.dn-itin-closing__container {
+  width: 100%;
+  max-width: var(--layout-container-max, 1440px);
+  margin-inline: auto;
+  padding-inline: var(--layout-container-px, 32px);
+  box-sizing: border-box;
+}
+
+.dn-itin-closing__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, auto);
+  align-items: center;
+  gap: clamp(2rem, 4vw, 3.5rem);
+  padding: clamp(2rem, 4vw, 3.25rem) clamp(1.75rem, 4vw, 3.5rem);
+  border-radius: 24px;
+  background: linear-gradient(135deg, rgba(13, 35, 68, 0.88) 0%, rgba(7, 21, 42, 0.94) 100%);
+  border: 1px solid rgba(212, 180, 120, 0.24);
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.5);
+}
+
+.dn-itin-closing__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e4c992;
+  margin-bottom: 0.85rem;
+}
+
+.dn-itin-closing__title {
+  font-family: var(--font-serif, 'Noto Serif KR', 'Playfair Display', Georgia, serif);
+  font-size: clamp(1.65rem, 3vw, 2.45rem);
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  margin: 0 0 0.9rem;
+}
+
+.dn-itin-closing__desc {
+  font-size: clamp(0.94rem, 1.15vw, 1.03rem);
+  line-height: 1.66;
+  color: rgba(247, 245, 239, 0.78);
+  max-width: 58ch;
+  margin: 0;
+}
+
+.dn-itin-closing__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 1.2rem;
+}
+
+.dn-itin-closing__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.38rem 0.85rem;
+  border-radius: 9999px;
+  background: rgba(212, 180, 120, 0.12);
+  border: 1px solid rgba(212, 180, 120, 0.3);
+  color: rgba(247, 245, 239, 0.9);
+  font-size: 0.8rem;
+}
+
+.dn-itin-closing__chip strong {
+  color: #f3dfb3;
+  font-weight: 700;
+}
+
+.dn-itin-closing__guarantee {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 1.25rem 0 0;
+  font-size: 0.82rem;
+  color: rgba(228, 201, 146, 0.86);
+}
+
+.dn-itin-closing__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.8rem;
+}
+
+.dn-itin-closing__btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 1rem 1.8rem;
+  border-radius: 9999px;
+  background: #ff681e;
+  color: #ffffff;
+  border: none;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 28px -8px rgba(255, 104, 30, 0.48);
+  transition: background-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+  white-space: nowrap;
+}
+
+.dn-itin-closing__btn-primary:hover {
+  background: #e55712;
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px -8px rgba(255, 104, 30, 0.58);
+}
+
+.dn-itin-closing__secondary-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.dn-itin-closing__btn-secondary,
+.dn-itin-closing__btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  flex: 1 1 auto;
+  padding: 0.78rem 1.2rem;
+  border-radius: 9999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.dn-itin-closing__btn-secondary {
+  background: rgba(212, 180, 120, 0.14);
+  border: 1px solid rgba(212, 180, 120, 0.38);
+  color: #f7f5ef;
+}
+
+.dn-itin-closing__btn-secondary:hover {
+  background: rgba(212, 180, 120, 0.24);
+  border-color: rgba(212, 180, 120, 0.62);
+}
+
+.dn-itin-closing__btn-ghost {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(247, 245, 239, 0.82);
+}
+
+.dn-itin-closing__btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.dn-itin-closing__btn-primary:focus-visible,
+.dn-itin-closing__btn-secondary:focus-visible,
+.dn-itin-closing__btn-ghost:focus-visible {
+  outline: 2px solid #ff681e;
+  outline-offset: 2px;
+}
+
+@media (max-width: 960px) {
+  .dn-itin-closing__card {
+    grid-template-columns: 1fr;
+    align-items: flex-start;
+  }
+
+  .dn-itin-closing__actions {
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .dn-itin-closing__secondary-row {
+    flex-direction: column;
+  }
+
+  .dn-itin-closing__btn-primary,
+  .dn-itin-closing__btn-secondary,
+  .dn-itin-closing__btn-ghost {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dn-itin-closing__btn-primary,
+  .dn-itin-closing__btn-secondary,
+  .dn-itin-closing__btn-ghost {
+    transition: none;
+  }
+}

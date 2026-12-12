@@ -11,7 +11,7 @@ const categories = [
     order: 20,
     name: { ko: '숙소', vi: 'Lưu trú' },
     description: { ko: '베트남 곳곳의 호텔과 리조트', vi: 'Khách sạn và resort khắp Việt Nam' },
-    navigation: { kind: 'route', href: '/destinations/da-nang#accommodation' },
+    navigation: { kind: 'route', href: '/destinations/da-nang/itinerary#accommodation' },
   },
   {
     id: 'private-transport',

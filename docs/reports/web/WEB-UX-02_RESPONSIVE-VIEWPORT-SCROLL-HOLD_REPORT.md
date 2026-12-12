@@ -26,7 +26,7 @@
 - **Playwright Full-Page Scroll Journey (Desktop `1440×900` & Mobile `390×844`):**
   - Cuộn xuyên suốt từ `#hero` đến `DestinationFooter`, xác minh cuộn ngược mượt (`reverseScrollWorked: true`), không chồng pin, `0` page errors, `overflowX: false`.
   - Mobile `390×844`: `activeScrollHoldPins: 0`, `scrollHoldInPinSpacer: 0` (native scrolling 100%).
-- **Video cuộn toàn trang (Hero → Footer):** [da-nang-full-scroll-hold.webm](../../../audit-evidence/web-ux-02/da-nang-full-scroll-hold.webm)
+- **Video cuộn toàn trang (Hero → Footer):** `da-nang-full-scroll-hold.webm`
 
 ## 4. Demo URL
 

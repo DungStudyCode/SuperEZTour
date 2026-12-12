@@ -27,12 +27,12 @@
 
 ## 3. Video toàn bộ luồng & Ảnh chụp 4 bước
 
-- **Video toàn bộ luồng 4 bước (Desktop 1440×900):** [trip-designer-4step-flow.webm](../../../audit-evidence/web-ux-07/trip-designer-4step-flow.webm)
+- **Video toàn bộ luồng 4 bước (Desktop 1440×900):** `trip-designer-4step-flow.webm`
 - **Desktop 1440×900 (VI — 4 bước):**
-  - [Bước 1: Thông tin](../../../audit-evidence/web-ux-07/step1-desktop-vi.png) · [Bước 2: Dịch vụ](../../../audit-evidence/web-ux-07/step2-desktop-vi.png) · [Bước 3: Trải nghiệm](../../../audit-evidence/web-ux-07/step3-desktop-vi.png) · [Bước 4: Xác nhận](../../../audit-evidence/web-ux-07/step4-desktop-vi.png)
-- **Desktop 1440×900 (KO):** [step1-desktop-ko.png](../../../audit-evidence/web-ux-07/step1-desktop-ko.png)
+  - `Bước 1: Thông tin` · `Bước 2: Dịch vụ` · `Bước 3: Trải nghiệm` · `Bước 4: Xác nhận`
+- **Desktop 1440×900 (KO):** `step1-desktop-ko.png`
 - **Mobile 390×844 (VI — 4 bước):**
-  - [Bước 1](../../../audit-evidence/web-ux-07/step1-mobile-vi.png) · [Bước 2](../../../audit-evidence/web-ux-07/step2-mobile-vi.png) · [Bước 3](../../../audit-evidence/web-ux-07/step3-mobile-vi.png) · [Bước 4](../../../audit-evidence/web-ux-07/step4-mobile-vi.png)
+  - `Bước 1` · `Bước 2` · `Bước 3` · `Bước 4`
 
 ## 4. Demo URL
 

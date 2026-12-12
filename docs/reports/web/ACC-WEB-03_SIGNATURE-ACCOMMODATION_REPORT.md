@@ -36,14 +36,14 @@
   - KO: `http://localhost:3000/marketplace/admin-preview/accommodation/d0accea5-0e38-46b6-bae3-53205d61f02c?lang=ko`
   - VI: `http://localhost:3000/marketplace/admin-preview/accommodation/d0accea5-0e38-46b6-bae3-53205d61f02c?lang=vi`
 - **Screenshots (`audit-evidence/acc-web-03/`):**
-  - Toàn trang KO (`1440px`): [01-ko-fullpage-1440.png](../../../audit-evidence/acc-web-03/01-ko-fullpage-1440.png)
-  - Hero & Full-width Gallery (KO): [02-ko-hero-gallery-1440.png](../../../audit-evidence/acc-web-03/02-ko-hero-gallery-1440.png)
-  - Editorial Overview & Amenities (KO): [03-ko-overview-amenities-1440.png](../../../audit-evidence/acc-web-03/03-ko-overview-amenities-1440.png)
-  - Room Explorer & Contextual Sticky Summary (KO): [04-ko-room-explorer-1440.png](../../../audit-evidence/acc-web-03/04-ko-room-explorer-1440.png)
-  - Room Detail Modal — Family Suite 2BR (KO): [05-ko-room-detail-modal-fso.png](../../../audit-evidence/acc-web-03/05-ko-room-detail-modal-fso.png)
-  - Toàn trang VI (`1440px`): [06-vi-fullpage-1440.png](../../../audit-evidence/acc-web-03/06-vi-fullpage-1440.png)
-  - Tablet `768px` (VI): [07-vi-tablet-768.png](../../../audit-evidence/acc-web-03/07-vi-tablet-768.png)
-  - Mobile `390px` + Bottom Selection Bar (VI): [08-vi-mobile-390.png](../../../audit-evidence/acc-web-03/08-vi-mobile-390.png)
+  - Toàn trang KO (`1440px`): `01-ko-fullpage-1440.png`
+  - Hero & Full-width Gallery (KO): `02-ko-hero-gallery-1440.png`
+  - Editorial Overview & Amenities (KO): `03-ko-overview-amenities-1440.png`
+  - Room Explorer & Contextual Sticky Summary (KO): `04-ko-room-explorer-1440.png`
+  - Room Detail Modal — Family Suite 2BR (KO): `05-ko-room-detail-modal-fso.png`
+  - Toàn trang VI (`1440px`): `06-vi-fullpage-1440.png`
+  - Tablet `768px` (VI): `07-vi-tablet-768.png`
+  - Mobile `390px` + Bottom Selection Bar (VI): `08-vi-mobile-390.png`
 
 ## 4. Handoff Backend / Data Contract còn tồn tại cho `ADMIN_AGENT`
 

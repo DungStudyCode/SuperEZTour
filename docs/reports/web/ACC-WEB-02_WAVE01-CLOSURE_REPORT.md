@@ -30,7 +30,7 @@
 | Build `@superez/web` (`vite build`) | `PASS` | 0 lỗi TypeScript/Vite (built 8.64s) |
 | Unit tests Web hiện có (Consultation + Localization) | `PASS` | `39/39` PASS (0 regression trên Private Tour / Commerce Foundation) |
 | Wave 01 Customer DTO & Occupancy Assertions (Node ESM) | `PASS` | `ALL_WAVE01_DTO_ASSERTIONS_PASS` (`QUOTE_REQUIRED`, `coverUrl=null` không thay bằng ảnh cơ sở, `54–71㎡`, multi-bedroom configs, zero fixture fallback) |
-| Browser Desktop (`1440px`), Tablet (`768px`), Mobile (`390px`) | `PASS` | 0 console errors, `overflowX: false` trên cả 3 kích thước ([desktop](../../../audit-evidence/acc-web-02/pdp-desktop-1440.png), [tablet](../../../audit-evidence/acc-web-02/pdp-tablet-768.png), [mobile](../../../audit-evidence/acc-web-02/pdp-mobile-390.png)) |
+| Browser Desktop (`1440px`), Tablet (`768px`), Mobile (`390px`) | `PASS` | 0 console errors, `overflowX: false` trên cả 3 kích thước (`desktop`, `tablet`, `mobile`) |
 | Protected Preview (`noindex`, không tạo Lead thật, KO/VI) | `PASS` | Đã xác minh trên `/marketplace/admin-preview/accommodation/d0accea5-0e38-46b6-bae3-53205d61f02c?lang=ko` (`hasNoindex: true`, preview guard active, 0 console errors) |
 | Hyatt `draft/closed` giữ nguyên, không chạm DB/Backend/Production | `PASS` | 0 thay đổi trong `apps/api/`, `apps/admin/`, `packages/contracts/` |
 | Public Accommodation Projection (phòng/tiện ích/profile trên Public PDP) | `BLOCKED` | Phụ thuộc Backend mở rộng `GET /api/v1/catalog/products/:slug` và media whitelist (ngoài phạm vi Wave 01) |

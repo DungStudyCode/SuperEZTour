@@ -18,7 +18,7 @@
 
 Sau unpublish, browser xác nhận sản phẩm biến mất khỏi danh sách, Marketplace featured và related của tour nguồn. Detail hiển thị “Không tìm thấy sản phẩm hoặc sản phẩm chưa được công khai”. Restore gỡ dữ liệu phụ thuộc của fixture tạm và để bản ghi unpublish. Demo trở về **10 sản phẩm visible** và related gốc.
 
-- [Desktop trước](../../../audit-evidence/shop-04-before.png) · [Desktop sau](../../../audit-evidence/shop-04-after.png) · [Mobile sau](../../../audit-evidence/shop-04-mobile.png).
+- `Desktop trước` · `Desktop sau` · `Mobile sau`.
 
 ## Verification
 
@@ -84,7 +84,7 @@ node ("--env-file=" + $file) apps/api/tests/support/catalog-browser-demo.ts rest
 | Search, locale, detail và refresh | KO và VI đạt. Lọc Huế có 2 sản phẩm, tìm “Vé tham quan di tích” còn 1. Product Detail hiện 32.000 KRW. Sau reload, Network #439/#440/#443 trả 200. Ảnh lấy từ Customer origin 4320 và tải thành công. |
 | Launcher và build | Kiểm reuse hai listener khỏe và restart riêng API. Vite production build đạt. Nhánh tự provision theo guard được chuẩn bị cho registration không còn hợp lệ. Không mô phỏng hết hạn bằng cách chỉnh timestamp. |
 
-[Ảnh Product Detail sau phục hồi](../../../audit-evidence/shop-04-remediation-detail.png).
+`Ảnh Product Detail sau phục hồi`.
 
 ## Unified Runtime Update · 2026-12-01 (`UNIFIED-RUNTIME-WEB`)
 

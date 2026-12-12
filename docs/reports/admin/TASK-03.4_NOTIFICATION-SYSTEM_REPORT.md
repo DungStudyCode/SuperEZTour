@@ -18,7 +18,7 @@
 - 16/16 unit test pass với `node --test --test-isolation=none apps/api/tests/unit/*.test.ts apps/admin/tests/*.test.ts`, gồm ca guard dành riêng cho Notification API.
 - PostgreSQL 17.12 disposable · public intake và auth 3/3, Lead Management + notification 1/1. Xác minh intake replay, rollback, concurrent claims, recipient isolation, retry, exhausted recovery, worker restart, reassign, thu hồi quyền, session revocation và SSE đóng stream.
 - Playwright Chromium · 3 pass, 1 skip. Luồng form Customer Hà Nội trả biên nhận từ API thật, worker giao thông báo và Admin hiển thị trên hai tab. Đã xác minh reload, mark-all, SSE fallback/reconnect và dropdown trong viewport desktop, tablet và mobile. Hai regression Admin dùng PostgreSQL thật pass. Ca outage không chạy trong lượt nghiệm thu này.
-- Captures synthetic · [Header](../../../audit-evidence/task03.4-notifications/header.png), [Dropdown](../../../audit-evidence/task03.4-notifications/dropdown.png), [Notification Center](../../../audit-evidence/task03.4-notifications/center.png).
+- Captures synthetic · `Header`, `Dropdown`, `Notification Center`.
 
 ## Security và giới hạn
 

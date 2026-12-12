@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
-  AlertTriangle,
   ArrowUpRight,
   Calendar,
   Check,
@@ -17,7 +16,6 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
-  ShieldCheck,
   SlidersHorizontal,
   Star,
   Trash2,
@@ -26,7 +24,6 @@ import {
 } from 'lucide-react';
 import { normalizeConfiguration } from '@superez/contracts/my-trip';
 import Header from '../../components/layout/Header/Header';
-import Footer from '../../components/layout/Footer/Footer';
 import { useLanguage } from '../../context/LanguageContext';
 import { useConsultation } from '../../context/ConsultationContext';
 import { catalogPaths, useCatalog } from '../../pages/Marketplace/catalogClient';
@@ -403,6 +400,35 @@ function ConfigurationForm({ item, save, tr, onClose }) {
   );
 }
 
+function TripDialog({ children, labelledBy, onClose, lang, feedback }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      lang={lang}
+      className="mt-dialog"
+      aria-labelledby={labelledBy}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      {children}
+      {feedback && <p className="mt-dialog-feedback" role="alert">{feedback}</p>}
+    </dialog>
+  );
+}
+
 export default function MyTrip() {
   const { isKorean } = useLanguage();
   const { openNewConsultation } = useConsultation();
@@ -697,14 +723,22 @@ export default function MyTrip() {
     });
   };
 
-  const renderPriceSummaryContent = () => (
+  const getUnavailableLabel = (state) => {
+    if (state === 'INCOMPLETE') return tr('설정 필요', 'Cần cấu hình');
+    if (state === 'NEEDS_REVIEW') return tr('확인 필요', 'Cần kiểm tra');
+    if (state === 'UNVERIFIED') return tr('확인 실패', 'Chưa xác minh');
+    return tr('이용 불가', 'Không khả dụng');
+  };
+
+  const changeError = tr(
+    '변경을 완료하지 못했습니다. 입력 값을 확인하거나 다시 시도해 주세요.',
+    'Không thể hoàn tất thay đổi. Vui lòng kiểm tra dữ liệu và thử lại.'
+  );
+
+  const priceSummary = trip && (
     <>
       <div className="mt-price-head">
         <div>
-          <span className="mt-price-eyebrow">
-            <ShieldCheck size={12} aria-hidden="true" />
-            <span>{tr('PRICE SUMMARY', 'TÓM TẮT CHI PHÍ')}</span>
-          </span>
           <h2 className="mt-price-title">{tr('예상 비용 요약', 'Chi phí dự kiến')}</h2>
         </div>
         <button
@@ -750,7 +784,7 @@ export default function MyTrip() {
                 ) : check.result.state === 'QUOTE_REQUIRED' ? (
                   <span className="mt-price-line__quote">{tr('별도 견적', 'Cần báo giá')}</span>
                 ) : (
-                  <span className="mt-price-line__closed">{tr('이용 불가', 'Ngừng bán')}</span>
+                  <span className="mt-price-line__closed">{getUnavailableLabel(check.result.state)}</span>
                 )}
               </div>
             );
@@ -802,8 +836,8 @@ export default function MyTrip() {
               <p className="mt-price-note-warn">
                 •{' '}
                 {tr(
-                  `${unavailableCount}개 서비스는 현재 이용할 수 없습니다.`,
-                  `${unavailableCount} dịch vụ hiện không khả dụng.`
+                  `${unavailableCount}개 서비스는 설정 또는 이용 가능 여부를 확인해 주세요.`,
+                  `${unavailableCount} dịch vụ cần kiểm tra cấu hình hoặc khả năng cung cấp.`
                 )}
               </p>
             )}
@@ -834,7 +868,7 @@ export default function MyTrip() {
       <Header onOpenQuoteModal={openNewConsultation} />
       <main className="mt-workspace" lang={locale}>
         <div className="mt-container">
-          {/* 1. Compact Workspace Header: Title + Draft/Expiry + Switcher + New Trip */}
+
           <header className="mt-topbar">
             <div className="mt-topbar__left">
               <h1 className="mt-title">{tr('내 여행', 'Chuyến đi của tôi')}</h1>
@@ -848,12 +882,12 @@ export default function MyTrip() {
               )}
             </div>
 
-            {data && (
+            {data && trip && (
               <div className="mt-topbar__controls">
                 {data.trips.length > 0 && (
                   <div
                     className="mt-trip-switcher"
-                    role="tablist"
+                    role="group"
                     aria-label={tr('저장된 여행', 'Danh sách chuyến đi')}
                   >
                     {data.trips.map((entry) => {
@@ -862,14 +896,13 @@ export default function MyTrip() {
                         <button
                           key={entry.id}
                           type="button"
-                          role="tab"
-                          aria-selected={isActive}
+                          aria-pressed={isActive}
                           className={`mt-trip-pill${isActive ? ' mt-trip-pill--active' : ''}`}
                           onClick={() =>
                             commit((envelope) => ({ ...envelope, activeTripId: entry.id }))
                           }
                         >
-                          <span>{entry.name}</span>
+                          <span className="mt-trip-pill__name" title={entry.name}>{entry.name}</span>
                           <span className="mt-trip-pill__count">{entry.items.length}</span>
                         </button>
                       );
@@ -890,10 +923,7 @@ export default function MyTrip() {
             <div className="mt-alert-banner" role="alert">
               <AlertCircle size={16} aria-hidden="true" />
               <span>
-                {tr(
-                  '변경을 완료하지 못했습니다. 입력 값을 확인하거나 다시 시도해 주세요.',
-                  'Không thể hoàn tất thay đổi. Vui lòng kiểm tra dữ liệu và thử lại.'
-                )}
+                {changeError}
               </span>
               <button
                 type="button"
@@ -908,7 +938,7 @@ export default function MyTrip() {
 
           {/* Empty Workspace State */}
           {data && !trip && (
-            <section className="mt-empty-workspace">
+            <section className="mt-empty-workspace" style={{ '--mt-cover': "url(" + heroCoverImage + ")" }}>
               <div className="mt-empty-workspace__icon" aria-hidden="true">
                 <Compass size={28} strokeWidth={1.5} />
               </div>
@@ -926,43 +956,10 @@ export default function MyTrip() {
             </section>
           )}
 
-          {/* Main 65/35 Desktop Workspace */}
           {trip && (
             <>
-              {/* Mobile Expandable Price Summary Bar */}
-              <div className="mt-mobile-summary">
-                <button
-                  type="button"
-                  className="mt-mobile-summary__toggle"
-                  aria-expanded={mobileSummaryOpen}
-                  onClick={() => setMobileSummaryOpen((v) => !v)}
-                >
-                  <div>
-                    <span className="mt-mobile-summary__kicker">
-                      {tr('예상 비용 요약', 'Chi phí dự kiến')} · {trip.items.length}{' '}
-                      {tr('서비스', 'dịch vụ')}
-                    </span>
-                    <strong>
-                      {totals.size > 0
-                        ? [...totals]
-                            .map(([c, a]) => formatMoney(a / (c === 'USD' ? 100 : 1), c, locale))
-                            .join(' + ')
-                        : tr('별도 견적 · 상담 요청', 'Cần báo giá · Nhận tư vấn')}
-                    </strong>
-                  </div>
-                  <ChevronDown
-                    size={18}
-                    className={mobileSummaryOpen ? 'mt-rotated' : ''}
-                    aria-hidden="true"
-                  />
-                </button>
-                {mobileSummaryOpen && (
-                  <div className="mt-mobile-summary__panel">{renderPriceSummaryContent()}</div>
-                )}
-              </div>
-
               <div key={trip.id} className="mt-layout">
-                {/* LEFT 65%: Journey Overview + Destination-Grouped Service Cards + Explore CTA */}
+
                 <div className="mt-main-col">
                   {/* 2. Emotional Journey Overview Card (Read-only display + Edit Modal + Manage Menu) */}
                   <section className="mt-journey-hero" aria-label={tr('여행 개요', 'Tổng quan hành trình')}>
@@ -1079,6 +1076,38 @@ export default function MyTrip() {
                     </div>
                   </section>
 
+                  <aside className="mt-summary-col" aria-label={tr('예상 비용 요약', 'Tóm tắt chi phí')}>
+                    <button
+                      type="button"
+                      className="mt-mobile-summary__toggle"
+                      aria-expanded={mobileSummaryOpen}
+                      aria-controls="mt-price-panel"
+                      onClick={() => setMobileSummaryOpen((v) => !v)}
+                    >
+                      <div>
+                        <span className="mt-mobile-summary__kicker">
+                          {tr('예상 비용 요약', 'Chi phí dự kiến')} · {trip.items.length}{' '}
+                          {tr('서비스', 'dịch vụ')}
+                        </span>
+                        <strong>
+                          {totals.size > 0
+                            ? [...totals]
+                                .map(([c, a]) => formatMoney(a / (c === 'USD' ? 100 : 1), c, locale))
+                                .join(' + ')
+                            : tr('요금 상세 보기', 'Xem chi tiết chi phí')}
+                        </strong>
+                      </div>
+                      <ChevronDown
+                        size={18}
+                        className={mobileSummaryOpen ? 'mt-rotated' : ''}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    <div id="mt-price-panel" className={mobileSummaryOpen ? "mt-price-card mt-price-card--expanded" : "mt-price-card"}>
+                      {priceSummary}
+                    </div>
+                  </aside>
+
                   {/* Undo Remove Banner */}
                   {removed?.tripId === trip.id && (
                     <div className="mt-undo-bar" role="status">
@@ -1113,6 +1142,8 @@ export default function MyTrip() {
                       <button
                         type="button"
                         className="mt-btn-outline mt-btn-sm"
+                        aria-expanded={explorerOpen}
+                        aria-controls={explorerOpen ? "mt-explorer" : undefined}
                         onClick={() => setExplorerOpen((v) => !v)}
                       >
                         <Plus size={14} aria-hidden="true" />
@@ -1124,226 +1155,9 @@ export default function MyTrip() {
                       </button>
                     </div>
 
-                    {groupedServices.length === 0 ? (
-                      <div className="mt-empty-services">
-                        <p>
-                          {tr(
-                            '아직 담은 서비스가 없습니다. 원하는 투어·숙소·차량을 추가하거나, 서비스 없이 바로 맞춤 상담을 요청하실 수 있습니다.',
-                            'Chưa có dịch vụ nào trong chuyến đi. Thêm dịch vụ ngay bên dưới hoặc gửi yêu cầu tư vấn chung.'
-                          )}
-                        </p>
-                        <div className="mt-empty-services__actions">
-                          <button
-                            type="button"
-                            className="mt-btn-navy mt-btn-sm"
-                            onClick={() => setExplorerOpen(true)}
-                          >
-                            <Plus size={14} aria-hidden="true" />
-                            <span>{tr('서비스 둘러보기', 'Khám phá thêm dịch vụ')}</span>
-                          </button>
-                          {marketplaceEnabled && (
-                            <Link to={marketplacePath} className="mt-btn-ghost mt-btn-sm">
-                              <span>{tr('전체 마켓플레이스', 'Mở Marketplace')}</span>
-                              <ArrowUpRight size={14} aria-hidden="true" />
-                            </Link>
-                          )}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="mt-dest-groups">
-                        {groupedServices.map(({ destId, items }) => (
-                          <div key={destId} className="mt-dest-group">
-                            <div className="mt-dest-group__head">
-                              <span className="mt-dest-group__name">
-                                <MapPin size={14} aria-hidden="true" />
-                                <span>{getDestinationName(destId)}</span>
-                              </span>
-                              <span className="mt-dest-group__count">
-                                {items.length} {tr('개 서비스', 'dịch vụ')}
-                              </span>
-                            </div>
-
-                            <div className="mt-card-stack">
-                              {items.map((item) => {
-                                const check = checks[item.id];
-                                const isChecking = check?.trip !== trip || check?.refresh !== refresh;
-                                const isChanged = !isChecking && check?.changed;
-                                const state = !isChecking ? check?.result?.state : 'PENDING';
-                                const cover = mediaUrl(
-                                  item.displaySnapshot?.coverUrl || check?.result?.coverUrl
-                                );
-                                const canAdjustQty = supportsQuantityMerge(item);
-                                const isMenuOpen = openCardMenuId === item.id;
-
-                                return (
-                                  <article key={item.id} className="mt-hcard">
-                                    <div className="mt-hcard__media">
-                                      {cover ? (
-                                        <img
-                                          src={cover}
-                                          alt={item.displaySnapshot?.name?.[locale] || ''}
-                                          loading="lazy"
-                                        />
-                                      ) : (
-                                        <span className="mt-hcard__media-fallback" aria-hidden="true">
-                                          <Compass size={20} strokeWidth={1.5} />
-                                        </span>
-                                      )}
-                                    </div>
-
-                                    <div className="mt-hcard__body">
-                                      <div className="mt-hcard__badges">
-                                        <span className="mt-cat-pill">
-                                          {getCategoryName(item.categoryId, item)}
-                                        </span>
-                                        {isChecking && (
-                                          <span className="mt-status-pill mt-status-pill--pending">
-                                            {tr('확인 중…', 'Đang kiểm tra…')}
-                                          </span>
-                                        )}
-                                        {!isChecking && isChanged && (
-                                          <span className="mt-status-pill mt-status-pill--drift">
-                                            <AlertTriangle size={11} aria-hidden="true" />
-                                            <span>{tr('요금 변동', 'Giá đã thay đổi')}</span>
-                                          </span>
-                                        )}
-                                        {!isChecking &&
-                                          !isChanged &&
-                                          !['VALID', 'QUOTE_REQUIRED'].includes(state) && (
-                                            <span className="mt-status-pill mt-status-pill--closed">
-                                              {tr('판매 중단', 'Ngừng cung cấp')}
-                                            </span>
-                                          )}
-                                      </div>
-
-                                      <h3 className="mt-hcard__title">
-                                        {item.displaySnapshot?.slug ? (
-                                          <Link to={productDetailPath(item.displaySnapshot.slug)}>
-                                            {item.displaySnapshot?.name?.[locale]}
-                                          </Link>
-                                        ) : (
-                                          item.displaySnapshot?.name?.[locale]
-                                        )}
-                                      </h3>
-
-                                      <p className="mt-hcard__config-summary">
-                                        {summarizeItemConfig(item, tr)}
-                                      </p>
-                                    </div>
-
-                                    <div className="mt-hcard__side">
-                                      <div className="mt-hcard__price">
-                                        {!isChecking && !isChanged && state === 'VALID' ? (
-                                          <strong>
-                                            {formatMoney(
-                                              check.result.money.amount,
-                                              check.result.money.currency,
-                                              locale
-                                            )}
-                                          </strong>
-                                        ) : (
-                                          <span className="mt-hcard__price-quote">
-                                            {tr('별도 견적', 'Cần báo giá')}
-                                          </span>
-                                        )}
-                                      </div>
-
-                                      <div className="mt-hcard__actions">
-                                        {canAdjustQty && (
-                                          <div
-                                            className="mt-qty-stepper"
-                                            aria-label={tr('수량 조절', 'Điều chỉnh số lượng')}
-                                          >
-                                            <button
-                                              type="button"
-                                              disabled={(item.quantity || 1) <= 1}
-                                              aria-label={tr('수량 감소', 'Giảm số lượng')}
-                                              onClick={() => handleAdjustQuantity(item, -1)}
-                                            >
-                                              −
-                                            </button>
-                                            <span>{item.quantity || 1}</span>
-                                            <button
-                                              type="button"
-                                              disabled={(item.quantity || 1) >= 999}
-                                              aria-label={tr('수량 증가', 'Tăng số lượng')}
-                                              onClick={() => handleAdjustQuantity(item, 1)}
-                                            >
-                                              +
-                                            </button>
-                                          </div>
-                                        )}
-
-                                        <button
-                                          type="button"
-                                          className="mt-btn-config-cta"
-                                          onClick={() => setConfigModalItemId(item.id)}
-                                        >
-                                          <SlidersHorizontal size={12} aria-hidden="true" />
-                                          <span>{tr('설정', 'Cấu hình')}</span>
-                                        </button>
-
-                                        <div className="mt-card-menu-wrap">
-                                          <button
-                                            type="button"
-                                            className="mt-btn-card-more"
-                                            aria-label={tr('추가 작업', 'Thao tác khác')}
-                                            aria-expanded={isMenuOpen}
-                                            onClick={() =>
-                                              setOpenCardMenuId(isMenuOpen ? null : item.id)
-                                            }
-                                          >
-                                            <MoreHorizontal size={15} aria-hidden="true" />
-                                          </button>
-                                          {isMenuOpen && (
-                                            <div className="mt-card-menu" role="menu">
-                                              {item.displaySnapshot?.slug && (
-                                                <Link
-                                                  to={productDetailPath(item.displaySnapshot.slug)}
-                                                  role="menuitem"
-                                                  onClick={() => setOpenCardMenuId(null)}
-                                                >
-                                                  <ArrowUpRight size={14} aria-hidden="true" />
-                                                  <span>{tr('상품 상세 보기', 'Xem chi tiết')}</span>
-                                                </Link>
-                                              )}
-                                              <button
-                                                type="button"
-                                                role="menuitem"
-                                                className="mt-manage-menu__danger"
-                                                onClick={async () => {
-                                                  setOpenCardMenuId(null);
-                                                  const deleted = await commit((envelope) =>
-                                                    updateTrip(envelope, trip.id, (entry) => ({
-                                                      ...entry,
-                                                      items: entry.items.filter(
-                                                        (existing) => existing.id !== item.id
-                                                      ),
-                                                    }))
-                                                  );
-                                                  if (deleted) setRemoved({ tripId: trip.id, item });
-                                                }}
-                                              >
-                                                <Trash2 size={14} aria-hidden="true" />
-                                                <span>{tr('서비스 삭제', 'Xóa dịch vụ')}</span>
-                                              </button>
-                                            </div>
-                                          )}
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </article>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
                     {/* Collapsible Inline Catalog Service Picker */}
                     {explorerOpen && (
-                      <div className="mt-explorer-drawer">
+                      <div id="mt-explorer" className="mt-explorer-drawer">
                         <div className="mt-explorer-head">
                           <h3>{tr('목적지별 서비스 추가', 'Thêm dịch vụ theo điểm đến')}</h3>
                           <button
@@ -1499,6 +1313,209 @@ export default function MyTrip() {
                       </div>
                     )}
 
+                    {groupedServices.length === 0 ? (
+                      <div className="mt-empty-services">
+                        <p>
+                          {tr(
+                            '아직 담은 서비스가 없습니다. 원하는 투어·숙소·차량을 추가하거나, 서비스 없이 바로 맞춤 상담을 요청하실 수 있습니다.',
+                            'Chưa có dịch vụ nào trong chuyến đi. Thêm dịch vụ vào chuyến đi hoặc gửi yêu cầu tư vấn chung.'
+                          )}
+                        </p>
+                        <div className="mt-empty-services__actions">
+                          <button
+                            type="button"
+                            className="mt-btn-navy mt-btn-sm"
+                            onClick={() => setExplorerOpen(true)}
+                          >
+                            <Plus size={14} aria-hidden="true" />
+                            <span>{tr('서비스 둘러보기', 'Khám phá thêm dịch vụ')}</span>
+                          </button>
+                          {marketplaceEnabled && (
+                            <Link to={marketplacePath} className="mt-btn-ghost mt-btn-sm">
+                              <span>{tr('전체 마켓플레이스', 'Mở Marketplace')}</span>
+                              <ArrowUpRight size={14} aria-hidden="true" />
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-dest-groups">
+                        {groupedServices.map(({ destId, items }) => (
+                          <div key={destId} className="mt-dest-group">
+                            <div className="mt-dest-group__head">
+                              <span className="mt-dest-group__name">
+                                <MapPin size={14} aria-hidden="true" />
+                                <span>{getDestinationName(destId)}</span>
+                              </span>
+                              <span className="mt-dest-group__count">
+                                {items.length} {tr('개 서비스', 'dịch vụ')}
+                              </span>
+                            </div>
+
+                            <div className="mt-card-stack">
+                              {items.map((item) => {
+                                const check = checks[item.id];
+                                const isChecking = check?.trip !== trip || check?.refresh !== refresh;
+                                const isChanged = !isChecking && check?.changed;
+                                const state = !isChecking ? check?.result?.state : 'PENDING';
+                                const cover = mediaUrl(
+                                  item.displaySnapshot?.coverUrl || check?.result?.coverUrl
+                                );
+                                const canAdjustQty = supportsQuantityMerge(item);
+                                const isMenuOpen = openCardMenuId === item.id;
+
+                                return (
+                                  <article key={item.id} className="mt-hcard">
+                                    <div className="mt-hcard__media">
+                                      {cover ? (
+                                        <img
+                                          src={cover}
+                                          alt=""
+                                          loading="lazy"
+                                        />
+                                      ) : (
+                                        <span className="mt-hcard__media-fallback" aria-hidden="true">
+                                          <Compass size={20} strokeWidth={1.5} />
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <div className="mt-hcard__body">
+                                      <div className="mt-hcard__badges">
+                                        <span className="mt-cat-pill">
+                                          {getCategoryName(item.categoryId, item)}
+                                        </span>
+                                      </div>
+
+                                      <h3 className="mt-hcard__title">
+                                        {item.displaySnapshot?.slug ? (
+                                          <Link to={productDetailPath(item.displaySnapshot.slug)}>
+                                            {item.displaySnapshot?.name?.[locale]}
+                                          </Link>
+                                        ) : (
+                                          item.displaySnapshot?.name?.[locale]
+                                        )}
+                                      </h3>
+
+                                      <p className="mt-hcard__config-summary">
+                                        {summarizeItemConfig(item, tr)}
+                                      </p>
+                                    </div>
+
+                                    <div className="mt-hcard__side">
+                                      <div className="mt-hcard__price">
+                                        {!isChecking && !isChanged && state === 'VALID' ? (
+                                          <strong>
+                                            {formatMoney(
+                                              check.result.money.amount,
+                                              check.result.money.currency,
+                                              locale
+                                            )}
+                                          </strong>
+                                        ) : isChecking ? (
+                                          <span className="mt-status-pill mt-status-pill--pending">{tr("확인 중…", "Đang kiểm tra…")}</span>
+                                        ) : isChanged ? (
+                                          <span className="mt-status-pill mt-status-pill--drift">{tr("요금 변동", "Giá đã thay đổi")}</span>
+                                        ) : state === "QUOTE_REQUIRED" ? (
+                                          <span className="mt-status-pill mt-status-pill--quote">{tr("별도 견적", "Cần báo giá")}</span>
+                                        ) : (
+                                          <span className="mt-status-pill mt-status-pill--closed">{getUnavailableLabel(state)}</span>
+                                        )}
+                                      </div>
+
+                                      <div className="mt-hcard__actions">
+                                        {canAdjustQty && (
+                                          <div
+                                            className="mt-qty-stepper"
+                                            aria-label={tr('수량 조절', 'Điều chỉnh số lượng')}
+                                          >
+                                            <button
+                                              type="button"
+                                              disabled={(item.quantity || 1) <= 1}
+                                              aria-label={tr('수량 감소', 'Giảm số lượng')}
+                                              onClick={() => handleAdjustQuantity(item, -1)}
+                                            >
+                                              −
+                                            </button>
+                                            <span>{item.quantity || 1}</span>
+                                            <button
+                                              type="button"
+                                              disabled={(item.quantity || 1) >= 999}
+                                              aria-label={tr('수량 증가', 'Tăng số lượng')}
+                                              onClick={() => handleAdjustQuantity(item, 1)}
+                                            >
+                                              +
+                                            </button>
+                                          </div>
+                                        )}
+
+                                        <button
+                                          type="button"
+                                          className="mt-btn-config-cta"
+                                          onClick={() => setConfigModalItemId(item.id)}
+                                        >
+                                          <SlidersHorizontal size={12} aria-hidden="true" />
+                                          <span>{tr('설정', 'Cấu hình')}</span>
+                                        </button>
+
+                                        <div className="mt-card-menu-wrap">
+                                          <button
+                                            type="button"
+                                            className="mt-btn-card-more"
+                                            aria-label={tr('추가 작업', 'Thao tác khác')}
+                                            aria-expanded={isMenuOpen}
+                                            onClick={() =>
+                                              setOpenCardMenuId(isMenuOpen ? null : item.id)
+                                            }
+                                          >
+                                            <MoreHorizontal size={15} aria-hidden="true" />
+                                          </button>
+                                          {isMenuOpen && (
+                                            <div className="mt-card-menu" role="menu">
+                                              {item.displaySnapshot?.slug && (
+                                                <Link
+                                                  to={productDetailPath(item.displaySnapshot.slug)}
+                                                  role="menuitem"
+                                                  onClick={() => setOpenCardMenuId(null)}
+                                                >
+                                                  <ArrowUpRight size={14} aria-hidden="true" />
+                                                  <span>{tr('상품 상세 보기', 'Xem chi tiết')}</span>
+                                                </Link>
+                                              )}
+                                              <button
+                                                type="button"
+                                                role="menuitem"
+                                                className="mt-manage-menu__danger"
+                                                onClick={async () => {
+                                                  setOpenCardMenuId(null);
+                                                  const deleted = await commit((envelope) =>
+                                                    updateTrip(envelope, trip.id, (entry) => ({
+                                                      ...entry,
+                                                      items: entry.items.filter(
+                                                        (existing) => existing.id !== item.id
+                                                      ),
+                                                    }))
+                                                  );
+                                                  if (deleted) setRemoved({ tripId: trip.id, item });
+                                                }}
+                                              >
+                                                <Trash2 size={14} aria-hidden="true" />
+                                                <span>{tr('서비스 삭제', 'Xóa dịch vụ')}</span>
+                                              </button>
+                                            </div>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </article>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
                     {/* Legacy Saved Tours Import (only when available) */}
                     {unimportedLegacy.length > 0 && (
                       <div className="mt-import-strip">
@@ -1521,10 +1538,7 @@ export default function MyTrip() {
                   </section>
                 </div>
 
-                {/* RIGHT 35%: Sticky White Price Summary + Brand Orange CTA */}
-                <aside className="mt-summary-col" aria-label={tr('예상 비용 요약', 'Tóm tắt chi phí')}>
-                  <div className="mt-price-card">{renderPriceSummaryContent()}</div>
-                </aside>
+
               </div>
             </>
           )}
@@ -1533,15 +1547,7 @@ export default function MyTrip() {
 
       {/* Edit Journey Modal (Rename, Travel Dates, Guests, Multi-Destination Manager) */}
       {trip && editModalOpen && (
-        <div
-          className="mt-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="mt-edit-journey-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setEditModalOpen(false);
-          }}
-        >
+        <TripDialog labelledBy="mt-edit-journey-title" lang={locale} feedback={error ? changeError : null} onClose={() => setEditModalOpen(false)}>
           <div className="mt-modal">
             <div className="mt-modal__head">
               <h3 id="mt-edit-journey-title">
@@ -1737,20 +1743,12 @@ export default function MyTrip() {
               </div>
             </form>
           </div>
-        </div>
+        </TripDialog>
       )}
 
       {/* Service Configuration Modal (10 Categories) */}
       {trip && configModalItem && (
-        <div
-          className="mt-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="mt-config-modal-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setConfigModalItemId(null);
-          }}
-        >
+        <TripDialog labelledBy="mt-config-modal-title" lang={locale} feedback={error ? changeError : null} onClose={() => setConfigModalItemId(null)}>
           <div className="mt-modal">
             <div className="mt-modal__head">
               <div>
@@ -1801,20 +1799,12 @@ export default function MyTrip() {
               />
             </div>
           </div>
-        </div>
+        </TripDialog>
       )}
 
       {/* Confirm Delete Trip Modal */}
       {trip && deleteModalOpen && (
-        <div
-          className="mt-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="mt-delete-modal-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDeleteModalOpen(false);
-          }}
-        >
+        <TripDialog labelledBy="mt-delete-modal-title" lang={locale} feedback={error ? changeError : null} onClose={() => setDeleteModalOpen(false)}>
           <div className="mt-modal mt-modal--sm">
             <div className="mt-modal__head">
               <h3 id="mt-delete-modal-title">{tr('여행을 삭제할까요?', 'Xóa chuyến đi này?')}</h3>
@@ -1861,7 +1851,7 @@ export default function MyTrip() {
               </div>
             </div>
           </div>
-        </div>
+        </TripDialog>
       )}
 
       {toastMessage && (
@@ -1871,7 +1861,6 @@ export default function MyTrip() {
         </div>
       )}
 
-      <Footer onOpenQuoteModal={openNewConsultation} />
     </>
   );
 }

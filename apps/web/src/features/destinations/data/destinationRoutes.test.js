@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  getDestinationDiscoveryPath,
+  getDestinationItineraryPath,
+  isSplitExperienceDestination,
+  matchesDestinationPathname,
+  normalizeDestinationSlug,
+  resolveDestinationHashRedirect,
+} from './destinationRoutes.config.js';
+import { getDestinationNav } from './destinationNav.config.js';
+
+test('normalizes destination aliases and detects split-experience rollout scope', () => {
+  assert.equal(normalizeDestinationSlug('da-nang'), 'da-nang');
+  assert.equal(normalizeDestinationSlug('danang'), 'da-nang');
+  assert.equal(normalizeDestinationSlug('vietnam-danang'), 'da-nang');
+  assert.equal(normalizeDestinationSlug('ha-noi'), 'ha-noi');
+  assert.equal(normalizeDestinationSlug('hanoi'), 'ha-noi');
+
+  assert.equal(isSplitExperienceDestination('da-nang'), true);
+  assert.equal(isSplitExperienceDestination('danang'), true);
+  assert.equal(isSplitExperienceDestination('ha-noi'), false);
+  assert.equal(isSplitExperienceDestination('phu-quoc'), false);
+
+  assert.equal(getDestinationDiscoveryPath('danang'), '/destinations/da-nang');
+  assert.equal(getDestinationItineraryPath('danang'), '/destinations/da-nang/itinerary');
+});
+
+test('redirects legacy commerce/itinerary hashes from Discovery to Itinerary', () => {
+  assert.equal(
+    resolveDestinationHashRedirect('da-nang', 'discovery', '#private-packages'),
+    '/destinations/da-nang/itinerary#private-packages'
+  );
+  assert.equal(
+    resolveDestinationHashRedirect('da-nang', 'discovery', '#accommodation'),
+    '/destinations/da-nang/itinerary#accommodation'
+  );
+  assert.equal(
+    resolveDestinationHashRedirect('da-nang', 'discovery', '#itinerary'),
+    '/destinations/da-nang/itinerary#itinerary'
+  );
+  assert.equal(
+    resolveDestinationHashRedirect('da-nang', 'discovery', '#daily-tours'),
+    '/destinations/da-nang/itinerary#daily-tours'
+  );
+  assert.equal(
+    resolveDestinationHashRedirect('da-nang', 'discovery', '#vouchers'),
+    '/destinations/da-nang/itinerary#vouchers'
+  );
+  assert.equal(
+    resolveDestinationHashRedirect('da-nang', 'discovery', '#essentials'),
+    '/destinations/da-nang/itinerary#essentials'
+  );
+  assert.equal(
+    resolveDestinationHashRedirect('da-nang', 'discovery', '#trip-builder'),
+    '/destinations/da-nang/itinerary#trip-builder'
+  );
+  assert.equal(
+    resolveDestinationHashRedirect('da-nang', 'discovery', '#services'),
+    '/destinations/da-nang/itinerary#private-packages'
+  );
+});
+
+test('keeps Discovery hashes on Discovery and redirects reverse hashes from Itinerary', () => {
+  assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#discover'), null);
+  assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#attractions'), null);
+  assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#culinary'), null);
+  assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#journal'), null);
+  assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#final-cta'), null);
+
+  assert.equal(
+    resolveDestinationHashRedirect('da-nang', 'itinerary', '#attractions'),
+    '/destinations/da-nang#attractions'
+  );
+  assert.equal(
+    resolveDestinationHashRedirect('da-nang', 'itinerary', '#culinary'),
+    '/destinations/da-nang#culinary'
+  );
+  assert.equal(resolveDestinationHashRedirect('ha-noi', 'discovery', '#itinerary'), null);
+});
+
+test('Da Nang shared navbar uses route-based Khám phá, Lịch trình, Blog without Sản phẩm du lịch', () => {
+  const nav = getDestinationNav('da-nang');
+  assert.deepEqual(
+    nav.map((item) => item.id),
+    ['discover', 'itinerary', 'journal']
+  );
+  assert.equal(nav[0].type, 'route');
+  assert.equal(nav[0].to, '/destinations/da-nang');
+  assert.equal(nav[1].type, 'route');
+  assert.equal(nav[1].to, '/destinations/da-nang/itinerary');
+  assert.equal(nav[2].type, 'route-anchor');
+  assert.equal(nav[2].to, '/destinations/da-nang#journal');
+
+  assert.equal(matchesDestinationPathname('/destinations/da-nang/', nav[0].matchPaths), true);
+  assert.equal(matchesDestinationPathname('/destinations/da-nang/itinerary', nav[0].matchPaths), false);
+  assert.equal(matchesDestinationPathname('/destinations/da-nang/itinerary/', nav[1].matchPaths), true);
+});

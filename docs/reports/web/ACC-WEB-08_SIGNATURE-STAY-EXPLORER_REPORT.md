@@ -39,11 +39,11 @@ Redesign toàn bộ Section 04 đồng nhất phong cách Luxury Editorial với
 - **Build & Unit Tests:** `galleryOrder.test.js` **5/5 PASS**, `@superez/web` tests **39/39 PASS**, `npm run build --workspace @superez/web` **PASS**.
 - **Playwright Live Verification:** Kiểm tra đủ **22/22 hạng phòng** (`7 + 7 + 6 + 2 = 22`), `defaultStayBars: 0`, `fixedSidebars: 0`, Room Detail Drawer mở sạch với `2` thẻ phòng ngủ trực quan, `0` console errors, `overflowX: false` trên Desktop (`1440px`), Tablet (`768px`) và Mobile (`390px`), đồng bộ KO/VI.
 - **Screenshots (`audit-evidence/acc-web-08/`):**
-  - KO Desktop (`1440px`, Hotel Room): [01_ko_s04_desktop_1440.png](../../../audit-evidence/acc-web-08/01_ko_s04_desktop_1440.png)
-  - KO Desktop (`1440px`, Slide-Over Room Detail Drawer & Visual Multi-Bedroom): [02_ko_s04_drawer_1440.png](../../../audit-evidence/acc-web-08/02_ko_s04_drawer_1440.png)
-  - VI Desktop (`1440px`, Residence): [03_vi_s04_desktop_1440.png](../../../audit-evidence/acc-web-08/03_vi_s04_desktop_1440.png)
-  - VI Tablet (`768px`): [04_vi_s04_tablet_768.png](../../../audit-evidence/acc-web-08/04_vi_s04_tablet_768.png)
-  - VI Mobile (`390px`): [05_vi_s04_mobile_390.png](../../../audit-evidence/acc-web-08/05_vi_s04_mobile_390.png)
+  - KO Desktop (`1440px`, Hotel Room): `01_ko_s04_desktop_1440.png`
+  - KO Desktop (`1440px`, Slide-Over Room Detail Drawer & Visual Multi-Bedroom): `02_ko_s04_drawer_1440.png`
+  - VI Desktop (`1440px`, Residence): `03_vi_s04_desktop_1440.png`
+  - VI Tablet (`768px`): `04_vi_s04_tablet_768.png`
+  - VI Mobile (`390px`): `05_vi_s04_mobile_390.png`
 
 ---
 
@@ -97,9 +97,9 @@ Redesign toàn bộ Section 04 đồng nhất phong cách Luxury Editorial với
 - **Xác minh trực quan & Build sau `rev #47` (`audit-evidence/acc-web-08/`):**
   - `@superez/web` unit tests **39/39 PASS**, `vite build` **PASS (`8.77s`)**.
   - Playwright KO & VI: `unverifiedMaxCapMentions: 0`, 4 Suite thiếu ảnh có chiều cao placeholder `68px`, Villa Drawer (`AUD-VPB`) hiển thị đủ `5` ảnh thumbnail + 3 phòng ngủ trực quan, `0` console errors, `overflowX: false`.
-  - KO Hotel Rooms (`7/7` đủ ảnh, ẩn sức chứa tối đa chưa xác minh): [08_ko_s04_hotel_rooms_photos.png](../../../audit-evidence/acc-web-08/08_ko_s04_hotel_rooms_photos.png)
-  - VI Suites (ảnh thật + placeholder gọn `68px` cho 4 Suite thiếu ảnh): [09_vi_s04_suites_compact_placeholder.png](../../../audit-evidence/acc-web-08/09_vi_s04_suites_compact_placeholder.png)
-  - KO Villa 5-Photo Gallery & 3-Bedroom Drawer (`AUD-VPB`): [10_ko_s04_villa_multiphoto_drawer.png](../../../audit-evidence/acc-web-08/10_ko_s04_villa_multiphoto_drawer.png)
+  - KO Hotel Rooms (`7/7` đủ ảnh, ẩn sức chứa tối đa chưa xác minh): `08_ko_s04_hotel_rooms_photos.png`
+  - VI Suites (ảnh thật + placeholder gọn `68px` cho 4 Suite thiếu ảnh): `09_vi_s04_suites_compact_placeholder.png`
+  - KO Villa 5-Photo Gallery & 3-Bedroom Drawer (`AUD-VPB`): `10_ko_s04_villa_multiphoto_drawer.png`
 
 ---
 
@@ -116,9 +116,9 @@ Tiếp nhận trực tiếp gói Reference Price `READY_FOR_WEB_INTEGRATION` (`p
 3. **Kiểm thử & Screenshots mới (`audit-evidence/acc-web-08/`):**
    - `@superez/web` tests **39/39 PASS**, `vite build` **PASS (`7.98s`)**.
    - Playwright E2E KO & VI: `totalCards: 22`, `cardsWithKrwPrice: 22`, `isHorizontalDesktop: true`, `noPhotoHeights: [46, 46, 46, 46]`, Drawer gallery `01 / 05` → `02 / 05`, Mobile `390px` `overflowX: false`, `0` console errors.
-   - KO Horizontal Room Cards + KRW Reference Price: [11_ko_s04_horizontal_refprice_desktop.png](../../../audit-evidence/acc-web-08/11_ko_s04_horizontal_refprice_desktop.png)
-   - KO Villa Drawer Gallery (`02 / 05`) + KRW Reference Price (`₩1,150,000 / 채 1박`): [12_ko_s04_drawer_gallery_refprice.png](../../../audit-evidence/acc-web-08/12_ko_s04_drawer_gallery_refprice.png)
-   - VI Horizontal Suite Cards + Compact `46px` Placeholder + KRW Reference Price: [13_vi_s04_horizontal_suites.png](../../../audit-evidence/acc-web-08/13_vi_s04_horizontal_suites.png)
+   - KO Horizontal Room Cards + KRW Reference Price: `11_ko_s04_horizontal_refprice_desktop.png`
+   - KO Villa Drawer Gallery (`02 / 05`) + KRW Reference Price (`₩1,150,000 / 채 1박`): `12_ko_s04_drawer_gallery_refprice.png`
+   - VI Horizontal Suite Cards + Compact `46px` Placeholder + KRW Reference Price: `13_vi_s04_horizontal_suites.png`
 
 ## 6. Hạng mục còn lại (không đánh dấu `COMPLETE` khi thiếu ảnh 4 Suite)
 

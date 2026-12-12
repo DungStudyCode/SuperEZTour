@@ -10,4 +10,4 @@ Sở hữu **Full-stack Development Ownership** theo chỉ đạo Product Owner 
 
 Giữ Korean-first, cặp bản dịch KO/VI, hành vi reduced motion, đặc trưng từng điểm đến, bảo toàn migration cũ và dùng guard cho test disposable. Không gián đoạn `DATA-UNIFICATION-01` hoặc ghi đè thay đổi đang mở của `ADMIN_AGENT`. Giữ nguyên Stage Gates và Production authorization. Chỉ cập nhật trạng thái task đã xác minh.
 
-Tra cứu [chỉ mục tài liệu](../docs/README.md) và áp dụng [quy tắc quản trị tài liệu](../AGENTS.md#quản-trị-tài-liệu).
+Tra cứu [chỉ mục tài liệu](../docs/README.md) và áp dụng [quy tắc quản trị tài liệu](../AGENTS.md#quản-trị-tài-liệu). Tuân thủ [Artifact Retention Policy](../AGENTS.md#artifact-retention-policy): không tự động lưu screenshot vào repo sau mỗi nhiệm vụ, chỉ chụp khi Product Owner yêu cầu hoặc thực sự cần xác minh UI, ưu tiên lưu ảnh/video tạm ngoài repo, dọn tài nguyên kiểm thử tạm sau khi xong việc và không commit screenshot nghiệm thu nếu chưa được yêu cầu.

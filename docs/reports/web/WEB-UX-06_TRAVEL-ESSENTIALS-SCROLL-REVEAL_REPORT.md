@@ -27,12 +27,12 @@
 
 ## 3. Video hiệu ứng cuộn & Bằng chứng trực quan
 
-- **Video Scroll-driven Sequential Reveal + Reading Hold + Reverse Scroll (Desktop 1440×900):** [essentials-scroll-reveal.webm](../../../audit-evidence/web-ux-06/essentials-scroll-reveal.webm)
+- **Video Scroll-driven Sequential Reveal + Reading Hold + Reverse Scroll (Desktop 1440×900):** `essentials-scroll-reveal.webm`
 - **Ảnh chụp kiểm chứng:**
-  - [Desktop 1440×900 (VI)](../../../audit-evidence/web-ux-06/essentials-desktop-1440-vi.png)
-  - [Desktop 1440×900 (KO)](../../../audit-evidence/web-ux-06/essentials-desktop-1440-ko.png)
-  - [Tablet 768×1024 (VI)](../../../audit-evidence/web-ux-06/essentials-tablet-768x1024.png)
-  - [Mobile 390×844 (VI)](../../../audit-evidence/web-ux-06/essentials-mobile-390x844.png)
+  - `Desktop 1440×900 (VI)`
+  - `Desktop 1440×900 (KO)`
+  - `Tablet 768×1024 (VI)`
+  - `Mobile 390×844 (VI)`
 
 ## 4. Demo URL
 
