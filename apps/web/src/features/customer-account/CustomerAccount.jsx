@@ -35,7 +35,7 @@ export function CustomerAccountProvider({ children, verifiedProfile, onSignOut, 
       const next = await customerRequest('/session');
       if (generationId !== generation.current) return;
       sessionActive.current = true;
-      setVerifiedCustomerContact(next);
+      setVerifiedCustomerContact(next.emailVerified ? next : { id: next.id });
       setProfile(next);
       setState('ready');
       await connectTripAccount(next.id);

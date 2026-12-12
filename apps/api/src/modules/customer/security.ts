@@ -52,8 +52,9 @@ export function customerOrigin(request:FastifyRequest) {
   return origin;
 }
 const controlled = new WeakMap<FastifyRequest,ReadonlySet<string>>();
+const publicPassword = new WeakSet<FastifyRequest>();
 export function bindCustomerOrigin(request:FastifyRequest, fallback:string,
-  ingress?:{proxyIp:string;key:Buffer;origins:ReadonlySet<string>}, reviewEmails?:ReadonlySet<string>) {
+  ingress?:{proxyIp:string;key:Buffer;origins:ReadonlySet<string>}, reviewEmails?:ReadonlySet<string>, publicMode=false) {
   let origin=fallback;
   if(ingress) {
     const proof=request.headers['x-superez-shared-ingress'];
@@ -69,10 +70,12 @@ export function bindCustomerOrigin(request:FastifyRequest, fallback:string,
     (!callback && ['cross-site','same-site'].includes(String(request.headers['sec-fetch-site']))))
     throw new ApiError(403,'INVALID_ORIGIN');
   if(reviewEmails) controlled.set(request,reviewEmails);
+  if(publicMode) publicPassword.add(request);
   origins.set(request,origin);
 }
 export function scopedSecret(request:FastifyRequest,token:string) {
-  return digest((controlled.has(request)?'controlled|':'')+customerOrigin(request)+'|'+token);
+  const scope=controlled.has(request)?'controlled|':publicPassword.has(request)?'public-password|':'';
+  return digest(scope+customerOrigin(request)+'|'+token);
 }
 export async function identify(db: PoolClient, request: FastifyRequest, lock = false) {
   const token = readCookie(request);

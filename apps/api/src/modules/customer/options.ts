@@ -7,6 +7,7 @@ export type CustomerMail = {
 export type CustomerOptions = {
   origin: string;
   reviewEmails?: ReadonlySet<string>;
+  publicPassword?: boolean;
   pool?: Pool;
   consentVersion?: string;
   termsUrl?: string;
@@ -29,6 +30,13 @@ export function customerOptions(env: NodeJS.ProcessEnv): CustomerOptions | undef
   const policy = [env.CUSTOMER_TERMS_URL, env.CUSTOMER_PRIVACY_URL];
   if (policy.some(Boolean) && (!policy.every(value => URL.parse(value ?? '')?.protocol === 'https:') || !env.CUSTOMER_CONSENT_VERSION)) {
     throw Error('Invalid customer legal configuration');
+  }
+  if (env.CUSTOMER_AUTH_MODE === 'public-password') {
+    const version=env.CUSTOMER_CONSENT_VERSION?.trim();
+    if (env.CUSTOMER_PUBLIC_POLICY_APPROVED !== 'true' || !version || version === 'AUTH06-2026-12-13' ||
+        policy[0] !== 'https://superez.site/terms' || policy[1] !== 'https://superez.site/privacy' ||
+        env.CUSTOMER_REVIEW_EMAILS?.trim()) throw Error('Invalid public customer policy configuration');
+    return {origin, publicPassword:true, consentVersion:version, termsUrl:policy[0], privacyUrl:policy[1]};
   }
   if (env.CUSTOMER_AUTH_MODE === 'controlled') {
     const addresses=(env.CUSTOMER_REVIEW_EMAILS ?? '').split(',').map(value=>value.trim().toLowerCase());

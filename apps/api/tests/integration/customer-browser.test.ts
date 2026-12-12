@@ -41,12 +41,15 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   process.env.SUPEREZ_MEDIA_DIRECTORY=resolve('.local/auth-full-isolated-media');
   const config=testConfig(undefined,{CATALOG_ENABLED:'true',ADMIN_CATALOG_ENABLED:'false',OPENAPI_ENABLED:'false',ADMIN_ENABLED:'true',ADMIN_ORIGIN:origin,ADMIN_SECURITY_KEY:'ea'.repeat(32)});
   config.adminLeads={connectionString,key:Buffer.from('ab'.repeat(32),'hex'),notificationsEnabled:true};
-  const address='browser-'+Date.now()+'@example.invalid';
+  const publicPassword=process.env.AUTH_PUBLIC_PASSWORD_TEST==='1';
+  const address='browser-'+Date.now()+(publicPassword?'@example.com':'@example.invalid');
   const controlled=process.env.AUTH_CONTROLLED_TEST==='1';
+  assert.ok(!(controlled && publicPassword));
+  const immediate=controlled || publicPassword;
   const app=await buildApp(config,{pool,
-    customer:{origin,pool:customerPool,allowDeletion:!controlled,avatarRetentionDays:0,mailKey:review?randomBytes(32):undefined,
+    customer:{origin,pool:customerPool,publicPassword,allowDeletion:!immediate,avatarRetentionDays:0,mailKey:review?randomBytes(32):undefined,
       consentVersion:'browser-qa',termsUrl:origin+'/terms',privacyUrl:origin+'/privacy',
-      reviewEmails:controlled?new Set([address]):undefined,deliver:controlled?undefined:async message=>{inbox.push(message);}},
+      reviewEmails:controlled?new Set([address]):undefined,deliver:immediate?undefined:async message=>{inbox.push(message);}},
     logStream:{write(){}},
   });
   t.after(()=>app.close());
@@ -129,7 +132,7 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   assert.ok(tripName);
   await page.locator('.header-account-trigger').click();
   await auth.getByRole('button',{name:'회원가입',exact:true}).click();
-  if(controlled) assert.equal(await auth.locator('.customer-account-kakao').count(),0);
+  if(immediate) assert.equal(await auth.locator('.customer-account-kakao').count(),0);
   await auth.locator('[name=name]').fill('Synthetic browser customer');
   await auth.locator('[name=email]').fill(address);
   await auth.locator('[name=password]').fill(password);
@@ -137,7 +140,7 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   await auth.locator('[name=terms]').check();
   await auth.locator('[name=privacy]').check();
   await auth.locator('[type=submit]').click();
-  if(controlled) {
+  if(immediate) {
     await auth.locator('.customer-account-state-icon').waitFor();
     assert.equal(inbox.length,0);
 
@@ -153,7 +156,7 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   await auth.locator('[name=password]').fill(password);
   await auth.locator('[type=submit]').click();
   await auth.waitFor({state:'hidden'});
-  if(controlled) {
+  if(immediate) {
     await page.locator('.header-account-trigger[aria-expanded]').click();
     await page.locator('#shared-header-account a[href="/account/profile"]').click();
   } else await page.locator('.ac-nav a[href="/account/profile"]').click();
@@ -195,13 +198,13 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   const customer=await request(page,'customer/session',200);
   assert.ok(customer.avatarUrl);
   const registration={name:'Customer',email:address,password,terms:true,privacy:true,locale:'vi',consentVersion:'browser-qa'};
-  if(controlled) {
+  if(immediate) {
     assert.equal(customer.emailVerified,false);
     await page.reload({waitUntil:'domcontentloaded'});
     await profile.locator('[name=email]').waitFor();
     assert.equal((await request(page,'customer/session',200)).id,customer.id);
     assert.equal(await profile.locator('[name=email]').isEditable(),false);
-    await request(page,'customer/register',403,{...registration,email:'outside@example.invalid'});
+    if(controlled) await request(page,'customer/register',403,{...registration,email:'outside@example.invalid'});
     await request(page,'customer/register',409,registration);
     await request(page,'customer/forgot',404,{email:address});
     await page.locator('.header-account-trigger').click();

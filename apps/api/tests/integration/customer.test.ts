@@ -9,7 +9,7 @@ import { migrate } from '../../src/database/migrate.ts';
 import { bootstrap } from '../../src/modules/admin/bootstrap.ts';
 import { dispatchMail, maintainAccounts } from '../../src/modules/customer/delivery.ts';
 import { randomBytes } from 'node:crypto';
-import type { CustomerMail } from '../../src/modules/customer/options.ts';
+import { customerOptions, type CustomerMail } from '../../src/modules/customer/options.ts';
 import { synthetic, testConfig } from '../fixtures/setup.ts';
 
 const origin='https://localhost:3443';
@@ -228,6 +228,53 @@ test('customer account end-to-end API and isolated PostgreSQL', {timeout:120000}
   const shared=await buildApp(config,{pool,customer:queued,logStream:{write(){}}});
   t.after(()=>shared.close());
   const headers=(site:string)=>({'x-superez-shared-ingress':key.toString('hex'),'x-superez-browser-origin':site,origin:site});
+  const settings={
+    CUSTOMER_AUTH_ENABLED:'true',CUSTOMER_AUTH_MODE:'public-password',CUSTOMER_AUTH_ORIGIN:apex,
+    CUSTOMER_TERMS_URL:apex+'/terms', CUSTOMER_PRIVACY_URL:apex+'/privacy',
+    CUSTOMER_CONSENT_VERSION:'public-policy-qa', CUSTOMER_PUBLIC_POLICY_APPROVED:'true'
+  };
+  assert.throws(()=>customerOptions({...settings,CUSTOMER_PUBLIC_POLICY_APPROVED:'false'}));
+  assert.throws(()=>customerOptions({...settings,CUSTOMER_CONSENT_VERSION:'AUTH06-2026-12-13'}));
+  assert.throws(()=>customerOptions({...settings,CUSTOMER_REVIEW_EMAILS:second}));
+  const opts=customerOptions(settings);
+  assert.ok(opts);
+  const publicApp=await buildApp(config,{pool,customer:{...opts,pool},logStream:{write(){}}});
+  t.after(()=>publicApp.close());
+  const send=(site:string,path:string,payload:object,session?:string)=>publicApp.inject({
+    method:'POST',url:p+path,headers:{...headers(site),...(session&&{cookie:session})},payload});
+  const readPublic=(site:string,path:string,session:string)=>publicApp.inject({
+    url:p+path,headers:{...headers(site),cookie:session}});
+  assert.equal((await send(origin,'/login',{email:second,password})).statusCode,401);
+  for(const site of [origin,apex]){
+    const cfg=(await publicApp.inject({url:p+'/config',headers:headers(site)})).json();
+    assert.ok(cfg.registrationEnabled && !cfg.emailEnabled && !cfg.kakaoEnabled);
+    const address=randomUUID()+'+tour@example.com';
+    const signup={...consent,email:address,password,consentVersion:cfg.consentVersion};
+    assert.equal((await send(site,'/register',{...signup,email:'a@bad..domain'})).statusCode,422);
+    assert.equal((await send(site,'/register',{...signup,privacy:false})).statusCode,422);
+    assert.equal((await send(site,'/register',signup)).statusCode,201);
+    assert.equal((await send(site,'/register',{...signup,email:address.toUpperCase()})).statusCode,409);
+    const login=await send(site,'/login',{email:address,password});
+    assert.equal(login.statusCode,200);
+    assert.equal(login.json().emailVerified,false);
+    const token=cookie(login.headers,'__Host-superez-customer');
+    const otherSite=site===origin?apex:origin;
+    assert.equal((await readPublic(otherSite,'/session',token)).statusCode,401);
+    assert.equal((await send(otherSite,'/login',{email:address,password})).json().id,login.json().id);
+    assert.deepEqual((await readPublic(site,'/trips',token)).json().trips,[]);
+    assert.deepEqual((await readPublic(site,'/account',token)).json().requests,[]);
+    assert.equal((await publicApp.inject({method:'POST',url:p+'/logout',headers:{...headers(site),origin:otherSite,cookie:token},payload:{}})).statusCode,403);
+    assert.equal((await send(site,'/logout',{},token)).statusCode,200);
+    assert.equal((await readPublic(site,'/session',token)).statusCode,401);
+    assert.equal((await send(site,'/forgot',{email:address})).statusCode,404);
+  }
+  for(let i=0;i<13;i++){
+    const attempt=await publicApp.inject({method:'POST',url:p+'/register',headers:headers(origin),
+      payload:{...consent,email:'rate@example.com',password,privacy:false}});
+    if(attempt.statusCode===429) break;
+    assert.equal(attempt.statusCode,422);
+    assert.ok(i<12,'Registration should be rate limited');
+  }
   const signIn=(site:string)=>shared.inject({method:'POST',url:p+'/login',headers:headers(site),payload:{email:second,password}});
   const local=await signIn(origin);
   const online=await signIn(apex);
