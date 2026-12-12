@@ -154,6 +154,7 @@ function mapCatalogDtoToCommerceProduct(dto, collectionCategory) {
     publicationStatus: dto.previewHref ? 'PREVIEW' : 'PUBLISHED',
     salesStatus: dto.salesStatus || 'open',
     isIllustrative: Boolean(dto.illustrative),
+    publicDemoApproved: !dto.previewHref && dto.demoCoverCredit != null,
     commercialVerification: dto.illustrative
       ? null
       : {

@@ -23,6 +23,7 @@ export const VISIBILITY_MODES = Object.freeze({
 
 export const PUBLICATION_REASON_CODES = Object.freeze({
   VISIBLE_VERIFIED_PUBLISHED: 'VISIBLE_VERIFIED_PUBLISHED',
+  VISIBLE_APPROVED_PUBLIC_DEMO: 'VISIBLE_APPROVED_PUBLIC_DEMO',
   VISIBLE_AUTHORIZED_PREVIEW: 'VISIBLE_AUTHORIZED_PREVIEW',
   VISIBLE_DOWNGRADED_ILLUSTRATIVE_PREVIEW: 'VISIBLE_DOWNGRADED_ILLUSTRATIVE_PREVIEW',
   HIDDEN_INVALID_PRODUCT: 'HIDDEN_INVALID_PRODUCT',
@@ -189,9 +190,11 @@ export function evaluateProductPublication(product, rawContext) {
     });
   }
 
-  // Defense-in-depth: illustrative products marked PUBLISHED are always downgraded to PREVIEW.
+  const approvedPublicDemo = illustrative && product.publicDemoApproved === true &&
+    product.salesStatus === 'closed' && product.bookingMode === 'UNAVAILABLE' &&
+    product.destinationIds?.length === 1 && product.destinationIds[0] === 'da-nang';
   const wasDowngradedFromPublished =
-    illustrative && rawStatus === PUBLICATION_STATUSES.PUBLISHED;
+    illustrative && !approvedPublicDemo && rawStatus === PUBLICATION_STATUSES.PUBLISHED;
   const effectiveStatus = wasDowngradedFromPublished
     ? PUBLICATION_STATUSES.PREVIEW
     : rawStatus;
@@ -237,6 +240,17 @@ export function evaluateProductPublication(product, rawContext) {
   }
 
   if (effectiveStatus === PUBLICATION_STATUSES.PUBLISHED) {
+    if (approvedPublicDemo) {
+      return Object.freeze({
+        visible: true,
+        contextMode: context.mode,
+        effectivePublicationStatus: PUBLICATION_STATUSES.PUBLISHED,
+        wasDowngradedFromPublished: false,
+        isCommerciallyVerified: false,
+        requiresIllustrativeWarning: true,
+        reasonCode: PUBLICATION_REASON_CODES.VISIBLE_APPROVED_PUBLIC_DEMO,
+      });
+    }
     const verified = isCommerciallyVerified(product);
     if (!verified) {
       return Object.freeze({

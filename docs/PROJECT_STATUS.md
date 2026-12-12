@@ -21,6 +21,10 @@ Giới hạn đã biết: tra cứu phân công dùng danh sách nhân viên ph�
 
 ## Deployment
 
+- 2026-12-08 · **PROD-DEMO-DATA · 41/42 công khai**. Migration 030, API `e0ca5df` và Customer `a4d3a68` phục vụ 13 hồ sơ hiện hữu và 28 minh họa Sales Closed. Vé Bảo tàng Đà Nẵng giữ Draft/Closed do thiếu ảnh đúng cơ sở đủ quyền. Business Launch NO-GO. [Báo cáo phát hành](reports/shared/PROD-DEMO-DATA_CATALOG-PUBLICATION_REPORT.md).
+
+- 2026-12-08 · **PRODUCTION_RELEASE_READY_FOR_OWNER_REVIEW**. Customer, Admin và Shared API chạy commit `c7063e8`. Migration 028/029 đã áp dụng sau khi xác minh backup và restore. Business Launch **NO-GO**. [Báo cáo phát hành](reports/shared/PROD-FULL-SYNC_RELEASE_REPORT.md).
+
 - ACC-01 · **READY_FOR_OWNER_REVIEW (2026-12-05)**. Đã khảo sát hiện trạng Lưu trú A01–A08 và W01–W04, đối chiếu Catalog/Tour riêng, xác định quyết định còn mở và trình tự ACC-02–08. [Phụ lục hiện trạng và URL local](architecture/ACCOMMODATION_MASTER_SPEC.md#acc-01--khảo-sát-hiện-trạng-lưu-trú-v1--2026-12-05).
 - ACC-02 / ACC-V1-01 · **READY_FOR_OWNER_REVIEW (2026-12-05)**. Quyết định giữ tám tab. Đợt 01 đã kết nối Admin/API/PostgreSQL local, giữ sáu cơ sở và ghi 16 hạng phòng trên năm cơ sở mẫu. [Đặc tả, demo và kết quả](architecture/ACCOMMODATION_MASTER_SPEC.md#acc-02--accommodation-business-spec--2026-12-05). Đã sửa lỗi rung sticky header Golden River và xác minh cuộn hai chiều cả tám tab bằng Chrome local.
 - ACC-AUDIT-01 · **NOT_READY cho Owner Acceptance Wave 01 (2026-12-05)**. Đã kiểm thử tám tab bằng Draft Hyatt Regency Danang trên localhost, có 22 hạng phòng. Còn lỗi cover khi thay ảnh hạng phòng và quyết định về phạm vi tiện ích lưu thật/preview. Pricing chỉ kiểm thử prototype. [Báo cáo audit](reports/admin/ACC-AUDIT-01_REAL_WORLD_ACCOMMODATION_REPORT.md).

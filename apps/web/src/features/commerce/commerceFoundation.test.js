@@ -308,6 +308,25 @@ test('P02 PREVIEW products are hidden publicly and visible only in authorized in
   assert.equal(internalEval.reasonCode, PUBLICATION_REASON_CODES.VISIBLE_AUTHORIZED_PREVIEW);
 });
 
+test('a public demo approval only allows a closed non-bookable Da Nang product', () => {
+  const approved = {
+    ...DA_NANG_FIXTURE_PRODUCTS[0],
+    publicationStatus: PUBLICATION_STATUSES.PUBLISHED,
+    publicDemoApproved: true,
+    salesStatus: 'closed',
+    bookingMode: 'UNAVAILABLE',
+    destinationIds: ['da-nang'],
+  };
+  const result = evaluateProductPublication(approved);
+  assert.equal(result.visible, true);
+  assert.equal(result.requiresIllustrativeWarning, true);
+  assert.equal(result.isCommerciallyVerified, false);
+  assert.equal(isProductVisible({ ...approved, publicDemoApproved: false }), false);
+  assert.equal(isProductVisible({ ...approved, salesStatus: 'open' }), false);
+  assert.equal(isProductVisible({ ...approved, bookingMode: 'CONSULTATION_ONLY' }), false);
+  assert.equal(isProductVisible({ ...approved, destinationIds: ['da-nang', 'ha-noi'] }), false);
+});
+
 test('P03 PUBLISHED products require explicit commercialVerification and non-illustrative status', () => {
   const verifiedProd = makeVerifiedPublishedProduct();
   assert.equal(isCommerciallyVerified(verifiedProd), true);

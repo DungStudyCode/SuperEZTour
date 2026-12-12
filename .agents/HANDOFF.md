@@ -1,5 +1,18 @@
 # Handoff
 
+### PROD-DEMO-DATA-PUBLICATION
+
+- From / To · WEB_AGENT → ADMIN_AGENT
+- Status · READY_WITH_LIMITATIONS
+- Resolution · WEB_AGENT đã phát hành migration 030 và batch 28 UUID Đà Nẵng theo phê duyệt PO. Public có 41/42, giữ nguyên 13 sản phẩm hiện hữu. Mẫu Vé Bảo tàng Đà Nẵng giữ Draft/Closed do thiếu ảnh đủ quyền. Backup, phiên bản, guard và ngoại lệ ghi trong [báo cáo](../docs/reports/shared/PROD-DEMO-DATA_CATALOG-PUBLICATION_REPORT.md). Business Launch NO-GO. G4 và Accommodation Wave 02 giữ khóa.
+
+### PRODUCTION-FULL-PROJECT-SYNC
+
+- From / To · WEB_AGENT → ADMIN_AGENT
+- Related Task · PRODUCTION_FULL_PROJECT_SYNC / DATA-UNIFICATION-01
+- Status · READY
+- Resolution · Commit `c7063e8` đang phục vụ Customer, Admin và Shared API. Migration canonical 028/029 đã áp dụng và xác minh. Backup, rollback pointers và kết quả smoke được ghi trong [báo cáo phát hành](../docs/reports/shared/PROD-FULL-SYNC_RELEASE_REPORT.md). Business Launch NO-GO. G4 và Accommodation Wave 02 giữ khóa.
+
 Chưa có yêu cầu hai chiều đã được xác nhận cần xử lý trong lần thiết lập này. Không suy diễn trạng thái từ file đang mở hoặc thay đổi Git.
 
 Mỗi handoff ghi: Handoff ID, From, To, Related Task, Request, Contract / Expected Behavior, Affected Scope, Status, Resolution. Giá trị trạng thái: PENDING / ACCEPTED / IN_PROGRESS / READY / CLOSED / BLOCKED.

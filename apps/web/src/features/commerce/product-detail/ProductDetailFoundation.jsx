@@ -286,6 +286,16 @@ export default function ProductDetailFoundation({
               selection={selection} onSelection={onSelection} action={setActionType} onPricingConditions={setPricingConditions} />
           )}
           {activeProduct.illustrative && <p className="pd-section">{tr('상품 예시', 'Sản phẩm minh họa')}</p>}
+          {activeProduct.demoCoverCredit && <p className="pd-section">
+            {tr('사진 출처', 'Nguồn ảnh')}{' · '}
+            {activeProduct.demoCoverCredit.sourceUrl
+              ? <a href={activeProduct.demoCoverCredit.sourceUrl}>{activeProduct.demoCoverCredit.credit}</a>
+              : activeProduct.demoCoverCredit.credit}
+            {activeProduct.demoCoverCredit.licenseUrl && <>{' · '}
+              <a href={activeProduct.demoCoverCredit.licenseUrl}>{tr('라이선스', 'Giấy phép')}</a>
+            </>}
+            {activeProduct.demoCoverCredit.changes && <>{' · '}{tr('크기 조정 및 필요시 자르기', 'Điều chỉnh kích thước và cắt ảnh khi cần')}</>}
+          </p>}
           <div className="pd-col-details">
             {!fullWidthGallery && navEl}
             {!replaceDefault && <CategoryContent product={activeProduct} layout={config} tr={tr} locale={locale} />}

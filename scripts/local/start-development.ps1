@@ -1,4 +1,4 @@
-﻿param([switch]$VerifyOnly)
+param([switch]$VerifyOnly)
 
 $ErrorActionPreference = 'Stop'
 if ($env:NODE_TLS_REJECT_UNAUTHORIZED -eq '0') { throw 'Shared frontend startup requires Node TLS verification.' }
@@ -23,6 +23,39 @@ try {
         $probe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,$port)
         try { $probe.Start() } catch { throw "Local port $port is already in use. Coordinate with its owner before starting." }
         finally { $probe.Stop() }
+    }
+    function Test-DockerReady {
+        $prev = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            & docker info --format '{{.ServerVersion}}' 2>$null | Out-Null
+            return ($LASTEXITCODE -eq 0)
+        } finally {
+            $ErrorActionPreference = $prev
+        }
+    }
+    if (!(Test-DockerReady)) {
+        $dockerCmd = Get-Command docker -ErrorAction SilentlyContinue
+        $derivedExe = if ($dockerCmd) {
+            Join-Path (Split-Path (Split-Path (Split-Path $dockerCmd.Source -Parent) -Parent) -Parent) 'Docker Desktop.exe'
+        } else { $null }
+        $dockerExe = @(
+            $derivedExe,
+            (Join-Path $env:LOCALAPPDATA 'Programs\DockerDesktop\Docker Desktop.exe'),
+            (Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'),
+            (Join-Path $env:LOCALAPPDATA 'Docker\Docker Desktop.exe')
+        ) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
+        if (!$dockerExe) { throw 'Docker Engine is not running and Docker Desktop was not found.' }
+        Write-Host 'Docker is not running. Starting Docker Desktop and waiting for engine...'
+        Start-Process -FilePath $dockerExe | Out-Null
+        $dockerDeadline = [DateTime]::UtcNow.AddSeconds(90)
+        while (!(Test-DockerReady)) {
+            if ([DateTime]::UtcNow -ge $dockerDeadline) {
+                throw 'Docker Engine did not become ready within 90 seconds.'
+            }
+            Start-Sleep -Seconds 2
+        }
+        Write-Host 'Docker Engine is ready.'
     }
     docker image inspect nginx:alpine --format '{{.Id}}' | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'The local HTTPS bridge image is unavailable.' }

@@ -1345,7 +1345,7 @@ export default function MyTrip() {
                     {explorerOpen && (
                       <div className="mt-explorer-drawer">
                         <div className="mt-explorer-head">
-                          <h3>{tr('목적지별 서비스 추가', 'Thêm dịch vụ từ Shared Catalog')}</h3>
+                          <h3>{tr('목적지별 서비스 추가', 'Thêm dịch vụ theo điểm đến')}</h3>
                           <button
                             type="button"
                             className="mt-icon-close"

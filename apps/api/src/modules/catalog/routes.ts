@@ -51,6 +51,7 @@ interface ProductRow {
   service_format: string | null; duration_minutes: number | null; duration_nights: number | null; service_mode: string | null;
   min_guests: number | null; max_guests: number | null; sales_status: string; illustrative: boolean;
   revision: number; updated_at: Date; related_ids: string[];
+  demo_cover_credit?: { credit: string; sourceUrl?: string; licenseUrl?: string; changes?: string };
   media: { id: string; kind: string; url: string; alt: Pair }[];
   content: { id: string; kind: string; heading: Pair | null; body: Pair }[];
   itinerary?: unknown[];
@@ -60,6 +61,7 @@ interface ProductRow {
 
 const cardColumns = `id,slug,category_id,name_ko,name_vi,summary_ko,summary_vi,cover_url,cover_alt_ko,cover_alt_vi,
   destination_ids,styles,price_mode,price_amount,price_unit,price_group_size,service_format,duration_minutes,duration_nights,service_mode,min_guests,max_guests,sales_status,illustrative,COALESCE(to_jsonb(catalog)->>'price_currency','KRW') AS price_currency,
+  to_jsonb(catalog)->'demo_cover_credit' AS demo_cover_credit,
   CASE WHEN category_id='private-tours' AND price_mode='starting' AND price_group_size IS NOT NULL THEN (
     SELECT (tier->>'to')::int
     FROM superez_catalog.public_private_tour_pricing AS pricing
@@ -82,6 +84,7 @@ function card(row: ProductRow) {
     price: { mode: row.price_mode, currency: row.price_currency, amount: row.price_amount, unit: row.price_unit, groupSize: row.price_group_size,
       ...(row.price_group_size_to != null ? { groupSizeTo: row.price_group_size_to } : {}) },
     salesStatus: row.sales_status, illustrative: row.illustrative,
+    ...(row.demo_cover_credit ? { demoCoverCredit: row.demo_cover_credit } : {}),
   };
 }
 
@@ -136,7 +139,9 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
   registerPublicTourPricingRoutes(app,pool);
   const prefix = '/api/v1/catalog';
   const source = preview
-    ? '(SELECT * FROM superez_catalog.published_products UNION ALL SELECT * FROM superez_catalog.preview_products) catalog'
+    ? `(SELECT * FROM superez_catalog.published_products UNION ALL
+        SELECT preview.* FROM superez_catalog.preview_products preview
+        WHERE NOT EXISTS (SELECT 1 FROM superez_catalog.published_products public_product WHERE public_product.id=preview.id)) catalog`
     : 'superez_catalog.published_products catalog';
   const rate = { rateLimit: { max: 120, timeWindow: 60000 } };
   app.get<{Params:{key:string}}>(prefix+'/media/:key',{schema:{params:{type:'object',required:['key'],properties:{key:mediaKey}}},config:rate},async(request,reply)=>{

@@ -72,7 +72,7 @@ const SECTION_COPY = Object.freeze({
     customConsultCta: 'Tư vấn trải nghiệm riêng',
     emptyTitle: 'Thiết kế trải nghiệm Đà Nẵng theo nhịp điệu riêng của bạn',
     emptyDesc:
-      'Các gói tour trong ngày, golf, du thuyền và trải nghiệm bản địa tại Đà Nẵng đang được cập nhật trên Shared Catalog. Đội ngũ chuyên viên sẵn sàng tư vấn lịch trình riêng theo nhu cầu.',
+      'Tour trong ngày, golf, du thuyền và trải nghiệm bản địa tại Đà Nẵng sẽ sớm có thêm lựa chọn để bạn khám phá.',
     emptyFilterDesc: 'Hiện chưa có sản phẩm công khai ở nhóm này. Bạn có thể xem tất cả hoặc yêu cầu tư vấn trải nghiệm riêng.',
   },
 });

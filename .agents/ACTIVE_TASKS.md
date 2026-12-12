@@ -1047,16 +1047,28 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 | Evidence | [Báo cáo chất lượng media](../docs/reports/web/DA-NANG_CATALOG-DEMO-DATA_REPORT.md#media-quality-improvement). Chrome 3443 và Public Catalog đã xác minh. |
 | Last Updated | 2026-12-08 |
 
+### PROD-DEMO-DATA
+
+| Trường | Giá trị |
+|---|---|
+| Owner | WEB_AGENT |
+| Objective | Xuất bản Catalog demo đã duyệt dưới Published / Sales Closed |
+| Status | REVIEW_WITH_LIMITATIONS · 28 demo Published/Sales Closed, 41/42 công khai. Một Draft/Closed còn thiếu ảnh đủ quyền. |
+| Write Scope | WEB_AGENT phụ trách projection công khai có phê duyệt, migration 030, API Catalog, adapter Customer, PDP và thực hiện batch UUID sau khi đủ điều kiện. |
+| Shared Resources | Shared Catalog, Shared Media, Protected Preview 3443 và Public Production. Giữ Business Launch NO-GO. |
+| Evidence | [Báo cáo 42 hồ sơ và 10 điểm đến](../docs/reports/shared/PROD-DEMO-DATA_CATALOG-PUBLICATION_REPORT.md) |
+| Last Updated | 2026-12-08 |
+
 ### PRODUCTION_FULL_PROJECT_SYNC
 
 | Trường | Giá trị |
 |---|---|
 | Owner | WEB_AGENT |
 | Objective | Release đồng bộ Customer, Admin, API và Contracts với Business Launch NO-GO |
-| Status | IN_PROGRESS · Build, tests, dry run và backup đang được xác minh |
+| Status | REVIEW · PRODUCTION_RELEASE_READY_FOR_OWNER_REVIEW · Business Launch NO-GO |
 | Write Scope | Bản release đã nghiệm thu, migration 028/029 có backup, báo cáo và hồ sơ handoff |
 | Shared Resources | Shared API, PostgreSQL canonical, Shared Media, 3443, production pointers và rollback hiện có. Bảo toàn ViVu, G4 và dữ liệu nghiệp vụ. |
-| Dependencies | Chốt snapshot phát hành và single writer theo ownership trước khi áp dụng |
+| Dependencies | Release `c7063e8`, migration 028/029 và smoke Production đã xác minh. [Báo cáo](../docs/reports/shared/PROD-FULL-SYNC_RELEASE_REPORT.md). |
 | Last Updated | 2026-12-08 |
 
 

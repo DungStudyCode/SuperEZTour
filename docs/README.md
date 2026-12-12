@@ -13,6 +13,10 @@
 
 ## Báo cáo triển khai
 
+- Shared · [Production Demo Catalog Publication](reports/shared/PROD-DEMO-DATA_CATALOG-PUBLICATION_REPORT.md).
+
+- Shared · [Production Full Project Sync](reports/shared/PROD-FULL-SYNC_RELEASE_REPORT.md).
+
 - Shared · [PROJECT-CLEANUP-01 Repository Cleanup](reports/shared/PROJECT-CLEANUP-01_REPORT.md).
 - Customer Web · [Đà Nẵng Catalog Demo Data](reports/web/DA-NANG_CATALOG-DEMO-DATA_REPORT.md).
 - Shared · [03.5 Security, Integration QA & Production Readiness](reports/shared/TASK-03.5_SECURITY-INTEGRATION-QA_REPORT.md).
