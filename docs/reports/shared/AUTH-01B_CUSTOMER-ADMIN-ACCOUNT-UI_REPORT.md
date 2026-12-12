@@ -4,7 +4,16 @@
 
 AUTH-01 và AUTH-01B đã được Product Owner nghiệm thu. UI FREEZE · 2026-12-12.
 
-## AUTH-06 · CUSTOMER_AUTH_READY_FOR_OWNER_REVIEW · 13/12/2026
+## AUTH-06 · PUBLIC_REGISTRATION_PENDING_POLICY · 13/12/2026
+
+Đã push main 40be323 và phát hành Shared API 20261213-015007-40be323-98169b09. Backup auth06-public-ZU4j7syR gồm image, cấu hình và trang consent cũ. Gate B controlled vẫn hoạt động. Không dùng nội dung nội bộ cho khách thật. Chưa mở đăng ký công khai. Chưa phát hành Web mới trên apex. Web hiện hành chưa có nút tài khoản.
+
+- Chế độ public-password không đọc danh sách email nghiệm thu. Cấu hình yêu cầu gỡ CUSTOMER_REVIEW_EMAILS, dùng URL chính thức, phiên bản mới và CUSTOMER_PUBLIC_POLICY_APPROVED=true. Chỉ kích hoạt sau khi đã công bố văn bản được duyệt. Chưa có pháp nhân, liên hệ quyền riêng tư và quy định lưu giữ đã xác nhận trong cấu hình thương hiệu.
+- Đăng ký tạo UUID, consent và dấu nguồn gốc riêng. verified_at giữ NULL. Chỉ đăng nhập bằng mật khẩu với tài khoản đã tạo ở chế độ tương ứng. Tách digest phiên theo origin và chế độ. Không dùng email để ghép hồ sơ, chuyến đi hoặc CRM. Giữ lớp bảo vệ CSRF, scrypt, giới hạn tần suất và RLS. Các phiên controlled không dùng được khi chuyển chế độ. Chưa kích hoạt gửi thư, Kakao hoặc Live Intake.
+- 155/155 test, typecheck API/Admin và hai suite tích hợp đạt trên môi trường cô lập. Đã kiểm tra hai origin ở API, Playwright đăng ký, sửa hồ sơ, đồng bộ, đăng xuất và Admin. Web Marketplace build từ Git archive 40be323 đạt, còn cảnh báo kích thước chunk. Sau phát hành, hai origin trả 200 cho ready, config và Accommodation, Admin Customers trả 401 khi chưa đăng nhập. Chưa thử đăng ký công khai trên production.
+- Khi đã có chính sách, phát hành Web với Marketplace và hai văn bản KO/VI, kiểm tra nội dung trước bật. Kiểm tra cả hai origin bằng Chrome, đối chiếu Admin, email chưa xác minh và phiên sau đăng xuất. Rollback API về 4e7fad1 với cấu hình controlled, dùng backup mới nhất. Không chạy lại migration.
+
+## AUTH-06 · Lịch sử nghiệm thu controlled · 13/12/2026
 
 Owner duyệt phát hành trực tiếp trên main. Commit 4e7fad1 đã push. Shared API chạy release 20261213-013541-4e7fad1-37b41c13. Chỉ phát hành API, ingress Customer trên apex và hai trang nội bộ. Giữ nguyên bridge mTLS, Web và Admin production. Không thay đổi giao diện đã nghiệm thu. Không chạy lại migration.
 
