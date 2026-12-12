@@ -1,3 +1,4 @@
+import { bindCustomerOrigin } from './modules/customer/security.ts';
 import { randomUUID } from 'node:crypto';
 import Fastify, { LogController } from 'fastify';
 import type { FastifyError } from 'fastify';
@@ -76,6 +77,12 @@ export async function buildApp(config: Config, options: { pool?: Pool; customer?
   const customer = options.customer ?? customerOptions(process.env);
   const customerUrl = process.env.CUSTOMER_DATABASE_URL;
   if (customer && !customer.pool && !customerUrl && config.mode === 'production') throw Error('Customer service database role required');
+  if(customer && customerUrl && !customer.pool) {
+    const target=new URL(customerUrl), primary=new URL(config.database.connectionString ?? "");
+    if(target.protocol!=='postgresql:'||target.host!==primary.host||target.pathname!==primary.pathname||
+      target.search||target.hash||!target.password||!/^superez_customer_runtime(\.[a-z0-9]{20})?$/.test(target.username)||
+      target.username.split('.')[1]!==primary.username.split('.')[1]) throw Error('Invalid Customer database target');
+  }
   const customerPool = customer && (customer.pool ?? (customerUrl
     ? new Pool({ ...config.database, connectionString: customerUrl, max: 5 })
     : pool));
@@ -83,7 +90,16 @@ export async function buildApp(config: Config, options: { pool?: Pool; customer?
     customerPool.on('error', () => app.log.warn({code:'CUSTOMER_DB_IDLE_ERROR'},'Customer database connection interrupted'));
     app.addHook('onClose', async () => { await customerPool.end(); });
   }
-  if (customer && customerPool) registerCustomerRoutes(app, customerPool, customer);
+  if (customer && customerPool) {
+    const ingress=config.admin?.sharedIngress;
+    if(config.mode==='production' && !ingress)throw Error('Protected customer ingress required');
+    app.addHook('onRequest',async request=>{
+      const path=request.routeOptions.url;
+      if(path?.startsWith('/api/v1/customer/')||path==='/api/v1/leads'||path==='/api/v2/leads')
+        bindCustomerOrigin(request,customer.origin,ingress,customer.reviewEmails);
+    });
+    registerCustomerRoutes(app, customerPool, customer);
+  }
   registerLeadRoutes(app, pool, config, now, customer && customerPool ? {pool:customerPool,origin:customer.origin} : undefined);
   if (config.catalogEnabled) registerCatalogRoutes(app, pool, config.catalogPreview);
   if (config.admin) {

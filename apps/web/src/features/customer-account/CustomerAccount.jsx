@@ -21,6 +21,7 @@ export function CustomerAccountProvider({ children, verifiedProfile, onSignOut, 
   const [profile, setProfile] = useState(null);
   const [state, setState] = useState('guest');
   const [config, setConfig] = useState(null);
+  const [configAttempt, setConfigAttempt] = useState(0);
   const [email, setEmail] = useState('');
   const [sessionError, setSessionError] = useState(null);
   const trigger = useRef(null);
@@ -61,7 +62,7 @@ export function CustomerAccountProvider({ children, verifiedProfile, onSignOut, 
       if (!abort.signal.aborted) setConfig(value);
     }).catch(() => {});
     return () => abort.abort();
-  }, [isolated]);
+  }, [isolated, configAttempt]);
 
   useEffect(() => {
     if (isolated || !config) return;
@@ -87,6 +88,7 @@ export function CustomerAccountProvider({ children, verifiedProfile, onSignOut, 
     const kind = params.get('kind');
     token.current = params.get('token') || '';
     navigate('/account/action', { replace: true });
+    if (config.emailEnabled === false) { token.current = ''; setPanel('signIn'); return; }
     if (kind === 'reset') {
       setPanel('reset');
       return;
@@ -137,6 +139,7 @@ export function CustomerAccountProvider({ children, verifiedProfile, onSignOut, 
 
   const actions = {
     open(element, view = 'account') {
+      if (!isolated && !config) setConfigAttempt(attempt => attempt + 1);
       trigger.current = element;
       setSessionError(null);
       setPanel(displayed ? view : 'signIn');
@@ -153,6 +156,7 @@ export function CustomerAccountProvider({ children, verifiedProfile, onSignOut, 
       setPanel(next);
     },
     signOut,
+    capabilities: config,
     ...(config && {
       async authenticate(view, input) {
         if (view === 'signIn') {
@@ -160,10 +164,10 @@ export function CustomerAccountProvider({ children, verifiedProfile, onSignOut, 
           await refreshFor(false,true);
           setPanel(null);
         } else if (view === 'register') {
-          await post('/register',{email:input.email,password:input.password,name:input.name,locale,
+          const result = await post('/register',{email:input.email,password:input.password,name:input.name,locale,
             terms:input.terms==='on',privacy:input.privacy==='on',consentVersion:config.consentVersion});
           setEmail(input.email);
-          setPanel('verify');
+          setPanel(result.created ? 'registered' : 'verify');
         } else if (view === 'forgot') {
           await post('/forgot',{email:input.email,locale});
           setEmail(input.email);

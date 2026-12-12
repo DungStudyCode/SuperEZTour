@@ -24,8 +24,13 @@ if ($DryRun) {
     return
 }
 
-$pending = @(Invoke-Native 'git.exe' @('-C', $root, 'status', '--porcelain', '--untracked-files=normal',
-    '--', 'package.json', 'package-lock.json', 'apps', 'packages', 'infrastructure', 'scripts/deployment', 'scripts/production'))
+# API-only releases use the same source allowlist for both cleanliness and archive.
+$sources = @('package.json', 'package-lock.json', 'apps', 'packages')
+if ($Target -eq 'API') {
+    $sources = @('package.json', 'package-lock.json', 'apps/api', 'packages/contracts')
+}
+$pending = @(Invoke-Native 'git.exe' (@('-C', $root, 'status', '--porcelain', '--untracked-files=normal',
+    '--') + $sources + @('infrastructure', 'scripts/deployment', 'scripts/production')))
 if ($pending.Count) { throw 'Release inputs have uncommitted changes. Review and commit the intended snapshot before deployment.' }
 
 $tempRoot = (Resolve-Path -LiteralPath $env:TEMP).Path
@@ -38,8 +43,7 @@ try {
     $snapshot = Join-Path $work 'source'
     $archive = Join-Path $work 'source.tar'
     New-Item -ItemType Directory -Path $snapshot | Out-Null
-    Invoke-Native 'git.exe' @('-C', $root, 'archive', '--format=tar', '-o', $archive, $commit,
-        'package.json', 'package-lock.json', 'apps', 'packages')
+    Invoke-Native 'git.exe' (@('-C', $root, 'archive', '--format=tar', '-o', $archive, $commit) + $sources)
     Invoke-Native 'tar.exe' @('-xf', $archive, '-C', $snapshot, '--exclude=.env', '--exclude=*/.env', '--exclude=*/.env.*')
     $dependenciesReady = $false
     foreach ($app in $apps) {

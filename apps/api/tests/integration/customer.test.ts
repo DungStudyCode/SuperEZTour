@@ -7,6 +7,8 @@ import { Pool } from 'pg';
 import { buildApp } from '../../src/app.ts';
 import { migrate } from '../../src/database/migrate.ts';
 import { bootstrap } from '../../src/modules/admin/bootstrap.ts';
+import { dispatchMail, maintainAccounts } from '../../src/modules/customer/delivery.ts';
+import { randomBytes } from 'node:crypto';
 import type { CustomerMail } from '../../src/modules/customer/options.ts';
 import { synthetic, testConfig } from '../fixtures/setup.ts';
 
@@ -177,6 +179,10 @@ test('customer account end-to-end API and isolated PostgreSQL', {timeout:120000}
   assert.equal((await call('GET',p+'/session',undefined,deleted)).statusCode,401);
   const retained=await pool.query('SELECT count(*)::int AS n FROM superez_customer.consultations WHERE customer_id=$1',[self.id]);
   assert.equal(retained.rows[0].n,1);
+  const retired=await pool.query('SELECT media_key FROM superez_customer.retired_avatars WHERE customer_id=$1',[self.id]);
+  assert.equal(retired.rowCount,1);
+  await maintainAccounts(pool,{origin,allowDeletion:true,avatarRetentionDays:0});
+  assert.equal((await pool.query('SELECT 1 FROM superez_customer.retired_avatars WHERE customer_id=$1',[self.id])).rowCount,0);
   assert.equal(logs.join('').includes(password),false);
   assert.equal(logs.join('').includes(reset),false);
   let subject=Date.now();
@@ -209,5 +215,50 @@ test('customer account end-to-end API and isolated PostgreSQL', {timeout:120000}
   subject--;
   assert.equal((await kakao({mode:'delete',confirm:true},kakaoSession)).headers.location,origin+'/');
   assert.equal((await call('GET',p+'/session',undefined,kakaoSession)).statusCode,401);
+
+  const apex='https://superez.site';
+  const key=randomBytes(32);
+  const config=testConfig(undefined,{ADMIN_ENABLED:'true',ADMIN_ORIGIN:origin,ADMIN_SECURITY_KEY:'ea'.repeat(32),OPENAPI_ENABLED:'false'});
+  config.admin!.sharedIngress={proxyIp:'127.0.0.1',origins:new Set([origin,apex]),key};
+  let failed=true;
+  const queued={origin,pool,mailKey:randomBytes(32),deliver:async(message:CustomerMail)=>{
+    if(failed)throw Error('isolated interruption');
+    inbox.push(message);
+  }};
+  const shared=await buildApp(config,{pool,customer:queued,logStream:{write(){}}});
+  t.after(()=>shared.close());
+  const headers=(site:string)=>({'x-superez-shared-ingress':key.toString('hex'),'x-superez-browser-origin':site,origin:site});
+  const signIn=(site:string)=>shared.inject({method:'POST',url:p+'/login',headers:headers(site),payload:{email:second,password}});
+  const local=await signIn(origin);
+  const online=await signIn(apex);
+  assert.equal(local.statusCode,200);
+  assert.equal(online.statusCode,200);
+  assert.equal(local.json().id,online.json().id);
+  const localCookie=cookie(local.headers,'__Host-superez-customer');
+  assert.equal((await shared.inject({url:p+'/session',headers:{...headers(apex),cookie:localCookie}})).statusCode,401);
+  assert.equal((await shared.inject({url:p+'/config'})).statusCode,403);
+  assert.equal((await shared.inject({url:p+'/config',headers:{...headers(origin),origin:apex}})).statusCode,403);
+  assert.equal((await shared.inject({method:'POST',url:p+'/forgot',headers:headers(apex),payload:{email:second}})).statusCode,202);
+  await assert.rejects(dispatchMail(pool,queued),/deferred/);
+  const pending=await pool.query('SELECT payload,attempts FROM superez_customer.delivery WHERE customer_id=$1',[online.json().id]);
+  assert.equal(pending.rows[0].attempts,1);
+  assert.ok(!pending.rows[0].payload.includes(second));
+  await pool.query('UPDATE superez_customer.delivery SET next_at=now() WHERE customer_id=$1',[online.json().id]);
+  failed=false;
+  assert.equal(await dispatchMail(pool,queued),true);
+  assert.equal(new URL(inbox.at(-1)!.link!).origin,apex);
+  assert.equal(await dispatchMail(pool,queued),false);
+  const newEmail=randomUUID()+'@example.invalid';
+  const update=await shared.inject({method:'POST',url:p+'/profile',headers:{...headers(origin),cookie:localCookie},
+    payload:{name:'Isolated change',revision:local.json().revision,email:newEmail}});
+  assert.equal(update.statusCode,200);
+  assert.equal(update.json().emailChangePending,true);
+  assert.equal(await dispatchMail(pool,queued),true);
+  assert.equal(await dispatchMail(pool,queued),true);
+  const changeToken=take('email-changed',newEmail);
+  const confirm=()=>shared.inject({method:'POST',url:p+'/change-email',headers:headers(origin),payload:{token:changeToken}});
+  assert.equal((await confirm()).statusCode,200);
+  assert.equal((await confirm()).statusCode,422);
+  assert.equal((await shared.inject({url:p+'/session',headers:{...headers(apex),cookie:cookie(online.headers,'__Host-superez-customer')}})).statusCode,401);
 });
 

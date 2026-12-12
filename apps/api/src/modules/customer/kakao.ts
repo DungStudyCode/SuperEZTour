@@ -4,15 +4,16 @@ import type { Pool } from 'pg';
 import { transaction } from '../../database/pool.ts';
 import { ApiError } from '../../shared/errors.ts';
 import { activity, bodyOf, eraseAccount, startSession } from './routes.ts';
-import { credential, digest, identify, opaque, readCookie, requireBrowserOrigin, setCookie, verifyPassword } from './security.ts';
+import { credential, customerOrigin, scopedSecret, identify, opaque, readCookie, requireBrowserOrigin, setCookie, verifyPassword } from './security.ts';
 import type { AccountRow } from './security.ts';
 import type { CustomerOptions } from './options.ts';
 
 const name='__Host-superez-kakao';
 export function registerKakao(app:FastifyInstance,pool:Pool,options:CustomerOptions,kakao:NonNullable<CustomerOptions['kakao']>) {
-  const callback=options.origin+'/api/v1/customer/kakao/callback';
+
   app.post('/api/v1/customer/kakao',{config:{rateLimit:{max:10,timeWindow:'5 minutes'}}}, async(request,reply)=>{
-    requireBrowserOrigin(request,options.origin);
+    const callback=customerOrigin(request)+"/api/v1/customer/kakao/callback";
+    requireBrowserOrigin(request,customerOrigin(request));
     const b=bodyOf(request), token=opaque();
     const mode=b.mode??'sign-in';
     if(mode!=='sign-in'&&mode!=='link'&&mode!=='delete')throw new ApiError(422,'VALIDATION_FAILED');
@@ -26,7 +27,7 @@ export function registerKakao(app:FastifyInstance,pool:Pool,options:CustomerOpti
       await db.query("DELETE FROM superez_customer.challenges WHERE expires_at<=clock_timestamp() AND purpose LIKE 'kakao%'");
       await db.query(`INSERT INTO superez_customer.challenges(digest,purpose,expires_at,consent_version,locale,customer_id,session_id)
         VALUES($1,$2,clock_timestamp()+interval '10 minutes',$3,$4,$5,$6)`,
-        [digest(token),mode==='sign-in'?'kakao':'kakao-'+mode,consent,b.locale==='vi'?'vi':'ko',session?.id??null,session?.session_id??null]);
+        [scopedSecret(request,token),mode==='sign-in'?'kakao':'kakao-'+mode,consent,b.locale==='vi'?'vi':'ko',session?.id??null,session?.session_id??null]);
     });
     setCookie(reply,token,600,name);
     const params=new URLSearchParams({response_type:'code',client_id:kakao.clientId,redirect_uri:callback,state:token});
@@ -35,14 +36,15 @@ export function registerKakao(app:FastifyInstance,pool:Pool,options:CustomerOpti
   });
 
   app.get('/api/v1/customer/kakao/callback',{config:{rateLimit:{max:20,timeWindow:'5 minutes'}}},async(request,reply)=>{
+    const callback=customerOrigin(request)+'/api/v1/customer/kakao/callback';
     reply.header('Referrer-Policy','no-referrer');
     const q=request.query as Record<string,unknown>, token=readCookie(request,name);
     setCookie(reply,undefined,undefined,name);
-    if(!token||q.state!==token||!credential.test(token))return reply.redirect(options.origin+'/account/action#kind=kakao-error');
+    if(!token||q.state!==token||!credential.test(token))return reply.redirect(customerOrigin(request)+'/account/action#kind=kakao-error');
     const {rows:[claim]}=await pool.query<{consent_version:string|null;locale:'ko'|'vi';purpose:string;customer_id:string|null;session_id:string|null}>(`DELETE FROM superez_customer.challenges
       WHERE digest=$1 AND purpose LIKE 'kakao%' AND expires_at>clock_timestamp()
-      RETURNING consent_version,locale,purpose,customer_id,session_id`,[digest(token)]);
-    if(!claim||q.error||typeof q.code!=='string'||q.code.length>1024)return reply.redirect(options.origin+'/account/action#kind=kakao-error');
+      RETURNING consent_version,locale,purpose,customer_id,session_id`,[scopedSecret(request,token)]);
+    if(!claim||q.error||typeof q.code!=='string'||q.code.length>1024)return reply.redirect(customerOrigin(request)+'/account/action#kind=kakao-error');
     try {
       const params=new URLSearchParams({grant_type:'authorization_code',client_id:kakao.clientId,redirect_uri:callback,code:q.code});
       if(kakao.secret)params.set('client_secret',kakao.secret);
@@ -86,18 +88,18 @@ export function registerKakao(app:FastifyInstance,pool:Pool,options:CustomerOpti
         await activity(db,id,'register');
         return {kind:'session' as const,session:await startSession(db,request,id,false)};
       });
-      if(result.kind==='linked')return reply.redirect(options.origin+'/account/security');
+      if(result.kind==='linked')return reply.redirect(customerOrigin(request)+'/account/security');
       if(result.kind==='deleted') {
         reply.header('Set-Cookie',[name+'=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0',
           '__Host-superez-customer=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0']);
-        return reply.redirect(options.origin+'/');
+        return reply.redirect(customerOrigin(request)+'/');
       }
       // The browser has two unrelated cookies to clear/set on this callback.
       reply.header('Set-Cookie',[name+'=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0',
         '__Host-superez-customer='+result.session.token+'; Path=/; HttpOnly; Secure; SameSite=Lax']);
-      return reply.redirect(options.origin+'/account/profile');
+      return reply.redirect(customerOrigin(request)+'/account/profile');
     } catch {
-      return reply.redirect(options.origin+'/account/action#kind=kakao-error');
+      return reply.redirect(customerOrigin(request)+'/account/action#kind=kakao-error');
     }
   });
 }

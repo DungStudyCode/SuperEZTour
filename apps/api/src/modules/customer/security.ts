@@ -45,6 +45,35 @@ export function requireBrowserOrigin(request: FastifyRequest, origin: string) {
     throw new ApiError(415, 'UNSUPPORTED_CONTENT_TYPE');
   }
 }
+const origins = new WeakMap<FastifyRequest,string>();
+export function customerOrigin(request:FastifyRequest) {
+  const origin=origins.get(request);
+  if(!origin) throw new ApiError(403,'INVALID_ORIGIN');
+  return origin;
+}
+const controlled = new WeakMap<FastifyRequest,ReadonlySet<string>>();
+export function bindCustomerOrigin(request:FastifyRequest, fallback:string,
+  ingress?:{proxyIp:string;key:Buffer;origins:ReadonlySet<string>}, reviewEmails?:ReadonlySet<string>) {
+  let origin=fallback;
+  if(ingress) {
+    const proof=request.headers['x-superez-shared-ingress'];
+    const browser=request.headers['x-superez-browser-origin'];
+    const peer=request.raw.socket.remoteAddress;
+    if((peer!==ingress.proxyIp && peer!=='::ffff:'+ingress.proxyIp) ||
+      typeof proof!=='string'||!/^[a-f0-9]{64}$/.test(proof)||!timingSafeEqual(Buffer.from(proof,'hex'),ingress.key)||
+      typeof browser!=='string'||!ingress.origins.has(browser)) throw new ApiError(403,'INVALID_ORIGIN');
+    origin=browser;
+  }
+  const callback=request.routeOptions.url==='/api/v1/customer/kakao/callback';
+  if((request.headers.origin && request.headers.origin!==origin) ||
+    (!callback && ['cross-site','same-site'].includes(String(request.headers['sec-fetch-site']))))
+    throw new ApiError(403,'INVALID_ORIGIN');
+  if(reviewEmails) controlled.set(request,reviewEmails);
+  origins.set(request,origin);
+}
+export function scopedSecret(request:FastifyRequest,token:string) {
+  return digest((controlled.has(request)?'controlled|':'')+customerOrigin(request)+'|'+token);
+}
 export async function identify(db: PoolClient, request: FastifyRequest, lock = false) {
   const token = readCookie(request);
   if (!token) throw new ApiError(401, 'AUTH_REQUIRED');
@@ -52,8 +81,9 @@ export async function identify(db: PoolClient, request: FastifyRequest, lock = f
     SELECT a.*, s.id AS session_id FROM superez_customer.sessions s
     JOIN superez_customer.accounts a ON a.id=s.customer_id
     WHERE s.digest=$1 AND s.expires_at>clock_timestamp()
-    ${lock ? 'FOR UPDATE OF a' : ''}`, [digest(token)]);
-  if (!session) throw new ApiError(401, 'SESSION_EXPIRED');
+    ${lock ? 'FOR UPDATE OF a' : ''}`, [scopedSecret(request,token)]);
+  const allowed=controlled.get(request);
+  if (!session || (allowed && !allowed.has(session.email ?? ''))) throw new ApiError(401, 'SESSION_EXPIRED');
   const expected=request.headers['x-customer-id'];
   if(expected!==undefined && expected!==session.id)throw new ApiError(401,'SESSION_CHANGED');
   if (session.status === 'locked') throw new ApiError(403, 'ACCOUNT_LOCKED');
@@ -64,13 +94,13 @@ export async function identify(db: PoolClient, request: FastifyRequest, lock = f
   }
   return session;
 }
-export async function customerIdForLead(pool: Pool, request: FastifyRequest, origin: string) {
+export async function customerIdForLead(pool: Pool, request: FastifyRequest) {
   if (!readCookie(request)) {
     const expected = request.headers['x-customer-id'];
     if (expected !== undefined && expected !== 'guest') throw new ApiError(401, 'SESSION_CHANGED');
     return undefined;
   }
-  requireBrowserOrigin(request, origin);
+  requireBrowserOrigin(request, customerOrigin(request));
   return transaction(pool, async db => (await identify(db, request)).id);
 }
 let pending = 0;

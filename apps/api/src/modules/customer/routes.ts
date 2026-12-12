@@ -1,11 +1,12 @@
+import { enqueue, dispatchMail, maintainAccounts } from './delivery.ts';
 ﻿import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { transaction } from '../../database/pool.ts';
 import { ApiError } from '../../shared/errors.ts';
-import { opaque, digest, credential, profile, identify, isId, setCookie, requireBrowserOrigin, validatePassword, hashPassword, verifyPassword } from './security.ts';
+import { customerOrigin, scopedSecret, opaque, digest, credential, profile, identify, isId, setCookie, requireBrowserOrigin, validatePassword, hashPassword, verifyPassword } from './security.ts';
 import type { AccountRow, Session } from './security.ts';
-import type { CustomerMail, CustomerOptions } from './options.ts';
+import type { CustomerOptions } from './options.ts';
 import { registerCustomerTrips } from './trips.ts';
 import { prepareMedia, readDisplay, saveCustomerAvatar } from '../catalog/media-storage.ts';
 import { registerKakao } from './kakao.ts';
@@ -40,6 +41,8 @@ export async function activity(db:PoolClient,id:string,event:string,employee?:st
 }
 
 export async function eraseAccount(db:PoolClient,id:string) {
+  await retireAvatar(db,id);
+  await db.query('DELETE FROM superez_customer.delivery WHERE customer_id=$1',[id]);
   await db.query('DELETE FROM superez_customer.sessions WHERE customer_id=$1',[id]);
   await db.query('DELETE FROM superez_customer.challenges WHERE customer_id=$1',[id]);
   await db.query('DELETE FROM superez_customer.identities WHERE customer_id=$1',[id]);
@@ -58,7 +61,7 @@ export async function startSession(db:PoolClient,request:FastifyRequest,id:strin
     SELECT id FROM superez_customer.sessions WHERE customer_id=$1 ORDER BY last_active_at DESC,id OFFSET 19)`,[id]);
   await db.query(`INSERT INTO superez_customer.sessions(id,customer_id,digest,device,expires_at)
     VALUES($1,$2,$3,$4,clock_timestamp()+make_interval(secs=>$5))`,
-    [randomUUID(),id,digest(token),String(request.headers['user-agent']??'').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,200),maxAge]);
+    [randomUUID(),id,scopedSecret(request,token),String(request.headers['user-agent']??'').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,200),maxAge]);
   await db.query('UPDATE superez_customer.accounts SET last_login_at=clock_timestamp() WHERE id=$1',[id]);
   await activity(db,id,'sign_in');
   return {token,maxAge:remember?maxAge:undefined};
@@ -73,24 +76,44 @@ async function challenge(db:PoolClient,id:string,purpose:'verify'|'reset'|'chang
   return token;
 }
 
-function mailLink(options:CustomerOptions,kind:string,token:string) {
+function mailLink(request:FastifyRequest,kind:string,token:string) {
   // The fragment avoids URL query logging and Referrer exposure.
-  return options.origin+'/account/action#'+new URLSearchParams({kind,token});
+  return customerOrigin(request)+'/account/action#'+new URLSearchParams({kind,token});
 }
-async function send(request:FastifyRequest,options:CustomerOptions,message:CustomerMail) {
-  try { await options.deliver?.(message); } catch {
-    request.log.warn({code:'CUSTOMER_EMAIL_DELIVERY_FAILED'},'Customer email delivery failed');
-  }
+async function retireAvatar(db:PoolClient,id:string) {
+  await db.query(`INSERT INTO superez_customer.retired_avatars(customer_id,media_key,mime)
+    SELECT id,avatar_key,avatar_mime FROM superez_customer.accounts WHERE id=$1 AND avatar_key IS NOT NULL
+    ON CONFLICT(media_key) DO UPDATE SET retired_at=now()`,[id]);
 }
 
 export function registerCustomerRoutes(app:FastifyInstance,pool:Pool,options:CustomerOptions) {
-  const mutate = async (request:FastifyRequest) => requireBrowserOrigin(request,options.origin);
+  let timer:NodeJS.Timeout|undefined;
+  let running:Promise<void>|undefined;
+  let cleanupAt=0;
+  async function work() {
+    if(Date.now()>=cleanupAt) {
+      cleanupAt=Date.now()+60_000;
+      await maintainAccounts(pool,options);
+    }
+    for(let i=0;i<10;i++)if(!await dispatchMail(pool,options))break;
+  }
+  app.addHook('onListen',async()=>{
+    timer=setInterval(()=>{
+      if(!running)running=work().catch(()=>app.log.warn({code:'CUSTOMER_WORK_DEFERRED'},'Customer job deferred'))
+        .finally(()=>{running=undefined;});
+    },2000);
+  });
+  app.addHook('preClose',async()=>{clearInterval(timer);await running;});
+  const mutate = async (request:FastifyRequest) => requireBrowserOrigin(request,customerOrigin(request));
   const authenticated = <T>(request:FastifyRequest,write:boolean,run:(db:PoolClient,session:Session)=>Promise<T>) =>
     transaction(pool,async db=>run(db,await identify(db,request,write)));
   const authLimit = {rateLimit:{max:12,timeWindow:'15 minutes'}};
   const authRoute = {onRequest:mutate,config:authLimit};
-  app.get(path+'/config', async()=>({
-    kakaoEnabled:Boolean(options.kakao), registrationEnabled:Boolean(options.deliver&&options.consentVersion&&options.termsUrl&&options.privacyUrl),
+  const allowed=options.reviewEmails;
+  const registrationEnabled=(request:FastifyRequest)=>Boolean(options.consentVersion && options.termsUrl && options.privacyUrl &&
+    (allowed ? customerOrigin(request)==='https://localhost:3443' : options.deliver));
+  app.get(path+'/config', async request=>({
+    kakaoEnabled:Boolean(options.kakao), registrationEnabled:registrationEnabled(request), emailEnabled:Boolean(options.deliver),
     ...(options.termsUrl&&options.privacyUrl&&options.consentVersion&&{terms:options.termsUrl,privacy:options.privacyUrl,consentVersion:options.consentVersion}),
   }));
   app.get(path+'/session', async request=>authenticated(request,false,async(db,session)=>{
@@ -100,38 +123,44 @@ export function registerCustomerRoutes(app:FastifyInstance,pool:Pool,options:Cus
   }));
 
   app.post(path+'/register',authRoute,async(request,reply)=>{
-    if(!options.deliver||!options.consentVersion||!options.termsUrl||!options.privacyUrl) throw new ApiError(503,'REGISTRATION_UNAVAILABLE');
+    if(!registrationEnabled(request)) throw new ApiError(503,'REGISTRATION_UNAVAILABLE');
     const b=bodyOf(request),address=email(b),name=field(b,'name',80),locale=b.locale==='vi'?'vi':'ko';
+    if(allowed && !allowed.has(address)) throw new ApiError(403,'REGISTRATION_UNAVAILABLE');
     if(b.consentVersion!==options.consentVersion||b.terms!==true||b.privacy!==true) throw new ApiError(422,'CONSENT_REQUIRED');
     const hash=await hashPassword(validatePassword(b.password));
-    const token=await transaction(pool,async db=>{
+    await transaction(pool,async db=>{
       const id=randomUUID();
       const added=await db.query(`INSERT INTO superez_customer.accounts(id,email,name,locale,password_hash,registered_method)
         VALUES($1,$2,$3,$4,$5,'EMAIL') ON CONFLICT(email) DO NOTHING`,[id,address,name,locale,hash]);
-      if(!added.rowCount)return;
+      if(!added.rowCount) {
+        if(allowed) throw new ApiError(409,'REGISTRATION_UNAVAILABLE');
+        return;
+      }
       await db.query('INSERT INTO superez_customer.consents(customer_id,version,locale) VALUES($1,$2,$3)',[id,options.consentVersion,locale]);
       await activity(db,id,'register');
-      return challenge(db,id,'verify');
+      if(allowed) return activity(db,id,'controlled_registration');
+      const token=await challenge(db,id,'verify');
+      await enqueue(db,options,id,{to:address,locale,purpose:'verify',link:mailLink(request,'verify',token)},token);
     });
-    if(token) void send(request,options,{to:address,locale,purpose:'verify',link:mailLink(options,'verify',token)});
+    if(allowed)return reply.code(201).send({created:true});
     return reply.code(202).send({accepted:true});
   });
 
-  for(const purpose of ['verify','reset'] as const) {
+  if(!allowed) for(const purpose of ['verify','reset'] as const) {
     app.post(path+(purpose==='verify'?'/resend':'/forgot'),authRoute,async(request,reply)=>{
       const address=email(bodyOf(request));
       if(!options.deliver)throw new ApiError(503,'CUSTOMER_EMAIL_UNAVAILABLE');
-      const result=await transaction(pool,async db=>{
+      await transaction(pool,async db=>{
         const {rows:[row]}=await db.query<AccountRow>("SELECT * FROM superez_customer.accounts WHERE email=$1 AND status='active' FOR UPDATE",[address]);
         if(!row || (purpose==='verify' ? row.verified_at : !row.password_hash||!row.verified_at))return;
-        return {token:await challenge(db,row.id,purpose),locale:row.locale};
+        const token=await challenge(db,row.id,purpose);
+        await enqueue(db,options,row.id,{to:address,locale:row.locale,purpose,link:mailLink(request,purpose,token)},token);
       });
-      if(result)void send(request,options,{to:address,locale:result.locale,purpose,link:mailLink(options,purpose,result.token)});
       return reply.code(202).send({accepted:true});
     });
   }
 
-  for(const purpose of ['verify','reset','change-email'] as const) app.post(path+'/'+purpose,authRoute,async request=>{
+  if(!allowed) for(const purpose of ['verify','reset','change-email'] as const) app.post(path+'/'+purpose,authRoute,async request=>{
     const b=bodyOf(request), token=field(b,'token',43);
     if(!credential.test(token)) throw new ApiError(422,'INVALID_TOKEN');
     const password=purpose==='reset'?await hashPassword(validatePassword(b.password)):undefined;
@@ -145,6 +174,7 @@ export function registerCustomerRoutes(app:FastifyInstance,pool:Pool,options:Cus
         WHERE digest=$1 AND purpose=$2 AND expires_at>clock_timestamp() RETURNING target_email`,[digest(token),purpose]);
       if(!used) throw new ApiError(422,'INVALID_TOKEN');
       if(purpose==='reset') {
+        if(row.email)await enqueue(db,options,row.id,{to:row.email,locale:row.locale,purpose:'password-changed'});
         await db.query('UPDATE superez_customer.accounts SET password_hash=$2,updated_at=clock_timestamp() WHERE id=$1',[row.id,password]);
         await db.query('DELETE FROM superez_customer.sessions WHERE customer_id=$1',[row.id]);
       } else if(purpose==='change-email') {
@@ -160,12 +190,12 @@ export function registerCustomerRoutes(app:FastifyInstance,pool:Pool,options:Cus
       if(error?.code==='23505') throw new ApiError(422,'INVALID_TOKEN');
       throw error;
     });
-    if(password&&result.email)await send(request,options,{to:result.email,locale:result.locale,purpose:'password-changed'});
     return {complete:true};
   });
 
   app.post(path+'/login',authRoute,async(request,reply)=>{
     const b=bodyOf(request),address=email(b), password=passwordInput(b);
+    if(allowed && !allowed.has(address))throw new ApiError(401,'INVALID_CREDENTIALS');
     const {rows:[bucket]}=await pool.query<{attempts:number}>(`
       INSERT INTO superez_customer.login_attempts(subject,expires_at,attempts)
       VALUES($1,clock_timestamp()+interval '15 minutes',1)
@@ -181,7 +211,10 @@ export function registerCustomerRoutes(app:FastifyInstance,pool:Pool,options:Cus
       if(!current || current.email!==address || current.password_hash!==row.password_hash) throw new ApiError(401,'INVALID_CREDENTIALS');
       if(current.status==='locked')throw new ApiError(403,'ACCOUNT_LOCKED');
       if(current.status!=='active')throw new ApiError(401,'INVALID_CREDENTIALS');
-      if(!current.verified_at)throw new ApiError(403,'EMAIL_NOT_VERIFIED');
+      if(allowed) {
+        const marker=await db.query("SELECT 1 FROM superez_customer.activity WHERE customer_id=$1 AND event='controlled_registration'",[current.id]);
+        if(!marker.rowCount) throw new ApiError(401,'INVALID_CREDENTIALS');
+      } else if(!current.verified_at)throw new ApiError(403,'EMAIL_NOT_VERIFIED');
       const session=await startSession(db,request,current.id,b.remember===true);
       await db.query('DELETE FROM superez_customer.login_attempts WHERE subject=$1',[digest(address)]);
       return {current,session};
@@ -200,7 +233,7 @@ export function registerCustomerRoutes(app:FastifyInstance,pool:Pool,options:Cus
     const identity=options.kakao && await db.query("SELECT 1 FROM superez_customer.identities WHERE customer_id=$1 AND provider='kakao'",[session.id]);
     return {profile:profile(session),sessions:sessions.rows,requests:requests.rows,syncedTripIds:existing.rows.map(row=>row.id),
       security:{passwordEnabled:Boolean(session.password_hash),kakaoLinked:Boolean(identity && identity.rowCount),
-        kakaoEnabled:Boolean(options.kakao),deletionEnabled:Boolean(options.allowDeletion)}};
+        emailChangeEnabled:Boolean(options.deliver),kakaoEnabled:Boolean(options.kakao),deletionEnabled:Boolean(options.allowDeletion)}};
   }));
 
   app.post(path+'/logout',{onRequest:mutate},async(request,reply)=>{
@@ -215,11 +248,11 @@ export function registerCustomerRoutes(app:FastifyInstance,pool:Pool,options:Cus
     const result=await authenticated(request,true,async(db,session)=>{
       await db.query('DELETE FROM superez_customer.sessions WHERE customer_id=$1 AND ($2::uuid IS NULL OR id=$2)',
         [session.id,b.all===true?null:b.id]);
+      if(b.all===true&&session.email)await enqueue(db,options,session.id,{to:session.email,locale:session.locale,purpose:'sessions-revoked'});
       await activity(db,session.id,b.all===true?'sessions_revoked':'session_revoked');
       return session;
     });
     if(b.all===true||b.id===result.session_id)setCookie(reply);
-    if(b.all===true&&result.email)await send(request,options,{to:result.email,locale:result.locale,purpose:'sessions-revoked'});
     return {complete:true};
   });
   app.post(path+'/password',authRoute,async(request,reply)=>{
@@ -229,10 +262,10 @@ export function registerCustomerRoutes(app:FastifyInstance,pool:Pool,options:Cus
       await db.query('UPDATE superez_customer.accounts SET password_hash=$2,updated_at=clock_timestamp() WHERE id=$1',[session.id,await hashPassword(next)]);
       await db.query('DELETE FROM superez_customer.sessions WHERE customer_id=$1 AND id<>$2',[session.id,session.session_id]);
       await db.query("DELETE FROM superez_customer.challenges WHERE customer_id=$1 AND purpose='reset'",[session.id]);
+      if(session.email)await enqueue(db,options,session.id,{to:session.email,locale:session.locale,purpose:'password-changed'});
       await activity(db,session.id,'password_changed');
       return session;
     });
-    if(result.email)await send(request,options,{to:result.email,locale:result.locale,purpose:'password-changed'});
     return reply.send({complete:true});
   });
 
@@ -250,18 +283,23 @@ export function registerCustomerRoutes(app:FastifyInstance,pool:Pool,options:Cus
       if(b.revision!==session.updated_at.toISOString())throw new ApiError(409,'STALE_PROFILE');
       if(typeof b.avatar==='string' && Buffer.from(b.avatar,'base64').length>5*1024*1024)throw new ApiError(413,'BODY_TOO_LARGE');
       const avatar = b.avatar === undefined ? null : await saveCustomerAvatar(session.id,await prepareMedia('avatar',field(b,'avatar',7*1024*1024)));
+      if(avatar && session.avatar_key!==avatar.key) {
+        await retireAvatar(db,session.id);
+        await db.query('DELETE FROM superez_customer.retired_avatars WHERE media_key=$1',[avatar.key]);
+      }
       const {rows:[row]}=await db.query<AccountRow>(`UPDATE superez_customer.accounts SET name=$2,phone=$3,locale=$4,
         avatar_key=coalesce($5,avatar_key),avatar_mime=coalesce($6,avatar_mime),updated_at=clock_timestamp() WHERE id=$1 RETURNING *`,
         [session.id,name,phone||null,b.locale==='ko'||b.locale==='vi'?b.locale:session.locale,avatar?.key??null,avatar?.mime??null]);
       await activity(db,session.id,'profile_updated');
       const next= address && address!==row.email ? address:undefined;
       if(next&&!options.deliver)throw new ApiError(503,'CUSTOMER_EMAIL_UNAVAILABLE');
-      return {row,next, token:next?await challenge(db,row.id,'change-email',next):undefined};
+      if(next) {
+        const token=await challenge(db,row.id,'change-email',next);
+        await enqueue(db,options,row.id,{to:next,locale:row.locale,purpose:'email-changed',link:mailLink(request,'change-email',token)},token);
+        if(row.email)await enqueue(db,options,row.id,{to:row.email,locale:row.locale,purpose:'email-changed'});
+      }
+      return {row,next};
     });
-    if(result.next&&result.token) {
-      await send(request,options,{to:result.next,locale:result.row.locale,purpose:'email-changed',link:mailLink(options,'change-email',result.token)});
-      if(result.row.email)await send(request,options,{to:result.row.email,locale:result.row.locale,purpose:'email-changed'});
-    }
     return {...profile(result.row),emailChangePending:Boolean(result.next)};
   });
 

@@ -49,7 +49,7 @@ function Confirmation({ command, close, apply, t }) {
   </dialog>;
 }
 
-function Profile({ profile, save, busy, t }) {
+function Profile({ profile, emailChangeEnabled, save, busy, t }) {
   const [avatar, setAvatar] = useState(null);
   useEffect(() => {
     if (!avatar) return;
@@ -67,7 +67,7 @@ function Profile({ profile, save, busy, t }) {
         }} />
       </label>
       <label>{t('이름', 'Họ và tên')}<input name="name" autoComplete="name" defaultValue={profile.name} maxLength={80} required /></label>
-      <label>{t('이메일', 'Email')}<input name="email" type="email" autoComplete="email" defaultValue={profile.email ?? ''} required={Boolean(profile.email)} /></label>
+      <label>{t('이메일', 'Email')}<input readOnly={emailChangeEnabled === false} name="email" type="email" autoComplete="email" defaultValue={profile.email ?? ''} required={Boolean(profile.email)} /></label>
       <label>{t('전화번호', 'Số điện thoại')}<input name="phone" type="tel" autoComplete="tel" defaultValue={profile.phone} maxLength={30} /></label>
       <button className="ac-primary" type="submit">{t('변경 저장', 'Lưu thay đổi')}</button>
     </fieldset>
@@ -240,7 +240,7 @@ export default function AccountWorkspace({ adapter }) {
         {notice && <p className="ac-status" role={notice.error ? 'alert' : 'status'}>{notice.error ? errors[notice.error] :
           notice.pendingEmail ? t('새 이메일 주소로 받은 인증 링크를 확인해 주세요.', 'Mở liên kết xác minh tại địa chỉ email mới.') :
           t('변경 사항을 저장했습니다.', 'Đã lưu thay đổi.')}</p>}
-        {tab==='profile' && <Profile key={state.data.profile.revision} profile={state.data.profile} save={save} busy={busy} t={t} />}
+        {tab==='profile' && <Profile emailChangeEnabled={state.data.security?.emailChangeEnabled} key={state.data.profile.revision} profile={state.data.profile} save={save} busy={busy} t={t} />}
         {tab==='requests' && <Requests requests={state.data.requests || []} t={t} format={format} />}
         {tab==='security' && <Security sessions={state.data.sessions || []} save={save} confirm={setCommand} t={t} busy={busy} format={format}
           settings={state.data.security || {passwordEnabled:true,deletionEnabled:true}} />}

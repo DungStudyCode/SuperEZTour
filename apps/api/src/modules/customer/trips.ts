@@ -4,7 +4,7 @@ import { normalizeConfiguration } from '@superez/contracts/my-trip';
 import { transaction } from '../../database/pool.ts';
 import { ApiError } from '../../shared/errors.ts';
 import { bodyOf } from './routes.ts';
-import { digest, identify, isId, requireBrowserOrigin } from './security.ts';
+import { customerOrigin, digest, identify, isId, requireBrowserOrigin } from './security.ts';
 import type { AccountRow } from './security.ts';
 import type { CustomerOptions } from './options.ts';
 
@@ -85,7 +85,7 @@ async function state(db:PoolClient, account:AccountRow) {
 }
 
 export function registerCustomerTrips(app:FastifyInstance,pool:Pool,options:CustomerOptions) {
-  const guard={onRequest:async (request:Parameters<typeof requireBrowserOrigin>[0])=>requireBrowserOrigin(request,options.origin),bodyLimit:1024*1024};
+  const guard={onRequest:async (request:Parameters<typeof requireBrowserOrigin>[0])=>requireBrowserOrigin(request,customerOrigin(request)),bodyLimit:1024*1024};
   app.get('/api/v1/customer/trips',async request=>transaction(pool,async db=>state(db,await identify(db,request,true))));
   app.put('/api/v1/customer/trips',guard, async request=>{
     const body=bodyOf(request),trips=parseTrips(body.trips);

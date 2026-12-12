@@ -131,7 +131,7 @@ function AccountForm({ panel, profile, actions, policyLinks, t }) {
   const issue = field => errors[field] ? t(errors[field]) : undefined;
   return (
     <>
-      {(signIn || register) && (
+      {actions.capabilities?.kakaoEnabled !== false && (signIn || register) && (
         <>
           <button type="button" className="customer-account-kakao" onClick={kakao} disabled={pending}>
             <MessageCircle size={20} fill="currentColor" aria-hidden="true" />
@@ -160,7 +160,7 @@ function AccountForm({ panel, profile, actions, policyLinks, t }) {
           {signIn && (
             <div className="customer-account-options">
               <label className="customer-account-check"><input name="remember" type="checkbox" />{t('remember')}</label>
-              <button type="button" className="customer-account-link" onClick={() => actions.show('forgot')}>{t('forgot')}</button>
+              {actions.capabilities?.emailEnabled !== false && <button type="button" className="customer-account-link" onClick={() => actions.show('forgot')}>{t('forgot')}</button>}
             </div>
           )}
           {register && policyLinks?.terms && policyLinks?.privacy && (
@@ -180,7 +180,7 @@ function AccountForm({ panel, profile, actions, policyLinks, t }) {
           }}>{t('resend')}</button>}
         </fieldset>
       </form>
-      {(signIn || register) && (
+      {(register || (signIn && actions.capabilities?.registrationEnabled !== false)) && (
         <p className="customer-account-switch">
           {t(signIn ? 'newHere' : 'haveAccount')}{' '}
           <button type="button" className="customer-account-link"
@@ -276,7 +276,7 @@ export default function AccountDialog({ panel, profile, actions, policyLinks, em
           </div>
           <div className="customer-account-panel" key={panel}>
             {mail && <Mail className="customer-account-state-icon" size={24} aria-hidden="true" />}
-            {['resetDone','verified'].includes(panel) && <Check className="customer-account-state-icon" size={24} aria-hidden="true" />}
+            {['resetDone','verified','registered'].includes(panel) && <Check className="customer-account-state-icon" size={24} aria-hidden="true" />}
             <h2 id="customer-account-title" tabIndex={-1} ref={titleRef}>{t(panel)}</h2>
             {intro && <p className="customer-account-intro">{intro}</p>}
             {sessionError && <p className="customer-account-feedback" role="alert">{t(sessionError)}</p>}
@@ -293,7 +293,7 @@ export default function AccountDialog({ panel, profile, actions, policyLinks, em
                 </button>
               </>
             )}
-            {['resetDone','verified'].includes(panel) && <button type="button" className="customer-account-primary" onClick={() => actions.show('signIn')}>{t('signIn')}</button>}
+            {['resetDone','verified','registered'].includes(panel) && <button type="button" className="customer-account-primary" onClick={() => actions.show('signIn')}>{t('signIn')}</button>}
           </div>
         </section>
       </div>

@@ -40,7 +40,7 @@ export function registerLeadRoutes(app: FastifyInstance, pool: Pool, config: Con
       }
     },
   }, async (request, reply) => {
-    const customerId = customer && await customerIdForLead(customer.pool,request,customer.origin);
+    const customerId = customer && await customerIdForLead(customer.pool,request);
     const result = await createLead(pool, config, request.body, request.headers['idempotency-key'], now(), customerId);
     return reply.code(result.kind === 'created' ? 201 : 200).send(result.receipt);
   });

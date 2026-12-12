@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { mkdir, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
+import { randomBytes } from 'node:crypto';
 import { Pool } from 'pg';
 import { buildApp } from '../../src/app.ts';
 import { migrate } from '../../src/database/migrate.ts';
@@ -13,7 +14,8 @@ import type { CustomerMail } from '../../src/modules/customer/options.ts';
 
 const origin='https://localhost:3443';
 
-test('localhost browser to disposable PostgreSQL: verification, profile and two-device My Trip', {timeout:120000}, async t=>{
+const review=process.env.AUTH_OWNER_REVIEW==='1';
+test('localhost browser to disposable PostgreSQL: verification, profile and two-device My Trip', {timeout:review?Infinity:120000}, async t=>{
   const connectionString=process.env.AUTH_ISOLATED_TEST_URL;
   assert.ok(connectionString);
   const url=new URL(connectionString);
@@ -37,25 +39,37 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   if (!(await pool.query('SELECT 1 FROM superez_admin.employees WHERE email=$1',[admin.email])).rowCount)
     await bootstrap(pool,admin.email,'Synthetic operator',admin.password);
   process.env.SUPEREZ_MEDIA_DIRECTORY=resolve('.local/auth-full-isolated-media');
-  const app=await buildApp(testConfig(undefined,{OPENAPI_ENABLED:'false',ADMIN_ENABLED:'true',ADMIN_ORIGIN:origin,ADMIN_SECURITY_KEY:'ea'.repeat(32)}),{pool,
-    customer:{origin,pool:customerPool,allowDeletion:true,consentVersion:'browser-qa',termsUrl:origin+'/terms',privacyUrl:origin+'/privacy',
-      deliver:async message=>{inbox.push(message);}},
+  const config=testConfig(undefined,{CATALOG_ENABLED:'true',ADMIN_CATALOG_ENABLED:'false',OPENAPI_ENABLED:'false',ADMIN_ENABLED:'true',ADMIN_ORIGIN:origin,ADMIN_SECURITY_KEY:'ea'.repeat(32)});
+  config.adminLeads={connectionString,key:Buffer.from('ab'.repeat(32),'hex'),notificationsEnabled:true};
+  const address='browser-'+Date.now()+'@example.invalid';
+  const controlled=process.env.AUTH_CONTROLLED_TEST==='1';
+  const app=await buildApp(config,{pool,
+    customer:{origin,pool:customerPool,allowDeletion:!controlled,avatarRetentionDays:0,mailKey:review?randomBytes(32):undefined,
+      consentVersion:'browser-qa',termsUrl:origin+'/terms',privacyUrl:origin+'/privacy',
+      reviewEmails:controlled?new Set([address]):undefined,deliver:controlled?undefined:async message=>{inbox.push(message);}},
     logStream:{write(){}},
   });
   t.after(()=>app.close());
+  const endpoint=await app.listen({host:'127.0.0.1',port:0});
   const executablePath=process.env.AUTH_CHROMIUM_PATH;
-  const browser=await chromium.launch({headless:true,...(executablePath&&{executablePath})});
+  const browser=await chromium.launch({headless:!review,...(executablePath&&{executablePath})});
   t.after(()=>browser.close());
-  const output=resolve('audit-evidence/auth-full');
-  await mkdir(output,{recursive:true});
   async function open(locale:'ko'|'vi',viewport:{width:number;height:number}) {
-    const context=await browser.newContext({viewport,reducedMotion:'reduce'});
+    const context=await browser.newContext({serviceWorkers:'block',viewport,reducedMotion:'reduce'});
     await context.addInitScript(value=>localStorage.setItem('superez_language',value),locale);
-    await context.route(/\/api\/v\d+\//,async route=>{
+    await context.route(url=>url.pathname.startsWith('/api/'),async route=>{
       const request=route.request(),target=new URL(request.url());
       // All browser mutations in this test terminate at this in-process API and disposable PostgreSQL.
-      if(target.origin!==origin) return route.abort();
+      if(target.origin!==origin)return route.abort();
       const headers=await request.allHeaders();
+      if(target.pathname==='/api/v1/admin/notifications/stream') {
+        const signal=AbortSignal.timeout(8000);
+        const response=await fetch(endpoint+target.pathname,{headers:{cookie:headers.cookie||''},signal});
+        const reader=response.body!.getReader();
+        const {value}=await reader.read();
+        await reader.cancel();
+        return route.fulfill({status:response.status,contentType:'text/event-stream',body:Buffer.from(value??[])});
+      }
       const response=await app.inject({
         method:request.method() as 'GET'|'POST'|'PUT',
         url:target.pathname+target.search,headers,remoteAddress:'127.0.0.'+(viewport.width===1440?1:viewport.width===390?2:3),
@@ -71,12 +85,41 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
     tab.on('pageerror',error=>t.diagnostic(error.message.slice(0,140)));
     tab.on('response',response=>{
       const path=new URL(response.url()).pathname;
-      if(path.startsWith('/api/v1/admin/')||response.status()>=500)t.diagnostic(path+' '+response.status());
+      if(response.status()>=500)t.diagnostic(path+' '+response.status());
     });
     return tab;
   }
+  if(review) {
+    const owner=await open('vi',{width:1440,height:900});
+    const mailbox=await owner.context().newPage();
+    await mailbox.setContent('<title>AUTH-05 Inbox</title><main><h1>AUTH-05 Inbox</h1></main>');
+    const timer=setInterval(async()=>{
+      const letters=inbox.splice(0);
+      if(!letters.length||mailbox.isClosed())return;
+      await mailbox.evaluate(messages=>{
+        for(const message of messages){
+          const link=document.createElement('a');
+          link.textContent=message.purpose+' - '+message.to;
+          if(message.link){link.href=message.link;link.target='_blank';link.rel='noopener';}
+          document.querySelector('main')?.append(link,document.createElement('hr'));
+        }
+      },letters).catch(()=>{});
+    },1000);
+    t.after(()=>clearInterval(timer));
+    await owner.goto(origin,{waitUntil:'domcontentloaded'});
+    const staff=await owner.context().newPage();
+    await staff.goto(origin+'/admin/customers',{waitUntil:'domcontentloaded'});
+    await request(staff,'admin/auth/login',200,admin,{'x-csrf-token':(await request(staff,'admin/auth/csrf',200)).csrfToken});
+    await staff.goto(origin+'/admin/customers',{waitUntil:'domcontentloaded'});
+    await staff.locator('table').waitFor();
+    await owner.bringToFront();
+    await owner.locator('.header-account-trigger').waitFor();
+    console.info('AUTH-05 isolated browser ready');
+    await new Promise<void>(resolve=>browser.once('disconnected',()=>resolve()));
+    return;
+  }
   const page=await open('ko',{width:1440,height:900});
-  const address='browser-'+Date.now()+'@example.invalid';
+
   const password='Synthetic browser account phrase 2026.';
   const auth=page.locator('.customer-account-dialog');
 
@@ -86,6 +129,7 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   assert.ok(tripName);
   await page.locator('.header-account-trigger').click();
   await auth.getByRole('button',{name:'회원가입',exact:true}).click();
+  if(controlled) assert.equal(await auth.locator('.customer-account-kakao').count(),0);
   await auth.locator('[name=name]').fill('Synthetic browser customer');
   await auth.locator('[name=email]').fill(address);
   await auth.locator('[name=password]').fill(password);
@@ -93,17 +137,26 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   await auth.locator('[name=terms]').check();
   await auth.locator('[name=privacy]').check();
   await auth.locator('[type=submit]').click();
-  await auth.locator('h2').filter({hasText:'이메일을 확인해 주세요'}).waitFor();
-  const verification=inbox.find(message=>message.to===address&&message.purpose==='verify')?.link;
-  assert.ok(verification);
-  await page.goto(verification,{waitUntil:'commit'});
-  await auth.locator('h2').filter({hasText:'이메일 인증이 완료되었습니다'}).waitFor();
+  if(controlled) {
+    await auth.locator('.customer-account-state-icon').waitFor();
+    assert.equal(inbox.length,0);
+
+  } else {
+    await auth.locator('h2').filter({hasText:'이메일을 확인해 주세요'}).waitFor();
+    const verification=inbox.find(message=>message.to===address&&message.purpose==='verify')?.link;
+    assert.ok(verification);
+    await page.goto(verification,{waitUntil:'commit'});
+    await auth.locator('h2').filter({hasText:'이메일 인증이 완료되었습니다'}).waitFor();
+  }
   await auth.getByRole('button',{name:'로그인',exact:true}).click();
   await auth.locator('[name=email]').fill(address);
   await auth.locator('[name=password]').fill(password);
   await auth.locator('[type=submit]').click();
   await auth.waitFor({state:'hidden'});
-  await page.goto(origin+'/account/profile',{waitUntil:'commit'});
+  if(controlled) {
+    await page.locator('.header-account-trigger[aria-expanded]').click();
+    await page.locator('#shared-header-account a[href="/account/profile"]').click();
+  } else await page.locator('.ac-nav a[href="/account/profile"]').click();
   const workspace=page.locator('.ac-workspace');
   const merge=workspace.locator('.ac-merge');
   await merge.getByRole('checkbox').check();
@@ -115,7 +168,6 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   await profile.locator('[name=avatar]').setInputFiles('apps/web/public/assets/brand/zizi-mascot.png');
   await profile.locator('[type=submit]').click();
   await workspace.getByText('변경 사항을 저장했습니다.',{exact:true}).waitFor();
-  await page.screenshot({path:resolve(output,'profile-desktop-ko.png'),animations:'disabled'});
 
   const second=await open('vi',{width:390,height:844});
   await second.goto(origin+'/my-trip',{waitUntil:'commit'});
@@ -129,7 +181,6 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   const row=await pool.query('SELECT snapshot FROM superez_customer.trips t JOIN superez_customer.accounts a ON a.id=t.customer_id WHERE a.email=$1',[address]);
   assert.equal(row.rowCount,1);
   assert.equal(row.rows[0].snapshot.name,tripName);
-  await second.screenshot({path:resolve(output,'synced-trip-mobile-vi.png'),animations:'disabled'});
   async function request(tab:Page,path:string,status:number,body?:object,headers:Record<string,string>={}) {
     const result=await tab.evaluate(async args=>{
       const response=await fetch('/api/v1/'+args.path,{
@@ -144,6 +195,28 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   const customer=await request(page,'customer/session',200);
   assert.ok(customer.avatarUrl);
   const registration={name:'Customer',email:address,password,terms:true,privacy:true,locale:'vi',consentVersion:'browser-qa'};
+  if(controlled) {
+    assert.equal(customer.emailVerified,false);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await profile.locator('[name=email]').waitFor();
+    assert.equal((await request(page,'customer/session',200)).id,customer.id);
+    assert.equal(await profile.locator('[name=email]').isEditable(),false);
+    await request(page,'customer/register',403,{...registration,email:'outside@example.invalid'});
+    await request(page,'customer/register',409,registration);
+    await request(page,'customer/forgot',404,{email:address});
+    await page.locator('.header-account-trigger').click();
+    await page.locator('#shared-header-account button').click({timeout:5000});
+    await page.waitForFunction(async()=> (await fetch('/api/v1/customer/session')).status===401,undefined,{timeout:5000});
+    await request(page,'customer/session',401);
+    const csrfToken=(await request(page,'admin/auth/csrf',200)).csrfToken;
+    await request(page,'admin/auth/login',200,admin,{'x-csrf-token':csrfToken});
+    const list=await request(page,'admin/customers?search='+encodeURIComponent(address),200);
+    assert.equal(list.items[0].id,customer.id);
+    assert.equal(list.items[0].emailVerified,false);
+    await page.goto(origin+'/admin/customers',{waitUntil:'domcontentloaded'});
+    await page.getByText(address,{exact:true}).first().waitFor();
+    return;
+  }
   const count=inbox.length;
   await request(page,'customer/register',202,registration);
   assert.equal(inbox.length,count);
@@ -160,10 +233,25 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   assert.deepEqual((await request(other,'customer/trips',200)).trips,[]);
   const csrf=async()=>({'x-csrf-token':(await request(other,'admin/auth/csrf',200)).csrfToken});
   await request(other,'admin/auth/login',200,admin,await csrf());
+  const notices=await request(other,'admin/notifications',200);
+  assert.ok(Array.isArray(notices.items));
+  const event=await other.evaluate(async()=> {
+    const response=await fetch('/api/v1/admin/notifications/stream');
+    return {status:response.status,text:await response.text()};
+  });
+  assert.equal(event.status,200);
+  assert.match(event.text,/event: update/);
   const items=(await request(other,'admin/customers?search='+encodeURIComponent(address),200)).items;
   assert.ok(items.some((item:{id:string})=>item.id===customer.id));
   const detail='admin/customers/'+customer.id;
-  assert.equal((await request(other,detail,200)).consultationRequests.length,1);
+  const history=(await request(other,detail,200)).consultationRequests;
+  assert.equal(history.length,1);
+  const leadId=history[0].leadId;
+  assert.equal((await request(other,'admin/leads/'+leadId,200)).customerId,customer.id);
+  await other.waitForFunction(async id=>{
+    const response=await fetch('/api/v1/admin/notifications');
+    return (await response.json()).items.some((notice:{leadId:string})=>notice.leadId===id);
+  },leadId,{polling:500,timeout:15000});
   await other.goto(origin+'/admin/customers/'+customer.id,{waitUntil:'domcontentloaded'});
   await other.getByRole('button',{name:/Khóa tài khoản|계정 잠금/}).waitFor({timeout:12000}).catch(async error=>{
     t.diagnostic((await other.locator('body').innerText()).slice(-240));
@@ -171,7 +259,6 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   });
   await other.getByRole('button',{name:/Yêu cầu tư vấn|상담 요청/,exact:true}).last().click();
   await other.getByText(/^SEZ-/).first().waitFor();
-  await other.screenshot({path:resolve(output,'admin-requests.png'),animations:'disabled'});
   await request(other,detail+'/action',200,{kind:'lock',reason:'Isolated check'},await csrf());
   await request(page,'customer/session',401);
   await request(other,detail+'/action',200,{kind:'unlock'},await csrf());

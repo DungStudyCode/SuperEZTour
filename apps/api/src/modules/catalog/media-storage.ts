@@ -267,6 +267,11 @@ export async function readDisplay(key: string, mime: SupportedMediaMime = 'image
   }
 }
 
+export function customerAvatarPath(key:string,mime:SupportedMediaMime) {
+  if(!/^[a-f0-9]{64}$/.test(key)||!['image/png','image/jpeg','image/webp'].includes(mime))throw invalid();
+  return storagePath(key,'display',mime);
+}
+
 export async function saveCustomerAvatar(customerId: string, upload: Awaited<ReturnType<typeof prepareMedia>>) {
   if (!['image/png','image/jpeg','image/webp'].includes(upload.mime)) throw invalid();
   const key = createHash('sha256').update('customer-avatar:' + customerId + ':').update(upload.bytes).digest('hex');
