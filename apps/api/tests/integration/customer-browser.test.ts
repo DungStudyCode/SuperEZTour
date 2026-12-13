@@ -128,6 +128,8 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   await page.getByRole('button',{name:'첫 여행 만들기',exact:true}).click();
   const tripName=await page.locator('.mt-journey-title').textContent();
   assert.ok(tripName);
+  const signupUrl=page.url();
+  const signupScroll=await page.evaluate(()=>window.scrollY);
   await page.locator('.header-account-trigger').click();
   await auth.getByRole('button',{name:'회원가입',exact:true}).click();
   if(immediate) assert.equal(await auth.locator('.customer-account-kakao').count(),0);
@@ -139,7 +141,10 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   await auth.locator('[name=privacy]').check();
   await auth.locator('[type=submit]').click();
   if(immediate) {
-    await auth.locator('.customer-account-state-icon').waitFor();
+    await auth.waitFor({state:'hidden'});
+    await page.locator('.header-account-trigger[aria-expanded]').waitFor();
+    assert.equal(page.url(),signupUrl);
+    assert.equal(await page.evaluate(()=>window.scrollY),signupScroll);
     assert.equal(inbox.length,0);
 
   } else {
@@ -148,12 +153,12 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
     assert.ok(verification);
     await page.goto(verification,{waitUntil:'commit'});
     await auth.locator('h2').filter({hasText:'이메일 인증이 완료되었습니다'}).waitFor();
+    await auth.getByRole('button',{name:'로그인',exact:true}).click();
+    await auth.locator('[name=email]').fill(address);
+    await auth.locator('[name=password]').fill(password);
+    await auth.locator('[type=submit]').click();
+    await auth.waitFor({state:'hidden'});
   }
-  await auth.getByRole('button',{name:'로그인',exact:true}).click();
-  await auth.locator('[name=email]').fill(address);
-  await auth.locator('[name=password]').fill(password);
-  await auth.locator('[type=submit]').click();
-  await auth.waitFor({state:'hidden'});
   if(immediate) {
     await page.locator('.header-account-trigger[aria-expanded]').click();
     await page.locator('#shared-header-account a[href="/account/profile"]').click();

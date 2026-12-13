@@ -48,7 +48,6 @@ export const copy = {
   mismatch: ['비밀번호가 일치하지 않습니다.', 'Hai mật khẩu chưa khớp.'],
   requiredConsent: ['이 항목에 동의해 주세요.', 'Hãy đồng ý với mục này.'],
   photoLocation: ['다낭, 골든브리지', 'Cầu Vàng, Đà Nẵng'],
-  registered: ['회원가입이 완료되었습니다', 'Đăng ký thành công'],
   verified: ['이메일 인증이 완료되었습니다', 'Đã xác minh email'],
   invalidToken: ['링크가 만료되었거나 이미 사용되었습니다.', 'Liên kết đã hết hạn hoặc đã được sử dụng.'],
   invalidCredentials: ['이메일 또는 비밀번호를 확인해 주세요.', 'Kiểm tra lại email hoặc mật khẩu.'],

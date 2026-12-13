@@ -135,7 +135,7 @@ export function registerCustomerRoutes(app:FastifyInstance,pool:Pool,options:Cus
     }
     if(b.consentVersion!==options.consentVersion||b.terms!==true||b.privacy!==true) throw new ApiError(422,'CONSENT_REQUIRED');
     const hash=await hashPassword(validatePassword(b.password));
-    await transaction(pool,async db=>{
+    const session=await transaction(pool,async db=>{
       const id=randomUUID();
       const added=await db.query(`INSERT INTO superez_customer.accounts(id,email,name,locale,password_hash,registered_method)
         VALUES($1,$2,$3,$4,$5,'EMAIL') ON CONFLICT(email) DO NOTHING`,[id,address,name,locale,hash]);
@@ -145,11 +145,17 @@ export function registerCustomerRoutes(app:FastifyInstance,pool:Pool,options:Cus
       }
       await db.query('INSERT INTO superez_customer.consents(customer_id,version,locale) VALUES($1,$2,$3)',[id,options.consentVersion,locale]);
       await activity(db,id,'register');
-      if(signupEvent) return activity(db,id,signupEvent);
+      if(signupEvent) {
+        await activity(db,id,signupEvent);
+        return startSession(db,request,id,false);
+      }
       const token=await challenge(db,id,'verify');
       await enqueue(db,options,id,{to:address,locale,purpose:'verify',link:mailLink(request,'verify',token)},token);
     });
-    if(signupEvent)return reply.code(201).send({created:true});
+    if(session) {
+      setCookie(reply,session.token,session.maxAge);
+      return reply.code(201).send({created:true});
+    }
     return reply.code(202).send({accepted:true});
   });
 

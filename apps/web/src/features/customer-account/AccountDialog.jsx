@@ -276,7 +276,7 @@ export default function AccountDialog({ panel, profile, actions, policyLinks, em
           </div>
           <div className="customer-account-panel" key={panel}>
             {mail && <Mail className="customer-account-state-icon" size={24} aria-hidden="true" />}
-            {['resetDone','verified','registered'].includes(panel) && <Check className="customer-account-state-icon" size={24} aria-hidden="true" />}
+            {['resetDone','verified'].includes(panel) && <Check className="customer-account-state-icon" size={24} aria-hidden="true" />}
             <h2 id="customer-account-title" tabIndex={-1} ref={titleRef}>{t(panel)}</h2>
             {intro && <p className="customer-account-intro">{intro}</p>}
             {sessionError && <p className="customer-account-feedback" role="alert">{t(sessionError)}</p>}
@@ -293,7 +293,7 @@ export default function AccountDialog({ panel, profile, actions, policyLinks, em
                 </button>
               </>
             )}
-            {['resetDone','verified','registered'].includes(panel) && <button type="button" className="customer-account-primary" onClick={() => actions.show('signIn')}>{t('signIn')}</button>}
+            {['resetDone','verified'].includes(panel) && <button type="button" className="customer-account-primary" onClick={() => actions.show('signIn')}>{t('signIn')}</button>}
           </div>
         </section>
       </div>

@@ -166,8 +166,13 @@ export function CustomerAccountProvider({ children, verifiedProfile, onSignOut, 
         } else if (view === 'register') {
           const result = await post('/register',{email:input.email,password:input.password,name:input.name,locale,
             terms:input.terms==='on',privacy:input.privacy==='on',consentVersion:config.consentVersion});
-          setEmail(input.email);
-          setPanel(result.created ? 'registered' : 'verify');
+          if (result.created) {
+            await refreshFor(false,true);
+            setPanel(null);
+          } else {
+            setEmail(input.email);
+            setPanel('verify');
+          }
         } else if (view === 'forgot') {
           await post('/forgot',{email:input.email,locale});
           setEmail(input.email);
