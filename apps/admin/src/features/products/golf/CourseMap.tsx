@@ -1,3 +1,4 @@
+import {addGolfRelief,showGolfRelief} from '@superez/contracts/marketplace';
 import {useEffect,useRef,useState} from 'react';
 import {Crosshair,MapPin,Search,ExternalLink,RefreshCw} from 'lucide-react';
 import type {Map as GLMap,Marker} from 'maplibre-gl';
@@ -11,6 +12,7 @@ type Props={pin:Pin|null;name:string;address:string;onChange:(point:Pin,query:st
 const style='https://tiles.openfreemap.org/styles/bright';
 
 export default function CourseMap({pin,name,address,onChange}:Props){
+ const [relief,toggle]=useState(true);
  const {t}=useLocale(),{api}=useSession();
  const host=useRef<HTMLDivElement>(null),map=useRef<GLMap>(),marker=useRef<Marker>();
  const [attempt,retry]=useState(0),[state,status]=useState('loading'),[term,type]=useState('');
@@ -52,7 +54,7 @@ export default function CourseMap({pin,name,address,onChange}:Props){
      const gl=lib;
      gl.setWorkerUrl(worker.default);
      const p=current.current.pin;
-     const m=map.current=new gl.Map({container:host.current,style,center:p?[p.lng,p.lat]:[108,16],zoom:p?15:4,attributionControl:{compact:true}});
+     const m=map.current=new gl.Map({container:host.current,style,center:p?[p.lng,p.lat]:[108,16],zoom:p?14.1:4,pitch:p?24:0,attributionControl:{compact:true}});
      m.addControl(new gl.NavigationControl({showCompass:false}),'top-right');
      const update=({lng,lat}:Pin)=>{
        if(!Number.isFinite(lng+lat)||Math.abs(lat)>85||Math.abs(lng)>180)return;
@@ -62,7 +64,7 @@ export default function CourseMap({pin,name,address,onChange}:Props){
      const mk=marker.current=new gl.Marker({draggable:true,color:'#bf4923'});
      mk.on('dragend',()=>update(mk.getLngLat().wrap()));
      m.on('click',e=>update(e.lngLat.wrap()));
-     m.on('load',()=>{if(!closed){clearTimeout(timer);status('ready')}});
+     m.on('load',()=>{if(!closed){clearTimeout(timer);status('ready');toggle(true);addGolfRelief(m)}});
      m.on('error',e=>{if(!closed&&!('sourceId' in e)&&!m.isStyleLoaded())status('failed')});
    }).catch(()=>{if(!closed)status('failed')});
    return ()=>{closed=true;clearTimeout(timer);marker.current?.remove();marker.current=undefined;map.current?.remove();map.current=undefined};
@@ -78,6 +80,7 @@ export default function CourseMap({pin,name,address,onChange}:Props){
    {matches.length>0&&<div className="g3-options">{matches.map((m,i)=><button key={i} onClick={()=>choose(m)}><MapPin size={16}/>{m.label}</button>)}</div>}
    {error&&<p role="status">{error}</p>}
    <div className="g3-frame"><div ref={host} className="g3-map"/>
+   {state==='ready'&&<button type="button" className="ag-relief" aria-pressed={relief} onClick={()=>{if(map.current){showGolfRelief(map.current,!relief);toggle(!relief)}}}>{relief?t('Bản đồ phẳng','일반 지도'):t('Địa hình','지형 지도')}</button>}
      {state!=='ready'&&<div className="g3-mask">{state==='loading'?t('Đang tải bản đồ…','지도 불러오는 중…'):<><span>{t('Bản đồ chưa khả dụng. Dữ liệu đã nhập vẫn được giữ.','지도를 불러올 수 없습니다. 입력 내용은 유지됩니다.')}</span><button onClick={()=>retry(n=>n+1)}><RefreshCw size={15}/>{t('Thử lại','재시도')}</button></>}</div>}
    </div>
    <div className="g3-mapline"><span>{t('Nhấn bản đồ hoặc kéo ghim để điều chỉnh.','지도를 클릭하거나 핀을 끌어 조정하세요.')}</span>

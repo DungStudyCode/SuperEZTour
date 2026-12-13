@@ -144,3 +144,5 @@
 .ag .ag-presets label:hover{border-color:var(--forest)}
 .ag .ag-grid label:focus-within{color:var(--forest)}
 .ag footer .ag-row{flex-wrap:wrap}
+
+.ag .g3-frame button.ag-relief{position:absolute;top:12px;left:12px;z-index:2;background:white;color:#124632;box-shadow:0 2px 10px #173c3224;border:0;font-weight:650}

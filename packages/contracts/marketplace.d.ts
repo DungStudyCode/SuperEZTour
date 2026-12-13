@@ -8,3 +8,6 @@ export function tripMoney(product:object,item:object):{amount:number;currency:st
 export interface CurrencyPolicy {revision:number;rate:number;step:number}
 export function displayMoney(amount:number,currency:string,locale:string,policy:CurrencyPolicy|null,units?:number):{currency:string;amount:number};
 export function tripUnits(item:object):number;
+
+export function addGolfRelief(map:object):void;
+export function showGolfRelief(map:object,enabled:boolean):void;
