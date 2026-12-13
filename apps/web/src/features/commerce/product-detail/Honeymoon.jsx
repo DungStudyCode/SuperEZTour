@@ -1,4 +1,4 @@
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Bookmark,Images,ChevronDown,ChevronLeft,ChevronRight,X} from 'lucide-react';
 import {seoulToday} from '@superez/contracts';
@@ -38,6 +38,12 @@ export default function Honeymoon({product,locale:l,tr,place,openNewConsultation
   const destinationId=product.destinationIds[0],label=k=>h.labels[k][l];
   const src=id=>'/api/v1/'+(preview?'admin/':'')+'catalog/media/'+id;
   const locked=preview||!['open','inquiry'].includes(product.salesStatus)||state==='busy';
+  useEffect(()=>{
+    const sections=[0,1,2,3,4].map(i=>document.getElementById('hm-'+i));
+    const update=()=>activate(Math.max(0,sections.findLastIndex(el=>el&&el.getBoundingClientRect().top<180)));
+    window.addEventListener('scroll',update,{passive:true});
+    return ()=>window.removeEventListener('scroll',update);
+  },[]);
   const periods={arrival:tr('도착','Đến nơi'),morning:tr('오전','Buổi sáng'),afternoon:tr('오후','Buổi chiều'),evening:tr('저녁','Buổi tối'),departure:tr('출발','Khởi hành')};
   function photo(id,all=false){
     const i=photos.findIndex(a=>a.id===id),a=photos[i];
@@ -76,13 +82,13 @@ export default function Honeymoon({product,locale:l,tr,place,openNewConsultation
       <div className="hm-gallery" id="hm-0">{photos.slice(0,3).map((a,i)=>photo(a.id,i===Math.min(2,photos.length-1)))}</div>
       <nav>{[tr('개요','Tổng quan'),tr('체험','Trải nghiệm'),tr('일정','Lịch trình'),tr('서비스','Dịch vụ'),tr('이용 안내','Chính sách')].map((s,i)=><a key={i} href={'#hm-'+i} aria-current={i===active} onClick={()=>activate(i)}>{s}</a>)}</nav>
       <section id="hm-1"><h2>{tr('두 분을 위한 특별한 경험','Trải nghiệm dành cho hai bạn')}</h2>
-        <div className="hm-cards">{h.experiences.slice(0,expanded?undefined:4).map((x,i)=><div key={i}>{photo(x.image)}<details><summary>{x.title[l]}</summary><p>{x.description[l]}</p></details>
+        <div className="hm-cards">{h.experiences.slice(0,expanded?undefined:4).map((x,i)=><div key={i}>{photo(x.image)}<details><summary>{x.title[l]} <ChevronDown size={14}/></summary><p>{x.description[l]}</p></details>
           <small className={x.optional?'hm-opt':''}>{x.optional?tr('선택 · 별도 견적','Tùy chọn · Báo giá riêng'):tr('제안 패키지','Theo gói đề xuất')}</small></div>)}</div>
         {h.experiences.length>4&&<button className="hm-more" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?tr('접기','Thu gọn'):tr('체험 더 보기','Xem thêm trải nghiệm')} <ChevronDown size={15}/></button>}
         <details className="hm-detail"><summary>{h.summary[l]}</summary><p>{h.overview[l]}</p><ul>{h.highlights.map((x,i)=><li key={i}>{x[l]}</li>)}</ul></details>
       </section>
       <section id="hm-2">{h.days.map((d,i)=><details className="hm-day" key={i}><summary>
-        {d.images[0]&&<img src={src(d.images[0])} alt={photos.find(a=>a.id===d.images[0])?.alt[l]}/>}
+        {d.images[0]&&<span className="hm-day-cover"><img src={src(d.images[0])} alt={photos.find(a=>a.id===d.images[0])?.alt[l]}/>{photos.find(a=>a.id===d.images[0])?.concept&&<small>{tr('예시 이미지','Hình minh họa')}</small>}</span>}
         <strong>{tr(i+1+'일차','Ngày '+(i+1))} · {d.title[l]}</strong><ChevronDown size={18}/></summary>
         <p>{d.summary[l]}</p><div className="hm-strip">{d.images.map(id=>photo(id))}</div>
         {d.activities.map((a,j)=><div className="hm-activity" key={j}><div><small>{periods[a.period]}</small><h3>{a.title[l]}</h3><p>{a.description[l]}</p></div>
@@ -97,7 +103,7 @@ export default function Honeymoon({product,locale:l,tr,place,openNewConsultation
       <button value="trip" disabled={locked}><Bookmark size={18}/>{label('trip')}</button>
       <div role="status">{state==='changed'?<button type="button" onClick={()=>location.reload()}>{tr('상품이 변경되었습니다. 다시 확인해 주세요.','Gói đã thay đổi. Tải lại để chọn lại.')}</button>:state==='error'?tr('다시 시도해 주세요.','Vui lòng thử lại.'):['saved','duplicate'].includes(state)?<Link to="/my-trip">{state==='saved'?tr('저장됨','Đã lưu'):tr('이미 저장됨','Đã có trong chuyến đi')} · My Trip</Link>:null}</div>
     </form></div>
-    <a className="hm-mobile" href="#hm-form">{label('cta')}</a>
+    {!preview&&<a className="hm-mobile" href="#hm-form">{label('cta')}</a>}
     <dialog ref={dialog} onKeyDown={e=>{if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)}}>{current&&<>
       <button aria-label={tr('닫기','Đóng')} onClick={()=>dialog.current.close()}><X/></button>
       <img src={src(current.id)} alt={current.alt[l]}/><div><button aria-label={tr('이전','Trước')} onClick={()=>move(-1)}><ChevronLeft/></button>

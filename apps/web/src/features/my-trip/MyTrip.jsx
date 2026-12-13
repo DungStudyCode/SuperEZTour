@@ -132,7 +132,7 @@ function isTravelEssentialDisplay(item) {
 function summarizeItemConfig(item, tr) {
   const cfg = item.configuration || {};
   const parts = [];
-  if(cfg.stayId)parts.push(tr('허니문 · 2인','Honeymoon · 2 người'),cfg.coupleNotes||'');
+  if(cfg.stayId)return [tr('허니문 · 2인','Honeymoon · 2 người'),cfg.serviceDate,cfg.coupleNotes].filter(Boolean).join(' · ');
   if(cfg.tierCounts){const guests=Object.values(cfg.tierCounts).reduce((n,v)=>n+v,0);parts.push(tr(`${guests}명`,`${guests} khách`));if(cfg.hotel)parts.push(cfg.hotel);}
 
   if (cfg.departureDate) parts.push(cfg.departureDate);

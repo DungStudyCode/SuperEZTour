@@ -3,10 +3,10 @@ const sources = new Set(['hero', 'destination-header', 'cinematic-ending', 'endi
 
 export function syntheticPolicy(draft, entry, env = import.meta.env) {
   if(draft?.honeymoonSnapshot){
-    if(!env?.DEV||env.VITE_PRIVATE_TOUR_SYNTHETIC_INTAKE!=='true'||!/^synthetic-[a-z0-9-]{1,60}$/.test(env.VITE_PRIVATE_TOUR_SYNTHETIC_POLICY||'')||
+    if(!env?.DEV||env.VITE_HONEYMOON_SYNTHETIC_INTAKE!=='true'||!/^synthetic-[a-z0-9-]{1,60}$/.test(env.VITE_HONEYMOON_SYNTHETIC_POLICY||'')||
        !entry||entry.route!==draft.entry.route||entry.destinationId!==draft.destinationId)return null;
     if(!(entry.source==='my-trip'&&entry.route==='/my-trip')&&(entry.source!=='honeymoon-pdp'||!/^\/marketplace\/products\/(?:[a-z0-9-]+-)?honeymoon-[a-z0-9-]+$/.test(entry.route)))return null;
-    return {policyVersion:env.VITE_PRIVATE_TOUR_SYNTHETIC_POLICY,verified:{phone:true,email:false,kakao:false}};
+    return {policyVersion:env.VITE_HONEYMOON_SYNTHETIC_POLICY,verified:{phone:true,email:false,kakao:false}};
   }
   if (draft?.privateTour) {
     if (!env?.DEV || env.VITE_PRIVATE_TOUR_SYNTHETIC_INTAKE !== 'true'
