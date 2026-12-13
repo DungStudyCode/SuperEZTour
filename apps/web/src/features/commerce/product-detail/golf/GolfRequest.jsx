@@ -1,3 +1,4 @@
+import StayQuote from '../accommodation/StayQuote';
 import {estimateContext} from '../../displayCurrency.js';
 import { catalogPaths,useCatalog } from '../../../../pages/Marketplace/catalogClient';
 import { normalizeConfiguration } from '@superez/contracts/my-trip';
@@ -11,6 +12,7 @@ import { saveItemToActiveTrip } from '../../../my-trip/store';
 import { golfConfiguration } from './golfRequest.js';
 
 export default function GolfRequest({product, locale, tr, openNewConsultation, selected, setSelected, money}) {
+  const [inquiry,setInquiry]=useState(null);
   const [count, setCount] = useState(2);
   const [status,setStatus]=useState({});
   const state=status.pkg===selected?.key ? status.value : '';
@@ -53,6 +55,10 @@ export default function GolfRequest({product, locale, tr, openNewConsultation, s
         items:[{itemId:crypto.randomUUID(),productId:product.id,categoryId:'golf',destinationId,
           configuration:config,quantity:1,observedProductRevision:product.revision,estimate:{...estimate,...estimateContext(locale,product.id,selected.key)}}],
       } : undefined;
+      if (available && golfSnapshot && destinationId === 'phu-quoc') {
+        setInquiry({trip:golfSnapshot, summary:specialRequests});
+        return;
+      }
       openNewConsultation({destinationId,source:'direct',golfRequest:true,golfSnapshot,departureDate:serviceDate,travelers:String(players),specialRequests,
         tripSnapshot:{destinationId,departureDate:serviceDate,guests:{adults:players,children:0}}});
       return;
@@ -72,7 +78,7 @@ export default function GolfRequest({product, locale, tr, openNewConsultation, s
   }
   const busy = state === 'saving';
   const summary = marketSummary(product, locale);
-  return <form id="golf-plan" className="gf-form" onSubmit={submit} onChange={() => setState('')}>
+  return <><form id="golf-plan" className="gf-form" onSubmit={submit} onChange={() => setState('')}>
     <h2>{tr('나만의 골프 여행','Lên kế hoạch chơi Golf')}</h2>
     {selected ? <div className="gc-fee"><strong>{money(selected.price.amount)}</strong> {golf.pricing.displayPriceLabel[locale]}</div> :
       <strong>{summary.primaryText} {summary.basisText}</strong>}
@@ -114,5 +120,5 @@ export default function GolfRequest({product, locale, tr, openNewConsultation, s
       {state==='error' && tr('저장하지 못했습니다. 새로고침 후 다시 시도해 주세요.','Không lưu được. Vui lòng tải lại trang và thử lại.')}
       {['saved','duplicate'].includes(state) && <Link to="/my-trip">{state==='saved' ? tr('저장 완료 · 내 여행 보기','Đã thêm · Xem chuyến đi') : tr('이미 담은 일정 · 내 여행 보기','Đã có trong chuyến đi · Xem')}</Link>}
     </div>
-  </form>;
+  </form>{inquiry && <StayQuote product={product} locale={locale} golf={inquiry} onDismiss={() => setInquiry(null)} />}</>;
 }

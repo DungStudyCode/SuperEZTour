@@ -1,3 +1,4 @@
+import { registerIslandGolfInquiries } from '../leads/island-golf.ts';
 import { registerStayQuotes } from '../leads/stay-quotes.ts';
 import {marketRows} from './market-prices.ts';
 import {currencyPolicy} from './currency.ts';
@@ -141,7 +142,10 @@ export function composeListing(query: Query) {
 
 export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview: boolean) {
   registerPublicTourPricingRoutes(app,pool);
-  if (!preview) registerStayQuotes(app,pool);
+  if (!preview) {
+    registerStayQuotes(app,pool);
+    registerIslandGolfInquiries(app,pool);
+  }
   const prefix = '/api/v1/catalog';
   const source = preview
     ? `(SELECT * FROM superez_catalog.published_products UNION ALL
