@@ -63,7 +63,7 @@ export default function StayQuote({ product, room, locale, className = 'sig-s04-
             <label>{tr('투숙 일정 및 요청 사항 (선택)','Ngày lưu trú và yêu cầu khác (tùy chọn)')}<textarea name="notes" rows={3} maxLength={500} /></label>
             <label className="stay-consent"><input type="checkbox" required name="consent" />
               <span>{tr('숙박 견적 상담을 위해 이름, 이메일 및 요청 정보를 수집하고 이용하는 데 동의합니다. ','Tôi đồng ý cho Super EZ Tour thu thập và sử dụng tên, email và thông tin yêu cầu để tư vấn lưu trú. ')}
-                <a href="/privacy" target="_blank" rel="noreferrer">{tr('개인정보 처리방침','Chính sách bảo mật')}</a></span>
+                <a href={import.meta.env.DEV ? 'https://superez.site/privacy' : '/privacy'} target="_blank" rel="noreferrer">{tr('개인정보 처리방침','Chính sách bảo mật')}</a></span>
             </label>
             {error && <p role="alert">{error}</p>}
             <button type="submit">{pending ? tr('전송 중…','Đang gửi…') : tr('견적 문의 보내기','Gửi yêu cầu báo giá')}</button>
