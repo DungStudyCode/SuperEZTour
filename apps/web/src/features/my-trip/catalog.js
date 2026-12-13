@@ -62,6 +62,12 @@ export async function refreshItem(item, signal) {
     }
     const normalized = normalizeConfiguration(item.categoryId, item.configuration);
     if (!normalized) return { state: 'NEEDS_REVIEW', coverUrl };
+    if(product.honeymoon){
+      const h=product.honeymoon;
+      const stay=h.stays.find(x=>x.key===normalized.stayId),occasion=h.occasions.find(x=>x.key===normalized.occasionId);
+      if(!stay||!occasion||normalized.adults!==2||normalized.childAges.length||normalized.coupleNotes?.length>h.maxLength)return {state:'NEEDS_REVIEW',coverUrl};
+      return {state:'QUOTE_REQUIRED',coverUrl,stay:stay.label,occasion:occasion.label};
+    }
     if(product.dailyTour){
       if(!normalized.serviceDate||!normalized.tierCounts)return {state:'INCOMPLETE',coverUrl};
       const result=await dailyEstimate(product,normalized,signal);

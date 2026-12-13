@@ -6,7 +6,7 @@ const lifetime = 30 * 86400000;
 const QUANTITY_ESSENTIAL_PATTERN = /\b(e-?sim|sim\s*card|fast[\s-]*track)\b/i;
 
 export function supportsQuantityMerge(item) {
-  if (!item || item.configuration?.tierCounts) return false;
+  if (!item || item.configuration?.stayId || item.configuration?.tierCounts) return false;
   if (item.categoryId === 'attraction-tickets') return true;
   const corpus = [
     item.displaySnapshot?.slug,

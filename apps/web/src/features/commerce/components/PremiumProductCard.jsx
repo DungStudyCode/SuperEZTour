@@ -131,6 +131,10 @@ export default function PremiumProductCard({
 
   // PC01: Real duration only (never fabricate duration for non-tour products without it)
   const durationText = useMemo(() => {
+    if(/(^|-)honeymoon(-|$)/.test(product.slug)&&product.durationMinutes&&product.durationNights!=null){
+      const days=product.durationMinutes/1440;
+      return locale==='ko'?product.durationNights+'박 '+days+'일 · 2인':days+'N'+product.durationNights+'Đ · 2 người';
+    }
     if (product.durationLabel?.[locale]) return product.durationLabel[locale];
     return formatCatalogDuration(product, locale);
   }, [product, locale]);

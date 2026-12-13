@@ -56,7 +56,12 @@ export function canonicalize(input: LeadRequest, policy: Pick<Config, 'policy' |
   const add = (path: string, code: string) => fields.push({ path, code });
   if (input.schemaVersion === 2) {
     if (!input.myTrip || !knownDestinations.has(input.destinationId)) add('destinationId', 'UNKNOWN_DESTINATION');
-    if(input.entry.source==='daily-tour-pdp'){
+    if(input.entry.source==='honeymoon-pdp'){
+      const item=input.myTrip?.items[0];
+      if(input.myTrip?.items.length!==1||!item||!['experiences','private-tours'].includes(item.categoryId)||!item.configuration.stayId||!item.configuration.occasionId||
+        item.destinationId!==input.destinationId||item.configuration.serviceDate!==input.trip.departure.date||
+        input.trip.guests.adults!==2||input.trip.guests.children!==0||!/^\/marketplace\/products\/[a-z][a-z0-9-]{0,79}$/.test(input.entry.route))add('entry','INVALID_ENTRY_ROUTE');
+    }else if(input.entry.source==='daily-tour-pdp'){
       const item=input.myTrip?.items[0];
       if(input.myTrip?.items.length!==1||!['experiences','private-tours'].includes(item?.categoryId??'')||!item?.configuration.tierCounts||
         item.destinationId!==input.destinationId||item.configuration.serviceDate!==input.trip.departure.date||

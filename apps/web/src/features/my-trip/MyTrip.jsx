@@ -26,6 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { normalizeConfiguration } from '@superez/contracts/my-trip';
+import {CoupleEditor} from '../commerce/product-detail/Honeymoon';
 import DailyTourConfiguration from './DailyTourConfiguration';
 import StayQuote from '../commerce/product-detail/accommodation/StayQuote';
 import Header from '../../components/layout/Header/Header';
@@ -131,6 +132,7 @@ function isTravelEssentialDisplay(item) {
 function summarizeItemConfig(item, tr) {
   const cfg = item.configuration || {};
   const parts = [];
+  if(cfg.stayId)parts.push(tr('허니문 · 2인','Honeymoon · 2 người'),cfg.coupleNotes||'');
   if(cfg.tierCounts){const guests=Object.values(cfg.tierCounts).reduce((n,v)=>n+v,0);parts.push(tr(`${guests}명`,`${guests} khách`));if(cfg.hotel)parts.push(cfg.hotel);}
 
   if (cfg.departureDate) parts.push(cfg.departureDate);
@@ -224,6 +226,7 @@ function summarizeItemConfig(item, tr) {
 }
 
 function ConfigurationForm({ item, save, tr, onClose }) {
+  if(item.configuration?.stayId)return <CoupleEditor {...{item,save,tr,onClose}}/>;
   return item.configuration?.tierCounts ? <DailyTourConfiguration {...{item,save,tr,onClose}}/> : <LegacyConfigurationForm {...{item,save,tr,onClose}}/>;
 }
 function LegacyConfigurationForm({ item, save, tr, onClose }) {
@@ -879,7 +882,13 @@ export default function MyTrip() {
         enabled={canConsult}
         refresh={() => setRefresh((value) => value + 1)}
         onOpenGeneralConsultation={() =>
+          trip.items.length===1&&trip.items[0].configuration?.stayId&&checks[trip.items[0].id]?.result?.stay?
           openNewConsultation({
+            source:'my-trip',destinationId:trip.items[0].destinationId,
+            tripSnapshot:{destinationId:trip.items[0].destinationId,departureDate:trip.items[0].configuration.serviceDate,guests:{adults:2,children:0}},
+            honeymoonDisplay:[trip.items[0].displaySnapshot.name[locale],checks[trip.items[0].id].result.stay[locale],checks[trip.items[0].id].result.occasion[locale],trip.items[0].configuration.serviceDate,trip.items[0].configuration.coupleNotes].filter(Boolean),
+            honeymoonSnapshot:{tripId:trip.id,destinationIds:[trip.items[0].destinationId],requestKind:'SERVICES',items:trip.items.map(({id,productId,categoryId,destinationId,configuration,observedProductRevision})=>({itemId:id,productId,categoryId,destinationId,configuration,observedProductRevision,quantity:1,estimate:null}))}
+          }):openNewConsultation({
             source: 'my-trip',
             destinationId: trip.primaryDestinationId || 'da-nang',
           })
@@ -1424,6 +1433,7 @@ export default function MyTrip() {
                                       </h3>
 
                                       <p className="mt-hcard__config-summary">
+                                        {check?.result?.stay && [check.result.stay[locale],check.result.occasion[locale],''].join(' · ')}
                                         {check?.result?.packageTitle && check.result.packageTitle[locale]+' · '}
                                         {summarizeItemConfig(item, tr)}
                                       </p>

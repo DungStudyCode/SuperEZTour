@@ -2,6 +2,12 @@ const hanoiRoutes = new Set(['/destinations/ha-noi', '/destinations/hanoi']);
 const sources = new Set(['hero', 'destination-header', 'cinematic-ending', 'ending-cta-quote', 'travel-theme']);
 
 export function syntheticPolicy(draft, entry, env = import.meta.env) {
+  if(draft?.honeymoonSnapshot){
+    if(!env?.DEV||env.VITE_PRIVATE_TOUR_SYNTHETIC_INTAKE!=='true'||!/^synthetic-[a-z0-9-]{1,60}$/.test(env.VITE_PRIVATE_TOUR_SYNTHETIC_POLICY||'')||
+       !entry||entry.route!==draft.entry.route||entry.destinationId!==draft.destinationId)return null;
+    if(!(entry.source==='my-trip'&&entry.route==='/my-trip')&&(entry.source!=='honeymoon-pdp'||!/^\/marketplace\/products\/(?:[a-z0-9-]+-)?honeymoon-[a-z0-9-]+$/.test(entry.route)))return null;
+    return {policyVersion:env.VITE_PRIVATE_TOUR_SYNTHETIC_POLICY,verified:{phone:true,email:false,kakao:false}};
+  }
   if (draft?.privateTour) {
     if (!env?.DEV || env.VITE_PRIVATE_TOUR_SYNTHETIC_INTAKE !== 'true'
         || !/^synthetic-[a-z0-9-]{1,60}$/.test(env.VITE_PRIVATE_TOUR_SYNTHETIC_POLICY || '')

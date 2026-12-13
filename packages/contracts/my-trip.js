@@ -1,12 +1,12 @@
 ﻿import { isValidCalendarDate } from './index.js';
 
 export const tripFields = {
-  'private-tours': { departureDate:'date', adults:'count', childAges:'ages', packageId:'option', surchargeIds:'options', largeGroup:'boolean', serviceDate:'date',tierCounts:'tierCounts',pickupZoneId:'option',hotel:'hotel',notes:'dailyMemo',currency:'currency',estimateToken:'token' },
+  'private-tours': { stayId:'option',occasionId:'option',coupleNotes:'coupleMemo',departureDate:'date', adults:'count', childAges:'ages', packageId:'option', surchargeIds:'options', largeGroup:'boolean', serviceDate:'date',tierCounts:'tierCounts',pickupZoneId:'option',hotel:'hotel',notes:'dailyMemo',currency:'currency',estimateToken:'token' },
   accommodation: { checkIn:'date', checkOut:'date', roomTypeId:'option', ratePlanId:'option', roomCount:'count', occupancy:'occupancy' },
   'private-transport': { serviceDate:'date', pickupTime:'time', pickupPlaceId:'option', dropoffPlaceId:'option', tripMode:'mode', vehicleTypeId:'option', passengers:'count', luggageCount:'nonnegative', vehicleCount:'count' },
   golf: { packageId:'option', preferredTimeWindow:'window', notes:'memo', serviceDate:'date', teeTime:'time', courseId:'option', players:'count', holes:'holes', addOnIds:'options' },
   'attraction-tickets': { serviceDate:'date', slotId:'option', ticketTypeId:'option', ageBandId:'option' },
-  experiences: { serviceDate:'date', slotId:'option', variantId:'option', adults:'count', childAges:'ages', tierCounts:'tierCounts',pickupZoneId:'option',hotel:'hotel',notes:'dailyMemo',currency:'currency',estimateToken:'token' },
+  experiences: { stayId:'option', occasionId:'option', coupleNotes:'coupleMemo', serviceDate:'date', slotId:'option', variantId:'option', adults:'count', childAges:'ages', tierCounts:'tierCounts',pickupZoneId:'option',hotel:'hotel',notes:'dailyMemo',currency:'currency',estimateToken:'token' },
   dining: { serviceDate:'date', seatingTime:'time', menuId:'option', guests:'count', dietaryRestrictionCodes:'options' },
   cruises: { departureDate:'date', sailingId:'option', cabinTypeId:'option', cabinCount:'count', occupancy:'occupancy' },
   'spa-wellness': { serviceDate:'date', startTime:'time', treatmentId:'option', durationMinutes:'count', guests:'count' },
@@ -19,6 +19,7 @@ const id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(va
 const checks = {
   date: value => typeof value === 'string' && isValidCalendarDate(value),
   window: value => ['morning','afternoon','flexible'].includes(value),
+  coupleMemo: value => typeof value==='string' && value.length<=1000 && !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value),
   memo: value => typeof value==='string' && value.length<=500 && !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value),
   time: value => typeof value === 'string' && /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(value),
   count: value => integer(value, 1, 999),
@@ -46,8 +47,9 @@ export function normalizeConfiguration(kind, raw) {
   if (Object.keys(raw).some(key => key !== 'kind' && !Object.hasOwn(fields, key))) return null;
   const normalized = { kind };
   for (const [field, type] of Object.entries(fields)) {
+    if (['stayId','occasionId','coupleNotes'].includes(field)&&!raw.stayId&&!raw.occasionId&&!raw.coupleNotes)continue;
     // Keep persisted legacy selections byte-compatible unless Daily Tour is selected.
-    if(field==='serviceDate'&&kind==='private-tours'&&!raw.tierCounts)continue;
+    if(field==='serviceDate'&&kind==='private-tours'&&!raw.tierCounts&&!raw.stayId)continue;
     if (['tierCounts','pickupZoneId','hotel','notes','currency','estimateToken'].includes(field) && ['experiences','private-tours'].includes(kind) && !raw.tierCounts) continue;
     const value = raw[field] ?? (['ages', 'options', 'occupancy'].includes(type) ? [] : null);
     if (value !== null && !checks[type](value)) return null;

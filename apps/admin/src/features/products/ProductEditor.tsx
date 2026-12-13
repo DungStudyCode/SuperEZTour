@@ -1,4 +1,5 @@
 import {GolfEditor} from './golf/Golf';
+import {HoneymoonEditor} from './Honeymoon';
 import {DailyTourEditor} from './daily-tour/DailyTour';
 import {MixedMediaOrder,mixedMediaItems,replaceKindOrder} from './media/MixedMediaOrder';
 import {adminMediaUrl} from './MediaLibrary';
@@ -36,9 +37,10 @@ const placeIds=['ha-noi','da-nang','sa-pa','ha-long','ninh-binh','hue','nha-tran
 
 export function ProductEditor(){
   const {category,productId}=useParams(),{api,state}=useSession();
-  const query=useQuery({queryKey:['catalog-draft',state.kind==='ready'?state.identity.id:null,productId],enabled:category!=='golf'&&category!=='daily-tours'&&Boolean(productId),
+  const query=useQuery({queryKey:['catalog-draft',state.kind==='ready'?state.identity.id:null,productId],enabled:category!=='golf'&&category!=='honeymoon'&&category!=='daily-tours'&&Boolean(productId),
     queryFn:({signal})=>api.get<CatalogDraft>('/catalog/drafts/'+productId,'catalog_draft',signal)});
   if(category==='golf')return <GolfEditor key={productId||'new'} id={productId}/>;
+  if(category==='honeymoon')return <HoneymoonEditor key={productId||'new'} id={productId}/>;
   if(category==='daily-tours')return <DailyTourEditor key={productId||'new'} id={productId}/>;
   if(!category||!isEditorKind(category))return <Navigate to="/products" replace/>;
   if(category==='private-tours'&&!productId)return <PrivateTourStart/>;

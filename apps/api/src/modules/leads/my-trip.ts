@@ -2,6 +2,7 @@ import {marketRows} from '../catalog/market-prices.ts';
 import {currencyPolicy} from '../catalog/currency.ts';
 import {priceForMarket,tripMoney,tripUnits} from '@superez/contracts/marketplace';
 import {readCourse,estimateGolf} from '../catalog/golf.ts';
+import {readHoneymoon,coupleSelection} from '../catalog/honeymoon.ts';
 import {readDailyTour,estimateDaily} from '../catalog/daily-tour.ts';
 ﻿import { KNOWN_DESTINATIONS } from '@superez/contracts';
 import { normalizeConfiguration, tripFields } from '@superez/contracts/my-trip';
@@ -80,7 +81,14 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
     const course=item.categoryId==='golf'?readCourse(product.content):undefined;
     const daily=readDailyTour(product.content);
     let dailyResult;
-    if(daily){
+    let honeymoon;
+    const h=/(^|-)honeymoon(-|$)/.test(product.slug)?await readHoneymoon(db,item.productId,product.revision):undefined;
+    if(h){
+      if(item.estimate||item.quantity!==1)reject(path,'INVALID_CONFIGURATION');
+      honeymoon=coupleSelection(h,configuration);
+    }else if(configuration.stayId||configuration.occasionId||configuration.coupleNotes){
+      reject(path,'INVALID_CONFIGURATION');
+    }else if(daily){
       const {rows:[locked]}=await db.query('SELECT revision FROM superez_catalog.products WHERE id=$1 FOR SHARE',[item.productId]);
       if(locked?.revision!==product.revision)reject(path,'PRODUCT_CHANGED');
       dailyResult=estimateDaily(daily,configuration,product.revision,policy,now);
@@ -121,7 +129,7 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
       rate:policy?.rate??null,rateRevision:policy?.revision??null,roundingStep:policy?.step??null}:null;
     if (item.estimate?.amount !== estimate?.amount || item.estimate?.currency !== estimate?.currency
       || item.estimate?.pricingRevision !== estimate?.pricingRevision) reject(path, 'ESTIMATE_CHANGED');
-    items.push({ ...(priceSnapshot && {priceSnapshot}), ...(dailyResult&&{dailyTour:dailyResult}), ...(golf && {golf}), itemId: item.itemId, productId: item.productId, categoryId: item.categoryId,
+    items.push({ ...(honeymoon&&{honeymoon}), ...(priceSnapshot && {priceSnapshot}), ...(dailyResult&&{dailyTour:dailyResult}), ...(golf && {golf}), itemId: item.itemId, productId: item.productId, categoryId: item.categoryId,
       destinationId: item.destinationId, quantity: item.quantity, configuration, productRevision: product.revision,
       name: { ko: product.name_ko, vi: product.name_vi }, estimate, estimateState: estimate ? 'VALID' : 'QUOTE_REQUIRED' });
   }

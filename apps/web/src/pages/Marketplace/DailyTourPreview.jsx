@@ -3,7 +3,9 @@ import {useState,useEffect} from 'react';
 import DailyTourExperience from '../../features/commerce/product-detail/daily-tour/DailyTourExperience';
 import {productPlaceLabel} from './marketplaceData';
 
-export default function DailyTourPreview(){
+import Honeymoon from '../../features/commerce/product-detail/Honeymoon';
+export default function DailyTourPreview({honeymoon=false}){
+  const Renderer=honeymoon?Honeymoon:DailyTourExperience;
   const {productId}=useParams(),[params,setParams]=useSearchParams();
   const [data,set]=useState();
   const locale=params.get('lang')==='vi'?'vi':'ko';
@@ -15,7 +17,7 @@ export default function DailyTourPreview(){
       if(loading)return;
       loading=true;
       try{
-        const response=await fetch('/api/v1/admin/catalog/daily-tours/'+encodeURIComponent(productId)+'/preview',{cache:'no-store',signal:abort.signal});
+        const response=await fetch('/api/v1/admin/catalog/'+(honeymoon?'honeymoon':'daily-tours')+'/'+encodeURIComponent(productId)+'/preview',{cache:'no-store',signal:abort.signal});
         const next=response.ok?await response.json():null;
         if(!abort.signal.aborted)set(next);
       }catch{if(!abort.signal.aborted)set(null)}
@@ -25,8 +27,8 @@ export default function DailyTourPreview(){
     refresh();
     window.addEventListener('focus',refresh);
     return ()=>{abort.abort();window.removeEventListener('focus',refresh)};
-  },[productId]);
+  },[productId,honeymoon]);
   if(!data)return <main className="daily-access">{data===undefined?'…':<a href="/admin/login" target="_blank" rel="noreferrer">{tr('관리자 로그인 후 이 탭으로 돌아오세요.','Đăng nhập Admin rồi quay lại tab này.')}</a>}</main>;
   return <><nav className="daily-locales">{['ko','vi'].map(lang=><button key={lang} aria-pressed={locale===lang} onClick={()=>setParams({lang},{replace:true,preventScrollReset:true})}>{lang==='ko'?'한국어':'Tiếng Việt'}</button>)}</nav>
-    <DailyTourExperience key={data.id+'-'+data.revision} preview product={data} tr={tr} locale={locale} place={productPlaceLabel(data,locale)} returnTo="/marketplace?category=daily-tours"/></>;
+    <Renderer key={data.id+'-'+data.revision} preview product={data} tr={tr} locale={locale} place={productPlaceLabel(data,locale)} returnTo="/marketplace?category=daily-tours"/></>;
 }

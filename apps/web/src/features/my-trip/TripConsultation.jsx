@@ -15,6 +15,7 @@ export default function TripConsultation({
   refresh,
   onOpenGeneralConsultation,
 }) {
+  const couple=trip.items.length===1&&trip.items[0].configuration?.stayId;
   const customer = useCustomerAccount()?.profile;
   const attempt = useRef(null);
   const busy = useRef(false);
@@ -25,11 +26,11 @@ export default function TripConsultation({
     if (!enabled || busy.current || state?.state === 'success') return;
     const form = new FormData(event.currentTarget);
     if (!attempt.current) {
-      const adults = Number(form.get('adults'));
-      const children = Number(form.get('children'));
-      const departureDate = trip.travelWindow?.startDate ?? null;
+      const adults = couple?2:Number(form.get('adults'));
+      const children = couple?0:Number(form.get('children'));
+      const departureDate = couple?trip.items[0].configuration.serviceDate:trip.travelWindow?.startDate ?? null;
       const days =
-        departureDate && trip.travelWindow?.endDate
+        !couple && departureDate && trip.travelWindow?.endDate
           ? Math.round(
               (Date.parse(trip.travelWindow.endDate) - Date.parse(departureDate)) / 86400000
             ) + 1
@@ -151,7 +152,7 @@ export default function TripConsultation({
           <input type="email" name="email" defaultValue={customer?.email ?? ""} required maxLength={254} placeholder="email@example.com" />
         </label>
 
-        <div className="mt-consult-grid-2">
+        {couple?<p>{tr('성인 2명','2 người lớn')}</p>:<div className="mt-consult-grid-2">
           <label className="mt-field">
             <span>{tr('성인 *', 'Người lớn *')}</span>
             <input
@@ -174,7 +175,7 @@ export default function TripConsultation({
               required
             />
           </label>
-        </div>
+        </div>}
 
         <label className="mt-consult-consent">
           <input type="checkbox" name="consent" required />

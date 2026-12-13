@@ -85,7 +85,7 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
  {lead.myTrip.destinationIds.map(id=><div key={id}>
    <h4>{destinations[id]??id}{id===lead.myTrip?.primaryDestinationId?' · Điểm đến chính':''}</h4>
    <ul>{lead.myTrip?.items.filter(item=>item.destinationId===id).map(item=><li key={item.itemId}>
-     <strong>{item.name.vi}</strong>{' · '}{item.golf ? [item.golf.title.vi,item.configuration.players+' golfer',({morning:'Sáng',afternoon:'Chiều',flexible:'Linh hoạt'} as Record<string,string>)[item.configuration.preferredTimeWindow||'']].join(' · ') : item.quantity}{' · '}
+     <strong>{item.name.vi}</strong>{' · '}{item.honeymoon ? ['Honeymoon · 2',item.honeymoon.stay.vi,item.honeymoon.occasion.vi,item.honeymoon.notes].filter(Boolean).join(' · ') : item.golf ? [item.golf.title.vi,item.configuration.players+' golfer',({morning:'Sáng',afternoon:'Chiều',flexible:'Linh hoạt'} as Record<string,string>)[item.configuration.preferredTimeWindow||'']].join(' · ') : item.quantity}{' · '}
      {[item.configuration.departureDate??item.configuration.serviceDate??item.configuration.checkIn,item.configuration.checkOut].filter(Boolean).join(' – ')||'Chưa chốt ngày'}{' · '}
      {item.estimate?new Intl.NumberFormat('vi-VN',{style:'currency',currency:item.estimate.currency}).format(item.estimate.amount):'Cần báo giá'}
    </li>)}</ul>

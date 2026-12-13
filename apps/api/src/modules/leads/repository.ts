@@ -67,7 +67,7 @@ export async function persistLead(pool: Pool, input: LeadRequest, attempt: strin
         throw new ApiError(422,'VALIDATION_FAILED',[{path:'privateTour',code:error.code}]);
       }
     }
-    const tripSnapshot = input.myTrip ? await snapshotMyTrip(db, input.myTrip, input.destinationId, now, ['golf-pdp','daily-tour-pdp'].includes(entry.source)?entry.route:undefined,entry.locale) : null;
+    const tripSnapshot = input.myTrip ? await snapshotMyTrip(db, input.myTrip, input.destinationId, now, ['golf-pdp','daily-tour-pdp','honeymoon-pdp'].includes(entry.source)?entry.route:undefined,entry.locale) : null;
     let row: ReceiptRow | undefined;
     for (let i = 0; i < 3 && !row; i += 1) {
       const result = await db.query<ReceiptRow>(`

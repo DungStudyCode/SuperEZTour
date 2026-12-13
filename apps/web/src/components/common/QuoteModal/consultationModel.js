@@ -102,8 +102,8 @@ export function buildConsultationPayload(draft, { config, locale, today }) {
     status: 'valid',
     payload: {
       ...(draft.privateTour ? { privateTour: draft.privateTour } : {}),
-      schemaVersion: draft.golfSnapshot || draft.dailyTourSnapshot ? 2 : CONSULTATION_SCHEMA_VERSION,
-      ...((draft.golfSnapshot || draft.dailyTourSnapshot) ? {myTrip:draft.golfSnapshot || draft.dailyTourSnapshot} : {}),
+      schemaVersion: draft.honeymoonSnapshot || draft.golfSnapshot || draft.dailyTourSnapshot ? 2 : CONSULTATION_SCHEMA_VERSION,
+      ...((draft.honeymoonSnapshot || draft.golfSnapshot || draft.dailyTourSnapshot) ? {myTrip:draft.honeymoonSnapshot || draft.golfSnapshot || draft.dailyTourSnapshot} : {}),
       requestId: draft.requestId,
       destinationId: draft.destinationId,
       entry: { ...draft.entry, locale },
@@ -134,11 +134,12 @@ export function quickSeed(legacy, options = {}) {
   const ids = (values) => Array.isArray(values) ? values.filter((id) => typeof id === 'string' && /^[a-z0-9-]+$/.test(id)) : [];
   return {
     requestId: legacy.sessionId, destinationId: legacy.destinationId,
+    ...(options.honeymoonSnapshot ? {honeymoonSnapshot:options.honeymoonSnapshot,honeymoonDisplay:options.honeymoonDisplay} : {}),
     ...(options.golfSnapshot ? {golfSnapshot:options.golfSnapshot} : {}),
     ...(options.dailyTourSnapshot ? {dailyTourSnapshot:options.dailyTourSnapshot} : {}),
-    entry: { source: options.dailyTourSnapshot ? 'daily-tour-pdp' : options.golfSnapshot ? 'golf-pdp' : legacy.source, route: legacy.route },
+    entry: { source: options.honeymoonSnapshot ? (legacy.source==='my-trip'?'my-trip':'honeymoon-pdp') : options.dailyTourSnapshot ? 'daily-tour-pdp' : options.golfSnapshot ? 'golf-pdp' : legacy.source, route: legacy.route },
     latestSource: legacy.source,
-    departure: (options.privateTour || options.golfSnapshot || options.dailyTourSnapshot) && snapshot?.departureDate
+    departure: (options.honeymoonSnapshot || options.privateTour || options.golfSnapshot || options.dailyTourSnapshot) && snapshot?.departureDate
       ? { status: 'exact', date: snapshot.departureDate } : { status: 'undecided', date: null },
     duration: integer(days, 1) ? { status: 'fixed', days } : { status: 'undecided', days: null },
     guests, name: '', method: consultationConfig[legacy.destinationId]?.verified.kakao ? 'kakao' : 'phone',

@@ -4,6 +4,7 @@ import { registerStayQuotes } from '../leads/stay-quotes.ts';
 import {marketRows} from './market-prices.ts';
 import {currencyPolicy} from './currency.ts';
 import {readCourse,isCourse,estimateGolf} from './golf.ts';
+import {readHoneymoon} from './honeymoon.ts';
 import {readDailyTour,dailySection,estimateDaily,publicDailyTour,object} from './daily-tour.ts';
 import {mediaKey,readDisplay} from './media-storage.ts';
 import type {SupportedMediaMime} from './media-storage.ts';
@@ -188,7 +189,18 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
   const listing = async (query: Query) => {
     const { sql, args, page, limit } = composeListing(query);
     const { rows } = await pool.query<ProductRow>(`SELECT ${cardColumns} FROM ${source} ${sql}`, args);
-    return { items: rows.slice(0, limit).map(card), page, limit, hasMore: rows.length > limit };
+    const items=rows.slice(0,limit).map(card);
+    const couples=items.filter(x=>/(^|-)honeymoon(-|$)/.test(x.slug)&&!x.illustrative);
+    if(couples.length){
+      const result=await pool.query(`SELECT h.product_id,h.document->'highlights' AS highlights
+        FROM superez_catalog.honeymoon_management h JOIN superez_catalog.published_products p ON p.id=h.product_id
+        WHERE h.product_id=ANY($1::uuid[])`,[couples.map(x=>x.id)]);
+      for(const {product_id,highlights} of result.rows){
+        const product=couples.find(x=>x.id===product_id);
+        if(product&&Array.isArray(highlights))Object.assign(product,{highlights:{ko:highlights.map(x=>x.ko),vi:highlights.map(x=>x.vi)}});
+      }
+    }
+    return {items,page,limit,hasMore:rows.length>limit};
   };
   app.get<{ Querystring: Query }>(prefix + '/products', { schema: { querystring: productQuery }, config: rate },
     async request => listing(request.query));
@@ -219,12 +231,14 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
   app.get<{ Params: { slug: string } }>(prefix + '/products/:slug', { schema: { params: slugParams, querystring: emptyQuery }, config: rate },
     async request => {
       const row = await lookup(request.params.slug);
+      const honeymoon=/(^|-)honeymoon(-|$)/.test(row.slug)&&!row.illustrative?await readHoneymoon(pool,row.id,row.revision):undefined;
       const accommodation = row.category_id==='accommodation'&&!row.illustrative
         ? await readPublishedAccommodation(pool, row.id)
         : undefined;
       return {
         ...card(row), overview: pair(row.overview_ko, row.overview_vi), revision: row.revision,
-        updatedAt: row.updated_at.toISOString(), media: row.media, content: row.content.filter(s=>!dailySection(s)&&!(row.category_id==='golf'&&isCourse(s))), itinerary: row.itinerary ?? [], placements: row.placements,
+        updatedAt: row.updated_at.toISOString(), media: row.media, content: honeymoon?[]:row.content.filter(s=>!dailySection(s)&&!(row.category_id==='golf'&&isCourse(s))), itinerary: row.itinerary ?? [], placements: row.placements,
+        ...(honeymoon?{honeymoon}:{}),
         ...(readDailyTour(row.content)?{dailyTour:publicDailyTour(readDailyTour(row.content)!,await currencyPolicy(pool))}:{}),
         ...(row.secondary_destination_ids?.length ? {secondaryDestinationIds:row.secondary_destination_ids} : {}),
         ...(row.category_id==='golf' ? {golf:readCourse(row.content)} : {}),

@@ -65,7 +65,11 @@ function DraftContent({ initialProduct, locale, tr }) {
   </>;
 }
 
+import DailyTourPreview from './DailyTourPreview';
 export default function AdminCatalogPreview() {
+  return new URLSearchParams(location.search).get('category')==='honeymoon'?<DailyTourPreview honeymoon/>:<CatalogPreview/>;
+}
+function CatalogPreview() {
   const { productId } = useParams();
   const { language, setLanguage } = useLanguage();
   const locale = language === 'vi' ? 'vi' : 'ko';

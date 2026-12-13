@@ -221,7 +221,7 @@ function QuickConsultationEditor({ onClose }) {
             <form ref={form} onSubmit={submit} noValidate>
               <fieldset className="hqc-attempt-fields" disabled={locked} aria-busy={state === 'submitting'}>
               {draft.tourDisplay && <p>{draft.tourDisplay.name?.[language]} · {draft.tourDisplay.options?.[language]}</p>}
-              <fieldset disabled={Boolean(draft.privateTour)}>
+              {draft.honeymoonSnapshot ? <div className="hqc-notice"><strong>{language==='ko'?'성인 2명':'2 người lớn'}</strong><p>{draft.honeymoonDisplay.join(' · ')}</p></div> : <fieldset disabled={Boolean(draft.privateTour)}>
                 <legend>{l.plan}</legend>
                 <div className="hqc-grid hqc-plan-grid">
                   <div className="hqc-field">
@@ -281,7 +281,7 @@ function QuickConsultationEditor({ onClose }) {
                   ))}
                 </div>
                 {error('guests')}
-              </fieldset>
+              </fieldset>}
               <fieldset disabled={production}>
                 <legend>{l.contact}</legend>
                 <div className="hqc-grid hqc-contact-grid">
@@ -342,7 +342,7 @@ function QuickConsultationEditor({ onClose }) {
               </div>
               </fieldset>
               <div className="hqc-actions">
-                <button className="hqc-submit" type="submit" disabled={production || locked || !!draft.pending}>
+                <button className="hqc-submit" type="submit" disabled={production || locked || !!draft.pending || Boolean(draft.honeymoonSnapshot&&!quickPolicy)}>
                   {state === 'submitting' ? feedback.submitting : l.submit}<ArrowRight size={18} aria-hidden="true" />
                 </button>
                 {state && <div className="hqc-notice" ref={statusPanel} tabIndex={-1} role={state === 'submitting' ? 'status' : 'alert'}>

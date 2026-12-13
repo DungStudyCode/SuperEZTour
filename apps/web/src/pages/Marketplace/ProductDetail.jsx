@@ -7,6 +7,7 @@ import { useConsultation } from '../../context/ConsultationContext';
 import { useLanguage } from '../../context/LanguageContext';
 import ProductDetailFoundation from '../../features/commerce/product-detail/ProductDetailFoundation';
 import GolfExperience from '../../features/commerce/product-detail/golf/GolfExperience';
+import Honeymoon from '../../features/commerce/product-detail/Honeymoon';
 import DailyTourExperience from '../../features/commerce/product-detail/daily-tour/DailyTourExperience';
 import getAccommodationExperience from '../../features/commerce/product-detail/accommodation/AccommodationExperience';
 import getPrivateTourExperience from '../../features/commerce/product-detail/private-tour/PrivateTourExperience';
@@ -20,7 +21,12 @@ import './Marketplace.css';
 export default function ProductDetail() {
   const { slug } = useParams();
   const { state } = useLocation();
-  const { isKorean } = useLanguage();
+  const { isKorean, setLanguage } = useLanguage();
+  const { search } = useLocation();
+  useEffect(()=>{
+    const lang=new URLSearchParams(search).get('lang');
+    if (/(^|-)honeymoon(-|$)/.test(slug)&&['ko','vi'].includes(lang)) setLanguage(lang);
+  },[slug,search]);
   const { openNewConsultation } = useConsultation();
   const locale = isKorean ? 'ko' : 'vi';
   const tr = (ko, vi) => isKorean ? ko : vi;
@@ -37,7 +43,8 @@ export default function ProductDetail() {
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [slug]);
   return <>
     <Header onOpenQuoteModal={openNewConsultation} />
-    {product && marketCategory(product)==='daily-tours' ? <DailyTourExperience key={product.id} {...{product,tr,locale,returnTo,place,openNewConsultation}} />
+    {product?.honeymoon ? <Honeymoon key={product.id} {...{product,tr,locale,place,openNewConsultation}} />
+    : product && marketCategory(product)==='daily-tours' ? <DailyTourExperience key={product.id} {...{product,tr,locale,returnTo,place,openNewConsultation}} />
     : product?.categoryId === 'golf' ? <GolfExperience key={product.id} {...{product, tr, locale, returnTo, place, openNewConsultation}}
       suggestions={destinationCatalog.data?.items ?? []} />
     : product ? <ProductDetailFoundation key={product.id} product={product} tr={tr} locale={locale}

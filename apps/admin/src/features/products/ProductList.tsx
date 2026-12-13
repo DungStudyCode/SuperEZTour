@@ -1,4 +1,5 @@
 import {GolfList} from './golf/Golf';
+import {HoneymoonList} from './Honeymoon';
 import {DailyTourList} from './daily-tour/DailyTour';
 import { marketPrice, priceFallback, marketCategory } from '@superez/contracts/marketplace';
 import {adminMediaUrl} from './MediaLibrary';
@@ -21,6 +22,7 @@ export function ProductList(){
   const {t}=useLocale();
   const {category}=useParams();
   if(category==='golf')return <GolfList/>;
+  if(category==='honeymoon')return <HoneymoonList/>;
   if(category==='daily-tours')return <DailyTourList/>;
   if(category==='private-tours')return <PrivateTourList/>;
   if(category==='accommodation')return <AccommodationList/>;
