@@ -80,7 +80,7 @@
   align-items: center;
   gap: 0.45rem;
   color: #FFB52B;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -93,7 +93,7 @@
 }
 
 .vehicle-3d-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: clamp(1.85rem, 3.2vw, 2.6rem);
   font-weight: 700;
   color: #FFFFFF;
@@ -102,7 +102,7 @@
 }
 
 .vehicle-3d-subtitle {
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: clamp(0.85rem, 1vw, 0.94rem);
   color: rgba(255, 255, 255, 0.78);
   margin: 0;
@@ -126,7 +126,7 @@
   background: rgba(10, 28, 58, 0.65);
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: rgba(255, 255, 255, 0.78);
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.82rem;
   font-weight: 600;
   padding: 0.48rem 1.15rem;
@@ -226,7 +226,7 @@
   padding: 0.4rem 0.85rem;
   border-radius: 9999px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.74rem;
   color: #FFFFFF;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
@@ -279,7 +279,7 @@
   -webkit-backdrop-filter: blur(12px);
   color: #34D399;
   border: 1px solid rgba(52, 211, 153, 0.35);
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.73rem;
   font-weight: 600;
   padding: 0.35rem 0.85rem;
@@ -308,7 +308,7 @@
 }
 
 .hud-model-code {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -319,7 +319,7 @@
 }
 
 .hud-vehicle-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: clamp(1.35rem, 1.8vw, 1.6rem);
   font-weight: 700;
   color: #FFFFFF;
@@ -357,7 +357,7 @@
 
 .hud-cap-label {
   display: block;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.68rem;
   color: rgba(255, 255, 255, 0.6);
   text-transform: uppercase;
@@ -367,7 +367,7 @@
 
 .hud-cap-val {
   display: block;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.88rem;
   font-weight: 700;
   color: #FFFFFF;
@@ -379,7 +379,7 @@
 }
 
 .hud-feat-heading {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.74rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -398,7 +398,7 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.8rem;
   color: rgba(255, 255, 255, 0.82);
   line-height: 1.35;
@@ -424,14 +424,14 @@
 }
 
 .hud-ideal-badge {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-weight: 700;
   color: #FFB52B;
   flex-shrink: 0;
 }
 
 .hud-ideal-text {
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   color: rgba(255, 255, 255, 0.85);
 }
 
@@ -443,7 +443,7 @@
   background: #FF681E;
   border: 1px solid #FF681E;
   color: #FFFFFF;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;

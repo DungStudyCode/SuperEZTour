@@ -13,25 +13,27 @@
  * ratings, awards, commercial products, or service commitments.
  */
 
+import { DA_NANG_HOME_HERO_SRC, getDaNangMediaSrc } from '../../../data/media/da-nang.media';
+
 export const DA_NANG_STORY_MEDIA = Object.freeze({
-  firstImpression: '/assets/destinations/da-nang/film/da-nang-arrival-panorama.jpg',
-  firstImpressionFallback: '/assets/home/hero/da-nang.webp',
+  firstImpression: getDaNangMediaSrc('city-arrival-panorama'),
+  firstImpressionFallback: DA_NANG_HOME_HERO_SRC,
   whyDaNang: Object.freeze({
-    sea: '/assets/destinations/da-nang/film/da-nang-identity-nature.jpg',
-    city: '/assets/destinations/da-nang/film/da-nang-identity-modern.jpg',
-    people: '/assets/destinations/da-nang/film/da-nang-why-people.jpg',
+    sea: getDaNangMediaSrc('beach-my-khe-morning'),
+    city: getDaNangMediaSrc('city-han-dragon-bridge'),
+    people: getDaNangMediaSrc('lifestyle-coastal-coffee'),
   }),
   holidayStyles: Object.freeze({
-    family: '/assets/destinations/da-nang/film/da-nang-holiday-family.jpg',
-    couple: '/assets/destinations/da-nang/film/da-nang-holiday-couple.jpg',
-    golf: '/assets/destinations/da-nang/film/da-nang-holiday-golf.jpg',
-    relaxation: '/assets/destinations/da-nang/film/da-nang-holiday-relaxation.jpg',
+    family: getDaNangMediaSrc('holiday-family-resort'),
+    couple: getDaNangMediaSrc('holiday-couple-sunset'),
+    golf: getDaNangMediaSrc('holiday-coastal-golf'),
+    relaxation: getDaNangMediaSrc('holiday-resort-spa'),
   }),
   centralVietnam: Object.freeze({
-    danang: '/assets/destinations/da-nang/film/da-nang-arrival-panorama.jpg',
-    hoian: '/assets/destinations/da-nang/film/da-nang-identity-heritage.jpg',
-    myson: '/assets/destinations/da-nang/film/central-my-son.jpg',
-    hue: '/assets/destinations/da-nang/film/central-hue.jpg',
+    danang: getDaNangMediaSrc('city-arrival-panorama'),
+    hoian: getDaNangMediaSrc('heritage-hoi-an-lanterns'),
+    myson: getDaNangMediaSrc('heritage-my-son-sanctuary'),
+    hue: getDaNangMediaSrc('heritage-hue-citadel'),
   }),
 });
 

@@ -8,7 +8,7 @@
   background-color: #F8F5EC;
   color: var(--dest-navy, #081D42);
   padding: clamp(4.5rem, 7vw, 6.75rem) 0;
-  font-family: var(--font-sans, 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   word-break: keep-all;
   overflow-wrap: break-word;
   border-top: 1px solid rgba(8, 29, 66, 0.08);
@@ -73,7 +73,7 @@
 
 .dn-journal__title {
   margin: 0;
-  font-family: var(--font-serif, 'Playfair Display', 'Noto Serif KR', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: clamp(2rem, 3.4vw, 2.85rem);
   font-weight: 700;
   line-height: 1.2;
@@ -182,7 +182,7 @@
 
 .dn-journal__feature-headline {
   margin: 0 0 0.9rem 0;
-  font-family: var(--font-serif, 'Playfair Display', 'Noto Serif KR', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.45rem, 2.2vw, 1.95rem);
   font-weight: 700;
   line-height: 1.36;
@@ -200,7 +200,7 @@
   margin: 0 0 1.5rem 0;
   padding: 0.85rem 0 0.85rem 1.15rem;
   border-left: 2px solid #C26A27;
-  font-family: var(--font-serif, 'Playfair Display', 'Noto Serif KR', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: 0.98rem;
   line-height: 1.68;
   color: #1E3356;
@@ -273,7 +273,7 @@
 }
 
 .dn-journal__dispatch-num {
-  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: 0.86rem;
   font-weight: 700;
   color: #9A5B25;
@@ -292,7 +292,7 @@
 
 .dn-journal__dispatch-title {
   margin: 0 0 0.45rem 0;
-  font-family: var(--font-serif, 'Playfair Display', 'Noto Serif KR', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: 1.08rem;
   font-weight: 700;
   line-height: 1.44;
@@ -447,7 +447,7 @@
 
 .dn-journal-reader__headline {
   margin: 0.4rem 0 1.15rem 0;
-  font-family: var(--font-serif, 'Playfair Display', 'Noto Serif KR', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.4rem, 2.2vw, 1.8rem);
   line-height: 1.38;
   color: var(--dest-navy, #081D42);
@@ -458,7 +458,7 @@
   padding: 0.85rem 1.1rem;
   background: #F4EFE3;
   border-left: 3px solid #B45309;
-  font-family: var(--font-serif, 'Playfair Display', 'Noto Serif KR', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: 0.96rem;
   line-height: 1.68;
   color: #1E3356;

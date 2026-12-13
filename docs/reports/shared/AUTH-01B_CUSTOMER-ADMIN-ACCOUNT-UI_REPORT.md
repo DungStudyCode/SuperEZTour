@@ -6,6 +6,12 @@ AUTH-01 và AUTH-01B đã được Product Owner nghiệm thu. UI FREEZE · 2026
 
 ## AUTH-06 · PUBLIC_REGISTRATION_DEPLOYED · 13/12/2026
 
+51cca50 · API 20261213-084802-51cca50-99372424 và Web 20261213-084855-51cca50-1d0bc200. Đăng ký public-password tạo phiên tiêu chuẩn cùng transaction, gửi cookie sau commit. Header đọc lại session, đồng bộ My Trip và đóng modal tại trang hiện tại. Bỏ màn hình thành công. Email giữ trạng thái chưa xác minh.
+
+Typecheck và 45/45 unit test API đạt. Hai suite tích hợp đạt với Chrome và PostgreSQL cô lập sau một lần timeout khi tìm nút tạo chuyến trước đăng ký. Kiểm tra modal, Header, URL, vị trí cuộn, cookie, tách origin, logout và phiên sau thu hồi. Sau phát hành trên hai origin, Chrome mở form, ready và Accommodation 200, đăng ký rỗng 422, phiên khách và Admin Customers 401. Không tạo tài khoản kỹ thuật trên production.
+
+### Lần phát hành trước
+
 Main 3b4ccda. Web Marketplace 20261213-083547-3b4ccda-9dd5e726 và Shared API 20261213-083647-3b4ccda-75c6a7b6. Hai trang [điều khoản](https://superez.site/terms) và [quyền riêng tư](https://superez.site/privacy) KO/VI khớp bản công bố ACCOUNT-2026-12-13-v1. Runtime public-password đã bỏ danh sách email. Email vẫn chưa xác minh, không ghép lịch sử theo địa chỉ. Không bật email, Kakao hay Live Intake.
 
 155 kiểm thử và hai suite tích hợp trên PostgreSQL cô lập đạt. Chrome truy cập thẳng localhost và apex, config cho đăng ký, mở được form và chặn mật khẩu yếu. Request rỗng đăng ký và đăng nhập trả 422, logout khách 200, session khách và Admin Customers 401, ready và Accommodation 200. API không restart sau phát hành. Kiểm duyệt tự động từ chối tạo tài khoản kỹ thuật trên canonical vì dữ liệu sẽ tồn tại sau đăng xuất. Chưa kiểm chứng đăng ký thành công và phiên đăng nhập thực trên production ở chế độ mới.

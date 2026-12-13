@@ -88,7 +88,7 @@
   align-items: center;
   gap: 0.45rem;
   color: #D4B478;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -101,7 +101,7 @@
 }
 
 .interactive-3d-map-scene .map-3d-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: clamp(1.85rem, 3.2vw, 2.6rem);
   font-weight: 700;
   color: #F7F5F0;
@@ -117,7 +117,7 @@
   border: 1px solid rgba(212, 180, 120, 0.35);
   padding: 0.55rem 1.15rem;
   border-radius: 9999px;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.82rem;
   color: #F7F5F0;
   backdrop-filter: blur(10px);
@@ -177,7 +177,7 @@
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(212, 180, 120, 0.32);
   color: #F7F5F0;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.75rem;
   font-weight: 600;
   padding: 0.45rem 0.95rem;
@@ -213,7 +213,7 @@
   -webkit-backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: #B8AB91;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -298,14 +298,14 @@
 }
 
 .interactive-3d-map-scene .marker-name {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: 0.78rem;
   font-weight: 700;
   color: #F7F5F0;
 }
 
 .interactive-3d-map-scene .marker-alt {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.64rem;
   font-weight: 700;
   color: #D4B478;
@@ -400,7 +400,7 @@
 }
 
 .interactive-3d-map-scene .fallback-hud-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: 1.3rem;
   font-weight: 700;
   color: #F7F5F0;
@@ -408,7 +408,7 @@
 }
 
 .interactive-3d-map-scene .fallback-hud-desc {
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.82rem;
   color: rgba(255, 255, 255, 0.8);
   line-height: 1.55;
@@ -420,7 +420,7 @@
   border: 1px solid rgba(212, 180, 120, 0.25);
   padding: 0.55rem 0.85rem;
   border-radius: 8px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 0.8rem;
   color: #D4B478;
   margin-bottom: 1.25rem;
@@ -434,7 +434,7 @@
 
 .interactive-3d-map-scene .fallback-selector-label {
   display: block;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.72rem;
   font-weight: 600;
   color: #B8AB91;
@@ -452,7 +452,7 @@
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: #F7F5F0;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.72rem;
   padding: 0.3rem 0.65rem;
   border-radius: 6px;
@@ -532,7 +532,7 @@
   background: rgba(8, 15, 28, 0.82);
   backdrop-filter: blur(8px);
   color: #D4B478;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -549,7 +549,7 @@
   background: rgba(8, 15, 28, 0.82);
   backdrop-filter: blur(8px);
   color: #FFFFFF;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.7rem;
   font-weight: 600;
   padding: 0.25rem 0.65rem;
@@ -567,7 +567,7 @@
 }
 
 .interactive-3d-map-scene .panel-route-index {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -577,7 +577,7 @@
 }
 
 .interactive-3d-map-scene .panel-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: 1.4rem;
   font-weight: 700;
   color: #F7F5F0;
@@ -586,7 +586,7 @@
 }
 
 .interactive-3d-map-scene .panel-slogan {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: 0.84rem;
   font-style: italic;
   color: #D4B478;
@@ -595,7 +595,7 @@
 }
 
 .interactive-3d-map-scene .panel-desc {
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.8rem;
   color: rgba(255, 255, 255, 0.8);
   line-height: 1.55;
@@ -615,7 +615,7 @@
 }
 
 .interactive-3d-map-scene .panel-tag-pill {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.68rem;
   color: #B8AB91;
   background: rgba(184, 171, 145, 0.1);
@@ -632,7 +632,7 @@
   background: transparent;
   border: 1.5px solid #D4B478;
   color: #D4B478;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.84rem;
   font-weight: 700;
   cursor: pointer;
@@ -672,7 +672,7 @@
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.74rem;
   color: rgba(255, 255, 255, 0.55);
   margin-top: 1.15rem;
@@ -912,7 +912,7 @@
 
 .interactive-3d-map-scene.is-travel-atlas .atlas-header-subtitle {
   margin: 0.25rem 0 0;
-  font-family: 'Be Vietnam Pro', var(--font-sans, sans-serif);
+  font-family: var(--font-primary);
   font-size: clamp(0.86rem, 1vw, 0.94rem);
   line-height: 1.45;
   color: #AAB5B8;
@@ -968,7 +968,7 @@
   border: 1px solid rgba(244, 239, 230, 0.12);
   background: rgba(28, 25, 22, 0.78);
   color: #A39B8E;
-  font-family: 'Manrope', var(--font-sans, sans-serif);
+  font-family: var(--font-primary);
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
@@ -1154,7 +1154,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.74rem;
   font-weight: 800;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
@@ -1216,7 +1216,7 @@
   color: #F4EFE6;
   padding: 0.24rem 0.58rem;
   border-radius: 6px;
-  font-family: 'Manrope', var(--font-sans, sans-serif);
+  font-family: var(--font-primary);
   font-size: 0.74rem;
   font-weight: 700;
   white-space: nowrap;
@@ -1400,7 +1400,7 @@
 }
 
 .interactive-3d-map-scene.is-travel-atlas .atlas-panel-category {
-  font-family: 'Manrope', var(--font-sans, sans-serif);
+  font-family: var(--font-primary);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -1463,7 +1463,7 @@
 }
 
 .interactive-3d-map-scene.is-travel-atlas .atlas-experiences-heading {
-  font-family: 'Manrope', var(--font-sans, sans-serif);
+  font-family: var(--font-primary);
   font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -1674,7 +1674,7 @@
 }
 
 .interactive-3d-map-scene.is-travel-atlas .atlas-nav-counter {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.78rem;
   font-weight: 700;
   color: #C4A474;
@@ -1861,7 +1861,7 @@
   border: 1px solid rgba(244, 239, 230, 0.14);
   background: transparent;
   color: #A39B8E;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.68rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -2100,7 +2100,7 @@
   background: rgba(8, 21, 38, 0.92);
   border: 1.75px solid rgba(212, 180, 120, 0.82);
   color: #F7F5F0;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -2161,7 +2161,7 @@
   background: rgba(6, 18, 34, 0.94);
   border: 1px solid rgba(212, 180, 120, 0.45);
   color: #F7F5F0;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.72rem;
   font-weight: 600;
   white-space: nowrap;
@@ -2242,7 +2242,7 @@
   border-radius: 999px;
   background: #D4B478;
   color: #061426;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.7rem;
   font-weight: 800;
 }
@@ -2283,7 +2283,7 @@
 
 .dn-atlas-spotlight-title {
   margin: 0;
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: clamp(1.08rem, 1.35vw, 1.28rem);
   font-weight: 700;
   line-height: 1.25;
@@ -2326,7 +2326,7 @@
   border: 1px solid #D4B478;
   background: #D4B478;
   color: #061426;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.82rem;
   font-weight: 700;
   display: inline-flex;
@@ -2631,7 +2631,7 @@
 }
 
 .dn-atlas-progress-phase {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.12em;

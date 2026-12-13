@@ -1,6 +1,7 @@
 /* ==========================================================================
-   WEB-UX-12 — Screen 04 · Signature Nature & Landscapes ("The Elements of Da Nang")
-   Luxury Travel Editorial × Cinematic Nature Documentary × Fine Art Magazine
+   WEB-UX-12 PA4 V2 — Screen 04 · Signature Nature & Landscapes
+   "THE ELEMENTS OF DA NANG"
+   Cinematic Nature Documentary × Luxury Travel Editorial × Interactive Experience
    Scoped strictly under .snl-root & .snl-lightbox-backdrop
    ========================================================================== */
 
@@ -10,8 +11,10 @@
   --snl-ivory: #f7f5ef;
   --snl-ivory-soft: #fbf9f4;
   --snl-gold: #c49d52;
-  --snl-gold-dark: #987433;
+  --snl-gold-light: #dfc183;
+  --snl-gold-dark: #8e6b2d;
   --snl-accent: #1c8a9e;
+  --snl-accent-light: #7ee0ec;
   --snl-accent-soft: rgba(28, 138, 158, 0.24);
   --snl-accent-glow: rgba(67, 198, 219, 0.34);
 
@@ -19,7 +22,7 @@
   width: 100%;
   background: var(--snl-deep);
   color: #f7f5ef;
-  font-family: var(--font-sans, 'Noto Sans KR', 'Manrope', 'Be Vietnam Pro', sans-serif);
+  font-family: var(--font-primary);
   overflow-x: clip;
   word-break: keep-all;
 }
@@ -34,74 +37,340 @@
 }
 
 /* ==========================================================================
-   SCENE 01 — WHERE MOUNTAINS MEET THE SEA (Cinematic Aerial Opening)
+   SIGNATURE SVG ICON MICRO-ANIMATIONS (6 Tailored Elemental Motions)
    ========================================================================== */
-.snl-opening {
-  position: relative;
-  width: 100%;
-  min-height: clamp(560px, 92svh, 880px);
-  display: flex;
-  align-items: flex-end;
-  overflow: hidden;
-  background: #061426;
-  padding: clamp(96px, 14vh, 148px) clamp(20px, 5vw, 72px) clamp(64px, 10vh, 108px);
+.snl-icon {
+  display: block;
+  overflow: visible;
 }
 
-/* Soft seamless tonal bridge from Screen 03 Warm Ivory into Nature Opening */
-.snl-opening::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 110px;
-  background: linear-gradient(180deg, rgba(247, 245, 239, 0.32) 0%, rgba(6, 20, 38, 0) 100%);
-  z-index: 3;
-  pointer-events: none;
+.snl-dock-item.is-active .snl-ico-wave-a,
+.snl-dock-item:hover .snl-ico-wave-a,
+.snl-pnav-card.is-active .snl-ico-wave-a,
+.snl-pnav-card:hover .snl-ico-wave-a,
+.snl-selector-card:hover .snl-ico-wave-a {
+  animation: snlWaveShift 2.6s ease-in-out infinite;
+}
+
+.snl-dock-item.is-active .snl-ico-wave-b,
+.snl-dock-item:hover .snl-ico-wave-b,
+.snl-pnav-card.is-active .snl-ico-wave-b,
+.snl-pnav-card:hover .snl-ico-wave-b,
+.snl-selector-card:hover .snl-ico-wave-b {
+  animation: snlWaveShift 2.6s ease-in-out 0.45s infinite reverse;
+}
+
+.snl-dock-item.is-active .snl-ico-sun,
+.snl-pnav-card.is-active .snl-ico-sun,
+.snl-pnav-card:hover .snl-ico-sun,
+.snl-selector-card:hover .snl-ico-sun {
+  animation: snlSunPulse 3.2s ease-in-out infinite;
+  transform-origin: 22.5px 9.5px;
+}
+
+.snl-dock-item.is-active .snl-ico-leaf,
+.snl-dock-item:hover .snl-ico-leaf,
+.snl-pnav-card.is-active .snl-ico-leaf,
+.snl-pnav-card:hover .snl-ico-leaf,
+.snl-selector-card:hover .snl-ico-leaf {
+  animation: snlLeafSway 3.2s ease-in-out infinite;
+  transform-origin: 16px 26px;
+}
+
+.snl-dock-item.is-active .snl-ico-cloud,
+.snl-dock-item:hover .snl-ico-cloud,
+.snl-pnav-card.is-active .snl-ico-cloud,
+.snl-pnav-card:hover .snl-ico-cloud,
+.snl-selector-card:hover .snl-ico-cloud {
+  animation: snlCloudDrift 3.6s ease-in-out infinite;
+}
+
+.snl-dock-item.is-active .snl-ico-ray,
+.snl-dock-item:hover .snl-ico-ray,
+.snl-pnav-card.is-active .snl-ico-ray,
+.snl-pnav-card:hover .snl-ico-ray,
+.snl-selector-card:hover .snl-ico-ray {
+  animation: snlRayBreath 2.8s ease-in-out infinite;
+}
+
+.snl-dock-item.is-active .snl-ico-ray--b,
+.snl-pnav-card.is-active .snl-ico-ray--b {
+  animation-delay: 0.7s;
+}
+
+.snl-dock-item.is-active .snl-ico-current,
+.snl-dock-item:hover .snl-ico-current,
+.snl-pnav-card.is-active .snl-ico-current,
+.snl-pnav-card:hover .snl-ico-current,
+.snl-selector-card:hover .snl-ico-current {
+  stroke-dasharray: 6 3;
+  animation: snlRiverFlow 2.2s linear infinite;
+}
+
+.snl-dock-item.is-active .snl-ico-current--b,
+.snl-pnav-card.is-active .snl-ico-current--b {
+  animation-duration: 2.8s;
+}
+
+.snl-dock-item.is-active .snl-ico-drop,
+.snl-dock-item:hover .snl-ico-drop,
+.snl-pnav-card.is-active .snl-ico-drop,
+.snl-pnav-card:hover .snl-ico-drop,
+.snl-selector-card:hover .snl-ico-drop {
+  animation: snlCascadeDrop 1.6s linear infinite;
+}
+
+.snl-dock-item.is-active .snl-ico-drop--b,
+.snl-pnav-card.is-active .snl-ico-drop--b {
+  animation-delay: 0.35s;
+}
+
+@keyframes snlWaveShift {
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  50% {
+    transform: translateX(1.6px);
+  }
+}
+
+@keyframes snlSunPulse {
+
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+@keyframes snlLeafSway {
+
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  50% {
+    transform: rotate(4.5deg);
+  }
+}
+
+@keyframes snlCloudDrift {
+
+  0%,
+  100% {
+    transform: translateX(-1.4px);
+  }
+
+  50% {
+    transform: translateX(1.8px);
+  }
+}
+
+@keyframes snlRayBreath {
+
+  0%,
+  100% {
+    opacity: 0.52;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes snlRiverFlow {
+  from {
+    stroke-dashoffset: 0;
+  }
+
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+@keyframes snlCascadeDrop {
+  from {
+    stroke-dashoffset: 0;
+  }
+
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+
+/* ==========================================================================
+   SCENE 01 — WHERE MOUNTAINS MEET THE SEA (100% Pure Original Panorama — ZERO Overlays)
+   ========================================================================== */
+.snl-opening-runway {
+  position: relative;
+  width: 100%;
+  min-height: max(660px, 100svh);
+  background: transparent;
+}
+
+.snl-opening-sticky {
+  position: relative;
+  width: 100%;
+  min-height: max(660px, 100svh);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: clamp(82px, 11vh, 118px) clamp(20px, 5vw, 72px) clamp(44px, 6.5vh, 80px);
 }
 
 .snl-opening-media {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  z-index: 1;
 }
 
 .snl-opening-img {
   position: absolute;
-  top: -10%;
-  left: 0;
+  inset: 0;
   width: 100%;
-  height: 120%;
+  height: 100%;
+  max-width: none;
   object-fit: cover;
   display: block;
+  filter: none;
   will-change: transform;
 }
 
-.snl-opening-mist {
-  position: absolute;
-  inset: -8% -10%;
-  background:
-    radial-gradient(ellipse 68% 36% at 62% 28%, rgba(242, 248, 252, 0.24) 0%, transparent 70%),
-    radial-gradient(ellipse 52% 28% at 24% 38%, rgba(212, 234, 244, 0.16) 0%, transparent 72%);
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-
-.snl-opening-scrim {
+/* Layer 2: Sequential Scroll-Driven SVG Leader Lines (15%..72%) */
+.snl-opening-leaders {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, rgba(6, 20, 38, 0.26) 0%, rgba(6, 20, 38, 0.12) 42%, rgba(6, 20, 38, 0.78) 84%, #061426 100%),
-    linear-gradient(90deg, rgba(6, 20, 38, 0.56) 0%, rgba(6, 20, 38, 0.12) 55%, rgba(6, 20, 38, 0) 100%);
+  z-index: 4;
   pointer-events: none;
 }
 
+.snl-leaders-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.snl-leader-path {
+  stroke: rgba(255, 244, 214, 0.94);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 4px rgba(5, 16, 30, 0.55));
+  transition: stroke 0.25s ease, stroke-width 0.25s ease;
+}
+
+.snl-leaders-svg g.is-highlighted .snl-leader-path {
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.snl-leader-pulse {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid #fff3d2;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.snl-leader-target {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid #fff3d2;
+  background: rgba(11, 30, 59, 0.72);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  box-shadow: 0 2px 10px rgba(5, 16, 30, 0.55);
+}
+
+.snl-leader-target::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.snl-leader-target.is-active {
+  border-color: #ffffff;
+  box-shadow: 0 0 16px rgba(255, 243, 210, 0.85);
+}
+
+.snl-leader-label {
+  position: absolute;
+  transform: translate(0, -50%);
+  pointer-events: auto;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 244, 214, 0.52);
+  border-radius: 3px;
+  background: rgba(11, 30, 59, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(5, 16, 30, 0.28);
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+
+.snl-leader-label.is-right {
+  transform: translate(-100%, -50%);
+  align-items: flex-end;
+  text-align: right;
+}
+
+.snl-leader-label:hover,
+.snl-leader-label:focus-visible,
+.snl-leader-label.is-active {
+  border-color: #ffffff;
+  background: rgba(11, 30, 59, 0.92);
+  outline: none;
+}
+
+.snl-leader-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #f6e2b3;
+  white-space: nowrap;
+}
+
+.snl-leader-sub {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.9);
+  white-space: nowrap;
+}
+
+/* Layer 3: Editorial Title Cluster (72%..100% — Pure Typography + Light Text Shadow, ZERO Image Darkening) */
 .snl-opening-inner {
   position: relative;
-  z-index: 4;
+  z-index: 5;
   width: 100%;
   max-width: 1320px;
   margin: 0 auto;
+}
+
+.snl-line-mask {
+  overflow: hidden;
 }
 
 .snl-eyebrow {
@@ -112,73 +381,183 @@
   font-weight: 600;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: #dfc183;
-  margin-bottom: 18px;
+  color: #f8e5ba;
+  margin-bottom: 12px;
+  text-shadow:
+    0 1px 10px rgba(5, 16, 30, 0.75),
+    0 3px 22px rgba(5, 16, 30, 0.55);
 }
 
 .snl-eyebrow::before {
   content: '';
-  width: 32px;
-  height: 1px;
-  background: #c49d52;
+  width: 30px;
+  height: 1.5px;
+  background: #f4d898;
+  box-shadow: 0 1px 6px rgba(5, 16, 30, 0.6);
 }
 
 .snl-opening-title {
   margin: 0;
-  font-family: var(--font-serif, 'Noto Serif KR', 'Playfair Display', Georgia, serif);
-  font-size: clamp(2.35rem, 5.2vw, 4.4rem);
-  font-weight: 500;
+  font-family: var(--font-primary);
+  font-size: clamp(2.35rem, 5vw, 4.35rem);
+  font-weight: 600;
   line-height: 1.14;
   letter-spacing: -0.02em;
-  color: #fcfaf5;
+  color: #ffffff;
   max-width: 18ch;
-  text-shadow: 0 10px 34px rgba(4, 12, 24, 0.45);
+  text-shadow:
+    0 2px 14px rgba(5, 16, 30, 0.76),
+    0 6px 34px rgba(5, 16, 30, 0.52);
 }
 
 .snl-opening-lead {
-  margin: 22px 0 0;
-  font-size: clamp(0.98rem, 1.25vw, 1.14rem);
-  line-height: 1.78;
-  color: rgba(247, 245, 239, 0.9);
-  max-width: 58ch;
-  font-weight: 300;
+  margin: 18px 0 0;
+  font-size: clamp(0.96rem, 1.18vw, 1.1rem);
+  line-height: 1.72;
+  color: #ffffff;
+  max-width: 56ch;
+  font-weight: 400;
+  text-shadow:
+    0 1px 10px rgba(5, 16, 30, 0.82),
+    0 4px 26px rgba(5, 16, 30, 0.58);
 }
 
 .snl-opening-cue {
   display: inline-flex;
   align-items: center;
   gap: 14px;
-  margin-top: 32px;
+  margin-top: 22px;
   font-size: 0.8rem;
+  font-weight: 500;
   letter-spacing: 0.08em;
-  color: rgba(247, 245, 239, 0.74);
+  color: #fcf7ea;
+  text-shadow: 0 1px 10px rgba(5, 16, 30, 0.8);
 }
 
 .snl-opening-cue-line {
-  width: 44px;
-  height: 1px;
-  background: linear-gradient(90deg, #c49d52 0%, rgba(196, 157, 82, 0.2) 100%);
+  width: 36px;
+  height: 1.5px;
+  background: linear-gradient(90deg, #f4d898, rgba(244, 216, 152, 0.35));
+  box-shadow: 0 1px 6px rgba(5, 16, 30, 0.55);
 }
 
 /* ==========================================================================
-   SCENE 02 — EXPLORE THE ELEMENTS (Near-Fullscreen Interactive Stage)
+   SCENE 02 — EXPLORE THE ELEMENTS (6 Bespoke Interactive Worlds)
    ========================================================================== */
 .snl-stage-wrap {
   position: relative;
   width: 100%;
-  min-height: clamp(660px, 96svh, 960px);
+  min-height: max(690px, 100svh);
   display: flex;
-  align-items: stretch;
+  flex-direction: column;
   overflow: hidden;
-  background: #061426;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--snl-bg-tint, #061426);
+  transition: background-color 0.7s ease;
+  isolation: isolate;
 }
 
 .snl-stage-backdrop {
   position: absolute;
   inset: 0;
+  z-index: 1;
   overflow: hidden;
-  background: #061426;
+}
+
+/* 6 Distinct Cinematic Environment Transitions */
+.snl-trans--ocean-wave {
+  animation: snlTransOcean 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.snl-trans--forest-canopy {
+  animation: snlTransForest 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.snl-trans--mountain-lift {
+  animation: snlTransMountain 780ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.snl-trans--cavern-bloom {
+  animation: snlTransCavern 820ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.snl-trans--river-flow {
+  animation: snlTransRiver 740ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.snl-trans--cascade-veil {
+  animation: snlTransCascade 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes snlTransOcean {
+  from {
+    clip-path: inset(0 18% 0 0);
+    opacity: 0.45;
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+@keyframes snlTransForest {
+  from {
+    opacity: 0.25;
+    transform: scale(1.06);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes snlTransMountain {
+  from {
+    opacity: 0.25;
+    transform: translateY(24px) scale(1.03);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes snlTransCavern {
+  from {
+    opacity: 0.1;
+    filter: brightness(0.45);
+  }
+
+  to {
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+
+@keyframes snlTransRiver {
+  from {
+    opacity: 0.3;
+    transform: translateX(-22px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes snlTransCascade {
+  from {
+    clip-path: inset(0 0 18% 0);
+    opacity: 0.35;
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
 }
 
 .snl-stage-photo {
@@ -190,32 +569,136 @@
   display: block;
 }
 
-.snl-stage-photo--outgoing {
-  z-index: 1;
+.snl-stage-photo--fade {
+  animation: snlPhotoFade 620ms ease both;
 }
 
-.snl-stage-photo--active {
-  z-index: 2;
-  animation: snlPhotoFadeIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes snlPhotoFadeIn {
+@keyframes snlPhotoFade {
   from {
-    opacity: 0;
-    filter: brightness(0.92);
+    opacity: 0.2;
   }
+
   to {
     opacity: 1;
-    filter: brightness(1);
   }
 }
 
+.snl-ocean-split-media,
+.snl-ocean-split-before {
+  position: absolute;
+  inset: 0;
+}
+
+.snl-ocean-shader-canvas,
 .snl-atmosphere-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  pointer-events: none;
   z-index: 3;
+}
+
+/* Forest parallax & foreground foliage layers */
+.snl-forest-bg-parallax {
+  transform: scale(1.06) translate3d(calc(var(--snl-px, 0) * -10px), calc(var(--snl-py, 0) * -7px), 0);
+  transition: transform 0.25s ease-out;
+}
+
+.snl-forest-foliage {
+  position: absolute;
+  bottom: -24px;
+  width: clamp(140px, 19vw, 280px);
+  z-index: 4;
+  pointer-events: none;
+  transition: transform 0.22s ease-out;
+}
+
+.snl-forest-foliage svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.snl-forest-foliage--left {
+  left: -18px;
+  transform: translate3d(calc(var(--snl-px, 0) * 18px), calc(var(--snl-py, 0) * 12px), 0);
+}
+
+.snl-forest-foliage--right {
+  right: -18px;
+  transform: translate3d(calc(var(--snl-px, 0) * 24px), calc(var(--snl-py, 0) * 14px), 0);
+}
+
+/* Mountains altitude camera lift & fog veil (1.18 scale guarantees zero edge reveal at ±7% lift) */
+.snl-mountain-camera {
+  transform: scale(1.18) translateY(var(--snl-cam-y, 0%));
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.snl-mountain-fog-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(180deg,
+      rgba(216, 232, 245, 0.24) 0%,
+      rgba(192, 214, 232, 0.14) 48%,
+      rgba(10, 23, 36, 0.45) 100%);
+  transition: opacity 0.7s ease;
+  pointer-events: none;
+}
+
+/* Stone & Caves — Follow the Light Interactive Lantern Veil */
+.snl-cave-lantern-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(circle clamp(200px, 26vw, 370px) at var(--snl-lx, 52%) var(--snl-ly, 46%),
+      rgba(255, 236, 190, 0.08) 0%,
+      rgba(14, 11, 8, 0.22) 44%,
+      rgba(8, 6, 4, var(--snl-cave-dark, 0.64)) 100%);
+  transition: opacity 0.55s ease;
+  pointer-events: none;
+}
+
+.snl-cave-lantern-veil.is-full-light {
+  opacity: 0;
+}
+
+/* Waterfalls wet rock highlight & subtle swaying fern edge */
+.snl-stream-wet-glint {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(ellipse 42% 32% at 50% 62%,
+      rgba(168, 242, 230, 0.14) 0%,
+      transparent 70%);
+  animation: snlWetPulse 4.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes snlWetPulse {
+
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.snl-stream-foliage--left {
+  position: absolute;
+  left: -30px;
+  bottom: -20px;
+  width: 240px;
+  height: 180px;
+  z-index: 4;
+  background: radial-gradient(ellipse at 20% 90%, rgba(6, 28, 24, 0.78) 0%, transparent 72%);
+  animation: snlLeafSway 5.5s ease-in-out infinite;
+  transform-origin: bottom left;
   pointer-events: none;
 }
 
@@ -223,40 +706,37 @@
   position: absolute;
   inset: 0;
   z-index: 4;
-  background: radial-gradient(
-    ellipse 85% 68% at 72% 30%,
-    var(--snl-accent-soft) 0%,
-    transparent 65%
-  );
-  transition: background 0.7s ease;
+  background: radial-gradient(circle at 22% 24%, var(--snl-accent-soft) 0%, transparent 54%);
+  mix-blend-mode: soft-light;
   pointer-events: none;
 }
 
 .snl-stage-scrim {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: 4;
   background:
-    linear-gradient(180deg, rgba(6, 20, 38, 0.56) 0%, rgba(6, 20, 38, 0.08) 28%, rgba(6, 20, 38, 0.16) 52%, rgba(6, 20, 38, 0.86) 88%, rgba(6, 20, 38, 0.94) 100%),
-    linear-gradient(90deg, rgba(6, 20, 38, 0.64) 0%, rgba(6, 20, 38, 0.24) 30%, rgba(6, 20, 38, 0) 64%);
+    linear-gradient(180deg, rgba(6, 20, 38, 0.62) 0%, rgba(6, 20, 38, 0.12) 28%, rgba(6, 20, 38, 0.24) 60%, rgba(6, 20, 38, 0.92) 100%),
+    linear-gradient(90deg, rgba(6, 20, 38, 0.6) 0%, rgba(6, 20, 38, 0.14) 52%, rgba(6, 20, 38, 0.36) 100%);
   pointer-events: none;
 }
 
-/* Interactive Stage Foreground */
+/* Foreground Interactive Container */
 .snl-stage-container {
   position: relative;
-  z-index: 8;
+  z-index: 6;
   width: 100%;
   max-width: 1380px;
+  min-height: inherit;
   margin: 0 auto;
-  padding: clamp(78px, 10vh, 98px) clamp(20px, 4vw, 56px) clamp(78px, 9.5vh, 108px);
+  padding: clamp(80px, 10vh, 98px) clamp(20px, 4.5vw, 60px) clamp(22px, 3.2vh, 36px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: clamp(20px, 3vh, 36px);
+  gap: clamp(16px, 2.2vh, 24px);
 }
 
-/* Top Stage Bar */
+/* Stage Topbar */
 .snl-stage-topbar {
   display: flex;
   align-items: center;
@@ -268,395 +748,892 @@
 .snl-stage-identity {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 16px 7px 11px;
+  gap: 11px;
+  padding: 7px 14px 7px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 999px;
-  background: rgba(6, 20, 38, 0.54);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(6, 20, 38, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .snl-stage-identity-icon {
   display: inline-flex;
-  color: var(--snl-accent);
-  transition: color 0.35s ease;
+  color: var(--snl-accent-light);
 }
 
 .snl-stage-identity-en {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.18em;
-  color: #e4c98f;
+  letter-spacing: 0.2em;
+  color: var(--snl-gold-light);
 }
 
-.snl-stage-identity-dot {
+.snl-stage-identity-sep {
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--snl-accent);
+  background: var(--snl-gold);
 }
 
 .snl-stage-identity-loc {
   font-size: 0.8rem;
-  font-weight: 500;
-  color: rgba(252, 250, 245, 0.92);
+  color: rgba(247, 245, 239, 0.9);
 }
 
-.snl-stage-controls {
+.snl-stage-actions {
   display: inline-flex;
   align-items: center;
   gap: 10px;
 }
 
-.snl-control-pill {
-  appearance: none;
+.snl-action-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 14px;
+  gap: 8px;
+  padding: 8px 15px;
   border-radius: 999px;
-  background: rgba(6, 20, 38, 0.54);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #f7f5ef;
-  font-family: inherit;
-  font-size: 0.76rem;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(6, 20, 38, 0.58);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fcfaf5;
+  font-size: 0.78rem;
   font-weight: 500;
-  letter-spacing: 0.02em;
   cursor: pointer;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  transition: border-color 0.22s ease, background 0.22s ease, transform 0.22s ease;
 }
 
-.snl-control-pill:hover,
-.snl-control-pill:focus-visible {
-  background: rgba(11, 30, 59, 0.82);
-  border-color: #c49d52;
+.snl-action-pill:hover,
+.snl-action-pill:focus-visible {
+  border-color: var(--snl-gold-light);
+  background: rgba(11, 30, 59, 0.8);
   outline: none;
 }
 
-.snl-control-pill.is-active {
-  background: rgba(196, 157, 82, 0.22);
-  border-color: #d8b979;
-  color: #f9eed4;
+.snl-action-pill.is-active {
+  border-color: var(--snl-gold-light);
+  background: rgba(196, 157, 82, 0.26);
+  color: #fff6dc;
 }
 
-/* Main Stage Body: Left Rail + Bottom Narrative & Gallery */
-.snl-stage-body {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: clamp(20px, 3vw, 44px);
-  align-items: end;
-}
-
-/* Left Architectural 6-Element Compass Rail */
-.snl-element-rail {
-  align-self: center;
+/* Shared Editorial Typography inside Scene 02 */
+.snl-workspace {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 0;
-  border-left: 1px solid rgba(247, 245, 239, 0.18);
-}
-
-.snl-rail-item {
+  justify-content: flex-end;
   position: relative;
-  appearance: none;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 14px 11px 18px;
-  border: 0;
-  background: transparent;
-  color: rgba(247, 245, 239, 0.74);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-  border-radius: 0 12px 12px 0;
-  transition: color 0.25s ease, background-color 0.25s ease, transform 0.25s ease;
+  min-height: 0;
 }
 
-.snl-rail-indicator {
-  position: absolute;
-  left: -1.5px;
-  top: 50%;
-  width: 3px;
-  height: 0;
-  border-radius: 999px;
-  background: var(--item-accent, #c49d52);
-  transform: translateY(-50%);
-  transition: height 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+.snl-editorial-block {
+  max-width: 560px;
 }
 
-.snl-rail-icon {
+.snl-interaction-kicker {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgba(6, 20, 38, 0.44);
-  border: 1px solid rgba(247, 245, 239, 0.14);
-  color: rgba(247, 245, 239, 0.85);
-  flex-shrink: 0;
-  transition: border-color 0.28s ease, background-color 0.28s ease, color 0.28s ease;
+  gap: 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--snl-accent-light);
+  margin-bottom: 10px;
 }
 
-.snl-rail-text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.snl-rail-num {
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: rgba(223, 193, 131, 0.72);
-}
-
-.snl-rail-label {
-  font-size: 0.92rem;
-  font-weight: 500;
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.snl-rail-item:hover {
-  color: #fcfaf5;
-  background: rgba(6, 20, 38, 0.34);
-}
-
-.snl-rail-item:focus-visible {
-  outline: 2px solid #d8b979;
-  outline-offset: 2px;
-}
-
-.snl-rail-item.is-active {
-  color: #ffffff;
-  background: linear-gradient(90deg, rgba(6, 20, 38, 0.72) 0%, rgba(6, 20, 38, 0.26) 100%);
-}
-
-.snl-rail-item.is-active .snl-rail-indicator {
-  height: 30px;
-  box-shadow: 0 0 12px var(--item-accent, #c49d52);
-}
-
-.snl-rail-item.is-active .snl-rail-icon {
-  background: rgba(6, 20, 38, 0.86);
-  border-color: var(--item-accent, #c49d52);
-  color: #ffffff;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
-}
-
-.snl-rail-item.is-active .snl-rail-num {
-  color: #e6cb8e;
-}
-
-.snl-rail-item.is-active .snl-rail-label {
-  font-weight: 650;
-}
-
-/* Bottom Split inside Stage: Editorial Story (Left) + Photo Explorer (Right) */
-.snl-stage-lower {
-  display: grid;
-  grid-template-columns: minmax(0, 1.22fr) minmax(260px, 0.78fr);
-  gap: clamp(20px, 3vw, 44px);
-  align-items: end;
-}
-
-.snl-story-block {
-  animation: snlStoryIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes snlStoryIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.snl-story-rule {
-  width: 48px;
-  height: 2px;
-  background: linear-gradient(90deg, var(--snl-accent) 0%, #d8b979 100%);
-  margin-bottom: 14px;
-  transition: background 0.45s ease;
+.snl-interaction-kicker::before {
+  content: '';
+  width: 24px;
+  height: 1.5px;
+  background: var(--snl-accent-light);
 }
 
 .snl-story-title {
   margin: 0;
-  font-family: var(--font-serif, 'Noto Serif KR', 'Playfair Display', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.65rem, 2.7vw, 2.55rem);
   font-weight: 500;
   line-height: 1.22;
-  letter-spacing: -0.015em;
   color: #fcfaf5;
   text-shadow: 0 6px 24px rgba(4, 12, 24, 0.48);
 }
 
 .snl-story-copy {
-  margin: 14px 0 0;
-  font-size: clamp(0.9rem, 1.05vw, 0.99rem);
-  line-height: 1.75;
+  margin: 12px 0 0;
+  font-size: clamp(0.88rem, 0.98vw, 0.97rem);
+  line-height: 1.7;
   color: rgba(247, 245, 239, 0.88);
-  max-width: 58ch;
   font-weight: 300;
 }
 
-.snl-highlights {
-  margin: 22px 0 0;
-  padding: 16px 0 0;
-  border-top: 1px solid rgba(247, 245, 239, 0.16);
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px 18px;
+.snl-story-footnote {
+  margin: 10px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: rgba(247, 245, 239, 0.72);
 }
 
-.snl-highlight-item dt {
-  font-size: 0.68rem;
+.snl-story-footnote strong {
+  color: var(--snl-gold-light);
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #dfc183;
-  margin-bottom: 4px;
 }
 
-.snl-highlight-item dd {
-  margin: 0;
-  font-size: 0.84rem;
-  line-height: 1.48;
-  color: rgba(252, 250, 245, 0.94);
-  font-weight: 400;
+.snl-micro-hint {
+  margin: 0 0 10px;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: rgba(247, 245, 239, 0.82);
 }
 
-/* Right Photo Gallery Explorer Dock */
-.snl-gallery-dock {
+.snl-photo-credit {
+  margin-top: 8px;
+  font-size: 0.69rem;
+  color: rgba(247, 245, 239, 0.56);
+}
+
+.snl-photo-credit a {
+  color: rgba(247, 245, 239, 0.72);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ==========================================================================
+   BESPOKE ELEMENT A — OCEAN (Dawn <-> Daylight Split Divider + Vistas)
+   ========================================================================== */
+.snl-ocean-divider-layer {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 220px;
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.snl-ocean-side-badge {
+  position: absolute;
+  top: 18px;
+  padding: 6px 13px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(6, 20, 38, 0.54);
+  backdrop-filter: blur(6px);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #fcfaf5;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.snl-ocean-side-badge--left {
+  left: 0;
+  border-color: rgba(232, 155, 76, 0.55);
+  color: #ffe0b2;
+}
+
+.snl-ocean-side-badge--right {
+  right: 0;
+  border-color: rgba(126, 224, 236, 0.5);
+  color: #cbf7fc;
+}
+
+.snl-ocean-divider-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgba(223, 193, 131, 0.2), #dfc183 45%, rgba(223, 193, 131, 0.2));
+  box-shadow: 0 0 18px rgba(223, 193, 131, 0.45);
+}
+
+.snl-ocean-divider-handle {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid #dfc183;
+  background: rgba(6, 20, 38, 0.78);
+  color: #fcfaf5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: ew-resize;
+  box-shadow: 0 8px 26px rgba(4, 12, 24, 0.5);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.snl-ocean-divider-handle:hover,
+.snl-ocean-divider-handle:focus-visible {
+  transform: translate(-50%, -50%) scale(1.08);
+  background: rgba(28, 138, 158, 0.85);
+  outline: none;
+}
+
+.snl-ocean-footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: end;
+}
+
+.snl-ocean-vistas-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
   align-items: flex-end;
-}
-
-.snl-gallery-caption {
-  margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.5;
-  color: rgba(247, 245, 239, 0.84);
   text-align: right;
-  max-width: 38ch;
 }
 
-.snl-gallery-thumbs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  width: 100%;
-  max-width: 390px;
+.snl-vista-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
-.snl-thumb-btn {
-  position: relative;
-  appearance: none;
-  padding: 0;
-  aspect-ratio: 16 / 10;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1.5px solid rgba(255, 255, 255, 0.22);
-  background: #061426;
+.snl-vista-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px 5px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(6, 20, 38, 0.56);
+  color: rgba(247, 245, 239, 0.86);
+  font-size: 0.74rem;
   cursor: pointer;
-  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: border-color 0.2s ease, background 0.2s ease;
 }
 
-.snl-thumb-btn img {
+.snl-vista-chip img {
+  width: 34px;
+  height: 24px;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+.snl-vista-chip.is-active,
+.snl-vista-chip:hover {
+  border-color: var(--snl-accent-light);
+  background: rgba(28, 138, 158, 0.32);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   BESPOKE ELEMENT B — FOREST (Hotspot Discovery Field + Close-up Wildlife Card)
+   ========================================================================== */
+.snl-forest-layout {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.snl-forest-hotspot-field {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 210px;
+}
+
+.snl-forest-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(223, 193, 131, 0.55);
+  background: rgba(6, 26, 20, 0.72);
+  backdrop-filter: blur(8px);
+  color: #fcfaf5;
+  cursor: pointer;
+  transition: transform 0.24s ease, border-color 0.24s ease, background 0.24s ease;
+}
+
+.snl-forest-pin:hover,
+.snl-forest-pin:focus-visible,
+.snl-forest-pin.is-active {
+  transform: translate(-50%, -50%) scale(1.06);
+  border-color: #dfc183;
+  background: rgba(45, 125, 89, 0.86);
+  outline: none;
+  z-index: 3;
+}
+
+.snl-pin-pulse {
+  position: absolute;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(223, 193, 131, 0.7);
+  animation: snlPinPulse 2.4s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes snlPinPulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+.snl-pin-core {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #dfc183;
+  color: #061a14;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.snl-pin-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.snl-forest-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  gap: 28px;
+  align-items: end;
+}
+
+.snl-species-card {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid rgba(138, 217, 176, 0.28);
+  border-radius: 4px;
+  background: rgba(6, 26, 20, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.snl-species-media {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #04120d;
+}
+
+.snl-species-media img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
-  filter: brightness(0.84);
+  animation: snlPhotoFade 420ms ease both;
 }
 
-.snl-thumb-label {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 14px 7px 5px;
-  background: linear-gradient(180deg, rgba(6, 20, 38, 0) 0%, rgba(6, 20, 38, 0.84) 100%);
-  color: #fcfaf5;
-  font-size: 0.66rem;
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: left;
+.snl-species-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
-.snl-thumb-btn:hover img,
-.snl-thumb-btn.is-active img {
-  filter: brightness(1);
-  transform: scale(1.05);
-}
-
-.snl-thumb-btn.is-active {
-  border-color: #d8b979;
-  box-shadow: 0 0 0 2px rgba(216, 185, 121, 0.28), 0 8px 20px rgba(0, 0, 0, 0.36);
-}
-
-.snl-thumb-btn:focus-visible {
-  outline: 2px solid #d8b979;
-  outline-offset: 2px;
-}
-
-.snl-photo-credit {
+.snl-species-layer {
   font-size: 0.68rem;
-  color: rgba(247, 245, 239, 0.56);
-  text-align: right;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: #8ad9b0;
+  margin-bottom: 4px;
 }
 
-.snl-photo-credit a {
-  color: rgba(223, 193, 131, 0.78);
-  text-decoration: none;
+.snl-species-name {
+  margin: 0;
+  font-family: var(--font-primary);
+  font-size: 1.24rem;
+  font-weight: 500;
+  color: #fcfaf5;
 }
 
-.snl-photo-credit a:hover {
-  text-decoration: underline;
+.snl-species-latin {
+  font-size: 0.72rem;
+  font-style: italic;
+  color: rgba(223, 193, 131, 0.82);
+  margin: 2px 0 8px;
+}
+
+.snl-species-story {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.62;
+  color: rgba(247, 245, 239, 0.86);
 }
 
 /* ==========================================================================
-   SCENE 03 — A CLOSER LOOK (Warm Ivory Fine Art Magazine Spread)
+   BESPOKE ELEMENT C — MOUNTAINS (Sculptural Vertical Elevation Explorer)
+   ========================================================================== */
+.snl-mountains-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 370px);
+  gap: 32px;
+  align-items: end;
+}
+
+.snl-elevation-active-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.snl-elevation-badge {
+  padding: 4px 11px;
+  border-radius: 2px;
+  background: rgba(180, 212, 236, 0.18);
+  border: 1px solid rgba(180, 212, 236, 0.4);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #dceef9;
+}
+
+.snl-elevation-feature {
+  font-size: 0.8rem;
+  color: rgba(247, 245, 239, 0.82);
+}
+
+.snl-elevation-rail {
+  padding: 16px 18px;
+  border: 1px solid rgba(180, 212, 236, 0.24);
+  border-radius: 4px;
+  background: rgba(10, 23, 36, 0.7);
+  backdrop-filter: blur(10px);
+}
+
+.snl-elevation-track {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 22px;
+}
+
+.snl-elevation-spine {
+  position: absolute;
+  left: 6px;
+  top: 12px;
+  bottom: 12px;
+  width: 2px;
+  background: rgba(180, 212, 236, 0.22);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.snl-elevation-spine-fill {
+  width: 100%;
+  background: linear-gradient(180deg, #dfc183, #7ab2d6);
+  transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.snl-elevation-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(247, 245, 239, 0.74);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+}
+
+.snl-elevation-dot {
+  position: absolute;
+  left: -20px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid #9dc4e0;
+  background: #0a1724;
+  transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+}
+
+.snl-elevation-step.is-active,
+.snl-elevation-step:hover {
+  background: rgba(90, 134, 166, 0.22);
+  border-color: rgba(180, 212, 236, 0.35);
+  color: #ffffff;
+}
+
+.snl-elevation-step.is-active .snl-elevation-dot {
+  background: #dfc183;
+  border-color: #fff4d8;
+  transform: scale(1.25);
+}
+
+.snl-elevation-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.snl-elevation-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.snl-elevation-sub {
+  font-size: 0.72rem;
+  color: rgba(247, 245, 239, 0.68);
+}
+
+/* ==========================================================================
+   BESPOKE ELEMENT D — STONE & CAVES (Follow the Light + Chamber Strip)
+   ========================================================================== */
+.snl-stone-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: end;
+}
+
+.snl-chamber-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.snl-chamber-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 520px;
+}
+
+.snl-chamber-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(244, 218, 155, 0.22);
+  background: rgba(14, 11, 8, 0.68);
+  color: rgba(247, 245, 239, 0.8);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.22s ease, transform 0.22s ease, background 0.22s ease;
+}
+
+.snl-chamber-btn img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+.snl-chamber-label {
+  font-size: 0.69rem;
+  line-height: 1.3;
+  padding: 0 2px;
+}
+
+.snl-chamber-btn.is-active,
+.snl-chamber-btn:hover {
+  border-color: #f4da9b;
+  background: rgba(196, 157, 82, 0.24);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+/* ==========================================================================
+   BESPOKE ELEMENT E — RIVERS (Follow the River Animated SVG Path + Ripples)
+   ========================================================================== */
+.snl-rivers-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  gap: 28px;
+  align-items: end;
+}
+
+.snl-river-journey-card {
+  padding: 16px 18px;
+  border: 1px solid rgba(154, 204, 235, 0.26);
+  border-radius: 4px;
+  background: rgba(8, 21, 35, 0.72);
+  backdrop-filter: blur(10px);
+}
+
+.snl-river-svg-wrap {
+  width: 100%;
+  margin: 4px 0 12px;
+}
+
+.snl-river-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.snl-river-flow-line {
+  animation: snlRiverFlow 2.6s linear infinite;
+}
+
+.snl-river-nodes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.snl-river-node-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 3px;
+  border: 1px solid rgba(154, 204, 235, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(247, 245, 239, 0.82);
+  text-align: left;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.snl-river-node-idx {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #dfc183;
+}
+
+.snl-river-node-btn.is-active,
+.snl-river-node-btn:hover {
+  border-color: #9acceb;
+  background: rgba(58, 121, 161, 0.34);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   BESPOKE ELEMENT F — WATERFALLS & STREAMS (4-Channel Nature Soundscape Studio)
+   ========================================================================== */
+.snl-waterfalls-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(290px, 380px);
+  gap: 28px;
+  align-items: end;
+}
+
+.snl-stream-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.snl-stream-pill {
+  padding: 6px 12px;
+  border-radius: 2px;
+  border: 1px solid rgba(142, 228, 213, 0.26);
+  background: rgba(6, 25, 24, 0.66);
+  color: rgba(247, 245, 239, 0.84);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.snl-stream-pill.is-active,
+.snl-stream-pill:hover {
+  border-color: #8ee4d5;
+  background: rgba(30, 122, 106, 0.44);
+  color: #ffffff;
+}
+
+.snl-soundscape-studio {
+  padding: 16px 18px;
+  border: 1px solid rgba(142, 228, 213, 0.28);
+  border-radius: 4px;
+  background: rgba(6, 25, 24, 0.78);
+  backdrop-filter: blur(12px);
+}
+
+.snl-studio-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.snl-sound-master-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(223, 193, 131, 0.52);
+  background: rgba(30, 122, 106, 0.28);
+  color: #fcfaf5;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.22s ease, border-color 0.22s ease;
+}
+
+.snl-sound-master-btn.is-playing {
+  background: rgba(196, 157, 82, 0.28);
+  border-color: #dfc183;
+}
+
+.snl-sound-status {
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: #8ee4d5;
+}
+
+.snl-waveform-canvas {
+  width: 100%;
+  height: 44px;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.snl-sound-sliders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.snl-sound-channel {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.snl-sound-channel-label {
+  font-size: 0.72rem;
+  color: rgba(247, 245, 239, 0.84);
+}
+
+.snl-sound-channel input[type='range'] {
+  width: 100%;
+  accent-color: #dfc183;
+  height: 4px;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   BOTTOM FLOATING 6-ELEMENT COMPASS DOCK (Gliding Active Indicator)
+   ========================================================================== */
+.snl-element-dock {
+  position: relative;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  padding: 5px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(6, 20, 38, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.snl-dock-glider {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  border-radius: 4px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(196, 157, 82, 0.22));
+  border: 1px solid rgba(223, 193, 131, 0.56);
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.snl-dock-item {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: rgba(247, 245, 239, 0.7);
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+
+.snl-dock-item:hover,
+.snl-dock-item:focus-visible {
+  color: #ffffff;
+  outline: none;
+}
+
+.snl-dock-item.is-active {
+  color: #ffffff;
+}
+
+.snl-dock-icon {
+  display: inline-flex;
+  color: var(--item-accent, #dfc183);
+  transition: transform 0.25s ease, color 0.25s ease;
+}
+
+.snl-dock-item.is-active .snl-dock-icon {
+  color: #fcfaf5;
+  transform: scale(1.06);
+}
+
+.snl-dock-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   SCENE 03 — A CLOSER LOOK (Warm Ivory Fine Art Exhibition + Optical Lens)
    ========================================================================== */
 .snl-closer {
   position: relative;
-  width: 100%;
-  background: linear-gradient(180deg, #f7f5ef 0%, #fbf9f4 65%, #f3efe4 100%);
+  background: var(--snl-ivory);
   color: var(--snl-navy);
-  padding: clamp(72px, 10vh, 124px) clamp(20px, 4.5vw, 64px) clamp(64px, 8vh, 96px);
+  padding: clamp(78px, 10vh, 130px) clamp(20px, 5vw, 68px) clamp(64px, 8vh, 104px);
 }
 
 .snl-closer-container {
-  width: 100%;
-  max-width: 1280px;
+  max-width: 1320px;
   margin: 0 auto;
 }
 
 .snl-closer-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
-  gap: clamp(20px, 4vw, 64px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  gap: 28px;
   align-items: end;
-  padding-bottom: clamp(32px, 5vh, 56px);
+  padding-bottom: clamp(26px, 3.6vh, 42px);
   border-bottom: 1px solid rgba(11, 30, 59, 0.12);
 }
 
@@ -665,7 +1642,7 @@
   align-items: center;
   gap: 10px;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--snl-gold-dark);
@@ -674,115 +1651,162 @@
 
 .snl-closer-eyebrow::before {
   content: '';
-  width: 24px;
+  width: 26px;
   height: 1px;
   background: var(--snl-gold);
 }
 
 .snl-closer-title {
   margin: 0;
-  font-family: var(--font-serif, 'Noto Serif KR', 'Playfair Display', Georgia, serif);
-  font-size: clamp(1.95rem, 3.4vw, 3.1rem);
+  font-family: var(--font-primary);
+  font-size: clamp(2rem, 3.6vw, 3.2rem);
   font-weight: 500;
-  line-height: 1.18;
+  line-height: 1.16;
   letter-spacing: -0.02em;
   color: var(--snl-navy);
 }
 
 .snl-closer-lead {
   margin: 0;
-  font-size: clamp(0.94rem, 1.08vw, 1.04rem);
-  line-height: 1.78;
+  font-size: clamp(0.9rem, 1.02vw, 1rem);
+  line-height: 1.72;
   color: rgba(11, 30, 59, 0.76);
-  max-width: 48ch;
-  justify-self: end;
 }
 
-/* Asymmetric 12-Column Fine Art Editorial Spread */
+/* Hairline Editorial Filter Strip */
+.snl-closer-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: clamp(24px, 3vh, 34px) 0 clamp(36px, 4.8vh, 56px);
+}
+
+.snl-filter-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 8px 2px;
+  border: 0;
+  background: transparent;
+  color: rgba(11, 30, 59, 0.62);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.22s ease;
+}
+
+.snl-filter-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: var(--snl-gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.28s ease;
+}
+
+.snl-filter-btn:hover,
+.snl-filter-btn.is-active {
+  color: var(--snl-navy);
+}
+
+.snl-filter-btn.is-active::after {
+  transform: scaleX(1);
+}
+
+.snl-filter-count {
+  font-size: 0.66rem;
+  color: var(--snl-gold-dark);
+}
+
+/* Asymmetric Fine Art Magazine Layout (12-column editorial choreography) */
 .snl-magazine-spread {
-  margin-top: clamp(40px, 6vh, 68px);
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: clamp(28px, 3.8vw, 52px) clamp(20px, 2.8vw, 40px);
+  gap: clamp(28px, 3.8vw, 52px) clamp(20px, 2.8vw, 38px);
   align-items: start;
 }
 
-.snl-plate--wide-feature {
+.snl-plate--panorama-hero {
   grid-column: 1 / span 7;
 }
 
-.snl-plate--portrait-offset {
+.snl-plate--macro-square {
   grid-column: 8 / span 5;
-  margin-top: clamp(28px, 5vh, 72px);
+  margin-top: 44px;
 }
 
-.snl-plate--compact-landscape {
+.snl-plate--portrait-tall {
   grid-column: 1 / span 5;
-  margin-top: clamp(18px, 3vh, 42px);
 }
 
-.snl-plate--wide-luminous {
+.snl-plate--macro-landscape {
   grid-column: 6 / span 7;
 }
 
-.snl-plate--balanced-left {
-  grid-column: 1 / span 6;
-  margin-top: clamp(14px, 2.5vh, 32px);
+.snl-plate--wide-luminous {
+  grid-column: 2 / span 10;
 }
 
-.snl-plate--balanced-right {
-  grid-column: 7 / span 6;
+.snl-plate--editorial-mid {
+  grid-column: span 5;
+}
+
+.snl-plate--aerial-wide {
+  grid-column: span 7;
+}
+
+.snl-plate--panorama-footer {
+  grid-column: 1 / span 7;
+}
+
+/* Clean adaptive flow when user filters to a specific nature group */
+.snl-magazine-spread.is-filtered .snl-plate {
+  grid-column: span 6;
+  margin-top: 0;
 }
 
 .snl-plate-trigger {
-  appearance: none;
   display: block;
   width: 100%;
   padding: 0;
   border: 0;
   background: transparent;
   text-align: left;
-  color: inherit;
   cursor: pointer;
-}
-
-.snl-plate-trigger:focus-visible {
-  outline: 2px solid var(--snl-gold);
-  outline-offset: 6px;
-  border-radius: 6px;
 }
 
 .snl-plate-media {
   position: relative;
   width: 100%;
   overflow: hidden;
-  border-radius: 4px;
-  background: #e9e4d7;
-  box-shadow: 0 18px 40px -24px rgba(11, 30, 59, 0.34);
-}
-
-.snl-plate--wide-feature .snl-plate-media {
-  aspect-ratio: 16 / 11;
-}
-
-.snl-plate--portrait-offset .snl-plate-media {
-  aspect-ratio: 4 / 4.4;
-}
-
-.snl-plate--compact-landscape .snl-plate-media {
+  background: #e5e0d5;
   aspect-ratio: 4 / 3;
 }
 
-.snl-plate--wide-luminous .snl-plate-media {
+.snl-plate--panorama-hero .snl-plate-media,
+.snl-plate--panorama-footer .snl-plate-media {
   aspect-ratio: 16 / 10;
 }
 
-.snl-plate--balanced-left .snl-plate-media {
-  aspect-ratio: 3 / 2;
+.snl-plate--macro-square .snl-plate-media {
+  aspect-ratio: 1 / 1;
 }
 
-.snl-plate--balanced-right .snl-plate-media {
-  aspect-ratio: 4 / 3.1;
+.snl-plate--portrait-tall .snl-plate-media {
+  aspect-ratio: 4 / 5;
+}
+
+.snl-plate--wide-luminous .snl-plate-media {
+  aspect-ratio: 21 / 10;
+}
+
+.snl-plate-media.has-loupe {
+  cursor: crosshair;
 }
 
 .snl-plate-media img {
@@ -790,153 +1814,152 @@
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.snl-plate-expand-chip {
+.snl-plate-trigger:hover .snl-plate-media:not(.has-loupe) img {
+  transform: scale(1.035);
+}
+
+/* Interactive 2.35x Optical Magnifying Lens */
+.snl-optical-loupe {
+  position: absolute;
+  width: 146px;
+  height: 146px;
+  border-radius: 50%;
+  border: 2px solid #dfc183;
+  box-shadow:
+    0 12px 32px rgba(6, 20, 38, 0.38),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+  background-repeat: no-repeat;
+  background-size: 240%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.snl-plate-format-tag {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 4px 9px;
+  background: rgba(6, 20, 38, 0.62);
+  color: #f7f5ef;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  border-radius: 2px;
+}
+
+.snl-plate-chip {
   position: absolute;
   right: 14px;
   bottom: 14px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 13px;
+  padding: 6px 11px;
   border-radius: 999px;
-  background: rgba(11, 30, 59, 0.82);
-  border: 1px solid rgba(216, 185, 121, 0.55);
-  color: #fcfaf5;
+  background: rgba(247, 245, 239, 0.92);
+  color: var(--snl-navy);
   font-size: 0.72rem;
-  font-weight: 500;
-  opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
-  backdrop-filter: blur(8px);
+  font-weight: 600;
+  opacity: 0.92;
+  transition: background 0.22s ease, transform 0.22s ease;
 }
 
-.snl-plate-trigger:hover .snl-plate-media img,
-.snl-plate-trigger:focus-visible .snl-plate-media img {
-  transform: scale(1.035);
-}
-
-.snl-plate-trigger:hover .snl-plate-expand-chip,
-.snl-plate-trigger:focus-visible .snl-plate-expand-chip {
-  opacity: 1;
-  transform: translateY(0);
+.snl-plate-trigger:hover .snl-plate-chip {
+  background: #ffffff;
+  transform: translateY(-2px);
 }
 
 .snl-plate-caption {
-  padding-top: 16px;
+  padding-top: 15px;
 }
 
 .snl-plate-meta {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.snl-plate-tag {
+  gap: 8px;
+  font-size: 0.73rem;
   color: var(--snl-gold-dark);
-  font-weight: 700;
-}
-
-.snl-plate-meta-sep {
-  color: rgba(11, 30, 59, 0.28);
+  font-weight: 600;
+  letter-spacing: 0.05em;
 }
 
 .snl-plate-loc {
-  color: rgba(11, 30, 59, 0.62);
+  color: rgba(11, 30, 59, 0.64);
   font-weight: 500;
 }
 
 .snl-plate-title {
-  margin: 7px 0 0;
-  font-family: var(--font-serif, 'Noto Serif KR', 'Playfair Display', Georgia, serif);
-  font-size: clamp(1.18rem, 1.65vw, 1.48rem);
+  margin: 6px 0 0;
+  font-family: var(--font-primary);
+  font-size: clamp(1.25rem, 1.75vw, 1.58rem);
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 1.28;
   color: var(--snl-navy);
-  transition: color 0.25s ease;
-}
-
-.snl-plate-trigger:hover .snl-plate-title {
-  color: #14496e;
 }
 
 .snl-plate-desc {
   margin: 6px 0 0;
-  font-size: 0.88rem;
-  line-height: 1.64;
+  font-size: 0.87rem;
+  line-height: 1.62;
   color: rgba(11, 30, 59, 0.72);
-  max-width: 48ch;
+  max-width: 54ch;
 }
 
-/* Gentle Closing Transition into Screen 05 */
 .snl-closer-outro {
-  margin-top: clamp(56px, 8vh, 88px);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 20px;
+  gap: 18px;
+  margin-top: clamp(56px, 7vh, 88px);
 }
 
 .snl-outro-line {
-  flex: 1;
+  flex: 1 1 80px;
   max-width: 140px;
   height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(196, 157, 82, 0.55) 50%, transparent 100%);
+  background: rgba(11, 30, 59, 0.18);
 }
 
 .snl-outro-label {
-  font-size: 0.76rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: rgba(11, 30, 59, 0.58);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  color: rgba(11, 30, 59, 0.62);
 }
 
 /* ==========================================================================
-   ACCESSIBLE FINE ART LIGHTBOX
+   SHARED FINE ART LIGHTBOX (FLIP Entry + 2x Zoom/Pan)
    ========================================================================== */
 .snl-lightbox-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 9999;
-  background: rgba(5, 14, 27, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  z-index: 9990;
+  background: rgba(5, 14, 27, 0.94);
+  backdrop-filter: blur(12px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(16px, 3vw, 36px);
-  animation: snlLbFade 0.24s ease forwards;
-}
-
-@keyframes snlLbFade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  padding: clamp(14px, 3vw, 34px);
+  color: #f7f5ef;
 }
 
 .snl-lightbox-shell {
   width: 100%;
-  max-width: 1240px;
-  max-height: 92dvh;
+  max-width: 1340px;
+  max-height: 92vh;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  color: #f7f5ef;
 }
 
 .snl-lightbox-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 14px;
 }
 
 .snl-lightbox-counter {
@@ -946,400 +1969,3917 @@
   color: #dfc183;
 }
 
+.snl-lightbox-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.snl-lightbox-zoom-btn,
 .snl-lightbox-close {
-  appearance: none;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
+  padding: 7px 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.06);
   color: #fcfaf5;
-  font-family: inherit;
   font-size: 0.78rem;
-  font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  transition: border-color 0.2s ease, background 0.2s ease;
 }
 
-.snl-lightbox-close:hover,
-.snl-lightbox-close:focus-visible {
+.snl-lightbox-zoom-btn:hover,
+.snl-lightbox-zoom-btn.is-active,
+.snl-lightbox-close:hover {
+  border-color: #dfc183;
   background: rgba(196, 157, 82, 0.24);
-  border-color: #d8b979;
-  outline: none;
-}
-
-.snl-lightbox-close-x {
-  font-size: 1.1rem;
-  line-height: 1;
 }
 
 .snl-lightbox-body {
-  flex: 1;
-  min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.85fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 390px);
   gap: clamp(20px, 3vw, 38px);
   align-items: center;
+  min-height: 0;
 }
 
 .snl-lightbox-visual {
   position: relative;
+  width: 100%;
+  height: min(74vh, 680px);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(4, 10, 20, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
   overflow: hidden;
-  height: clamp(320px, 70dvh, 680px);
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: zoom-in;
+}
+
+.snl-lightbox-visual.is-zoomed {
+  cursor: grab;
+}
+
+.snl-lightbox-visual.is-panning {
+  cursor: grabbing;
 }
 
 .snl-lightbox-img {
   max-width: 100%;
   max-height: 100%;
-  width: auto;
-  height: auto;
   object-fit: contain;
   display: block;
+  user-select: none;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.snl-lightbox-nav {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 3;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: rgba(6, 20, 38, 0.74);
-  color: #fcfaf5;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+.snl-lightbox-visual.is-panning .snl-lightbox-img {
+  transition: none;
 }
 
-.snl-lightbox-nav--prev {
-  left: 14px;
-}
-
-.snl-lightbox-nav--next {
-  right: 14px;
-}
-
-.snl-lightbox-nav:hover,
-.snl-lightbox-nav:focus-visible {
-  background: rgba(196, 157, 82, 0.32);
-  border-color: #d8b979;
-  outline: none;
-}
-
-.snl-lightbox-editorial {
+.snl-lightbox-info {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-height: 70dvh;
-  overflow-y: auto;
-  padding-right: 4px;
 }
 
 .snl-lightbox-meta {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.72rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.snl-lightbox-tag {
+  font-size: 0.74rem;
   color: #dfc183;
-  font-weight: 700;
-}
-
-.snl-lightbox-sep {
-  color: rgba(255, 255, 255, 0.3);
-}
-
-.snl-lightbox-loc {
-  color: rgba(247, 245, 239, 0.76);
+  letter-spacing: 0.08em;
 }
 
 .snl-lightbox-title {
   margin: 0;
-  font-family: var(--font-serif, 'Noto Serif KR', 'Playfair Display', Georgia, serif);
-  font-size: clamp(1.4rem, 2.2vw, 2rem);
+  font-family: var(--font-primary);
+  font-size: clamp(1.5rem, 2.3vw, 2.1rem);
   font-weight: 500;
-  line-height: 1.25;
+  line-height: 1.24;
   color: #fcfaf5;
 }
 
 .snl-lightbox-story {
-  margin: 4px 0 0;
-  font-size: 0.94rem;
-  line-height: 1.8;
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.72;
   color: rgba(247, 245, 239, 0.88);
-  font-weight: 300;
 }
 
 .snl-lightbox-note {
-  margin: 8px 0 0;
-  padding-top: 14px;
+  margin: 0;
+  padding-top: 10px;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
-  font-size: 0.8rem;
-  line-height: 1.55;
-  color: #dfc183;
+  font-size: 0.78rem;
+  color: rgba(247, 245, 239, 0.68);
 }
 
 .snl-lightbox-credit {
-  margin-top: 6px;
   font-size: 0.72rem;
   color: rgba(247, 245, 239, 0.56);
 }
 
 .snl-lightbox-credit a {
-  color: rgba(223, 193, 131, 0.85);
-  text-decoration: none;
-}
-
-.snl-lightbox-credit a:hover {
+  color: #dfc183;
   text-decoration: underline;
 }
 
+.snl-lightbox-nav {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.snl-lightbox-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.05);
+  color: #fcfaf5;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.snl-lightbox-nav-btn:hover {
+  border-color: #dfc183;
+  background: rgba(196, 157, 82, 0.22);
+}
+
 /* ==========================================================================
-   RESPONSIVE CALIBRATION (Laptop 1366/1440/1536 · Tablet 768 · Mobile 390)
+   RESPONSIVE — LAPTOP (1366×768), TABLET (768×1024), MOBILE (390×844)
    ========================================================================== */
-@media (max-height: 820px) and (min-width: 1025px) {
-  .snl-opening {
-    min-height: 86svh;
-    padding-top: 90px;
-    padding-bottom: 54px;
+@media (max-width: 1200px) {
+  .snl-leader-sub {
+    display: none;
   }
 
-  .snl-stage-wrap {
-    min-height: clamp(620px, 94svh, 760px);
-  }
-
-  .snl-stage-container {
-    padding-top: 74px;
-    padding-bottom: 74px;
-    gap: 16px;
-  }
-
-  .snl-rail-item {
-    padding: 8px 12px 8px 16px;
-  }
-
-  .snl-story-title {
-    font-size: clamp(1.5rem, 2.3vw, 2.15rem);
-  }
-
-  .snl-story-copy {
-    margin-top: 10px;
-    line-height: 1.65;
-  }
-
-  .snl-highlights {
-    margin-top: 14px;
-    padding-top: 12px;
+  .snl-forest-lower,
+  .snl-rivers-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
   }
 }
 
-/* Tablet (<= 1024px) */
 @media (max-width: 1024px) {
+
+  /* Natural scroll on Tablet & Mobile — no sticky runway lock */
+  .snl-opening-runway {
+    height: auto;
+  }
+
+  .snl-opening-sticky {
+    position: relative;
+    height: auto;
+    min-height: 78svh;
+    padding: 96px 24px 52px;
+  }
+
+  .snl-opening-leaders {
+    display: block;
+  }
+
+  .snl-leader-label {
+    padding: 6px 10px;
+  }
+
   .snl-stage-wrap {
     min-height: auto;
   }
 
   .snl-stage-container {
-    padding: 84px 28px 40px;
-    gap: 24px;
+    min-height: auto;
+    padding: 78px 24px 32px;
+    gap: 20px;
   }
 
-  .snl-stage-body {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+  .snl-ocean-footer-grid,
+  .snl-forest-lower,
+  .snl-mountains-layout,
+  .snl-stone-layout,
+  .snl-rivers-layout,
+  .snl-waterfalls-layout,
+  .snl-closer-header,
+  .snl-lightbox-body {
+    grid-template-columns: 1fr;
+    gap: 20px;
   }
 
-  .snl-element-rail {
-    border-left: 0;
-    padding: 0;
-    flex-direction: row;
-    overflow-x: auto;
-    scrollbar-width: none;
-    gap: 8px;
-    padding-bottom: 4px;
-  }
-
-  .snl-element-rail::-webkit-scrollbar {
-    display: none;
-  }
-
-  .snl-rail-item {
-    width: auto;
-    flex: 0 0 auto;
-    padding: 9px 14px;
-    border-radius: 999px;
-    background: rgba(6, 20, 38, 0.56);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    backdrop-filter: blur(8px);
-  }
-
-  .snl-rail-indicator {
-    display: none;
-  }
-
-  .snl-rail-icon {
-    width: 28px;
-    height: 28px;
-  }
-
-  .snl-rail-item.is-active {
-    background: rgba(6, 20, 38, 0.86);
-    border-color: var(--item-accent, #c49d52);
-  }
-
-  .snl-stage-lower {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    padding-top: clamp(120px, 22vh, 220px);
-  }
-
-  .snl-gallery-dock {
+  .snl-ocean-vistas-panel,
+  .snl-chamber-bar {
     align-items: flex-start;
-  }
-
-  .snl-gallery-caption,
-  .snl-photo-credit {
     text-align: left;
   }
 
-  .snl-gallery-thumbs {
-    max-width: 440px;
+  .snl-vista-strip {
+    justify-content: flex-start;
   }
 
-  .snl-closer-header {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+  .snl-element-dock {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 6px;
   }
 
-  .snl-closer-lead {
-    justify-self: start;
-  }
-
-  .snl-lightbox-body {
-    grid-template-columns: minmax(0, 1fr);
-    overflow-y: auto;
-  }
-
-  .snl-lightbox-visual {
-    height: clamp(240px, 46dvh, 420px);
-  }
-}
-
-/* Mobile (<= 768px) — Natural Touch Scroll */
-@media (max-width: 768px) {
-  .snl-opening {
-    min-height: 76svh;
-    padding: 88px 20px 48px;
-  }
-
-  .snl-opening-title {
-    font-size: clamp(2rem, 8.6vw, 2.65rem);
-  }
-
-  .snl-stage-container {
-    padding: 76px 16px 32px;
-    gap: 16px;
-  }
-
-  .snl-stage-topbar {
-    gap: 10px;
-  }
-
-  .snl-stage-identity {
-    max-width: 100%;
-    padding: 6px 12px 6px 9px;
-  }
-
-  .snl-stage-identity-en {
+  .snl-element-dock::-webkit-scrollbar {
     display: none;
   }
 
-  .snl-stage-identity-dot {
-    display: none;
+  .snl-dock-item {
+    flex: 0 0 auto;
+    padding: 9px 14px;
   }
 
-  .snl-stage-identity-loc {
-    font-size: 0.76rem;
-  }
-
-  .snl-stage-lower {
-    padding-top: 135px;
-    gap: 18px;
-  }
-
-  .snl-highlights {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  .snl-gallery-thumbs {
-    max-width: 100%;
-    gap: 8px;
-  }
-
-  .snl-closer {
-    padding: 56px 18px 52px;
-  }
-
-  .snl-magazine-spread {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 34px;
-  }
-
-  .snl-plate--wide-feature,
-  .snl-plate--portrait-offset,
-  .snl-plate--compact-landscape,
-  .snl-plate--wide-luminous,
-  .snl-plate--balanced-left,
-  .snl-plate--balanced-right {
-    grid-column: 1 / -1;
+  .snl-magazine-spread .snl-plate {
+    grid-column: span 6;
     margin-top: 0;
   }
 
-  .snl-plate-expand-chip {
-    opacity: 1;
-    transform: none;
+  .snl-magazine-spread .snl-plate--panorama-hero,
+  .snl-magazine-spread .snl-plate--wide-luminous {
+    grid-column: 1 / -1;
   }
 
-  .snl-lightbox-backdrop {
-    padding: 12px;
-  }
-
-  .snl-lightbox-nav {
-    width: 38px;
-    height: 38px;
+  .snl-lightbox-visual {
+    height: min(46vh, 420px);
   }
 }
 
-/* Reduced Motion Accessibility */
-@media (prefers-reduced-motion: reduce) {
-  .snl-stage-photo--active,
-  .snl-story-block,
-  .snl-lightbox-backdrop {
-    animation: none;
+@media (max-width: 767px) {
+  .snl-opening-leaders {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .snl-opening-runway {
+    min-height: 86svh;
   }
 
-  .snl-plate-media img,
-  .snl-thumb-btn img,
-  .snl-rail-item,
-  .snl-rail-indicator,
-  .snl-control-pill {
-    transition: none;
+  .snl-opening-sticky {
+    padding: 86px 18px 44px;
+    min-height: 86svh;
+  }
+
+  .snl-stage-container {
+    padding: 74px 16px 26px;
+  }
+
+  .snl-stage-identity-loc,
+  .snl-stage-identity-sep {
+    display: none;
+  }
+
+  .snl-element-dock {
+    padding-right: 78px;
+  }
+
+  .snl-ocean-divider-layer {
+    min-height: 185px;
+  }
+
+  .snl-forest-hotspot-field {
+    min-height: 175px;
+  }
+
+  .snl-pin-label {
+    display: none;
+  }
+
+  .snl-species-card {
+    grid-template-columns: 1fr;
+  }
+
+  .snl-species-media {
+    aspect-ratio: 16 / 10;
+  }
+
+  .snl-chamber-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .snl-river-nodes,
+  .snl-sound-sliders {
+    grid-template-columns: 1fr;
+  }
+
+  .snl-closer {
+    padding: 64px 18px 54px;
+  }
+
+  .snl-magazine-spread,
+  .snl-magazine-spread.is-filtered {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .snl-magazine-spread .snl-plate,
+  .snl-magazine-spread.is-filtered .snl-plate {
+    grid-column: 1 / -1;
+  }
+
+  .snl-plate--wide-luminous .snl-plate-media {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+/* ==========================================================================
+   MASTER PINNED CINEMA ARCHITECTURE (Desktop 800vh · Tablet 480vh)
+   ========================================================================== */
+.snl-master-stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  background: #061426;
+}
+
+.snl-scene-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  will-change: opacity, clip-path;
+}
+
+.snl-scene-layer--s1 {
+  z-index: 2;
+}
+
+.snl-scene-layer--s3 {
+  z-index: 3;
+}
+
+.snl-scene-layer--s2 {
+  z-index: 4;
+}
+
+.snl-scene-layer[data-scene-active='true'] {
+  pointer-events: auto;
+}
+
+.snl-scene-layer--s3[data-scene-active='true'] {
+  z-index: 5;
+}
+
+/* Pinned scene sizing inside 100svh cinema stage (clear of Top Navbar & Bottom Master Dock) */
+.snl-opening-runway.is-pinned-scene,
+.snl-opening-runway.is-pinned-scene .snl-opening-sticky {
+  min-height: 100%;
+  height: 100%;
+}
+
+.snl-opening-runway.is-pinned-scene .snl-opening-sticky {
+  padding-top: clamp(76px, 9.5vh, 102px);
+  padding-bottom: clamp(82px, 10.5vh, 108px);
+}
+
+.snl-stage-wrap.is-pinned-scene {
+  min-height: 100%;
+  height: 100%;
+  background: transparent;
+}
+
+.snl-stage-wrap.is-pinned-scene .snl-stage-container {
+  min-height: 100%;
+  height: 100%;
+  padding-top: clamp(74px, 9vh, 92px);
+  padding-bottom: clamp(78px, 9.8vh, 92px);
+  gap: clamp(10px, 1.5vh, 18px);
+}
+
+.snl-stage-portal-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--snl-bg-tint, #061426);
+  box-shadow: 0 28px 72px rgba(6, 20, 38, 0.36);
+  will-change: transform, border-radius, opacity;
+}
+
+/* ==========================================================================
+   BESPOKE ELEMENT-TO-ELEMENT PAIR TRANSITION CURTAINS (Independent of Master Timeline)
+   ========================================================================== */
+.snl-pair-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.snl-pair-veil--ocean-to-forest,
+.snl-pair-veil--to-forest {
+  background:
+    radial-gradient(ellipse 90% 80% at 24% 70%, rgba(28, 138, 158, 0.56) 0%, transparent 65%),
+    linear-gradient(115deg, rgba(6, 26, 20, 0.88) 0%, rgba(45, 125, 89, 0.48) 52%, transparent 100%);
+  animation: snlVeilWaveForest 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.snl-pair-veil--forest-to-mountains,
+.snl-pair-veil--to-mountains {
+  background: linear-gradient(0deg,
+      rgba(6, 26, 20, 0.72) 0%,
+      rgba(218, 232, 245, 0.62) 48%,
+      rgba(10, 23, 36, 0.25) 100%);
+  animation: snlVeilClimbMist 800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.snl-pair-veil--mountains-to-stone,
+.snl-pair-veil--to-stone {
+  background: radial-gradient(circle at 52% 46%,
+      rgba(244, 218, 155, 0.22) 0%,
+      rgba(14, 11, 8, 0.92) 58%,
+      #080604 100%);
+  animation: snlVeilCavernDark 800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.snl-pair-veil--stone-to-rivers,
+.snl-pair-veil--to-rivers {
+  background: radial-gradient(circle at 50% 48%,
+      rgba(255, 240, 212, 0.54) 0%,
+      rgba(58, 121, 161, 0.42) 50%,
+      rgba(8, 21, 35, 0.82) 100%);
+  animation: snlVeilCaveOpen 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.snl-pair-veil--rivers-to-waterfalls,
+.snl-pair-veil--to-waterfalls {
+  background: linear-gradient(180deg,
+      rgba(182, 244, 234, 0.52) 0%,
+      rgba(30, 122, 106, 0.64) 45%,
+      rgba(6, 25, 24, 0.28) 100%);
+  animation: snlVeilCascade 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.snl-pair-veil--to-ocean {
+  background: linear-gradient(90deg,
+      rgba(232, 155, 76, 0.45) 0%,
+      rgba(28, 138, 158, 0.56) 52%,
+      transparent 100%);
+  animation: snlVeilOceanSweep 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes snlVeilWaveForest {
+  0% {
+    opacity: 0.95;
+    clip-path: inset(0 0 0 0);
+  }
+
+  100% {
+    opacity: 0;
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+@keyframes snlVeilClimbMist {
+  0% {
+    opacity: 0.92;
+    transform: translateY(18%);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-22%);
+  }
+}
+
+@keyframes snlVeilCavernDark {
+  0% {
+    opacity: 0.96;
+    transform: scale(1.12);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes snlVeilCaveOpen {
+  0% {
+    opacity: 0.94;
+    clip-path: circle(22% at 50% 48%);
+  }
+
+  100% {
+    opacity: 0;
+    clip-path: circle(120% at 50% 48%);
+  }
+}
+
+@keyframes snlVeilCascade {
+  0% {
+    opacity: 0.92;
+    transform: translateY(-20%);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(20%);
+  }
+}
+
+@keyframes snlVeilOceanSweep {
+  0% {
+    opacity: 0.9;
+    transform: translateX(-16%);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(18%);
+  }
+}
+
+/* ==========================================================================
+   SCENE 03 PINNED HORIZONTAL EXHIBITION MODE (75–100%)
+   ========================================================================== */
+.snl-closer.is-pinned-scene {
+  height: 100%;
+  padding: clamp(72px, 8.8vh, 88px) clamp(24px, 4.5vw, 60px) clamp(72px, 8.8vh, 86px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.snl-closer.is-pinned-scene .snl-closer-container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 0;
+}
+
+.snl-closer.is-pinned-scene .snl-closer-header {
+  padding-bottom: clamp(12px, 1.8vh, 20px);
+}
+
+.snl-closer.is-pinned-scene .snl-closer-title {
+  font-size: clamp(1.65rem, 2.55vw, 2.45rem);
+}
+
+.snl-closer.is-pinned-scene .snl-closer-lead {
+  font-size: clamp(0.84rem, 0.94vw, 0.93rem);
+  line-height: 1.56;
+}
+
+.snl-closer-filters-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.snl-closer.is-pinned-scene .snl-closer-filters {
+  margin: clamp(10px, 1.4vh, 16px) 0 clamp(12px, 1.6vh, 18px);
+}
+
+.snl-exhibit-scroll-cue {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--snl-gold-dark);
+  white-space: nowrap;
+}
+
+.snl-exhibit-viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.snl-exhibit-rail {
+  display: flex;
+  align-items: center;
+  gap: clamp(24px, 2.8vw, 42px);
+  padding: 12px 4px;
+  will-change: transform;
+}
+
+.snl-exhibit-rail .snl-plate {
+  flex: 0 0 auto;
+  width: clamp(280px, 25vw, 390px);
+  margin-top: 0;
+}
+
+.snl-exhibit-rail .snl-plate--panorama-hero,
+.snl-exhibit-rail .snl-plate--wide-luminous,
+.snl-exhibit-rail .snl-plate--aerial-wide,
+.snl-exhibit-rail .snl-plate--panorama-footer {
+  width: clamp(360px, 33vw, 520px);
+}
+
+.snl-exhibit-rail .snl-plate--portrait-tall {
+  width: clamp(240px, 20vw, 310px);
+}
+
+.snl-exhibit-rail .snl-plate-media {
+  height: clamp(220px, 34vh, 340px);
+  aspect-ratio: auto !important;
+}
+
+.snl-exhibit-rail .snl-plate--portrait-tall .snl-plate-media {
+  height: clamp(245px, 38vh, 375px);
+}
+
+.snl-exhibit-rail .snl-plate--macro-square .snl-plate-media {
+  height: clamp(230px, 35vh, 345px);
+}
+
+.snl-exhibit-offset-down {
+  margin-top: clamp(14px, 2.2vh, 26px) !important;
+}
+
+.snl-exhibit-offset-up {
+  margin-top: clamp(-22px, -1.8vh, -10px) !important;
+}
+
+.snl-exhibit-rail .snl-plate-caption {
+  padding-top: 10px;
+}
+
+.snl-exhibit-rail .snl-plate-title {
+  font-size: clamp(1.06rem, 1.35vw, 1.28rem);
+}
+
+.snl-exhibit-rail .snl-plate-desc {
+  font-size: 0.78rem;
+  line-height: 1.48;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.snl-closer.is-pinned-scene .snl-closer-outro {
+  margin-top: clamp(8px, 1.2vh, 14px);
+}
+
+.snl-exit-veil {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 160px;
+  background: linear-gradient(180deg, rgba(12, 21, 34, 0) 0%, rgba(12, 21, 34, 0.58) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* ==========================================================================
+   UNIFIED BOTTOM MASTER QUICK NAVIGATION DOCK + 2.5px CHAMPAGNE GOLD PROGRESS BAR
+   Inherits Screen 02 & Screen 03 Quick Nav architecture cleanly
+   ========================================================================== */
+.snl-master-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%) translateY(14px);
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(247, 245, 239, 0.16);
+  background: rgba(6, 20, 38, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(4, 12, 24, 0.36);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.32s ease, transform 0.32s ease, background 0.4s ease, border-color 0.4s ease;
+}
+
+.snl-master-dock[data-visible='true'] {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+
+.snl-master-dock[data-theme='ivory'] {
+  background: rgba(251, 249, 244, 0.92);
+  border-color: rgba(11, 30, 59, 0.14);
+  box-shadow: 0 10px 28px rgba(11, 30, 59, 0.12);
+}
+
+.snl-master-progress-track {
+  width: 100%;
+  height: 2.5px;
+  background: rgba(247, 245, 239, 0.14);
+  overflow: hidden;
+}
+
+.snl-master-dock[data-theme='ivory'] .snl-master-progress-track {
+  background: rgba(11, 30, 59, 0.1);
+}
+
+.snl-master-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #c49d52 0%, #f0d79c 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+.snl-master-dock[data-theme='ivory'] .snl-master-progress-fill {
+  background: linear-gradient(90deg, #9a7437 0%, #c8a86b 100%);
+}
+
+.snl-master-nav-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 16px 7px;
+}
+
+.snl-master-nav-items {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.snl-master-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: rgba(247, 245, 239, 0.66);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.24s ease, background 0.24s ease;
+}
+
+.snl-master-nav-btn:hover,
+.snl-master-nav-btn.is-active {
+  color: #f6e7c5;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.snl-master-nav-btn.is-active {
+  font-weight: 600;
+}
+
+.snl-master-dock[data-theme='ivory'] .snl-master-nav-btn {
+  color: rgba(11, 30, 59, 0.58);
+}
+
+.snl-master-dock[data-theme='ivory'] .snl-master-nav-btn:hover,
+.snl-master-dock[data-theme='ivory'] .snl-master-nav-btn.is-active {
+  color: #0b1e3b;
+  background: rgba(11, 30, 59, 0.06);
+}
+
+.snl-master-nav-sep {
+  width: 1px;
+  height: 15px;
+  background: rgba(247, 245, 239, 0.22);
+}
+
+.snl-master-dock[data-theme='ivory'] .snl-master-nav-sep {
+  background: rgba(11, 30, 59, 0.16);
+}
+
+.snl-master-skip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #e2c58c;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.snl-master-dock[data-theme='ivory'] .snl-master-skip-btn {
+  color: #8f6b32;
+}
+
+/* Laptop compact height tuning (1366×768 · 1536×864) */
+@media (max-height: 870px) and (min-width: 1025px) {
+  .snl-stage-wrap.is-pinned-scene .snl-stage-container {
+    padding-top: 68px;
+    padding-bottom: 70px;
+    gap: 10px;
+  }
+
+  .snl-stage-wrap.is-pinned-scene .snl-story-title {
+    font-size: clamp(1.45rem, 2.2vw, 2.1rem);
+  }
+
+  .snl-stage-wrap.is-pinned-scene .snl-story-copy {
+    font-size: 0.85rem;
+    line-height: 1.56;
+    margin-top: 8px;
+  }
+
+  .snl-stage-wrap.is-pinned-scene .snl-ocean-divider-layer,
+  .snl-stage-wrap.is-pinned-scene .snl-forest-hotspot-field {
+    min-height: 165px;
+  }
+
+  .snl-closer.is-pinned-scene {
+    padding-top: 68px;
+    padding-bottom: 66px;
+  }
+
+  .snl-exhibit-rail .snl-plate-media {
+    height: clamp(185px, 30vh, 250px);
+  }
+
+  .snl-exhibit-rail .snl-plate--portrait-tall .snl-plate-media {
+    height: clamp(205px, 33vh, 275px);
+  }
+}
+
+/* ==========================================================================
+   SCENE 02 V2 — IMMERSIVE 3-ACT EXPERIENCE & VERTICAL NATURE NAVIGATION
+   Zero Navy overlay, zero dark gradient wash, zero vignette, zero thumbnail bars
+   ========================================================================== */
+.snl-v2-stage {
+  background: #f7f5ef;
+}
+
+.snl-v2-portal-frame {
+  background: transparent;
+  box-shadow: none;
+}
+
+.snl-v2-camera-rig {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
+.snl-v2-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.snl-v2-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  display: block;
+  filter: none;
+}
+
+.snl-photo-credit.is-dark-ink {
+  color: rgba(11, 30, 59, 0.56);
+  text-shadow: none;
+}
+
+.snl-photo-credit.is-dark-ink a {
+  color: rgba(11, 30, 59, 0.72);
+}
+
+/* --- ACT 1 (0–30%): IMMERSIVE INTRODUCTION --- */
+.snl-v2-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  align-items: flex-end;
+  padding: clamp(84px, 11vh, 116px) clamp(96px, 9vw, 140px) clamp(88px, 11vh, 112px) clamp(24px, 5.5vw, 84px);
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+.snl-v2-intro-inner {
+  max-width: 680px;
+}
+
+.snl-v2-intro-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #fff6dc;
+  text-shadow: 0 1px 10px rgba(4, 14, 28, 0.72), 0 2px 20px rgba(4, 14, 28, 0.45);
+}
+
+.snl-v2-intro-num {
+  color: #f4d898;
+}
+
+.snl-v2-intro-sep {
+  width: 24px;
+  height: 1px;
+  background: rgba(244, 216, 152, 0.75);
+}
+
+.snl-v2-intro-loc {
+  letter-spacing: 0.04em;
+  text-transform: none;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.snl-v2-intro-title {
+  margin: 12px 0 0;
+  font-family: var(--font-primary);
+  font-size: clamp(2.15rem, 4.2vw, 3.75rem);
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+  text-shadow:
+    0 1px 4px rgba(4, 14, 28, 0.72),
+    0 3px 16px rgba(4, 14, 28, 0.68),
+    0 6px 34px rgba(4, 14, 28, 0.48);
+}
+
+.snl-v2-intro-lead {
+  margin: 16px 0 0;
+  max-width: 56ch;
+  font-size: clamp(0.96rem, 1.18vw, 1.08rem);
+  font-weight: 500;
+  line-height: 1.72;
+  color: #ffffff;
+  text-shadow:
+    0 1px 4px rgba(4, 14, 28, 0.82),
+    0 2px 14px rgba(4, 14, 28, 0.72),
+    0 4px 26px rgba(4, 14, 28, 0.52);
+}
+
+.snl-v2-intro-cue {
+  margin-top: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #fff6dc;
+  text-shadow: 0 1px 4px rgba(4, 14, 28, 0.82), 0 2px 14px rgba(4, 14, 28, 0.68);
+}
+
+.snl-v2-cue-line {
+  width: 34px;
+  height: 1.5px;
+  background: linear-gradient(90deg, #f4d898, rgba(244, 216, 152, 0.35));
+}
+
+/* --- ACT 2 (40–70%): FOCUSED INTERACTIVE EXPERIENCE --- */
+.snl-v2-interactive {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+.snl-v2-interactive[data-phase-active='true'] {
+  pointer-events: auto;
+}
+
+/* A. OCEAN — Full-Height Synchronized Comparison Slider */
+.snl-v2-ocean-stage {
+  position: absolute;
+  inset: 0;
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.snl-v2-split-tag {
+  position: absolute;
+  top: clamp(82px, 11vh, 108px);
+  padding: 7px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 248, 232, 0.42);
+  background: rgba(11, 24, 42, 0.48);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.snl-v2-split-tag--left {
+  left: clamp(20px, 4vw, 56px);
+}
+
+.snl-v2-split-tag--right {
+  right: clamp(88px, 7.5vw, 118px);
+}
+
+.snl-v2-split-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg,
+      rgba(255, 246, 224, 0.5) 0%,
+      rgba(255, 246, 224, 0.98) 25%,
+      rgba(255, 246, 224, 0.98) 75%,
+      rgba(255, 246, 224, 0.5) 100%);
+  box-shadow: 0 0 18px rgba(4, 14, 28, 0.48);
+  pointer-events: none;
+}
+
+.snl-v2-split-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1.5px solid #fff5dc;
+  background: rgba(11, 30, 59, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #f6dfaa;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: ew-resize;
+  pointer-events: auto;
+  box-shadow: 0 8px 28px rgba(4, 14, 28, 0.42);
+  transition: transform 0.22s ease, background 0.22s ease, border-color 0.22s ease, box-shadow 0.24s ease;
+}
+
+.snl-v2-split-handle:hover,
+.snl-v2-split-handle:focus-visible {
+  transform: translate(-50%, -50%) scale(1.09);
+  background: rgba(196, 157, 82, 0.94);
+  color: #0b1e3b;
+  border-color: #fff8e6;
+  box-shadow:
+    0 0 0 5px rgba(223, 193, 131, 0.28),
+    0 0 24px rgba(244, 218, 155, 0.62),
+    0 10px 28px rgba(4, 14, 28, 0.44);
+  outline: none;
+}
+
+.snl-v2-floating-cue {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(90px, 11.2vh, 108px);
+  transform: translateX(-50%);
+  padding: 7px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 248, 232, 0.32);
+  background: rgba(11, 24, 42, 0.52);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #ffffff;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* B. FOREST — Full-Screen Hotspots + Warm Ivory Floating Specimen Card */
+.snl-v2-forest-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.snl-v2-forest-field {
+  position: absolute;
+  inset: 0;
+}
+
+.snl-v2-specimen-card {
+  position: absolute;
+  left: clamp(20px, 4vw, 56px);
+  bottom: clamp(78px, 10vh, 96px);
+  width: min(440px, calc(100% - 120px));
+  display: grid;
+  grid-template-columns: 142px minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(11, 30, 59, 0.12);
+  background: rgba(251, 249, 244, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 18px 46px rgba(6, 20, 38, 0.24);
+  color: #0b1e3b;
+}
+
+.snl-v2-specimen-media {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 128px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #e9e4d9;
+  cursor: pointer;
+}
+
+.snl-v2-specimen-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.5s ease;
+}
+
+.snl-v2-specimen-media:hover img {
+  transform: scale(1.05);
+}
+
+.snl-v2-specimen-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(11, 30, 59, 0.72);
+  color: #fff6dc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.snl-v2-specimen-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
+
+.snl-v2-specimen-layer {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8f6b2d;
+}
+
+.snl-v2-specimen-name {
+  margin: 0;
+  font-family: var(--font-primary);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #0b1e3b;
+}
+
+.snl-v2-specimen-latin {
+  font-size: 0.74rem;
+  font-style: italic;
+  color: rgba(11, 30, 59, 0.62);
+}
+
+.snl-v2-specimen-story {
+  margin: 4px 0 2px;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: rgba(11, 30, 59, 0.84);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* C. MOUNTAINS — 4-Tier Layered Zero-Flash Cinematic Backdrop Stack + Elevation Journey V2 */
+.snl-mtn-backdrop-stack {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0a1724;
+}
+
+.snl-mtn-backdrop-layer {
+  position: absolute;
+  inset: 0;
+  will-change: transform, clip-path, opacity;
+  transform-origin: center center;
+}
+
+.snl-mtn-tier-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Soft luminous mountain mist drift (bright cloud wisp only, NEVER darkens original image) */
+.snl-mtn-mist-veil {
+  position: absolute;
+  inset: -14% -8%;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  background:
+    radial-gradient(62% 36% at 32% 24%, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0) 72%),
+    radial-gradient(58% 34% at 72% 48%, rgba(244, 248, 252, 0.26) 0%, rgba(244, 248, 252, 0) 74%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 56%);
+}
+
+.snl-v2-mountains-stage.snl-mtn-journey {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(18px, 3vw, 44px);
+  padding: clamp(76px, 9.5vh, 102px) clamp(244px, 19.5vw, 284px) clamp(84px, 10vh, 106px) clamp(24px, 3.6vw, 56px);
+  pointer-events: none;
+}
+
+/* Left Floating Editorial Elevation Column — zero bulky dark rectangle */
+.snl-mtn-timeline-col {
+  pointer-events: auto;
+  position: relative;
+  width: min(368px, 34vw);
+  min-width: 284px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  z-index: 3;
+}
+
+/* Seamless feathered readability aura ONLY behind timeline text (zero visible box edges on bright sky/fog) */
+.snl-mtn-timeline-col::before {
+  content: '';
+  position: absolute;
+  inset: -64px -72px -64px -72px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 52% 48% at 44% 50%,
+    rgba(6, 16, 29, 0.28) 0%,
+    rgba(6, 16, 29, 0.1) 42%,
+    rgba(6, 16, 29, 0) 68%
+  );
+}
+
+.snl-mtn-scroll-cue {
+  margin: 0;
+  padding-left: 8px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  line-height: 1.45;
+  color: rgba(255, 246, 224, 0.94);
+  text-shadow:
+    0 1px 10px rgba(4, 12, 24, 0.72),
+    0 2px 20px rgba(4, 12, 24, 0.45);
+}
+
+.snl-mtn-timeline {
+  position: relative;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: stretch;
+  column-gap: 6px;
+}
+
+.snl-mtn-curve-wrap {
+  position: relative;
+  width: 38px;
+  height: 100%;
+  pointer-events: none;
+}
+
+.snl-mtn-curve-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: block;
+}
+
+.snl-mtn-curve-base {
+  stroke: rgba(255, 250, 238, 0.34);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 4px rgba(4, 12, 24, 0.55));
+}
+
+.snl-mtn-curve-fill {
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 8px rgba(223, 193, 131, 0.72));
+}
+
+.snl-mtn-curve-orb {
+  will-change: transform;
+  filter: drop-shadow(0 0 10px rgba(244, 218, 155, 0.92));
+}
+
+/* Fixed-height 4-row grid guarantees ZERO layout shift when active stop expands! */
+.snl-mtn-stops {
+  display: grid;
+  grid-template-rows: repeat(4, 82px);
+  row-gap: 8px;
+}
+
+.snl-mtn-stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  width: 100%;
+  height: 82px;
+  padding: 6px 12px 6px 6px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.88);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), color 0.28s ease;
+}
+
+.snl-mtn-stop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: linear-gradient(
+    90deg,
+    rgba(9, 22, 38, 0.44) 0%,
+    rgba(9, 22, 38, 0.26) 62%,
+    rgba(9, 22, 38, 0) 100%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease, border-color 0.35s ease;
+  z-index: -1;
+}
+
+.snl-mtn-stop:hover::before {
+  opacity: 0.72;
+  border-color: rgba(244, 216, 152, 0.32);
+}
+
+.snl-mtn-stop.is-active {
+  transform: translate3d(5px, 0, 0);
+  color: #ffffff;
+}
+
+.snl-mtn-stop.is-active::before {
+  opacity: 1;
+  border-color: rgba(223, 193, 131, 0.56);
+  background: linear-gradient(
+    90deg,
+    rgba(9, 22, 38, 0.58) 0%,
+    rgba(9, 22, 38, 0.36) 72%,
+    rgba(9, 22, 38, 0.06) 100%
+  );
+  box-shadow: 0 12px 28px rgba(4, 12, 24, 0.26);
+}
+
+.snl-mtn-stop:focus-visible {
+  outline: 2px solid #f4da9b;
+  outline-offset: 2px;
+}
+
+.snl-mtn-node-marker {
+  position: absolute;
+  left: -26px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.92);
+  border: 1.4px solid rgba(255, 246, 224, 0.78);
+  background: rgba(11, 26, 46, 0.85);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease, border-color 0.3s ease;
+  pointer-events: none;
+}
+
+.snl-mtn-stop.is-passed .snl-mtn-node-marker {
+  background: #c49d52;
+  border-color: #f4da9b;
+}
+
+.snl-mtn-stop.is-active .snl-mtn-node-marker {
+  transform: translate(-50%, -50%) scale(1.35);
+  background: #fff7e2;
+  border-color: #dfc183;
+  box-shadow: 0 0 14px rgba(244, 218, 155, 0.92);
+}
+
+/* Thumbnail uses the exact registry backdrop asset (zero asset duplication!) */
+.snl-mtn-thumb-frame {
+  position: relative;
+  display: block;
+  width: 56px;
+  height: 38px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 250, 236, 0.38);
+  box-shadow: 0 6px 16px rgba(4, 12, 24, 0.36);
+  transition:
+    width 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.32s ease,
+    box-shadow 0.32s ease;
+}
+
+.snl-mtn-stop:hover .snl-mtn-thumb-frame {
+  border-color: rgba(244, 218, 155, 0.72);
+}
+
+.snl-mtn-stop.is-active .snl-mtn-thumb-frame {
+  width: 88px;
+  height: 58px;
+  border-color: #dfc183;
+  box-shadow:
+    0 10px 26px rgba(4, 12, 24, 0.44),
+    0 0 0 1px rgba(244, 218, 155, 0.35);
+}
+
+.snl-mtn-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+  filter: saturate(0.92) brightness(0.92);
+}
+
+.snl-mtn-stop:hover .snl-mtn-thumb-img,
+.snl-mtn-stop.is-active .snl-mtn-thumb-img {
+  transform: scale(1.06);
+  filter: saturate(1.04) brightness(1.02);
+}
+
+.snl-mtn-stop-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.snl-mtn-stop-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1;
+}
+
+.snl-mtn-stop-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 244, 214, 0.86);
+  transition: color 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.snl-mtn-stop.is-active .snl-mtn-stop-icon {
+  color: #f8e4b2;
+  transform: scale(1.08);
+}
+
+.snl-mtn-stop-order {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: rgba(244, 218, 155, 0.78);
+  text-shadow: 0 1px 8px rgba(4, 12, 24, 0.72);
+}
+
+.snl-mtn-stop.is-active .snl-mtn-stop-order {
+  color: #f8e4b2;
+}
+
+.snl-mtn-stop-tier {
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: rgba(255, 252, 245, 0.88);
+  text-shadow:
+    0 1px 10px rgba(4, 12, 24, 0.78),
+    0 2px 18px rgba(4, 12, 24, 0.45);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: font-size 0.32s ease, color 0.28s ease;
+}
+
+.snl-mtn-stop.is-active .snl-mtn-stop-tier {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.snl-mtn-stop-sub {
+  font-size: 0.72rem;
+  line-height: 1.32;
+  color: rgba(255, 246, 224, 0.88);
+  text-shadow: 0 1px 8px rgba(4, 12, 24, 0.78);
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.snl-mtn-stop.is-active .snl-mtn-stop-sub {
+  max-height: 22px;
+  opacity: 1;
+}
+
+/* Open-Air Luxury Editorial Caption (lower safe area — no heavy opaque dashboard box!) */
+.snl-mtn-story-caption {
+  align-self: flex-end;
+  pointer-events: auto;
+  position: relative;
+  max-width: min(440px, 40vw);
+  padding: 16px 20px;
+  border-radius: 12px;
+  border-left: 2px solid rgba(223, 193, 131, 0.86);
+  background: linear-gradient(
+    115deg,
+    rgba(8, 20, 36, 0.46) 0%,
+    rgba(8, 20, 36, 0.24) 72%,
+    rgba(8, 20, 36, 0.06) 100%
+  );
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  will-change: transform, opacity;
+}
+
+.snl-mtn-story-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.snl-mtn-story-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(223, 193, 131, 0.65);
+  background: rgba(196, 157, 82, 0.2);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #f8e4b2;
+}
+
+.snl-mtn-story-kicker {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #f4da9b;
+  text-shadow: 0 1px 8px rgba(4, 12, 24, 0.68);
+}
+
+.snl-mtn-story-title {
+  margin: 0 0 6px;
+  font-family: var(--font-primary);
+  font-size: clamp(1.12rem, 1.55vw, 1.38rem);
+  font-weight: 600;
+  line-height: 1.26;
+  color: #ffffff;
+  text-shadow: 0 2px 14px rgba(4, 12, 24, 0.65);
+}
+
+.snl-mtn-story-text {
+  margin: 0 0 10px;
+  font-size: 0.84rem;
+  line-height: 1.62;
+  color: rgba(255, 251, 242, 0.94);
+  text-shadow: 0 1px 10px rgba(4, 12, 24, 0.68);
+  word-break: keep-all;
+}
+
+@media (max-height: 820px) and (min-width: 1025px) {
+  .snl-mtn-stops {
+    grid-template-rows: repeat(4, 70px);
+    row-gap: 6px;
+  }
+
+  .snl-mtn-stop {
+    height: 70px;
+  }
+
+  .snl-mtn-stop.is-active .snl-mtn-thumb-frame {
+    width: 78px;
+    height: 50px;
+  }
+
+  .snl-mtn-story-caption {
+    padding: 13px 16px;
+  }
+}
+
+.snl-v2-caption-bar {
+  align-self: flex-end;
+  pointer-events: auto;
+  max-width: 410px;
+  padding: 14px 18px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 248, 232, 0.3);
+  background: rgba(11, 24, 42, 0.52);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.snl-v2-caption-kicker {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #f4d898;
+}
+
+.snl-v2-caption-text {
+  margin: 6px 0 6px;
+  font-size: 0.82rem;
+  line-height: 1.58;
+  color: rgba(255, 255, 255, 0.94);
+}
+
+/* D. STONE & CAVES — Follow the Light Minimal Floating Pill */
+.snl-v2-stone-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 24px clamp(96px, 8.5vw, 130px) clamp(90px, 11.2vh, 110px) clamp(24px, 4.5vw, 60px);
+  pointer-events: none;
+}
+
+.snl-v2-stone-controls {
+  pointer-events: auto;
+  max-width: 560px;
+  padding: 14px 18px;
+  border-radius: 6px;
+  border: 1px solid rgba(244, 218, 155, 0.34);
+  background: rgba(14, 11, 8, 0.62);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.snl-v2-stone-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.snl-v2-light-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 218, 155, 0.62);
+  background: rgba(196, 157, 82, 0.22);
+  color: #fff6dc;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+.snl-v2-light-toggle:hover,
+.snl-v2-light-toggle.is-active {
+  background: #dfc183;
+  color: #0e0b08;
+}
+
+.snl-v2-chamber-dots,
+.snl-v2-stream-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.snl-v2-chamber-pill {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.73rem;
+  cursor: pointer;
+  transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+}
+
+.snl-v2-chamber-pill:hover,
+.snl-v2-chamber-pill.is-active {
+  border-color: #f4d898;
+  background: rgba(244, 216, 152, 0.22);
+  color: #ffffff;
+}
+
+.snl-v2-stone-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.snl-v2-stone-caption strong {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.snl-v2-stone-caption span {
+  font-size: 0.75rem;
+  color: rgba(255, 246, 224, 0.82);
+}
+
+/* E. RIVERS — Scroll-Driven Interactive River Journey V2 + 4-Layer Zero-Flash Backdrops */
+.snl-river-backdrop-stack {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #081523;
+}
+
+.snl-river-backdrop-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  transform: scale(1.052);
+  transition:
+    opacity 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 920ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+  pointer-events: none;
+}
+
+.snl-river-backdrop-layer.is-current {
+  z-index: 2;
+  opacity: 1;
+  transform: scale(1.012);
+}
+
+.snl-river-backdrop-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.snl-v2-rivers-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 24px clamp(96px, 8.5vw, 130px) clamp(90px, 11.2vh, 110px) clamp(24px, 4.5vw, 60px);
+  pointer-events: none;
+}
+
+.snl-v2-river-ribbon {
+  pointer-events: auto;
+  width: min(670px, 100%);
+  padding: 16px 20px 15px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 248, 232, 0.32);
+  background: rgba(8, 21, 35, 0.56);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 18px 42px rgba(4, 12, 24, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.snl-v2-river-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.snl-river-meta-reveal {
+  animation: snlRiverMetaIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes snlRiverMetaIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.snl-v2-river-meta-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.snl-v2-river-step-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(229, 197, 132, 0.52);
+  background: rgba(229, 197, 132, 0.14);
+  color: #f4d898;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.snl-v2-river-zone {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #f4d898;
+}
+
+.snl-v2-river-name {
+  margin: 0;
+  font-family: var(--font-primary);
+  font-size: 1.16rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #ffffff;
+}
+
+.snl-v2-river-story {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.48;
+  color: rgba(255, 250, 240, 0.92);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.snl-v2-river-hint {
+  margin: 1px 0 0;
+  font-size: 0.72rem;
+  color: rgba(244, 216, 152, 0.84);
+}
+
+/* Explicit bounded SVG height + generous bottom margin ensures zero overlap with Card 02 across all viewports */
+.snl-v2-river-svg-box {
+  position: relative;
+  width: 100%;
+  height: clamp(78px, 10.2vh, 104px);
+  margin: 4px 0 14px;
+  padding: 2px 0;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.snl-river-progress-path {
+  filter: drop-shadow(0 0 4px rgba(229, 197, 132, 0.42));
+}
+
+.snl-river-trail-path {
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px rgba(255, 238, 190, 0.68));
+  transition: opacity 220ms ease;
+}
+
+.snl-river-svg-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.snl-river-svg-node:focus-visible .snl-river-node-ring {
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.snl-river-node-ring,
+.snl-river-node-core {
+  transition: fill 260ms ease, stroke 260ms ease, transform 240ms ease;
+}
+
+.snl-river-svg-node:hover .snl-river-node-ring {
+  stroke: #f4d898;
+  fill: rgba(244, 216, 152, 0.28);
+}
+
+.snl-river-node-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+  animation: snlRiverNodeRipple 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.snl-river-node-ripple--delayed {
+  animation-delay: 0.9s;
+}
+
+@keyframes snlRiverNodeRipple {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.88;
+  }
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+.snl-river-travel-orb {
+  pointer-events: none;
+}
+
+.snl-river-orb-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: snlRiverOrbPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes snlRiverOrbPulse {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.28);
+    opacity: 0.25;
+  }
+}
+
+.snl-v2-river-stops {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.snl-v2-river-stop {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 0.72rem;
+  line-height: 1.32;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 240ms ease,
+    background 240ms ease,
+    color 240ms ease,
+    transform 240ms ease;
+}
+
+.snl-v2-river-stop.is-explored {
+  border-color: rgba(229, 197, 132, 0.44);
+  background: rgba(229, 197, 132, 0.11);
+}
+
+.snl-v2-river-stop.is-active,
+.snl-v2-river-stop:hover {
+  border-color: #f4d898;
+  background: rgba(244, 216, 152, 0.24);
+  color: #ffffff;
+}
+
+.snl-v2-river-stop.is-active {
+  box-shadow: 0 0 0 1px rgba(244, 216, 152, 0.42);
+}
+
+.snl-v2-river-idx {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #f4d898;
+}
+
+.snl-v2-river-stop-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-height: 820px) and (min-width: 1025px) {
+  .snl-v2-river-ribbon {
+    padding: 13px 16px 12px;
+    gap: 8px;
+  }
+
+  .snl-v2-river-svg-box {
+    height: 74px;
+    margin: 2px 0 12px;
+  }
+
+  .snl-v2-river-story {
+    font-size: 0.76rem;
+    -webkit-line-clamp: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snl-river-backdrop-layer,
+  .snl-river-meta-reveal,
+  .snl-river-node-ripple,
+  .snl-river-orb-pulse {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* F. WATERFALLS — Floating Nature Soundscape Studio */
+.snl-v2-waterfalls-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 24px clamp(96px, 8.5vw, 130px) clamp(90px, 11.2vh, 110px) clamp(24px, 4.5vw, 60px);
+  pointer-events: none;
+}
+
+.snl-v2-sound-studio {
+  pointer-events: auto;
+  width: min(450px, 100%);
+  padding: 16px 18px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 248, 232, 0.34);
+  background: rgba(6, 25, 24, 0.58);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.snl-v2-sound-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.snl-v2-sound-state {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(244, 216, 152, 0.92);
+}
+
+.snl-v2-sound-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+
+/* --- ACT 3 (80–100%): WARM IVORY DISCOVER MORE EDITORIAL SHOWCASE --- */
+.snl-v2-discover {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  background: #f7f5ef;
+  color: #0b1e3b;
+  display: flex;
+  align-items: center;
+  padding: clamp(74px, 9.2vh, 96px) clamp(92px, 8vw, 126px) clamp(76px, 9.5vh, 96px) clamp(24px, 5vw, 72px);
+  pointer-events: none;
+  will-change: opacity, clip-path;
+}
+
+.snl-v2-discover[data-phase-active='true'] {
+  pointer-events: auto;
+}
+
+.snl-v2-discover-inner {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2vh, 24px);
+}
+
+.snl-v2-discover-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.snl-v2-discover-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #987433;
+}
+
+.snl-v2-discover-title {
+  margin: 0;
+  font-family: var(--font-primary);
+  font-size: clamp(1.55rem, 2.7vw, 2.35rem);
+  font-weight: 500;
+  line-height: 1.2;
+  color: #0b1e3b;
+}
+
+.snl-v2-discover-geo {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  color: rgba(11, 30, 59, 0.66);
+}
+
+.snl-v2-discover-grid {
+  display: grid;
+  gap: clamp(14px, 1.8vw, 24px);
+  align-items: start;
+}
+
+.snl-v2-discover-grid.is-count-3 {
+  grid-template-columns: 1.5fr 1fr 1fr;
+}
+
+.snl-v2-discover-grid.is-count-4 {
+  grid-template-columns: 1.35fr 1fr 1fr 1fr;
+}
+
+.snl-v2-plate {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.snl-v2-plate-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+
+.snl-v2-plate-media {
+  position: relative;
+  width: 100%;
+  height: clamp(180px, 31vh, 320px);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #e9e4d9;
+  box-shadow: 0 12px 32px rgba(11, 30, 59, 0.1);
+}
+
+.snl-v2-plate--pos-0 .snl-v2-plate-media {
+  height: clamp(210px, 37vh, 385px);
+}
+
+.snl-v2-plate-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.snl-v2-plate-btn:hover .snl-v2-plate-media img,
+.snl-v2-plate-btn:focus-visible .snl-v2-plate-media img {
+  transform: scale(1.045);
+}
+
+.snl-v2-plate-expand {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(11, 30, 59, 0.72);
+  color: #fff6dc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.85;
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.snl-v2-plate-btn:hover .snl-v2-plate-expand {
+  transform: scale(1.08);
+  background: #c49d52;
+  color: #0b1e3b;
+}
+
+.snl-v2-plate-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.snl-v2-plate-area {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #987433;
+}
+
+.snl-v2-plate-title {
+  margin: 0;
+  font-family: var(--font-primary);
+  font-size: clamp(0.95rem, 1.15vw, 1.12rem);
+  font-weight: 600;
+  line-height: 1.35;
+  color: #0b1e3b;
+}
+
+.snl-v2-plate-story {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: rgba(11, 30, 59, 0.78);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* --- VERTICAL NATURE NAVIGATION (Desktop Right Edge · ZERO Heavy Navy Slab) --- */
+.snl-v2-nav {
+  position: absolute;
+  right: clamp(16px, 2vw, 28px);
+  top: 46%;
+  transform: translateY(-50%);
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.snl-v2-nav-spine {
+  position: absolute;
+  right: 21px;
+  top: 14px;
+  bottom: 14px;
+  width: 1px;
+  background: linear-gradient(180deg,
+      rgba(255, 246, 224, 0) 0%,
+      rgba(255, 246, 224, 0.48) 20%,
+      rgba(255, 246, 224, 0.48) 80%,
+      rgba(255, 246, 224, 0) 100%);
+  pointer-events: none;
+}
+
+.snl-v2-nav.is-ivory .snl-v2-nav-spine {
+  background: linear-gradient(180deg,
+      rgba(11, 30, 59, 0) 0%,
+      rgba(11, 30, 59, 0.22) 20%,
+      rgba(11, 30, 59, 0.22) 80%,
+      rgba(11, 30, 59, 0) 100%);
+}
+
+.snl-v2-nav-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.9);
+  outline: none;
+}
+
+.snl-v2-nav-icon {
+  position: relative;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 246, 224, 0.45);
+  background: rgba(11, 24, 42, 0.34);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(4, 14, 28, 0.22);
+  transition: transform 0.26s ease, border-color 0.26s ease, background 0.26s ease, color 0.26s ease, box-shadow 0.26s ease;
+}
+
+.snl-v2-nav-item:hover .snl-v2-nav-icon,
+.snl-v2-nav-item:focus-visible .snl-v2-nav-icon {
+  transform: scale(1.08);
+  border-color: #f4d898;
+  color: #f4d898;
+}
+
+.snl-v2-nav-item.is-active .snl-v2-nav-icon {
+  transform: scale(1.1);
+  border-color: #dfc183;
+  background: rgba(196, 157, 82, 0.28);
+  color: #f6e1ad;
+  box-shadow: 0 0 0 3px rgba(223, 193, 131, 0.24), 0 6px 20px rgba(4, 14, 28, 0.32);
+}
+
+.snl-v2-nav-label {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 246, 224, 0.34);
+  background: rgba(11, 24, 42, 0.56);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(8px);
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.24s ease, border-color 0.24s ease, color 0.24s ease;
+}
+
+.snl-v2-nav-item:hover .snl-v2-nav-label,
+.snl-v2-nav-item:focus-visible .snl-v2-nav-label,
+.snl-v2-nav-item.is-active .snl-v2-nav-label {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.snl-v2-nav-item.is-active .snl-v2-nav-label {
+  border-color: rgba(223, 193, 131, 0.72);
+  color: #f6e1ad;
+}
+
+/* Ivory-mode Vertical Navigation (over Discover More Warm Ivory canvas) */
+.snl-v2-nav.is-ivory .snl-v2-nav-icon {
+  border-color: rgba(11, 30, 59, 0.22);
+  background: rgba(251, 249, 244, 0.9);
+  color: rgba(11, 30, 59, 0.74);
+  box-shadow: 0 4px 12px rgba(11, 30, 59, 0.08);
+}
+
+.snl-v2-nav.is-ivory .snl-v2-nav-item:hover .snl-v2-nav-icon,
+.snl-v2-nav.is-ivory .snl-v2-nav-item:focus-visible .snl-v2-nav-icon {
+  border-color: #c49d52;
+  color: #8f6b2d;
+}
+
+.snl-v2-nav.is-ivory .snl-v2-nav-item.is-active .snl-v2-nav-icon {
+  border-color: #c49d52;
+  background: #c49d52;
+  color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(196, 157, 82, 0.24), 0 6px 18px rgba(11, 30, 59, 0.14);
+}
+
+.snl-v2-nav.is-ivory .snl-v2-nav-label {
+  border-color: rgba(11, 30, 59, 0.14);
+  background: rgba(251, 249, 244, 0.95);
+  color: #0b1e3b;
+  box-shadow: 0 4px 14px rgba(11, 30, 59, 0.08);
+}
+
+.snl-v2-nav.is-ivory .snl-v2-nav-item.is-active .snl-v2-nav-label {
+  border-color: #c49d52;
+  color: #8f6b2d;
+}
+
+/* Laptop compact height tuning (1366×768 · 1536×864) for Scene 02 V2 */
+@media (max-height: 870px) and (min-width: 1025px) {
+  .snl-v2-plate-media {
+    height: clamp(145px, 26vh, 225px);
+  }
+
+  .snl-v2-plate--pos-0 .snl-v2-plate-media {
+    height: clamp(165px, 31vh, 265px);
+  }
+
+  .snl-v2-discover {
+    padding-top: 66px;
+    padding-bottom: 70px;
+  }
+
+  .snl-v2-discover-title {
+    font-size: clamp(1.38rem, 2.2vw, 1.9rem);
+  }
+
+  .snl-v2-plate-story {
+    -webkit-line-clamp: 2;
+  }
+
+  .snl-v2-nav {
+    top: 44%;
+    gap: 8px;
+  }
+
+  .snl-v2-nav-icon {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* Tablet (768–1024px): Horizontal Compact Touch Navigation at top of Scene 02 (zero stack with Bottom Scene Dock) */
+@media (max-width: 1024px) {
+  .snl-v2-nav {
+    left: 16px;
+    right: 16px;
+    top: 68px;
+    transform: none;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 8px;
+    padding: 4px 2px;
+  }
+
+  .snl-v2-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .snl-v2-nav-spine {
+    display: none;
+  }
+
+  .snl-v2-nav-item {
+    flex: 0 0 auto;
+    flex-direction: row-reverse;
+    gap: 7px;
+    padding: 5px 12px 5px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 246, 224, 0.36);
+    background: rgba(11, 24, 42, 0.56);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .snl-v2-nav-item.is-active {
+    border-color: #dfc183;
+    background: rgba(196, 157, 82, 0.32);
+  }
+
+  .snl-v2-nav-icon {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    background: transparent;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .snl-v2-nav-item.is-active .snl-v2-nav-icon {
+    transform: none;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .snl-v2-nav-label {
+    opacity: 1;
+    transform: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    backdrop-filter: none;
+    box-shadow: none;
+    font-size: 0.74rem;
+  }
+
+  .snl-v2-nav.is-ivory .snl-v2-nav-item {
+    border-color: rgba(11, 30, 59, 0.16);
+    background: rgba(251, 249, 244, 0.94);
+  }
+
+  .snl-v2-nav.is-ivory .snl-v2-nav-icon,
+  .snl-v2-nav.is-ivory .snl-v2-nav-label {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .snl-v2-nav.is-ivory .snl-v2-nav-item.is-active {
+    border-color: #c49d52;
+    background: #c49d52;
+  }
+
+  .snl-v2-nav.is-ivory .snl-v2-nav-item.is-active .snl-v2-nav-icon,
+  .snl-v2-nav.is-ivory .snl-v2-nav-item.is-active .snl-v2-nav-label {
+    color: #ffffff;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .snl-v2-intro {
+    padding: 126px 24px 96px;
+  }
+
+  .snl-v2-split-tag {
+    top: 124px;
+  }
+
+  .snl-v2-split-tag--right {
+    right: 20px;
+  }
+
+  .snl-v2-mountains-stage.snl-mtn-journey {
+    padding: 148px 24px 92px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .snl-mtn-timeline-col {
+    width: min(400px, 100%);
+  }
+
+  .snl-mtn-stops {
+    grid-template-rows: repeat(4, 68px);
+    row-gap: 6px;
+  }
+
+  .snl-mtn-stop {
+    height: 68px;
+  }
+
+  .snl-mtn-stop.is-active .snl-mtn-thumb-frame {
+    width: 78px;
+    height: 50px;
+  }
+
+  .snl-mtn-story-caption {
+    max-width: min(520px, 100%);
+    align-self: flex-start;
+  }
+
+  .snl-v2-stone-stage,
+  .snl-v2-rivers-stage,
+  .snl-v2-waterfalls-stage {
+    padding: 124px 20px 92px;
+  }
+
+  .snl-v2-discover {
+    padding: 124px 22px 88px;
+  }
+
+  .snl-v2-discover-grid.is-count-3,
+  .snl-v2-discover-grid.is-count-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .snl-v2-plate-media,
+  .snl-v2-plate--pos-0 .snl-v2-plate-media {
+    height: clamp(140px, 21vh, 210px);
+  }
+}
+
+/* Mobile & Reduced-Motion Natural Flow Layout (<= 767px) */
+.snl-v2-flow {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  min-height: 0;
+  background: #f7f5ef;
+}
+
+.snl-v2-flow .snl-v2-nav {
+  position: sticky;
+  top: 58px;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  padding: 10px 14px;
+  background: rgba(247, 245, 239, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(11, 30, 59, 0.08);
+}
+
+.snl-v2-flow .snl-v2-nav-item {
+  border-color: rgba(11, 30, 59, 0.16);
+  background: #ffffff;
+}
+
+.snl-v2-flow .snl-v2-nav-icon,
+.snl-v2-flow .snl-v2-nav-label {
+  color: #0b1e3b;
+}
+
+.snl-v2-flow .snl-v2-nav-item.is-active {
+  border-color: #c49d52;
+  background: #c49d52;
+}
+
+.snl-v2-flow .snl-v2-nav-item.is-active .snl-v2-nav-icon,
+.snl-v2-flow .snl-v2-nav-item.is-active .snl-v2-nav-label {
+  color: #ffffff;
+}
+
+.snl-v2-flow-hero {
+  position: relative;
+  min-height: 68svh;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.snl-v2-flow-media {
+  position: absolute;
+  inset: 0;
+}
+
+.snl-v2-flow .snl-v2-intro {
+  position: relative;
+  padding: 64px 18px 36px;
+}
+
+.snl-v2-flow-interactive-band {
+  position: relative;
+  min-height: 76svh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.snl-v2-flow .snl-v2-interactive {
+  position: relative;
+  min-height: 76svh;
+}
+
+.snl-v2-flow .snl-v2-specimen-card {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  width: calc(100% - 32px);
+  margin: auto 16px 18px;
+  grid-template-columns: 1fr;
+}
+
+.snl-v2-flow .snl-v2-forest-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 76svh;
+}
+
+.snl-v2-flow .snl-v2-forest-field {
+  position: relative;
+  min-height: 220px;
+}
+
+.snl-v2-flow .snl-v2-mountains-stage,
+.snl-v2-flow .snl-v2-stone-stage,
+.snl-v2-flow .snl-v2-rivers-stage,
+.snl-v2-flow .snl-v2-waterfalls-stage {
+  position: relative;
+  padding: 24px 16px 24px;
+  min-height: 76svh;
+}
+
+/* Mobile & Reduced-Motion Natural Flow: compact touchable Elevation Journey */
+.snl-v2-flow .snl-v2-mountains-stage.snl-mtn-journey {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 22px 14px 24px;
+}
+
+.snl-v2-flow .snl-mtn-timeline-col {
+  width: 100%;
+  min-width: 0;
+  gap: 10px;
+}
+
+.snl-v2-flow .snl-mtn-timeline {
+  display: block;
+}
+
+.snl-v2-flow .snl-mtn-curve-wrap {
+  display: none;
+}
+
+.snl-v2-flow .snl-mtn-stops {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px 6px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.snl-v2-flow .snl-mtn-stops::-webkit-scrollbar {
+  display: none;
+}
+
+.snl-v2-flow .snl-mtn-stop {
+  flex: 0 0 auto;
+  width: 184px;
+  height: auto;
+  padding: 6px 10px 6px 6px;
+  grid-template-columns: 52px minmax(0, 1fr);
+  column-gap: 9px;
+  transform: none;
+}
+
+.snl-v2-flow .snl-mtn-stop::before {
+  opacity: 0.78;
+  border-color: rgba(255, 248, 232, 0.24);
+  background: rgba(9, 22, 38, 0.54);
+}
+
+.snl-v2-flow .snl-mtn-stop.is-active {
+  transform: none;
+}
+
+.snl-v2-flow .snl-mtn-stop.is-active::before {
+  opacity: 1;
+  border-color: #dfc183;
+  background: rgba(9, 22, 38, 0.72);
+}
+
+.snl-v2-flow .snl-mtn-node-marker {
+  display: none;
+}
+
+.snl-v2-flow .snl-mtn-thumb-frame,
+.snl-v2-flow .snl-mtn-stop.is-active .snl-mtn-thumb-frame {
+  width: 52px;
+  height: 44px;
+}
+
+.snl-v2-flow .snl-mtn-stop-tier,
+.snl-v2-flow .snl-mtn-stop.is-active .snl-mtn-stop-tier {
+  font-size: 0.8rem;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.snl-v2-flow .snl-mtn-stop-sub {
+  display: none;
+}
+
+.snl-v2-flow .snl-mtn-story-caption {
+  max-width: 100%;
+  width: 100%;
+  padding: 14px 16px;
+}
+
+.snl-v2-flow .snl-v2-river-stops {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.snl-v2-flow .snl-v2-river-svg-box {
+  height: 72px;
+  margin: 4px 0 12px;
+}
+
+.snl-v2-flow .snl-v2-river-ribbon {
+  padding: 13px 14px 12px;
+  gap: 8px;
+}
+
+.snl-v2-flow .snl-v2-sound-grid {
+  grid-template-columns: 1fr;
+}
+
+.snl-v2-flow .snl-v2-split-tag {
+  top: 18px;
+}
+
+.snl-v2-flow .snl-v2-floating-cue {
+  bottom: 18px;
+  max-width: calc(100% - 32px);
+  white-space: normal;
+  text-align: center;
+}
+
+.snl-v2-flow .snl-v2-discover {
+  position: relative;
+  padding: 48px 18px 56px;
+}
+
+.snl-v2-flow .snl-v2-discover-grid.is-count-3,
+.snl-v2-flow .snl-v2-discover-grid.is-count-4 {
+  grid-template-columns: 1fr;
+  gap: 24px;
+}
+
+.snl-v2-flow .snl-v2-plate-media,
+.snl-v2-flow .snl-v2-plate--pos-0 .snl-v2-plate-media {
+  height: 220px;
+}
+
+/* ==========================================================================
+   PA2 + PA3 — CINEMATIC NATURE SELECTOR & PREMIUM VERTICAL PHOTO NAVIGATION
+   ========================================================================== */
+
+/* Desktop safe right clearance for Scene 02 content (never overlapped by 196px + 24px Photo Nav) */
+@media (min-width: 1025px) {
+  .snl-v2-intro {
+    padding-right: clamp(238px, 19vw, 276px);
+  }
+
+  .snl-v2-split-tag--right {
+    right: clamp(238px, 19vw, 276px);
+  }
+
+  .snl-v2-mountains-stage,
+  .snl-v2-stone-stage,
+  .snl-v2-rivers-stage,
+  .snl-v2-waterfalls-stage {
+    padding-right: clamp(238px, 19vw, 276px);
+  }
+
+  .snl-v2-discover {
+    padding-right: clamp(238px, 19vw, 276px);
+  }
+}
+
+/* Shared-Element Photo Morph Ghost on direct thumbnail/selector click */
+.snl-thumb-morph-ghost {
+  position: absolute;
+  z-index: 26;
+  border-radius: 12px;
+  overflow: hidden;
+  pointer-events: none;
+  box-shadow: 0 22px 60px rgba(4, 14, 28, 0.38);
+  transition:
+    top 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    left 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms ease 320ms;
+}
+
+.snl-thumb-morph-ghost.is-expanded {
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+  opacity: 0;
+}
+
+.snl-thumb-morph-ghost img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* --- PA2: CINEMATIC NATURE SELECTOR (6 Large Editorial Photo Panels) --- */
+.snl-selector-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.snl-selector-layer[data-phase-active='true'] {
+  pointer-events: auto;
+}
+
+.snl-selector-bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #f7f5ef 0%, #f1ede2 100%);
+  z-index: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.snl-selector-shell {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: clamp(72px, 8.6vh, 96px) clamp(20px, 3vw, 44px) clamp(74px, 9.2vh, 96px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2.2vh, 24px);
+}
+
+.snl-selector-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  will-change: opacity, transform;
+}
+
+.snl-selector-eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #987433;
+}
+
+.snl-selector-title {
+  margin: 0;
+  font-family: var(--font-primary);
+  font-size: clamp(1.75rem, 3.1vw, 2.85rem);
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  color: #0b1e3b;
+}
+
+.snl-selector-hint {
+  margin: 2px 0 0;
+  font-size: clamp(0.8rem, 0.98vw, 0.92rem);
+  color: rgba(11, 30, 59, 0.68);
+}
+
+/* Desktop 6-Column Horizontal Accordion Strip */
+.snl-selector-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  gap: clamp(10px, 1vw, 15px);
+  width: 100%;
+}
+
+.snl-selector-card {
+  position: relative;
+  flex: 1 1 0%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  will-change: transform;
+  transition: flex 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 1025px) {
+  .snl-selector-grid:hover .snl-selector-card:not(:hover) {
+    flex: 0.89 1 0%;
+  }
+
+  .snl-selector-grid:hover .snl-selector-card:hover,
+  .snl-selector-card:focus-visible {
+    flex: 1.55 1 0%;
+  }
+}
+
+.snl-selector-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(11, 30, 59, 0.14);
+  box-shadow: 0 14px 36px rgba(11, 30, 59, 0.14);
+  background: #e9e4d9;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  will-change: clip-path;
+}
+
+.snl-selector-card:hover .snl-selector-card-inner,
+.snl-selector-card:focus-visible .snl-selector-card-inner,
+.snl-selector-card.is-selected .snl-selector-card-inner {
+  border-color: rgba(196, 157, 82, 0.85);
+  box-shadow: 0 20px 44px rgba(11, 30, 59, 0.22);
+}
+
+.snl-selector-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  display: block;
+  filter: none;
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.snl-selector-card:hover .snl-selector-img,
+.snl-selector-card:focus-visible .snl-selector-img {
+  transform: scale(1.07);
+}
+
+/* Localized gradient ONLY at bottom 38% inside each panel — upper image stays 100% pure bright! */
+.snl-selector-card-grad {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg,
+      rgba(6, 18, 34, 0.14) 0%,
+      rgba(6, 18, 34, 0) 24%,
+      rgba(6, 18, 34, 0) 56%,
+      rgba(6, 18, 34, 0.72) 100%);
+  pointer-events: none;
+}
+
+.snl-selector-card-top {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.snl-selector-num {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #f6e1ad;
+  text-shadow: 0 1px 6px rgba(4, 14, 28, 0.75);
+}
+
+.snl-selector-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 246, 224, 0.48);
+  background: rgba(8, 20, 36, 0.36);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  transition: border-color 0.28s ease, background 0.28s ease, color 0.28s ease;
+}
+
+.snl-selector-card:hover .snl-selector-ico,
+.snl-selector-card.is-selected .snl-selector-ico {
+  border-color: #dfc183;
+  background: rgba(196, 157, 82, 0.32);
+  color: #fff6dc;
+}
+
+.snl-selector-card-copy {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 16px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.snl-selector-en {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f4d898;
+  text-shadow: 0 1px 6px rgba(4, 14, 28, 0.8);
+}
+
+.snl-selector-name {
+  font-family: var(--font-primary);
+  font-size: clamp(1.1rem, 1.45vw, 1.45rem);
+  font-weight: 600;
+  line-height: 1.2;
+  color: #ffffff;
+  text-shadow: 0 2px 12px rgba(4, 14, 28, 0.75);
+}
+
+.snl-selector-sub {
+  font-size: 0.75rem;
+  line-height: 1.42;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 8px rgba(4, 14, 28, 0.8);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* --- PA3: PREMIUM VERTICAL PHOTO NAVIGATION (Desktop Right Edge · ZERO Heavy Navy Wrapper) --- */
+.snl-pnav {
+  position: absolute;
+  right: clamp(14px, 1.6vw, 24px);
+  top: 44%;
+  transform: translateY(-50%);
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: auto;
+  will-change: opacity, transform;
+}
+
+.snl-pnav-heading {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fff6dc;
+  text-shadow: 0 1px 6px rgba(4, 14, 28, 0.8), 0 2px 14px rgba(4, 14, 28, 0.55);
+  padding-right: 4px;
+  transition: color 0.3s ease, text-shadow 0.3s ease;
+}
+
+.snl-pnav.is-ivory .snl-pnav-heading {
+  color: #0b1e3b;
+  text-shadow: none;
+}
+
+.snl-pnav-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.snl-pnav-card {
+  position: relative;
+  width: 196px;
+  height: 74px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 248, 232, 0.34);
+  background: #142234;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  box-shadow: 0 8px 22px rgba(4, 14, 28, 0.28);
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 260ms ease,
+    box-shadow 300ms ease;
+}
+
+.snl-pnav.is-ivory .snl-pnav-card {
+  border-color: rgba(11, 30, 59, 0.16);
+  box-shadow: 0 8px 20px rgba(11, 30, 59, 0.12);
+}
+
+/* Hover: subtle leftward reveal + photo zoom + icon micro-animation (ZERO layout shift on siblings!) */
+.snl-pnav-card:hover,
+.snl-pnav-card:focus-visible {
+  transform: translate3d(-10px, 0, 0);
+  border-color: rgba(244, 216, 152, 0.78);
+  box-shadow: 0 12px 28px rgba(4, 14, 28, 0.36);
+}
+
+/* Active: extends 24px left + 2px Champagne Gold border + luminous halo */
+.snl-pnav-card.is-active {
+  transform: translate3d(-24px, 0, 0);
+  border: 2px solid #dfc183;
+  box-shadow:
+    0 14px 32px rgba(4, 14, 28, 0.42),
+    0 0 0 2px rgba(223, 193, 131, 0.24);
+}
+
+.snl-pnav.is-ivory .snl-pnav-card.is-active {
+  border-color: #c49d52;
+  box-shadow:
+    0 14px 30px rgba(11, 30, 59, 0.2),
+    0 0 0 2px rgba(196, 157, 82, 0.28);
+}
+
+.snl-pnav-thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  display: block;
+  filter: none;
+  transform: scale(1.02);
+  transition: transform 580ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.snl-pnav-card:hover .snl-pnav-thumb,
+.snl-pnav-card:focus-visible .snl-pnav-thumb {
+  transform: scale(1.1);
+}
+
+.snl-pnav-card.is-active .snl-pnav-thumb {
+  transform: scale(1.05);
+}
+
+/* Localized readable gradient inside each thumbnail ONLY */
+.snl-pnav-grad {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,
+      rgba(6, 18, 34, 0.76) 0%,
+      rgba(6, 18, 34, 0.44) 56%,
+      rgba(6, 18, 34, 0.14) 100%);
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
+.snl-pnav-card.is-active .snl-pnav-grad {
+  background: linear-gradient(90deg,
+      rgba(6, 18, 34, 0.68) 0%,
+      rgba(6, 18, 34, 0.32) 55%,
+      rgba(6, 18, 34, 0.08) 100%);
+}
+
+/* Animated active indicator bar on left edge */
+.snl-pnav-active-bar {
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #f6e1ad 0%, #c49d52 100%);
+  transform: scaleY(0);
+  opacity: 0;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease;
+}
+
+.snl-pnav-card.is-active .snl-pnav-active-bar {
+  transform: scaleY(1);
+  opacity: 1;
+}
+
+/* One-shot subtle Champagne Gold Attention Shimmer (runs ONCE on transform arrival) */
+.snl-pnav-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg,
+      transparent 24%,
+      rgba(255, 243, 210, 0.42) 50%,
+      transparent 76%);
+  transform: translateX(-140%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.snl-pnav.is-attending .snl-pnav-sheen {
+  animation: snlPnavSheen 820ms cubic-bezier(0.22, 1, 0.36, 1) var(--pnav-stagger, 0ms) 1 forwards;
+}
+
+.snl-pnav.is-attending .snl-pnav-icon {
+  animation: snlPnavIconNudge 520ms ease var(--pnav-stagger, 0ms) 1;
+}
+
+@keyframes snlPnavSheen {
+  0% {
+    transform: translateX(-140%);
+    opacity: 0;
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateX(140%);
+    opacity: 0;
+  }
+}
+
+@keyframes snlPnavIconNudge {
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.16);
+  }
+}
+
+.snl-pnav-content {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.snl-pnav-icon {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.94);
+  filter: drop-shadow(0 1px 4px rgba(4, 14, 28, 0.65));
+  transition: color 0.26s ease;
+}
+
+.snl-pnav-card.is-active .snl-pnav-icon {
+  color: #f6e1ad;
+}
+
+.snl-pnav-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.snl-pnav-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #ffffff;
+  white-space: nowrap;
+  text-shadow: 0 1px 6px rgba(4, 14, 28, 0.85);
+}
+
+.snl-pnav-card.is-active .snl-pnav-name {
+  color: #fff6dc;
+}
+
+.snl-pnav-en {
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(244, 216, 152, 0.88);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 118px;
+  text-shadow: 0 1px 4px rgba(4, 14, 28, 0.8);
+}
+
+/* Explored State SVG Checkmark Badge (clearly distinct from active state) */
+.snl-pnav-check {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  z-index: 3;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid rgba(196, 240, 222, 0.72);
+  background: rgba(16, 74, 58, 0.82);
+  color: #e4fff3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(4, 14, 28, 0.35);
+}
+
+.snl-pnav-card.is-active .snl-pnav-check {
+  border-color: #fff5d8;
+  background: #c49d52;
+  color: #0b1e3b;
+}
+
+/* Compact Laptop Height Tuning (1366×768 · 1536×864) — ZERO Overflow & ZERO Back-to-Top Collision */
+@media (max-height: 820px) and (min-width: 1025px) {
+  .snl-pnav {
+    top: 43%;
+    gap: 6px;
+  }
+
+  .snl-pnav-list {
+    gap: 8px;
+  }
+
+  .snl-pnav-card {
+    width: 180px;
+    height: 62px;
+    padding: 0 12px;
+    border-radius: 10px;
+  }
+
+  .snl-pnav-card.is-active {
+    transform: translate3d(-20px, 0, 0);
+  }
+
+  .snl-pnav-name {
+    font-size: 0.82rem;
+  }
+
+  .snl-selector-shell {
+    padding-top: 66px;
+    padding-bottom: 68px;
+    gap: 12px;
+  }
+
+  .snl-selector-title {
+    font-size: clamp(1.5rem, 2.5vw, 2.2rem);
+  }
+}
+
+/* Tablet (768–1024px): 3×2 Selector Grid + Horizontal Photo Carousel below Navbar */
+@media (max-width: 1024px) {
+  .snl-selector-shell {
+    padding: 74px 20px 84px;
+    gap: 14px;
+  }
+
+  .snl-selector-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .snl-pnav {
+    left: 0;
+    right: 0;
+    top: 58px;
+    transform: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 4px 0;
+  }
+
+  .snl-pnav-heading {
+    display: none;
+  }
+
+  .snl-pnav-list {
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    gap: 8px;
+    padding: 2px 44px 2px 16px;
+  }
+
+  .snl-pnav-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .snl-pnav-card {
+    flex: 0 0 auto;
+    width: 142px;
+    height: 46px;
+    padding: 0 10px;
+    border-radius: 10px;
+    scroll-snap-align: center;
+  }
+
+  .snl-pnav-card:hover,
+  .snl-pnav-card:focus-visible,
+  .snl-pnav-card.is-active {
+    transform: none;
+  }
+
+  .snl-pnav-en {
+    display: none;
+  }
+
+  .snl-pnav-name {
+    font-size: 0.78rem;
+  }
+
+  .snl-pnav-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .snl-v2-intro {
+    padding-top: 138px;
+  }
+
+  .snl-v2-split-tag {
+    top: 138px;
+  }
+
+  .snl-v2-discover {
+    padding-top: 138px;
+  }
+}
+
+/* Mobile Natural Flow (<= 767px): 2×3 Selector Intro + Sticky Horizontal Photo Carousel */
+.snl-v2-flow .snl-selector-layer {
+  position: relative;
+  height: auto;
+  padding: 0;
+}
+
+.snl-v2-flow .snl-selector-shell {
+  padding: 36px 16px 28px;
+  height: auto;
+}
+
+.snl-v2-flow .snl-selector-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto;
+  gap: 10px;
+}
+
+.snl-v2-flow .snl-selector-card {
+  height: 158px;
+}
+
+.snl-v2-flow .snl-selector-card-inner {
+  border-radius: 12px;
+}
+
+.snl-v2-flow .snl-selector-sub {
+  display: none;
+}
+
+.snl-v2-flow .snl-pnav {
+  position: sticky;
+  top: 58px;
+  left: 0;
+  right: 0;
+  z-index: 22;
+  background: rgba(247, 245, 239, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid rgba(11, 30, 59, 0.08);
+  border-bottom: 1px solid rgba(11, 30, 59, 0.08);
+  padding: 6px 0;
+}
+
+.snl-v2-flow .snl-pnav-list {
+  padding: 2px 54px 2px 14px;
+}
+
+.snl-v2-flow .snl-pnav-card {
+  width: 136px;
+  height: 52px;
+}
+
+/* ==========================================================================
+   SCENE 02 V3 — ARTISTIC COVER LAYER, BESPOKE TOPIC BRIDGES & SEQUENTIAL FLOW
+   ========================================================================== */
+
+/* Dual Media Layers inside Portal Frame (State B Authentic Media z:1, State A Artistic Cover z:2, Physics Canvas z:3) */
+.snl-v3-inter-media-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  will-change: opacity;
+}
+
+.snl-v3-cover-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  will-change: opacity, transform;
+  pointer-events: none;
+}
+
+.snl-v3-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: none;
+}
+
+/* Balanced Editorial Cover Typography (Max 2-3 lines, ZERO orphan word, Korean-first word-break) */
+.snl-v2-intro-title {
+  text-wrap: balance;
+  word-break: keep-all;
+  max-width: 17ch;
+}
+
+.snl-v2-intro-lead {
+  word-break: keep-all;
+}
+
+.snl-v2-intro-footer {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+}
+
+.snl-v2-intro-footer .snl-v2-intro-cue {
+  margin-top: 0;
+}
+
+.snl-v3-illustration-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 246, 224, 0.3);
+  background: rgba(6, 18, 34, 0.34);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: rgba(255, 248, 232, 0.88);
+  text-shadow: 0 1px 4px rgba(4, 14, 28, 0.6);
+}
+
+/* Selector top icon alignment (clean without internal numeric codes) */
+.snl-selector-card-top {
+  justify-content: flex-end;
+}
+
+/* Refined Vertical Photo Navigation (PA3 V3 — Spacious KO/VI Label + Active Topic Progress Bar) */
+.snl-pnav-card {
+  width: 204px;
+  height: 72px;
+  padding: 0 15px;
+}
+
+.snl-pnav-name {
+  font-size: 0.94rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.snl-pnav-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  z-index: 4;
+  background: linear-gradient(90deg, #dfc183 0%, #fff2cc 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+
+.snl-pnav-card.is-active .snl-pnav-progress {
+  opacity: 1;
+  transform: scaleX(var(--topic-progress, 0));
+}
+
+@media (min-width: 1025px) {
+
+  .snl-v2-intro,
+  .snl-v2-mountains-stage,
+  .snl-v2-stone-stage,
+  .snl-v2-rivers-stage,
+  .snl-v2-waterfalls-stage,
+  .snl-v2-discover {
+    padding-right: clamp(244px, 19.5vw, 284px);
+  }
+
+  .snl-v2-split-tag--right {
+    right: clamp(244px, 19.5vw, 284px);
+  }
+}
+
+@media (max-height: 820px) and (min-width: 1025px) {
+  .snl-pnav-card {
+    width: 186px;
+    height: 62px;
+    padding: 0 13px;
+  }
+
+  .snl-pnav-name {
+    font-size: 0.86rem;
+  }
+}
+
+/* ==========================================================================
+   BESPOKE SCROLL-DRIVEN ADJACENT TOPIC-TO-TOPIC TRANSITION CURTAINS (5 PAIRS)
+   Eliminates any flash across topic seams while giving each boundary unique motion
+   ========================================================================== */
+.snl-v3-topic-bridge {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity, transform;
+  background: #0e2438;
+}
+
+/* 1. Ocean -> Forest: Oceanic cyan wave crest shifting into emerald Son Tra canopy */
+.snl-v3-topic-bridge[data-bridge-pair='ocean-to-forest'] {
+  background:
+    radial-gradient(ellipse 110% 80% at 24% 78%, rgba(22, 128, 146, 0.92) 0%, transparent 62%),
+    radial-gradient(ellipse 100% 90% at 82% 28%, rgba(22, 92, 62, 0.96) 0%, transparent 68%),
+    linear-gradient(125deg, #0b3c52 0%, #0f4c45 48%, #103826 100%);
+  transform: translate3d(0, calc((1 - var(--bridge-p, 0)) * 2.5%), 0) scale(calc(1 + (1 - var(--bridge-p, 0)) * 0.04));
+}
+
+/* 2. Forest -> Mountains: Upward canopy departure lifting through luminous alpine mist */
+.snl-v3-topic-bridge[data-bridge-pair='forest-to-mountains'] {
+  background:
+    radial-gradient(ellipse 120% 70% at 50% 18%, rgba(224, 236, 245, 0.92) 0%, transparent 64%),
+    linear-gradient(180deg, #c9dae6 0%, #58788a 46%, #143628 100%);
+  transform: translate3d(0, calc((1 - var(--bridge-p, 0)) * 4%), 0);
+}
+
+/* 3. Mountains -> Caves: Mountain cloud shadow eclipsing into cool marble cavern with golden skylight shaft */
+.snl-v3-topic-bridge[data-bridge-pair='mountains-to-stone'] {
+  background:
+    radial-gradient(ellipse 34% 68% at 52% 16%, rgba(244, 214, 146, 0.56) 0%, transparent 72%),
+    radial-gradient(circle 85% at 50% 45%, rgba(28, 36, 46, 0.85) 0%, rgba(10, 12, 16, 0.98) 100%);
+  transform: scale(calc(1.06 - var(--bridge-p, 0) * 0.06));
+}
+
+/* 4. Caves -> Rivers: Skylight cavern opening expanding into warm sunlit river shimmer */
+.snl-v3-topic-bridge[data-bridge-pair='stone-to-rivers'] {
+  background:
+    radial-gradient(circle 66% at 50% 46%, rgba(247, 224, 174, 0.88) 0%, rgba(44, 110, 128, 0.82) 52%, rgba(10, 26, 42, 0.96) 100%);
+  transform: scale(calc(0.95 + var(--bridge-p, 0) * 0.05));
+}
+
+/* 5. Rivers -> Waterfalls: Flowing emerald stream mist & sunlit cascade spray */
+.snl-v3-topic-bridge[data-bridge-pair='rivers-to-waterfalls'] {
+  background:
+    radial-gradient(ellipse 95% 70% at 62% 24%, rgba(196, 238, 230, 0.72) 0%, transparent 66%),
+    linear-gradient(162deg, #164f5e 0%, #11534a 52%, #0c332d 100%);
+  transform: translate3d(0, calc((1 - var(--bridge-p, 0)) * -3%), 0);
+}
+
+/* ==========================================================================
+   MOBILE & REDUCED-MOTION NATURAL FLOW — 6 SEQUENTIAL STACKED TOPICS
+   ========================================================================== */
+.snl-stage-wrap.snl-v2-flow {
+  overflow: visible;
+  overflow-x: clip;
+}
+
+.snl-v3-flow-stack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.snl-v3-flow-topic {
+  position: relative;
+  width: 100%;
+  scroll-margin-top: 124px;
+  border-top: 1px solid rgba(11, 30, 59, 0.1);
+}
+
+.snl-v3-flow-topic:first-child {
+  border-top: 0;
+}
+
+.snl-v2-flow .snl-v2-intro-footer {
+  margin-top: 14px;
+  gap: 8px 14px;
+}
+
+.snl-v2-flow .snl-pnav-card {
+  width: 138px;
+  height: 52px;
+  padding: 0 10px;
+}
+
+.snl-v2-flow .snl-pnav-name {
+  font-size: 0.8rem;
+}
+
+/* Single shared percentage CSS variable (--snl-ocean-pos) guarantees 0.0px clip/divider sync at 0/25/50/75/100% */
+.snl-ocean-split-before {
+  clip-path: inset(0 calc(100% - var(--snl-ocean-pos, 50%)) 0 0);
+}
+
+.snl-v2-split-line {
+  left: var(--snl-ocean-pos, 50%);
+}
+
+/* Unobtrusive floating attribution for AI-reconstructed Ocean & Forest interaction backgrounds */
+.snl-photo-credit--floating {
+  position: absolute;
+  left: clamp(20px, 4vw, 56px);
+  bottom: clamp(16px, 2.4vh, 24px);
+  z-index: 4;
+  margin-top: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 248, 232, 0.24);
+  background: rgba(6, 18, 34, 0.44);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: rgba(255, 248, 232, 0.86);
+  pointer-events: auto;
+}
+
+.snl-photo-credit--floating a {
+  color: #f6e1ad;
+}
+
+.snl-ai-credit-tag {
+  font-weight: 600;
+  color: #f6e1ad;
+}
+
+.snl-v2-flow .snl-v2-floating-cue {
+  bottom: 48px;
+}
+
+.snl-v2-flow .snl-photo-credit--floating {
+  left: 14px;
+  bottom: 10px;
+  max-width: calc(100% - 28px);
+  font-size: 0.65rem;
+}
+
+/* ==========================================================================
+   REDUCED MOTION COMPLIANCE
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .snl-opening-runway {
+    height: auto;
+  }
+
+  .snl-opening-sticky {
+    position: relative;
+    height: auto;
+    min-height: 82svh;
+  }
+
+  .snl-cloud-bank,
+  .snl-cloud-veil {
+    display: none;
+  }
+
+  .snl-root *,
+  .snl-lightbox-backdrop * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
   }
 }

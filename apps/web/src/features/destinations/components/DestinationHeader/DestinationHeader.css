@@ -184,7 +184,7 @@
   background: none;
   border: none;
   color: var(--navbar-ink-primary);
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
@@ -374,7 +374,7 @@
   border: none;
   border-radius: 9999px;
   padding: 0.55rem 1.15rem;
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
@@ -576,7 +576,7 @@
   background: none;
   border: none;
   color: rgba(255, 255, 255, 0.85);
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.92rem;
   font-weight: 600;
   padding: 0.75rem 0.65rem;
@@ -1046,7 +1046,7 @@
 
 .dest-mobile-drawer[data-destination="ha-noi"] .dest-mobile-dest-title {
   color: var(--hanoi-ui-ivory);
-  font-family: var(--font-serif, 'Playfair Display', 'Noto Serif KR', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: 1.35rem;
   font-weight: 600;
   letter-spacing: -0.01em;

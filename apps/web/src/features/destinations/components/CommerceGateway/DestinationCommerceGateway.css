@@ -1,0 +1,712 @@
+/* ==========================================================================
+   SUPER EZ TOUR — WEB-UX-15 · DESTINATION COMMERCE GATEWAY
+   Luxury Travel Editorial · Deep Navy × Champagne Gold × Brand Orange
+   Typography strictly inherits global --font-primary (Times New Roman / Noto Serif KR)
+   ========================================================================== */
+
+.dcg-gateway {
+  position: relative;
+  overflow: clip;
+  background:
+    radial-gradient(ellipse 75% 42% at 50% 0%, rgba(212, 180, 120, 0.1) 0%, transparent 72%),
+    linear-gradient(180deg, #07172b 0%, #061426 54%, #051020 100%);
+  color: #f7f5ef;
+  padding: clamp(5.5rem, 9vw, 8.5rem) 0 clamp(6rem, 9.5vw, 9rem);
+  font-family: var(--font-primary);
+  isolation: isolate;
+}
+
+/* Architectural seam transitioning smoothly from Warm Ivory Screen 06 */
+.dcg-gateway__seam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 clamp(1.5rem, 5vw, 4rem);
+  transform: translateY(-1px);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.dcg-gateway__seam-line {
+  flex: 1;
+  max-width: 440px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(212, 180, 120, 0.45), transparent);
+}
+
+.dcg-gateway__seam-diamond {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: 1px solid rgba(212, 180, 120, 0.72);
+  background: #07172b;
+  flex-shrink: 0;
+}
+
+.dcg-gateway__ambient {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 12% 28%, rgba(212, 180, 120, 0.065) 0%, transparent 40%),
+    radial-gradient(circle at 88% 78%, rgba(232, 107, 44, 0.07) 0%, transparent 42%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dcg-gateway__container {
+  position: relative;
+  z-index: 2;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 clamp(1.25rem, 4vw, 3rem);
+}
+
+/* ── Editorial Header ─────────────────────────────────────────────────── */
+.dcg-header {
+  max-width: 1040px;
+  margin: 0 auto clamp(3rem, 5.2vw, 4.75rem);
+  text-align: center;
+}
+
+.dcg-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 1.25rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #d4b478;
+}
+
+.dcg-eyebrow__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d4b478;
+  box-shadow: 0 0 0 4px rgba(212, 180, 120, 0.16);
+  flex-shrink: 0;
+}
+
+.dcg-title {
+  margin: 0 0 1.35rem;
+  font-size: clamp(2.05rem, 3.65vw, 3.35rem);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  color: #f7f5ef;
+}
+
+.dcg-gateway[lang='ko'] .dcg-title {
+  font-size: clamp(1.95rem, 3.85vw, 3.35rem);
+  line-height: 1.28;
+  word-break: keep-all;
+}
+
+.dcg-title-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.dcg-title-line-inner {
+  display: block;
+  will-change: transform, clip-path, opacity;
+}
+
+.dcg-title-line-inner--accent {
+  color: #e6cb97;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.dcg-gateway[lang='ko'] .dcg-title-line-inner--accent {
+  font-style: normal;
+  font-weight: 600;
+}
+
+.dcg-lead {
+  max-width: 660px;
+  margin: 0 auto;
+  font-size: clamp(1.02rem, 1.35vw, 1.18rem);
+  line-height: 1.7;
+  color: rgba(247, 245, 239, 0.8);
+}
+
+.dcg-gateway[lang='ko'] .dcg-lead {
+  word-break: keep-all;
+}
+
+/* ── Asymmetric Luxury Editorial Grid ─────────────────────────────────── */
+.dcg-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(1rem, 1.6vw, 1.5rem);
+  align-items: stretch;
+}
+
+/* 5-item asymmetric editorial rhythm: Row 1 (7 + 5), Row 2 (4 + 4 + 4) */
+.dcg-card--hero-wide {
+  grid-column: span 7;
+  min-height: clamp(340px, 34vw, 450px);
+}
+
+.dcg-card--hero-tall {
+  grid-column: span 5;
+  min-height: clamp(340px, 34vw, 450px);
+}
+
+.dcg-card--trio {
+  grid-column: span 4;
+  min-height: clamp(300px, 27vw, 370px);
+}
+
+/* Subtle magazine cadence offset on middle card of row 2 (desktop wide only) */
+@media (min-width: 1120px) {
+  .dcg-gateway--count-5 .dcg-card:nth-child(4) {
+    transform: translateY(14px);
+  }
+}
+
+.dcg-card {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0c213b;
+  box-shadow: 0 22px 54px rgba(2, 9, 20, 0.42);
+  will-change: transform, clip-path, opacity;
+}
+
+.dcg-card__link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  padding: clamp(1.25rem, 2.2vw, 1.85rem);
+  text-decoration: none;
+  color: #f7f5ef;
+  outline: none;
+}
+
+.dcg-card__link:focus-visible {
+  box-shadow: inset 0 0 0 2px #d4b478;
+}
+
+/* Full-bleed photography with parallax wrapper (no dark filter over whole image) */
+.dcg-card__media {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.dcg-card__media-parallax {
+  position: absolute;
+  inset: -8% 0;
+  width: 100%;
+  height: 116%;
+  will-change: transform;
+}
+
+.dcg-card__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.01);
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.dcg-card__link:hover .dcg-card__img,
+.dcg-card__link:focus-visible .dcg-card__img {
+  transform: scale(1.075);
+}
+
+/* Localized bottom text-legibility feather ONLY — upper 58% of photo stays pure & vibrant */
+.dcg-card__legibility {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(6, 20, 38, 0.2) 0%,
+      rgba(6, 20, 38, 0) 22%,
+      rgba(6, 20, 38, 0) 44%,
+      rgba(6, 20, 38, 0.54) 68%,
+      rgba(6, 20, 38, 0.86) 100%
+    );
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.45s ease;
+}
+
+.dcg-card__frame {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid rgba(212, 180, 120, 0.26);
+  pointer-events: none;
+  z-index: 3;
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.dcg-card__link:hover .dcg-card__frame,
+.dcg-card__link:focus-visible .dcg-card__frame {
+  border-color: rgba(212, 180, 120, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(212, 180, 120, 0.22);
+}
+
+/* Top Bar: Editorial Index + Signature SVG Icon */
+.dcg-card__top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dcg-card__index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(6, 20, 38, 0.54);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(212, 180, 120, 0.36);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: #e6cb97;
+  transition: background-color 0.35s ease, border-color 0.35s ease;
+}
+
+.dcg-card__link:hover .dcg-card__index,
+.dcg-card__link:focus-visible .dcg-card__index {
+  background: rgba(6, 20, 38, 0.76);
+  border-color: rgba(212, 180, 120, 0.75);
+}
+
+.dcg-card__icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(6, 20, 38, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(212, 180, 120, 0.42);
+  color: #e6cb97;
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease;
+}
+
+.dcg-card__link:hover .dcg-card__icon-badge,
+.dcg-card__link:focus-visible .dcg-card__icon-badge {
+  transform: translateY(-2px) scale(1.06);
+  background: rgba(212, 180, 120, 0.94);
+  border-color: #f3dfb6;
+  color: #061426;
+}
+
+/* Signature SVG Icon Micro-Animations on Hover */
+.dcg-sig-icon__motion {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dcg-card__link:hover .dcg-sig-icon--private-tours .dcg-sig-icon__motion {
+  transform: rotate(38deg);
+}
+
+.dcg-card__link:hover .dcg-sig-icon--accommodation .dcg-sig-icon__motion {
+  transform: translateY(-1.5px) scale(1.05);
+}
+
+.dcg-card__link:hover .dcg-sig-icon--daily-tours .dcg-sig-icon__motion {
+  transform: translateY(-2px) scale(1.06);
+}
+
+.dcg-card__link:hover .dcg-sig-icon--tickets-lifestyle .dcg-sig-icon__motion {
+  transform: rotate(22deg) scale(1.16);
+}
+
+.dcg-card__link:hover .dcg-sig-icon--essentials .dcg-sig-icon__motion {
+  transform: translateX(1.5px);
+}
+
+/* Bottom Content Block */
+.dcg-card__content {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+  padding-top: 3rem;
+}
+
+.dcg-card__subtitle {
+  display: inline-block;
+  margin-bottom: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #f0d7a2;
+  text-shadow: 0 1px 12px rgba(4, 13, 27, 0.92), 0 0 4px rgba(4, 13, 27, 0.75);
+}
+
+.dcg-card__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.dcg-card__title {
+  margin: 0;
+  font-size: clamp(1.38rem, 2.05vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.24;
+  color: #ffffff;
+  text-shadow: 0 2px 14px rgba(4, 13, 27, 0.75);
+}
+
+.dcg-card--hero-wide .dcg-card__title {
+  font-size: clamp(1.6rem, 2.5vw, 2.2rem);
+}
+
+.dcg-card__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(247, 245, 239, 0.36);
+  background: rgba(6, 20, 38, 0.38);
+  color: #f7f5ef;
+  flex-shrink: 0;
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease;
+}
+
+.dcg-card__link:hover .dcg-card__arrow,
+.dcg-card__link:focus-visible .dcg-card__arrow {
+  transform: translateX(5px);
+  background: #e86b2c;
+  border-color: #f48c56;
+  color: #ffffff;
+}
+
+/* Short description reveals crisply on desktop hover; always readable on touch devices */
+.dcg-card__desc {
+  margin: 0.65rem 0 0;
+  font-size: 0.96rem;
+  line-height: 1.56;
+  color: rgba(247, 245, 239, 0.92);
+  text-shadow: 0 1px 10px rgba(4, 13, 27, 0.82);
+  max-width: 44ch;
+  word-break: keep-all;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 1025px) {
+  .dcg-card__desc {
+    max-height: 0;
+    margin-top: 0;
+    opacity: 0;
+    overflow: hidden;
+    transform: translateY(10px);
+    transition:
+      max-height 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+      margin-top 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.38s ease,
+      transform 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .dcg-card__link:hover .dcg-card__desc,
+  .dcg-card__link:focus-visible .dcg-card__desc {
+    max-height: 5.5rem;
+    margin-top: 0.7rem;
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Primary Conversion Stage (Most Prominent Focal Point) ────────────── */
+.dcg-cta-stage {
+  margin-top: clamp(3.25rem, 6vw, 5.25rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.dcg-cta-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: min(360px, 78%);
+  margin-bottom: clamp(2rem, 3.5vw, 2.75rem);
+}
+
+.dcg-cta-divider__line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(212, 180, 120, 0.55), transparent);
+}
+
+.dcg-cta-divider__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #d4b478;
+}
+
+.dcg-cta-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.dcg-primary-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 1rem clamp(2.1rem, 4vw, 3.35rem);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ef7739 0%, #e06021 55%, #cc5116 100%);
+  border: 1px solid rgba(255, 224, 196, 0.38);
+  color: #ffffff;
+  font-size: clamp(1.06rem, 1.35vw, 1.22rem);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  overflow: hidden;
+  box-shadow:
+    0 18px 44px rgba(232, 107, 44, 0.38),
+    0 2px 12px rgba(4, 13, 27, 0.4);
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.3s ease;
+}
+
+.dcg-primary-cta__sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.28) 48%,
+    transparent 70%
+  );
+  transform: translateX(-115%);
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.dcg-primary-cta:hover,
+.dcg-primary-cta:focus-visible {
+  transform: translateY(-3px);
+  box-shadow:
+    0 24px 54px rgba(232, 107, 44, 0.5),
+    0 4px 16px rgba(4, 13, 27, 0.45);
+  outline: none;
+}
+
+.dcg-primary-cta:focus-visible {
+  box-shadow:
+    0 0 0 3px #061426,
+    0 0 0 5px #d4b478,
+    0 20px 48px rgba(232, 107, 44, 0.45);
+}
+
+.dcg-primary-cta:hover .dcg-primary-cta__sheen,
+.dcg-primary-cta:focus-visible .dcg-primary-cta__sheen {
+  transform: translateX(115%);
+}
+
+.dcg-primary-cta__arrow {
+  display: inline-flex;
+  align-items: center;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dcg-primary-cta:hover .dcg-primary-cta__arrow,
+.dcg-primary-cta:focus-visible .dcg-primary-cta__arrow {
+  transform: translateX(5px);
+}
+
+.dcg-slogan {
+  margin: 1.15rem 0 0;
+  font-size: clamp(0.95rem, 1.15vw, 1.06rem);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #d4b478;
+}
+
+.dcg-gateway[lang='ko'] .dcg-slogan {
+  letter-spacing: 0.08em;
+}
+
+/* ── Laptop 1366×768 Tuning ───────────────────────────────────────────── */
+@media (max-width: 1400px) and (min-width: 1025px) {
+  .dcg-gateway {
+    padding: 4.75rem 0 5.5rem;
+  }
+
+  .dcg-header {
+    margin-bottom: 2.75rem;
+  }
+
+  .dcg-card--hero-wide,
+  .dcg-card--hero-tall {
+    min-height: 335px;
+  }
+
+  .dcg-card--trio {
+    min-height: 290px;
+  }
+}
+
+/* ── Tablet (768×1024) ────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .dcg-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.15rem;
+  }
+
+  .dcg-card--hero-wide {
+    grid-column: span 2;
+    min-height: 330px;
+  }
+
+  .dcg-card--hero-tall,
+  .dcg-card--trio {
+    grid-column: span 1;
+    min-height: 285px;
+  }
+
+  .dcg-card__desc {
+    font-size: 0.92rem;
+  }
+}
+
+/* ── Mobile (390×844) ─────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .dcg-gateway {
+    padding: 4.25rem 0 4.75rem;
+  }
+
+  .dcg-header {
+    margin-bottom: 2.25rem;
+    text-align: left;
+  }
+
+  .dcg-eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    margin-bottom: 0.9rem;
+  }
+
+  .dcg-title {
+    font-size: clamp(1.72rem, 7vw, 2.2rem);
+    line-height: 1.24;
+  }
+
+  .dcg-lead {
+    margin: 0;
+    font-size: 0.96rem;
+    line-height: 1.64;
+  }
+
+  .dcg-grid {
+    grid-template-columns: 1fr;
+    gap: 0.95rem;
+  }
+
+  .dcg-card--hero-wide,
+  .dcg-card--hero-tall,
+  .dcg-card--trio {
+    grid-column: span 1;
+    min-height: 248px;
+  }
+
+  .dcg-card__link {
+    padding: 1.15rem 1.2rem;
+  }
+
+  .dcg-card__icon-badge {
+    width: 40px;
+    height: 40px;
+  }
+
+  .dcg-card__title,
+  .dcg-card--hero-wide .dcg-card__title {
+    font-size: 1.32rem;
+  }
+
+  .dcg-card__desc {
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .dcg-cta-stage {
+    margin-top: 2.75rem;
+  }
+
+  .dcg-primary-cta {
+    width: 100%;
+    min-height: 54px;
+    padding: 0.92rem 1.5rem;
+    font-size: 1.04rem;
+  }
+
+  .dcg-slogan {
+    font-size: 0.9rem;
+    letter-spacing: 0.06em;
+  }
+}
+
+/* ── Reduced Motion ───────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .dcg-card__img,
+  .dcg-card__arrow,
+  .dcg-card__icon-badge,
+  .dcg-sig-icon__motion,
+  .dcg-primary-cta,
+  .dcg-primary-cta__sheen,
+  .dcg-primary-cta__arrow {
+    transition: none !important;
+  }
+
+  .dcg-card__desc {
+    max-height: none !important;
+    margin-top: 0.65rem !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

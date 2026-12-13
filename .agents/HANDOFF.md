@@ -1,5 +1,54 @@
 # Handoff
 
+### TPMS-GOLF-03
+752c192 · Khi build Web/Admin cần nạp biến người dùng VITE_MAPTILER_KEY vào môi trường release. Không lưu giá trị trong Git.
+5e83343 · Tỷ giá dùng chung trong Admin Golf, revision 1 theo Vietcombank 18,88 VNĐ/KRW, làm tròn 1 won. Tải lại trang sau khi đổi tỷ giá. Kiểm tra ghi snapshot cô lập, không tạo yêu cầu tư vấn thật.
+Giữ import worker MapLibre qua ?worker&url để Production trả JavaScript. Chrome đã tải bản đồ với 51 đối tượng hiển thị. Kiểm tra Admin có phiên ở localhost, không ghi thay đổi lên sản phẩm thật.
+
+### TPMS-GOLF-02
+
+Admin /admin/products/golf. Migration 033 giữ nguyên Ba Na Hills revision 2. golf_management lưu riêng phần quản trị, chỉ xuất trường công khai sang Catalog. Không nhập lại. Không có căn cứ điền giá vốn hoặc nhà cung cấp. Ghim Ba Na Hills theo https://www.novotel-danang-premier.com/vi/places/ba-na-hills-golf-club/ do tìm theo tên sân không có kết quả. Đã thử lưu, ẩn và xuất bản lại trong giao dịch rollback. Chưa tạo bản sao thật hoặc gửi lead mới.
+
+### TPMS-GOLF-01
+
+Đã phát hành /marketplace/products/ba-na-hills-golf-club trên cả hai origin. Dữ liệu gói nằm trong section golf-travel-v1 của Catalog. Không nhập lại sản phẩm. Revision 2 open, đã công khai 8 ảnh qua Shared Media theo chỉ thị Owner. Manifest vẫn ghi chưa xác minh quyền. Chưa gửi lead thật, không bật Live Intake.
+
+### MARKETPLACE-10
+
+Web và Admin đã phát hành c051c63. Quy tắc dùng chung trong packages/contracts/marketplace.js. Daily Tour và Honeymoon là nhóm hiển thị, giữ nguyên ID kỹ thuật. Chỉ cộng giá cố định có đủ số lượng hoặc kết quả tính giá tour từ API. Đã kiểm tra 57 bản ghi công khai qua bộ chuyển đổi, chưa kiểm tra bảng Admin sau đăng nhập.
+
+### PQ-PRIVATE-4D3N
+
+Revision 11 thay thế trạng thái cũ bên dưới. Owner duyệt mở bán 19.900.000 VND/đoàn 2–4 khách. Admin sales cập nhật revision 10 → 11. Public API hai origin đều open. Lưu trú cần xác nhận khi tư vấn.
+
+Canonical 7e2ea023-a06b-433d-a18b-ae74d5062d84 revision 7, slug super-ez-tour-phu-quoc-private-premium-4d3n. Published trên Marketplace, salesStatus closed. Không tạo lại. Owner cho phép công khai cả 15 ảnh. Chrome chưa đăng nhập KO/VI tải đủ 15 JPEG. 4 ngày, 37 hoạt động, 23 mục nội dung KO/VI. Giá tham khảo 19.900.000 VND cho đoàn giả định 2–4 khách. Cần xác nhận số khách và lưu trú trước khi mở bán. PATCH Tour giới hạn 16 KiB, lưu toàn lịch trình qua editor có thể vượt giới hạn.
+
+### TPMS-GOLF-01
+
+Main cục bộ fc1c7bb. Chrome KO/VI 390, 820, 1366 và 1440 px, album, bản đồ vùng, chuyển yêu cầu sang form chung. Không gửi yêu cầu thật. 88 test và build đạt. Catalog có 4 sản phẩm Golf minh họa đóng, chưa có tọa độ sân, số hố hoặc tiện ích xác nhận. Nút thêm giữ điều kiện hiện hành. Kiểm tra cấu hình và chống trùng My Trip bằng unit test. Khung giờ và dịch vụ là nguyện vọng trong addOnIds, ghi chú chỉ sang tư vấn. Không sửa Backend.
+
+### WEB-HIDE-CAR · 2026-12-13
+
+Đã mở lại Xe riêng. Main remote ef2726e khớp mã Web 51cca50 đã kích hoạt lại. Local giữ Golf và media. 86 test đạt, Chrome xác nhận 10 danh mục và 3 trang chi tiết trên cả hai origin. Mốc ẩn bên dưới là lịch sử.
+
+Web 20261213-090526-7b67188-a2e31baf. Lọc danh mục và sản phẩm tại Customer Web, giữ đường đọc sản phẩm đã lưu. Mô tả dịch vụ đi kèm tour vẫn giữ nguyên. Không thay đổi Admin, API, CRM hoặc database. Thay đổi media WEB-ASSET-01 trong MyTrip và TripBuilderMorph vẫn ở workspace.
+
+### AUTH-06 · 2026-12-13
+
+51cca50 thay 3b4ccda trên API và Web. Đăng ký công khai tạo phiên trong transaction, giữ nguyên URL và đóng modal. Không đổi cấu hình, schema hoặc consent.
+
+Web và API 3b4ccda mở đăng ký hai origin, ACCOUNT-2026-12-13-v1. Không có allowlist. Bảo vệ backup auth06-live-eGy6M1cA. Chưa tạo tài khoản trên production trong lần phát hành này.
+
+Lịch sử trước khi mở công khai · Bảo vệ backup auth06-public-ZU4j7syR, auth06b-1iI4lORL, auth06-k6DYX05A và auth06-1tbt2g07.
+
+Phạm vi mới chỉ dùng image auth06-controlled và danh sách địa chỉ thử nghiệm riêng của API. Đăng ký chỉ qua localhost, hai origin đăng nhập cùng UUID. Email chưa xác minh. Không cấu hình Resend hoặc Kakao trong lần phát hành này.
+
+[Gate và rollback](../docs/reports/shared/AUTH-01B_CUSTOMER-ADMIN-ACCOUNT-UI_REPORT.md).
+
+### AUTH-05 · 2026-12-12
+
+WEB_AGENT → WEB_LEAD / Product Owner / ADMIN_AGENT · REVIEW cô lập. Shared API dùng hợp đồng ingress hiện hành cho Customer. Trước release cần ADMIN_AGENT xác nhận proxy chuyển proof và origin đã xác thực tới cả /api/v1/customer/* và callback, loại bỏ header khách tự gửi và che query callback trong log. Đối chiếu migration 031–032, grants, backup DB/media và role trước khi đưa vào release candidate. Chưa ghi canonical, bật intake thật hay deploy. [Kế hoạch](../docs/reports/shared/AUTH-01B_CUSTOMER-ADMIN-ACCOUNT-UI_REPORT.md).
+
 ### AUTH-02/03/04 · 2026-12-12
 
 WEB_AGENT → WEB_LEAD / Product Owner · REVIEW. AUTH-01 và AUTH-01B đã nghiệm thu, UI FREEZE. Migration 031, quyền runtime và thao tác tài khoản đã kiểm thử trên PostgreSQL riêng. Canonical, G4 và Production cần quyết định phát hành riêng. Đối chiếu cấu hình mail, Kakao, consent, lưu trữ và kiểm tra ingress trước khi kích hoạt. [Ma trận](../docs/reports/shared/AUTH-01B_CUSTOMER-ADMIN-ACCOUNT-UI_REPORT.md).

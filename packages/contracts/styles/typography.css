@@ -1,0 +1,67 @@
+/* ==========================================================================
+   Super EZ Tour — Global Typography System (Single Source of Truth)
+   Shared across @superez/web (Customer) and @superez/admin (Admin Portal)
+
+   Policy (Product Owner Directive — WEB-GLOBAL Typography Standardization):
+   - Vietnamese & English: Times New Roman
+   - Korean (Hangul): Noto Serif KR fallback
+   - Cross-platform fallback when Times New Roman is unavailable:
+     Liberation Serif -> Nimbus Roman -> Times -> Georgia -> serif
+   - Technical monospace (code blocks, IDs, credentials): --font-mono
+   ========================================================================== */
+
+:root {
+  --font-primary: "Times New Roman", "Noto Serif KR", "Liberation Serif", "Nimbus Roman", Times, Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Unified semantic aliases — all map to single source --font-primary */
+  --font-family-base: var(--font-primary);
+  --font-family-en: var(--font-primary);
+  --font-serif: var(--font-primary);
+  --font-sans: var(--font-primary);
+  --font-body: var(--font-primary);
+  --font-display: var(--font-primary);
+}
+
+html,
+body {
+  font-family: var(--font-primary);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+optgroup,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* Ensure SVG charts, annotations & diagrams inherit the official typeface */
+svg text,
+svg tspan {
+  font-family: var(--font-primary);
+}
+
+/* Preserve technical monospace for code/stack/credential blocks only */
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--font-mono);
+}
+
+/* Korean & Vietnamese Editorial Wrapping */
+:lang(ko),
+[lang="ko"] {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+:lang(vi),
+[lang="vi"] {
+  word-break: normal;
+  overflow-wrap: break-word;
+}

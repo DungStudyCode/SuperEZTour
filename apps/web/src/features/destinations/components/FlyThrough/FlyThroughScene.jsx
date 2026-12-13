@@ -200,7 +200,7 @@ const FlyThroughScene = ({ introData }) => {
       ctx.stroke();
 
       ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-      ctx.font = '600 13px "Manrope", sans-serif';
+      ctx.font = '600 13px "Times New Roman", "Noto Serif KR", Georgia, serif';
       ctx.textAlign = 'center';
       ctx.fillText(label || 'SUPER EZ TOUR · DA NANG', 256, 230);
 

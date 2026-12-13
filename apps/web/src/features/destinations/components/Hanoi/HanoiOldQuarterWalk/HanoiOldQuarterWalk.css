@@ -17,8 +17,8 @@
   --ed-bronze: #c8a27a;
   --ed-bronze-soft: rgba(200, 162, 122, 0.35);
   --ed-hairline: rgba(248, 245, 239, 0.16);
-  --ed-font-serif: var(--font-serif, 'Playfair Display', 'Noto Serif KR', 'Nanum Myeongjo', Georgia, serif);
-  --ed-font-sans: var(--font-sans, 'Plus Jakarta Sans', 'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif);
+  --ed-font-serif: var(--font-primary);
+  --ed-font-sans: var(--font-primary);
 }
 
 .hanoi-old-quarter-scene {
@@ -29,7 +29,7 @@
   overflow: hidden;
   background-color: var(--ed-charcoal);
   color: var(--ed-body);
-  font-family: var(--ed-font-sans);
+  font-family: var(--font-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -202,7 +202,7 @@
 }
 
 .immersive-heading {
-  font-family: var(--ed-font-serif);
+  font-family: var(--font-primary);
   font-size: clamp(2.1rem, 4vw, 3.4rem);
   font-weight: 600;
   line-height: 1.16;
@@ -258,7 +258,7 @@
 
 /* Level 1: Location Title (#F8F5EF, weight 600) */
 .editorial-place-title {
-  font-family: var(--ed-font-serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.65rem, 2.3vw, 2.4rem);
   font-weight: 600;
   line-height: 1.18;
@@ -341,7 +341,7 @@
 
 /* Level 2: Story Headline (#F8F5EF, weight 500–600) */
 .beat-story-title {
-  font-family: var(--ed-font-serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.08rem, 1.32vw, 1.34rem);
   font-weight: 500;
   line-height: 1.35;
@@ -395,7 +395,7 @@
 }
 
 .beat-editorial-note p {
-  font-family: var(--ed-font-serif);
+  font-family: var(--font-primary);
   font-size: 0.9rem;
   line-height: 1.62;
   font-style: italic;
@@ -504,7 +504,7 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  font-family: var(--ed-font-serif);
+  font-family: var(--font-primary);
   font-size: 0.78rem;
   font-weight: 600;
   white-space: nowrap;
@@ -665,7 +665,7 @@
 }
 
 .modal-chapter-title {
-  font-family: var(--ed-font-serif);
+  font-family: var(--font-primary);
   font-size: 1.65rem;
   font-weight: 600;
   margin: 0 0 6px 0;
@@ -724,7 +724,7 @@
 }
 
 .modal-beat-subtitle {
-  font-family: var(--ed-font-serif);
+  font-family: var(--font-primary);
   font-size: 1rem;
   font-weight: 500;
   margin: 0;

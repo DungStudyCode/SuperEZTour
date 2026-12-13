@@ -300,7 +300,7 @@
 }
 
 .portal-scroll-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: 0.96rem;
   font-weight: 700;
   color: #FFFFFF;
@@ -309,7 +309,7 @@
 }
 
 .portal-scroll-sub {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.72rem;
   font-weight: 600;
   color: #FFB52B;
@@ -407,7 +407,7 @@
 
 /* Accent-Safe Text Mask Reveal for Title "ĐÀ NẴNG" */
 .portal-hero-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: clamp(3.75rem, 11vw, 8.5rem);
   font-weight: 700;
   line-height: 1.05;
@@ -440,7 +440,7 @@
 }
 
 .portal-hero-tagline {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-primary);
   font-style: italic;
   font-size: clamp(1.4rem, 2.5vw, 2.2rem);
   color: #FFB52B;
@@ -449,7 +449,7 @@
 }
 
 .portal-hero-lead {
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: clamp(1rem, 1.4vw, 1.25rem);
   color: rgba(255, 255, 255, 0.9);
   max-width: 650px;
@@ -581,7 +581,7 @@
 }
 
 .portal-stat-num {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-primary);
   font-size: 1.65rem;
   font-weight: 700;
   color: #FFFFFF;
@@ -589,7 +589,7 @@
 }
 
 .portal-stat-name {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.75rem;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.65);

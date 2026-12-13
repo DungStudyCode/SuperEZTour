@@ -3,34 +3,23 @@ import ErrorBoundary from '../../../../components/common/ErrorBoundary/ErrorBoun
 import DestinationHeader from '../DestinationHeader/DestinationHeader';
 import DaNangCommerceHost, {
   DaNangCommerceOverlay,
-  DaNangCommerceSectionSlot,
 } from './Commerce/DaNangCommerceHost';
 import ViewportLazySection from './ViewportLazySection';
-import ScrollHoldSection from './ScrollHoldSection';
-import DaNangItineraryHero from './DaNangItineraryHero';
-import DaNangItineraryClosingCta from './DaNangItineraryClosingCta';
+import DestinationCommerceHub from '../CommerceHub/DestinationCommerceHub';
 
-// Strictly Itinerary & Commerce chunks — ZERO Discovery 3D/WebGL/MapLibre/AirplanePortal imported here
-const ItineraryStickyTimeline = lazy(() => import('../ItinerarySticky/ItineraryStickyTimeline'));
-const Accommodation3DScene = lazy(() => import('../Accommodation3D/Accommodation3DScene'));
-const TripBuilderMorph = lazy(() => import('../TripBuilderMorph/TripBuilderMorph'));
-const TravelStyleDiscovery = lazy(() => import('../../../commerce/TravelStyleDiscovery'));
+// Preserve Shared Editorial Footer on Commerce route (only Discovery routes use SharedSignatureBrandEnding)
 const SharedFooter = lazy(() => import('../../../../components/layout/Footer/Footer'));
 
 /**
- * WEB-UX-09 — Da Nang Itinerary & Commerce Page (`/destinations/da-nang/itinerary`)
- *
- * Exact PO-approved 9-section order:
- * 1. Dedicated Concise Itinerary Hero (no Airplane Window Portal repetition)
- * 2. Gói Tour Riêng Đà Nẵng (DaNangPrivatePackages)
- * 3. Signature Journey — Lịch trình đề xuất (ItineraryStickyTimeline)
- * 4. Accommodation Showcase (Accommodation3DScene + Shared Catalog)
- * 5. Experience Collection (DaNangDailyTours)
- * 6. Travel Lifestyle Explorer (DaNangVouchers)
- * 7. Travel Essentials (DaNangEssentials — WEB-UX-06 Sequential Reveal + Reading Hold)
- * 8. Compact Trip Designer (TripBuilderMorph — WEB-UX-07 Natural Scroll)
- * 9. CTA hoàn thiện chuyến đi và nhận tư vấn (DaNangItineraryClosingCta)
- * + Shared Footer & Quick Preview Overlay
+ * WEB-UX-17 — Da Nang Commerce Hub (`/destinations/da-nang/itinerary`)
+ * PA4 — Hybrid Commerce Experience:
+ * - Preserved Shared DestinationHeader (`Khám phá dịch vụ` active)
+ * - Compact Luxury Commerce Hero + Live Search + Quick-Search Chips
+ * - Signature 6-Category Horizontal Image Navigation + Sticky Service Navigation
+ * - Seamless Overview <-> Category Explorer switching (URL `?category=` + legacy `#hash` deep links)
+ * - Reuses 100% existing Canonical Catalog, Quick Preview, PDP, My Trip, Trip Builder,
+ *   TPMS Accommodation, Room Explorer, Golf Pricing, Recommended Itineraries & Consultation
+ * - Preserved Shared Editorial Footer & Isolated Quick Preview Overlay
  */
 const DaNangItineraryPage = ({ destination, onOpenConsultModal }) => {
   return (
@@ -44,109 +33,15 @@ const DaNangItineraryPage = ({ destination, onOpenConsultModal }) => {
       >
         <DestinationHeader destination={destination} onOpenConsultModal={onOpenConsultModal} />
 
-        {/* 01. Dedicated Itinerary & Private Commerce Hero (Immediate First Paint) */}
+        {/* PA4 Hybrid Commerce Hub (Overview + 6 Category Explorers + Trip Designer + Concierge CTA) */}
         <ErrorBoundary isolated>
-          <DaNangItineraryHero
+          <DestinationCommerceHub
             destination={destination}
             onOpenConsultModal={onOpenConsultModal}
           />
         </ErrorBoundary>
 
-        {/* 02. Gói Tour Riêng Đà Nẵng (Shared Catalog Private Packages) */}
-        <ViewportLazySection
-          id="private-packages"
-          minHeight="520px"
-          background="#faf8f4"
-          rootMargin="350px 0px"
-        >
-          <ScrollHoldSection sectionKey="private-packages" holdDesktopVh={45} holdTabletVh={22}>
-            <DaNangCommerceSectionSlot slot="privatePackages" />
-          </ScrollHoldSection>
-        </ViewportLazySection>
-
-        {/* 03. Signature Journey — Lịch trình đề xuất (Pinned Sticky Timeline) */}
-        <ErrorBoundary isolated>
-          <ViewportLazySection
-            id="itinerary"
-            minHeight="90vh"
-            background="#0b1624"
-            rootMargin="300px 0px"
-          >
-            <ItineraryStickyTimeline itinerariesData={destination.itineraries} />
-          </ViewportLazySection>
-        </ErrorBoundary>
-
-        {/* 04. Accommodation Showcase (Unified with Shared Catalog) */}
-        <ErrorBoundary isolated>
-          <ViewportLazySection
-            id="accommodation"
-            minHeight="85svh"
-            background="#071323"
-            rootMargin="300px 0px"
-          >
-            <Accommodation3DScene
-              accommodationData={destination.accommodation}
-              destinationId={destination.id}
-            />
-          </ViewportLazySection>
-        </ErrorBoundary>
-
-        {/* 05. Experience Collection (WEB-UX-04) */}
-        <ViewportLazySection
-          id="daily-tours"
-          minHeight="480px"
-          background="#faf8f4"
-          rootMargin="300px 0px"
-        >
-          <ScrollHoldSection sectionKey="daily-tours" holdDesktopVh={40} holdTabletVh={20}>
-            <DaNangCommerceSectionSlot slot="dailyTours" />
-          </ScrollHoldSection>
-        </ViewportLazySection>
-
-        {/* 06. Travel Lifestyle Explorer (WEB-UX-05) */}
-        <ViewportLazySection
-          id="vouchers"
-          minHeight="440px"
-          background="#faf8f4"
-          rootMargin="300px 0px"
-        >
-          <ScrollHoldSection sectionKey="vouchers" holdDesktopVh={55} holdTabletVh={25}>
-            <DaNangCommerceSectionSlot slot="vouchers" />
-          </ScrollHoldSection>
-        </ViewportLazySection>
-
-        {/* 07. Travel Essentials (WEB-UX-06 Dedicated Scroll-driven Sequential Reveal + Reading Hold) */}
-        <ViewportLazySection
-          id="essentials"
-          minHeight="420px"
-          background="#faf8f4"
-          rootMargin="300px 0px"
-        >
-          <DaNangCommerceSectionSlot slot="essentials" />
-        </ViewportLazySection>
-
-        {/* 08. Compact Trip Designer (WEB-UX-07 Natural Scroll, Zero Forced Pinning) */}
-        <ErrorBoundary isolated>
-          <ViewportLazySection
-            id="trip-builder"
-            minHeight="70vh"
-            background="#081526"
-            rootMargin="300px 0px"
-          >
-            <TripBuilderMorph destinationConfig={destination} />
-            <TravelStyleDiscovery destination={destination.id} />
-          </ViewportLazySection>
-        </ErrorBoundary>
-
-        {/* 09. CTA hoàn thiện chuyến đi và nhận tư vấn */}
-        <ErrorBoundary isolated>
-          <DaNangItineraryClosingCta
-            destination={destination}
-            onOpenConsultModal={onOpenConsultModal}
-          />
-        </ErrorBoundary>
-
-        {/* 10. Shared Editorial Footer (Unified with Homepage Footer — WEB-UX-08) */}
+        {/* Preserved Shared Editorial Footer (Unified with Homepage Footer — WEB-UX-08) */}
         <ErrorBoundary isolated>
           <ViewportLazySection
             id="footer"
@@ -158,7 +53,7 @@ const DaNangItineraryPage = ({ destination, onOpenConsultModal }) => {
           </ViewportLazySection>
         </ErrorBoundary>
 
-        {/* Isolated Quick Preview Drawer / Bottom Sheet Layer */}
+        {/* Isolated Legacy Quick Preview Drawer / Bottom Sheet Layer (for embedded category slots) */}
         <DaNangCommerceOverlay />
       </div>
     </DaNangCommerceHost>

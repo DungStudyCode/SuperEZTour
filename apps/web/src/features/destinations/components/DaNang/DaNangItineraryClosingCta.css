@@ -46,7 +46,7 @@
 }
 
 .dn-itin-closing__title {
-  font-family: var(--font-serif, 'Noto Serif KR', 'Playfair Display', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.65rem, 3vw, 2.45rem);
   font-weight: 600;
   line-height: 1.22;

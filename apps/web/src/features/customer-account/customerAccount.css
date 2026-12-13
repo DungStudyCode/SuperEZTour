@@ -38,7 +38,7 @@ html:has(.customer-account-dialog[open]) { overflow: hidden; }
   border-radius: 20px;
   background: #fff;
   color: var(--account-ink);
-  font-family: 'Noto Sans KR', var(--font-family-base, sans-serif), sans-serif;
+  font-family: var(--font-primary);
   color-scheme: light;
   box-shadow: 0 25px 90px #0a23365c;
   overflow: hidden;

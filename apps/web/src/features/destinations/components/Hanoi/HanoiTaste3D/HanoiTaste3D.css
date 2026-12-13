@@ -18,7 +18,7 @@
   background-color: #0e1317;
   color: #F7F4ED;
   overflow: hidden;
-  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  font-family: var(--font-primary);
 }
 
 .hanoi-taste-scene.buncha-documentary-scene {
@@ -259,7 +259,7 @@
 
 /* Headline */
 .pho-title {
-  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: clamp(2.1rem, 4.4vw, 3.8rem);
   font-weight: 700;
   line-height: 1.14;
@@ -271,7 +271,7 @@
 
 /* Subtitle */
 .pho-subtitle {
-  font-family: var(--font-serif, Georgia, serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.0rem, 1.6vw, 1.25rem);
   font-style: italic;
   line-height: 1.45;
@@ -397,7 +397,7 @@
 }
 
 .pho-node-num {
-  font-family: var(--font-serif, Georgia, serif);
+  font-family: var(--font-primary);
   font-size: 0.82rem;
   font-weight: 700;
   width: 26px;
@@ -552,7 +552,7 @@
 }
 
 .pho-modal-title {
-  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.6rem, 2.6vw, 2.2rem);
   font-weight: 700;
   margin: 0 0 10px 0;
@@ -577,7 +577,7 @@
 }
 
 .pho-modal-section-title {
-  font-family: var(--font-serif, Georgia, serif);
+  font-family: var(--font-primary);
   font-size: 1.2rem;
   font-weight: 700;
   color: #E2B880;
@@ -603,7 +603,7 @@
 }
 
 .element-num {
-  font-family: var(--font-serif, Georgia, serif);
+  font-family: var(--font-primary);
   font-size: 0.78rem;
   font-weight: 700;
   color: #B66A4B;
@@ -612,7 +612,7 @@
 }
 
 .pho-element-card h4 {
-  font-family: var(--font-serif, Georgia, serif);
+  font-family: var(--font-primary);
   font-size: 1.0rem;
   font-weight: 700;
   margin: 0 0 8px 0;
@@ -655,7 +655,7 @@
 }
 
 .institution-name {
-  font-family: var(--font-serif, Georgia, serif);
+  font-family: var(--font-primary);
   font-size: 1.15rem;
   font-weight: 700;
   margin: 0 0 4px 0;

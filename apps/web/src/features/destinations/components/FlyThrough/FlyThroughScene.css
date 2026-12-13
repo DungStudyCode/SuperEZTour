@@ -120,7 +120,7 @@
 }
 
 .fly-through-scene .fly-tracker-stage {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -135,7 +135,7 @@
 }
 
 .fly-through-scene .fly-tracker-name {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.72rem;
   font-weight: 500;
   letter-spacing: 0.08em;
@@ -184,7 +184,7 @@
   align-items: center;
   gap: 0.5rem;
   color: #FFB52B;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -207,7 +207,7 @@
 }
 
 .fly-through-scene .fly-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: clamp(2.1rem, 3.8vw, 3.5rem);
   font-weight: 700;
   line-height: 1.18;
@@ -233,7 +233,7 @@
 }
 
 .fly-through-scene .fly-lead-text {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: clamp(1.1rem, 1.45vw, 1.3rem);
   font-style: italic;
   font-weight: 400;
@@ -251,7 +251,7 @@
 }
 
 .fly-through-scene .fly-paragraph {
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: clamp(0.9rem, 1vw, 0.98rem);
   line-height: 1.7;
   color: rgba(255, 255, 255, 0.82);
@@ -312,7 +312,7 @@
 }
 
 .fly-through-scene .fly-feature-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: 0.95rem;
   font-weight: 700;
   color: #FFFFFF;
@@ -321,7 +321,7 @@
 }
 
 .fly-through-scene .fly-feature-desc {
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.78rem;
   color: rgba(255, 255, 255, 0.7);
   line-height: 1.45;
@@ -369,7 +369,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -386,14 +386,14 @@
 }
 
 .fly-through-scene .fly-hud-coords {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.68rem;
   color: rgba(255, 255, 255, 0.5);
   letter-spacing: 0.06em;
 }
 
 .fly-through-scene .fly-hud-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: 1.3rem;
   font-weight: 700;
   color: #FFFFFF;
@@ -402,7 +402,7 @@
 }
 
 .fly-through-scene .fly-hud-caption {
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.82rem;
   color: rgba(255, 255, 255, 0.75);
   line-height: 1.55;
@@ -424,7 +424,7 @@
 }
 
 .fly-through-scene .fly-spec-label {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.65rem;
   color: rgba(255, 255, 255, 0.45);
   text-transform: uppercase;
@@ -432,7 +432,7 @@
 }
 
 .fly-through-scene .fly-spec-val {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.8rem;
   font-weight: 700;
   color: #FFB52B;

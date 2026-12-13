@@ -57,7 +57,7 @@
 }
 
 .exp-seq-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: clamp(2rem, 4vw, 3.25rem);
   font-weight: 700;
   margin: 0;
@@ -73,7 +73,7 @@
 }
 
 .exp-seq-counter {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-primary);
   font-size: 2.5rem;
   font-weight: 700;
   color: #FFB52B;
@@ -87,7 +87,7 @@
 }
 
 .exp-seq-scroll-hint {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.78rem;
   color: rgba(255, 255, 255, 0.65);
   text-transform: uppercase;
@@ -163,7 +163,7 @@
   backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 181, 43, 0.4);
   color: #FFB52B;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-primary);
   font-size: 1.15rem;
   font-weight: 700;
   padding: 0.3rem 0.85rem;
@@ -179,7 +179,7 @@
 }
 
 .exp-seq-en-label {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -189,7 +189,7 @@
 }
 
 .exp-seq-card-title {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-primary);
   font-size: 1.65rem;
   font-weight: 700;
   color: #FFFFFF;
@@ -198,7 +198,7 @@
 }
 
 .exp-seq-card-desc {
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.88rem;
   color: rgba(255, 255, 255, 0.75);
   line-height: 1.6;
@@ -210,7 +210,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.85rem;
   font-weight: 700;
   color: #FFB52B;

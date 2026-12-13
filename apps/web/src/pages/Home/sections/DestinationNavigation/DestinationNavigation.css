@@ -39,7 +39,7 @@
 }
 
 .cinematic-dest-title {
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.75rem, 2.8vw, 2.35rem);
   font-weight: 800;
   color: #173C62;
@@ -311,7 +311,7 @@
 
 .cinematic-card-name {
   margin: 0;
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   font-size: 1.28rem;
   font-weight: 800;
   line-height: 1.2;

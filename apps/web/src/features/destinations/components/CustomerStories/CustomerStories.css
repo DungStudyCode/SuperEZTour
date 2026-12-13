@@ -44,7 +44,7 @@
   bottom: 1.5rem;
   left: 50%;
   transform: translateX(-50%);
-  font-family: var(--font-sans);
+  font-family: var(--font-primary);
   font-size: 0.725rem;
   font-weight: 700;
   letter-spacing: 0.25em;
@@ -115,7 +115,7 @@
 }
 
 .story-author-name {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-primary);
   font-size: 1.15rem;
   font-weight: 700;
   color: #081D42;
@@ -148,7 +148,7 @@
 }
 
 .story-quote {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-primary);
   font-style: italic;
   font-size: 1.05rem;
   line-height: 1.65;

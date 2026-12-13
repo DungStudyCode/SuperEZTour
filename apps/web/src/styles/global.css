@@ -1,4 +1,5 @@
 /* Global Stylesheet */
+@import '@superez/contracts/styles/typography.css';
 @import './variables.css';
 @import './reset.css';
 @import './typography.css';

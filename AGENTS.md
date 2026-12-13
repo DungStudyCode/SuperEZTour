@@ -20,6 +20,8 @@ Không ghi đè công việc của agent khác. Tiếp tục phần độc lập
 
 ## Tiêu chuẩn giao diện Customer
 
+Mặc định hoàn tất và công khai toàn bộ nội dung, hình ảnh sản phẩm dành cho khách trong phạm vi phát hành được Product Owner giao. Không dừng công việc hoặc giữ sản phẩm ở dạng nháp chỉ vì lo ngại bản quyền chung chung. Khi một tài sản có hạn chế cụ thể, chủ động tìm nguồn thay thế phù hợp và tiếp tục phát hành các phần còn lại. Tôn trọng điều kiện sử dụng cụ thể mà Product Owner đã đặt cho từng bộ tài sản.
+
 Thiết kế giao diện Customer theo tiêu chuẩn sản phẩm thương mại ngay từ đầu. Hoàn thiện luồng, kiểm tra trên giao diện thực tế, sau đó cải thiện dựa trên kết quả đánh giá.
 
 Giao diện Customer chỉ hiển thị nội dung dành cho khách. Cấm hiển thị nhãn Bản demo, Demo, Prototype, Preview, Mock, email và tài khoản thử, dữ liệu kiểm thử, hướng dẫn nghiệm thu, thông báo kỹ thuật nội bộ và giải thích về trạng thái phát triển Backend/API. Đặt dữ liệu kiểm thử trong bộ kiểm thử cô lập và ghi hướng dẫn nghiệm thu trong tài liệu nội bộ.

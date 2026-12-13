@@ -65,18 +65,15 @@ test('keeps Discovery hashes on Discovery and redirects reverse/legacy hashes cl
   assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#discover'), null);
   assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#climate'), null);
   assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#nature'), null);
+  assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#attractions'), null);
   assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#culinary'), null);
   assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#journal'), null);
   assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#final-cta'), null);
 
-  // Legacy #attractions on Da Nang redirects cleanly to #nature without affecting Hanoi
-  assert.equal(
-    resolveDestinationHashRedirect('da-nang', 'discovery', '#attractions'),
-    '/destinations/da-nang#nature'
-  );
+  // Screen 05 #attractions belongs directly on Discovery; itinerary#attractions redirects cleanly to Discovery#attractions
   assert.equal(
     resolveDestinationHashRedirect('da-nang', 'itinerary', '#attractions'),
-    '/destinations/da-nang#nature'
+    '/destinations/da-nang#attractions'
   );
   assert.equal(
     resolveDestinationHashRedirect('da-nang', 'itinerary', '#climate'),
@@ -94,7 +91,7 @@ test('keeps Discovery hashes on Discovery and redirects reverse/legacy hashes cl
   assert.equal(resolveDestinationHashRedirect('ha-noi', 'discovery', '#itinerary'), null);
 });
 
-test('Da Nang shared navbar uses route-based Khám phá, Lịch trình, Blog without Sản phẩm du lịch', () => {
+test('Da Nang shared navbar uses route-based Khám phá, Khám phá dịch vụ, Blog without Sản phẩm du lịch', () => {
   const nav = getDestinationNav('da-nang');
   assert.deepEqual(
     nav.map((item) => item.id),
@@ -104,6 +101,8 @@ test('Da Nang shared navbar uses route-based Khám phá, Lịch trình, Blog wit
   assert.equal(nav[0].to, '/destinations/da-nang');
   assert.equal(nav[1].type, 'route');
   assert.equal(nav[1].to, '/destinations/da-nang/itinerary');
+  assert.equal(nav[1].labelVi, 'Khám phá dịch vụ');
+  assert.equal(nav[1].labelKo, '여행 상품 둘러보기');
   assert.equal(nav[2].type, 'route-anchor');
   assert.equal(nav[2].to, '/destinations/da-nang#journal');
 

@@ -21,7 +21,7 @@
   overflow: hidden;
   background-color: #0d1013;
   color: #F1F0EC;
-  font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -29,7 +29,7 @@
 }
 
 html[lang="ko"] .hanoi-awakening-hero {
-  font-family: 'Noto Sans KR', 'Plus Jakarta Sans', 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-primary);
 }
 
 /* Subtle top header contrast protection over foreground willow leaves */
@@ -245,7 +245,7 @@ html[lang="ko"] .hanoi-awakening-hero {
 }
 
 .hero-headline {
-  font-family: 'Playfair Display', 'Noto Serif KR', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: clamp(2.2rem, 3.85vw, 3.45rem);
   font-weight: 600;
   line-height: 1.2;
@@ -259,7 +259,7 @@ html[lang="ko"] .hanoi-awakening-hero {
 }
 
 html[lang="ko"] .hanoi-awakening-hero .hero-headline {
-  font-family: 'Noto Serif KR', 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   line-height: 1.24;
   letter-spacing: -0.015em;
 }

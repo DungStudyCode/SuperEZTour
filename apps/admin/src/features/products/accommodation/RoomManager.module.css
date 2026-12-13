@@ -261,7 +261,7 @@
 .codeChip {
   font-size: 0.72rem;
   font-weight: 620;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   padding: 1px 6px;
   border-radius: 4px;
   background: #eef2f7;

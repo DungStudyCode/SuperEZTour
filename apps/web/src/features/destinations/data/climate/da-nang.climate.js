@@ -10,6 +10,8 @@
  * short-term daily weather forecasts. Zero fabricated metrics, ratings, or weather guarantees.
  */
 
+import { getDaNangMediaSrc } from '../media/da-nang.media';
+
 export function getCurrentVietnamMonth() {
   try {
     const parts = new Intl.DateTimeFormat('en-US', {
@@ -52,49 +54,49 @@ export const DA_NANG_CLIMATE_DATA = Object.freeze({
   }),
 
   media: Object.freeze({
-    openingPanorama: '/assets/destinations/da-nang/film/da-nang-identity-nature.jpg',
-    explorerPanorama: '/assets/destinations/da-nang/film/da-nang-arrival-panorama.jpg',
+    openingPanorama: getDaNangMediaSrc('beach-my-khe-morning'),
+    explorerPanorama: getDaNangMediaSrc('city-arrival-panorama'),
     seasonCards: Object.freeze({
       beach: Object.freeze({
-        src: '/assets/destinations/da-nang/film/da-nang-identity-nature.jpg',
+        src: getDaNangMediaSrc('beach-my-khe-morning'),
         position: '50% 48%',
       }),
       family: Object.freeze({
-        src: '/assets/destinations/da-nang/film/da-nang-holiday-family.jpg',
+        src: getDaNangMediaSrc('holiday-family-resort'),
         position: '50% 54%',
       }),
       golf: Object.freeze({
-        src: '/assets/destinations/da-nang/film/da-nang-holiday-golf.jpg',
+        src: getDaNangMediaSrc('holiday-coastal-golf'),
         position: '50% 52%',
       }),
       couple: Object.freeze({
-        src: '/assets/destinations/da-nang/film/da-nang-holiday-couple.jpg',
+        src: getDaNangMediaSrc('holiday-couple-sunset'),
         position: '50% 34%',
       }),
       discovery: Object.freeze({
-        src: '/assets/destinations/da-nang/film/da-nang-arrival-panorama.jpg',
+        src: getDaNangMediaSrc('city-arrival-panorama'),
         position: '50% 42%',
       }),
       culture: Object.freeze({
-        src: '/assets/destinations/da-nang/film/da-nang-identity-heritage.jpg',
+        src: getDaNangMediaSrc('heritage-hoi-an-lanterns'),
         position: '50% 46%',
       }),
     }),
     tipsBySeason: Object.freeze({
       cool: Object.freeze({
-        src: '/assets/destinations/da-nang/film/da-nang-why-people.jpg',
+        src: getDaNangMediaSrc('lifestyle-coastal-coffee'),
         position: '50% 18%',
       }),
       dry: Object.freeze({
-        src: '/assets/destinations/da-nang/film/da-nang-identity-nature.jpg',
+        src: getDaNangMediaSrc('beach-my-khe-morning'),
         position: '50% 46%',
       }),
       warm: Object.freeze({
-        src: '/assets/destinations/da-nang/film/da-nang-holiday-relaxation.jpg',
+        src: getDaNangMediaSrc('holiday-resort-spa'),
         position: '50% 42%',
       }),
       rainy: Object.freeze({
-        src: '/assets/destinations/da-nang/film/da-nang-identity-heritage.jpg',
+        src: getDaNangMediaSrc('heritage-hoi-an-lanterns'),
         position: '50% 46%',
       }),
     }),

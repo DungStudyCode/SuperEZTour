@@ -15,7 +15,7 @@
   background: rgba(6, 20, 38, 0.56);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  font-family: var(--font-sans, 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   color: var(--dest-navy, #081D42);
   word-break: keep-all;
   overflow-wrap: break-word;
@@ -202,7 +202,7 @@
 
 .sez-qp__title {
   margin: 0;
-  font-family: var(--font-serif, 'Noto Serif KR', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.35rem, 2.2vw, 1.65rem);
   font-weight: 600;
   line-height: 1.28;

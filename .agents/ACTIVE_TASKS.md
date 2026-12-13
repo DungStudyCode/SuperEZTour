@@ -1,5 +1,78 @@
 # Active Tasks
 
+### SHARED-CURRENCY-01 · WEB_AGENT · IN_PROGRESS
+Currency policy, product pricing, snapshot, display and migration 035. Single writer.
+
+### TPMS-GOLF-03 · WEB_AGENT · DEPLOYED
+752c192 · MapTiler Streets đã phát hành Admin và Web, kiểm tra 1440/390 px.
+f5efd4b · Địa hình Mapzen cho Golf Admin và Customer.
+5e83343 · API, Admin, Web và migration 034. Giá hiển thị KRW/VND, snapshot, bản đồ, lưu từng phần.
+API 76ceb3b, Admin 1733131. Danh sách, sáu tab, tìm địa điểm và MapLibre. 49 kiểm thử API đạt.
+
+### TPMS-GOLF-02 · WEB_AGENT · DEPLOYED
+d527c1c · Migration 033, Admin Golf, API, CRM và Customer. 49 API + 90 Web đạt. Đã kiểm tra sáu tab, preview và hai origin. Không gửi lead thật.
+
+### MARKETPLACE-10 · WEB_AGENT · DEPLOYED
+Web và Admin c051c63. 90/90 kiểm thử đạt, Chrome KO/VI trên localhost và Production. Chưa kiểm tra bảng Admin sau đăng nhập do phiên hết hạn.
+
+### PQ-PRIVATE-4D3N
+
+WEB_AGENT · OPEN · Revision 11, Owner duyệt mở bán 19.900.000 VND/đoàn 2–4 khách. Đã kiểm tra cả hai origin. Các mốc dưới là lịch sử.
+
+WEB_AGENT · PUBLISHED · Revision 7, đóng bán. Owner duyệt công khai, đoàn 2–4 là giả định cho hành trình tham khảo. Chrome ẩn danh KO/VI tải đủ 15 ảnh.
+
+WEB_AGENT · DONE · Tour riêng Phú Quốc 4N3Đ đã nhập qua Admin Catalog. Một bản nháp revision 5, 37 hoạt động, 15 ảnh, 19.900.000 VND/đoàn. Đối chiếu Admin và Customer Preview KO/VI.
+
+### WEB-UX-16
+
+WEB_AGENT · REVIEW · 2026-12-13 · **WEB-UX-16_SHARED_BRAND_ENDING_READY_FOR_OWNER_REVIEW**. Xây dựng một `SharedSignatureBrandEnding` duy nhất tích hợp cho đủ **10/10 Destination Discovery Pages** (`ha-noi`, `sa-pa`, `ha-long`, `ninh-binh`, `da-nang`, `hue`, `nha-trang`, `da-lat`, `ho-chi-minh`, `phu-quoc`) và loại bỏ hoàn toàn Footer truyền thống khỏi 10 trang Discovery (giữ nguyên Shared Footer trên Homepage và `/itinerary`, gỡ `CinematicEnding` & `DestinationFooter`). Tái sử dụng Mascot chính thức (`BRAND_CONFIG.mascot`, không nhắc tên ZIZI), wordmark `SUPER EZ TOUR` (`EZ` Brand Orange + light sweep), Midnight Navy + Champagne Gold orbital lines + 2D canvas starlight tự pause ngoài viewport, slogan KO/VI, thanh pháp lý/liên hệ 1 dòng tối giản kèm hộp thoại Bảo mật/Điều khoản, GSAP ScrollTrigger scrub 0–100% đảo ngược (`165vh` desktop pin). Chrome xác minh 10/10 điểm đến, 2 route giữ Footer, 6 viewport (`0` `overflowX`/clipping), 7/7 test & production build PASS. [Báo cáo](../docs/reports/web/WEB-UX-16_SHARED-BRAND-ENDING_REPORT.md).
+
+### WEB-UX-15
+
+WEB_AGENT · REVIEW · 2026-12-13 · **WEB-UX-15_COMMERCE_GATEWAY_READY_FOR_OWNER_REVIEW**. Đổi nhãn điều hướng Đà Nẵng (`Lịch trình` → **Khám phá dịch vụ** / `여행 상품 둘러보기`, giữ nguyên route `/destinations/da-nang/itinerary` và thuật ngữ lịch trình tour thực tế) + thiết kế lại thành phần chuyển tiếp tái sử dụng `DestinationCommerceGateway` (`#discovery-itinerary-bridge`, giữa Screen 06 và Screen 07, giữ lộ trình 7 Screen): 5 nhóm dịch vụ xác thực 1-1 với Shared Catalog & `DaNangItineraryPage` (`#private-packages`, `#accommodation`, `#daily-tours`, `#vouchers`, `#essentials`; bỏ `Voucher & Ưu đãi` chưa tồn tại), 100% ảnh tái sử dụng từ `DA_NANG_MEDIA_REGISTRY`, Signature SVG Icons, GSAP ScrollTrigger scrub đảo ngược (`refreshPriority: -10`), CTA chính Brand Orange (`Khám phá dịch vụ Đà Nẵng` / `다낭 여행 상품 둘러보기`) + slogan `Tour riêng 100% · Không ghép đoàn.`, đã gỡ `DaNangDiscoveryBridge` cũ và CTA Thiết kế chuyến đi riêng khỏi cụm này. Xác minh Chrome 6 viewport + KO/VI + 5/5 anchor landing + 7/7 test & production build PASS. [Báo cáo](../docs/reports/web/WEB-UX-15_COMMERCE-GATEWAY_REPORT.md).
+
+### WEB-UX-14
+
+WEB_AGENT · REVIEW · 2026-12-13 · **WEB-UX-14_READY_FOR_OWNER_UI_UX_REVIEW**. Hoàn tất Screen 06 — The Taste of Da Nang (`/destinations/da-nang#culinary`) + cập nhật mục 05 sang **Bánh xèo miền Trung & Nem lụi** (`반쎄오 & 넴루이`, xóa 2 tệp `da-nang-culinary-fine-dining*.webp` không còn dùng): giữ nguyên 4 món gốc, Scene 01 Bàn tiệc Overhead, Scene 02 Signature Flavors 60/40 + hiệu ứng hơi nóng & macro texture lớp vỏ bánh xèo + 4 annotation chỉ chính xác theo scroll, Scene 03 Tạp chí Ẩm thực Warm Ivory, Shared Quick View + Lightbox 2× (`drift: 0px`), Dock V2 (`variant="culinary-v1"`), chuẩn font `Times New Roman` + `Noto Serif KR`. Chrome 6 viewport (`0` `overflowX`/`pageErrors`/asset 404), 7/7 test & production build PASS. [Báo cáo](../docs/reports/web/WEB-UX-14_CULINARY-JOURNEY_REPORT.md).
+
+### WEB-GLOBAL · Typography Standardization
+
+WEB_AGENT · REVIEW · 2026-12-13 · **READY_FOR_OWNER_REVIEW**. Chuẩn hóa font mặc định toàn dự án (`Times New Roman` cho VI/EN + `Noto Serif KR` fallback cho KO) qua một nguồn duy nhất `@superez/contracts/styles/typography.css` cho cả Customer Web và Admin Portal; gỡ 6 Google Font thừa, đồng bộ 358 khai báo CSS + Canvas `ctx.font`, bảo toàn `--font-mono` cho khối kỹ thuật, cập nhật quy định vào `docs/DESIGN_SYSTEM.md`. Chrome 6 viewport + multi-route (`0` mismatch/`overflowX`/`pageErrors`), Web & Admin build + unit tests PASS.
+
+### WEB-UX-13
+
+WEB_AGENT · REVIEW · 2026-12-13 · **WEB-UX-13_V3_READY_FOR_OWNER_UI_UX_REVIEW**. Screen 05 PA3 — Signature Attractions Explorer (`/destinations/da-nang#attractions`) + Scope Correction: loại bỏ Cố đô Huế & Lăng Cô khỏi danh sách Đà Nẵng (giữ nguyên toàn bộ media/dữ liệu Destination Huế), thay Spotlight 06 bằng **Mikazuki Water Park** (hiệu ứng chuyển động mặt nước, khúc xạ ánh sáng & water splash tự nhiên + 2 WebP tối ưu), đổi nhóm thành **Khám phá lân cận** (giữ Hội An, Mỹ Sơn, Cù Lao Chàm, Rừng dừa Bảy Mẫu, VinWonders Nam Hội An; 17/19 `published` + 2 `pending_media`), Shared Quick View + Lightbox 2× (`drift: 0px`), Dock V2 (`refreshPriority: -6`, giữ `data-visible` khi đổi KO/VI). Chrome 6 viewport + KO/VI + 7/7 test & production build PASS. [Báo cáo](../docs/reports/web/WEB-UX-13_ICONIC-ATTRACTIONS_REPORT.md).
+
+### TPMS-GOLF-01
+
+WEB_AGENT · DEPLOYED · API f7dd8c4, Web 8325a38. Ba Na Hills Golf Club revision 2, open, hai gói tham khảo, xác nhận qua tư vấn. Đã mở bán và công khai 8 ảnh theo chỉ thị Owner.
+
+WEB_AGENT · LOCAL_REVIEW · fc1c7bb · Customer Golf PDP, My Trip và Shared Consultation phía Web. 88 tests và build đạt. Cả 4 sản phẩm hiện đóng và chỉ có ảnh minh họa.
+
+### WEB-ASSET-01
+
+WEB_AGENT · REVIEW · 2026-12-13 · **WEB-ASSET-01 — READY_FOR_WEB_LEAD_REVIEW**. Chuẩn hóa toàn bộ 58 ảnh tĩnh Đà Nẵng về thư mục phẳng duy nhất `apps/web/public/assets/destinations/da-nang/`, xây dựng Centralized Image Registry (`destinationMediaRegistry.js` + `da-nang.media.js` + `da-nang.media.test.js`), chuyển đổi 11 ảnh `film/*.jpg` sang WebP (−6.62 MB), xóa 7 ảnh unused/legacy toàn repo (−2.88 MB), sửa 2 fallback `/assets/danang/hero.jpg`, cập nhật quy tắc media trong `docs/guidelines/DEVELOPMENT.md`. Tổng giảm Working Tree −9.51 MB (−12.1%), Đà Nẵng −7.87 MB (−31.2%), `apps/web/dist` −9.49 MB (−14.8%); 7/7 test PASS, web/admin build PASS, 8-route Chrome regression PASS (0 image 404, 58/58 HTTP 200, 12/12 WEB-UX-12 interaction backdrops verified). [Báo cáo](../docs/reports/web/WEB-ASSET-01_DESTINATION-MEDIA-CLEANUP_REPORT.md).
+
+### WEB-HIDE-CAR
+
+WEB_AGENT · REOPENED · ef2726e mở lại Xe riêng, Chrome KO/VI xác nhận đủ ba URL localhost và production. Golf giữ cục bộ.
+
+WEB_AGENT · DEPLOYED · 7b67188 · Customer Web ẩn Xe riêng, giữ dữ liệu My Trip cũ. 81 kiểm thử đạt. Chrome KO/VI localhost và production, 3/3 URL sản phẩm production về Marketplace. Không phát hành API hoặc Admin.
+
+### AUTH-06
+
+WEB_AGENT · DEPLOYED · 51cca50 tự đăng nhập khi đăng ký. API và Web đã phát hành.
+
+WEB_AGENT · DEPLOYED · AUTH-06 public-password 3b4ccda trên cả hai origin. Chrome kiểm tra không tạo tài khoản. Chưa kiểm chứng phiên khách thật. Các mốc controlled bên dưới là lịch sử.
+
+WEB_AGENT · REVIEW · Gate B controlled live, main 4e7fad1. Chrome localhost đã đăng ký, đăng nhập, lưu hồ sơ và đăng xuất. Chỉ dùng địa chỉ được cấp.
+
+### AUTH-05
+
+WEB_AGENT · DONE · Lỗi config 404 đã xử lý qua AUTH-06.
+
+WEB_AGENT · REVIEW · 2026-12-12 · READY_FOR_OWNER_REVIEW ở runtime cô lập. API Customer, migration 032 sau 031, hồi quy, restore và báo cáo AUTH. Chờ cấu hình nhà cung cấp, retention và xác nhận ingress trước phát hành. DATA-UNIFICATION-01 giữ quyền hạ tầng.
+
 Mỗi task một mục. Owner đọc lại file trước khi cập nhật và chỉ sửa mục mình phụ trách. Giá trị trạng thái: PLANNED / IN_PROGRESS / BLOCKED / REVIEW / DONE. **Ownership hiệu lực (PO Directive 2026-12-06):** `WEB_LEAD / WEB_AGENT` có Full-stack Development Ownership (Customer, Admin, Backend, API, Database, Schema, Business Logic, Shared Commerce, System Integration); `ADMIN_LEAD / ADMIN_AGENT` tập trung `DATA-UNIFICATION-01`. Chỉ chốt single writer khi xung đột active file ownership, migration, release candidate hoặc hạ tầng hợp nhất dữ liệu. Bộ registry chỉ hỗ trợ phối hợp.
 
 ### COORDINATION-V1
@@ -1271,10 +1344,10 @@ Khi thêm task, dùng các trường trong [mẫu task](templates/TASK.md).
 |---|---|
 | Task ID | WEB-UX-12 |
 | Owner | WEB_AGENT |
-| Objective | PA4 — Screen 04 Signature Nature & Landscapes ("The Elements of Da Nang", `#nature`) trên `/destinations/da-nang`: thay thế Interactive 3D Discovery Atlas trên Discovery Đà Nẵng bằng 3 phân cảnh (Scene 01 Where Mountains Meet the Sea, Scene 02 Explore the Elements 6 chủ đề thiên nhiên + hiệu ứng động + gallery + ambient audio opt-in, Scene 03 A Closer Look Warm Ivory Fine Art Magazine + Lightbox), ảnh thực địa địa phương WebP có xác minh nguồn Wikimedia Commons, cập nhật routing `#nature`/`#climate`/legacy `#attractions`, không tải MapLibre trên Discovery Đà Nẵng |
-| Status | REVIEW · `READY_FOR_OWNER_UI_UX_REVIEW` |
+| Objective | PA4 + Scene 01 (`OWNER_APPROVED`, frozen) + **Scene 02 V3 Cinematic Nature Selector & Sequential Scroll + Click Experience** (`2760vh` desktop / `1720vh` tablet / natural flow 6-topic mobile & reduced-motion, `refreshPriority: -3` sau `#climate`, Bottom Quick Nav 3 Scene SVG Icons giữ nguyên) — Screen 04 Signature Nature & Landscapes ("The Elements of Da Nang", `#nature`) trên `/destinations/da-nang`: Tích hợp 6 cover nghệ thuật mới (`covers/*.webp`) tách biệt khỏi 33 ảnh Wikimedia nội dung gốc (`discoverMore` 4 ảnh/chủ đề + State B interaction bảo toàn 100%), cuộn tuần tự 6 chủ đề (`Biển → Rừng → Núi → Hang động → Sông → Suối thác`) kết hợp click nhảy trực tiếp (`natureScrollNav.js`), 5 chuyển cảnh môi trường riêng, Vertical Photo Navigation có thanh progress active & Explored State thực chất, KO/VI & resize preservation. |
+| Status | REVIEW · `WEB-UX-12_INTERACTION_MEDIA_12_OF_12_VERIFIED` |
 | Write Scope | `apps/web/src/features/destinations/data/nature/`, `apps/web/src/features/destinations/components/NatureLandscapes/`, `apps/web/public/assets/destinations/da-nang/nature/`, `apps/web/src/features/destinations/components/DaNang/DaNangDiscoveryPage.jsx`, `apps/web/src/features/destinations/data/destinationRoutes.config.js`, `apps/web/src/features/destinations/data/destinationRoutes.test.js`, `docs/reports/web/WEB-UX-12_SIGNATURE-NATURE-LANDSCAPES_REPORT.md` |
-| Shared Resources | Bảo toàn Screen 01–03, Screen 05+, `Interactive3DMap` (giữ nguyên cho Hà Nội), Itinerary & Commerce, My Trip, Trip Builder, Consultation, Backend/API/DB và nhánh `AUTH-02/03/04` đang chạy song song |
+| Shared Resources | Bảo toàn Screen 01–03, Screen 05+, `Interactive3DMap` (giữ nguyên cho Hà Nội), Itinerary & Commerce, My Trip, Trip Builder, Consultation, Backend/API/DB và công việc của Agent khác |
 | Dependencies | `WEB-UX-09`, `WEB-UX-10`, `WEB-UX-11` (`OWNER_APPROVED`) |
 | Blockers | Không ghi nhận (`Wave 02 LOCKED · Production NO-GO`) |
-| Last Updated | 2026-12-12 |
+| Last Updated | 2026-12-13 |

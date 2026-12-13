@@ -1,0 +1,708 @@
+/* ==========================================================================
+   WEB-UX-12 — PREMIUM CINEMATIC NAVIGATION DOCK V2
+   Reusable foundation scoped cleanly via `.cnd-dock--nature-v2`
+   Midnight Navy translucent · Hairline Champagne Gold · Sliding Gold Pill
+   ========================================================================== */
+
+.cnd-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 22;
+  width: min(736px, calc(100vw - 44px));
+  height: 72px;
+  border-radius: 24px;
+  border: 1px solid rgba(226, 197, 140, 0.36);
+  background: rgba(9, 22, 41, 0.84);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  box-shadow:
+    0 18px 42px rgba(4, 12, 24, 0.42),
+    0 2px 10px rgba(4, 12, 24, 0.24),
+    inset 0 1px 0 rgba(255, 248, 232, 0.09);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: visible;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(-50%, 24px, 0) scale(0.96);
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.cnd-dock[data-visible='true'] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(-50%, 0, 0) scale(1);
+}
+
+/* Mobile & Reduced-Motion Flow mode: fixed compact floating dock with safe-area support */
+.cnd-dock.is-fixed-flow {
+  position: fixed;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 42;
+}
+
+/* ==========================================================================
+   1. INTEGRATED 3-SEGMENT SCROLL PROGRESS BAR (TOP RIM OF DOCK)
+   ========================================================================== */
+.cnd-progress-rail {
+  position: absolute;
+  top: 0;
+  left: 24px;
+  right: 24px;
+  height: 3px;
+  display: grid;
+  grid-template-columns: repeat(var(--cnd-item-count, 3), minmax(0, 1fr));
+  gap: 5px;
+  pointer-events: none;
+}
+
+.cnd-progress-seg {
+  position: relative;
+  height: 100%;
+  border-radius: 999px;
+  background: rgba(255, 250, 240, 0.18);
+  overflow: visible;
+}
+
+.cnd-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #c69f54 0%, #e8cb8b 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+.cnd-progress-seg[data-seg-state='done'] .cnd-progress-fill {
+  background: #dfc07e;
+}
+
+.cnd-progress-spark {
+  position: absolute;
+  top: 50%;
+  left: 0%;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #fff7df;
+  box-shadow:
+    0 0 6px rgba(244, 216, 152, 0.95),
+    0 0 12px rgba(226, 197, 140, 0.65);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 180ms ease;
+  will-change: left, opacity;
+}
+
+/* ==========================================================================
+   2. NAVIGATION ROW, SHARED SLIDING ACTIVE PILL & SKIP BUTTON
+   ========================================================================== */
+.cnd-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 8px 12px 6px;
+}
+
+.cnd-nav-items {
+  position: relative;
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(var(--cnd-item-count, 3), minmax(0, 1fr));
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+}
+
+/* Shared sliding Champagne Gold active indicator (animated position & width, zero shift) */
+.cnd-active-pill {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  z-index: 0;
+  border-radius: 17px;
+  background: linear-gradient(135deg, #ead093 0%, #cca458 100%);
+  box-shadow:
+    0 6px 18px rgba(4, 12, 24, 0.28),
+    inset 0 1px 0 rgba(255, 252, 242, 0.56);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+  will-change: transform, width;
+}
+
+.cnd-nav-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 17px;
+  background: transparent;
+  color: rgba(248, 244, 236, 0.9);
+  font-size: 0.97rem; /* ~15.5px */
+  font-weight: 500;
+  letter-spacing: -0.006em;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  transition: color 240ms ease;
+}
+
+.cnd-nav-btn:focus-visible {
+  box-shadow: inset 0 0 0 1.5px rgba(244, 216, 152, 0.85);
+}
+
+.cnd-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #efe2c4;
+  transition:
+    color 240ms ease,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  --cnd-frame-fill: rgba(9, 22, 41, 0.92);
+}
+
+/* Reserve semibold width cleanly to prevent any horizontal layout shift when active */
+.cnd-nav-label {
+  display: inline-grid;
+  place-items: center;
+}
+
+.cnd-nav-label::after {
+  content: attr(data-text);
+  font-weight: 600;
+  height: 0;
+  visibility: hidden;
+  overflow: hidden;
+  user-select: none;
+  pointer-events: none;
+}
+
+.cnd-nav-btn:not(.is-active):hover {
+  color: #ffffff;
+}
+
+.cnd-nav-btn:not(.is-active):hover .cnd-nav-icon {
+  color: #f6dc9f;
+  transform: translateY(-2px);
+}
+
+.cnd-nav-btn.is-active {
+  color: #08172e;
+  font-weight: 600;
+}
+
+.cnd-nav-btn.is-active .cnd-nav-icon {
+  color: #08172e;
+  transform: translateY(0);
+  --cnd-frame-fill: #e0c17f;
+}
+
+.cnd-nav-divider {
+  width: 1px;
+  height: 30px;
+  flex-shrink: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(226, 197, 140, 0) 0%,
+    rgba(226, 197, 140, 0.44) 50%,
+    rgba(226, 197, 140, 0) 100%
+  );
+}
+
+.cnd-skip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: row-reverse;
+  gap: 6px;
+  flex-shrink: 0;
+  height: 52px;
+  min-width: 108px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 17px;
+  background: transparent;
+  color: #e6c989;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  transition:
+    color 220ms ease,
+    background 220ms ease,
+    border-color 220ms ease;
+}
+
+.cnd-skip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cnd-skip-btn:hover,
+.cnd-skip-btn:focus-visible {
+  color: #fff2ce;
+  background: rgba(226, 197, 140, 0.14);
+  border-color: rgba(226, 197, 140, 0.34);
+}
+
+/* ==========================================================================
+   3. BESPOKE SVG ICON MICRO-ANIMATIONS (ONE-SHOT ON ACTIVE + SMOOTH ON HOVER)
+   ========================================================================== */
+.cnd-ico-sun,
+.cnd-ico-wave-a,
+.cnd-ico-wave-b,
+.cnd-ico-rosette,
+.cnd-ico-petal,
+.cnd-ico-frame-back,
+.cnd-ico-frame-front,
+.cnd-ico-chev-top,
+.cnd-ico-chev-bot {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Núi & Biển: rising sun pulse + opposing wave glide */
+.cnd-nav-icon.is-pulsing .cnd-ico-sun,
+.cnd-nav-btn:hover .cnd-ico-sun {
+  animation: cndSunRise 760ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.cnd-nav-icon.is-pulsing .cnd-ico-wave-a,
+.cnd-nav-btn:hover .cnd-ico-wave-a {
+  animation: cndWaveGlideA 820ms ease-in-out 1;
+}
+
+.cnd-nav-icon.is-pulsing .cnd-ico-wave-b,
+.cnd-nav-btn:hover .cnd-ico-wave-b {
+  animation: cndWaveGlideB 820ms ease-in-out 1;
+}
+
+@keyframes cndSunRise {
+  0% {
+    transform: translateY(1.8px) scale(0.88);
+    opacity: 0.72;
+  }
+  55% {
+    transform: translateY(-1.2px) scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes cndWaveGlideA {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  45% {
+    transform: translateX(1.8px);
+  }
+}
+
+@keyframes cndWaveGlideB {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  45% {
+    transform: translateX(-1.8px);
+  }
+}
+
+/* 6 Yếu tố: 6-petal rosette rotation + gentle bloom */
+.cnd-nav-icon.is-pulsing .cnd-ico-rosette,
+.cnd-nav-btn:hover .cnd-ico-rosette {
+  animation: cndRosetteSpin 760ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.cnd-nav-icon.is-pulsing .cnd-ico-petal,
+.cnd-nav-btn:hover .cnd-ico-petal {
+  animation: cndPetalBloom 760ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+@keyframes cndRosetteSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(60deg);
+  }
+}
+
+@keyframes cndPetalBloom {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  48% {
+    transform: translateY(-1.2px) scale(1.06);
+  }
+}
+
+/* Triển lãm ảnh: dual layered frames separate & reunite cleanly */
+.cnd-nav-icon.is-pulsing .cnd-ico-frame-back,
+.cnd-nav-btn:hover .cnd-ico-frame-back {
+  animation: cndFrameBackSplit 720ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.cnd-nav-icon.is-pulsing .cnd-ico-frame-front,
+.cnd-nav-btn:hover .cnd-ico-frame-front {
+  animation: cndFrameFrontSplit 720ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+@keyframes cndFrameBackSplit {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  48% {
+    transform: translate(2.2px, -2px) rotate(4deg);
+  }
+}
+
+@keyframes cndFrameFrontSplit {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  48% {
+    transform: translate(-1.8px, 1.6px) rotate(-2.5deg);
+  }
+}
+
+/* Bỏ qua: Double Chevron Down downward cascade on hover */
+.cnd-skip-btn:hover .cnd-ico-chev-top,
+.cnd-skip-btn:focus-visible .cnd-ico-chev-top {
+  animation: cndChevDrop 680ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.cnd-skip-btn:hover .cnd-ico-chev-bot,
+.cnd-skip-btn:focus-visible .cnd-ico-chev-bot {
+  animation: cndChevDrop 680ms cubic-bezier(0.22, 1, 0.36, 1) 90ms 1;
+}
+
+@keyframes cndChevDrop {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(3px);
+    opacity: 0.72;
+  }
+}
+
+/* ==========================================================================
+   4. DESKTOP HOVER / FOCUS 16:9 SCENE PREVIEW POPOVER (200×112px)
+   ========================================================================== */
+.cnd-preview {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-50%, 10px, 0) scale(0.95);
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    left 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform, left;
+}
+
+.cnd-preview.is-open {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0) scale(1);
+}
+
+.cnd-preview-card {
+  padding: 5px;
+  border-radius: 14px;
+  border: 1px solid rgba(226, 197, 140, 0.54);
+  background: rgba(9, 22, 41, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 18px 38px rgba(4, 12, 24, 0.48);
+}
+
+.cnd-preview-media {
+  position: relative;
+  width: 204px;
+  height: 115px; /* exact 16:9 aspect ratio */
+  border-radius: 9px;
+  overflow: hidden;
+  background: #08172e;
+}
+
+.cnd-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cnd-preview-scrim {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 54%;
+  background: linear-gradient(180deg, rgba(8, 21, 38, 0) 0%, rgba(8, 21, 38, 0.88) 100%);
+}
+
+.cnd-preview-caption {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cnd-preview-idx {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #e8ca88;
+}
+
+.cnd-preview-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   5. RESPONSIVE TUNING — LAPTOP 1366×768 · TABLET 768×1024 · MOBILE 390×844
+   ========================================================================== */
+
+/* Laptop compact height (1366×768 · 1536×864) */
+@media (max-height: 820px) and (min-width: 1025px) {
+  .cnd-dock {
+    bottom: 10px;
+    width: min(696px, calc(100vw - 44px));
+    height: 64px;
+    border-radius: 22px;
+  }
+
+  .cnd-nav-row {
+    padding: 7px 10px 5px;
+    gap: 10px;
+  }
+
+  .cnd-nav-btn {
+    font-size: 0.94rem;
+    gap: 8px;
+    padding: 0 12px;
+    min-height: 44px;
+  }
+
+  .cnd-skip-btn {
+    height: 46px;
+    min-width: 98px;
+    padding: 0 13px;
+    font-size: 0.92rem;
+  }
+}
+
+/* Tablet (768×1024) — clear floating Mascot & Back-to-Top cleanly on right edge */
+@media (max-width: 1024px) and (min-width: 768px) {
+  .cnd-dock {
+    left: calc(50% - 34px);
+    bottom: 12px;
+    width: min(604px, calc(100vw - 148px));
+    height: 66px;
+    border-radius: 22px;
+  }
+
+  .cnd-nav-row {
+    gap: 8px;
+    padding: 7px 10px 5px;
+  }
+
+  .cnd-nav-btn {
+    font-size: 0.88rem;
+    gap: 6px;
+    padding: 0 8px;
+  }
+
+  .cnd-skip-btn {
+    min-width: 86px;
+    height: 48px;
+    padding: 0 10px;
+    font-size: 0.86rem;
+  }
+}
+
+/* Mobile compact floating dock (<= 767px · 390×844) — clear Mascot on right, >= 44px touch targets */
+@media (max-width: 767px) {
+  .cnd-dock {
+    left: 10px;
+    width: min(306px, calc(100vw - 86px));
+    height: 64px;
+    border-radius: 22px;
+    transform: translate3d(0, 24px, 0) scale(0.96);
+  }
+
+  .cnd-dock[data-visible='true'] {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  .cnd-progress-rail {
+    left: 18px;
+    right: 18px;
+    height: 2.5px;
+  }
+
+  .cnd-nav-row {
+    gap: 4px;
+    padding: 6px 7px 4px;
+  }
+
+  .cnd-nav-items {
+    gap: 2px;
+  }
+
+  .cnd-active-pill {
+    border-radius: 14px;
+  }
+
+  .cnd-nav-btn {
+    flex-direction: column;
+    gap: 2px;
+    min-width: 44px;
+    min-height: 48px;
+    padding: 4px 2px;
+    border-radius: 14px;
+    font-size: 0.58rem;
+    letter-spacing: -0.02em;
+  }
+
+  .cnd-nav-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cnd-nav-divider {
+    height: 26px;
+  }
+
+  .cnd-skip-btn {
+    flex-direction: column;
+    gap: 2px;
+    min-width: 50px;
+    min-height: 48px;
+    height: 50px;
+    padding: 4px 4px;
+    border-radius: 14px;
+    font-size: 0.62rem;
+  }
+
+  .cnd-preview {
+    display: none;
+  }
+}
+
+/* Screen 05 PA3 2-scene fixed dock variant (placed after base responsive rules for clean cascade) */
+.cnd-dock.cnd-dock--attractions-v3 {
+  position: fixed;
+  bottom: 14px;
+  z-index: 42;
+  width: min(592px, calc(100vw - 44px));
+}
+
+@media (max-height: 820px) and (min-width: 1025px) {
+  .cnd-dock.cnd-dock--attractions-v3 {
+    bottom: 10px;
+    width: min(556px, calc(100vw - 44px));
+  }
+}
+
+@media (max-width: 1024px) and (min-width: 768px) {
+  .cnd-dock.cnd-dock--attractions-v3 {
+    left: 16px;
+    bottom: 12px;
+    width: min(460px, calc(100vw - 280px));
+    transform: translate3d(0, 24px, 0) scale(0.96);
+  }
+
+  .cnd-dock.cnd-dock--attractions-v3[data-visible='true'] {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Screen 06 Culinary Journey 3-scene fixed dock variant (isolated cleanly from Screen 04 & 05) */
+.cnd-dock.cnd-dock--culinary-v1 {
+  position: fixed;
+  bottom: 14px;
+  z-index: 42;
+}
+
+@media (max-height: 820px) and (min-width: 1025px) {
+  .cnd-dock.cnd-dock--culinary-v1 {
+    bottom: 10px;
+  }
+}
+
+@media (max-width: 1024px) and (min-width: 768px) {
+  .cnd-dock.cnd-dock--culinary-v1 {
+    left: 16px;
+    bottom: 12px;
+    width: min(520px, calc(100vw - 260px));
+    transform: translate3d(0, 24px, 0) scale(0.96);
+  }
+
+  .cnd-dock.cnd-dock--culinary-v1[data-visible='true'] {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cnd-dock,
+  .cnd-active-pill,
+  .cnd-preview,
+  .cnd-nav-icon,
+  .cnd-progress-spark {
+    transition: none !important;
+  }
+
+  .cnd-nav-icon.is-pulsing *,
+  .cnd-nav-btn:hover *,
+  .cnd-skip-btn:hover * {
+    animation: none !important;
+  }
+}

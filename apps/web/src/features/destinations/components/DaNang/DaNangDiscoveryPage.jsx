@@ -5,7 +5,7 @@ import DestinationHeader from '../DestinationHeader/DestinationHeader';
 import AirplanePortalScene from '../AirplanePortal/AirplanePortalScene';
 import ViewportLazySection from './ViewportLazySection';
 import ScrollHoldSection from './ScrollHoldSection';
-import DaNangDiscoveryBridge from './DaNangDiscoveryBridge';
+import DestinationCommerceGateway from '../CommerceGateway/DestinationCommerceGateway';
 import { getDestinationItineraryPath } from '../../data/destinationRoutes.config';
 
 // Strictly Discovery-only lazy chunks — ZERO Commerce / Pricing / Catalog Host imported on this route
@@ -16,10 +16,16 @@ const SignatureClimateExplorer = lazy(
 const SignatureNatureLandscapes = lazy(
   () => import('../NatureLandscapes/SignatureNatureLandscapes')
 );
-const CulinaryFilmScene = lazy(() => import('../CulinaryFilm/CulinaryFilmScene'));
+const SignatureIconicAttractions = lazy(
+  () => import('../IconicAttractions/SignatureIconicAttractions')
+);
+const SignatureCulinaryJourney = lazy(
+  () => import('../CulinaryJourney/SignatureCulinaryJourney')
+);
 const DaNangTravelJournal = lazy(() => import('./Journal/DaNangTravelJournal'));
-const CinematicEndingScene = lazy(() => import('../CinematicEnding/CinematicEndingScene'));
-const SharedFooter = lazy(() => import('../../../../components/layout/Footer/Footer'));
+const SharedSignatureBrandEnding = lazy(
+  () => import('../BrandEnding/SharedSignatureBrandEnding')
+);
 
 /**
  * WEB-UX-09 — Da Nang Discovery Page (`/destinations/da-nang`)
@@ -98,23 +104,40 @@ const DaNangDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         </Suspense>
       </ErrorBoundary>
 
-      {/* 05. Culinary — Editorial Film Scene (Synchronized with TripBuilderContext) */}
+      {/* 05. Iconic Attractions — PA4 Signature Destination Odyssey (WEB-UX-13 · Scene 01 Above the Clouds) */}
       <ErrorBoundary isolated>
-        <ViewportLazySection
-          id="culinary"
-          minHeight="85vh"
-          background="#0c1522"
-          rootMargin="300px 0px"
+        <Suspense
+          fallback={
+            <section
+              id="attractions"
+              style={{ minHeight: '100vh', background: '#071629' }}
+              aria-busy="true"
+            />
+          }
         >
-          <CulinaryFilmScene culinaryData={destination.culinary} />
-        </ViewportLazySection>
+          <SignatureIconicAttractions />
+        </Suspense>
       </ErrorBoundary>
 
-      {/* 05. Editorial CTA Bridge to Itinerary & Commerce Page */}
+      {/* 06. Culinary — The Taste of Da Nang (WEB-UX-14 · 3-Scene Luxury Culinary Editorial) */}
       <ErrorBoundary isolated>
-        <DaNangDiscoveryBridge
+        <Suspense
+          fallback={
+            <section
+              id="culinary"
+              style={{ minHeight: '100vh', background: '#F7F5EF' }}
+              aria-busy="true"
+            />
+          }
+        >
+          <SignatureCulinaryJourney culinaryData={destination.culinary} />
+        </Suspense>
+      </ErrorBoundary>
+
+      {/* Discovery-to-Commerce Gateway (WEB-UX-15 · Transition Bridge between Screen 06 & Screen 07) */}
+      <ErrorBoundary isolated>
+        <DestinationCommerceGateway
           destinationId={destination.id}
-          variant="editorial"
           id="discovery-itinerary-bridge"
         />
       </ErrorBoundary>
@@ -133,31 +156,19 @@ const DaNangDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         </ViewportLazySection>
       </ErrorBoundary>
 
-      {/* 07. Brand Closing Screen — Restored & Preserved Immediately Before Shared Footer */}
+      {/* 07. Shared Signature Brand Ending (WEB-UX-16 · Replaces Traditional Footer on Discovery) */}
       <ErrorBoundary isolated>
-        <ViewportLazySection
-          id="final-cta"
-          minHeight="100vh"
-          background="#061426"
-          rootMargin="350px 0px"
+        <Suspense
+          fallback={
+            <section
+              id="final-cta"
+              style={{ minHeight: '100vh', background: '#051122' }}
+              aria-busy="true"
+            />
+          }
         >
-          <CinematicEndingScene
-            ctaData={destination.finalCta}
-            onPrimaryAction={handleGoToTripDesigner}
-          />
-        </ViewportLazySection>
-      </ErrorBoundary>
-
-      {/* 08. Shared Editorial Footer (Unified with Homepage Footer — WEB-UX-08) */}
-      <ErrorBoundary isolated>
-        <ViewportLazySection
-          id="footer"
-          minHeight="360px"
-          background="#040d1b"
-          rootMargin="300px 0px"
-        >
-          <SharedFooter onOpenQuoteModal={onOpenConsultModal} />
-        </ViewportLazySection>
+          <SharedSignatureBrandEnding id="final-cta" />
+        </Suspense>
       </ErrorBoundary>
     </div>
   );

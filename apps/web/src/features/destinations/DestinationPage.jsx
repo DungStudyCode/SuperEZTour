@@ -31,6 +31,9 @@ const loadDaNangItineraryPage = () => import('./components/DaNang/DaNangItinerar
 const HanoiExperiencePage = lazy(loadHanoiPage);
 const DaNangDiscoveryPage = lazy(loadDaNangDiscoveryPage);
 const DaNangItineraryPage = lazy(loadDaNangItineraryPage);
+const SharedSignatureBrandEnding = lazy(
+  () => import('./components/BrandEnding/SharedSignatureBrandEnding')
+);
 
 // Module-level config cache eliminates warm-navigation double waterfall & blank flash
 const destinationConfigCache = new Map();
@@ -275,8 +278,8 @@ const DestinationPage = ({ slugProp, mode = 'discovery' }) => {
 
     if (effectiveMode === 'itinerary') {
       document.title = isKorean
-        ? `${destTitle} 추천 일정 · 프라이빗 서비스 | Super EZ Tour`
-        : `${destTitle} — Lịch trình & Dịch vụ Tour Riêng | Super EZ Tour`;
+        ? `${destTitle} 여행 상품 둘러보기 · 프라이빗 서비스 | Super EZ Tour`
+        : `${destTitle} — Khám phá dịch vụ & Tour Riêng | Super EZ Tour`;
     } else {
       document.title = isKorean
         ? `${destTitle} — 럭셔리 프라이빗 맞춤 여행 | Super EZ Tour`
@@ -328,49 +331,64 @@ const DestinationPage = ({ slugProp, mode = 'discovery' }) => {
       : destinationMeta?.regionVi || '';
 
     return (
-      <div className="dest-coming-soon-wrapper">
-        <div className="dest-coming-soon-card">
-          <span className="dest-coming-soon-kicker">
-            SUPER EZ TOUR {regionName ? `· ${regionName}` : ''}
-          </span>
-          <h1 className="dest-coming-soon-title">{destName}</h1>
-          <p className="dest-coming-soon-lead">
-            {isKorean
-              ? `${destName} 3D 인터랙티브 가상 체험 페이지가 곧 공개됩니다.`
-              : `Trải nghiệm tương tác 3D ${destName} đang được hoàn thiện và sẽ sớm ra mắt.`}
-          </p>
-          <p className="dest-coming-soon-desc">
-            {isKorean
-              ? '슈퍼이지투어는 100% 프라이빗 맞춤 여행 전문 여행사입니다. 지금 1:1 전담 컨시어지와 맞춤 일정을 설계해보세요.'
-              : 'Super EZ Tour chuyên thiết kế tour riêng 100% theo yêu cầu. Quý khách có thể nhận tư vấn và thiết kế lịch trình riêng ngay hôm nay.'}
-          </p>
-          {destinationMeta && <TravelStyleDiscovery destination={destinationMeta.id} />}
-          <div className="dest-coming-soon-actions">
-            {marketplaceEnabled && destinationMeta && (
-              <Link
-                className="dest-coming-soon-btn"
-                to={`${marketplacePath}?destination=${encodeURIComponent(destinationMeta.id)}`}
+      <div className="dest-discovery-shell" data-destination-mode="discovery">
+        <div className="dest-coming-soon-wrapper">
+          <div className="dest-coming-soon-card">
+            <span className="dest-coming-soon-kicker">
+              SUPER EZ TOUR {regionName ? `· ${regionName}` : ''}
+            </span>
+            <h1 className="dest-coming-soon-title">{destName}</h1>
+            <p className="dest-coming-soon-lead">
+              {isKorean
+                ? `${destName} 3D 인터랙티브 가상 체험 페이지가 곧 공개됩니다.`
+                : `Trải nghiệm tương tác 3D ${destName} đang được hoàn thiện và sẽ sớm ra mắt.`}
+            </p>
+            <p className="dest-coming-soon-desc">
+              {isKorean
+                ? '슈퍼이지투어는 100% 프라이빗 맞춤 여행 전문 여행사입니다. 지금 1:1 전담 컨시어지와 맞춤 일정을 설계해보세요.'
+                : 'Super EZ Tour chuyên thiết kế tour riêng 100% theo yêu cầu. Quý khách có thể nhận tư vấn và thiết kế lịch trình riêng ngay hôm nay.'}
+            </p>
+            {destinationMeta && <TravelStyleDiscovery destination={destinationMeta.id} />}
+            <div className="dest-coming-soon-actions">
+              {marketplaceEnabled && destinationMeta && (
+                <Link
+                  className="dest-coming-soon-btn"
+                  to={`${marketplacePath}?destination=${encodeURIComponent(destinationMeta.id)}`}
+                >
+                  {isKorean ? '여행 상품' : 'Sản phẩm du lịch'}
+                </Link>
+              )}
+              <button
+                type="button"
+                className="dest-coming-soon-btn primary"
+                onClick={() =>
+                  openNewConsultation({
+                    source: 'destination-page',
+                    destinationId: destinationMeta?.id || slug,
+                  })
+                }
               >
-                {isKorean ? '여행 상품' : 'Sản phẩm du lịch'}
+                {isKorean ? '1:1 맞춤 여행 무료 상담' : 'Nhận tư vấn hành trình riêng'}
+              </button>
+              <Link to="/" className="dest-coming-soon-btn secondary">
+                {isKorean ? '홈으로 돌아가기' : 'Về trang chủ'}
               </Link>
-            )}
-            <button
-              type="button"
-              className="dest-coming-soon-btn primary"
-              onClick={() =>
-                openNewConsultation({
-                  source: 'destination-page',
-                  destinationId: destinationMeta?.id || slug,
-                })
-              }
-            >
-              {isKorean ? '1:1 맞춤 여행 무료 상담' : 'Nhận tư vấn hành trình riêng'}
-            </button>
-            <Link to="/" className="dest-coming-soon-btn secondary">
-              {isKorean ? '홈으로 돌아가기' : 'Về trang chủ'}
-            </Link>
+            </div>
           </div>
         </div>
+
+        {/* Shared Signature Brand Ending (WEB-UX-16 · Unified across all 10 Destination Discovery Pages) */}
+        <Suspense
+          fallback={
+            <section
+              id="final-cta"
+              style={{ minHeight: '100vh', background: '#051122' }}
+              aria-busy="true"
+            />
+          }
+        >
+          <SharedSignatureBrandEnding id="final-cta" />
+        </Suspense>
       </div>
     );
   }

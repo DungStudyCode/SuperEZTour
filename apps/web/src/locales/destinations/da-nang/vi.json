@@ -555,8 +555,8 @@
         "label": "Hải sản tươi sống"
       },
       {
-        "id": "finedining",
-        "label": "Fine Dining cao cấp"
+        "id": "grilled-wraps",
+        "label": "Bánh & Món nướng"
       }
     ],
     "items": [
@@ -629,21 +629,21 @@
         "flavorNotes": "Thanh ngọt tự nhiên · Dai giòn chả cá · Chua dịu cà chua thơm · Cay nồng ớt rim"
       },
       {
-        "id": "la-maison-1888",
+        "id": "banh-xeo-nem-lui",
         "chapter": "05",
-        "name": "Fine Dining Tại La Maison 1888 (Michelin Selected)",
-        "nameKr": "라 메종 1888 (Fine Dining)",
-        "categoryLabel": "Đỉnh cao ẩm thực thượng lưu",
-        "slogan": "Tuyệt đỉnh ẩm thực Pháp giao hòa tinh hoa bản địa do đầu bếp Michelin sáng lập",
-        "desc": "Nhà hàng Pháp danh giá do đầu bếp 3 sao Michelin Pierre Gagnaire sáng lập, tọa lạc trong dinh thự cổ điển giữa bán đảo Sơn Trà nhìn ra biển đêm lấp lánh.",
-        "spot": "InterContinental Danang Sun Peninsula Resort",
+        "name": "Bánh xèo miền Trung & Nem lụi",
+        "nameKr": "반쎄오 & 넴루이",
+        "categoryLabel": "Văn hóa món cuốn miền Trung",
+        "slogan": "Lớp vỏ bánh xèo vàng giòn rụm quyện hương nem lụi nướng than và chén nước chấm sánh đậm.",
+        "desc": "Đổ khuôn vừa tay để lớp vỏ nghệ giòn rụm ôm trọn tôm tươi, thịt và giá đỗ, thưởng thức cùng nem lụi nướng xiên sả thơm lừng. Tự tay cuốn bánh tráng mỏng cùng rau sống, khế chua, chuối chát và chấm ngập nước lèo đậu phộng béo bùi là nét tinh túy khó quên của văn hóa món cuốn miền Trung.",
+        "spot": "Bánh Xèo Bà Dưỡng / Các quán bánh xèo – nem lụi gia truyền Đà Nẵng",
         "highlights": [
-          "Thực đơn nếm thử (Degustation Menu) đỉnh cao do bếp trưởng Michelin thiết kế",
-          "Bộ sưu tập rượu vang quý hiếm hàng đầu Châu Á",
-          "Không gian kiến trúc Pháp Đông Dương lộng lẫy và riêng tư tuyệt đối",
-          "Dịch vụ ẩm thực chuẩn mực 5 sao quốc tế chăm sóc từng chi tiết"
+          "Lớp vỏ bánh xèo giòn",
+          "Nem lụi nướng",
+          "Rau sống và bánh tráng",
+          "Nước chấm"
         ],
-        "flavorNotes": "Tinh tế thượng hạng · Đậm đà phong vị Pháp · Rượu vang hảo hạng · Trải nghiệm khó quên"
+        "flavorNotes": "Giòn rụm vỏ bánh · Thơm nồng nướng than · Thanh mát rau cuốn · Béo bùi nước chấm"
       }
     ]
   },

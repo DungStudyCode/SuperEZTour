@@ -24,6 +24,7 @@ import {
 } from '../../../../components/common/QuoteModal/consultationModel';
 import { useConsultation } from '../../../../context/ConsultationContext';
 import { useLanguage } from '../../../../context/LanguageContext';
+import { getDaNangMediaSrc } from '../../data/media/da-nang.media';
 import { loadTrips } from '../../../my-trip/store';
 import {
   isCulinarySelected,
@@ -151,7 +152,7 @@ const TripBuilderMorph = ({ destinationConfig }) => {
     destinationConfig?.hero?.image ||
     destinationConfig?.hero?.poster ||
     destinationConfig?.attractions?.items?.[0]?.image ||
-    '/assets/danang/hero.jpg';
+    getDaNangMediaSrc('city-arrival-panorama');
 
   const [activeServiceTab, setActiveServiceTab] = useState('accommodation');
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);

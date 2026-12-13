@@ -30,15 +30,15 @@ const QUICK_JUMP_SECTIONS = Object.freeze([
 const COPY = Object.freeze({
   ko: {
     backToDiscovery: '다낭 탐방으로 돌아가기',
-    kicker: 'DA NANG ITINERARY & PRIVATE COMMERCE',
-    title: '다낭 프라이빗 일정과\n맞춤 여행 서비스',
+    kicker: 'DA NANG PRIVATE SERVICES & EXPERIENCES',
+    title: '다낭 프라이빗 여행 상품과\n맞춤 서비스',
     subtitle:
       '검증된 프라이빗 패키지, 5성급 리조트, 데이투어와 미식·스파, 공항 필수 케어까지 한눈에 비교하고 내 여행에 담아 바로 상담받으세요.',
     primaryCta: '맞춤 일정 설계하기',
     secondaryCta: '1:1 전담 상담 받기',
     plateBadge: '100% 프라이빗 · 쇼핑 강요 0%',
     plateCaption: '다낭 · 호이안 · 바나힐 전담 운영팀이 우리 일행만의 속도로 동선을 조율합니다.',
-    quickNavAria: '다낭 일정 및 서비스 섹션 바로가기',
+    quickNavAria: '다낭 여행 상품 및 서비스 섹션 바로가기',
     savedPlaces: '탐방에서 담은 명소',
     savedDishes: '선호 미식',
     myTripLabel: '내 여행에 담긴 서비스',
@@ -49,15 +49,15 @@ const COPY = Object.freeze({
   },
   vi: {
     backToDiscovery: 'Quay lại Khám phá Đà Nẵng',
-    kicker: 'LỊCH TRÌNH & DỊCH VỤ ĐÀ NẴNG',
-    title: 'Lịch trình riêng và\ndịch vụ Đà Nẵng',
+    kicker: 'KHÁM PHÁ DỊCH VỤ ĐÀ NẴNG',
+    title: 'Khám phá dịch vụ và\ntrải nghiệm riêng tại Đà Nẵng',
     subtitle:
       'Chọn gói tour riêng, tham khảo lịch trình đề xuất, so sánh lưu trú, trải nghiệm bản địa và dịch vụ thiết yếu — đồng bộ liền mạch cùng My Trip và tư vấn 1:1.',
     primaryCta: 'Thiết kế chuyến đi riêng',
     secondaryCta: 'Nhận tư vấn 1:1',
     plateBadge: 'Tour riêng 100% · 0% ép mua sắm',
     plateCaption: 'Đội ngũ điều hành địa phương Đà Nẵng · Hội An · Bà Nà thiết kế theo nhịp điệu riêng của đoàn.',
-    quickNavAria: 'Đi nhanh đến các mục trên trang Lịch trình Đà Nẵng',
+    quickNavAria: 'Đi nhanh đến các nhóm dịch vụ Đà Nẵng',
     savedPlaces: 'Địa điểm đã lưu từ Khám phá',
     savedDishes: 'Ẩm thực yêu thích',
     myTripLabel: 'Dịch vụ trong My Trip',

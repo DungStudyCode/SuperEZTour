@@ -36,16 +36,14 @@ export const DISCOVERY_SECTION_HASHES = Object.freeze({
   discover: 'discover',
   climate: 'climate',
   nature: 'nature',
-  attractions: 'nature',
+  attractions: 'attractions',
   culinary: 'culinary',
   journal: 'journal',
   'final-cta': 'final-cta',
 });
 
 // Legacy Da Nang Discovery hashes remapped to their current canonical Discovery section
-export const LEGACY_DISCOVERY_HASH_ALIASES = Object.freeze({
-  attractions: 'nature',
-});
+export const LEGACY_DISCOVERY_HASH_ALIASES = Object.freeze({});
 
 export function normalizeDestinationSlug(slug) {
   const normalized = String(slug || '').toLowerCase().trim();

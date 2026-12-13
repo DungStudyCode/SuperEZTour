@@ -40,7 +40,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   font-size: 0.74rem;
   font-weight: 800;
   letter-spacing: 0.16em;
@@ -54,7 +54,7 @@
 }
 
 .comparison-main-heading {
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.85rem, 2.8vw, 2.35rem);
   font-weight: 800;
   color: #173C62;
@@ -64,7 +64,7 @@
 }
 
 .comparison-main-heading.is-korean {
-  font-family: 'Noto Sans KR', var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.75rem, 2.6vw, 2.2rem);
   line-height: 1.3;
   letter-spacing: -0.025em;
@@ -109,7 +109,7 @@
 }
 
 .standard-header .header-kicker {
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -120,7 +120,7 @@
 }
 
 .standard-header .header-title {
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   font-size: 1.25rem;
   font-weight: 700;
   color: #334155;
@@ -163,7 +163,7 @@
 }
 
 .header-kicker-gold {
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -179,7 +179,7 @@
 }
 
 .header-private-tag {
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   font-size: 0.64rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -191,7 +191,7 @@
 }
 
 .superez-header .header-title {
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   font-size: 1.25rem;
   font-weight: 800;
   color: #FFFFFF;
@@ -256,7 +256,7 @@
 }
 
 .row-category-label {
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -361,7 +361,7 @@
 }
 
 .editorial-closing-quote {
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.12rem, 1.8vw, 1.32rem);
   font-style: normal;
   font-weight: 700;
@@ -373,7 +373,7 @@
 }
 
 .editorial-closing-quote.is-korean {
-  font-family: 'Noto Sans KR', var(--font-display, 'Plus Jakarta Sans', sans-serif);
+  font-family: var(--font-primary);
   font-style: normal;
   font-size: clamp(1.06rem, 1.7vw, 1.24rem);
   font-weight: 700;
@@ -399,7 +399,7 @@
   background-color: #E77936;
   color: #FFFFFF;
   border-radius: 9999px;
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   font-size: 0.95rem;
   font-weight: 700;
   border: none;
@@ -541,7 +541,7 @@
   /* Mobile Party Tag Labels */
   .mobile-party-label {
     display: block;
-    font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+    font-family: var(--font-primary);
     font-size: 0.65rem;
     font-weight: 800;
     letter-spacing: 0.1em;

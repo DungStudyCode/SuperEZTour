@@ -26,10 +26,10 @@
   --dest-muted: #6B7280;
   --dest-muted-light: #9CA3AF;
   
-  /* Typography System */
-  --font-serif: 'Noto Serif KR', 'Playfair Display', Georgia, serif;
-  --font-sans: 'Noto Sans KR', 'Manrope', 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-body: 'Noto Sans KR', 'Manrope', 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  /* Typography System — Unified with global --font-primary */
+  --font-serif: var(--font-primary);
+  --font-sans: var(--font-primary);
+  --font-body: var(--font-primary);
 
   /* Spacing Scale */
   --dest-section-pad: clamp(4.5rem, 8vw, 8rem);
@@ -56,7 +56,7 @@
 .dest-engine {
   background-color: var(--dest-ivory);
   color: var(--dest-navy);
-  font-family: var(--font-body);
+  font-family: var(--font-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   line-height: 1.6;
@@ -127,7 +127,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: var(--font-sans);
+  font-family: var(--font-primary);
   font-size: 0.8125rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -142,7 +142,7 @@
 }
 
 .dest-title-editorial {
-  font-family: var(--font-serif);
+  font-family: var(--font-primary);
   font-size: clamp(2.25rem, 5vw, 3.75rem);
   font-weight: 600;
   line-height: 1.15;
@@ -151,7 +151,7 @@
 }
 
 .dest-subtitle {
-  font-family: var(--font-sans);
+  font-family: var(--font-primary);
   font-size: clamp(1.1rem, 1.8vw, 1.35rem);
   font-weight: 400;
   color: var(--dest-muted);
@@ -174,7 +174,7 @@
   padding: 1rem 2.25rem;
   background-color: var(--dest-orange);
   color: var(--dest-white);
-  font-family: var(--font-sans);
+  font-family: var(--font-primary);
   font-size: 0.95rem;
   font-weight: 700;
   border-radius: var(--dest-radius-pill);
@@ -202,7 +202,7 @@
   color: currentColor;
   border: 1.5px solid currentColor;
   border-radius: var(--dest-radius-pill);
-  font-family: var(--font-sans);
+  font-family: var(--font-primary);
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
@@ -285,7 +285,7 @@
   background-color: #061426;
   color: #FFFFFF;
   padding: 40px 24px;
-  font-family: var(--font-body);
+  font-family: var(--font-primary);
 }
 
 .dest-coming-soon-card {
@@ -311,7 +311,7 @@
 }
 
 .dest-coming-soon-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-primary);
   font-size: clamp(2.2rem, 5vw, 3.2rem);
   font-weight: 800;
   margin: 0 0 16px;
@@ -430,7 +430,7 @@
 .hanoi-experience-wrapper {
   background-color: #172026;
   color: #F7F4ED;
-  font-family: var(--font-body);
+  font-family: var(--font-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   line-height: 1.6;

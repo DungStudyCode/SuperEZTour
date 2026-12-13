@@ -11,7 +11,7 @@
   padding-bottom: clamp(2.5rem, 4.5vw, 3.75rem);
   background: linear-gradient(180deg, #FDFCF9 0%, #F7F4EC 100%);
   color: #173C62;
-  font-family: var(--font-sans, 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   word-break: keep-all;
   overflow-wrap: break-word;
 }
@@ -87,7 +87,7 @@
 
 .dn-essentials__title {
   margin: 0 0 0.5rem;
-  font-family: var(--font-serif, 'Noto Serif KR', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.85rem, 3.2vw, 2.65rem);
   font-weight: 600;
   line-height: 1.18;
@@ -139,7 +139,7 @@
 }
 
 .dn-essentials__step-num {
-  font-family: var(--font-serif, 'Noto Serif KR', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.06em;

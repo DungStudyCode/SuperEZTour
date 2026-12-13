@@ -11,7 +11,7 @@
   background-color: var(--home-bg, #FFFFFF);
   padding: 8px 0 12px;
   overflow: hidden;
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', 'Be Vietnam Pro', sans-serif);
+  font-family: var(--font-primary);
 }
 
 /* ==========================================================================
@@ -255,7 +255,7 @@
 }
 
 .slide-title {
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', 'Be Vietnam Pro', sans-serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.75rem, 2.9vw, 2.55rem);
   font-weight: 800;
   letter-spacing: -0.025em;

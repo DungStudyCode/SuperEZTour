@@ -57,9 +57,9 @@
   --color-status-pending: #8B95A1;
   --color-status-pending-bg: #F2F4F6;
 
-  /* Typography - Modern & Professional */
-  --font-family-base: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
-  --font-family-en: 'Plus Jakarta Sans', var(--font-family-base);
+  /* Typography — Inherited from @superez/contracts/styles/typography.css (--font-primary) */
+  --font-family-base: var(--font-primary);
+  --font-family-en: var(--font-primary);
 
   /* Font Sizes */
   --font-size-xs: 0.75rem;    /* 12px */

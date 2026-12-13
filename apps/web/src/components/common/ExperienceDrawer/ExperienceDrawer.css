@@ -79,7 +79,7 @@
 }
 
 .exp-drawer-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: 1.45rem;
   font-weight: 800;
   color: #24343B;

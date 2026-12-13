@@ -39,6 +39,7 @@ const COMMERCE_SECTION_IDS = Object.freeze([
 const DaNangCommerceContext = createContext(null);
 const emptyItems = Object.freeze([]);
 export const useDaNangPreviewStays = () => useContext(DaNangCommerceContext)?.previewStays ?? emptyItems;
+export const useDaNangCommerce = () => useContext(DaNangCommerceContext);
 
 /**
  * Public Catalog API enforces publication policy at PostgreSQL (`published_products` view).
@@ -85,9 +86,21 @@ const DaNangCommerceHost = ({
     : emptyItems, [preview]);
   const previewStays = useMemo(() => previewItems.filter(item => item.categoryId === 'accommodation'), [previewItems]);
 
+  const rawCatalogItems = useMemo(() => {
+    const merged = [...(catalogRequest.data?.items ?? []), ...previewItems];
+    if (!merged.length) return emptyItems;
+    const seen = new Map();
+    for (const item of merged) {
+      if (item?.id && !seen.has(item.id)) {
+        seen.set(item.id, item);
+      }
+    }
+    return Array.from(seen.values());
+  }, [catalogRequest.data, previewItems]);
+
   const liveRepository = useMemo(
-    () => createLiveCatalogRepository('da-nang', [...(catalogRequest.data?.items ?? []), ...previewItems]),
-    [catalogRequest.data, previewItems]
+    () => createLiveCatalogRepository('da-nang', rawCatalogItems),
+    [rawCatalogItems]
   );
 
   const activeRepository = repository || liveRepository;
@@ -204,6 +217,10 @@ const DaNangCommerceHost = ({
   const contextValue = useMemo(
     () => ({
       repository: activeRepository,
+      rawCatalogItems,
+      catalogLoading: catalogRequest.loading,
+      catalogError: catalogRequest.error,
+      retryCatalog: catalogRequest.retry,
       previewStays,
       visibilityContext,
       entryRoute,
@@ -215,6 +232,10 @@ const DaNangCommerceHost = ({
     }),
     [
       activeRepository,
+      rawCatalogItems,
+      catalogRequest.loading,
+      catalogRequest.error,
+      catalogRequest.retry,
       previewStays,
       visibilityContext,
       entryRoute,

@@ -13,7 +13,7 @@
     radial-gradient(circle at 12% 10%, rgba(184, 147, 82, 0.1) 0%, transparent 40%),
     linear-gradient(180deg, #F7F4EC 0%, #FDFCF9 100%);
   color: #173C62;
-  font-family: var(--font-sans, 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   word-break: keep-all;
   overflow-wrap: break-word;
 }
@@ -52,7 +52,7 @@
 
 .td-title {
   margin: 0 0 0.35rem;
-  font-family: var(--font-serif, 'Noto Serif KR', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.65rem, 2.8vw, 2.35rem);
   font-weight: 600;
   line-height: 1.18;
@@ -183,7 +183,7 @@
 
 .td-pane-title {
   margin: 0;
-  font-family: var(--font-serif, 'Noto Serif KR', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.2rem, 1.8vw, 1.48rem);
   font-weight: 600;
   color: #173C62;
@@ -669,7 +669,7 @@
 
 .td-sum-title {
   margin: 0;
-  font-family: var(--font-serif, 'Noto Serif KR', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: 1.15rem;
   font-weight: 600;
   color: #FFFFFF;

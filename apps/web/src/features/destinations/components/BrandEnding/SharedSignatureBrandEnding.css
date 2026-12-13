@@ -1,0 +1,560 @@
+/* ==========================================================================
+   SUPER EZ TOUR — WEB-UX-16 · SHARED SIGNATURE BRAND ENDING
+   Premium Brand Identity × Cinematic Logo Reveal
+   Midnight Navy × Champagne Gold × Brand Orange
+   Typography inherits global --font-primary (Times New Roman / Noto Serif KR)
+   ========================================================================== */
+
+.sbe-ending {
+  position: relative;
+  width: 100%;
+  background: #051122;
+  color: #f7f5ef;
+  font-family: var(--font-primary);
+  overflow-x: clip;
+  isolation: isolate;
+}
+
+.sbe-stage {
+  position: relative;
+  width: 100%;
+  min-height: 100svh;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(3.5rem, 6vh, 5rem) clamp(1.25rem, 4vw, 3rem) clamp(4.5rem, 7vh, 5.5rem);
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 44%, #0b2242 0%, #061529 52%, #040d1b 100%);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* Ambient Subtle Starlight Canvas */
+.sbe-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Center Depth Aura */
+.sbe-aura {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  width: min(820px, 92vw);
+  height: min(820px, 92vw);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(212, 180, 120, 0.14) 0%, rgba(28, 74, 122, 0.16) 36%, transparent 70%);
+  pointer-events: none;
+  z-index: 1;
+  will-change: transform, opacity;
+}
+
+/* Converging Light Rays */
+.sbe-rays {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: min(920px, 110vw);
+  height: min(920px, 110vw);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.sbe-ray {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1px;
+  height: 50%;
+  transform-origin: top center;
+  background: linear-gradient(
+    180deg,
+    rgba(212, 180, 120, 0.55) 0%,
+    rgba(212, 180, 120, 0.14) 48%,
+    transparent 100%
+  );
+  will-change: transform, opacity;
+}
+
+.sbe-ray--1 { transform: rotate(0deg); }
+.sbe-ray--2 { transform: rotate(60deg); }
+.sbe-ray--3 { transform: rotate(120deg); }
+.sbe-ray--4 { transform: rotate(180deg); }
+.sbe-ray--5 { transform: rotate(240deg); }
+.sbe-ray--6 { transform: rotate(300deg); }
+
+/* Center Composition */
+.sbe-center {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  max-width: 1080px;
+  width: 100%;
+  gap: clamp(1.1rem, 2.4vh, 2rem);
+}
+
+/* ── Emblem: Globe + Orbital Rings + Official Mascot ──────────────────── */
+.sbe-emblem {
+  position: relative;
+  width: clamp(270px, 38vh, 410px);
+  height: clamp(270px, 38vh, 410px);
+  max-width: min(86vw, 410px);
+  max-height: min(86vw, 410px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sbe-globe-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity;
+}
+
+.sbe-globe-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Subtle orbital rotation once settled & in view */
+.sbe-orbit-group {
+  transform-origin: 230px 230px;
+}
+
+.sbe-ending.is-in-view[data-settled='true'] .sbe-orbit-group--1 {
+  animation: sbeOrbitBreath 18s ease-in-out infinite;
+}
+
+.sbe-ending.is-in-view[data-settled='true'] .sbe-orbit-group--2 {
+  animation: sbeOrbitBreathReverse 22s ease-in-out infinite;
+}
+
+.sbe-ending.is-in-view[data-settled='true'] .sbe-orbit-group--3 {
+  animation: sbeOrbitSlowSpin 48s linear infinite;
+}
+
+@keyframes sbeOrbitBreath {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(5deg) scale(1.018); }
+}
+
+@keyframes sbeOrbitBreathReverse {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(-6deg) scale(1.015); }
+}
+
+@keyframes sbeOrbitSlowSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Luminous Studio Backlight Halo behind Official Mascot */
+.sbe-mascot-halo {
+  position: absolute;
+  width: 66%;
+  height: 66%;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle,
+      rgba(255, 250, 240, 0.94) 0%,
+      rgba(247, 236, 212, 0.8) 42%,
+      rgba(212, 180, 120, 0.24) 68%,
+      transparent 100%
+    );
+  box-shadow:
+    0 0 64px rgba(212, 180, 120, 0.26),
+    0 0 110px rgba(242, 139, 73, 0.14);
+  pointer-events: none;
+  z-index: 1;
+  will-change: transform, opacity;
+}
+
+.sbe-mascot-wrap {
+  position: relative;
+  z-index: 2;
+  width: 60%;
+  height: 60%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, clip-path, opacity;
+}
+
+.sbe-mascot-float {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sbe-ending.is-in-view[data-settled='true'] .sbe-mascot-float {
+  animation: sbeMascotFloat 5.6s ease-in-out infinite;
+}
+
+@keyframes sbeMascotFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-7px) rotate(1.1deg); }
+}
+
+.sbe-mascot-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  filter: drop-shadow(0 14px 28px rgba(4, 13, 27, 0.36));
+}
+
+/* ── Monumental SUPER EZ TOUR Wordmark & Slogan ───────────────────────── */
+.sbe-wordmark-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.85rem, 1.8vh, 1.35rem);
+}
+
+.sbe-wordmark {
+  margin: 0;
+  font-size: clamp(2.2rem, 6.2vw, 5.15rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.11em;
+  overflow: hidden;
+  padding: 0.08em 0.14em;
+  user-select: none;
+}
+
+.sbe-wordmark-reveal {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: clamp(0.45rem, 1.4vw, 1.15rem);
+  white-space: nowrap;
+  will-change: transform, clip-path, opacity;
+}
+
+.sbe-wordmark-super,
+.sbe-wordmark-tour {
+  color: #f7f5ef;
+  text-shadow: 0 6px 32px rgba(4, 13, 27, 0.65);
+}
+
+.sbe-wordmark-ez-wrap {
+  position: relative;
+  display: inline-block;
+  padding: 0 0.06em;
+  vertical-align: baseline;
+}
+
+.sbe-wordmark-ez {
+  display: inline-block;
+  color: #f28b49;
+  background: linear-gradient(180deg, #ff9d5c 0%, #f28b49 52%, #e06725 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  will-change: filter;
+}
+
+.sbe-wordmark-ez-sheen-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sbe-wordmark-ez-sheen {
+  position: absolute;
+  inset: -12% -20%;
+  background: linear-gradient(
+    112deg,
+    transparent 30%,
+    rgba(255, 246, 224, 0.78) 50%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* Slogan */
+.sbe-slogan-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+  max-width: 92vw;
+  will-change: transform, opacity;
+}
+
+.sbe-slogan-rule {
+  width: clamp(28px, 6vw, 72px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(212, 180, 120, 0.72), transparent);
+  flex-shrink: 0;
+}
+
+.sbe-slogan {
+  margin: 0;
+  font-size: clamp(0.98rem, 1.65vw, 1.38rem);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  color: #e6cb97;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.sbe-ending[lang='ko'] .sbe-slogan {
+  letter-spacing: 0.08em;
+}
+
+/* ── Minimalist Single-Line Official Legal & Contact Bar ──────────────── */
+.sbe-legal-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  padding: 0.95rem clamp(1rem, 3.5vw, 2.5rem) calc(0.95rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(212, 180, 120, 0.14);
+  background: linear-gradient(180deg, rgba(4, 13, 27, 0) 0%, rgba(4, 13, 27, 0.68) 100%);
+  will-change: transform, opacity;
+}
+
+.sbe-legal-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 0.7rem;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  color: rgba(247, 245, 239, 0.56);
+}
+
+.sbe-legal-sep {
+  color: rgba(212, 180, 120, 0.4);
+  user-select: none;
+}
+
+.sbe-legal-link,
+.sbe-legal-btn {
+  background: transparent;
+  border: none;
+  padding: 0.15rem 0.1rem;
+  font-family: inherit;
+  font-size: inherit;
+  letter-spacing: inherit;
+  color: rgba(247, 245, 239, 0.66);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+
+.sbe-legal-link:hover,
+.sbe-legal-link:focus-visible,
+.sbe-legal-btn:hover,
+.sbe-legal-btn:focus-visible {
+  color: #e6cb97;
+  outline: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── Lightweight In-Place Legal Policy Dialog ─────────────────────────── */
+.sbe-policy-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(4, 13, 27, 0.76);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+}
+
+.sbe-policy-dialog {
+  width: min(520px, 100%);
+  border-radius: 16px;
+  background: #081a30;
+  border: 1px solid rgba(212, 180, 120, 0.36);
+  box-shadow: 0 28px 64px rgba(2, 8, 18, 0.65);
+  color: #f7f5ef;
+  overflow: hidden;
+}
+
+.sbe-policy-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.2rem 1.45rem;
+  border-bottom: 1px solid rgba(212, 180, 120, 0.16);
+}
+
+.sbe-policy-title {
+  margin: 0;
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: #e6cb97;
+}
+
+.sbe-policy-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(212, 180, 120, 0.3);
+  background: transparent;
+  color: #f7f5ef;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.sbe-policy-close:hover,
+.sbe-policy-close:focus-visible {
+  background: rgba(212, 180, 120, 0.18);
+  border-color: #d4b478;
+  outline: none;
+}
+
+.sbe-policy-body {
+  padding: 1.25rem 1.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: rgba(247, 245, 239, 0.86);
+}
+
+.sbe-policy-body p {
+  margin: 0;
+}
+
+.sbe-policy-footer {
+  padding: 0.9rem 1.45rem 1.25rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sbe-policy-confirm {
+  padding: 0.55rem 1.35rem;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 180, 120, 0.45);
+  background: rgba(212, 180, 120, 0.14);
+  color: #f7f5ef;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.sbe-policy-confirm:hover,
+.sbe-policy-confirm:focus-visible {
+  background: rgba(212, 180, 120, 0.28);
+  border-color: #e6cb97;
+  outline: none;
+}
+
+/* ── Laptop 1366×768 Tuning ───────────────────────────────────────────── */
+@media (max-width: 1400px) and (min-width: 769px) {
+  .sbe-emblem {
+    width: clamp(250px, 36vh, 330px);
+    height: clamp(250px, 36vh, 330px);
+  }
+
+  .sbe-wordmark {
+    font-size: clamp(2.15rem, 5.4vw, 4.1rem);
+  }
+}
+
+/* ── Tablet & Mobile (≤768px) ─────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .sbe-stage {
+    min-height: 92svh;
+    padding: 4.5rem 1.25rem 6.5rem;
+  }
+
+  .sbe-emblem {
+    width: clamp(240px, 64vw, 320px);
+    height: clamp(240px, 64vw, 320px);
+  }
+
+  .sbe-wordmark {
+    font-size: clamp(1.95rem, 8.8vw, 3.25rem);
+    letter-spacing: 0.08em;
+  }
+
+  .sbe-slogan {
+    font-size: clamp(0.92rem, 3.6vw, 1.12rem);
+    letter-spacing: 0.06em;
+  }
+
+  .sbe-slogan-rule {
+    width: 24px;
+  }
+
+  .sbe-legal-inner {
+    font-size: 0.72rem;
+    gap: 0.25rem 0.5rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .sbe-wordmark {
+    font-size: clamp(1.75rem, 8.6vw, 2.25rem);
+    letter-spacing: 0.06em;
+  }
+
+  .sbe-wordmark-reveal {
+    gap: 0.38rem;
+  }
+
+  .sbe-slogan-rule {
+    display: none;
+  }
+}
+
+/* ── Reduced Motion ───────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .sbe-orbit-group--1,
+  .sbe-orbit-group--2,
+  .sbe-orbit-group--3,
+  .sbe-mascot-float {
+    animation: none !important;
+  }
+
+  .sbe-wordmark-ez-sheen {
+    display: none;
+  }
+}

@@ -11,6 +11,7 @@
     "./marketplace": { "types": "./marketplace.d.ts", "default": "./marketplace.js" },
     "./my-trip": { "types": "./my-trip.d.ts", "default": "./my-trip.js" },
     "./consultation/v1/*": "./consultation/v1/*",
-    "./admin/v1/*": "./admin/v1/*"
+    "./admin/v1/*": "./admin/v1/*",
+    "./styles/typography.css": "./styles/typography.css"
   }
 }

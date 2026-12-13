@@ -21,7 +21,7 @@
   --hqc-muted: #5e5649;
   --hqc-line: #d5c8b7;
   --hqc-warm: #e9e0d1;
-  --hqc-serif: "Noto Serif KR", Georgia, serif;
+  --hqc-serif: var(--font-primary);
   width: min(1040px, 100%);
   height: min(830px, calc(100dvh - 44px));
   display: grid;
@@ -31,20 +31,20 @@
   background: var(--hqc-paper);
   color: var(--hqc-ink);
   box-shadow: 0 22px 72px #0006;
-  font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font-family: var(--font-primary);
   line-height: 1.55;
   word-break: keep-all;
   overflow-wrap: anywhere;
   text-align: left;
 }
 
-.hqc-dialog[lang="vi"] { font-family: "Be Vietnam Pro", sans-serif; --hqc-serif: "Playfair Display", Georgia, serif; }
+.hqc-dialog[lang="vi"] { font-family: var(--font-primary); --hqc-serif: var(--font-primary); }
 .hqc-photo { position: relative; min-width: 0; margin: 0; background: #253226; color: #fff8ec; }
 .hqc-photo picture, .hqc-photo img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hqc-photo img { object-fit: cover; object-position: 66% 45%; }
 .hqc-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #101510ed, #1e211829 44%, transparent 68%); pointer-events: none; }
 .hqc-photo figcaption { position: absolute; z-index: 1; inset: auto 28px 32px; }
-.hqc-photo figcaption span { display: block; font: 600 clamp(1.8rem, 3.1vw, 3rem)/1.05 Georgia, serif; }
+.hqc-photo figcaption span { display: block; font: 600 clamp(1.8rem, 3.1vw, 3rem)/1.05 var(--font-primary); }
 .hqc-photo figcaption small { display: block; margin-top: 16px; }
 .hqc-photo a { color: inherit; text-decoration: underline; }
 .hqc-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -63,7 +63,7 @@
 .hqc-notice button, .hqc-discard { min-height: 44px; color: #674d32; text-decoration: underline; }
 .hqc-dialog fieldset { min-width: 0; border: 0; padding: 0; margin: 0 0 8px; }
 .hqc-dialog legend { padding: 0; margin-bottom: 4px; font: 700 1.02rem var(--hqc-serif); color: var(--hqc-ink); }
-.hqc-dialog legend small { color: var(--hqc-muted); font: 500 .78rem "Noto Sans KR", sans-serif; }
+.hqc-dialog legend small { color: var(--hqc-muted); font: 500 .78rem var(--font-primary); }
 .hqc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 14px; }
 .hqc-field { display: flex; flex-direction: column; min-width: 0; gap: 3px; margin-bottom: 6px; }
 .hqc-field label, .hqc-label, .hqc-counter > span { font-size: .85rem; font-weight: 700; }

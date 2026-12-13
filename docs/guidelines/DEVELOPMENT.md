@@ -55,6 +55,19 @@ All engineers and AI coding agents working in this repository **must** enforce t
 14. **Prefer clear code ownership over premature abstraction.** Do not extract shared packages (`ui`, `config`, `i18n`) until at least two active applications genuinely share the exact code.
 15. **Do not create empty scaffolding or placeholder directories for unimplemented features.**
 
+---
+
+## 4. Destination Media & Centralized Image Registry Rules (WEB-ASSET-01)
+
+All destination static imagery must follow these permanent rules:
+
+1. **One Flat Static Folder per Destination:** Store all static images for a destination in ONE flat directory `/assets/destinations/{destination}/` (e.g., `apps/web/public/assets/destinations/da-nang/`). Never create subfolders by task, version, screen, scene, or temporary campaign (`film/`, `nature/`, `climate/`, `covers/`, `inside/`, `v2/`, etc.).
+2. **Semantic Content-Based Naming:** Name every static image by its actual subject using `{destination}-{category}-{subject}-{variant}.webp` (e.g., `da-nang-beach-my-khe-dawn.webp`, `da-nang-forest-son-tra-canopy.webp`). Never use generic names (`image-01`, `final-v2`, `new-image`, `backup`, `copy`, `screenshot`, `screen04-scene02`).
+3. **Single Physical Source & Centralized Registry:** Register every destination image in `apps/web/src/features/destinations/data/media/{destination}.media.js` using `createDestinationMediaRegistry` (`destinationMediaRegistry.js`). Check the registry before adding any new image. Components must import from the registry and apply per-component overrides (`objectPosition`, `aspectRatio`, etc.) rather than duplicating files or hardcoding asset paths.
+4. **No Test or Temporary Images in Repository:** Keep screenshots, visual probes, and experiment images outside the repository (e.g., external scratch folders).
+5. **Clean Up Replaced Assets Immediately:** Whenever replacing an image, audit all references and delete the superseded asset if it is no longer used.
+6. **Mandatory Pre-Completion Verification:** Before completing any task that adds, moves, renames, or replaces media, run the registry unit test (`node --test apps/web/src/features/destinations/data/media/da-nang.media.test.js`), verify zero broken asset references across the codebase, and verify zero HTTP 404 image responses at runtime.
+
 ## Runtime ownership and demo
 
 Use `https://localhost:3443/` for Customer, `/marketplace` for Catalog and `/admin/` for Admin. API and WSS HMR cross the same TLS gateway. Docker Desktop, workstation device enrollment and localhost trust are prerequisites. The launcher checks canonical JSON readiness and the unauthenticated Admin challenge.

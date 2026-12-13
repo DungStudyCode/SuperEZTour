@@ -30,8 +30,8 @@ export const DESTINATION_NAV_CONFIG = {
         '/destinations/vietnam-danang/itinerary',
       ],
       labelKey: 'destinationNav.daNang.itinerary',
-      labelVi: 'Lịch trình',
-      labelKo: '추천 일정',
+      labelVi: 'Khám phá dịch vụ',
+      labelKo: '여행 상품 둘러보기',
     },
     {
       id: 'journal',

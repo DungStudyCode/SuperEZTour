@@ -482,7 +482,7 @@
 .readonlyInput {
   background: #f4f6f9;
   color: #52606d;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 0.84rem;
 }
 

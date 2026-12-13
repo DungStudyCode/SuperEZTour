@@ -13,6 +13,7 @@ import {StateView} from './ui/components';
 import {deferred} from './app/navigation';
 import {ComingSoon} from './features/products/ProductWorkspace';
 import {MediaLibraryPage} from './features/products/MediaLibrary';
+import '@superez/contracts/styles/typography.css';
 import './app/styles.css';
 const DashboardPage=lazy(()=>import('./features/dashboard/Dashboard').then(m=>({default:m.DashboardPage})));
 const Customers=lazy(()=>import('./features/customers/Customers').then(module=>({default:module.ConnectedCustomers})));

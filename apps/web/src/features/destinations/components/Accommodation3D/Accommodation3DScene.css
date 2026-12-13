@@ -142,7 +142,7 @@
   align-items: center;
   gap: 0.45rem;
   color: var(--acc-champagne);
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.74rem;
   font-weight: 600;
   letter-spacing: 0.18em;
@@ -154,7 +154,7 @@
 }
 
 .acc-3d-section .acc-3d-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: clamp(1.55rem, 2.45vw, 2.35rem);
   font-weight: 600;
   color: #FAF8F3;
@@ -176,7 +176,7 @@
 }
 
 .acc-3d-section .acc-3d-sub {
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: clamp(0.84rem, 0.96vw, 0.94rem);
   color: rgba(248, 245, 238, 0.72);
   margin: 0;
@@ -210,7 +210,7 @@
   background: transparent;
   border: none;
   color: rgba(248, 245, 238, 0.62);
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.84rem;
   font-weight: 500;
   padding: 0.42rem 0.9rem;
@@ -250,7 +250,7 @@
   background: transparent;
   border: 1px solid var(--acc-champagne-border);
   color: var(--acc-champagne);
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.78rem;
   font-weight: 600;
   padding: 0.38rem 0.9rem;
@@ -342,7 +342,7 @@
   background: rgba(8, 17, 30, 0.84);
   border: 1px solid var(--acc-champagne);
   color: var(--acc-champagne);
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.74rem;
   font-weight: 600;
   backdrop-filter: blur(8px);
@@ -375,7 +375,7 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 0.65rem;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.78rem;
   letter-spacing: 0.04em;
 }
@@ -406,7 +406,7 @@
 }
 
 .acc-3d-section .acc-editorial-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: clamp(1.55rem, 2.35vw, 2.15rem);
   font-weight: 600;
   color: #FAF8F3;
@@ -416,7 +416,7 @@
 }
 
 .acc-3d-section .acc-editorial-summary {
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.9rem;
   color: rgba(248, 245, 238, 0.82);
   line-height: 1.65;
@@ -439,7 +439,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.55rem;
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.83rem;
   color: rgba(248, 245, 238, 0.88);
   line-height: 1.45;
@@ -468,7 +468,7 @@
 }
 
 .acc-3d-section .acc-rate-label {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.74rem;
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -477,7 +477,7 @@
 }
 
 .acc-3d-section .acc-rate-value {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.92rem;
   font-weight: 600;
   color: var(--acc-champagne);
@@ -501,7 +501,7 @@
   background: var(--acc-champagne);
   border: 1px solid var(--acc-champagne);
   color: var(--acc-ink);
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -534,7 +534,7 @@
   background: rgba(248, 245, 238, 0.04);
   border: 1px solid rgba(212, 190, 145, 0.3);
   color: rgba(248, 245, 238, 0.88);
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.83rem;
   font-weight: 600;
   cursor: pointer;
@@ -575,7 +575,7 @@
 }
 
 .acc-3d-section .acc-filmstrip-counter {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.78rem;
   letter-spacing: 0.08em;
   color: rgba(248, 245, 238, 0.55);
@@ -696,7 +696,7 @@
   position: absolute;
   top: 0.45rem;
   left: 0.55rem;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -725,7 +725,7 @@
   left: 0.6rem;
   right: 0.6rem;
   bottom: 0.55rem;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.74rem;
   font-weight: 600;
   line-height: 1.28;
@@ -889,7 +889,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.45rem;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.76rem;
   margin-bottom: 0.45rem;
 }
@@ -910,7 +910,7 @@
 }
 
 .acc-modal-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: 1.4rem;
   font-weight: 600;
   color: #FAF8F3;
@@ -919,7 +919,7 @@
 }
 
 .acc-modal-summary {
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.86rem;
   color: rgba(248, 245, 238, 0.82);
   line-height: 1.62;
@@ -927,7 +927,7 @@
 }
 
 .acc-modal-ideal {
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.82rem;
   color: rgba(248, 245, 238, 0.72);
   margin: 0 0 1.1rem;
@@ -946,7 +946,7 @@
 }
 
 .acc-modal-section-label {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -968,7 +968,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.84rem;
   color: rgba(248, 245, 238, 0.88);
   line-height: 1.45;
@@ -989,7 +989,7 @@
 }
 
 .acc-modal-rate-label {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -998,7 +998,7 @@
 }
 
 .acc-modal-rate-value {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.88rem;
   font-weight: 700;
   color: #D4BE91;
@@ -1021,7 +1021,7 @@
   background: transparent;
   border: 1px solid rgba(248, 245, 238, 0.2);
   color: rgba(248, 245, 238, 0.82);
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
@@ -1042,7 +1042,7 @@
   background: #D4BE91;
   border: 1px solid #D4BE91;
   color: #08111E;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
@@ -1076,7 +1076,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.8rem;
   font-weight: 500;
   color: #FAF8F3;

@@ -1,5 +1,9 @@
 # System Architecture — Super EZ Tour
 
+## AUTH-05 · Shared API
+
+Hai frontend gọi API cùng origin qua proxy đã xác thực. Fastify kiểm tra địa chỉ proxy, proof và origin chính xác từ cấu hình shared ingress. Digest phiên và state Kakao gắn với origin. Mỗi site đăng nhập riêng, đọc cùng UUID và dữ liệu. Không cấp CORS liên site. URL email và callback theo origin đã xác minh. CUSTOMER_DATABASE_URL phải cùng host, cổng, database và project với DATABASE_URL. Worker chạy trong vòng đời Fastify, dùng hàng đợi PostgreSQL cho gửi thư và thu hồi avatar.
+
 ## Customer Account · AUTH-02/03/04 · 2026-12-12
 
 Shared Fastify API quản lý xác thực Customer và phiên opaque trong cùng PostgreSQL. Chọn phương án này để khóa tài khoản, thu hồi phiên và audit cùng transaction, tái sử dụng môi trường PostgreSQL cô lập và guard Admin hiện có. Cấu hình Supabase Auth hosted chưa được xác minh. Cookie Customer riêng, Secure, HttpOnly, SameSite=Lax. Write yêu cầu JSON và Origin chính xác. OAuth callback dùng state một lần và cookie riêng. Liên kết Kakao yêu cầu mật khẩu, xóa qua Kakao yêu cầu đăng nhập lại đúng subject và phiên.

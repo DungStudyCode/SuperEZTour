@@ -78,7 +78,7 @@
   align-items: center;
   gap: 0.45rem;
   color: #D4B478;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -91,7 +91,7 @@
 }
 
 .culinary-film-scene .culinary-film-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: clamp(1.85rem, 3.2vw, 2.6rem);
   font-weight: 700;
   color: #F7F3E8;
@@ -107,7 +107,7 @@
   border: 1px solid rgba(212, 180, 120, 0.35);
   padding: 0.55rem 1.15rem;
   border-radius: 9999px;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.82rem;
   color: #F7F3E8;
   backdrop-filter: blur(10px);
@@ -212,7 +212,7 @@
   background: rgba(8, 15, 28, 0.85);
   backdrop-filter: blur(10px);
   color: #D4B478;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -225,7 +225,7 @@
   background: rgba(204, 145, 73, 0.2);
   backdrop-filter: blur(8px);
   color: #F7F3E8;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -249,7 +249,7 @@
   border: 1px solid rgba(212, 180, 120, 0.25);
   padding: 0.4rem 0.85rem;
   border-radius: 8px;
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-style: italic;
   font-size: 0.8rem;
   color: #D4B478;
@@ -307,7 +307,7 @@
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -320,7 +320,7 @@
 }
 
 .culinary-film-scene .culinary-dish-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: clamp(1.45rem, 2.1vw, 2rem);
   font-weight: 700;
   color: #F7F3E8;
@@ -329,7 +329,7 @@
 }
 
 .culinary-film-scene .culinary-dish-slogan {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: 0.88rem;
   font-style: italic;
   color: #D4B478;
@@ -338,7 +338,7 @@
 }
 
 .culinary-film-scene .culinary-dish-desc {
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.84rem;
   color: rgba(255, 255, 255, 0.82);
   line-height: 1.55;
@@ -352,7 +352,7 @@
 
 .culinary-film-scene .highlights-label {
   display: block;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -368,7 +368,7 @@
 }
 
 .culinary-film-scene .culinary-tag-badge {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.68rem;
   color: #F7F3E8;
   background: rgba(212, 180, 120, 0.1);
@@ -395,7 +395,7 @@
 }
 
 .culinary-film-scene .spot-text {
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.76rem;
   color: rgba(255, 255, 255, 0.88);
   line-height: 1.35;
@@ -417,7 +417,7 @@
   background: transparent;
   border: 1.5px solid #D4B478;
   color: #D4B478;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
@@ -555,7 +555,7 @@
 }
 
 .culinary-film-scene .nav-chapter-idx {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-primary);
   font-size: 0.65rem;
   font-weight: 700;
   color: #D4B478;
@@ -563,7 +563,7 @@
 }
 
 .culinary-film-scene .nav-dish-name {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: 0.78rem;
   font-weight: 700;
   color: #F7F3E8;

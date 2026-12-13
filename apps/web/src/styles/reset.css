@@ -16,7 +16,7 @@ html {
 body {
   min-height: 100vh;
   line-height: var(--line-height-base);
-  font-family: var(--font-family-base);
+  font-family: var(--font-primary);
   font-size: var(--font-size-base);
   color: var(--color-text-primary);
   background-color: var(--color-bg-main);

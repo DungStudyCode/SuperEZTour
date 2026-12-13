@@ -11,6 +11,22 @@
      - **Task 07.3 — Website-wide Consultation Integration:** Đồng bộ điểm chạm tư vấn xuyên suốt Homepage, Destination Pages, Travel Journal và Contextual Commerce.
 
 
+## Discovery Đà Nẵng — Lộ trình 7 Screen (Product Owner Approved)
+
+Discovery Đà Nẵng (`/destinations/da-nang`) chính thức gồm **7 Screen**:
+
+1. **Screen 01 — Arrival** (`#hero`) · Airplane Window Portal.
+2. **Screen 02 — Discover Da Nang** (`#discover`) · Signature Destination Film (`WEB-UX-10`).
+3. **Screen 03 — Climate Explorer** (`#climate`) · Signature Climate Explorer (`WEB-UX-11`, OWNER APPROVED).
+4. **Screen 04 — Nature & Landscapes** (`#nature`) · The Elements of Da Nang (`WEB-UX-12`).
+5. **Screen 05 — Signature Attractions Explorer** (`#attractions`) · PA3 — Cinematic Spotlight & Destination Collection (`WEB-UX-13 V3`, đang triển khai), gồm:
+   - **Scene 01 — Iconic Destinations:** Cinematic spotlight toàn màn hình cho 6 địa danh nổi bật (Bà Nà Hills & Cầu Vàng, Chùa Linh Ứng Sơn Trà, Cầu Rồng, Ngũ Hành Sơn, Phố cổ Hội An, Cố đô Huế) kết hợp Scroll + Click và dải 6 thumbnail ngang.
+   - **Scene 02 — Explore All:** Luxury Travel Magazine trên nền Warm Ivory với bộ lọc 6 nhóm (Signature SVG Icons), bố cục editorial bất đối xứng và Xem thêm/Thu gọn.
+   - **Shared Immersive Quick View:** Trải nghiệm xem chi tiết địa danh dùng chung (gallery, lightbox zoom, swipe, keyboard, câu chuyện đa dạng, địa danh liên quan), giữ nguyên vị trí cuộn trang nền.
+   *(Đã hủy phương án cũ Cable Car 3D / Hybrid Cable Car / 4 Scene độc lập / Animated Travel Map).*
+6. **Screen 06 — Culinary Journey** (`#culinary`) · Hành trình ẩm thực Đà Nẵng.
+7. **Screen 07 — Super EZ Tour Signature Ending** (`#final-cta`) · Thay thế Footer độc lập trên Discovery Đà Nẵng khi đến giai đoạn triển khai tương ứng.
+
 ## Accommodation V1 · cấu trúc tám tab
 
 1. **Đợt 01 — READY_FOR_OWNER_REVIEW.** Admin/API/PostgreSQL cho thông tin, media, phòng, tiện ích, chính sách và nhà cung cấp; sáu cơ sở local gồm năm mẫu có 16 hạng phòng.

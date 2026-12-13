@@ -31,6 +31,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useConsultation } from '../../context/ConsultationContext';
 import { catalogPaths, useCatalog } from '../../pages/Marketplace/catalogClient';
 import { destinations, mediaUrl } from '../../pages/Marketplace/marketplaceData';
+import { getDaNangMediaSrc } from '../destinations/data/media/da-nang.media';
 import { marketplaceEnabled, marketplacePath, productDetailPath } from '../../pages/Marketplace/paths';
 import { readPrivateTours } from '../destinations/context/TripBuilderContext';
 import { checkProduct, createItem, refreshItem } from './catalog';
@@ -87,8 +88,8 @@ const CATEGORY_FALLBACK_LABELS = Object.freeze({
   'local-guides': { ko: '전담 가이드', vi: 'Hướng dẫn viên' },
 });
 
-function formatMoney(amount, currency, locale) {
 function formatLine(item,money,locale){const {amount,currency}=convertedItem(item,money,locale);return formatMoney(amount,currency,locale)}
+function formatMoney(amount, currency, locale) {
   return new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN', {
     style: 'currency',
     currency,
@@ -732,7 +733,7 @@ export default function MyTrip() {
   const primaryDestObj = getDestinationObj(
     trip?.primaryDestinationId || trip?.destinationIds?.[0] || 'da-nang'
   );
-  const heroCoverImage = primaryDestObj?.image || '/assets/danang/hero.jpg';
+  const heroCoverImage = primaryDestObj?.image || getDaNangMediaSrc('city-arrival-panorama');
 
   const configModalItem = trip?.items.find((i) => i.id === configModalItemId) || null;
 

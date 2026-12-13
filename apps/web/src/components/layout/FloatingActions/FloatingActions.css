@@ -18,7 +18,7 @@
   z-index: 950;
   pointer-events: none;
   will-change: transform;
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', 'Be Vietnam Pro', sans-serif);
+  font-family: var(--font-primary);
 }
 
 .seza-floating-root > * {

@@ -27,7 +27,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   font-size: 1.02rem;
   font-weight: 800;
   letter-spacing: 0.04em;

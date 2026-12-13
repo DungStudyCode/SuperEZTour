@@ -80,7 +80,7 @@
 }
 
 .dn-itin-hero__title {
-  font-family: var(--font-serif, 'Noto Serif KR', 'Playfair Display', Georgia, serif);
+  font-family: var(--font-primary);
   font-size: clamp(2rem, 3.6vw, 3.2rem);
   font-weight: 600;
   line-height: 1.16;

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import ErrorBoundary from '../../../../components/common/ErrorBoundary/ErrorBoundary';
 import DestinationHeader from '../DestinationHeader/DestinationHeader';
 import HanoiAwakeningHero from './HanoiAwakeningHero/HanoiAwakeningHero';
@@ -10,9 +10,11 @@ import Interactive3DMap from '../Interactive3DMap/Interactive3DMap';
 import ItineraryStickyTimeline from '../ItinerarySticky/ItineraryStickyTimeline';
 import TripBuilderMorph from '../TripBuilderMorph/TripBuilderMorph';
 import CustomerStories from '../CustomerStories/CustomerStories';
-import CinematicEndingScene from '../CinematicEnding/CinematicEndingScene';
-import DestinationFooter from '../DestinationFooter/DestinationFooter';
 import TravelStyleDiscovery from '../../../commerce/TravelStyleDiscovery';
+
+const SharedSignatureBrandEnding = lazy(
+  () => import('../BrandEnding/SharedSignatureBrandEnding')
+);
 
 /**
  * Super EZ Tour — HANOI: A LIVING MEMORY
@@ -75,14 +77,23 @@ const HanoiExperiencePage = ({ destination, onOpenConsultModal }) => {
         <CustomerStories storiesData={destination.customerStories} />
       </ErrorBoundary>
 
-      {/* SCENE 12 — CINEMATIC ENDING (Sunset Hoan Kiem Pullback & QuoteModal CTA) */}
-      <ErrorBoundary isolated>
-        <CinematicEndingScene ctaData={destination.finalCta} />
-      </ErrorBoundary>
-
-      {/* Destination Footer */}
+      {/* Travel Style Discovery */}
       <TravelStyleDiscovery destination={destination.id} />
-      <DestinationFooter destination={destination} />
+
+      {/* Shared Signature Brand Ending (WEB-UX-16 · Replaces Traditional Footer on Discovery) */}
+      <ErrorBoundary isolated>
+        <Suspense
+          fallback={
+            <section
+              id="final-cta"
+              style={{ minHeight: '100vh', background: '#051122' }}
+              aria-busy="true"
+            />
+          }
+        >
+          <SharedSignatureBrandEnding id="final-cta" />
+        </Suspense>
+      </ErrorBoundary>
     </div>
   );
 };

@@ -1,5 +1,9 @@
 # Database Architecture — Super EZ Tour
 
+## AUTH-05 · migration 032
+
+[032_customer_delivery.sql](../../apps/api/migrations/032_customer_delivery.sql) nối tiếp 031. delivery giữ payload mã hóa AES-256-GCM, liên kết challenge bằng digest và hủy theo challenge. Worker nhận việc bằng SKIP LOCKED, dùng UUID làm khóa idempotency, xóa sau gửi. retired_avatars ghi khóa file đã thay thế hoặc gỡ khi xóa hồ sơ. Dọn theo thời gian phê duyệt sau khi khóa dòng tài khoản và kiểm tra tham chiếu hiện tại. Cả hai bảng dùng RLS cho superez_customer_runtime.
+
 ## AUTH-02/03/04 · migration 031 · kiểm thử cô lập
 
 [031_customer_accounts.sql](../../apps/api/migrations/031_customer_accounts.sql) tạo schema riêng superez_customer trong PostgreSQL hiện hành. accounts.id là UUID ổn định. identities duy nhất theo provider và subject. sessions và challenges chỉ lưu digest. login_attempts giới hạn đăng nhập. consents và activity lưu lịch sử. trips khóa theo customer_id và id, trip_imports lưu digest chống nhập lại. consultations liên kết lead_id với UUID khi gửi. Trạng thái deleted giữ quan hệ CRM và audit, xóa phiên, danh tính, chuyến đi và thông tin trực tiếp trên hồ sơ.

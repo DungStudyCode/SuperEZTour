@@ -20,7 +20,7 @@
 }
 
 .pd-signature-editorial .pd-heading h1 {
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.6rem, 2.35vw, 2.25rem);
   font-weight: 700;
   line-height: 1.22;

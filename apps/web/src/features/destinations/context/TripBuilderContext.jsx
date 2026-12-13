@@ -107,6 +107,9 @@ export const CULINARY_ALIAS_GROUPS = [
     '다낭 어묵 쌀국수 (분짜까 · Bún Chả Cá)'
   ],
   [
+    'banh-xeo-nem-lui',
+    'Bánh xèo miền Trung & Nem lụi',
+    '반쎄오 & 넴루이',
     'fine-dining-danang',
     'Fine Dining & Ẩm Thực Đương Đại',
     'La Maison 1888 & Tuyệt Tác Fine Dining',

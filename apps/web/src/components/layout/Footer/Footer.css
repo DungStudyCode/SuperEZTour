@@ -10,7 +10,7 @@
   color: #F7F5F1;
   padding: 56px 0 28px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  font-family: 'Noto Sans KR', 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-primary);
   overflow: hidden;
 }
 
@@ -61,7 +61,7 @@
 }
 
 .statement-headline {
-  font-family: 'Playfair Display', 'Noto Serif KR', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: 2rem;
   font-weight: 800;
   color: #F7F5F1;

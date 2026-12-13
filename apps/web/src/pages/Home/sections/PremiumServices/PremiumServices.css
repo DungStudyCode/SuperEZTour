@@ -38,7 +38,7 @@
 
 .how-it-works-title {
   margin: 0 0 8px;
-  font-family: var(--font-display, 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif);
+  font-family: var(--font-primary);
   font-size: clamp(1.65rem, 2.5vw, 2.15rem);
   font-weight: 800;
   letter-spacing: -0.025em;

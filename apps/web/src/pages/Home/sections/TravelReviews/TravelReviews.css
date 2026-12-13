@@ -50,7 +50,7 @@
 }
 
 .stories-main-title {
-  font-family: 'Playfair Display', 'Noto Serif KR', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: 2.35rem;
   font-weight: 800;
   color: var(--home-navy, #173C62);
@@ -241,7 +241,7 @@
 }
 
 .subhead-heading {
-  font-family: 'Playfair Display', 'Noto Serif KR', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: 1.55rem;
   font-weight: 800;
   color: var(--home-navy, #173C62);
@@ -665,7 +665,7 @@
 }
 
 .community-strip-title {
-  font-family: 'Playfair Display', 'Noto Serif KR', Georgia, serif;
+  font-family: var(--font-primary);
   font-size: 1.35rem;
   font-weight: 800;
   color: var(--home-navy, #173C62);
