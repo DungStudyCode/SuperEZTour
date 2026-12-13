@@ -1,3 +1,4 @@
+import { marketCategories, marketCategory, marketPrice } from '@superez/contracts/marketplace';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 const root = '/api/v1/catalog';
@@ -10,6 +11,7 @@ const listPath = (path, query) => {
 
 export const catalogPaths = {
   categories: '/categories',
+  marketplace: query => listPath('/marketplace', query),
   products: query => listPath('/products', query),
   featured: query => listPath('/products/featured', query),
   detail: slug => `/products/${encodeURIComponent(slug)}`,
@@ -31,6 +33,37 @@ export async function readCatalog(path, signal) {
   return response.json();
 }
 
+// Filter display groups before slicing so each page and its hasMore flag agree.
+export async function discover(path, signal) {
+  if (path === catalogPaths.categories) return { items: marketCategories };
+  const [route, search] = path.split('?');
+  if (route !== '/marketplace') {
+    const data = await readCatalog(path, signal);
+    if (route === '/products/featured') {
+      return {...data, items:data.items.filter(item => marketCategories.some(c => c.id === marketCategory(item)))};
+    }
+    return data;
+  }
+  const params = new URLSearchParams(search);
+  const category = params.get('category');
+  const page = Number(params.get('page')) || 1;
+  const limit = Number(params.get('limit')) || 20;
+  const end = page * limit;
+  if (['daily-tours','honeymoon'].includes(category)) params.delete('category');
+  const items = [];
+  for (let batch = 1; batch <= 9999; batch++) {
+    const data = await readCatalog(catalogPaths.products({...Object.fromEntries(params), page:batch, limit:50}), signal);
+    for (const product of data.items) {
+      const id = marketCategory(product);
+      if (category ? id !== category : !marketCategories.some(c => c.id === id)) continue;
+      if (params.has('unit') && !marketPrice(product)) continue;
+      items.push(product);
+    }
+    if (!data.hasMore || !data.items.length || items.length > end) break;
+  }
+  return {items:items.slice(end-limit,end),page,limit,hasMore:items.length>end};
+}
+
 export function useCatalog(path) {
   const [state, setState] = useState(null);
   const [attempt, setAttempt] = useState(0);
@@ -49,7 +82,7 @@ export function useCatalog(path) {
         setState({ key, ...result });
       }
     };
-    readCatalog(key.path, controller.signal)
+    discover(key.path, controller.signal)
       .then(data => put({ data, error: undefined }))
       .catch(error => {
         if (error?.name !== 'AbortError') {

@@ -1,3 +1,5 @@
+import { marketCategory, priceFallback } from '@superez/contracts/marketplace';
+import { marketSummary } from '../../pages/Marketplace/marketplaceData';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -475,7 +477,7 @@ export default function MyTrip() {
   const categories = useCatalog(catalogPaths.categories);
   const products = useCatalog(
     explorerOpen && destination
-      ? catalogPaths.products({ destination, ...(category && { category }), page })
+      ? catalogPaths.marketplace({ destination, ...(category && { category }), page })
       : null
   );
 
@@ -692,7 +694,14 @@ export default function MyTrip() {
       )
     : [];
 
+  const quoteLabel = (item, result) => {
+    if (!result.reference) return priceFallback(item,locale);
+    const summary = marketSummary({...item, price:result.reference},locale);
+    return [summary.primaryText,summary.basisText,priceFallback(item,locale)].join(' ');
+  };
   const getCategoryName = (catId, itemOrProduct = null) => {
+    const group = categories.data?.items?.find(c => c.id === marketCategory(itemOrProduct ?? {categoryId:catId}));
+    if (group) return group.name[locale];
     if (itemOrProduct && isTravelEssentialDisplay(itemOrProduct)) {
       if (isEsimProduct(itemOrProduct)) return tr('여행 필수 · eSIM', 'Travel Essentials · eSIM');
       if (isFastTrackProduct(itemOrProduct)) return tr('여행 필수 · 패스트트랙', 'Travel Essentials · Fast Track');
@@ -790,7 +799,7 @@ export default function MyTrip() {
                     {formatMoney(check.result.money.amount, check.result.money.currency, locale)}
                   </strong>
                 ) : check.result.state === 'QUOTE_REQUIRED' ? (
-                  <span className="mt-price-line__quote">{tr('별도 견적', 'Cần báo giá')}</span>
+                  <span className="mt-price-line__quote">{quoteLabel(item,check.result)}</span>
                 ) : (
                   <span className="mt-price-line__closed">{getUnavailableLabel(check.result.state)}</span>
                 )}
@@ -1264,6 +1273,7 @@ export default function MyTrip() {
                                     </Link>
                                     <div className="mt-catalog-row__sub">
                                       <span>{getCategoryName(product.categoryId, product)}</span>
+                                      {!isBlocked && <span>{marketSummary(product,locale).primaryText} {marketSummary(product,locale).basisText}</span>}
                                       {isBlocked && (
                                         <span className="mt-status-pill mt-status-pill--closed">
                                           {tr('판매 중단', 'Đang đóng bán')}
@@ -1425,7 +1435,7 @@ export default function MyTrip() {
                                         ) : isChanged ? (
                                           <span className="mt-status-pill mt-status-pill--drift">{tr("요금 변동", "Giá đã thay đổi")}</span>
                                         ) : state === "QUOTE_REQUIRED" ? (
-                                          <span className="mt-status-pill mt-status-pill--quote">{tr("별도 견적", "Cần báo giá")}</span>
+                                          <span className="mt-status-pill mt-status-pill--quote">{quoteLabel(item,check.result)}</span>
                                         ) : (
                                           <span className="mt-status-pill mt-status-pill--closed">{getUnavailableLabel(state)}</span>
                                         )}

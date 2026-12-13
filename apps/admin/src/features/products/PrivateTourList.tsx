@@ -1,3 +1,5 @@
+import { marketPrice } from '@superez/contracts/marketplace';
+import {readInventory,type InventoryPage} from './drafts';
 import {TRAVEL_STYLES} from '@superez/contracts';
 import {adminMediaUrl} from './MediaLibrary';
 import {useState} from 'react';
@@ -10,7 +12,7 @@ import {ErrorMessage,Heading,Modal,StateView} from '../../ui/components';
 import {useInventory} from './drafts';
 import {PrivateTourStart} from './PrivateTourStart';
 import {DuplicateTourDialog} from './DuplicateTourDialog';
-import type {InventoryItem,InventoryPage} from './drafts';
+import type {InventoryItem} from './drafts';
 import css from './products.module.css';
 
 const places=[
@@ -61,7 +63,7 @@ export function PrivateTourList(){
   const money=(row:InventoryItem)=>new Intl.NumberFormat(locale==='ko'?'ko-KR':'vi-VN',{
     style:'currency',currency:row.priceCurrency??'KRW',
   }).format(row.priceAmount!);
-  const price=(row:InventoryItem)=>row.priceMode==='quote-only'?t('Liên hệ báo giá','요금 문의'):
+  const price=(row:InventoryItem)=>!marketPrice(row)?t('Liên hệ báo giá','요금 문의'):
     row.priceAmount?(row.priceMode==='starting'?t('Từ ','최저 '):'')+money(row)+(row.priceUnit==='person'?t(' / khách',' / 인'):row.priceUnit==='group'?t(' / nhóm',' / 팀'):''):unset;
   const duration=(row:InventoryItem)=>{
     if(row.serviceFormat==='flexible')return t('Theo yêu cầu','맞춤 일정');
@@ -95,7 +97,7 @@ export function PrivateTourList(){
       if(!onlySelected){
         for(let current=1;current<=9999;current++){
           const params=new URLSearchParams(Object.entries({...filters,page:String(current),limit:'100'}).filter(([,value])=>value));
-          const response=await api.get<InventoryPage>('/catalog/inventory?'+params,'catalog_inventory');
+          const response=await readInventory(api,params);
           items.push(...response.items);
           if(items.length>=response.total||!response.items.length)break;
         }

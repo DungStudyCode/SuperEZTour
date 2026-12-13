@@ -1,3 +1,4 @@
+import { marketPrice, priceFallback } from '@superez/contracts/marketplace';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ChevronRight, Home } from 'lucide-react';
@@ -73,9 +74,9 @@ function ConfigurationPanel({ product, tr, locale, selection, onSelection, actio
       ? tr('차량 수', 'Số xe') : tr('수량', 'Số lượng');
   const caption = product.illustrative ? tr('예시 가격','Giá minh họa') : price.mode === 'starting'
     ? tr('최저가','Giá từ') : tr('가격','Giá cố định');
-  const hasVerifiedPrice = Number.isSafeInteger(price.amount) && price.amount > 0;
+  const hasVerifiedPrice = Boolean(marketPrice(product));
   return <aside className="pd-config" id="product-config">
-    <p className="pd-price-label">{!hasVerifiedPrice ? tr('별도 견적','Yêu cầu báo giá') : caption}</p>
+    <p className="pd-price-label">{!hasVerifiedPrice ? priceFallback(product, locale) : caption}</p>
     {hasVerifiedPrice && <div className="pd-main-price"><strong>{amountText(price.amount, locale, price.currency)}</strong><small> / {formatPriceBasis(price, locale)}</small></div>}
     <h2>{tr('일정 및 옵션 선택','Chọn lịch và tùy chọn')}</h2>
     <div className="pd-fields">
@@ -340,8 +341,8 @@ export default function ProductDetailFoundation({
         {product.categoryId === 'private-tours' ? (
           <a className="pd-primary" href="#product-config">{tr('투어 요금 보기', 'Xem giá tour')}</a>
         ) : <>
-          <span>{product.price.amount === null ? tr('별도 견적','Yêu cầu báo giá')
-            : amountText(product.price.amount, locale, product.price.currency)}{product.price.amount !== null && product.illustrative ? tr(' · 예시',' · Minh họa') : ''}</span>
+          <span>{!marketPrice(product) ? priceFallback(product, locale)
+            : amountText(product.price.amount, locale, product.price.currency)}</span>
           <a className="pd-primary" href="#product-config">{tr('옵션 선택', 'Chọn cấu hình')}</a>
         </>}
       </div>}

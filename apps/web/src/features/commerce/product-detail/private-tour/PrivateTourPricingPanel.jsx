@@ -1,3 +1,4 @@
+import { marketSummary } from '../../../../pages/Marketplace/marketplaceData.js';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Calendar, ChevronDown, Minus, Plus, Users } from 'lucide-react';
@@ -104,6 +105,7 @@ export default function PrivateTourPricingPanel({ product, locale, tr, onPricing
   const format = amount => money(amount, config.currency, locale);
   const hasTotal = !contactRequired && result?.total > 0;
   const groupPrice = result?.unit === 'group';
+  const reference = marketSummary(product,locale);
   const unitAmount = hasTotal ? result.baseUnitAmount : null;
   const unit = groupPrice ? tr('팀', 'đoàn') : tr('1인', 'khách');
   const season = config?.seasons.find(option => date && insideDates(option, date));
@@ -155,8 +157,9 @@ export default function PrivateTourPricingPanel({ product, locale, tr, onPricing
     {!missing && <div className="pa3-head">
       <div className="pa3-price-row" aria-live="polite">
         <strong className="pa3-price-main">{contactRequired ? contactPrice : unitAmount > 0 ? format(unitAmount)
-          : quoteOnly ? tr('별도 견적', 'Báo giá riêng') : '—'}</strong>
-        {unitAmount > 0 && <span className="pa3-price-unit">/ {unit}</span>}
+          : quoteOnly ? tr('별도 견적', 'Báo giá riêng') : reference.primaryText}</strong>
+        {unitAmount > 0 ? <span className="pa3-price-unit">/ {unit}</span>
+          : !contactRequired && !quoteOnly && <span className="pa3-price-unit">{reference.basisText}</span>}
       </div>
       {config?.tiers.length > 0 && <details className="tour-pricing-tiers">
         <summary>{tr('요금표', 'Bảng giá')} <ChevronDown size={14} aria-hidden="true" /></summary>

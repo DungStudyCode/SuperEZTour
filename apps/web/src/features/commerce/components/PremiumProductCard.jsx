@@ -1,3 +1,4 @@
+import { marketPrice, priceFallback, pricedCategory } from '@superez/contracts/marketplace';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TRAVEL_STYLE_LABELS } from '@superez/contracts';
@@ -143,9 +144,9 @@ export default function PremiumProductCard({
   const highlights = useMemo(() => resolveRealHighlights(product, locale), [product, locale]);
 
   // PC06: Existing price formatter & quote-only status
-  const price = product.price;
+  const price = marketPrice(product);
   const isPaused = product.salesStatus === 'paused' || product.salesStatus === 'closed';
-  const hidePrice = product.categoryId !== 'private-tours' || product.illustrative || isPaused;
+  const hidePrice = !price;
   const salesLabel = product.illustrative ? (isKo ? '상품 예시' : 'Sản phẩm minh họa') :
     product.categoryId === 'private-tours' || isPaused
     ? privateTourSalesLabel(product.salesStatus, locale) : '';
@@ -337,7 +338,7 @@ export default function PremiumProductCard({
             ) : (
               <>
                 <strong className="ppc-price-quote">
-                  {hidePrice && salesLabel ? salesLabel : product.categoryId === 'golf' ? (isKo ? '골프 여행' : 'Du lịch Golf') : (isKo ? '별도 견적 문의' : 'Liên hệ báo giá')}
+                  {pricedCategory(product.categoryId) && isPaused && salesLabel ? salesLabel : priceFallback(product, locale)}
                 </strong>
                 {!hidePrice && unitText && <small className="ppc-price-unit">{unitText}</small>}
               </>

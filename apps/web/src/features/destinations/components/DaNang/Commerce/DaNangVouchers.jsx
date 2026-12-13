@@ -1,3 +1,4 @@
+import { marketSummary } from '../../../../../pages/Marketplace/marketplaceData.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -13,9 +14,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../../../../context/LanguageContext';
 import { marketplacePath } from '../../../../../pages/Marketplace/paths';
-import { getProductStartingPrice } from '../../../../commerce/pricing/priceCalculator.js';
 import {
-  formatCalculationOutcome,
   formatIllustrativeNotice,
 } from '../../../../commerce/pricing/priceFormatter.js';
 import { resolveBookingCapability } from '../../../../commerce/booking/bookingModeResolver.js';
@@ -235,8 +234,7 @@ const DaNangVouchers = ({
     }
 
     return collection.products.map((product) => {
-      const startingOutcome = getProductStartingPrice(product);
-      const priceDisplay = formatCalculationOutcome(startingOutcome, lang);
+      const priceDisplay = marketSummary(product, lang);
       const customUnitBasis = resolveLocalized(product.pricingConfig?.unitLabel, lang);
       const capability = resolveBookingCapability(product, {
         visibilityContext,

@@ -583,6 +583,12 @@ export const SIGNATURE_PRODUCT_ICONS = {
   stays: ResortVillaIcon,
   transport: PrivateVehicleIcon,
   golf: GolfGreenIcon,
+  'daily-tours': LocalActivityExperienceIcon,
+  honeymoon: ({size,className}) => <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
+    <circle cx="24" cy="37" r="15" fill="none" stroke="#ec9129" strokeWidth="5"/>
+    <circle cx="41" cy="37" r="15" fill="none" stroke="#235677" strokeWidth="5"/>
+    <path d="M32 21L23 13C17 6 28 2 32 9C36 2 47 6 41 13Z" fill="#ff7837"/>
+  </svg>,
   dining: CulinaryClocheIcon,
   experiences: ExperienceTicketIcon,
   cruise: CruiseYachtIcon,

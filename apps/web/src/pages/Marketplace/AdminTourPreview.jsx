@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import ProductDetailFoundation from '../../features/commerce/product-detail/ProductDetailFoundation';
 import getPrivateTourExperience from '../../features/commerce/product-detail/private-tour/PrivateTourExperience';
 import { CatalogImage } from './CatalogState';
-import { basisLabel, mediaUrl, productPlaceLabel } from './marketplaceData';
+import { marketSummary, basisLabel, mediaUrl, productPlaceLabel } from './marketplaceData';
 import './Marketplace.css';
 
 const resolvePreviewMedia = url => /^\/api\/v1\/admin\/catalog\/media\/[a-f0-9]{64}$/.test(url) ? url : mediaUrl(url);
@@ -11,12 +11,10 @@ const noRelated = { data: { items: [] } };
 const PreviewImage = props => <CatalogImage {...props} resolve={resolvePreviewMedia} />;
 
 function PreviewPricing({ product, locale, tr }) {
-  const { price } = product;
+  const summary = marketSummary(product,locale);
   return <aside id="product-config" className="pd-config">
     <h2>{tr('저장된 요금', 'Giá đã lưu')}</h2>
-    <p>{price.amount > 0
-      ? new Intl.NumberFormat(locale,{style:'currency',currency:price.currency}).format(price.amount)+' / '+basisLabel(price,locale)
-      : price.mode==='quote-only' ? tr('별도 견적','Báo giá riêng') : tr('요금 미설정','Chưa có giá')}</p>
+    <p>{summary.primaryText} {summary.basisText}</p>
   </aside>;
 }
 

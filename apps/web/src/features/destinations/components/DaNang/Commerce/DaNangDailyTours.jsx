@@ -2,9 +2,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Compass, Sparkles } from 'lucide-react';
 import { useLanguage } from '../../../../../context/LanguageContext';
-import { getProductStartingPrice } from '../../../../commerce/pricing/priceCalculator.js';
 import {
-  formatCalculationOutcome,
+
   formatIllustrativeNotice,
 } from '../../../../commerce/pricing/priceFormatter.js';
 import {
@@ -12,7 +11,7 @@ import {
   resolveBookingCapability,
 } from '../../../../commerce/booking/bookingModeResolver.js';
 import { getProductDetailRoute } from '../../../../commerce/booking/productRoutingPolicy.js';
-import { basisLabel, formatCatalogPriceAmount } from '../../../../../pages/Marketplace/marketplaceData.js';
+import { marketSummary } from '../../../../../pages/Marketplace/marketplaceData.js';
 import './DaNangDailyTours.css';
 
 const emptyRepository = { getDestinationCollection: () => null };
@@ -128,22 +127,7 @@ const DaNangDailyTours = ({
       const price = product.catalogPrice;
       const isClosed = product.salesStatus === 'closed';
       const isPaused = product.salesStatus === 'paused';
-      const amount = product.categoryId === 'golf' || isClosed || isPaused ? null : formatCatalogPriceAmount(price, lang);
-      const priceDisplay = product.categoryId === 'golf'
-        ? { primaryText: lang === 'ko' ? '골프 여행' : 'Du lịch Golf', basisText: '', isQuoteRequired: true }
-        : price
-        ? {
-            primaryText: amount
-              ? price.mode === 'starting'
-                ? `${lang === 'ko' ? '최저가' : 'Từ'} ${amount}`
-                : amount
-              : lang === 'ko'
-                ? '별도 견적 문의'
-                : 'Liên hệ báo giá',
-            basisText: amount && price.unit ? `/ ${basisLabel(price, lang)}` : '',
-            isQuoteRequired: !amount,
-          }
-        : formatCalculationOutcome(getProductStartingPrice(product), lang);
+      const priceDisplay = marketSummary(product, lang);
 
       const capability = resolveBookingCapability(product, {
         visibilityContext,

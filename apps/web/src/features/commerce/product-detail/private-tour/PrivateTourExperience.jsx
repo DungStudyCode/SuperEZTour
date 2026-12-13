@@ -1,3 +1,4 @@
+import { marketPrice } from '@superez/contracts/marketplace';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -611,7 +612,7 @@ function ConfigurationPanel({ product, locale, tr, formatPriceBasis, selection, 
     onSelection('children', String(next));
   };
 
-  const price = product.price;
+  const price = marketPrice(product);
   const hasAmount = Number.isSafeInteger(price?.amount) && price.amount > 0;
   const formattedPrice = hasAmount ? formatCurrencyAmount(price.amount, price.currency, locale) : null;
   const priceUnit = hasAmount ? formatPriceBasis({ ...price, groupSize: null }, locale) : null;

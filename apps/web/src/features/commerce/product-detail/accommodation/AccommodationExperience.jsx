@@ -1,3 +1,4 @@
+import { pricedCategory } from '@superez/contracts/marketplace';
 import { useMemo, useRef, useState } from 'react';
 import {
   Accessibility,
@@ -1004,6 +1005,9 @@ function formatCurrencyDisplay(amount, currency, locale) {
 }
 
 function resolveRoomDisplayPrice(room, locale, { preview = false, demoListing = false } = {}) {
+  if (!pricedCategory('accommodation')) return {
+    hasVerifiedPrice:false, isReference:false, display:locale === 'ko' ? '상담 전용' : 'Chỉ tư vấn', unit:'', caption:'',
+  };
   // 1. Verified selling/starting price (if provided by future booking DTO)
   const candidate = room?.startingPrice ?? room?.price ?? null;
   const amount = Number(candidate?.amount);

@@ -1,3 +1,4 @@
+import { marketCategories } from '@superez/contracts/marketplace';
 import {createContext,useContext,useEffect,useState} from 'react';
 import type {ReactNode} from 'react';
 
@@ -30,9 +31,7 @@ export function LanguageSwitcher(){
 }
 
 export const categoryKo:Record<string,string>={
-  'private-tours':'프라이빗 투어',accommodation:'숙소','private-transport':'전용 차량',golf:'골프',
-  'attraction-tickets':'입장권',experiences:'체험',dining:'미식',cruises:'크루즈',
-  'spa-wellness':'스파 및 웰니스','local-guides':'현지 가이드',
+  experiences:'체험',dining:'미식',...Object.fromEntries(marketCategories.map(c=>[c.id,c.name.ko])),
 };
 
 export const navigationKo:Record<string,string>={

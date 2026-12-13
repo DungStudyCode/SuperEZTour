@@ -1,3 +1,4 @@
+import { pricedCategory, marketPrice, priceFallback } from '@superez/contracts/marketplace';
 import { TRAVEL_STYLES, TRAVEL_STYLE_LABELS } from '@superez/contracts';
 import { VIETNAM_DESTINATIONS } from '../../data/vietnamDestinations.js';
 
@@ -95,7 +96,7 @@ export function listingQuery(params, locale) {
   const sort = params.get('sort');
   if (sort === 'name') query.sort = `name-${locale}`;
   const basis = parseBasis(params.get('basis') ?? '');
-  if (basis.unit) {
+  if (basis.unit && (!query.category || pricedCategory(query.category))) {
     Object.assign(query, basis);
     if (sort === 'low' || sort === 'high') query.sort = sort === 'low' ? 'price-asc' : 'price-desc';
     for (const key of ['min', 'max']) {
@@ -109,4 +110,15 @@ export function listingQuery(params, locale) {
 export function mediaUrl(url) {
   return typeof url === 'string' &&
     (/^\/assets\//.test(url) || /^https:\/\//.test(url) || /^\/api\/v1\/catalog\/media\/[a-f0-9]{64}$/.test(url)) ? url : undefined;
+}
+
+export function marketSummary(product, locale) {
+  const price = marketPrice(product);
+  if (!price) return {primaryText:priceFallback(product, locale),basisText:'',isQuoteRequired:true};
+  const prefix = price.mode === 'starting' ? (locale === 'ko' ? '최저 ' : 'Từ ') : '';
+  return {
+    primaryText:prefix + formatCatalogPriceAmount(price, locale),
+    basisText:price.unit ? '/ ' + basisLabel(price, locale) : '',
+    isQuoteRequired:false,
+  };
 }

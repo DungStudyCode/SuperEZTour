@@ -1,3 +1,4 @@
+import { marketPrice } from '@superez/contracts/marketplace';
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { TRAVEL_STYLE_LABELS } from '@superez/contracts';
@@ -96,7 +97,7 @@ const DaNangPrivatePackages = ({
       const price = product.catalogPrice;
       const paused = ['paused', 'closed'].includes(product.salesStatus);
       const salesLabel = privateTourSalesLabel(product.salesStatus, lang);
-      const amount = paused ? null : formatCatalogPriceAmount(price, lang);
+      const amount = paused ? null : formatCatalogPriceAmount(marketPrice(product), lang);
       const priceDisplay = price ? {
         primaryText: paused ? salesLabel
           : amount ? (price.mode === 'starting' ? `${lang === 'ko' ? '최저가' : 'Từ'} ${amount}` : amount)

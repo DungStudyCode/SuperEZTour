@@ -1,3 +1,4 @@
+import { marketPrice, pricedCategory } from '@superez/contracts/marketplace';
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -43,7 +44,7 @@ export default function AccommodationPricingPanel({
   const [breakdownOpen, setBreakdownOpen] = useState(false);
   const [consultOpen, setConsultOpen] = useState(false);
 
-  const hasValidPricing = accData.pricingStatus === 'ESTIMATED' && Boolean(stay.room && stay.ratePlan);
+  const hasValidPricing = pricedCategory(product.categoryId) && accData.pricingStatus === 'ESTIMATED' && Boolean(stay.room && stay.ratePlan);
 
   const quote = useMemo(() => {
     if (!hasValidPricing) return null;
@@ -95,7 +96,7 @@ export default function AccommodationPricingPanel({
   };
 
   const isClosed = product.salesStatus === 'closed';
-  const catalogPrice = Number.isSafeInteger(product.price?.amount) && product.price.amount > 0
+  const catalogPrice = marketPrice(product)
     ? formatAccommodationMoney(product.price.amount, product.price.currency || 'KRW', locale)
     : null;
 
@@ -145,7 +146,7 @@ export default function AccommodationPricingPanel({
                     : tr('실시간 요금 확인 필요 (QUOTE_REQUIRED)', 'Báo giá theo yêu cầu (QUOTE_REQUIRED)')}
                 </span>
                 <strong className="acc-price-main">
-                  {catalogPrice || tr('별도 견적 안내', 'Báo giá theo yêu cầu')}
+                  {catalogPrice || tr('상담 전용', 'Chỉ tư vấn')}
                 </strong>
                 <span className="acc-price-sub">
                   {tr('일정과 객실을 선택하면 전담 컨시어지가 정확한 요금을 안내합니다.', 'Chọn ngày & hạng phòng mong muốn để nhận báo giá chính xác từ chuyên viên.')}

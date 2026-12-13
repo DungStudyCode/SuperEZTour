@@ -1,3 +1,4 @@
+import { marketCategory, pricedCategory } from '@superez/contracts/marketplace';
 import { useEffect, useRef } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
@@ -66,7 +67,7 @@ function FilterGroup({ title, defaultOpen = true, children }) {
 }
 
 function ProductCard({ product, locale, listSearch, categories, index }) {
-  const category = categories.find(item => item.id === product.categoryId);
+  const category = categories.find(item => item.id === marketCategory(product));
   return (
     <PremiumProductCard
       product={product}
@@ -93,13 +94,13 @@ export default function Marketplace() {
 
   const query = listingQuery(params, locale);
   const categoryRequest = useCatalog(catalogPaths.categories);
-  const listing = useCatalog(catalogPaths.products({ ...query, privateTourPlacement: 'marketplace' }));
+  const listing = useCatalog(catalogPaths.marketplace({ ...query, privateTourPlacement: 'marketplace' }));
   const categories = categoryRequest.data?.items ?? [];
   const category = categories.find(item => item.id === query.category);
   const previewAccommodation = useProtectedAccommodationPreviewCard({ destination: query.destination || undefined });
   const rawVisible = listing.data?.items ?? [];
   const showPreviewInList = Boolean(
-    previewAccommodation &&
+    !query.unit && previewAccommodation &&
     (!query.category || query.category === 'accommodation') &&
     !rawVisible.some(item => item.id === previewAccommodation.id),
   );
@@ -108,7 +109,8 @@ export default function Marketplace() {
   const q = params.get('q') ?? '';
   const destination = params.get('destination') ?? '';
   const sort = params.get('sort') ?? '';
-  const activeBasis = parseBasis(params.get('basis') ?? '');
+  const allowPrice = !query.category || pricedCategory(query.category);
+  const activeBasis = !allowPrice ? {} : parseBasis(params.get('basis') ?? '');
   const basis = basisKey(activeBasis);
   const minVal = basis ? params.get('min') ?? '' : '';
   const maxVal = basis ? params.get('max') ?? '' : '';
@@ -296,8 +298,7 @@ export default function Marketplace() {
         );
       })}
 
-      <p className="market-filter-hint">{text('세부 카테고리 필터는 준비 중입니다.','Bộ lọc chuyên biệt theo ngành hàng chưa có trong Catalog API.')}</p>
-      <FilterGroup title={text('가격 비교 및 범위', 'Đơn vị & Khoảng giá')}>
+      {allowPrice && <FilterGroup title={text('가격 비교 및 범위', 'Đơn vị & Khoảng giá')}>
         <div className="market-price-filter">
           <label className="market-select-field">
             <span>{text('가격 기준 단위', 'Đơn vị so sánh giá')}</span>
@@ -357,7 +358,7 @@ export default function Marketplace() {
             </label>
           </div>
         </div>
-      </FilterGroup>
+      </FilterGroup>}
     </div>
   );
 

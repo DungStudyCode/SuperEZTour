@@ -1,3 +1,4 @@
+import { tripMoney, marketPrice } from '@superez/contracts/marketplace';
 import { catalogPaths, readCatalog } from '../../pages/Marketplace/catalogClient';
 import { mediaUrl } from '../../pages/Marketplace/marketplaceData';
 import { normalizeConfiguration } from '@superez/contracts/my-trip';
@@ -60,7 +61,12 @@ export async function refreshItem(item, signal) {
     }
     const normalized = normalizeConfiguration(item.categoryId, item.configuration);
     if (!normalized) return { state: 'NEEDS_REVIEW', coverUrl };
-    if (item.categoryId !== 'private-tours') return { state: 'QUOTE_REQUIRED', coverUrl };
+    if (item.categoryId !== 'private-tours') {
+      const money = tripMoney(product, item);
+      return money ? {state:'VALID',money,pricingRevision:product.revision,coverUrl}
+        : {state:'QUOTE_REQUIRED',reference:marketPrice(product),coverUrl};
+    }
+    const reference = marketPrice(product);
     const { departureDate, adults, childAges, packageId, surchargeIds, largeGroup } =
       item.configuration;
     if (!departureDate || !Number.isInteger(adults) || !Array.isArray(childAges)) {
@@ -84,7 +90,7 @@ export async function refreshItem(item, signal) {
           config.surcharges.some((option) => option.id === id && option.selectable)
         )
       ) {
-        return { state: 'QUOTE_REQUIRED', coverUrl };
+        return { state: 'QUOTE_REQUIRED', reference, coverUrl };
       }
     }
     if (!response.ok) {
@@ -94,7 +100,7 @@ export async function refreshItem(item, signal) {
       };
     }
     const data = await response.json();
-    if (data.total == null) return { state: 'QUOTE_REQUIRED', coverUrl };
+    if (data.total == null) return { state: 'QUOTE_REQUIRED', reference, coverUrl };
     if (
       !Number.isFinite(data.total) ||
       data.total <= 0 ||

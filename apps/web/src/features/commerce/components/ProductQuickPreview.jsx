@@ -1,3 +1,4 @@
+import { marketSummary } from '../../../pages/Marketplace/marketplaceData.js';
 import React, { useEffect, useRef } from 'react';
 import {
   ArrowUpRight,
@@ -20,7 +21,7 @@ import {
   CALCULATION_STATUS,
   PRICING_REASON_CODES,
   calculateProductPrice,
-  getProductStartingPrice,
+
 } from '../pricing/priceCalculator.js';
 import {
   formatCalculationOutcome,
@@ -343,9 +344,10 @@ const ProductQuickPreview = ({
 
   const outcome =
     propOutcome || calculateProductPrice(product, normalizedCalcSelection);
-  const startingOutcome = getProductStartingPrice(product);
-  const formattedOutcome = formatCalculationOutcome(outcome, lang);
-  const formattedStarting = formatCalculationOutcome(startingOutcome, lang);
+
+  const formattedStarting = marketSummary(product, lang);
+  const formattedOutcome = formattedStarting.isQuoteRequired || product.catalogPrice
+    ? formattedStarting : formatCalculationOutcome(outcome, lang);
 
   const capability =
     propCapability ||
@@ -550,7 +552,7 @@ const ProductQuickPreview = ({
                               <span className="sez-qp__option-label">
                                 {resolveLocalized(opt.label, lang)}
                               </span>
-                              {effectText && (
+                              {!formattedStarting.isQuoteRequired && effectText && (
                                 <span className="sez-qp__option-price">{effectText}</span>
                               )}
                             </button>

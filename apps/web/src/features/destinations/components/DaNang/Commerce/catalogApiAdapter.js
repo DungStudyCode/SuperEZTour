@@ -146,6 +146,7 @@ function mapCatalogDtoToCommerceProduct(dto, collectionCategory) {
     id: dto.id,
     slug: dto.slug,
     categoryId: dto.categoryId,
+    serviceFormat: dto.serviceFormat,
     category: collectionCategory,
     subtype: inferSubtype(dto, collectionCategory),
     styles: dto.styles ?? [],

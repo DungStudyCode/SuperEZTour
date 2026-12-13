@@ -1,3 +1,4 @@
+import { marketCategory } from '@superez/contracts/marketplace';
 import { useEffect } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -28,7 +29,7 @@ export default function ProductDetail() {
   const primaryDestination = detail.data?.destinationIds?.[0];
   const destinationCatalog = useCatalog(primaryDestination ? catalogPaths.products({ destination: primaryDestination }) : null);
   const product = detail.data;
-  const categoryName = categories.data?.items.find(item => item.id === product?.categoryId)?.name[locale];
+  const categoryName = categories.data?.items.find(item => item.id === marketCategory(product))?.name[locale];
   const place = product && productPlaceLabel(product,locale);
   const listSearch = listQuery(state);
   const returnTo = marketplacePath + listSearch;

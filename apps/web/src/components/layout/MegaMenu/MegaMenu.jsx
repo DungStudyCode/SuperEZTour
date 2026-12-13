@@ -1,3 +1,4 @@
+import { productCategories } from '../../../pages/Home/sections/ProductCollection/productCategories';
 import { Link } from 'react-router-dom';
 import { VIETNAM_DESTINATIONS, VIETNAM_REGIONS } from '../../../data/vietnamDestinations';
 import { useLanguage } from '../../../context/LanguageContext';
@@ -8,26 +9,11 @@ import {
 } from '../../common/SignatureIcons';
 import './MegaMenu.css';
 
-const products = [
-  { id: 'tours', href: '#signature-journeys', ko: ['프라이빗 투어', '우리 일행만을 위한 맞춤 일정'], vi: ['Tour riêng', 'Hành trình thiết kế riêng cho từng nhóm'] },
-  { id: 'stays', to: '/destinations/da-nang/itinerary#accommodation', ko: ['호텔 · 리조트 · 빌라', '다낭의 추천 숙소 둘러보기'], vi: ['Khách sạn, Resort & Villa', 'Khám phá bộ sưu tập lưu trú Đà Nẵng'] },
-  { id: 'transport', ko: ['전용 차량', '공항 픽업 및 전용 이동'], vi: ['Phương tiện riêng', 'Đưa đón sân bay và di chuyển riêng'] },
-  { id: 'golf', ko: ['골프', '베트남 골프 여행'], vi: ['Golf', 'Hành trình golf tại Việt Nam'] },
-  { id: 'dining', to: '/destinations/da-nang#culinary', ko: ['미식', '다낭의 현지 음식과 미식 이야기'], vi: ['Ẩm thực', 'Món ngon và câu chuyện ẩm thực Đà Nẵng'] },
-  { id: 'experiences', ko: ['입장권 · 체험', '명소 입장권과 현지 액티비티'], vi: ['Vé & Trải nghiệm', 'Vé tham quan và hoạt động địa phương'] },
-  { id: 'cruise', ko: ['크루즈', '바다와 강을 따라 즐기는 여행'], vi: ['Du thuyền', 'Hành trình trên biển và sông'] },
-  { id: 'wellness', ko: ['스파 · 웰니스', '여행 중 즐기는 휴식과 케어'], vi: ['Spa & Wellness', 'Thư giãn và chăm sóc trong chuyến đi'] },
-  { id: 'guide', ko: ['가이드', '현지 가이드와 함께하는 여행'], vi: ['Hướng dẫn viên', 'Khám phá cùng hướng dẫn viên địa phương'] },
-];
-
-const catalogCategories = {
-  tours: 'private-tours',
-  stays: 'accommodation',
-  transport: 'private-transport',
-  cruise: 'cruises',
-  wellness: 'spa-wellness',
-  guide: 'local-guides',
-};
+const products = productCategories.map(({id,name,description,navigation}) => ({
+  id, ko:[name.ko,description.ko], vi:[name.vi,description.vi],
+  href:navigation?.kind === 'anchor' ? navigation.href : undefined,
+  to:navigation?.kind === 'route' ? navigation.href : undefined,
+}));
 
 export function DestinationLinks({ onClose, onOpenQuoteModal, source }) {
   const { isKorean } = useLanguage();
@@ -74,7 +60,7 @@ export function ProductLinks({ onClose }) {
     <ul className="home-commerce-products">
       {products.map(({ id, href: fallbackHref, to: fallbackRoute, ko, vi }) => {
         const href = marketplaceEnabled ? undefined : fallbackHref;
-        const to = marketplaceEnabled ? marketplaceCategoryPath(catalogCategories[id] ?? id) : fallbackRoute;
+        const to = marketplaceEnabled ? marketplaceCategoryPath(id) : fallbackRoute;
         const [title, description] = isKorean ? ko : vi;
         const content = (
           <>

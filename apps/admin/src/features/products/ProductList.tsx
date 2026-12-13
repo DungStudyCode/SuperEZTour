@@ -1,3 +1,4 @@
+import { marketPrice, priceFallback, marketCategory } from '@superez/contracts/marketplace';
 import {adminMediaUrl} from './MediaLibrary';
 import {useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
@@ -26,6 +27,17 @@ export function ProductList(){
 }
 function DraftList({category}:{category?:string}){
   const {t}=useLocale(),{api}=useSession(),cache=useQueryClient();
+  function displayPrice(item:import('./drafts').InventoryItem){
+    const p=marketPrice(item);
+    if(!p)return priceFallback(item,t('vi','ko'));
+    const units:Record<string,string>={
+      person:t('khách','인'),group:t('nhóm','팀'),ticket:t('vé','장'),
+      'person-round':t('người/vòng','인/라운드'),'person-cruise':t('khách/chuyến','인/항차'),
+    };
+    const unit=p.unit && units[p.unit];
+    return (p.mode==='starting'?t('Từ ','최저 '):'')+
+      new Intl.NumberFormat(t('vi-VN','ko-KR'),{style:'currency',currency:p.currency}).format(p.amount)+(unit?' / '+unit:'');
+  }
   const titleFor=(id:string)=>t(categoryName(id),categoryKo[id]??categoryName(id));
   const [page,setPage]=useState(1),[picker,setPicker]=useState(false);
   const [busy,setBusy]=useState(false),[actionError,setActionError]=useState<unknown>(null);
@@ -68,7 +80,7 @@ function DraftList({category}:{category?:string}){
       {result.isPending?<StateView kind="loading"/>:result.isError?<div className="pad"><ErrorMessage error={result.error}/><button onClick={()=>void result.refetch()}>Thử lại</button></div>:
         records.length===0?<StateView kind="empty" message={t('Không có sản phẩm phù hợp.','조건에 맞는 상품이 없습니다.')}/>:
         <div className="scroll-table"><table className={css.table}>
-          <thead><tr><th>{t('Sản phẩm','상품')}</th><th>{t('Ngành hàng','카테고리')}</th><th>{t('Điểm đến','여행지')}</th><th>{t('Công khai','공개 상태')}</th><th>{t('Kinh doanh','판매 상태')}</th><th>{t('Cập nhật','수정일')}</th><th>{t('Thao tác','작업')}</th></tr></thead>
+          <thead><tr><th>{t('Sản phẩm','상품')}</th><th>{t('Ngành hàng','카테고리')}</th><th>{t('Điểm đến','여행지')}</th><th>{t('Giá','요금')}</th><th>{t('Công khai','공개 상태')}</th><th>{t('Kinh doanh','판매 상태')}</th><th>{t('Cập nhật','수정일')}</th><th>{t('Thao tác','작업')}</th></tr></thead>
           <tbody>{records.map(item=><tr key={item.id}>
             <td><div style={{display:'flex',alignItems:'center',gap:8}}>
               {item.editable?<Link to={'/products/'+item.category+'/'+item.id} style={{display:'inline-flex',alignItems:'center',gap:8}}>
@@ -79,7 +91,7 @@ function DraftList({category}:{category?:string}){
               {item.needsReview&&<small>{t('Cần hoàn thiện','검토 필요')}</small>}
               </div>
             </td>
-            <td>{titleFor(item.category)}</td><td>{item.destination}</td>
+            <td>{titleFor(marketCategory(item))}</td><td>{item.destination}</td><td>{displayPrice(item)}</td>
             <td><span className={css.status} data-value={item.publication}>{labels[item.publication]}</span></td>
             <td><span className={css.status} data-value={item.salesStatus}>{selling[item.salesStatus]}</span></td><td>{dateTime(item.updatedAt)}</td>
             <td><details><summary aria-label={t('Thao tác','작업')}>⋯</summary>

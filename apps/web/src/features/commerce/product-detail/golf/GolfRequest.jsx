@@ -1,3 +1,4 @@
+import { marketSummary } from '../../../../pages/Marketplace/marketplaceData.js';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BriefcaseBusiness, MessageCircle, Minus, Plus, Sunrise, Sun, Clock3 } from 'lucide-react';
@@ -50,8 +51,10 @@ export default function GolfRequest({product, locale, tr, openNewConsultation}) 
     }
   }
   const busy = state === 'saving';
+  const summary = marketSummary(product, locale);
   return <form className="gf-form" onSubmit={submit} onChange={() => setState('')}>
     <h2>{tr('나만의 골프 여행','Lên kế hoạch chơi Golf')}</h2>
+    <strong>{summary.primaryText} {summary.basisText}</strong>
     <p>{tr('희망 일정을 알려주세요. 예약이 확정되지는 않습니다.','Chia sẻ mong muốn của bạn. Thao tác này không xác nhận đặt sân.')}</p>
     <fieldset disabled={busy}>
       <div className="gf-pair">

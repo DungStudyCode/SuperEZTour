@@ -1,3 +1,4 @@
+import { marketCategories } from '@superez/contracts/marketplace';
 const categories = [
   {
     id: 'private-tours',
@@ -65,12 +66,15 @@ const categories = [
   },
 ];
 
-// Editorial navigation metadata. No product inventory or purchase availability is inferred from a link.
-export const productCategories = categories.map(({ id, navigation = null, ...category }) => ({
-  id,
-  image: `/assets/home/product-collection/${id}.jpg`,
-  visible: true,
-  saleStatus: 'not-open',
-  ...category,
-  navigation,
-}));
+export const productCategories = marketCategories.map(({id,name,order}) => {
+  const asset = id === 'daily-tours' ? 'experiences' : id;
+  const original = categories.find(c => c.id === asset);
+  const description = id === 'honeymoon'
+    ? {ko:'둘만의 특별한 신혼여행',vi:'Kỳ trăng mật dành cho hai người'}
+    : id === 'daily-tours' ? {ko:'하루 동안 즐기는 현지 여행',vi:'Khám phá điểm đến trong ngày'} : original.description;
+  return {
+    id, name, order, description, visible:true, saleStatus:'not-open',
+    navigation:original?.navigation ?? null,
+    image:id === 'honeymoon' ? '/assets/home/hero/phu-quoc.webp' : '/assets/home/product-collection/' + asset + '.jpg',
+  };
+});

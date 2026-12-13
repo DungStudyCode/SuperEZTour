@@ -1,3 +1,4 @@
+import { priceFallback } from '@superez/contracts/marketplace';
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -154,25 +155,8 @@ export function AccommodationList() {
   const displayName = (row: AccommodationItem) =>
     t(row.nameVi || row.nameKo || row.slug, row.nameKo || row.nameVi || row.slug);
 
-  const renderPrice = (row: AccommodationItem) => {
-    if (row.priceMode === 'quote-only') {
-      return <span className={css.mutedCell}>{t('Liên hệ', '요금 문의')}</span>;
-    }
-    if (row.priceAmount != null && row.priceAmount > 0) {
-      const currency = row.priceCurrency ?? 'KRW';
-      const formatted = new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN', {
-        style: 'currency',
-        currency,
-        maximumFractionDigits: 0,
-      }).format(row.priceAmount);
-      const prefix = row.priceMode === 'starting' ? t('Từ ', '최저 ') : '';
-      return <>
-        <span className={css.priceValue}>{prefix}{formatted}</span>
-        <span className={css.priceUnit}>{t('/ phòng / đêm', '/ 객실 / 1박')}</span>
-      </>;
-    }
-    return <span className={css.mutedCell}>{t('Liên hệ', '요금 문의')}</span>;
-  };
+  const renderPrice = (row: AccommodationItem) =>
+    <span className={css.mutedCell}>{priceFallback(row,locale)}</span>;
 
   async function togglePublish(item: AccommodationItem, action: 'publish' | 'unpublish') {
     setBusy(true);

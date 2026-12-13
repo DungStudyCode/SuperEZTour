@@ -1,3 +1,4 @@
+import { marketSummary } from '../../../pages/Marketplace/marketplaceData.js';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   X,
@@ -207,7 +208,8 @@ const TourQuickPreview = ({
     : tour.itineraryRouteVi || tour.itineraryRouteKr || [];
 
   // Price
-  const priceFrom = isKorean ? tour.priceFromKr : tour.priceFromVi;
+  const summary = marketSummary(tour, isKorean ? 'ko' : 'vi');
+  const priceFrom = summary.isQuoteRequired ? null : [summary.primaryText, summary.basisText].join(' ');
   const priceSubtext = isKorean
     ? tour.priceSubtextKr ||
       t('tourPreview.priceSubtext', '출발일, 인원 및 선택 서비스에 따라 요금이 달라질 수 있습니다.')
@@ -425,15 +427,11 @@ const TourQuickPreview = ({
         <div className="tour-preview-footer">
           {/* Left: Reference Pricing */}
           <div className="preview-footer-price">
-            <span className="price-label">
-              {t('tourPreview.priceFromLabel', isKorean ? '맞춤 견적 기준' : 'Giá tham khảo từ')}
-            </span>
+
             {priceFrom ? (
               <div className="price-main-line">
                 <span className="price-amount">{priceFrom}</span>
-                <span className="price-unit">
-                  {t('tourPreview.priceUnit', isKorean ? '/ 1인' : '/ khách')}
-                </span>
+
               </div>
             ) : (
               <div className="price-main-line">
