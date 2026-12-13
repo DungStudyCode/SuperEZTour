@@ -61,9 +61,9 @@ export function basisLabel(price, locale) {
   return locale === 'ko' ? `${label} (${group}인 기준)` : `${label} (nhóm ${group} khách)`;
 }
 
-export function formatCatalogPriceAmount(price, locale) {
+export function formatCatalogPriceAmount(price, locale,id) {
   if (!price || !Number.isSafeInteger(price.amount) || price.amount <= 0) return null;
-  return moneyText(price.amount,price.currency,locale);
+  return moneyText(price.amount,price.currency,locale,1,id);
 }
 
 export function privateTourSalesLabel(status, locale) {
@@ -114,7 +114,7 @@ export function marketSummary(product, locale) {
   if (!price) return {primaryText:priceFallback(product, locale),basisText:'',isQuoteRequired:true};
   const prefix = price.mode === 'starting' ? (locale === 'ko' ? '최저 ' : 'Từ ') : '';
   return {
-    primaryText:prefix + formatCatalogPriceAmount(price, locale),
+    primaryText:prefix + formatCatalogPriceAmount(price, locale,product.id),
     basisText:price.unit ? '/ ' + basisLabel(price, locale) : '',
     isQuoteRequired:false,
   };

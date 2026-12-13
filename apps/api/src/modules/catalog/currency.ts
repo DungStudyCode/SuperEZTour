@@ -1,8 +1,8 @@
-import type {Pool,PoolClient} from 'pg';
+import type {PoolClient} from 'pg';
 import {ApiError} from '../../shared/errors.ts';
 import type {CurrencyPolicy} from '@superez/contracts/marketplace';
 
-export async function currencyPolicy(db: Pool|PoolClient) {
+export async function currencyPolicy(db: Pick<PoolClient,'query'>) {
  const {rows}=await db.query<CurrencyPolicy>('SELECT revision,rate::float8 AS rate,step FROM superez_catalog.currency_policy ORDER BY revision DESC LIMIT 1');
  return rows[0]??null;
 }

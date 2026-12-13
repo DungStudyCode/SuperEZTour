@@ -1,3 +1,4 @@
+import {golfPrices,saveMarket} from '../catalog/market-prices.ts';
 import type {PoolClient} from 'pg';
 import {randomUUID} from 'node:crypto';
 import {ApiError} from '../../shared/errors.ts';
@@ -112,7 +113,15 @@ export async function golfRead(db:DB,id:string,preview=false){
   const {rows:[row]}=await db.query(base+' AND p.id=$1',[id]);
   if(!row)throw new ApiError(404,'NOT_FOUND');
   const {document:d,golf,minimum}=golfDocument(row.document,false);
-  if(!preview)return {...row,document:d};
+  const prices=await golfPrices(db,id);
+  if(!preview)return {...row,document:{...d,course:{...d.course,packages:d.course.packages.map(p=>{
+    const market=prices.get(p.key);
+    return {...p,market:market?{method:market.method,manualKrw:market.manualKrw,version:market.version}:{method:'automatic',manualKrw:null,version:0}};
+  })}}};
+  for(const p of golf.packages){
+    const market=prices.get(p.key);
+    if(market?.method==='manual')Object.assign(p.price,{manualKrw:market.manualKrw});
+  }
   const media=d.gallery.map(a=>({id:a.id,kind:'image',url:'/api/v1/admin/catalog/media/'+a.id,alt:a.alt}));
   return {id,categoryId:'golf',slug:row.slug,revision:row.revision,name:d.name,summary:d.summary,overview:d.overview,
     destinationIds:[d.destination],media,cover:media.find(a=>a.id===d.coverId),golf,
@@ -160,6 +169,15 @@ export async function saveGolf(db:PoolClient,actor:string,body:unknown){
   for(const placement of d.placements)await db.query('INSERT INTO superez_catalog.product_placements(product_id,placement,position) VALUES($1,$2,0)',[id,placement]);
   await db.query('INSERT INTO superez_catalog.admin_product_audit(product_id,revision,actor_id,action) VALUES($1,$2,$3,$4)',
     [id,saved.revision,actor,!input.id?'created':live?'published':publication==='unpublished'?'unpublished':'updated']);
+  const previousPrices=await golfPrices(db,id);
+  for(const raw of list(obj(obj(input.document).course).packages,25)){
+    const p=obj(raw);
+    if(!p.market)continue;
+    const market=obj(p.market),packageKey=key(p.key),existing=previousPrices.get(packageKey);
+    if(!existing&&!market.manualKrw&&market.method==='manual'&&(!live||p.active===false))continue;
+    if(existing?.method===market.method&&(market.method==='automatic'||existing.manualKrw===market.manualKrw))continue;
+    await saveMarket(db,actor,{id,packageKey,method:market.method as 'manual'|'automatic',manualKrw:market.manualKrw as number|null,cost:null,version:market.version as number});
+  }
   return golfRead(db,id);
 }
 

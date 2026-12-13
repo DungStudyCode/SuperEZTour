@@ -1,4 +1,4 @@
-import CurrencySettings from '../CurrencySettings';
+import {MarketFields,type Market} from '../MarketPricing';
 import {ArrowLeft,ArrowRight,Car,ChevronDown,ChevronRight,CheckCircle2,Club,CloudUpload,Copy,Eye,EyeOff,FileText,Flag,Footprints,Globe,House,Images,Info,LayoutGrid,LockKeyhole,MapPin,Maximize2,Moon,Pencil,Plus,RefreshCw,Save,Search,Shirt,ShoppingBag,ShowerHead,Star,Tags,Trash2,Utensils,X} from 'lucide-react';
 import CourseMap from './CourseMap';
 import {useEffect,useState,useRef} from 'react';
@@ -16,7 +16,7 @@ type Pair={ko:string;vi:string};
 type Pin={lat:number;lng:number};
 type Photo={id:string;key:string;alt:Pair};
 type Amenity={key:string;title:Pair;description:Pair;assetIds:string[]};
-type Deal={key:string;title:Pair;description:Pair;conditions:Pair;active:boolean;hotelTransfer:boolean;
+type Deal={market?:Market;key:string;title:Pair;description:Pair;conditions:Pair;active:boolean;hotelTransfer:boolean;
  price:{amount:number|null};cost:number|null;supplier:string;includes:Pair[];excludes:Pair[]};
 type Doc={destination:string;name:Pair;summary:Pair;overview:Pair;gallery:Photo[];coverId:string;placements:string[];
  course:{facts:{holes:number|null;par:number|null;terrain:Pair;designer:string;lengthMeters:number|null;openedYear:number|null;nightGolf:boolean};
@@ -58,6 +58,7 @@ export function GolfList(){
      const x=await api.get<RecordData>(path+'/'+row.id,'golf');
      if(x.revision!==row.revision){await data.refetch();throw new Error('STALE_REVISION')}
      if(copy){
+       for(const p of x.document.course.packages)if(p.market)p.market.version=0;
        x.id=undefined;x.revision=undefined;x.publication='draft';
        const n=x.document.name;x.document.name=pair(n.vi+' (bản sao)',n.ko+' (복사본)');
      }else x.publication='unpublished';
@@ -67,7 +68,7 @@ export function GolfList(){
  }
  return <div className="ag ag-list">
  <Heading title={t('Quản lý Golf','골프 관리')} subtitle={t('Quản lý sân, gói dịch vụ và giá bán theo golfer.','골프장과 패키지, 1인 요금을 관리하세요.')} action={<Link className="ag-save" to={home+'/new'}><Plus size={18}/>{t('Thêm sân Golf','골프장 추가')}</Link>}/>
- <CurrencySettings/>
+ <Link to="/settings/currency">{t("Cài đặt tỷ giá","환율 설정")}</Link>
  <section>
  <div className="ag-toolbar">
  <div className="g3-search"><Search size={17}/><input type="search" aria-label={t('Tìm sân','골프장 검색')} placeholder={t('Tìm tên sân bằng tiếng Việt hoặc tiếng Hàn','골프장 이름 검색')} value={q} onChange={e=>query(e.target.value)}/></div>
@@ -124,7 +125,7 @@ function Editor({initial}:{initial:RecordData}){
  if(!d.coverId)issues.push([1,t('Ảnh đại diện','대표 이미지')]);
  const duplicate=(v:Amenity)=>c.facilities.some(a=>a!==v&&(['vi','ko'] as const).some(k=>a.title[k].trim()&&a.title[k].trim().toLowerCase()===v.title[k].trim().toLowerCase()));
  if(c.facilities.some(a=>missing(a.title)||duplicate(a)))issues.push([2,t('Tên tiện ích thiếu hoặc trùng','시설명 누락 또는 중복')]);
- if(!c.packages.some(p=>p.active)||c.packages.some(p=>p.active&&(!p.price.amount||missing(p.title)||[...p.includes,...p.excludes].some(missing))))issues.push([3,t('Gói hoạt động cần giá bán và nội dung KO/VI','활성 패키지 요금 및 번역')]);
+ if(!c.packages.some(p=>p.active)||c.packages.some(p=>p.active&&(!p.price.amount||(p.market?.method==="manual"&&!p.market.manualKrw)||missing(p.title)||[...p.includes,...p.excludes].some(missing))))issues.push([3,t('Gói hoạt động cần giá bán và nội dung KO/VI','활성 패키지 요금 및 번역')]);
  if(c.commonExclusions.some(missing)||c.servicePolicy.some(p=>missing(p.title)||missing(p.description)))issues.push([4,t('Nội dung chính sách KO/VI','정책 번역')]);
  useEffect(()=>{
    if(!dirty)return;
@@ -280,16 +281,17 @@ function Editor({initial}:{initial:RecordData}){
  <b>{i+1}. {p.title[l]||t('Gói mới','새 패키지')}</b><span className={'ag-state '+(p.active?'published':'')}>{p.active?t('Hoạt động','사용'):t('Đã ẩn','숨김')}</span><strong>{currency(p.price.amount)}</strong><ChevronDown size={17}/></summary>
  <article><div className="ag-row"><label><input type="checkbox" checked={p.active} onChange={e=>{p.active=e.target.checked;note()}}/>{t('Hoạt động','사용')}</label>
  <label><input type="checkbox" checked={p.hotelTransfer} onChange={e=>{p.hotelTransfer=e.target.checked;note()}}/>{t('Đưa đón','픽업')}</label>
- <button onClick={()=>{const clone=structuredClone(p);clone.key=uid();clone.active=false;clone.title=pair(p.title.vi+' (bản sao)',p.title.ko+' (복사본)');c.packages.splice(i+1,0,clone);note()}}><Copy size={15}/>{t('Nhân bản','복제')}</button>{order(c.packages,i)}</div>
+ <button onClick={()=>{const clone=structuredClone(p);clone.key=uid();if(clone.market)clone.market.version=0;clone.active=false;clone.title=pair(p.title.vi+' (bản sao)',p.title.ko+' (복사본)');c.packages.splice(i+1,0,clone);note()}}><Copy size={15}/>{t('Nhân bản','복제')}</button>{order(c.packages,i)}</div>
  {bi(t('Tên gói','패키지명'),p.title,false,false,p.active)}{bi(t('Mô tả','설명'),p.description)}
  <div className="ag-finance"><b><LockKeyhole size={15}/>{t('Tài chính theo golfer · Chỉ nội bộ xem giá vốn và lợi nhuận','1인 요금 · 원가 및 이익은 내부 전용')}</b>
- <div className="ag-grid">{priceField(t('Giá bán','판매가'),p.price.amount,n=>p.price.amount=n,p.active)}
- {priceField(t('Giá vốn','원가'),p.cost,n=>p.cost=n)}
+ <div className="ag-grid">{priceField(t('Giá bán VNĐ','판매가 VND'),p.price.amount,n=>p.price.amount=n,p.active)}
+ {priceField(t('Giá vốn VNĐ','원가 VND'),p.cost,n=>p.cost=n)}
  <label>{t('Nhà cung cấp nội bộ','공급사')}<input value={p.supplier} onChange={e=>{p.supplier=e.target.value;note()}}/></label>
- <label>{t('Lợi nhuận gộp','매출 총이익')}<output className={(profits[i]??0)<0?'loss':''}>{currency(profits[i])}</output></label></div></div>
+ <label>{t('Lợi nhuận gộp','매출 총이익')}<output className={(profits[i]??0)<0?'loss':''}>{currency(profits[i])}</output></label></div>
+ <MarketFields amount={p.price.amount} cost={p.cost} value={p.market??{method:"manual",manualKrw:null,version:0}} change={v=>{p.market=v;note()}}/></div>
  {lines(t('Bao gồm','포함'),p.includes)}{lines(t('Không bao gồm','불포함'),p.excludes)}
  {bi(t('Điều kiện riêng','개별 조건'),p.conditions,true)}</article></details>)}
- <button onClick={()=>{c.packages.push({key:uid(),active:true,hotelTransfer:false,title:pair(),description:pair(),price:{amount:null},cost:null,supplier:'',includes:[],excludes:[],conditions:pair()});note()}}><Plus size={16}/>{t('Thêm gói','패키지 추가')}</button></section>}
+ <button onClick={()=>{c.packages.push({market:{method:"manual",manualKrw:null,version:0},key:uid(),active:true,hotelTransfer:false,title:pair(),description:pair(),price:{amount:null},cost:null,supplier:'',includes:[],excludes:[],conditions:pair()});note()}}><Plus size={16}/>{t('Thêm gói','패키지 추가')}</button></section>}
  {tab===4&&<section><h3><FileText/>{tabs[4]}</h3>{lines(t('Không bao gồm chung','공통 불포함'),c.commonExclusions)}
  {c.servicePolicy.map((p,i)=><article key={i}><div className="ag-row"><b>{i+1}. {p.title[l]}</b>{order(c.servicePolicy,i)}</div>{bi(t('Tiêu đề','제목'),p.title,false,false,true)}{bi(policy,p.description,true,false,true)}</article>)}
  <div className="ag-row">{[pair('Điều kiện sử dụng','이용 조건'),pair('Đổi lịch và hủy','변경 및 취소'),pair('Lưu ý','유의사항')].map(label=>

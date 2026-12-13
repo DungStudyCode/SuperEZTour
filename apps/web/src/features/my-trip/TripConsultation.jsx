@@ -1,4 +1,4 @@
-import {rateRevision} from '../commerce/displayCurrency.js';
+import {estimateContext} from '../commerce/displayCurrency.js';
 import { useCustomerAccount } from '../customer-account/CustomerAccount';
 import { useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, MessageSquare, RefreshCw, Send } from 'lucide-react';
@@ -70,7 +70,7 @@ export default function TripConsultation({
                 quantity: item.quantity,
                 observedProductRevision: item.observedProductRevision,
                 estimate: result.money
-                  ? { rateRevision:rateRevision(), pricingRevision: result.pricingRevision, ...result.money }
+                  ? { ...estimateContext(locale,item.productId,item.categoryId==="golf"?item.configuration.packageId:""), pricingRevision: result.pricingRevision, amount:result.money.amount,currency:result.money.currency }
                   : null,
               };
             }),

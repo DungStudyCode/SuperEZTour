@@ -150,7 +150,7 @@ export default function PremiumProductCard({
   const salesLabel = product.illustrative ? (isKo ? '상품 예시' : 'Sản phẩm minh họa') :
     product.categoryId === 'private-tours' || isPaused
     ? privateTourSalesLabel(product.salesStatus, locale) : '';
-  const priceText = hidePrice ? null : formatCatalogPriceAmount(price, locale);
+  const priceText = hidePrice ? null : formatCatalogPriceAmount(price, locale,product.id);
   const unitText = price?.unit ? basisLabel(price, locale) : '';
   const isStarting = price?.mode === 'starting';
 

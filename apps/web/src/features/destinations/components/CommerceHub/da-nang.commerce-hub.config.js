@@ -233,7 +233,7 @@ export function formatCanonicalProductPrice(product, locale) {
   }
 
   const price = marketPrice(product);
-  const amountText = price ? formatCatalogPriceAmount(price, locale) : null;
+  const amountText = price ? formatCatalogPriceAmount(price, locale,product.id) : null;
 
   if (!price || !amountText) {
     return {

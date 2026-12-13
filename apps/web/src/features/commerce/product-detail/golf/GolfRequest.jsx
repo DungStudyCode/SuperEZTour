@@ -1,4 +1,4 @@
-import {rateRevision} from '../../displayCurrency.js';
+import {estimateContext} from '../../displayCurrency.js';
 import { catalogPaths,useCatalog } from '../../../../pages/Marketplace/catalogClient';
 import { normalizeConfiguration } from '@superez/contracts/my-trip';
 import {seoulToday} from '@superez/contracts';
@@ -51,7 +51,7 @@ export default function GolfRequest({product, locale, tr, openNewConsultation, s
       const golfSnapshot=selected ? {
         tripId:crypto.randomUUID(),destinationIds:[destinationId],requestKind:'SERVICES',
         items:[{itemId:crypto.randomUUID(),productId:product.id,categoryId:'golf',destinationId,
-          configuration:config,quantity:1,observedProductRevision:product.revision,estimate:{...estimate,rateRevision:rateRevision()}}],
+          configuration:config,quantity:1,observedProductRevision:product.revision,estimate:{...estimate,...estimateContext(locale,product.id,selected.key)}}],
       } : undefined;
       openNewConsultation({destinationId,source:'direct',golfRequest:true,golfSnapshot,departureDate:serviceDate,travelers:String(players),specialRequests,
         tripSnapshot:{destinationId,departureDate:serviceDate,guests:{adults:players,children:0}}});

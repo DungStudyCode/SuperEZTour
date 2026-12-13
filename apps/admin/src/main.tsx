@@ -1,3 +1,4 @@
+import {CurrencyPage,PriceManagement} from './features/products/MarketPricing';
 import {LocaleProvider} from './app/locale';
 import ReactDOM from 'react-dom/client';
 import {lazy,Suspense} from 'react';
@@ -42,6 +43,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(<QueryClientProvide
  <Route path="customers/:customerId?" element={<AdminOnly><Customers/></AdminOnly>}/>
  <Route path="notifications" element={<NotificationCenter/>}/>
  <Route path="employees" element={<AdminOnly><Employees/></AdminOnly>}/><Route path="account" element={<Account/>}/>
+ <Route path="settings/currency" element={<AdminOnly><CurrencyPage/></AdminOnly>}/>
+ <Route path="products/prices" element={<AdminOnly><PriceManagement/></AdminOnly>}/>
  <Route path="products" element={<AdminOnly><ProductList/></AdminOnly>}/>
  <Route path="products/:category" element={<AdminOnly><ProductList/></AdminOnly>}/>
  <Route path="products/:category/new" element={<AdminOnly><ProductEditor/></AdminOnly>}/>

@@ -611,7 +611,7 @@ function ConfigurationPanel({ product, locale, tr, formatPriceBasis, selection, 
 
   const price = marketPrice(product);
   const hasAmount = Number.isSafeInteger(price?.amount) && price.amount > 0;
-  const formattedPrice = hasAmount ? formatCurrencyAmount(price.amount, price.currency, locale) : null;
+  const formattedPrice = hasAmount ? formatCurrencyAmount(price.amount, price.currency, locale,1,product.id) : null;
   const priceUnit = hasAmount ? formatPriceBasis({ ...price, groupSize: null }, locale) : null;
 
   const priceCondition = !hasAmount

@@ -58,7 +58,7 @@ function Course(props) {
   const show=i=>{setIndex(i);dialog.current.showModal()};
   const q=encodeURIComponent(location.pin ? location.pin.lat+','+location.pin.lng : location.mapsQuery||location.address[l]||"");
   const details=[facts.designer,facts.lengthMeters&&facts.lengthMeters.toLocaleString(l)+' m',facts.openedYear&&tr(facts.openedYear+'년 개장','Khai trương '+facts.openedYear),facts.nightGolf&&tr('야간 골프','Golf ban đêm')].filter(Boolean);
-  const money=(value,units=1)=>moneyText(value,selected?.price.currency,l,units);
+  const money=(value,units=1,pkg=selected)=>moneyText(value,pkg?.price.currency,l,units,product.id,pkg?.key,pkg?.price.manualKrw);
   return <main className="gf gc">
     <nav className="gf-trail"><Link to={returnTo}><ArrowLeft size={16}/>{tr('상품 둘러보기','Khám phá sản phẩm')}</Link> / <Link to="/marketplace?category=golf">{tr('골프','Golf')}</Link> / {place}</nav>
     <div className={'gc-gallery '+(images.length>=4?'gc-mosaic':'')}>
@@ -87,7 +87,7 @@ function Course(props) {
         {selected&&<><section><h2>{tr('라운드 패키지','Gói dịch vụ')}</h2>
           <div className="gc-offers">{packages.map(p=><button key={p.key} aria-pressed={p===selected} onClick={()=>setSelected(p)}>
             <b>{p.title[l]}</b><span>{p.description[l]}</span>
-            <strong>{money(p.price.amount)}</strong>{pricing.displayPriceLabel[l]}
+            <strong>{money(p.price.amount,1,p)}</strong>{pricing.displayPriceLabel[l]}
           </button>)}</div><p>{pricing.quoteNotice[l]}</p>
         </section>
         <section aria-live="polite"><h2>{selected.title[l]}</h2>

@@ -1,4 +1,4 @@
-import {convertedItem} from '../commerce/displayCurrency.js';
+import {convertedItem,formattedMoney} from '../commerce/displayCurrency.js';
 import { marketCategory, priceFallback } from '@superez/contracts/marketplace';
 import { marketSummary } from '../../pages/Marketplace/marketplaceData';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -89,12 +89,7 @@ const CATEGORY_FALLBACK_LABELS = Object.freeze({
 });
 
 function formatLine(item,money,locale){const {amount,currency}=convertedItem(item,money,locale);return formatMoney(amount,currency,locale)}
-function formatMoney(amount, currency, locale) {
-  return new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN', {
-    style: 'currency',
-    currency,
-  }).format(amount);
-}
+const formatMoney=formattedMoney;
 
 function formatExpiryDays(updatedAt) {
   if (!updatedAt) return 30;

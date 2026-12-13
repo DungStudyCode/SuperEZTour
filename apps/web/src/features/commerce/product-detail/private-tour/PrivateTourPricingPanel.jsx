@@ -43,7 +43,7 @@ function GuestStepper({ label, value, decrease, increase, minusDisabled, plusDis
   </div>;
 }
 
-function PriceBreakdown({ config, result, tr, locale, format }) {
+function PriceBreakdown({ product, adults, config, result, tr, locale, format }) {
   const breakdown = result.breakdown;
   const season = config.seasons.find(item => item.id === breakdown.matchedSeasonId);
   const rows = [
@@ -57,7 +57,7 @@ function PriceBreakdown({ config, result, tr, locale, format }) {
   ];
   return <dl className="tour-pricing-breakdown">
     {rows.filter(([, , amount, visible]) => visible && amount !== null).map(([id, name, amount]) =>
-      <div key={id}><dt>{name}</dt><dd>{amount === 0 ? tr('포함', 'Đã bao gồm') : format(amount)}</dd></div>)}</dl>;
+      <div key={id}><dt>{name}</dt><dd>{amount === 0 ? tr('포함', 'Đã bao gồm') : id==='base'?money(amount,config.currency,locale,result.unit==='group'?1:adults,product.id):format(amount)}</dd></div>)}</dl>;
 }
 
 export default function PrivateTourPricingPanel({ product, locale, tr, onPricingConditions }) {
@@ -155,7 +155,7 @@ export default function PrivateTourPricingPanel({ product, locale, tr, onPricing
   return <aside className="pd-config private-tour-config pa3-panel tour-pricing" id="product-config">
     {!missing && <div className="pa3-head">
       <div className="pa3-price-row" aria-live="polite">
-        <strong className="pa3-price-main">{contactRequired ? contactPrice : unitAmount > 0 ? format(unitAmount)
+        <strong className="pa3-price-main">{contactRequired ? contactPrice : unitAmount > 0 ? money(unitAmount,config.currency,locale,1,product.id)
           : quoteOnly ? tr('별도 견적', 'Báo giá riêng') : reference.primaryText}</strong>
         {unitAmount > 0 ? <span className="pa3-price-unit">/ {unit}</span>
           : !contactRequired && !quoteOnly && <span className="pa3-price-unit">{reference.basisText}</span>}
@@ -259,10 +259,10 @@ export default function PrivateTourPricingPanel({ product, locale, tr, onPricing
               {taxText && <small>{taxText}</small>}
             </span>
             <strong className="pa3-summary-value" aria-live="polite">{contactRequired ? contactPrice : hasTotal
-              ? format(result.total) : quoteOnly ? tr('별도 견적', 'Báo giá riêng') : '—'}</strong>
+              ? money(result.total,config.currency,locale,groupPrice?1:selection.adults,product.id) : quoteOnly ? tr('별도 견적', 'Báo giá riêng') : '—'}</strong>
             {hasTotal && <ChevronDown size={16} className="tour-pricing-total-arrow" aria-hidden="true" />}
           </summary>
-          {hasTotal && <PriceBreakdown config={config} result={result} tr={tr} locale={locale} format={format} />}
+          {hasTotal && <PriceBreakdown product={product} adults={adults} config={config} result={result} tr={tr} locale={locale} format={format} />}
         </details>
       </>}
       {message && <p className="tour-pricing-status" role="status">{message}</p>}

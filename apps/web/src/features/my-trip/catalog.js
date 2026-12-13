@@ -121,7 +121,7 @@ export async function refreshItem(item, signal) {
     }
     return {
       state: 'VALID',
-      money: { amount: data.total, currency: data.currency },
+      money: { amount: data.total, currency: data.currency,units:data.unit==="person"?adults:1 },
       pricingRevision: data.revision,
       coverUrl,
     };

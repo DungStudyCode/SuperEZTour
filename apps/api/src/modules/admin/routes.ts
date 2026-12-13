@@ -1,3 +1,4 @@
+import {marketAdmin,updateMarket} from '../catalog/market-prices.ts';
 import {currencyPolicy,setCurrency} from '../catalog/currency.ts';
 import {golfList,golfRead,saveGolf,locateGolf,golfDocument} from './golf.ts';
 import { registerCustomerAdmin } from '../customer/admin.ts';
@@ -247,6 +248,12 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
   }
 
   if (catalogDrafts) {
+    route('GET','/catalog/market-prices','admin',{},{},()=>marketAdmin(pool));
+    route('POST','/catalog/market-prices','admin',{body:{type:'object',additionalProperties:false,
+      required:['id','packageKey','method','manualKrw','version','cost'],properties:{
+        id:{type:'string',pattern:'^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$'},packageKey:{const:''},method:{enum:['manual','automatic']},
+        manualKrw:{type:['integer','null']},version:{type:'integer'},cost:{type:['integer','null']}
+      }}},{},(request,_reply,actor)=>inside(request,actor!,true,(db,current)=>updateMarket(db,current.id,request.body as Parameters<typeof updateMarket>[2])));
     route('GET','/catalog/currency','admin',{},{},async()=>({policy:await currencyPolicy(pool)}));
     route('POST','/catalog/currency','admin',{body:{type:'object',additionalProperties:false,required:['rate','revision','step'],properties:{
       rate:{type:'number',minimum:0.000001,maximum:999999.999999},revision:{type:'integer',minimum:0},step:{enum:[1,10,100,1000]}

@@ -1,5 +1,6 @@
+import {marketRows} from '../catalog/market-prices.ts';
 import {currencyPolicy} from '../catalog/currency.ts';
-import {displayMoney,tripMoney,tripUnits} from '@superez/contracts/marketplace';
+import {priceForMarket,tripMoney,tripUnits} from '@superez/contracts/marketplace';
 import {readCourse,estimateGolf} from '../catalog/golf.ts';
 ﻿import { KNOWN_DESTINATIONS } from '@superez/contracts';
 import { normalizeConfiguration, tripFields } from '@superez/contracts/my-trip';
@@ -16,7 +17,7 @@ export interface MyTripRequest {
   items: {
     itemId: string; productId: string; categoryId: string; destinationId: string;
     configuration: Record<string, unknown>; quantity: number; observedProductRevision: number;
-    estimate: { rateRevision?:number; pricingRevision: number; amount: number; currency: string } | null;
+    estimate: { rateRevision?:number;marketVersion?:number;displayCurrency?:'VND'|'KRW'; pricingRevision: number; amount: number; currency: string } | null;
   }[];
 }
 
@@ -38,7 +39,7 @@ export const myTripSchema = object({
     quantity: { type: 'integer', minimum: 1, maximum: 999 },
     observedProductRevision: revision,
     estimate: { anyOf: [{ type: 'null' }, {...object({
-      rateRevision:{type:'integer',minimum:0},pricingRevision: revision, amount: { type: 'number', exclusiveMinimum: 0 }, currency: { enum: ['KRW', 'VND', 'USD'] },
+      displayCurrency:{enum:['VND','KRW']},marketVersion:{type:'integer',minimum:0},rateRevision:{type:'integer',minimum:0},pricingRevision: revision, amount: { type: 'number', exclusiveMinimum: 0 }, currency: { enum: ['KRW', 'VND', 'USD'] },
     }),required:['pricingRevision','amount','currency']}] },
   }) },
 });
@@ -72,6 +73,7 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
     if (!product) reject(path, 'PRODUCT_UNAVAILABLE');
     if (product.revision !== item.observedProductRevision) reject(path, 'PRODUCT_CHANGED');
     let estimate = null;
+    let units=tripUnits(item);
     let golf;
     const course=item.categoryId==='golf'?readCourse(product.content):undefined;
     if (item.categoryId === 'private-tours') {
@@ -80,6 +82,7 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
       let price;
       try { price = estimateTourPricing(product.configuration, { adults, childAges, departureDate, packageId, surchargeIds }, true); }
       catch (error) { if (!(error instanceof ApiError)) throw error; reject(path, error.code); }
+      units=price.unit==='person'?adults:1;
       if (price.total !== null) estimate = { amount: price.total, currency: price.currency, pricingRevision: product.pricing_revision };
     } else if(course) {
       const selected=course.packages.find(p=>p.key===configuration.packageId);
@@ -98,7 +101,11 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
       if(fixed)estimate={...fixed,pricingRevision:product.revision};
     }
     if(item.estimate?.rateRevision!==undefined && item.estimate.rateRevision!==(policy?.revision??0))reject(path,'ESTIMATE_CHANGED');
-    const priceSnapshot=estimate?{...displayMoney(estimate.amount,estimate.currency,locale,policy,tripUnits(item)),
+    const offer=estimate?(await marketRows(db,policy,false,item.productId)).find(row=>row.packageKey===(item.categoryId==='golf'?configuration.packageId??'':'')):undefined;
+    if(item.estimate?.marketVersion!==undefined&&item.estimate.marketVersion!==(offer?.version??0))reject(path,'ESTIMATE_CHANGED');
+    const target=item.estimate?.displayCurrency??(locale==='ko'?'KRW':'VND');
+    const priceSnapshot=estimate?{...priceForMarket(estimate,target,policy,offer,units),
+      method:offer?.method??'automatic',marketVersion:offer?.version??0,units,unitKrw:offer?.krw??null,
       baseAmount:estimate.amount,baseCurrency:estimate.currency,pricingRevision:estimate.pricingRevision,
       rate:policy?.rate??null,rateRevision:policy?.revision??null,roundingStep:policy?.step??null}:null;
     if (item.estimate?.amount !== estimate?.amount || item.estimate?.currency !== estimate?.currency

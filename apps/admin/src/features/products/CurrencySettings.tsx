@@ -13,7 +13,7 @@ export default function CurrencySettings(){
  const query=useQuery({queryKey,queryFn:({signal})=>api.get<Response>(path,'golf',signal),refetchOnWindowFocus:false});
  const [busy,lock]=useState(false),[error,fail]=useState<unknown>(),[saved,done]=useState(false);
  const policy=query.data?.policy;
- return <details className="ag-fx"><summary><ArrowRightLeft size={17}/>{t('Tỷ giá chung cho tất cả sản phẩm','전체 상품 공통 환율')}
+ return <details open className="ag-fx"><summary><ArrowRightLeft size={17}/>{t('Tỷ giá chung cho tất cả sản phẩm','전체 상품 공통 환율')}
  <strong>{policy?'1 KRW = '+policy.rate+' VND':t('Chưa thiết lập','미설정')}</strong></summary>
  {query.isError?<ErrorMessage error={query.error}/>:query.data&&<form key={policy?.revision??0} onChange={()=>done(false)} onSubmit={async e=>{
    e.preventDefault();

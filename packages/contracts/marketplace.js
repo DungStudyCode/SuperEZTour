@@ -83,3 +83,19 @@ export function displayMoney(amount,currency,locale,policy,units=1){
 }
 
 export {golfMapStyle,addGolfRelief,showGolfRelief} from './terrain.js';
+
+// Use the catalog unit for manual pricing. Seasonal adjustments and extras
+// remain denominated in the original currency.
+export function priceForMarket(money,target,policy,offer,units=1){
+ const {currency,amount}=money;
+ if(target===currency)return {amount,currency};
+ if(amount<0){const r=displayMoney(-amount,currency,target==="KRW"?"ko":"vi",policy);return {...r,amount:-r.amount}}
+ if(target==='KRW'&&currency==='VND'&&offer?.krw>0&&Number.isSafeInteger(units)&&units>0){
+   const delta=amount-offer.amount*units;
+   if(!delta)return {amount:offer.krw*units,currency:target};
+   const adjustment=displayMoney(Math.abs(delta),'VND','ko',policy);
+   const total=offer.krw*units+Math.sign(delta)*adjustment.amount;
+   if(adjustment.currency==='KRW'&&Number.isSafeInteger(total)&&total>0)return {amount:total,currency:target};
+ }
+ return displayMoney(amount,currency,target==='KRW'?'ko':'vi',policy,units);
+}

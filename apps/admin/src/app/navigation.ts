@@ -17,11 +17,12 @@ export const navigation:{title:string;links:NavigationLink[]}[]=[
   {title:'Kinh doanh',links:[
     {path:'/leads',label:'Yêu cầu tư vấn',icon:ContactRound},
     {path:'/customers',label:'Khách hàng',icon:UsersRound,admin:true},
-    {path:'/products',label:'Quản lý sản phẩm',icon:Package,children:[{path:'/products',label:'Tất cả sản phẩm'},...productNavigation],admin:true},
+    {path:'/products',label:'Quản lý sản phẩm',icon:Package,children:[{path:'/products',label:'Tất cả sản phẩm'},{path:'/products/prices',label:'Giá theo thị trường'},...productNavigation],admin:true},
     {...deferred[0],admin:true},
   ]},
   {title:'Quản trị website',links:deferred.slice(1,4).map(link=>({...link,admin:true}))},
   {title:'Hệ thống',links:[
+    {path:'/settings/currency',label:'Cài đặt tiền tệ',icon:Settings,admin:true},
     {...deferred[4],admin:true},{path:'/employees',label:'Nhân viên',icon:UsersRound,admin:true},
     {path:'/notifications',label:'Thông báo',icon:Bell},{path:'/account',label:'Tài khoản',icon:Settings},
   ]},

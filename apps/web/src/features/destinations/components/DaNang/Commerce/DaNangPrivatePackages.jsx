@@ -97,7 +97,7 @@ const DaNangPrivatePackages = ({
       const price = product.catalogPrice;
       const paused = ['paused', 'closed'].includes(product.salesStatus);
       const salesLabel = privateTourSalesLabel(product.salesStatus, lang);
-      const amount = paused ? null : formatCatalogPriceAmount(marketPrice(product), lang);
+      const amount = paused ? null : formatCatalogPriceAmount(marketPrice(product), lang,product.id);
       const priceDisplay = price ? {
         primaryText: paused ? salesLabel
           : amount ? (price.mode === 'starting' ? `${lang === 'ko' ? '최저가' : 'Từ'} ${amount}` : amount)

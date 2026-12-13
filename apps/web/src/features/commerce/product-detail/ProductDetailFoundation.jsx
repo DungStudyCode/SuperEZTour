@@ -25,7 +25,7 @@ import { SafeRichTextOverview } from './SafeRichTextOverview';
 import TravelStyleLinks from '../TravelStyleLinks';
 import PremiumProductCard from '../components/PremiumProductCard';
 
-const amountText = (amount,locale,currency)=>moneyText(amount,currency,locale);
+const amountText = (amount,locale,currency,id)=>moneyText(amount,currency,locale,1,id);
 
 function formatProductDurationMeta(product, locale) {
   if (!product) return null;
@@ -78,7 +78,7 @@ function ConfigurationPanel({ product, tr, locale, selection, onSelection, actio
   const hasVerifiedPrice = Boolean(marketPrice(product));
   return <aside className="pd-config" id="product-config">
     <p className="pd-price-label">{!hasVerifiedPrice ? priceFallback(product, locale) : caption}</p>
-    {hasVerifiedPrice && <div className="pd-main-price"><strong>{amountText(price.amount, locale, price.currency)}</strong><small> / {formatPriceBasis(price, locale)}</small></div>}
+    {hasVerifiedPrice && <div className="pd-main-price"><strong>{amountText(price.amount, locale, price.currency,product.id)}</strong><small> / {formatPriceBasis(price, locale)}</small></div>}
     <h2>{tr('일정 및 옵션 선택','Chọn lịch và tùy chọn')}</h2>
     <div className="pd-fields">
       <label>{categoryId === 'accommodation' ? tr('체크인','Ngày nhận phòng') : tr('이용 날짜','Ngày sử dụng')}
@@ -343,7 +343,7 @@ export default function ProductDetailFoundation({
           <a className="pd-primary" href="#product-config">{tr('투어 요금 보기', 'Xem giá tour')}</a>
         ) : <>
           <span>{!marketPrice(product) ? priceFallback(product, locale)
-            : amountText(product.price.amount, locale, product.price.currency)}</span>
+            : amountText(product.price.amount, locale, product.price.currency,product.id)}</span>
           <a className="pd-primary" href="#product-config">{tr('옵션 선택', 'Chọn cấu hình')}</a>
         </>}
       </div>}

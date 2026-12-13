@@ -1,3 +1,4 @@
+import {displayCurrency,selectCurrency} from '../features/commerce/displayCurrency.js';
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import koTranslations from '../locales/ko.json';
 import viTranslations from '../locales/vi.json';
@@ -25,8 +26,11 @@ export const LanguageProvider = ({ children }) => {
     }
   });
 
+  const [,refreshCurrency]=useState(0);
+  const setCurrency=value=>{selectCurrency(value);refreshCurrency(n=>n+1)};
   const setLanguage = (newLang) => {
     const validLang = newLang === 'vi' ? 'vi' : 'ko';
+    setCurrency(null);
     setLanguageState(validLang);
     try {
       localStorage.setItem('superez_language', validLang);
@@ -65,6 +69,7 @@ export const LanguageProvider = ({ children }) => {
   };
 
   const value = {
+    currency:displayCurrency(language),setCurrency,
     language,
     setLanguage,
     toggleLanguage,
