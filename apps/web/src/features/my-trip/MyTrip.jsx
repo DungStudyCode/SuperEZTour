@@ -39,7 +39,7 @@ const configurationFields = {
   'private-tours': ['departureDate', 'adults', 'childAges'],
   accommodation: ['checkIn', 'checkOut', 'roomCount'],
   'private-transport': ['serviceDate', 'pickupTime', 'passengers', 'luggageCount', 'vehicleCount'],
-  golf: ['serviceDate', 'teeTime', 'players', 'holes'],
+  golf: ['serviceDate', 'players'],
   'attraction-tickets': ['serviceDate'],
   experiences: ['serviceDate', 'adults', 'childAges'],
   dining: ['serviceDate', 'seatingTime', 'guests'],
@@ -166,6 +166,14 @@ function summarizeItemConfig(item, tr) {
   if (cfg.tripMode === 'ONE_WAY') parts.push(tr('편도', 'Một chiều'));
   if (cfg.tripMode === 'ROUND_TRIP') parts.push(tr('왕복', 'Khứ hồi'));
   if (Number.isInteger(cfg.holes) && cfg.holes > 0) parts.push(tr(`${cfg.holes}홀`, `${cfg.holes} hố`));
+  if (cfg.kind === 'golf') {
+    const labels = {
+      morning: tr('오전', 'Buổi sáng'), afternoon: tr('오후', 'Buổi chiều'),
+      flexible: tr('시간 조율 가능', 'Linh hoạt'), pickup: tr('픽업', 'Đưa đón'),
+      clubs: tr('클럽 대여', 'Thuê gậy'),
+    };
+    for (const id of cfg.addOnIds ?? []) if (labels[id]) parts.push(labels[id]);
+  }
   if (Number.isInteger(cfg.cabinCount) && cfg.cabinCount > 0) {
     parts.push(tr(`캐빈 ${cfg.cabinCount}`, `${cfg.cabinCount} cabin`));
   }
@@ -194,7 +202,7 @@ function summarizeItemConfig(item, tr) {
     case 'private-transport':
       return tr('픽업 시간 · 이동 방식 · 인원 미지정', 'Chưa chọn giờ đón, hình thức & số khách');
     case 'golf':
-      return tr('라운딩 날짜 · 티타임 · 인원 미지정', 'Chưa chọn ngày chơi, tee-time & số golfer');
+      return tr('희망일과 인원을 선택하세요', 'Chọn ngày dự kiến và số người chơi');
     case 'attraction-tickets':
       return tr('이용일 미지정 · 매수 바로 조절 가능', 'Chưa chọn ngày tham quan');
     case 'dining':

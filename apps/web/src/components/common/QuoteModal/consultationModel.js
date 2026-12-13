@@ -153,6 +153,7 @@ export function resumeQuickDraft(previous, seed, options = {}) {
   const snapshot = options.tripSnapshot?.destinationId === seed.destinationId ? options.tripSnapshot : null;
   if (!options.itinerary && !snapshot) return resumed;
   const updates = {};
+  if (options.golfRequest) updates.notes = seed.notes;
   if (options.itinerary?.days != null || snapshot?.duration?.days != null) updates.duration = seed.duration;
   if (options.itinerary?.id) updates.itineraryId = seed.itineraryId;
   if (snapshot?.guests) updates.guests = seed.guests;

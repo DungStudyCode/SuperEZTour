@@ -145,7 +145,7 @@ export default function PremiumProductCard({
   // PC06: Existing price formatter & quote-only status
   const price = product.price;
   const isPaused = product.salesStatus === 'paused' || product.salesStatus === 'closed';
-  const hidePrice = product.illustrative || (product.categoryId === 'private-tours' && isPaused);
+  const hidePrice = product.categoryId !== 'private-tours' || product.illustrative || isPaused;
   const salesLabel = product.illustrative ? (isKo ? '상품 예시' : 'Sản phẩm minh họa') :
     product.categoryId === 'private-tours' || isPaused
     ? privateTourSalesLabel(product.salesStatus, locale) : '';
@@ -337,7 +337,7 @@ export default function PremiumProductCard({
             ) : (
               <>
                 <strong className="ppc-price-quote">
-                  {hidePrice ? salesLabel : (isKo ? '별도 견적 문의' : 'Liên hệ báo giá')}
+                  {hidePrice && salesLabel ? salesLabel : product.categoryId === 'golf' ? (isKo ? '골프 여행' : 'Du lịch Golf') : (isKo ? '별도 견적 문의' : 'Liên hệ báo giá')}
                 </strong>
                 {!hidePrice && unitText && <small className="ppc-price-unit">{unitText}</small>}
               </>

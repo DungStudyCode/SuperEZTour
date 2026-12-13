@@ -5,6 +5,7 @@ import Header from '../../components/layout/Header/Header';
 import { useConsultation } from '../../context/ConsultationContext';
 import { useLanguage } from '../../context/LanguageContext';
 import ProductDetailFoundation from '../../features/commerce/product-detail/ProductDetailFoundation';
+import GolfExperience from '../../features/commerce/product-detail/golf/GolfExperience';
 import getAccommodationExperience from '../../features/commerce/product-detail/accommodation/AccommodationExperience';
 import getPrivateTourExperience from '../../features/commerce/product-detail/private-tour/PrivateTourExperience';
 import { productPlaceLabel, basisLabel, mediaUrl } from './marketplaceData';
@@ -35,7 +36,9 @@ export default function ProductDetail() {
   if (detail.error?.hidden) return <Navigate replace to={marketplacePath} />;
   return <>
     <Header onOpenQuoteModal={openNewConsultation} />
-    {product ? <ProductDetailFoundation key={product.id} product={product} tr={tr} locale={locale}
+    {product?.categoryId === 'golf' ? <GolfExperience key={product.id} {...{product, tr, locale, returnTo, place, openNewConsultation}}
+      suggestions={destinationCatalog.data?.items ?? []} />
+    : product ? <ProductDetailFoundation key={product.id} product={product} tr={tr} locale={locale}
       returnTo={returnTo} listSearch={listSearch} categoryName={categoryName} place={place}
       related={related} destinationCatalog={destinationCatalog}
       relatedPath={productDetailPath} relatedStatus={<CatalogState request={related} text={tr} />}

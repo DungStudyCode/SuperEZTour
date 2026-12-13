@@ -128,8 +128,10 @@ const DaNangDailyTours = ({
       const price = product.catalogPrice;
       const isClosed = product.salesStatus === 'closed';
       const isPaused = product.salesStatus === 'paused';
-      const amount = isClosed || isPaused ? null : formatCatalogPriceAmount(price, lang);
-      const priceDisplay = price
+      const amount = product.categoryId === 'golf' || isClosed || isPaused ? null : formatCatalogPriceAmount(price, lang);
+      const priceDisplay = product.categoryId === 'golf'
+        ? { primaryText: lang === 'ko' ? '골프 여행' : 'Du lịch Golf', basisText: '', isQuoteRequired: true }
+        : price
         ? {
             primaryText: amount
               ? price.mode === 'starting'
