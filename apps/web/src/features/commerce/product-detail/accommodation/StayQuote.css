@@ -1,0 +1,29 @@
+.stay-quote {
+  width: min(470px, 94vw);
+  max-height: 92dvh;
+  margin: auto;
+  padding: clamp(20px, 4vw, 30px);
+  border: 0;
+  border-radius: 20px;
+  color: #163654;
+  background: white;
+  font: 15px/1.5 var(--font-primary, sans-serif);
+  overflow-wrap: anywhere;
+}
+.stay-quote::backdrop { background: rgb(7 28 49 / 55%); }
+.stay-quote .stay-close { float: right; padding: 6px; border: 0; background: transparent; color: inherit; }
+.stay-quote p { margin: 8px 0 14px; }
+.stay-quote fieldset, .stay-quote label { display: grid; gap: 5px; border: none; padding: 0; min-width: 0; }
+.stay-quote fieldset { gap: 12px; }
+.stay-quote fieldset > div { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stay-quote input:not([type=checkbox]), .stay-quote textarea {
+  width: 100%; min-width: 0; border-radius: 9px; border: 1px solid #b9cad7;
+  color: inherit; padding: 10px; font: inherit; font-size: 16px; resize: vertical;
+}
+.stay-quote .stay-consent { grid-template-columns: 20px 1fr; align-items: start; font-size: 14px; }
+.stay-quote input[type=checkbox] { width: 17px; height: 17px; margin-top: 3px; }
+.stay-quote a { text-decoration: underline; }
+.stay-quote button { cursor: pointer; }
+.stay-quote button[type=submit] { border: 0; background: #143c62; color: white; padding: 14px; border-radius: 10px; font-weight: 700; }
+.stay-quote fieldset:disabled { opacity: .65; }
+.stay-quote [role=alert] { color: #a12715; }

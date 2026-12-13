@@ -21,6 +21,8 @@ import { marketplaceEnabled, marketplacePath } from '../../pages/Marketplace/pat
 import TravelStyleDiscovery from '../commerce/TravelStyleDiscovery';
 import './styles/destination-theme.css';
 
+const IslandCatalog = React.lazy(() => import('./PhuQuocCatalog'));
+
 gsap.registerPlugin(ScrollTrigger);
 
 // Strictly separate async chunks: Discovery & Itinerary never bundle or mount simultaneously
@@ -332,6 +334,11 @@ const DestinationPage = ({ slugProp, mode = 'discovery' }) => {
 
     return (
       <div className="dest-discovery-shell" data-destination-mode="discovery">
+        {marketplaceEnabled && slug === 'phu-quoc' ? (
+          <Suspense fallback={<div role="status">{isKorean ? '상품을 불러오는 중입니다…' : 'Đang tải sản phẩm…'}</div>}>
+            <IslandCatalog locale={isKorean ? 'ko' : 'vi'} title={destName} />
+          </Suspense>
+        ) : (
         <div className="dest-coming-soon-wrapper">
           <div className="dest-coming-soon-card">
             <span className="dest-coming-soon-kicker">
@@ -377,6 +384,7 @@ const DestinationPage = ({ slugProp, mode = 'discovery' }) => {
           </div>
         </div>
 
+        )}
         {/* Shared Signature Brand Ending (WEB-UX-16 · Unified across all 10 Destination Discovery Pages) */}
         <Suspense
           fallback={

@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import Fastify from 'fastify';
+import type { Pool } from 'pg';
+import { registerStayQuotes } from '../../src/modules/leads/stay-quotes.ts';
+import { readPublishedAccommodation } from '../../src/modules/admin/catalog-drafts.ts';
+
+test('stay inquiry is origin bound, consent required and success requires a CRM receipt', async () => {
+  const app=Fastify();
+  let calls=0;
+  const reference='SEZ-'+'1'.repeat(32);
+  registerStayQuotes(app,{query:async()=>({rows:[{reference:++calls===1?reference:null}]})} as unknown as Pool);
+  const payload={name:'Guest',email:'test@example.invalid',adults:2,children:0,roomId:null,notes:'',
+    locale:'vi',version:'stay-quote-v1',consent:true,attempt:'00000000-0000-4000-8000-000000000001'};
+  const send=(origin:string,body=payload)=>app.inject({method:'POST',url:'/api/v1/catalog/products/resort/stay-quote',headers:{origin},payload:body});
+  try {
+    assert.ok((await send('https://example.invalid')).statusCode>=400);
+    assert.ok((await send('https://superez.site',{...payload,consent:false})).statusCode>=400);
+    assert.equal(calls,0);
+    assert.equal((await send('https://localhost:3443')).json().reference,reference);
+    assert.ok((await send('https://superez.site')).statusCode>=400);
+    assert.equal(calls,2);
+  } finally { await app.close(); }
+});
+
+test('public stay details exclude draft rooms, hidden rooms and private fields',async()=>{
+  const db={query:async()=>({rows:[{profile:{supplierName:'private'},rooms:[{status:'hidden'},{status:'draft'}],sales_status:'inquiry'}]})};
+  const result=await readPublishedAccommodation(db as unknown as Pool,'example');
+  assert.deepEqual(result?.rooms,[]);
+  assert.equal(JSON.stringify(result).includes('private'),false);
+});

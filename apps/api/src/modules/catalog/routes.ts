@@ -1,3 +1,4 @@
+import { registerStayQuotes } from '../leads/stay-quotes.ts';
 import {marketRows} from './market-prices.ts';
 import {currencyPolicy} from './currency.ts';
 import {readCourse,isCourse,estimateGolf} from './golf.ts';
@@ -6,7 +7,7 @@ import type {SupportedMediaMime} from './media-storage.ts';
 ﻿import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { KNOWN_DESTINATIONS, TRAVEL_STYLE_IDS } from '@superez/contracts';
-import { readPublishedClosedAccommodation } from '../admin/catalog-drafts.ts';
+import { readPublishedAccommodation } from '../admin/catalog-drafts.ts';
 import { ApiError } from '../../shared/errors.ts';
 import { registerPublicTourPricingRoutes } from './tour-pricing-routes.ts';
 
@@ -84,7 +85,7 @@ function card(row: ProductRow) {
     styles: row.styles, serviceFormat: row.service_format, durationMinutes: row.duration_minutes,
     durationNights: row.duration_nights, serviceMode: row.service_mode,
     minGuests: row.min_guests, maxGuests: row.max_guests,
-    price: { mode: row.price_mode, currency: row.price_currency, amount: row.price_amount, unit: row.price_unit, groupSize: row.price_group_size,
+    price: row.category_id==='accommodation' ? {mode:'quote-only',amount:null,currency:row.price_currency,unit:null,groupSize:null} : { mode: row.price_mode, currency: row.price_currency, amount: row.price_amount, unit: row.price_unit, groupSize: row.price_group_size,
       ...(row.price_group_size_to != null ? { groupSizeTo: row.price_group_size_to } : {}) },
     salesStatus: row.sales_status, illustrative: row.illustrative,
     ...(row.demo_cover_credit ? { demoCoverCredit: row.demo_cover_credit } : {}),
@@ -140,6 +141,7 @@ export function composeListing(query: Query) {
 
 export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview: boolean) {
   registerPublicTourPricingRoutes(app,pool);
+  if (!preview) registerStayQuotes(app,pool);
   const prefix = '/api/v1/catalog';
   const source = preview
     ? `(SELECT * FROM superez_catalog.published_products UNION ALL
@@ -197,8 +199,8 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
   app.get<{ Params: { slug: string } }>(prefix + '/products/:slug', { schema: { params: slugParams, querystring: emptyQuery }, config: rate },
     async request => {
       const row = await lookup(request.params.slug);
-      const accommodation = row.category_id==='accommodation'&&row.sales_status==='closed'&&!row.illustrative
-        ? await readPublishedClosedAccommodation(pool, row.id)
+      const accommodation = row.category_id==='accommodation'&&!row.illustrative
+        ? await readPublishedAccommodation(pool, row.id)
         : undefined;
       return {
         ...card(row), overview: pair(row.overview_ko, row.overview_vi), revision: row.revision,

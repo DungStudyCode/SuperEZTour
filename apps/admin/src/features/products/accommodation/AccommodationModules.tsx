@@ -531,13 +531,13 @@ export function WebsiteModule({
 }){
   const {t}=useLocale();
   const isMediaRightsBlocked=mediaRightsStatus==='unverified'&&hasAttachedMedia;
-  const isEditorialClosed=record?.salesStatus==='closed';
+  const coverOptional=record?.salesStatus!=='open';
   const checks=[
     {label:t('Tên hiển thị VI & KO','VI/KO 표시명'),ok:Boolean(fields.nameVi.trim()&&fields.nameKo.trim())},
     {label:t('Slug & Điểm đến','슬러그 및 여행지'),ok:Boolean(fields.slug.trim()&&fields.destination)},
     {label:t('Mô tả ngắn VI & KO','VI/KO 짧은 설명'),ok:Boolean(fields.summaryVi.trim()&&fields.summaryKo.trim())},
     {label:t('Mô tả chi tiết VI & KO','VI/KO 상세 설명'),ok:Boolean(fields.overviewVi.trim()&&fields.overviewKo.trim())},
-    {label:t('Ảnh đại diện cơ sở lưu trú','숙소 대표 이미지'),ok:Boolean(coverUrl)||isEditorialClosed},
+    {label:t('Ảnh đại diện cơ sở lưu trú','숙소 대표 이미지'),ok:Boolean(coverUrl)||coverOptional},
     {label:t('Vị trí hiển thị trên website','웹사이트 노출 위치'),ok:placements.length>0},
     {
       label:t('Quyền sử dụng media công khai','공개 미디어 저작권 상태'),

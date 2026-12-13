@@ -95,7 +95,7 @@ function DraftList({category}:{category?:string}){
             </td>
             <td>{titleFor(marketCategory(item))}</td><td>{item.destination}</td><td>{displayPrice(item)}</td>
             <td><span className={css.status} data-value={item.publication}>{labels[item.publication]}</span></td>
-            <td><span className={css.status} data-value={item.salesStatus}>{selling[item.salesStatus]}</span></td><td>{dateTime(item.updatedAt)}</td>
+            <td><span className={css.status} data-value={item.salesStatus}>{item.category==='accommodation'&&item.salesStatus==='inquiry'?t('Liên hệ báo giá','견적 문의'):selling[item.salesStatus]}</span></td><td>{dateTime(item.updatedAt)}</td>
             <td><details><summary aria-label={t('Thao tác','작업')}>⋯</summary>
               {item.editable&&<Link to={'/products/'+item.category+'/'+item.id}>{t('Chỉnh sửa','수정')}</Link>}
               {(item.publication==='draft'||item.publication==='unpublished')&&

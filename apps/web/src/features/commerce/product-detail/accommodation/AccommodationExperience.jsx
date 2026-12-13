@@ -1,4 +1,4 @@
-import { pricedCategory } from '@superez/contracts/marketplace';
+import StayQuote from './StayQuote';
 import { useMemo, useRef, useState } from 'react';
 import {
   Accessibility,
@@ -980,69 +980,9 @@ function SignatureFacilitiesSection({ product, locale }) {
  * editorial room cards (KRW-first pricing, zero fake prices), slide-over
  * Room Detail Drawer with visual multi-bedroom layout & on-demand Stay Config.
  * ------------------------------------------------------------------------ */
-function resolveRoomUnitLabel(unitType, locale, explicitUnit = null) {
-  const isWholeUnit = explicitUnit
-    ? explicitUnit === 'UNIT_PER_NIGHT'
-    : (unitType === 'residence' || unitType === 'villa');
-  if (locale === 'ko') return isWholeUnit ? '채 1박' : '객실 1박';
-  return isWholeUnit ? 'căn/đêm' : 'phòng/đêm';
-}
-
-function formatCurrencyDisplay(amount, currency, locale) {
-  const isUsd = currency === 'USD';
-  const formatted = new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN', {
-    minimumFractionDigits: isUsd && !Number.isInteger(amount) ? 2 : 0,
-    maximumFractionDigits: isUsd ? 2 : 0,
-  }).format(amount);
-  if (currency === 'KRW') return `₩${formatted}`;
-  if (currency === 'VND') return `${formatted} ₫`;
-  if (currency === 'USD') return `$${formatted}`;
-  return `${formatted} ${currency}`;
-}
-
-function resolveRoomDisplayPrice(room, locale, { preview = false, demoListing = false } = {}) {
-  if (!pricedCategory('accommodation')) return {
-    hasVerifiedPrice:false, isReference:false, display:locale === 'ko' ? '상담 전용' : 'Chỉ tư vấn', unit:'', caption:'',
-  };
-  // 1. Verified selling/starting price (if provided by future booking DTO)
-  const candidate = room?.startingPrice ?? room?.price ?? null;
-  const amount = Number(candidate?.amount);
-  const defaultUnit = resolveRoomUnitLabel(room?.unitType, locale);
-
-  if (Number.isSafeInteger(amount) && amount > 0) {
-    const currency = candidate?.currency || 'KRW';
-    return {
-      hasVerifiedPrice: true,
-      isReference: false,
-      display: formatCurrencyDisplay(amount, currency, locale),
-      unit: defaultUnit,
-      caption: locale === 'ko' ? '1박 기준 시작가' : 'Giá từ',
-    };
-  }
-
-  // 2. Reference Price (Protected Preview OR Public Demo Listing — never used for Estimate or Trip Builder)
-  const ref = (preview || demoListing) ? room?.referencePrice : null;
-  const refAmount = Number(ref?.amount);
-  if (ref && Number.isFinite(refAmount) && refAmount > 0) {
-    const unit = resolveRoomUnitLabel(room?.unitType, locale, ref.unit);
-    return {
-      hasVerifiedPrice: true,
-      isReference: true,
-      display: formatCurrencyDisplay(refAmount, ref.currency || 'KRW', locale),
-      unit,
-      caption: preview
-        ? (locale === 'ko' ? '참고 요금 (미리보기)' : 'Giá tham khảo (Preview)')
-        : (locale === 'ko' ? '참고 요금 (데모)' : 'Giá tham khảo (Demo)'),
-    };
-  }
-
-  return {
-    hasVerifiedPrice: false,
-    isReference: false,
-    display: locale === 'ko' ? '맞춤 견적 안내' : 'Báo giá theo ngày',
-    unit: defaultUnit,
-    caption: locale === 'ko' ? `${defaultUnit} 기준` : `Theo ${defaultUnit}`,
-  };
+function acceptsStayQuotes(product, preview) {
+  return !preview && !product.illustrative && product.salesStatus === 'inquiry'
+    && product.categoryId === 'accommodation' && !product.accommodation?.property?.demoListing;
 }
 
 function VisualBedroomArchitecture({ room, locale }) {
@@ -1106,6 +1046,7 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
   const isKo = locale === 'ko';
   const tr = (ko, vi) => (isKo ? ko : vi);
   const isClosed = product.salesStatus === 'closed';
+  const quoteOnly = acceptsStayQuotes(product, preview);
 
   const nights = useMemo(() => {
     if (!stay.checkIn || !stay.checkOut || stay.checkOut <= stay.checkIn) return 0;
@@ -1351,7 +1292,6 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
           {filteredRooms.map((room) => {
             const areaText = formatAreaRange(room.area);
             const viewText = localizedText(room.view, locale);
-            const roomPrice = resolveRoomDisplayPrice(room, locale, { preview, demoListing: Boolean(accData.property?.demoListing) });
             const isResidenceOrVilla = room.unitType === 'residence' || room.unitType === 'villa';
             const roomPhotoCount = (() => {
               const seen = new Set();
@@ -1470,16 +1410,6 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
 
                   {/* Prominent Price Footer + Editorial Actions */}
                   <div className="sig-s04-card-foot">
-                    <div className={`sig-s04-price-block${roomPrice.hasVerifiedPrice ? ' is-verified' : ' is-quote'}`}>
-                      <span className="sig-s04-price-caption">{roomPrice.caption}</span>
-                      <div className="sig-s04-price-row">
-                        <strong className="sig-s04-price-value">{roomPrice.display}</strong>
-                        {roomPrice.hasVerifiedPrice && (
-                          <span className="sig-s04-price-unit">/ {roomPrice.unit}</span>
-                        )}
-                      </div>
-                    </div>
-
                     <div className="sig-s04-card-actions">
                       <button
                         type="button"
@@ -1489,7 +1419,9 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
                         {tr('상세 보기', 'Xem chi tiết')}
                       </button>
 
-                      {isClosed ? (
+                      {quoteOnly ? (
+                        <StayQuote product={product} locale={locale} room={room} />
+                      ) : isClosed ? (
                         <button type="button" className="sig-s04-btn-closed" disabled>
                           {tr('현재 예약 중단', 'Tạm ngưng nhận khách')}
                         </button>
@@ -1603,22 +1535,7 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
               )}
 
               {/* Prominent Price + Specs Strip */}
-              {(() => {
-                const dp = resolveRoomDisplayPrice(drawerRoom, locale, { preview, demoListing: Boolean(accData.property?.demoListing) });
-                return (
-                  <div className="sig-s04-drawer-price-bar">
-                    <div className={`sig-s04-price-block${dp.hasVerifiedPrice ? ' is-verified' : ' is-quote'}${dp.isReference ? ' is-reference' : ''}`}>
-                      <span className="sig-s04-price-caption">{dp.caption}</span>
-                      <div className="sig-s04-price-row">
-                        <strong className="sig-s04-price-value">{dp.display}</strong>
-                        {dp.hasVerifiedPrice && <span className="sig-s04-price-unit">/ {dp.unit}</span>}
-                      </div>
-                      {dp.isReference && (
-                        <span className="sig-s04-price-note">
-                          {tr('세금/봉사료 별도 · 일정별 변동 가능 (미리보기 전용)', 'Chưa gồm thuế/phí · Thay đổi theo ngày (chỉ xem trước)')}
-                        </span>
-                      )}
-                    </div>
+              <div className="sig-s04-drawer-price-bar">
                     <div className="sig-s04-drawer-specs">
                       {formatAreaRange(drawerRoom.area) && (
                         <div><span>{tr('면적', 'Diện tích')}</span><strong>{formatAreaRange(drawerRoom.area)}</strong></div>
@@ -1641,9 +1558,7 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
                         </strong>
                       </div>
                     </div>
-                  </div>
-                );
-              })()}
+              </div>
 
               {localizedText(drawerRoom.description, locale) && (
                 <p className="sig-s04-drawer-desc">{localizedText(drawerRoom.description, locale)}</p>
@@ -1786,7 +1701,9 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
             </div>
 
             <footer className="sig-s04-drawer-foot">
-              {isClosed ? (
+              {quoteOnly ? (
+                <StayQuote className="sig-s04-btn-select is-full" product={product} locale={locale} room={drawerRoom} />
+              ) : isClosed ? (
                 <button type="button" className="sig-s04-btn-closed is-full" disabled>
                   {tr('현재 예약 중단', 'Tạm ngưng nhận khách')}
                 </button>
@@ -2187,6 +2104,9 @@ function SignaturePoliciesAndConsultationSection({ product, locale, preview = fa
               <li>{isKo ? '투숙 규정 및 이용 조건 사전 확인' : 'Xác nhận rõ ràng các điều kiện lưu trú'}</li>
             </ul>
 
+            {acceptsStayQuotes(product, preview) ? (
+              <StayQuote product={product} locale={locale} className="sig-s06-concierge-cta" />
+            ) : (
             <button
               type="button"
               className="sig-s06-concierge-cta"
@@ -2195,6 +2115,7 @@ function SignaturePoliciesAndConsultationSection({ product, locale, preview = fa
               <span>{isKo ? '여행 상담 문의' : 'Tư vấn chuyến đi'}</span>
               <ArrowRight size={16} strokeWidth={1.85} aria-hidden="true" />
             </button>
+            )}
           </div>
         </aside>
       </div>
@@ -2322,7 +2243,7 @@ function prioritizeAccommodationGallery(rawProduct, accData) {
   };
 }
 
-function SignatureAccommodationHeader({ product, locale, place, eyebrowBrand, accData }) {
+function SignatureAccommodationHeader({ product, locale, place, eyebrowBrand, accData, preview }) {
   const isKo = locale === 'ko';
   const property = accData?.property;
   const starNum = property?.starRating ? Number(property.starRating) : 0;
@@ -2347,6 +2268,7 @@ function SignatureAccommodationHeader({ product, locale, place, eyebrowBrand, ac
       </div>
 
       <h1 className="sig-s01-title">{product.name[locale]}</h1>
+      {acceptsStayQuotes(product, preview) && <StayQuote product={product} locale={locale} />}
 
       {(starNum > 0 || typeLabel || locationLabel) && (
         <div className="sig-s01-meta-line" aria-label={isKo ? '숙소 핵심 정보' : 'Thông tin cơ sở lưu trú'}>
@@ -2376,21 +2298,6 @@ function SignatureAccommodationHeader({ product, locale, place, eyebrowBrand, ac
         </div>
       )}
 
-      {(accData?.property?.demoListing || product?.salesStatus === 'closed') && (
-        <div className="sig-s01-demo-notice" role="note">
-          <Info size={16} strokeWidth={1.85} aria-hidden="true" />
-          <div>
-            <strong>
-              {isKo ? '데모 상품 안내 · 참고 요금 전용' : 'Sản phẩm Demo · Giá chỉ mang tính tham khảo'}
-            </strong>
-            <span>
-              {isKo
-                ? '본 숙소 정보, 데모 이미지 및 참고 요금은 화면 체험용이며, 예약·결제·서비스 제공 약정이 불가합니다.'
-                : 'Thông tin lưu trú, hình ảnh demo và mức giá tham khảo chỉ phục vụ trải nghiệm giao diện. Hiện không nhận đặt phòng, thanh toán hay cam kết cung cấp dịch vụ.'}
-            </span>
-          </div>
-        </div>
-      )}
     </header>
   );
 }
@@ -2562,7 +2469,7 @@ export default function getAccommodationExperience(rawProduct, { preview = false
     eyebrowBrand: 'SUPER EZ · SIGNATURE STAY',
     replaceDefaultContent: true,
     ConfigurationPanel: () => null,
-    renderHeader: (headerProps) => <SignatureAccommodationHeader {...headerProps} accData={accData} />,
+    renderHeader: (headerProps) => <SignatureAccommodationHeader {...headerProps} accData={accData} preview={preview} />,
     renderBelowGallery: (belowProps) => <SignatureAccommodationBelowGallery {...belowProps} accData={accData} />,
     sections,
   };

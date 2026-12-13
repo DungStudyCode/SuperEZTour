@@ -146,7 +146,7 @@ export default function AccommodationPricingPanel({
                     : tr('실시간 요금 확인 필요 (QUOTE_REQUIRED)', 'Báo giá theo yêu cầu (QUOTE_REQUIRED)')}
                 </span>
                 <strong className="acc-price-main">
-                  {catalogPrice || tr('상담 전용', 'Chỉ tư vấn')}
+                  {catalogPrice || tr('견적 문의', 'Liên hệ báo giá')}
                 </strong>
                 <span className="acc-price-sub">
                   {tr('일정과 객실을 선택하면 전담 컨시어지가 정확한 요금을 안내합니다.', 'Chọn ngày & hạng phòng mong muốn để nhận báo giá chính xác từ chuyên viên.')}

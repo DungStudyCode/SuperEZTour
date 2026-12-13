@@ -239,7 +239,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
     ? t('Mở bán', '판매 중')
     : record?.salesStatus === 'closed'
       ? t('Đóng bán', '판매 종료')
-      : t('Nhận tư vấn', '상담 가능');
+      : t('Liên hệ báo giá', '견적 문의');
 
   async function save(archiving = false) {
     if (pendingWrite.current) return;
@@ -385,6 +385,20 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
     }
   }
 
+  async function changeSales() {
+    if (!record || dirty || busy || record.publication !== 'published') return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await api.write<CatalogDraft>('/catalog/accommodation/'+record.id+'/sales','catalog_draft',
+        {revision:record.revision,active:record.salesStatus==='closed'});
+      setRecord(result.data);
+      void cache.invalidateQueries({queryKey:['catalog-drafts']});
+      void cache.invalidateQueries({queryKey:['catalog-inventory']});
+    } catch(cause) { setError(cause); }
+    finally { setBusy(false); }
+  }
+
   async function runPublication(action: 'publish' | 'unpublish') {
     if (!record || pendingWrite.current || dirty) return;
     pendingWrite.current = true;
@@ -395,7 +409,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
       const endpoint = action === 'publish'
         ? '/catalog/products/' + record.id + '/publish'
         : '/catalog/products/' + record.id + '/unpublish';
-      const result = await api.write<CatalogDraft>(endpoint, 'catalog_draft', { revision: record.revision });
+      const result = await api.write<CatalogDraft>(endpoint, 'catalog_draft', { revision: record.revision, ...(action==='publish'?{salesStatus:extended.mediaRightsStatus==='demo-licensed'?'closed':'inquiry'}:{}) });
       setRecord(result.data);
       setPublishConfirm(null);
       setSavedNotice(true);
@@ -504,6 +518,12 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
             </div>
             <div className={css.identityText}>
               <div className={css.titleRow}>
+                {record?.publication==='published' && extended.mediaRightsStatus!=='demo-licensed' && (
+                  <button type="button" className={sharedCss.ghost} disabled={dirty || busy || mediaUploads>0}
+                    onClick={()=>void changeSales()}>
+                    {record.salesStatus==='closed'?t('Mở nhận báo giá','견적 접수 시작'):t('Ngừng bán','판매 중지')}
+                  </button>
+                )}
                 <h1>{displayTitle}</h1>
                 <span className={sharedCss.status} data-value={record?.publication ?? 'draft'}>{pubLabel}</span>
                 {record?.salesStatus && (
@@ -888,7 +908,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
               gallery={gallery}
               videos={videos}
               coverUrl={effectiveCover}
-              coverRequired={record?.publication === 'published' && record.salesStatus !== 'closed'}
+              coverRequired={record?.publication === 'published' && record.salesStatus === 'open'}
               locked={locked}
               onGalleryChange={changeGallery}
               onVideosChange={changeVideos}
@@ -1013,9 +1033,9 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
         >
           <p>
             {publishConfirm === 'publish'
-              ? record?.salesStatus === 'closed'
+              ? extended.mediaRightsStatus === 'demo-licensed'
                 ? t('Công khai thông tin theo các vị trí đã cấu hình. Trạng thái bán vẫn đóng.', '설정된 위치에 숙소 정보를 공개합니다. 판매 상태는 마감으로 유지됩니다.')
-                : t('Cơ sở lưu trú này sẽ hiển thị trên Customer Website theo các vị trí đã cấu hình.', '이 숙소는 설정된 노출 위치에 따라 고객 웹사이트에 공개됩니다.')
+                : t('Công khai cơ sở lưu trú và nhận yêu cầu báo giá, không hiển thị giá phòng.', '숙소를 공개하고 객실 요금 표시 없이 견적 문의를 받습니다.')
               : t('Cơ sở lưu trú sẽ được ẩn khỏi Customer Website nhưng dữ liệu vẫn được giữ nguyên.', '고객 웹사이트에서 숨겨지며 데이터는 유지됩니다.')}
           </p>
           <div className={sharedCss.dialogActions}>

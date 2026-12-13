@@ -38,6 +38,10 @@ export function marketPrice(product) {
 }
 
 export function priceFallback(product, locale) {
+  if (marketCategory(product) === 'accommodation' && !product.illustrative) {
+    if (product.salesStatus === 'inquiry') return locale === 'ko' ? '견적 문의' : 'Liên hệ báo giá';
+    if (product.salesStatus === 'closed') return locale === 'ko' ? '판매 종료' : 'Ngừng bán';
+  }
   if (!pricedCategory(marketCategory(product))) return locale === 'ko' ? '상담 전용' : 'Chỉ tư vấn';
   return locale === 'ko' ? '요금 문의' : 'Liên hệ báo giá';
 }

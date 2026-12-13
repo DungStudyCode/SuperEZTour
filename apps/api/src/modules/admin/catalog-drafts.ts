@@ -445,7 +445,7 @@ export async function updateDraft(db:PoolClient,actor:string,id:string,revision:
     if(((input.pricing||input.itinerary)&&current.category_id!=='private-tours')||current.revision!==revision)
       throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
     const coverRequired=current.publication==='published'
-      && !(current.category_id==='accommodation'&&current.sales_status==='closed');
+      && !(current.category_id==='accommodation'&&current.sales_status!=='open');
     if(input.clearCover&&(coverRequired||input.coverMediaId||input.coverAssetId))
       throw new ApiError(422,'CATALOG_COVER_MUST_BE_REPLACED');
     if(current.category_id==='private-tours')validateTourDuration(
@@ -743,7 +743,7 @@ async function publicationIssues(db:Pick<PoolClient,'query'>, current:PublishChe
   require('name',[current.name_ko,current.name_vi].every(nonEmpty));
   require('summary',[current.summary_ko,current.summary_vi].every(nonEmpty));
   require('overview',[current.overview_ko,current.overview_vi].every(nonEmpty));
-  const editorial=current.category_id==='accommodation'&&salesStatus==='closed';
+  const editorial=current.category_id==='accommodation'&&salesStatus!=='open';
   if(!editorial||current.cover_url!==null){
     require('cover',nonEmpty(current.cover_url));
     require('cover-alt',[current.cover_alt_ko,current.cover_alt_vi].every(nonEmpty));
@@ -890,8 +890,8 @@ export async function readAccommodationPreview(db:Pick<PoolClient,'query'>,id:st
   };
 }
 
-/** Public allowlist projection for Published + Closed accommodations (never exposes supplier/cost/hidden rooms). */
-export async function readPublishedClosedAccommodation(db:Pick<PoolClient,'query'>,id:string){
+/** Public allowlist projection for published accommodations (never exposes supplier/cost/hidden rooms). */
+export async function readPublishedAccommodation(db:Pick<PoolClient,'query'>,id:string){
   const data=await readAccommodation(db,id);
   const accommodation='accommodation' in data?(data.accommodation as Accommodation|undefined):undefined;
   if(!accommodation)return undefined;
@@ -927,7 +927,7 @@ export async function readPublishedClosedAccommodation(db:Pick<PoolClient,'query
       id:item.id,category:item.category,condition:item.condition,featured:item.featured,
       name:pair(item.nameKo,item.nameVi),note:pair(item.noteKo,item.noteVi),
     })),
-    rooms:(accommodation.rooms??[]).filter(room=>room.status!=='hidden')
+    rooms:(accommodation.rooms??[]).filter(room=>room.status==='visible')
       .sort((a,b)=>a.displayOrder-b.displayOrder).map(room=>{
         const roomExtraBed=pair(room.extraBedPolicyKo.trim(),room.extraBedPolicyVi.trim());
         const hasRoomExtraBed=Boolean(roomExtraBed.ko||roomExtraBed.vi);
@@ -935,7 +935,7 @@ export async function readPublishedClosedAccommodation(db:Pick<PoolClient,'query
           id:room.id,category:room.category,unitType:room.unitType??(
             room.category==='villa'?'villa':room.category==='suite'||room.category==='family'?'suite':
               room.category==='custom'&&/^residence$/i.test(room.customCategory.trim())?'residence':'hotel-room'),
-          referencePrice:room.referencePrice??null,
+          referencePrice:null,
           name:pair(room.nameKo,room.nameVi),description:pair(room.descriptionKo,room.descriptionVi),
           view:pair(room.viewKo,room.viewVi),highlights:{ko:room.highlightsKo,vi:room.highlightsVi},
           area:{min:room.areaSqm,max:room.areaSqmMax??null},
@@ -1001,7 +1001,9 @@ export async function publishProduct(db: PoolClient, actor: string, id: string, 
     throw new ApiError(409, 'INVALID_PUBLICATION_TRANSITION');
   }
   const nextSalesStatus = requestedSalesStatus ?? (current.category_id==='accommodation'
-    ? current.sales_status : current.price_mode === 'quote-only' ? 'inquiry' : 'open');
+    ? 'inquiry' : current.price_mode === 'quote-only' ? 'inquiry' : 'open');
+  if(current.category_id==='accommodation' && nextSalesStatus==='open')throw new ApiError(422,'INVALID_PUBLICATION_TRANSITION');
+  if(current.category_id==='accommodation' && nextSalesStatus==='inquiry')await requireInquiryProfile(db,id);
   const issues=await publicationIssues(db,current,nextSalesStatus);
   if(issues[0])throw issues[0].error;
   if(current.category_id==='private-tours'&&current.price_mode==='quote-only'&&requestedSalesStatus==='open')
@@ -1012,6 +1014,7 @@ export async function publishProduct(db: PoolClient, actor: string, id: string, 
     `UPDATE superez_catalog.products
      SET publication = 'published',
          sales_status = $3,
+         price_mode = CASE WHEN category_id='accommodation' AND $3='inquiry' THEN 'quote-only' ELSE price_mode END,
          verified_at = COALESCE(verified_at, clock_timestamp()),
          first_published_at = COALESCE(first_published_at, clock_timestamp())
      WHERE id = $1 AND revision = $2 AND illustrative = false
@@ -1051,6 +1054,27 @@ export async function unpublishProduct(db: PoolClient, actor: string, id: string
 
 export const tourSalesSchema={...revisionSchema,required:['revision','active'],
   properties:{...revisionSchema.properties,active:{type:'boolean'}}};
+
+async function requireInquiryProfile(db:PoolClient,id:string){
+  const result=await db.query(`SELECT 1 FROM superez_catalog.accommodation_profiles
+    WHERE product_id=$1 AND profile->>'mediaRightsStatus' IS DISTINCT FROM 'demo-licensed'`,[id]);
+  if(!result.rowCount)throw new ApiError(422,'INQUIRY_UNAVAILABLE');
+  await requirePublishableMediaRights(db,id);
+}
+
+export async function setAccommodationSales(db:PoolClient,actor:string,id:string,revision:number,active:boolean){
+  const {rows:[row]}=await db.query<Row & {sales_status:string;price_mode:string|null}>(`SELECT ${columns},sales_status,price_mode
+    FROM superez_catalog.products WHERE id=$1 AND category_id='accommodation' AND NOT illustrative FOR UPDATE`,[id]);
+  if(!row)throw new ApiError(404,'NOT_FOUND');
+  if(row.revision!==revision)throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
+  if(row.publication!=='published'||(row.price_mode && row.price_mode!=='quote-only'))throw new ApiError(409,'INVALID_PUBLICATION_TRANSITION');
+  if(active)await requireInquiryProfile(db,id);
+  const {rows:[updated]}=await db.query<Row>(`UPDATE superez_catalog.products SET sales_status=$2,
+    price_mode=CASE WHEN $2='inquiry' THEN 'quote-only' ELSE price_mode END
+    WHERE id=$1 AND sales_status<>$2 RETURNING ${columns}`,[id,active?'inquiry':'closed']);
+  if(updated)await writeAudit(db,updated,actor,'updated');
+  return readDraft(db,id);
+}
 
 export async function setPrivateTourSales(db:PoolClient,actor:string,id:string,revision:number,active:boolean){
   const {rows:[tour]}=await db.query<{publication:string;revision:number;price_mode:string|null}>(
