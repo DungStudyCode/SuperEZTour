@@ -1,5 +1,7 @@
 # Handoff
 
+HONEYMOON-01 · Đã phát hành 040 và cập nhật UUID cc8bc6a9-0efb-5a5b-a689-1761383203d9 qua Admin. Giữ Live Intake khóa. [Báo cáo](../docs/reports/shared/HONEYMOON-01_CUSTOMER-ADMIN_REPORT.md).
+
 DAILY-TOUR-01 · b5e6adc đã phát hành. Canonical đã chạy 036–039 bằng migrator chuẩn sau backup, lịch sử hiện đến 039. Các ghi chú lịch sử về mốc 035 bên dưới đã được thay thế. [Báo cáo](../docs/reports/shared/DAILY-TOUR-01_FULL-PRODUCT-MANAGEMENT_REPORT.md).
 
 SHARED-MAP-01 · 4c9e6f5 — Đã gỡ bản đồ và geocoding trên Web, Admin và API. Không chạy migration. Giữ địa chỉ, điểm tham quan và dữ liệu lịch sử. 150 kiểm thử đạt. Chrome KO/VI trên localhost và superez.site, 10 điểm đến. Đã gỡ biến MapTiler. Chưa thu hồi khóa phía nhà cung cấp do chưa có phiên đăng nhập.

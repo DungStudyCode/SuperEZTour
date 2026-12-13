@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+HONEYMOON-01 · Đã phát hành Customer, Admin, API và migration 040. Gói Phú Quốc 4N3Đ công khai, mở bán qua tư vấn. [Chi tiết](reports/shared/HONEYMOON-01_CUSTOMER-ADMIN_REPORT.md).
+
 2026-12-13 · [DAILY-TOUR-01](reports/shared/DAILY-TOUR-01_FULL-PRODUCT-MANAGEMENT_REPORT.md) · Đã phát hành b5e6adc trên cả ba dịch vụ. Canonical đến 039. Kiểm tra nghiệp vụ trong giao dịch rollback đạt, chưa có sản phẩm thật để kiểm tra từ trình duyệt.
 
 **DN-TOUR-IMPORT** — Đã mở bán `da-nang-premium-private-4d3n` và `da-nang-hoi-an-private-3d2n` tại Marketplace và Đà Nẵng. Giá gói 2 người, KRW thủ công. Đã xác minh 50 hoạt động, 12 ảnh và ghi công, KO/VI. Không thay đổi mã sản phẩm hoặc schema.

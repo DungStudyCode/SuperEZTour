@@ -1,5 +1,8 @@
 # Active Tasks
 
+### HONEYMOON-01 · WEB_AGENT · DEPLOYED
+Migration 040, API và Admin 15daa68, Web c2cc214. Phú Quốc 4N3Đ revision 6, Published/Open qua tư vấn. [Báo cáo](../docs/reports/shared/HONEYMOON-01_CUSTOMER-ADMIN_REPORT.md).
+
 ### DAILY-TOUR-01 · WEB_AGENT · DEPLOYED
 2026-12-13 · b5e6adc · API, Web, Admin và 036–039 trên canonical. [Báo cáo](../docs/reports/shared/DAILY-TOUR-01_FULL-PRODUCT-MANAGEMENT_REPORT.md). WEB-PQ tiếp quản SC01 đã khôi phục với đủ 5 ảnh, SC02 giữ nguyên. Chưa có tour thật hoặc phiên Admin để chạy trọn luồng trên Chrome.
 

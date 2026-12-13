@@ -13,6 +13,7 @@
 
 ## Báo cáo triển khai
 
+- [HONEYMOON-01 · Customer và Admin](reports/shared/HONEYMOON-01_CUSTOMER-ADMIN_REPORT.md)
 - [DAILY-TOUR-01 · Quản lý sản phẩm Daily Tour](reports/shared/DAILY-TOUR-01_FULL-PRODUCT-MANAGEMENT_REPORT.md)
 
 - Customer Web và Admin · [AUTH-01B đến AUTH-06 · Tài khoản, My Trip, CRM và phát hành có kiểm soát](reports/shared/AUTH-01B_CUSTOMER-ADMIN-ACCOUNT-UI_REPORT.md).
