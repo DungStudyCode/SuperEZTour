@@ -235,7 +235,7 @@ test('customer account end-to-end API and isolated PostgreSQL', {timeout:120000}
   };
   assert.throws(()=>customerOptions({...settings,CUSTOMER_PUBLIC_POLICY_APPROVED:'false'}));
   assert.throws(()=>customerOptions({...settings,CUSTOMER_CONSENT_VERSION:'AUTH06-2026-12-13'}));
-  assert.throws(()=>customerOptions({...settings,CUSTOMER_REVIEW_EMAILS:second}));
+  assert.throws(()=>customerOptions({...settings,CUSTOMER_AUTH_MODE:'controlled'}));
   const opts=customerOptions(settings);
   assert.ok(opts);
   const publicApp=await buildApp(config,{pool,customer:{...opts,pool},logStream:{write(){}}});

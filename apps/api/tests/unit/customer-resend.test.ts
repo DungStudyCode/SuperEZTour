@@ -3,20 +3,15 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { customerOptions } from '../../src/modules/customer/options.ts';
 
-test('controlled registration requires explicit synthetic addresses and consent, excludes providers',()=>{
+test('public password signup has no mail provider or OAuth',()=>{
   const env={CUSTOMER_AUTH_ENABLED:'true',CUSTOMER_AUTH_ORIGIN:'https://superez.site',
-    CUSTOMER_AUTH_MODE:'controlled',CUSTOMER_CONSENT_VERSION:'v1',CUSTOMER_TERMS_URL:'https://localhost/terms',
-    CUSTOMER_PRIVACY_URL:'https://localhost/privacy',CUSTOMER_KAKAO_CLIENT_ID:'unused',CUSTOMER_EMAIL_PROVIDER:'resend'};
-  for(const value of [undefined,'','*@example.invalid','real@example.com','a@example.invalid,']) {
-    assert.throws(()=>customerOptions({...env,CUSTOMER_REVIEW_EMAILS:value}),/controlled/);
-  }
-  const valid={...env,CUSTOMER_REVIEW_EMAILS:'A@example.invalid'};
-  assert.throws(()=>customerOptions({...valid,CUSTOMER_CONSENT_VERSION:''}));
-  const options=customerOptions(valid);
-  assert.ok(options);
-  assert.ok(options.reviewEmails?.has('a@example.invalid'));
-  assert.equal(options.deliver,undefined);
-  assert.equal(options.kakao,undefined);
+    CUSTOMER_AUTH_MODE:'public-password',CUSTOMER_PUBLIC_POLICY_APPROVED:'true',
+    CUSTOMER_CONSENT_VERSION:'v1',CUSTOMER_TERMS_URL:'https://superez.site/terms',
+    CUSTOMER_PRIVACY_URL:'https://superez.site/privacy',CUSTOMER_KAKAO_CLIENT_ID:'unused',CUSTOMER_EMAIL_PROVIDER:'resend'};
+  const options=customerOptions(env);
+  assert.ok(options?.publicPassword);
+  assert.equal(options?.deliver,undefined);
+  assert.equal(options?.kakao,undefined);
 });
 
 test('Resend uses the fixed endpoint, explicit sender, stable retry key and provider receipt',async t=>{

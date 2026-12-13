@@ -2,6 +2,7 @@
 param(
     [ValidateSet('Web', 'API', 'Admin', 'All')][string]$Target = 'Web',
     [Alias('PreflightOnly')][switch]$DryRun,
+    [string]$WebRevision,
     [string]$HostName = '103.75.187.40',
     [int]$Port = 24700,
     [string]$User = 'root',
@@ -29,8 +30,17 @@ $sources = @('package.json', 'package-lock.json', 'apps', 'packages')
 if ($Target -eq 'API') {
     $sources = @('package.json', 'package-lock.json', 'apps/api', 'packages/contracts')
 }
+$checked = $sources
+if ($WebRevision) {
+    if ($Target -ne 'Web' -or $WebRevision -cne $commit -or
+        (Invoke-Native 'git.exe' @('-C',$root,'rev-parse','origin/main')).Trim() -cne $commit) {
+        throw 'Pinned Web builds require the exact published main revision.'
+    }
+    # Only the archived commit enters the build. Other Web edits stay in the workspace.
+    $checked = @('package.json','package-lock.json','apps/web/src/features/customer-account','packages')
+}
 $pending = @(Invoke-Native 'git.exe' (@('-C', $root, 'status', '--porcelain', '--untracked-files=normal',
-    '--') + $sources + @('infrastructure', 'scripts/deployment', 'scripts/production')))
+    '--') + $checked + @('infrastructure', 'scripts/deployment', 'scripts/production')))
 if ($pending.Count) { throw 'Release inputs have uncommitted changes. Review and commit the intended snapshot before deployment.' }
 
 $tempRoot = (Resolve-Path -LiteralPath $env:TEMP).Path

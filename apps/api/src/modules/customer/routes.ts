@@ -109,10 +109,9 @@ export function registerCustomerRoutes(app:FastifyInstance,pool:Pool,options:Cus
     transaction(pool,async db=>run(db,await identify(db,request,write)));
   const authLimit = {rateLimit:{max:12,timeWindow:'15 minutes'}};
   const authRoute = {onRequest:mutate,config:authLimit};
-  const allowed=options.reviewEmails;
-  const signupEvent=allowed ? 'controlled_registration' : options.publicPassword ? 'public_password_registration' : undefined;
+  const signupEvent=options.publicPassword ? 'public_password_registration' : undefined;
   const registrationEnabled=(request:FastifyRequest)=>Boolean(options.consentVersion && options.termsUrl && options.privacyUrl &&
-    (allowed ? customerOrigin(request)==='https://localhost:3443' : options.publicPassword || options.deliver));
+    (options.publicPassword || options.deliver));
   app.get(path+'/config', async request=>({
     kakaoEnabled:Boolean(options.kakao), registrationEnabled:registrationEnabled(request), emailEnabled:Boolean(options.deliver),
     ...(options.termsUrl&&options.privacyUrl&&options.consentVersion&&{terms:options.termsUrl,privacy:options.privacyUrl,consentVersion:options.consentVersion}),
@@ -126,11 +125,10 @@ export function registerCustomerRoutes(app:FastifyInstance,pool:Pool,options:Cus
   app.post(path+'/register',authRoute,async(request,reply)=>{
     if(!registrationEnabled(request)) throw new ApiError(503,'REGISTRATION_UNAVAILABLE');
     const b=bodyOf(request),address=email(b),name=field(b,'name',80),locale=b.locale==='vi'?'vi':'ko';
-    if(allowed && !allowed.has(address)) throw new ApiError(403,'REGISTRATION_UNAVAILABLE');
     if(options.publicPassword) {
       const [local,domain]=address.split('@');
       if(local.length>64 || local.startsWith('.') || local.endsWith('.') || local.includes('..') ||
-         !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/.test(local) || domain.endsWith('.invalid') ||
+         !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/.test(local) ||
          domain.split('.').some(part=>!(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(part)))) {
         throw new ApiError(422,'INVALID_EMAIL');
       }
@@ -142,7 +140,7 @@ export function registerCustomerRoutes(app:FastifyInstance,pool:Pool,options:Cus
       const added=await db.query(`INSERT INTO superez_customer.accounts(id,email,name,locale,password_hash,registered_method)
         VALUES($1,$2,$3,$4,$5,'EMAIL') ON CONFLICT(email) DO NOTHING`,[id,address,name,locale,hash]);
       if(!added.rowCount) {
-        if(signupEvent) throw new ApiError(409,'REGISTRATION_UNAVAILABLE');
+        if(signupEvent) throw new ApiError(409,'EMAIL_UNAVAILABLE');
         return;
       }
       await db.query('INSERT INTO superez_customer.consents(customer_id,version,locale) VALUES($1,$2,$3)',[id,options.consentVersion,locale]);
@@ -204,7 +202,6 @@ export function registerCustomerRoutes(app:FastifyInstance,pool:Pool,options:Cus
 
   app.post(path+'/login',authRoute,async(request,reply)=>{
     const b=bodyOf(request),address=email(b), password=passwordInput(b);
-    if(allowed && !allowed.has(address))throw new ApiError(401,'INVALID_CREDENTIALS');
     const {rows:[bucket]}=await pool.query<{attempts:number}>(`
       INSERT INTO superez_customer.login_attempts(subject,expires_at,attempts)
       VALUES($1,clock_timestamp()+interval '15 minutes',1)

@@ -106,7 +106,7 @@ function AccountForm({ panel, profile, actions, policyLinks, t }) {
     try {
       await actions.authenticate(panel, data);
     } catch (error) {
-      setFailure(({INVALID_CREDENTIALS:'invalidCredentials',ACCOUNT_LOCKED:'locked',EMAIL_NOT_VERIFIED:'unverified',INVALID_TOKEN:'invalidToken',RATE_LIMITED:'rateLimited'})[error.code] || 'unavailable');
+      setFailure(({EMAIL_UNAVAILABLE:'emailUnavailable',INVALID_EMAIL:'invalidEmail',INVALID_CREDENTIALS:'invalidCredentials',ACCOUNT_LOCKED:'locked',EMAIL_NOT_VERIFIED:'unverified',INVALID_TOKEN:'invalidToken',RATE_LIMITED:'rateLimited'})[error.code] || (error.status === 429 ? 'rateLimited' : 'unavailable'));
     } finally {
       setPending(false);
     }

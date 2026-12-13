@@ -96,7 +96,7 @@ export async function buildApp(config: Config, options: { pool?: Pool; customer?
     app.addHook('onRequest',async request=>{
       const path=request.routeOptions.url;
       if(path?.startsWith('/api/v1/customer/')||path==='/api/v1/leads'||path==='/api/v2/leads')
-        bindCustomerOrigin(request,customer.origin,ingress,customer.reviewEmails,customer.publicPassword);
+        bindCustomerOrigin(request,customer.origin,ingress,customer.publicPassword);
     });
     registerCustomerRoutes(app, customerPool, customer);
   }

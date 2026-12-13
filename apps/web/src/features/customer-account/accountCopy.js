@@ -42,6 +42,7 @@ export const copy = {
   haveAccount: ['이미 계정이 있으신가요?', 'Bạn đã có tài khoản?'],
   invalidName: ['이름을 입력해 주세요.', 'Nhập họ và tên.'],
   invalidEmail: ['유효한 이메일 주소를 입력해 주세요.', 'Nhập địa chỉ email hợp lệ.'],
+  emailUnavailable: ['이 이메일로는 가입할 수 없습니다. 이미 가입하셨다면 로그인해 주세요.', 'Không thể đăng ký với email này. Nếu đã có tài khoản, hãy đăng nhập.'],
   requiredPassword: ['비밀번호를 입력해 주세요.', 'Nhập mật khẩu.'],
   shortPassword: ['비밀번호는 8자 이상이어야 합니다.', 'Mật khẩu cần ít nhất 8 ký tự.'],
   mismatch: ['비밀번호가 일치하지 않습니다.', 'Hai mật khẩu chưa khớp.'],

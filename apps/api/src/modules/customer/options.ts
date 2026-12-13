@@ -6,7 +6,6 @@ export type CustomerMail = {
 };
 export type CustomerOptions = {
   origin: string;
-  reviewEmails?: ReadonlySet<string>;
   publicPassword?: boolean;
   pool?: Pool;
   consentVersion?: string;
@@ -34,18 +33,8 @@ export function customerOptions(env: NodeJS.ProcessEnv): CustomerOptions | undef
   if (env.CUSTOMER_AUTH_MODE === 'public-password') {
     const version=env.CUSTOMER_CONSENT_VERSION?.trim();
     if (env.CUSTOMER_PUBLIC_POLICY_APPROVED !== 'true' || !version || version === 'AUTH06-2026-12-13' ||
-        policy[0] !== 'https://superez.site/terms' || policy[1] !== 'https://superez.site/privacy' ||
-        env.CUSTOMER_REVIEW_EMAILS?.trim()) throw Error('Invalid public customer policy configuration');
+        policy[0] !== 'https://superez.site/terms' || policy[1] !== 'https://superez.site/privacy') throw Error('Invalid public customer policy configuration');
     return {origin, publicPassword:true, consentVersion:version, termsUrl:policy[0], privacyUrl:policy[1]};
-  }
-  if (env.CUSTOMER_AUTH_MODE === 'controlled') {
-    const addresses=(env.CUSTOMER_REVIEW_EMAILS ?? '').split(',').map(value=>value.trim().toLowerCase());
-    if (!policy.every(Boolean) || !env.CUSTOMER_CONSENT_VERSION?.trim() ||
-        addresses.some(value=>!/^([a-z0-9][a-z0-9_-]{0,63})@example\.invalid$/.test(value))) {
-      throw Error('Invalid controlled customer configuration');
-    }
-    return {origin, reviewEmails:new Set(addresses), consentVersion:env.CUSTOMER_CONSENT_VERSION,
-      termsUrl:policy[0],privacyUrl:policy[1]};
   }
   if (env.CUSTOMER_AUTH_MODE !== undefined && env.CUSTOMER_AUTH_MODE !== 'verified') throw Error('Invalid customer mode');
   const provider=env.CUSTOMER_EMAIL_PROVIDER ?? 'bridge';

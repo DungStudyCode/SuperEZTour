@@ -51,10 +51,9 @@ export function customerOrigin(request:FastifyRequest) {
   if(!origin) throw new ApiError(403,'INVALID_ORIGIN');
   return origin;
 }
-const controlled = new WeakMap<FastifyRequest,ReadonlySet<string>>();
 const publicPassword = new WeakSet<FastifyRequest>();
 export function bindCustomerOrigin(request:FastifyRequest, fallback:string,
-  ingress?:{proxyIp:string;key:Buffer;origins:ReadonlySet<string>}, reviewEmails?:ReadonlySet<string>, publicMode=false) {
+  ingress?:{proxyIp:string;key:Buffer;origins:ReadonlySet<string>}, publicMode=false) {
   let origin=fallback;
   if(ingress) {
     const proof=request.headers['x-superez-shared-ingress'];
@@ -69,12 +68,11 @@ export function bindCustomerOrigin(request:FastifyRequest, fallback:string,
   if((request.headers.origin && request.headers.origin!==origin) ||
     (!callback && ['cross-site','same-site'].includes(String(request.headers['sec-fetch-site']))))
     throw new ApiError(403,'INVALID_ORIGIN');
-  if(reviewEmails) controlled.set(request,reviewEmails);
   if(publicMode) publicPassword.add(request);
   origins.set(request,origin);
 }
 export function scopedSecret(request:FastifyRequest,token:string) {
-  const scope=controlled.has(request)?'controlled|':publicPassword.has(request)?'public-password|':'';
+  const scope=publicPassword.has(request)?'public-password|':'';
   return digest(scope+customerOrigin(request)+'|'+token);
 }
 export async function identify(db: PoolClient, request: FastifyRequest, lock = false) {
@@ -85,8 +83,7 @@ export async function identify(db: PoolClient, request: FastifyRequest, lock = f
     JOIN superez_customer.accounts a ON a.id=s.customer_id
     WHERE s.digest=$1 AND s.expires_at>clock_timestamp()
     ${lock ? 'FOR UPDATE OF a' : ''}`, [scopedSecret(request,token)]);
-  const allowed=controlled.get(request);
-  if (!session || (allowed && !allowed.has(session.email ?? ''))) throw new ApiError(401, 'SESSION_EXPIRED');
+  if (!session) throw new ApiError(401, 'SESSION_EXPIRED');
   const expected=request.headers['x-customer-id'];
   if(expected!==undefined && expected!==session.id)throw new ApiError(401,'SESSION_CHANGED');
   if (session.status === 'locked') throw new ApiError(403, 'ACCOUNT_LOCKED');

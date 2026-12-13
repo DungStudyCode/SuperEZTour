@@ -43,13 +43,11 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   config.adminLeads={connectionString,key:Buffer.from('ab'.repeat(32),'hex'),notificationsEnabled:true};
   const publicPassword=process.env.AUTH_PUBLIC_PASSWORD_TEST==='1';
   const address='browser-'+Date.now()+(publicPassword?'@example.com':'@example.invalid');
-  const controlled=process.env.AUTH_CONTROLLED_TEST==='1';
-  assert.ok(!(controlled && publicPassword));
-  const immediate=controlled || publicPassword;
+  const immediate=publicPassword;
   const app=await buildApp(config,{pool,
     customer:{origin,pool:customerPool,publicPassword,allowDeletion:!immediate,avatarRetentionDays:0,mailKey:review?randomBytes(32):undefined,
       consentVersion:'browser-qa',termsUrl:origin+'/terms',privacyUrl:origin+'/privacy',
-      reviewEmails:controlled?new Set([address]):undefined,deliver:immediate?undefined:async message=>{inbox.push(message);}},
+      deliver:immediate?undefined:async message=>{inbox.push(message);}},
     logStream:{write(){}},
   });
   t.after(()=>app.close());
@@ -204,7 +202,6 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
     await profile.locator('[name=email]').waitFor();
     assert.equal((await request(page,'customer/session',200)).id,customer.id);
     assert.equal(await profile.locator('[name=email]').isEditable(),false);
-    if(controlled) await request(page,'customer/register',403,{...registration,email:'outside@example.invalid'});
     await request(page,'customer/register',409,registration);
     await request(page,'customer/forgot',404,{email:address});
     await page.locator('.header-account-trigger').click();

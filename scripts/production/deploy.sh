@@ -53,6 +53,7 @@ case "$action" in
             case "$1" in
                 --dry-run) args+=(-DryRun) ;;
                 --marketplace) export VITE_MARKETPLACE_ENABLED=true ;;
+                --web-revision=*) args+=(-WebRevision "${1#*=}") ;;
                 *) echo "Unknown deployment option: $1" >&2; exit 2 ;;
             esac
             shift
