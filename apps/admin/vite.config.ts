@@ -39,6 +39,7 @@ function schemas(): Plugin {
         tour_pricing_preview:pricingPreviewResult as AnySchema,
         catalog_draft_page:pageSchema as AnySchema,
         golf:{type:'object',additionalProperties:true},
+        daily_tour:{type:'object',additionalProperties:true},
         blog:{type:'object',additionalProperties:true},
         catalog_inventory:inventorySchema as AnySchema,
         catalog_bulk_archive:bulkArchiveResult as AnySchema,

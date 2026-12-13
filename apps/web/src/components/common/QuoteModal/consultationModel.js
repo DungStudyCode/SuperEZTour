@@ -102,8 +102,8 @@ export function buildConsultationPayload(draft, { config, locale, today }) {
     status: 'valid',
     payload: {
       ...(draft.privateTour ? { privateTour: draft.privateTour } : {}),
-      schemaVersion: draft.golfSnapshot ? 2 : CONSULTATION_SCHEMA_VERSION,
-      ...(draft.golfSnapshot ? {myTrip:draft.golfSnapshot} : {}),
+      schemaVersion: draft.golfSnapshot || draft.dailyTourSnapshot ? 2 : CONSULTATION_SCHEMA_VERSION,
+      ...((draft.golfSnapshot || draft.dailyTourSnapshot) ? {myTrip:draft.golfSnapshot || draft.dailyTourSnapshot} : {}),
       requestId: draft.requestId,
       destinationId: draft.destinationId,
       entry: { ...draft.entry, locale },
@@ -135,9 +135,10 @@ export function quickSeed(legacy, options = {}) {
   return {
     requestId: legacy.sessionId, destinationId: legacy.destinationId,
     ...(options.golfSnapshot ? {golfSnapshot:options.golfSnapshot} : {}),
-    entry: { source: options.golfSnapshot ? 'golf-pdp' : legacy.source, route: legacy.route },
+    ...(options.dailyTourSnapshot ? {dailyTourSnapshot:options.dailyTourSnapshot} : {}),
+    entry: { source: options.dailyTourSnapshot ? 'daily-tour-pdp' : options.golfSnapshot ? 'golf-pdp' : legacy.source, route: legacy.route },
     latestSource: legacy.source,
-    departure: (options.privateTour || options.golfSnapshot) && snapshot?.departureDate
+    departure: (options.privateTour || options.golfSnapshot || options.dailyTourSnapshot) && snapshot?.departureDate
       ? { status: 'exact', date: snapshot.departureDate } : { status: 'undecided', date: null },
     duration: integer(days, 1) ? { status: 'fixed', days } : { status: 'undecided', days: null },
     guests, name: '', method: consultationConfig[legacy.destinationId]?.verified.kakao ? 'kakao' : 'phone',

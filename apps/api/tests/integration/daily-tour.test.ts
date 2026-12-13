@@ -1,0 +1,67 @@
+import {grantCatalogDraftRuntime} from '../../src/modules/admin/catalog-draft-grants.ts';
+import {currencyPolicy} from '../../src/modules/catalog/currency.ts';
+import {bootstrap} from '../../src/modules/admin/bootstrap.ts';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {resolve} from 'node:path';
+import pg from 'pg';
+import {migrate} from '../../src/database/migrate.ts';
+import {transaction} from '../../src/database/pool.ts';
+import {saveDaily,dailyRead} from '../../src/modules/admin/daily-tour.ts';
+import {snapshotMyTrip} from '../../src/modules/leads/my-trip.ts';
+import {estimateDaily,dailyDocument} from '../../src/modules/catalog/daily-tour.ts';
+import {dailyFixture,dailySelection} from '../fixtures/daily-tour.ts';
+import {buildApp} from '../../src/app.ts';
+import {testConfig} from '../fixtures/setup.ts';
+
+test('Daily Tour isolated PostgreSQL: migration, edit, projection, revision, inquiry and outbox',async()=>{
+  assert.equal(process.env.DAILY_TOUR_DISPOSABLE,'true','Explicit disposable opt-in required');
+  const control=new pg.Pool({host:'127.0.0.1',port:55434,user:'daily_test_owner',database:'postgres'});
+  const {rows:[server]}=await control.query("SELECT current_user AS usr,inet_server_port() AS port,current_setting('data_directory') AS dir");
+  assert.deepEqual([server.usr,server.port,resolve(server.dir).toLowerCase()],['daily_test_owner',55434,resolve(import.meta.dirname,'../../../../.local/daily-tour-01-test/data').toLowerCase()]);
+  const name='daily_tour_test_'+randomUUID().replaceAll('-','');await control.query('CREATE DATABASE '+name);
+  const pool=new pg.Pool({host:'127.0.0.1',port:55434,user:'daily_test_owner',database:name});
+  const role='sez_it_'+randomUUID().replaceAll('-','').slice(0,16)+'_runtime';
+  await control.query('CREATE ROLE '+role+' LOGIN');
+  let runtime:pg.Pool|undefined;
+  let app:Awaited<ReturnType<typeof buildApp>>|undefined;
+  try{
+    const migrations=await migrate(pool);assert.equal(migrations.at(-1),'039_daily_tour_management.sql');assert.deepEqual(await migrate(pool),[]);
+    const actor=await bootstrap(pool,'daily@example.test','Synthetic Daily',randomUUID()+'Aa1!');
+    const d=dailyFixture();
+    await pool.query("INSERT INTO superez_catalog.media_assets(id,mime,width,height,byte_size,filename,created_by) VALUES($1,'image/png',100,100,100,$2,$3)",[d.coverId,d.coverId+'.png',actor]);
+    let saved=await transaction(pool,db=>saveDaily(db,actor,{publication:'draft',salesStatus:'inquiry',document:d}));
+    assert.equal(saved.document!.name.vi,d.name.vi);assert.equal(saved.document!.dailyTour.tiers[0].profit,290000);
+    await transaction(pool,db=>grantCatalogDraftRuntime(db,role));
+    await pool.query('GRANT SELECT,INSERT,UPDATE ON superez_catalog.market_prices TO '+role);
+    await pool.query('GRANT SELECT ON superez_catalog.currency_policy TO '+role);
+    runtime=new pg.Pool({host:'127.0.0.1',port:55434,user:role,database:name});
+    const runtimeRead=await dailyRead(runtime,saved.id);assert.equal(runtimeRead.id,saved.id);
+    saved=await transaction(runtime,db=>saveDaily(db,actor,saved));
+    const first=saved.revision;
+    saved=await transaction(pool,db=>saveDaily(db,actor,{...saved,publication:'published'}));assert.ok(saved.revision>first);
+    await assert.rejects(transaction(pool,db=>saveDaily(db,actor,{...saved,revision:first})),{code:'STALE_REVISION'});
+    const preview=await dailyRead(pool,saved.id,true);assert.doesNotMatch(JSON.stringify(preview),/INTERNAL-SUPPLIER|"cost"|"profit"|rightsProof/);
+    const {rows:[publicRow]}=await pool.query('SELECT content FROM superez_catalog.published_products WHERE id=$1',[saved.id]);assert.ok(publicRow);assert.doesNotMatch(JSON.stringify(publicRow),/INTERNAL-SUPPLIER|"cost"|"profit"/);
+    const config={...dailySelection,serviceDate:new Date(Date.now()+86400000*3).toISOString().slice(0,10)};
+    const estimate=estimateDaily(dailyDocument(d.dailyTour,true),config,saved.revision,await currencyPolicy(pool));
+    const request={tripId:randomUUID(),destinationIds:['phu-quoc'],requestKind:'SERVICES' as const,items:[{itemId:randomUUID(),productId:saved.id,categoryId:'experiences',destinationId:'phu-quoc',quantity:1,observedProductRevision:saved.revision,
+      configuration:{...config,estimateToken:estimate.token},estimate:{amount:207000,currency:'KRW',pricingRevision:saved.revision}}]};
+    const snapshot=await transaction(pool,db=>snapshotMyTrip(db,request,'phu-quoc',new Date(),'/marketplace/products/'+saved.slug));assert.equal(snapshot.items[0]?.dailyTour?.total,207000);
+    const bad=structuredClone(request);bad.items[0]!.estimate.amount=1;await assert.rejects(transaction(pool,db=>snapshotMyTrip(db,bad,'phu-quoc',new Date())),{code:'VALIDATION_FAILED'});
+    const attempt=randomUUID(),args=[saved.slug,'ko','Synthetic guest','daily@example.test',JSON.stringify(snapshot),'daily-tour-quote-v1',attempt];
+    const ask=()=>pool.query('SELECT superez_catalog.request_daily_tour($1,$2,$3,$4,$5,$6,$7) AS reference',args);
+    const receipt=(await ask()).rows[0].reference;assert.match(receipt,/^SEZ-[A-F0-9]{32}$/);assert.equal((await ask()).rows[0].reference,receipt);
+    const {rows:[counts]}=await pool.query('SELECT (SELECT count(*)::int FROM superez_leads.leads) AS leads,(SELECT count(*)::int FROM superez_leads.notification_outbox) AS notifications');assert.deepEqual(counts,{leads:1,notifications:1});
+    app=await buildApp(testConfig(undefined,{CATALOG_ENABLED:'true',CATALOG_PREVIEW_ENABLED:'false',OPENAPI_ENABLED:'false'}),{pool,logStream:{write(){}}});
+    const result=await app.inject({url:'/api/v1/catalog/products/'+saved.slug});assert.equal(result.statusCode,200,result.body);assert.equal(result.json().dailyTour.tiers.length,2);
+    const quote=await app.inject({method:'POST',url:'/api/v1/catalog/products/'+saved.slug+'/daily-estimate',payload:{configuration:config,revision:saved.revision}});assert.equal(quote.statusCode,200,quote.body);assert.equal(quote.json().total,207000);
+    const denied=await app.inject({method:'POST',url:'/api/v1/catalog/products/'+saved.slug+'/daily-quote',headers:{origin:'https://evil.example'},payload:{}});assert.equal(denied.statusCode,403);
+    saved.document!.name={ko:'수정된 투어',vi:'Tour đã chỉnh sửa'};saved.document!.dailyTour.tiers[0].price.manualKrw=70000;
+    saved=await transaction(pool,db=>saveDaily(db,actor,saved));assert.equal(saved.document!.name.ko,'수정된 투어');
+    await assert.rejects(transaction(pool,db=>snapshotMyTrip(db,request,'phu-quoc',new Date())),{code:'VALIDATION_FAILED'});
+    saved=await transaction(pool,db=>saveDaily(db,actor,{...saved,publication:'unpublished'}));
+    assert.equal((await app.inject({url:'/api/v1/catalog/products/'+saved.slug})).statusCode,404);
+  }finally{await app?.close();await runtime?.end();await pool.end();await control.query('DROP DATABASE '+name);await control.query('DROP ROLE '+role);await control.end()}
+});

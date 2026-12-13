@@ -70,7 +70,7 @@ export default function TripConsultation({
                 quantity: item.quantity,
                 observedProductRevision: item.observedProductRevision,
                 estimate: result.money
-                  ? { ...estimateContext(locale,item.productId,item.categoryId==="golf"?item.configuration.packageId:""), pricingRevision: result.pricingRevision, amount:result.money.amount,currency:result.money.currency }
+                  ? { ...(result.dailyEstimate?{rateRevision:result.dailyEstimate.rateRevision}:estimateContext(locale,item.productId,item.categoryId==="golf"?item.configuration.packageId:"")), pricingRevision: result.pricingRevision, amount:result.money.amount,currency:result.money.currency }
                   : null,
               };
             }),

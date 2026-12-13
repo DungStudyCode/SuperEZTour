@@ -4,7 +4,7 @@ import type {LucideIcon} from 'lucide-react';
 
 type NavigationLink={path:string;label:string;icon:LucideIcon;admin?:boolean;description?:string;children?:{path:string;label:string;deferred?:boolean}[]};
 
-export const productNavigation=categories.map(([id,label])=>({path:'/products/'+id,label,deferred:id!=='golf'&&!isEditorKind(id)}));
+export const productNavigation=categories.map(([id,label])=>({path:'/products/'+id,label,deferred:!['golf','daily-tours'].includes(id)&&!isEditorKind(id)}));
 export const deferred=[
   {path:'/suppliers',label:'Nhà cung cấp',description:'Hồ sơ đối tác, thông tin liên hệ và điều khoản hợp tác.',icon:Truck},
   {path:'/destinations',label:'Điểm đến',description:'Quản trị danh mục điểm đến và nội dung hiển thị theo thị trường.',icon:MapPinned},

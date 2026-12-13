@@ -26,6 +26,8 @@ import {
   X,
 } from 'lucide-react';
 import { normalizeConfiguration } from '@superez/contracts/my-trip';
+import DailyTourConfiguration from './DailyTourConfiguration';
+import StayQuote from '../commerce/product-detail/accommodation/StayQuote';
 import Header from '../../components/layout/Header/Header';
 import { useLanguage } from '../../context/LanguageContext';
 import { useConsultation } from '../../context/ConsultationContext';
@@ -129,6 +131,7 @@ function isTravelEssentialDisplay(item) {
 function summarizeItemConfig(item, tr) {
   const cfg = item.configuration || {};
   const parts = [];
+  if(cfg.tierCounts){const guests=Object.values(cfg.tierCounts).reduce((n,v)=>n+v,0);parts.push(tr(`${guests}명`,`${guests} khách`));if(cfg.hotel)parts.push(cfg.hotel);}
 
   if (cfg.departureDate) parts.push(cfg.departureDate);
   else if (cfg.serviceDate) parts.push(cfg.serviceDate);
@@ -221,6 +224,9 @@ function summarizeItemConfig(item, tr) {
 }
 
 function ConfigurationForm({ item, save, tr, onClose }) {
+  return item.configuration?.tierCounts ? <DailyTourConfiguration {...{item,save,tr,onClose}}/> : <LegacyConfigurationForm {...{item,save,tr,onClose}}/>;
+}
+function LegacyConfigurationForm({ item, save, tr, onClose }) {
   const [invalid, setInvalid] = useState(false);
   const privateTour = item.categoryId === 'private-tours';
   const pricing = useCatalog(
@@ -440,6 +446,7 @@ function TripDialog({ children, labelledBy, onClose, lang, feedback }) {
 }
 
 export default function MyTrip() {
+  const [dailyInquiry,setDailyInquiry]=useState(null);
   const { isKorean } = useLanguage();
   const { openNewConsultation } = useConsultation();
   const tr = (ko, vi) => (isKorean ? ko : vi);
@@ -1440,6 +1447,16 @@ export default function MyTrip() {
                                       </div>
 
                                       <div className="mt-hcard__actions">
+                                        {item.configuration?.tierCounts&&check?.result?.dailyEstimate&&['VALID','QUOTE_REQUIRED'].includes(state)&&<button type="button" className="mt-btn-outline" onClick={()=>{
+                                          const estimate=check.result.dailyEstimate;
+                                          setDailyInquiry({product:{id:item.productId,slug:item.displaySnapshot.slug,name:item.displaySnapshot.name},daily:{
+                                            summary:[item.displaySnapshot.name[locale],summarizeItemConfig(item,tr),item.configuration.notes].filter(Boolean).join('\n'),
+                                            trip:{tripId:trip.id,destinationIds:[item.destinationId],requestKind:'SERVICES',items:[{
+                                              itemId:item.id,productId:item.productId,categoryId:item.categoryId,destinationId:item.destinationId,configuration:item.configuration,quantity:1,observedProductRevision:item.observedProductRevision,
+                                              estimate:estimate.total==null?null:{amount:estimate.total,currency:estimate.currency,pricingRevision:estimate.pricingRevision,rateRevision:estimate.rateRevision}
+                                            }]}
+                                          }});
+                                        }}>{tr('투어 상담','Tư vấn tour')}</button>}
                                         {canAdjustQty && (
                                           <div
                                             className="mt-qty-stepper"
@@ -1876,6 +1893,7 @@ export default function MyTrip() {
           <span>{toastMessage}</span>
         </div>
       )}
+      {dailyInquiry&&<StayQuote product={dailyInquiry.product} daily={dailyInquiry.daily} locale={locale} onDismiss={()=>setDailyInquiry(null)}/>}
 
     </>
   );

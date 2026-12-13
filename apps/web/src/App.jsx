@@ -9,6 +9,7 @@ import { marketplaceEnabled, marketplacePath } from './pages/Marketplace/paths';
 
 const Marketplace = marketplaceEnabled ? lazy(() => import('./pages/Marketplace/Marketplace')) : null;
 const ProductDetail = marketplaceEnabled ? lazy(() => import('./pages/Marketplace/ProductDetail')) : null;
+const DailyTourPreview = lazy(() => import('./pages/Marketplace/DailyTourPreview'));
 const GolfPreview = lazy(() => import('./pages/Marketplace/GolfPreview'));
 const AdminTourPreview = lazy(() => import('./pages/Marketplace/AdminTourPreview'));
 const AdminAccommodationPreview = lazy(() => import('./pages/Marketplace/AdminAccommodationPreview'));
@@ -32,11 +33,12 @@ function RouteLoadingFallback() {
 
 function CustomerOverlays() {
   const { modalOpen, drawerOpen } = useConsultation();
+  const dailyPreview = useMatch('/marketplace/admin-preview/daily-tours/:productId');
   const golfPreview = useMatch('/marketplace/admin-preview/golf/:productId');
   const previewTour = useMatch('/marketplace/admin-preview/:productId');
   const previewAcc = useMatch('/marketplace/admin-preview/accommodation/:productId');
   const previewCatalog = useMatch('/marketplace/admin-preview/catalog/:productId');
-  if (golfPreview || previewTour || previewAcc || previewCatalog) return null;
+  if (dailyPreview || golfPreview || previewTour || previewAcc || previewCatalog) return null;
   return <>
     {drawerOpen&&<ErrorBoundary isolated><Suspense fallback={null}><ExperienceDrawer /></Suspense></ErrorBoundary>}
     {modalOpen&&<ErrorBoundary isolated><Suspense fallback={null}><QuoteModal /></Suspense></ErrorBoundary>}
@@ -59,6 +61,7 @@ function AppContent() {
               {Marketplace && <Route path={marketplacePath} element={<Marketplace />} />}
               {ProductDetail && <Route path={`${marketplacePath}/products/:slug`} element={<ProductDetail />} />}
               <Route path="/marketplace/admin-preview/accommodation/:productId" element={<AdminAccommodationPreview />} />
+              <Route path="/marketplace/admin-preview/daily-tours/:productId" element={<DailyTourPreview />} />
               <Route path="/marketplace/admin-preview/golf/:productId" element={<GolfPreview />} />
               <Route path="/marketplace/admin-preview/catalog/:productId" element={<AdminCatalogPreview />} />
               <Route path="/marketplace/admin-preview/:productId" element={<AdminTourPreview />} />

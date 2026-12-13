@@ -1,8 +1,10 @@
 import { registerIslandGolfInquiries } from '../leads/island-golf.ts';
+import { registerDailyInquiries } from '../leads/daily-tour-inquiries.ts';
 import { registerStayQuotes } from '../leads/stay-quotes.ts';
 import {marketRows} from './market-prices.ts';
 import {currencyPolicy} from './currency.ts';
 import {readCourse,isCourse,estimateGolf} from './golf.ts';
+import {readDailyTour,dailySection,estimateDaily,publicDailyTour,object} from './daily-tour.ts';
 import {mediaKey,readDisplay} from './media-storage.ts';
 import type {SupportedMediaMime} from './media-storage.ts';
 ﻿import type { FastifyInstance } from 'fastify';
@@ -145,6 +147,7 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
   if (!preview) {
     registerStayQuotes(app,pool);
     registerIslandGolfInquiries(app,pool);
+    registerDailyInquiries(app,pool);
   }
   const prefix = '/api/v1/catalog';
   const source = preview
@@ -205,6 +208,14 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
     if(row.category_id!=='golf'||row.illustrative||!['open','inquiry'].includes(row.sales_status))throw new ApiError(404,'NOT_FOUND');
     return estimateGolf(readCourse(row.content),request.query.packageId,Number(request.query.players),row.revision);
   });
+  app.post<{Params:{slug:string}}>(prefix+'/products/:slug/daily-estimate',{
+    schema:{params:slugParams,body:{type:'object',additionalProperties:false,required:['configuration','revision'],properties:{configuration:{type:'object',maxProperties:15},revision:{type:'integer',minimum:1}}}},config:rate,
+  },async request=>{
+    const row=await lookup(request.params.slug),tour=readDailyTour(row.content),input=object(request.body);
+    if(!tour||row.illustrative||!['open','inquiry'].includes(row.sales_status))throw new ApiError(404,'NOT_FOUND');
+    if(input.revision!==row.revision)throw new ApiError(409,'STALE_REVISION');
+    return estimateDaily(tour,input.configuration,row.revision,await currencyPolicy(pool));
+  });
   app.get<{ Params: { slug: string } }>(prefix + '/products/:slug', { schema: { params: slugParams, querystring: emptyQuery }, config: rate },
     async request => {
       const row = await lookup(request.params.slug);
@@ -213,7 +224,8 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
         : undefined;
       return {
         ...card(row), overview: pair(row.overview_ko, row.overview_vi), revision: row.revision,
-        updatedAt: row.updated_at.toISOString(), media: row.media, content: row.category_id==='golf' ? row.content.filter(s=>!isCourse(s)) : row.content, itinerary: row.itinerary ?? [], placements: row.placements,
+        updatedAt: row.updated_at.toISOString(), media: row.media, content: row.content.filter(s=>!dailySection(s)&&!(row.category_id==='golf'&&isCourse(s))), itinerary: row.itinerary ?? [], placements: row.placements,
+        ...(readDailyTour(row.content)?{dailyTour:publicDailyTour(readDailyTour(row.content)!,await currencyPolicy(pool))}:{}),
         ...(row.secondary_destination_ids?.length ? {secondaryDestinationIds:row.secondary_destination_ids} : {}),
         ...(row.category_id==='golf' ? {golf:readCourse(row.content)} : {}),
         ...(accommodation ? {accommodation} : {}),

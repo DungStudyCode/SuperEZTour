@@ -1,4 +1,5 @@
 import {GolfEditor} from './golf/Golf';
+import {DailyTourEditor} from './daily-tour/DailyTour';
 import {MixedMediaOrder,mixedMediaItems,replaceKindOrder} from './media/MixedMediaOrder';
 import {adminMediaUrl} from './MediaLibrary';
 import {useEffect,useRef,useState} from 'react';
@@ -35,9 +36,10 @@ const placeIds=['ha-noi','da-nang','sa-pa','ha-long','ninh-binh','hue','nha-tran
 
 export function ProductEditor(){
   const {category,productId}=useParams(),{api,state}=useSession();
-  const query=useQuery({queryKey:['catalog-draft',state.kind==='ready'?state.identity.id:null,productId],enabled:category!=='golf'&&Boolean(productId),
+  const query=useQuery({queryKey:['catalog-draft',state.kind==='ready'?state.identity.id:null,productId],enabled:category!=='golf'&&category!=='daily-tours'&&Boolean(productId),
     queryFn:({signal})=>api.get<CatalogDraft>('/catalog/drafts/'+productId,'catalog_draft',signal)});
   if(category==='golf')return <GolfEditor key={productId||'new'} id={productId}/>;
+  if(category==='daily-tours')return <DailyTourEditor key={productId||'new'} id={productId}/>;
   if(!category||!isEditorKind(category))return <Navigate to="/products" replace/>;
   if(category==='private-tours'&&!productId)return <PrivateTourStart/>;
   if(productId&&query.isPending)return <StateView kind="loading"/>;

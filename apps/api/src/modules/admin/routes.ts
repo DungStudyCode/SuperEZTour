@@ -1,6 +1,7 @@
 import {marketAdmin,updateMarket} from '../catalog/market-prices.ts';
 import {currencyPolicy,setCurrency} from '../catalog/currency.ts';
 import {golfList,golfRead,saveGolf,golfDocument} from './golf.ts';
+import {dailyList,dailyRead,saveDaily,dailyPreviewEstimate} from './daily-tour.ts';
 import { registerCustomerAdmin } from '../customer/admin.ts';
 import {previewPricing,pricingPreviewResult,pricingPreviewSchema} from './tour-pricing.ts';
 import {listApprovedCatalogPreview,previewCopySchema,readApprovedCatalogPreview,updateApprovedCatalogPreview} from './catalog-preview.ts';
@@ -178,7 +179,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       status = error.statusCode;
       code = status === 400 ? 'MALFORMED_REQUEST' : status === 413 ? 'BODY_TOO_LARGE' : 'UNSUPPORTED_CONTENT_TYPE';
     }
-    if(request.routeOptions.url?.includes('/catalog/golf') && error instanceof ApiError)fields=error.fields;
+    if((request.routeOptions.url?.includes('/catalog/golf')||request.routeOptions.url?.includes('/catalog/daily-tours')) && error instanceof ApiError)fields=error.fields;
     if (request.routeOptions.url === '/api/v1/admin/catalog/products/:productId/publish' && error instanceof ApiError) {
       fields = error.fields;
     }
@@ -249,6 +250,11 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
   }
 
   if (catalogDrafts) {
+    route('GET','/catalog/daily-tours','admin',{},{},()=>dailyList(pool));
+    route('GET','/catalog/daily-tours/:productId','admin',{params:productParams},{},request=>dailyRead(pool,id(request)));
+    route('GET','/catalog/daily-tours/:productId/preview','admin',{params:productParams},{},request=>dailyRead(pool,id(request),true));
+    route('POST','/catalog/daily-tours/:productId/estimate','admin',{params:productParams,body:{type:'object'}},{},request=>dailyPreviewEstimate(pool,id(request),request.body));
+    route('POST','/catalog/daily-tours','admin',{body:{type:'object'}},{},(request,_reply,actor)=>inside(request,actor!,true,(db,current)=>saveDaily(db,current.id,request.body)));
     route('GET','/catalog/market-prices','admin',{},{},()=>marketAdmin(pool));
     route('POST','/catalog/market-prices','admin',{body:{type:'object',additionalProperties:false,
       required:['id','packageKey','method','manualKrw','version','cost'],properties:{

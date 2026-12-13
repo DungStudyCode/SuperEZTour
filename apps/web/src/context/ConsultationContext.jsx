@@ -101,7 +101,7 @@ export const ConsultationProvider = ({ children }) => {
     setQuickEntry({ destinationId: legacy.destinationId, ...seed.entry,
       ...(options.privateTour ? { tourOptions: options } : {}) });
     if (attempts.canEdit(id)) {
-      setQuickDrafts((previous) => ({ ...previous, [id]: options.privateTour || options.golfSnapshot ? seed : resumeQuickDraft(previous[id], seed, options) }));
+      setQuickDrafts((previous) => ({ ...previous, [id]: options.privateTour || options.golfSnapshot || options.dailyTourSnapshot ? seed : resumeQuickDraft(previous[id], seed, options) }));
     }
     setQuickId(id);
   }, [attempts]);
@@ -265,6 +265,7 @@ export const ConsultationProvider = ({ children }) => {
       journeyId,
       journeyTitle,
       ...(options?.golfSnapshot ? {golfSnapshot:options.golfSnapshot} : {}),
+      ...(options?.dailyTourSnapshot ? {dailyTourSnapshot:options.dailyTourSnapshot} : {}),
       duration,
       customDuration: '',
       travelers,

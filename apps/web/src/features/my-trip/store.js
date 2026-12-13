@@ -6,7 +6,7 @@ const lifetime = 30 * 86400000;
 const QUANTITY_ESSENTIAL_PATTERN = /\b(e-?sim|sim\s*card|fast[\s-]*track)\b/i;
 
 export function supportsQuantityMerge(item) {
-  if (!item) return false;
+  if (!item || item.configuration?.tierCounts) return false;
   if (item.categoryId === 'attraction-tickets') return true;
   const corpus = [
     item.displaySnapshot?.slug,
@@ -129,7 +129,10 @@ export function updateTrip(envelope, id, updater) {
 }
 
 export function matchingItem(trip, item) {
-  const configurationKey = (value) => JSON.stringify(normalizeConfiguration(value.kind, value));
+  const configurationKey = (value) => {
+    const normalized = normalizeConfiguration(value.kind, value);
+    return JSON.stringify(normalized?.tierCounts ? {...normalized, estimateToken: undefined} : normalized);
+  };
   return trip.items.find(
     (existing) =>
       existing.id !== item.id &&

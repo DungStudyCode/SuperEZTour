@@ -1,4 +1,5 @@
 import {GolfList} from './golf/Golf';
+import {DailyTourList} from './daily-tour/DailyTour';
 import { marketPrice, priceFallback, marketCategory } from '@superez/contracts/marketplace';
 import {adminMediaUrl} from './MediaLibrary';
 import {useState} from 'react';
@@ -20,6 +21,7 @@ export function ProductList(){
   const {t}=useLocale();
   const {category}=useParams();
   if(category==='golf')return <GolfList/>;
+  if(category==='daily-tours')return <DailyTourList/>;
   if(category==='private-tours')return <PrivateTourList/>;
   if(category==='accommodation')return <AccommodationList/>;
   if(category&&!isEditorKind(category)){

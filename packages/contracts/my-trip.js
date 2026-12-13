@@ -1,12 +1,12 @@
 ﻿import { isValidCalendarDate } from './index.js';
 
 export const tripFields = {
-  'private-tours': { departureDate:'date', adults:'count', childAges:'ages', packageId:'option', surchargeIds:'options', largeGroup:'boolean' },
+  'private-tours': { departureDate:'date', adults:'count', childAges:'ages', packageId:'option', surchargeIds:'options', largeGroup:'boolean', serviceDate:'date',tierCounts:'tierCounts',pickupZoneId:'option',hotel:'hotel',notes:'dailyMemo',currency:'currency',estimateToken:'token' },
   accommodation: { checkIn:'date', checkOut:'date', roomTypeId:'option', ratePlanId:'option', roomCount:'count', occupancy:'occupancy' },
   'private-transport': { serviceDate:'date', pickupTime:'time', pickupPlaceId:'option', dropoffPlaceId:'option', tripMode:'mode', vehicleTypeId:'option', passengers:'count', luggageCount:'nonnegative', vehicleCount:'count' },
   golf: { packageId:'option', preferredTimeWindow:'window', notes:'memo', serviceDate:'date', teeTime:'time', courseId:'option', players:'count', holes:'holes', addOnIds:'options' },
   'attraction-tickets': { serviceDate:'date', slotId:'option', ticketTypeId:'option', ageBandId:'option' },
-  experiences: { serviceDate:'date', slotId:'option', variantId:'option', adults:'count', childAges:'ages' },
+  experiences: { serviceDate:'date', slotId:'option', variantId:'option', adults:'count', childAges:'ages', tierCounts:'tierCounts',pickupZoneId:'option',hotel:'hotel',notes:'dailyMemo',currency:'currency',estimateToken:'token' },
   dining: { serviceDate:'date', seatingTime:'time', menuId:'option', guests:'count', dietaryRestrictionCodes:'options' },
   cruises: { departureDate:'date', sailingId:'option', cabinTypeId:'option', cabinCount:'count', occupancy:'occupancy' },
   'spa-wellness': { serviceDate:'date', startTime:'time', treatmentId:'option', durationMinutes:'count', guests:'count' },
@@ -32,6 +32,12 @@ const checks = {
   boolean: value => typeof value === 'boolean',
   mode: value => ['ONE_WAY', 'ROUND_TRIP'].includes(value),
   language: value => ['ko', 'vi', 'en'].includes(value),
+  tierCounts: value => value && typeof value==='object' && !Array.isArray(value) && Object.keys(value).length<=60 &&
+    Object.entries(value).every(([key,count])=>id(key)&&integer(count,0,999)),
+  hotel: value => typeof value==='string' && value.length<=120 && !/[<>\x00-\x1f]/.test(value),
+  dailyMemo: value => typeof value==='string' && value.length<=350 && !/[<>\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value),
+  currency: value => ['VND','KRW'].includes(value),
+  token: value => typeof value==='string' && /^[a-f0-9]{64}$/.test(value),
 };
 
 export function normalizeConfiguration(kind, raw) {
@@ -40,10 +46,15 @@ export function normalizeConfiguration(kind, raw) {
   if (Object.keys(raw).some(key => key !== 'kind' && !Object.hasOwn(fields, key))) return null;
   const normalized = { kind };
   for (const [field, type] of Object.entries(fields)) {
+    // Keep persisted legacy selections byte-compatible unless Daily Tour is selected.
+    if(field==='serviceDate'&&kind==='private-tours'&&!raw.tierCounts)continue;
+    if (['tierCounts','pickupZoneId','hotel','notes','currency','estimateToken'].includes(field) && ['experiences','private-tours'].includes(kind) && !raw.tierCounts) continue;
     const value = raw[field] ?? (['ages', 'options', 'occupancy'].includes(type) ? [] : null);
     if (value !== null && !checks[type](value)) return null;
     normalized[field] = type === 'options' ? [...new Set(value)].sort()
-      : type === 'ages' ? [...value].sort((a,b) => a-b) : value;
+      : type === 'ages' ? [...value].sort((a,b) => a-b)
+      : type === 'tierCounts' && value ? Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)))
+      : ['hotel','dailyMemo'].includes(type) && value ? value.trim().normalize('NFC') : value;
   }
   if (normalized.checkIn && normalized.checkOut && normalized.checkIn >= normalized.checkOut) return null;
   const units = normalized.roomCount ?? normalized.cabinCount;

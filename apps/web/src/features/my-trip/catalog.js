@@ -2,6 +2,7 @@ import { tripMoney, marketPrice } from '@superez/contracts/marketplace';
 import { catalogPaths, readCatalog } from '../../pages/Marketplace/catalogClient';
 import { mediaUrl } from '../../pages/Marketplace/marketplaceData';
 import { normalizeConfiguration } from '@superez/contracts/my-trip';
+import {dailyEstimate} from '../commerce/product-detail/daily-tour/dailyTourModel';
 
 function extractCoverUrl(product) {
   return mediaUrl(product?.cover?.url || product?.media?.[0]?.url) || null;
@@ -61,6 +62,13 @@ export async function refreshItem(item, signal) {
     }
     const normalized = normalizeConfiguration(item.categoryId, item.configuration);
     if (!normalized) return { state: 'NEEDS_REVIEW', coverUrl };
+    if(product.dailyTour){
+      if(!normalized.serviceDate||!normalized.tierCounts)return {state:'INCOMPLETE',coverUrl};
+      const result=await dailyEstimate(product,normalized,signal);
+      if(normalized.estimateToken&&result.token!==normalized.estimateToken)return {state:'NEEDS_REVIEW',coverUrl};
+      return {state:result.total==null?'QUOTE_REQUIRED':'VALID',money:result.total==null?null:{amount:result.total,currency:result.currency},
+        dailyEstimate:result,pricingRevision:product.revision,coverUrl};
+    }
     if (item.categoryId==='golf' && product.golf) {
       const {packageId,players,serviceDate,preferredTimeWindow}=normalized;
       if(!serviceDate||!preferredTimeWindow||!players||!packageId)return {state:'INCOMPLETE',coverUrl};

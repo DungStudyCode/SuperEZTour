@@ -7,6 +7,7 @@ import { useConsultation } from '../../context/ConsultationContext';
 import { useLanguage } from '../../context/LanguageContext';
 import ProductDetailFoundation from '../../features/commerce/product-detail/ProductDetailFoundation';
 import GolfExperience from '../../features/commerce/product-detail/golf/GolfExperience';
+import DailyTourExperience from '../../features/commerce/product-detail/daily-tour/DailyTourExperience';
 import getAccommodationExperience from '../../features/commerce/product-detail/accommodation/AccommodationExperience';
 import getPrivateTourExperience from '../../features/commerce/product-detail/private-tour/PrivateTourExperience';
 import { productPlaceLabel, basisLabel, mediaUrl } from './marketplaceData';
@@ -36,7 +37,8 @@ export default function ProductDetail() {
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [slug]);
   return <>
     <Header onOpenQuoteModal={openNewConsultation} />
-    {product?.categoryId === 'golf' ? <GolfExperience key={product.id} {...{product, tr, locale, returnTo, place, openNewConsultation}}
+    {product && marketCategory(product)==='daily-tours' ? <DailyTourExperience key={product.id} {...{product,tr,locale,returnTo,place,openNewConsultation}} />
+    : product?.categoryId === 'golf' ? <GolfExperience key={product.id} {...{product, tr, locale, returnTo, place, openNewConsultation}}
       suggestions={destinationCatalog.data?.items ?? []} />
     : product ? <ProductDetailFoundation key={product.id} product={product} tr={tr} locale={locale}
       returnTo={returnTo} listSearch={listSearch} categoryName={categoryName} place={place}

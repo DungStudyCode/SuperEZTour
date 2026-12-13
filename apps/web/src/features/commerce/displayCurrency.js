@@ -2,6 +2,9 @@ import {priceForMarket,tripUnits} from '@superez/contracts/marketplace';
 
 let policy=null,prices=[];
 let preference;
+let currencyStatus='idle';
+const currencyListeners=new Set();
+let currencyLoadPromise=null;
 try{preference=globalThis.localStorage?.getItem('superez_currency')}catch{}
 export function displayCurrency(locale){
  return ['VND','KRW'].includes(preference)?preference:locale==='ko'?'KRW':'VND';
@@ -10,15 +13,35 @@ export function selectCurrency(value){
  preference=value;
  try{if(value)localStorage.setItem('superez_currency',value);else localStorage.removeItem('superez_currency')}catch{}
 }
-export async function loadCurrency(){
- try{
-  const response=await fetch('/api/v1/catalog/currency',{cache:'no-store',signal:AbortSignal.timeout(5000)});
-  if(response.ok){
-   const data=await response.json();
-   policy=data.policy??null;
-   prices=data.prices??[];
+export function getCurrencyStatus(){
+ return currencyStatus;
+}
+export function subscribeCurrencyLoaded(listener){
+ if(typeof listener!=='function')return()=>{};
+ currencyListeners.add(listener);
+ return()=>{currencyListeners.delete(listener)};
+}
+export function loadCurrency(){
+ if(currencyLoadPromise)return currencyLoadPromise;
+ currencyStatus='loading';
+ currencyLoadPromise=(async()=>{
+  try{
+   const response=await fetch('/api/v1/catalog/currency',{cache:'no-store',signal:AbortSignal.timeout(5000)});
+   if(response.ok){
+    const data=await response.json();
+    policy=data.policy??null;
+    prices=data.prices??[];
+    currencyStatus=policy?'ready':'unavailable';
+    currencyListeners.forEach((cb)=>{try{cb()}catch{}});
+   }else{
+    currencyStatus='unavailable';
+   }
+  }catch{
+   currencyStatus='unavailable';
+   /* Retain the original denomination on an unavailable conversion. */
   }
- }catch{ /* Retain the original denomination on an unavailable conversion. */ }
+ })();
+ return currencyLoadPromise;
 }
 function offer(id,key){
  const rows=prices.filter(x=>x.id===id);
@@ -29,6 +52,7 @@ export function estimateContext(locale,id,key){
  return {displayCurrency:displayCurrency(locale),rateRevision:policy?.revision??0,marketVersion:offer(id,key)?.version??0};
 }
 export function convertedItem(item,money,locale){
+ if(item.configuration?.tierCounts)return money;
  const units=item.categoryId==='private-tours'?money.units??1:tripUnits(item);
  return priceForMarket(money,displayCurrency(locale),policy,offer(item.productId,item.categoryId==='golf'?item.configuration.packageId:''),units);
 }
