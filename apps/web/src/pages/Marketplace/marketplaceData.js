@@ -1,3 +1,4 @@
+import {moneyText} from '../../features/commerce/displayCurrency.js';
 import { pricedCategory, marketPrice, priceFallback } from '@superez/contracts/marketplace';
 import { TRAVEL_STYLES, TRAVEL_STYLE_LABELS } from '@superez/contracts';
 import { VIETNAM_DESTINATIONS } from '../../data/vietnamDestinations.js';
@@ -62,11 +63,7 @@ export function basisLabel(price, locale) {
 
 export function formatCatalogPriceAmount(price, locale) {
   if (!price || !Number.isSafeInteger(price.amount) || price.amount <= 0) return null;
-  const formatted = new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN').format(price.amount);
-  const currency = price.currency || 'KRW';
-  if (currency === 'KRW') return `₩${formatted}`;
-  if (currency === 'VND') return `${formatted} ₫`;
-  return `${formatted} ${currency}`;
+  return moneyText(price.amount,price.currency,locale);
 }
 
 export function privateTourSalesLabel(status, locale) {

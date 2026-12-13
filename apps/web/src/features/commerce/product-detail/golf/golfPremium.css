@@ -1,0 +1,44 @@
+
+.gc{font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Segoe UI",Arial,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.gc :is(h1,h2,h3,button,label,input,textarea,select){font-family:inherit}
+.gc .gf-hero h1{font-size:clamp(29px,3.5vw,58px);letter-spacing:-.045em;line-height:1.16;text-wrap:balance}
+.gc .gf-caption{max-width:90%}
+.gc .gf-kicker{font-size:13px;letter-spacing:.08em}
+.gc .gf-place{line-height:1.6}
+.gc .gc-gallery>button img,.gc .gc-fac img{transition:transform .45s ease}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+.gc .gc-gallery>button:hover img,.gc .gc-fac button:hover img{transform:scale(1.045)}
+}
+.gc .gf-story h2{font-weight:700;letter-spacing:-.035em;line-height:1.35;font-size:clamp(21px,2vw,29px)}
+.gc .gf-story dl{background:#f2f6f1;border-radius:16px;padding:18px 12px}
+.gc .gf-story dl dt{color:#49675c}
+.gc .gc-fac>div{padding:0;border:0}
+.gc .gc-fac>div:last-child:nth-child(even){grid-column:auto}
+.gc .gc-fac button{height:clamp(140px,13vw,214px)}
+.gc .gc-fac img{object-fit:cover;width:100%;height:100%}
+.gc .gc-fac b{color:#184632;font-size:16px}
+.gc .gc-offers button{position:relative;padding:20px;transition:border-color .15s}
+.gc .gc-offers button:hover{border-color:var(--pine)}
+.gc .gc-offers button b{padding-right:24px}
+.gc .gc-offers button b:before{content:'';position:absolute;right:16px;top:20px;border:1px solid #afc3b9;border-radius:50%;width:20px;height:20px}
+.gc .gc-offers button[aria-pressed=true] b:before{content:'';background:var(--pine);box-shadow:inset 0 0 0 4px white;border-color:var(--pine)}
+.gc .gc-offers strong{padding-top:12px}
+.gc .gc-policy{padding:14px 0;border-bottom:1px solid var(--edge)}
+.gc .gc-policy summary{cursor:pointer;font-weight:650;color:var(--pine)}
+.gc .gc-policy p{white-space:pre-line}
+.gc .gf-form{border-radius:20px;box-shadow:0 12px 38px #18382812;border:1px solid #d8e5dc}
+.gc .gc-est>div{font-weight:600}
+.gc .gc-geo{position:relative;border-radius:16px;overflow:hidden;margin:20px 0 12px;background:#eef3ed}
+.gc .gc-geo>div:first-child{height:clamp(245px,28vw,365px);width:100%}
+.gc .gc-geo>[role=status]{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:18px;gap:12px;background:#eef3ed}
+.gc .gc-geo>[role=status] button{color:white;background:var(--pine);border-radius:9px;padding:10px}
+.gc .gc-geo .maplibregl-ctrl-group button{padding:0;min-height:0}
+@media(max-width:800px){
+.gc .gc-jump{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#124632;color:white;box-shadow:0 6px 20px #08281d33;padding:14px 18px;bottom:calc(12px + env(safe-area-inset-bottom));font-size:14px}
+.gc:has(.gf-form:focus-within) .gc-jump{display:none}
+.gc .gf-caption{max-width:100%}
+.gc .gc-offers button{padding:16px}
+.gc .gc-offers button b:before{top:16px}
+.gc .gf-story dl{padding:12px}
+.gc .gf-form{scroll-margin-top:85px}
+}

@@ -1,3 +1,4 @@
+import {moneyText} from '../../displayCurrency.js';
 import { marketSummary } from '../../../../pages/Marketplace/marketplaceData.js';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -12,9 +13,7 @@ import { privateTourConsultation } from './privateTourConsultation';
 import './PrivateTourPricingPanel.css';
 
 const ages = Array.from({ length: 18 }, (_, age) => age);
-const money = (amount, currency, locale) => new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN', {
-  style: 'currency', currency,
-}).format(amount);
+const money = moneyText;
 const insideDates = (option, date) => (!option.dateFrom && !option.dateTo) || Boolean(date
   && (!option.dateFrom || date >= option.dateFrom)
   && (!option.dateTo || date <= option.dateTo));

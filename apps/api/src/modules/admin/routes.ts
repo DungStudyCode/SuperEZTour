@@ -1,3 +1,4 @@
+import {currencyPolicy,setCurrency} from '../catalog/currency.ts';
 import {golfList,golfRead,saveGolf,locateGolf,golfDocument} from './golf.ts';
 import { registerCustomerAdmin } from '../customer/admin.ts';
 import {previewPricing,pricingPreviewResult,pricingPreviewSchema} from './tour-pricing.ts';
@@ -246,6 +247,10 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
   }
 
   if (catalogDrafts) {
+    route('GET','/catalog/currency','admin',{},{},async()=>({policy:await currencyPolicy(pool)}));
+    route('POST','/catalog/currency','admin',{body:{type:'object',additionalProperties:false,required:['rate','revision','step'],properties:{
+      rate:{type:'number',minimum:0.000001,maximum:999999.999999},revision:{type:'integer',minimum:0},step:{enum:[1,10,100,1000]}
+    }}},{},(request,_reply,actor)=>inside(request,actor!,true,(db,current)=>setCurrency(db,current.id,request.body as Parameters<typeof setCurrency>[2])));
     route('GET','/catalog/golf','admin',{},{},()=>golfList(pool));
     route('GET','/catalog/golf/:productId','admin',{params:productParams},{},request=>golfRead(pool,id(request)));
     route('GET','/catalog/golf/:productId/preview','admin',{params:productParams},{},request=>golfRead(pool,id(request),true));

@@ -1,3 +1,5 @@
+import {currencyPolicy} from '../catalog/currency.ts';
+import {displayMoney,tripMoney,tripUnits} from '@superez/contracts/marketplace';
 import {readCourse,estimateGolf} from '../catalog/golf.ts';
 ﻿import { KNOWN_DESTINATIONS } from '@superez/contracts';
 import { normalizeConfiguration, tripFields } from '@superez/contracts/my-trip';
@@ -14,7 +16,7 @@ export interface MyTripRequest {
   items: {
     itemId: string; productId: string; categoryId: string; destinationId: string;
     configuration: Record<string, unknown>; quantity: number; observedProductRevision: number;
-    estimate: { pricingRevision: number; amount: number; currency: string } | null;
+    estimate: { rateRevision?:number; pricingRevision: number; amount: number; currency: string } | null;
   }[];
 }
 
@@ -35,9 +37,9 @@ export const myTripSchema = object({
     configuration: { type: 'object', maxProperties: 12 },
     quantity: { type: 'integer', minimum: 1, maximum: 999 },
     observedProductRevision: revision,
-    estimate: { anyOf: [{ type: 'null' }, object({
-      pricingRevision: revision, amount: { type: 'number', exclusiveMinimum: 0 }, currency: { enum: ['KRW', 'VND', 'USD'] },
-    })] },
+    estimate: { anyOf: [{ type: 'null' }, {...object({
+      rateRevision:{type:'integer',minimum:0},pricingRevision: revision, amount: { type: 'number', exclusiveMinimum: 0 }, currency: { enum: ['KRW', 'VND', 'USD'] },
+    }),required:['pricingRevision','amount','currency']}] },
   }) },
 });
 
@@ -45,10 +47,11 @@ function reject(path: string, code: string): never {
   throw new ApiError(422, 'VALIDATION_FAILED', [{ path, code }]);
 }
 
-export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, primaryDestinationId: string, now: Date, golfRoute?:string) {
+export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, primaryDestinationId: string, now: Date, golfRoute?:string, locale="ko") {
   if (!input.destinationIds.includes(primaryDestinationId) || (input.requestKind === 'GENERAL') !== (input.items.length === 0)
     || new Set(input.items.map(item => item.itemId)).size !== input.items.length) reject('myTrip', 'INVALID_TRIP');
   const items = [];
+  const policy=input.items.some(i=>i.estimate)?await currencyPolicy(db):null;
   for (const item of input.items) {
     const path = 'myTrip.items.' + item.itemId;
     const configuration = normalizeConfiguration(item.categoryId, item.configuration);
@@ -58,8 +61,8 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
       if (day && !validDeparture(day, now)) reject(path, 'INVALID_DEPARTURE');
     }
     const { rows: [product] } = await db.query<{
-      content:Parameters<typeof readCourse>[0]; slug:string; name_ko: string; name_vi: string; revision: number; pricing_revision: number | null; configuration: TourPricing | null;
-    }>(`SELECT p.content,p.slug,p.name_ko,p.name_vi,p.revision,q.revision AS pricing_revision,q.configuration
+      priceAmount:number;priceUnit:string;priceMode:string;priceCurrency:string;content:Parameters<typeof readCourse>[0]; slug:string; name_ko: string; name_vi: string; revision: number; pricing_revision: number | null; configuration: TourPricing | null;
+    }>(`SELECT p.price_amount AS "priceAmount",p.price_unit AS "priceUnit",p.price_mode AS "priceMode",p.price_currency AS "priceCurrency",p.content,p.slug,p.name_ko,p.name_vi,p.revision,q.revision AS pricing_revision,q.configuration
       FROM superez_catalog.published_products p
       LEFT JOIN superez_catalog.public_private_tour_pricing q ON p.slug=q.slug AND p.revision=q.revision
       WHERE p.id=$1 AND p.category_id=$2 AND $3=ANY(p.destination_ids)
@@ -90,9 +93,17 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
       Boolean(Array.isArray(configuration[key]) ? configuration[key].length : configuration[key]))) {
       reject(path, 'OPTION_NOT_VERIFIED');
     }
+    if(!estimate && item.estimate){
+      const fixed=tripMoney({...product,categoryId:item.categoryId},item);
+      if(fixed)estimate={...fixed,pricingRevision:product.revision};
+    }
+    if(item.estimate?.rateRevision!==undefined && item.estimate.rateRevision!==(policy?.revision??0))reject(path,'ESTIMATE_CHANGED');
+    const priceSnapshot=estimate?{...displayMoney(estimate.amount,estimate.currency,locale,policy,tripUnits(item)),
+      baseAmount:estimate.amount,baseCurrency:estimate.currency,pricingRevision:estimate.pricingRevision,
+      rate:policy?.rate??null,rateRevision:policy?.revision??null,roundingStep:policy?.step??null}:null;
     if (item.estimate?.amount !== estimate?.amount || item.estimate?.currency !== estimate?.currency
       || item.estimate?.pricingRevision !== estimate?.pricingRevision) reject(path, 'ESTIMATE_CHANGED');
-    items.push({ ...(golf && {golf}), itemId: item.itemId, productId: item.productId, categoryId: item.categoryId,
+    items.push({ ...(priceSnapshot && {priceSnapshot}), ...(golf && {golf}), itemId: item.itemId, productId: item.productId, categoryId: item.categoryId,
       destinationId: item.destinationId, quantity: item.quantity, configuration, productRevision: product.revision,
       name: { ko: product.name_ko, vi: product.name_vi }, estimate, estimateState: estimate ? 'VALID' : 'QUOTE_REQUIRED' });
   }

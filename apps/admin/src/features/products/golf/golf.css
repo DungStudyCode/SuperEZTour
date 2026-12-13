@@ -132,3 +132,15 @@
 
 .ag :where(button,input,textarea,select,h2,h3){font-family:inherit}
 .ag .ag-deal>article{border:0;box-shadow:none;padding:0}
+
+.ag .ag-fx{background:white;border:1px solid var(--edge);border-radius:12px;margin:14px 0;padding:10px 18px}
+.ag .ag-fx summary,.ag .ag-fx form{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.ag .ag-fx summary strong{margin-left:auto;font-variant-numeric:tabular-nums}
+.ag .ag-fx form{align-items:flex-end;padding:12px 0}
+.ag .ag-fx form label{margin:0;flex:1 1 170px}
+.ag .ag-deal>summary{font-variant-numeric:tabular-nums}
+.ag .ag-deal>article{margin:0}
+.ag .ag-presets label{transition:background .15s,border-color .15s}
+.ag .ag-presets label:hover{border-color:var(--forest)}
+.ag .ag-grid label:focus-within{color:var(--forest)}
+.ag footer .ag-row{flex-wrap:wrap}

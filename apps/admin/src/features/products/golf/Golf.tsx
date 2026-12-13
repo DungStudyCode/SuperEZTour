@@ -1,3 +1,4 @@
+import CurrencySettings from '../CurrencySettings';
 import {ArrowLeft,ArrowRight,Car,ChevronDown,ChevronRight,CheckCircle2,Club,CloudUpload,Copy,Eye,EyeOff,FileText,Flag,Footprints,Globe,House,Images,Info,LayoutGrid,LockKeyhole,MapPin,Maximize2,Moon,Pencil,Plus,RefreshCw,Save,Search,Shirt,ShoppingBag,ShowerHead,Star,Tags,Trash2,Utensils,X} from 'lucide-react';
 import CourseMap from './CourseMap';
 import {useEffect,useState,useRef} from 'react';
@@ -66,6 +67,7 @@ export function GolfList(){
  }
  return <div className="ag ag-list">
  <Heading title={t('Quản lý Golf','골프 관리')} subtitle={t('Quản lý sân, gói dịch vụ và giá bán theo golfer.','골프장과 패키지, 1인 요금을 관리하세요.')} action={<Link className="ag-save" to={home+'/new'}><Plus size={18}/>{t('Thêm sân Golf','골프장 추가')}</Link>}/>
+ <CurrencySettings/>
  <section>
  <div className="ag-toolbar">
  <div className="g3-search"><Search size={17}/><input type="search" aria-label={t('Tìm sân','골프장 검색')} placeholder={t('Tìm tên sân bằng tiếng Việt hoặc tiếng Hàn','골프장 이름 검색')} value={q} onChange={e=>query(e.target.value)}/></div>
@@ -89,13 +91,23 @@ export function GolfEditor({id}:{id?:string}){
  if(data.isError)return <ErrorMessage error={data.error}/>;
  return <Editor initial={data.data??fresh()}/>
 }
+function part(target:RecordData,source:RecordData,tab:number){
+ const d=target.document,s=source.document;
+ if(tab===0)Object.assign(d,{name:s.name,summary:s.summary,overview:s.overview,destination:s.destination,course:{...d.course,facts:s.course.facts,location:s.course.location}});
+ if(tab===1)Object.assign(d,{coverId:s.coverId,gallery:s.gallery});
+ if(tab===2){d.course.facilities=s.course.facilities;d.course.facts.nightGolf=s.course.facts.nightGolf}
+ if(tab===3)d.course.packages=s.course.packages;
+ if(tab===4){d.course.commonExclusions=s.course.commonExclusions;d.course.servicePolicy=s.course.servicePolicy}
+ if(tab===5){target.publication=source.publication;d.placements=s.placements}
+ return structuredClone(target);
+}
 function Editor({initial}:{initial:RecordData}){
  const {api}=useSession(),{locale:l,t}=useLocale(),go=useNavigate(),cache=useQueryClient();
  const location=useLocation();
  const [row,set]=useState(()=>structuredClone(initial)),[tab,step]=useState<number>(location.state?.tab??0),[busy,lock]=useState(false),[message,say]=useState(''),[error,report]=useState<unknown>();
  const [dirty,mark]=useState(false),[profits,calc]=useState<(number|null)[]>([]);
  const d=row.document,c=d.course,f=c.facts,loc=c.location;
- const tabs=[t('Thông tin chung','기본 정보'),t('Hình ảnh','사진'),t('Tiện ích','편의시설'),t('Gói & Giá','패키지·요금'),t('Chính sách','정책'),t('Xuất bản','게시')];
+ const tabs=[t('Thông tin chung','기본 정보'),t('Hình ảnh','사진'),t('Tiện ích','편의시설'),t('Gói dịch vụ & Giá','패키지·요금'),t('Chính sách','정책'),t('Xuất bản','게시')];
  const note=()=>{set({...row});mark(true);say('');report(null)};
  const [term,search]=useState(''),[pic,show]=useState<Photo>(),[drag,setDrag]=useState(false),[checked,check]=useState(false);
  const [geo,setGeo]=useState({name:d.name.vi||d.name.ko,address:loc.address.vi||loc.address.ko});
@@ -140,14 +152,22 @@ function Editor({initial}:{initial:RecordData}){
    const timer=setTimeout(()=>api.write<{profits:(number|null)[]}>(path+'/calculate','golf',d,{signal:controller.signal}).then(r=>{if(!controller.signal.aborted)calc(r.data.profits)}).catch(e=>{if(!controller.signal.aborted)report(e)}),400);
    return ()=>{clearTimeout(timer);controller.abort()};
  },[signature,tab,d.destination]);
- async function save(){
+ const baseline=useRef(structuredClone(initial));
+ const changedHere=JSON.stringify(part(structuredClone(baseline.current),row,tab))!==JSON.stringify(baseline.current);
+ async function save(single=false){
    check(true);
-   if(live&&issues.length){step(5);say(t('Bổ sung nội dung còn thiếu trước khi công khai.','필수 항목을 확인하세요.'));return}
-   if(c.facilities.some(duplicate)){step(2);search('');say(t('Tiện ích bị trùng','중복된 시설'));return}
+   if(!single&&live&&issues.length){step(5);say(t('Bổ sung nội dung còn thiếu trước khi công khai.','필수 항목을 확인하세요.'));return}
+   if((!single||tab===2)&&c.facilities.some(duplicate)){step(2);search('');say(t('Tiện ích bị trùng','중복된 시설'));return}
    lock(true);report(null);say('');
    try{
-     const {data}=await api.write<RecordData>(path,'golf',row);
-     set(data);mark(false);say(t('Đã lưu sản phẩm','저장되었습니다'));
+     const payload=single?part(structuredClone(baseline.current),row,tab):row;
+     const {data}=await api.write<RecordData>(path,'golf',payload);
+     let next=structuredClone(data);
+     if(single)for(let i=0;i<6;i++){
+       if(i!==tab&&JSON.stringify(part(structuredClone(baseline.current),row,i))!==JSON.stringify(baseline.current))next=part(next,row,i);
+     }
+     baseline.current=structuredClone(data);
+     set(next);mark(JSON.stringify(next)!==JSON.stringify(data));say(t('Đã lưu sản phẩm','저장되었습니다'));
      cache.setQueryData(['golf',data.id],data);
      void cache.invalidateQueries({queryKey:['catalog-inventory']});
      if(!row.id)go(home+'/'+data.id,{replace:true,state:{tab}});
@@ -226,8 +246,15 @@ function Editor({initial}:{initial:RecordData}){
  <label className={'ag-drop '+(drag?'over':'')} onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);void upload(e.dataTransfer.files)}}>
  <CloudUpload size={27}/><b>{t('Kéo ảnh vào đây hoặc chọn từ máy','이미지를 끌어 놓거나 파일 선택')}</b><small>JPG · PNG · WebP</small>
  <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e=>{void upload(e.target.files);e.target.value=''}}/></label>
- <div className="ag-gallery">{d.gallery.map((a,i)=><article className={d.coverId===a.id?'cover':''} key={a.id}>
- <button className="ag-picture" title={t('Xem ảnh','사진 보기')} onClick={()=>{show(a);dialog.current?.showModal()}}><img src={img(a.id)} alt={a.alt[l]}/><span>{i+1}</span><Maximize2 size={18}/></button>
+ <div className="ag-gallery">{d.gallery.map((a,i)=><article className={d.coverId===a.id?'cover':''} key={a.id} draggable={!busy}
+ onDragStart={e=>{e.dataTransfer.setData('application/x-golf-photo',a.id);e.dataTransfer.effectAllowed='move'}}
+ onDragOver={e=>{if(!busy&&e.dataTransfer.types.includes('application/x-golf-photo'))e.preventDefault()}}
+ onDrop={e=>{
+   e.preventDefault();
+   const source=d.gallery.findIndex(photo=>photo.id===e.dataTransfer.getData('application/x-golf-photo'));
+   if(!busy&&source!==-1&&source!==i){const [photo]=d.gallery.splice(source,1);d.gallery.splice(i,0,photo);note()}
+ }}>
+ <button className="ag-picture" title={t('Xem ảnh','사진 보기')} onClick={()=>{show(a);dialog.current?.showModal()}}><img draggable={false} src={img(a.id)} alt={a.alt[l]}/><span>{i+1}</span><Maximize2 size={18}/></button>
  <div className="ag-row"><button aria-pressed={d.coverId===a.id} onClick={()=>{d.coverId=a.id;note()}}><Star size={14}/>{t('Ảnh bìa','대표')}</button>
  {order(d.gallery,i,()=>{if(d.coverId===a.id)d.coverId=d.gallery[0]?.id||'';for(const v of c.facilities)v.assetIds=v.assetIds.filter(k=>k!==a.key)})}</div>
  <details><summary>{t('Mô tả & thay ảnh','설명 및 교체')}</summary>{bi(t('Mô tả ảnh','사진 설명'),a.alt)}
@@ -283,5 +310,6 @@ function Editor({initial}:{initial:RecordData}){
  <div className="ag-row"><button onClick={()=>tab?change(tab-1):(!dirty||confirm(warn))&&go(home)}><ArrowLeft size={16}/>{t('Quay lại','이전')}</button>
  <span role="status">{busy?t('Đang xử lý…','처리 중…'):message|| (dirty?t('Chưa lưu','저장 필요'):'')}</span>
  {tab<5&&<button onClick={()=>change(tab+1)}>{t('Tiếp tục','다음')}<ArrowRight size={16}/></button>}
- <button className="ag-save" disabled={busy||(!dirty&&!!row.id)} onClick={save}><Save size={16}/>{t('Lưu sản phẩm','상품 저장')}</button></div></footer></div>
+ {row.id&&tab!==5&&<button disabled={!changedHere||busy} onClick={()=>save(true)}>{t("Lưu mục này","이 항목 저장")}</button>}
+ <button className="ag-save" disabled={busy||(!dirty&&!!row.id)} onClick={()=>save()}><Save size={16}/>{t('Lưu sản phẩm','상품 저장')}</button></div></footer></div>
 }

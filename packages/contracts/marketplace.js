@@ -42,6 +42,14 @@ export function priceFallback(product, locale) {
   return locale === 'ko' ? '요금 문의' : 'Liên hệ báo giá';
 }
 
+export function tripUnits(item) {
+  const c=item.configuration;
+  if(item.categoryId==="golf")return c.players;
+  if(item.categoryId==="attraction-tickets")return item.quantity;
+  if(item.categoryId==="daily-tours")return c.adults;
+  if(item.categoryId==="cruises")return c.occupancy?.reduce((n,r)=>n+r.adults,0)||1;
+  return 1;
+}
 export function tripMoney(product, item) {
   const price = marketPrice(product);
   if (!price || price.mode !== 'fixed') return null;
@@ -56,4 +64,20 @@ export function tripMoney(product, item) {
   }
   const amount = price.amount * count;
   return Number.isSafeInteger(count) && count > 0 && Number.isSafeInteger(amount) ? {amount,currency:price.currency} : null;
+}
+
+// rate is VND per KRW. Round the payable unit once, then extend by quantity.
+export function displayMoney(amount,currency,locale,policy,units=1){
+ const source={amount,currency};
+ if(!policy || !Number.isSafeInteger(amount) || amount<=0 || !Number.isSafeInteger(units) ||
+   units<1 || amount%units || !['KRW','VND'].includes(currency)) return source;
+ const target=locale==='ko'?'KRW':'VND';
+ if(currency===target)return source;
+ const rate=Math.round(policy.rate*1e6);
+ if(!Number.isSafeInteger(rate)||rate<=0||![1,10,100,1000].includes(policy.step))return source;
+ const step=BigInt(target==='KRW'?policy.step:1);
+ const numerator=BigInt(amount/units)*BigInt(target==='KRW'?1e6:rate);
+ const denominator=BigInt(target==='KRW'?rate:1e6)*step;
+ const result=Number(((numerator+denominator/2n)/denominator)*step*BigInt(units));
+ return Number.isSafeInteger(result)&&result>0?{amount:result,currency:target}:source;
 }

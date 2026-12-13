@@ -1,3 +1,4 @@
+import {convertedItem} from '../commerce/displayCurrency.js';
 import { marketCategory, priceFallback } from '@superez/contracts/marketplace';
 import { marketSummary } from '../../pages/Marketplace/marketplaceData';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -87,6 +88,7 @@ const CATEGORY_FALLBACK_LABELS = Object.freeze({
 });
 
 function formatMoney(amount, currency, locale) {
+function formatLine(item,money,locale){const {amount,currency}=convertedItem(item,money,locale);return formatMoney(amount,currency,locale)}
   return new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN', {
     style: 'currency',
     currency,
@@ -663,7 +665,7 @@ export default function MyTrip() {
       continue;
     }
     if (check.result.state === 'VALID') {
-      const { currency, amount } = check.result.money;
+      const { currency, amount } = convertedItem(item,check.result.money,locale);
       const scale = currency === 'USD' ? 100 : 1;
       totals.set(currency, (totals.get(currency) ?? 0) + Math.round(amount * scale));
     } else if (check.result.state === 'QUOTE_REQUIRED') {
@@ -799,7 +801,7 @@ export default function MyTrip() {
                 ) : check.result.state === 'VALID' ? (
                   <strong className="mt-price-line__amount">
                     {item.configuration.packageId && item.categoryId==='golf' && tr('예상가 · ','Tham khảo · ')}
-                    {formatMoney(check.result.money.amount, check.result.money.currency, locale)}
+                    {formatLine(item,check.result.money,locale)}
                   </strong>
                 ) : check.result.state === 'QUOTE_REQUIRED' ? (
                   <span className="mt-price-line__quote">{quoteLabel(item,check.result)}</span>
@@ -1428,11 +1430,7 @@ export default function MyTrip() {
                                       <div className="mt-hcard__price">
                                         {!isChecking && !isChanged && state === 'VALID' ? (
                                           <strong>
-                                            {formatMoney(
-                                              check.result.money.amount,
-                                              check.result.money.currency,
-                                              locale
-                                            )}
+                                            {formatLine(item,check.result.money,locale)}
                                           </strong>
                                         ) : isChecking ? (
                                           <span className="mt-status-pill mt-status-pill--pending">{tr("확인 중…", "Đang kiểm tra…")}</span>

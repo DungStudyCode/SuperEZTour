@@ -1,3 +1,4 @@
+import {moneyText} from '../../displayCurrency.js';
 import { marketPrice } from '@superez/contracts/marketplace';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
@@ -566,11 +567,7 @@ function TourConsultation({ product, locale, action }) {
   );
 }
 
-function formatCurrencyAmount(amount, currency, locale) {
-  const formatted = new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN').format(amount);
-  const code = currency || 'KRW';
-  return code === 'KRW' ? `₩${formatted}` : `${formatted} ${code}`;
-}
+const formatCurrencyAmount=moneyText;
 
 function ConfigurationPanel({ product, locale, tr, formatPriceBasis, selection, onSelection, action }) {
   const catCopy = categorySectionCopy[product.categoryId] ?? categorySectionCopy['private-tours'];

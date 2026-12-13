@@ -1,3 +1,4 @@
+import {currencyPolicy} from './currency.ts';
 import {readCourse,isCourse,estimateGolf} from './golf.ts';
 import {mediaKey,readDisplay} from './media-storage.ts';
 import type {SupportedMediaMime} from './media-storage.ts';
@@ -160,6 +161,7 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
     const file=await readDisplay(request.params.key,mime).catch(()=>{throw new ApiError(404,'NOT_FOUND');});
     return reply.header('Cache-Control','no-store').header('X-Content-Type-Options','nosniff').header('Accept-Ranges','bytes').type(mime).send(file);
   });
+  app.get(prefix+'/currency',{config:rate},async(_,reply)=>{reply.header('Cache-Control','no-store');return {policy:await currencyPolicy(pool)}});
   app.get(prefix + '/categories', { schema: { querystring: emptyQuery }, config: rate }, async () => {
     const { rows } = await pool.query(`SELECT id,name_ko,name_vi,description_ko,description_vi,cover_url,display_order,sales_open
       FROM superez_catalog.visible_categories ORDER BY display_order,id`);

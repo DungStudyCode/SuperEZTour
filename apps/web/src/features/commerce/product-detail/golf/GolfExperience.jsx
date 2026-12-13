@@ -1,3 +1,4 @@
+import {moneyText} from '../../displayCurrency.js';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Flag, Images, MapPin, Mountain, X, ConciergeBell, Maximize2 } from 'lucide-react';
@@ -6,6 +7,8 @@ import { catalogPaths, useCatalog } from '../../../../pages/Marketplace/catalogC
 import { productDetailPath } from '../../../../pages/Marketplace/paths';
 import GolfRequest from './GolfRequest.jsx';
 import './golf.css';
+import LocationMap from './LocationMap.jsx';
+import './golfPremium.css';
 
 function pictures(product, locale) {
   const media = [product.cover, ...(product.media || []).filter(m => m.kind === 'image')];
@@ -53,15 +56,15 @@ function Course(props) {
   const dialog=useRef(null);
   const images=pictures(product,l).filter(img=>img.url!=='/assets/golf-travel.svg');
   const show=i=>{setIndex(i);dialog.current.showModal()};
-  const q=encodeURIComponent(location.pin ? location.pin.lat+','+location.pin.lng : location.mapsQuery||location.address[l]);
-  const details=[facts.designer,facts.lengthMeters&&facts.lengthMeters.toLocaleString(l)+' m',facts.openedYear,facts.nightGolf&&tr('야간 골프','Golf ban đêm')].filter(Boolean);
-  const money=value=>new Intl.NumberFormat(l==='ko'?'ko-KR':'vi-VN',{style:'currency',currency:selected?.price.currency}).format(value);
+  const q=encodeURIComponent(location.pin ? location.pin.lat+','+location.pin.lng : location.mapsQuery||location.address[l]||"");
+  const details=[facts.designer,facts.lengthMeters&&facts.lengthMeters.toLocaleString(l)+' m',facts.openedYear&&tr(facts.openedYear+'년 개장','Khai trương '+facts.openedYear),facts.nightGolf&&tr('야간 골프','Golf ban đêm')].filter(Boolean);
+  const money=(value,units=1)=>moneyText(value,selected?.price.currency,l,units);
   return <main className="gf gc">
-    <nav className="gf-trail"><Link to={returnTo}><ArrowLeft size={16}/>Marketplace</Link> / <Link to="/marketplace?category=golf">{tr('골프','Golf')}</Link> / {place}</nav>
+    <nav className="gf-trail"><Link to={returnTo}><ArrowLeft size={16}/>{tr('상품 둘러보기','Khám phá sản phẩm')}</Link> / <Link to="/marketplace?category=golf">{tr('골프','Golf')}</Link> / {place}</nav>
     <div className={'gc-gallery '+(images.length>=4?'gc-mosaic':'')}>
       <section className="gf-hero">
         {images.length>0 && <img fetchPriority="high" src={images[0].url} alt={images[0].alt}/>}
-        <div className="gf-caption"><div className="gf-kicker"><Flag size={17}/> GOLF JOURNEYS</div>
+        <div className="gf-caption"><div className="gf-kicker"><Flag size={17}/> {tr('골프 여행','Du lịch Golf')}</div>
           <h1>{product.name[l]}</h1><div className="gf-place"><MapPin size={17}/>{[place,product.summary[l]].filter(Boolean).join(' · ')}</div>
         </div>
         {images.length ? <button onClick={()=>show(0)}><Images size={17}/>{tr('전체 사진','Album ảnh')} · {images.length}</button>
@@ -91,15 +94,16 @@ function Course(props) {
           {(selected.includes.length>0||selected.excludes.length>0||product.golf.commonExclusions?.length>0)&&<div className="gc-terms">{[['includes',tr('포함 사항','Bao gồm')],['excludes',tr('불포함 사항','Không bao gồm')]].map(([key,label])=>{const items=key==='excludes'?[...selected[key],...(product.golf.commonExclusions||[])]:selected[key];return items.length>0&&<div key={key}><b>{label}</b><ul>{items.map(v=><li key={v.ko}>{v[l]}</li>)}</ul></div>})}</div>}
           {selected.conditions?.[l]&&<p>{selected.conditions[l]}</p>}
         </section></>}
-          {servicePolicy.map(p=><p key={p.title.ko}><b>{p.title[l]}</b> · {p.description[l]}</p>)}
+        {servicePolicy.some(p=>p.title[l]&&p.description[l])&&<section><h2>{tr('이용 안내 및 유의 사항','Chính sách và lưu ý')}</h2>
+          {servicePolicy.filter(p=>p.title[l]&&p.description[l]).map((p,i)=><details className="gc-policy" key={i} open={i===0}><summary>{p.title[l]}</summary><p>{p.description[l]}</p></details>)}</section>}
         {q&&<section><h2>{tr('오시는 길','Vị trí và di chuyển')}</h2><b>{location.address[l]}</b><p>{location.locationNote[l]}</p>
-          <iframe loading="lazy" referrerPolicy="no-referrer" title={product.name[l]} src={'https://www.google.com/maps?q='+q+'&z=14&output=embed'}/>
+          {location.pin&&<LocationMap pin={location.pin} title={product.name[l]} tr={tr}/>}
           <a className="gf-map" target="_blank" rel="noreferrer" href={'https://www.google.com/maps/search/?api=1&query='+q}>{tr('지도에서 보기','Mở Google Maps')}<ArrowUpRight size={16}/></a>
         </section>}
       </article>
       {selected&&!props.preview&&<GolfRequest {...props} {...{selected,setSelected,money}}/>}
     </div>
-    {selected&&!props.preview&&<a className="gc-jump" href="#golf-plan">{tr('옵션 선택','Chọn gói')} · {pricing.displayPriceLabel[l]} {money(selected.price.amount)} ↗</a>}
+    {selected&&!props.preview&&<a className="gc-jump" href="#golf-plan"><b>{money(selected.price.amount)} · {tr('1인','người')}</b><span>{tr('일정 선택','Chọn ngày chơi')} ↗</span></a>}
   </main>
 }
 
@@ -139,7 +143,7 @@ function RegionalGolf(props) {
     <section className="gf-hero">
       {own.length > 0 && <img fetchPriority="high" src={own[0].url} alt={own[0].alt}/>}
       <div className="gf-caption">
-        <div className="gf-kicker"><Flag size={17}/> GOLF JOURNEYS</div>
+        <div className="gf-kicker"><Flag size={17}/> {tr('골프 여행','Du lịch Golf')}</div>
         <h1>{title}</h1>
         {place && <div className="gf-place"><MapPin size={17}/>{place} · {tr('베트남','Việt Nam')}</div>}
       </div>

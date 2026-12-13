@@ -1,3 +1,4 @@
+import {rateRevision} from '../../displayCurrency.js';
 import { catalogPaths,useCatalog } from '../../../../pages/Marketplace/catalogClient';
 import { normalizeConfiguration } from '@superez/contracts/my-trip';
 import {seoulToday} from '@superez/contracts';
@@ -41,16 +42,16 @@ export default function GolfRequest({product, locale, tr, openNewConsultation, s
     if (event.nativeEvent.submitter?.value !== 'trip') {
       const specialRequests = [
         product.name[locale],
-        ...(selected ? [selected.title[locale],golf.pricing.totalPriceLabel[locale]+' · '+money(estimate.amount)] : []),
-        tr('희망일','Ngày chơi')+' · '+(serviceDate || tr('미정','Chưa chọn')),
-        tr('인원','Người chơi')+' · '+players+' · '+period[1],
+        ...(selected ? [selected.title[locale],golf.pricing.totalPriceLabel[locale]+' · '+money(estimate.amount,players)] : []),
+        tr('희망일','Ngày chơi')+' · '+(serviceDate ? new Intl.DateTimeFormat(locale==='ko'?'ko-KR':'vi-VN',{dateStyle:'long'}).format(new Date(serviceDate+'T12:00:00')) : tr('미정','Chưa chọn')),
+        tr('인원','Người chơi')+' · '+players+tr('명',' khách')+' · '+period[1],
         ...requested.map(([,label]) => label),
         data.get('notes').trim(),
       ].filter(Boolean).join('\n');
       const golfSnapshot=selected ? {
         tripId:crypto.randomUUID(),destinationIds:[destinationId],requestKind:'SERVICES',
         items:[{itemId:crypto.randomUUID(),productId:product.id,categoryId:'golf',destinationId,
-          configuration:config,quantity:1,observedProductRevision:product.revision,estimate}],
+          configuration:config,quantity:1,observedProductRevision:product.revision,estimate:{...estimate,rateRevision:rateRevision()}}],
       } : undefined;
       openNewConsultation({destinationId,source:'direct',golfRequest:true,golfSnapshot,departureDate:serviceDate,travelers:String(players),specialRequests,
         tripSnapshot:{destinationId,departureDate:serviceDate,guests:{adults:players,children:0}}});
@@ -85,7 +86,7 @@ export default function GolfRequest({product, locale, tr, openNewConsultation, s
         <div><span id="gf-count">{tr('플레이 인원','Người chơi')}</span>
           <div className="gf-counter" role="group" aria-labelledby="gf-count">
             <button type="button" disabled={players<=min} aria-label={tr('인원 줄이기','Giảm')} onClick={()=>{setCount(players-1);setState('');}}><Minus size={16}/></button>
-            <output>{players}</output>
+            <output>{players}{tr('명',' khách')}</output>
             <button type="button" disabled={players>=max} aria-label={tr('인원 추가','Tăng')} onClick={()=>{setCount(players+1);setState('');}}><Plus size={16}/></button>
           </div>
         </div>
@@ -99,7 +100,7 @@ export default function GolfRequest({product, locale, tr, openNewConsultation, s
       <label>{tr('상담 메모','Ghi chú cho tư vấn')}<textarea name="notes" maxLength={selected?500:600} rows={2}
         placeholder={tr('숙소, 동행, 여행 일정 등','Khách sạn, lịch trình, nhu cầu khác…')}/></label>
       {selected && <div className="gc-est" aria-live="polite">
-        <div>{golf.pricing.totalPriceLabel[locale]}<strong>{estimate ? money(estimate.amount) : lookup.loading ? '…' : tr('확인 필요','Cần kiểm tra')}</strong></div>
+        <div>{golf.pricing.totalPriceLabel[locale]}<strong>{estimate ? money(estimate.amount,players) : lookup.loading ? '…' : tr('확인 필요','Cần kiểm tra')}</strong></div>
         {!estimate && !lookup.loading && <button type="button" onClick={lookup.retry}>{tr('다시 시도','Thử lại')}</button>}
         <p>{tr('Super EZ Tour 참고가입니다. 상담 후 최종 금액과 시간을 확정합니다.','Giá tham khảo của Super EZ Tour. Xác nhận giá cuối và giờ chơi qua tư vấn.')}</p>
       </div>}

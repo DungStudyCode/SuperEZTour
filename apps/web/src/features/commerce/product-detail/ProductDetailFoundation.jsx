@@ -1,3 +1,4 @@
+import {moneyText} from '../displayCurrency.js';
 import { marketPrice, priceFallback } from '@superez/contracts/marketplace';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -24,7 +25,7 @@ import { SafeRichTextOverview } from './SafeRichTextOverview';
 import TravelStyleLinks from '../TravelStyleLinks';
 import PremiumProductCard from '../components/PremiumProductCard';
 
-const amountText = (amount, locale, currency) => `${new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN').format(amount)} ${currency}`;
+const amountText = (amount,locale,currency)=>moneyText(amount,currency,locale);
 
 function formatProductDurationMeta(product, locale) {
   if (!product) return null;
