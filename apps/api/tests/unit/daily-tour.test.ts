@@ -6,6 +6,20 @@ import {normalizeConfiguration} from '@superez/contracts/my-trip';
 import {dailyFixture,dailySelection} from '../fixtures/daily-tour.ts';
 const now=new Date('2026-12-13T00:00:00Z');
 const doc=()=>dailyDocument(dailyFixture().dailyTour,true);
+test('Multiple activity photos belong to this gallery, maintain order and expose no internal pricing',()=>{
+  const d:any=dailyFixture(),second='b'.repeat(64);
+  d.gallery.push({...d.gallery[0],id:second});
+  const step=d.dailyTour.itinerary[0];
+  Object.assign(step,{endTime:'10:00',location:{vi:'Bến cảng',ko:'항구'},extraAssetIds:[second]});
+  const view=publicDailyTour(dailyManagement(d,true).dailyTour);
+  assert.deepEqual(view.itinerary[0]?.extraAssetIds,[second]);
+  assert.equal(view.itinerary[0]?.location?.ko,'항구');
+  assert.doesNotMatch(JSON.stringify(view),/cost|supplier|profit|rightsProof/);
+  for(const ids of [[second,second],['c'.repeat(64)],[step.assetId]]){
+    step.extraAssetIds=ids;assert.throws(()=>dailyManagement(d,true));
+  }
+  step.extraAssetIds=[];step.endTime='07:59';assert.throws(()=>dailyManagement(d,true));
+});
 test('Handoff KRW/VND vectors: pickup once per booking, unit prices and revision',()=>{
   const krw=estimateDaily(doc(),dailySelection,7,null,now),vnd=estimateDaily(doc(),{...dailySelection,currency:'VND'},7,null,now);
   assert.equal(krw.total,207000);assert.equal(vnd.total,3580000);assert.equal(krw.lines.at(-1)?.quantity,1);

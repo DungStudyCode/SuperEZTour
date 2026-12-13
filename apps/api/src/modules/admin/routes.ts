@@ -1,7 +1,7 @@
 import {marketAdmin,updateMarket} from '../catalog/market-prices.ts';
 import {currencyPolicy,setCurrency} from '../catalog/currency.ts';
 import {golfList,golfRead,saveGolf,golfDocument} from './golf.ts';
-import {dailyList,dailyRead,saveDaily,dailyPreviewEstimate} from './daily-tour.ts';
+import {dailyList,dailyRead,saveDaily,dailyPreviewEstimate,calculateDaily} from './daily-tour.ts';
 import { registerCustomerAdmin } from '../customer/admin.ts';
 import {previewPricing,pricingPreviewResult,pricingPreviewSchema} from './tour-pricing.ts';
 import {listApprovedCatalogPreview,previewCopySchema,readApprovedCatalogPreview,updateApprovedCatalogPreview} from './catalog-preview.ts';
@@ -251,6 +251,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
 
   if (catalogDrafts) {
     route('GET','/catalog/daily-tours','admin',{},{},()=>dailyList(pool));
+    route('POST','/catalog/daily-tours/calculate','admin',{body:{type:'object'}},{},request=>calculateDaily(pool,request.body));
     route('GET','/catalog/daily-tours/:productId','admin',{params:productParams},{},request=>dailyRead(pool,id(request)));
     route('GET','/catalog/daily-tours/:productId/preview','admin',{params:productParams},{},request=>dailyRead(pool,id(request),true));
     route('POST','/catalog/daily-tours/:productId/estimate','admin',{params:productParams,body:{type:'object'}},{},request=>dailyPreviewEstimate(pool,id(request),request.body));

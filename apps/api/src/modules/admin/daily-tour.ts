@@ -4,7 +4,7 @@ import type {PoolClient} from 'pg';
 import {ApiError} from '../../shared/errors.ts';
 import {dailyDocument,publicDailyTour,object,text,pair,list,key,invalid,estimateDaily} from '../catalog/daily-tour.ts';
 import {currencyPolicy} from '../catalog/currency.ts';
-import {saveMarket,golfPrices} from '../catalog/market-prices.ts';
+import {saveMarket} from '../catalog/market-prices.ts';
 type DB=Pick<PoolClient,'query'>;
 export function dailyManagement(raw:unknown,live:boolean){
   const x=object(raw),daily=dailyDocument(x.dailyTour,live);
@@ -15,14 +15,51 @@ export function dailyManagement(raw:unknown,live:boolean){
   });
   if(new Set(gallery.map(a=>a.id)).size!==gallery.length)invalid('gallery');
   const coverId=text(x.coverId,'coverId',64);if((live||coverId)&&!gallery.some(a=>a.id===coverId))invalid('coverId');
-  if(daily.itinerary.some(a=>a.assetId&&!gallery.some(g=>g.id===a.assetId)))invalid('itinerary.assetId');
+  daily.itinerary.forEach((a,i)=>{
+    if([...(a.assetId?[a.assetId]:[]),...a.extraAssetIds??[]].some(id=>!gallery.some(g=>g.id===id)))invalid('itinerary.'+i+'.assetId');
+  });
   const placements=list(x.placements,'placements',2).map(v=>text(v,'placements'));
   if(placements.some(v=>!['marketplace','destination'].includes(v))||new Set(placements).size!==placements.length)invalid('placements');
   return {destination:key(x.destination,'destination'),name:pair(x.name,'name',live,180),summary:pair(x.summary,'summary',live,500),overview:pair(x.overview,'overview',live,5000),
     gallery,coverId,placements,dailyTour:daily,internalNotes:text(x.internalNotes,'internalNotes',2000)};
 }
 const base=`SELECT p.name_ko,p.name_vi,p.summary_ko,p.summary_vi,p.overview_ko,p.overview_vi,p.primary_destination_id,p.duration_minutes,p.cover_url,p.id,p.slug,p.category_id AS "categoryId",p.publication,p.sales_status AS "salesStatus",p.revision,d.document FROM superez_catalog.products p LEFT JOIN superez_catalog.daily_tour_management d ON d.product_id=p.id WHERE (d.product_id IS NOT NULL OR (p.category_id IN ('experiences','private-tours') AND p.service_format IN ('day','half-day'))) AND NOT p.illustrative AND p.publication<>'archived'`;
-export async function dailyList(db:DB){const {rows}=await db.query(base+' ORDER BY p.updated_at DESC');return {items:rows.map(({document,...r})=>({id:r.id,slug:r.slug,publication:r.publication,salesStatus:r.salesStatus,revision:r.revision,name:document?.name??{ko:r.name_ko,vi:r.name_vi},destination:document?.destination??r.primary_destination_id}))}}
+export async function dailyList(db:DB){
+  const {rows}=await db.query(base+' ORDER BY p.updated_at DESC');
+  const policy=await currencyPolicy(db);
+  return {items:rows.map(({document,...r})=>{
+    const tour=document?.dailyTour;
+    const adult=tour?.tiers.filter((v:any)=>v.active&&v.role==='adult'&&v.price.amount!=null)
+      .sort((a:any,b:any)=>a.price.amount-b.price.amount)[0];
+    return {id:r.id,slug:r.slug,publication:r.publication,salesStatus:r.salesStatus,revision:r.revision,
+      name:document?.name??{ko:r.name_ko,vi:r.name_vi},destination:document?.destination??r.primary_destination_id,
+      durationMinutes:tour?.durationMinutes??r.duration_minutes,coverId:document?.coverId??r.cover_url?.match(/[a-f0-9]{64}$/)?.[0],
+      prices:adult?publicDailyTour(tour,policy).marketPrices?.[adult.key]:null};
+  })};
+}
+
+export async function calculateDaily(db:DB,input:unknown){
+  const body=object(input),tour=dailyDocument(body.dailyTour,false),config=object(body.configuration);
+  const policy=await currencyPolicy(db);
+  const vnd=estimateDaily(tour,{...config,currency:'VND'},0,policy);
+  const krw=estimateDaily(tour,{...config,currency:'KRW'},0,policy);
+  const counts=object(config.tierCounts);
+  let cost=0,known=true,guests=0;
+  for(const tier of tour.tiers){
+    const n=Number(counts[tier.key]??0);
+    guests+=n;
+    if(n&&tier.cost==null)known=false;
+    cost+=n*(tier.cost??0);
+  }
+  const zone=tour.pickupZones.find(z=>z.key===config.pickupZoneId);
+  if(zone){
+    if(zone.mode!=='included'&&zone.cost==null)known=false;
+    cost+=(zone.cost??0)*(zone.unit==='guest'?guests:1);
+  }
+  const fee=zone?.mode==='included'?0:vnd.lines.find(line=>line.key===zone?.key)?.amount;
+  return {vnd:vnd.total,krw:krw.total,subtotal:vnd.subtotal,fee:tour.transferEnabled?fee??null:0,
+    cost:known?cost:null,profit:known&&vnd.total!=null?vnd.total-cost:null};
+}
 export async function dailyRead(db:DB,id:string,preview=false){
   const {rows:[r]}=await db.query(base+' AND p.id=$1',[id]);if(!r)throw new ApiError(404,'NOT_FOUND');
   if(!r.document){
@@ -76,7 +113,11 @@ export async function saveDaily(db:PoolClient,actor:string,raw:unknown){
   await db.query("DELETE FROM superez_catalog.product_placements WHERE product_id=$1 AND placement IN ('marketplace','destination')",[id]);
   for(const p of d.placements)await db.query('INSERT INTO superez_catalog.product_placements(product_id,placement,position) VALUES($1,$2,0)',[id,p]);
   await db.query('INSERT INTO superez_catalog.admin_product_audit(product_id,revision,actor_id,action) VALUES($1,$2,$3,$4)',[id,saved.revision,actor,!x.id?'created':publication==='published'?'published':'updated']);
-  const starting=tiers.find(t=>t.price.amount===minimum),previousMarket=(await golfPrices(db,id)).get('');
-  if(starting)await saveMarket(db,actor,{id,packageKey:'',method:starting.price.method,manualKrw:starting.price.manualKrw,cost:null,version:previousMarket?.version??0});
+  const starting=tiers.find(t=>t.price.amount===minimum);
+  if(starting){
+    const {rows:[prior]}=await db.query("SELECT version,method,manual_krw,cost_vnd FROM superez_catalog.market_prices WHERE product_id=$1 AND package_key='' FOR UPDATE",[id]);
+    if(prior?.method!==starting.price.method||(starting.price.method==='manual'&&prior.manual_krw!==starting.price.manualKrw))
+      await saveMarket(db,actor,{id,packageKey:'',method:starting.price.method,manualKrw:starting.price.manualKrw,cost:prior?.cost_vnd??null,version:prior?.version??0});
+  }
   return dailyRead(db,id);
 }

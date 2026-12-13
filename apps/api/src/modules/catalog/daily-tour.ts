@@ -9,7 +9,7 @@ export type Tier={key:string;role:'adult'|'child'|'infant';title:Pair;policy:Pai
 export type Zone={key:string;title:Pair;note:Pair;mode:'included'|'fixed'|'quote-required';unit:'booking'|'guest';price:Price;cost:number|null};
 export type DailyTour={durationMinutes:number|null;startTime:string;endTime:string;meal:Pair;transferNote:Pair;
   transferEnabled:boolean;hotelEnabled:boolean;notesEnabled:boolean;maxGuests:number;validFrom:string;validUntil:string;weekdays:number[];
-  highlights:Pair[];includes:Pair[];excludes:Pair[];itinerary:{key:string;time:string;timeLabel:Pair;title:Pair;description:Pair;assetId:string}[];
+  format?:Pair;highlights:Pair[];includes:Pair[];excludes:Pair[];itinerary:{key:string;time:string;endTime?:string;timeLabel:Pair;location?:Pair;title:Pair;description:Pair;assetId:string;extraAssetIds?:string[]}[];
   policies:{key:string;title:Pair;description:Pair}[];faq:{key:string;question:Pair;answer:Pair}[];tiers:Tier[];pickupZones:Zone[]};
 export function invalid(path:string):never{throw new ApiError(422,'VALIDATION_FAILED',[{path,code:'INVALID_DAILY_TOUR'}])}
 export function object(raw:unknown):Record<string,unknown>{if(!raw||typeof raw!=='object'||Array.isArray(raw))invalid('document');return raw as Record<string,unknown>}
@@ -41,13 +41,26 @@ export function dailyDocument(raw:unknown,live:boolean):DailyTour {
     if(!['included','fixed','quote-required'].includes(String(a.mode))||!['booking','guest'].includes(String(a.unit)))invalid(p);
     return {key:key(a.key,p+'.key'),title:pair(a.title,p+'.title',live),note:pair(a.note,p+'.note'),mode:a.mode as Zone['mode'],unit:a.unit as Zone['unit'],price:price(a.price,p+'.price',live&&a.mode==='fixed'),cost:cost(a.cost,p+'.cost')};
   }),'pickupZones');
-  const itinerary=unique(array('itinerary').map((raw,i)=>{const a=object(raw),p='itinerary.'+i;return {key:key(a.key,p+'.key'),time:time(a.time,p+'.time'),timeLabel:pair(a.timeLabel,p+'.timeLabel'),title:pair(a.title,p+'.title',live),description:pair(a.description,p+'.description',live,2500),assetId:text(a.assetId,p+'.assetId',64)}}),'itinerary');
-  const times=itinerary.map(x=>x.time).filter(Boolean);if(times.some((t,i)=>i>0&&t<times[i-1]!))invalid('itinerary.time');
+  let previous='';
+  const itinerary=unique(array('itinerary').map((raw,i)=>{
+    const a=object(raw),p='itinerary.'+i,start=time(a.time,p+'.time'),end=time(a.endTime,p+'.endTime');
+    if(start&&start<previous)invalid(p+'.time');
+    if(end&&(!start||end<=start))invalid(p+'.endTime');
+    previous=start||previous;
+    const assetId=text(a.assetId,p+'.assetId',64);
+    const extra=list(a.extraAssetIds,p+'.extraAssetIds',39).map(v=>text(v,p+'.extraAssetIds',64));
+    if(extra.length&&(!assetId||extra.includes(assetId)||new Set(extra).size!==extra.length))invalid(p+'.extraAssetIds');
+    const location=pair(a.location,p+'.location');
+    return {key:key(a.key,p+'.key'),time:start,...(end&&{endTime:end}),timeLabel:pair(a.timeLabel,p+'.timeLabel'),
+      ...((location.vi||location.ko)&&{location:pair(location,p+'.location',live)}),
+      title:pair(a.title,p+'.title',live),description:pair(a.description,p+'.description',live,2500),assetId,...(extra.length&&{extraAssetIds:extra})};
+  }),'itinerary');
   const policies=unique(array('policies').map((raw,i)=>{const a=object(raw),p='policies.'+i;return {key:key(a.key,p+'.key'),title:pair(a.title,p+'.title',live),description:pair(a.description,p+'.description',live,2500)}}),'policies');
   const faq=unique(array('faq').map((raw,i)=>{const a=object(raw),p='faq.'+i;return {key:key(a.key,p+'.key'),question:pair(a.question,p+'.question',live),answer:pair(a.answer,p+'.answer',live,2500)}}),'faq');
   const validFrom=day(x.validFrom,'validFrom'),validUntil=day(x.validUntil,'validUntil');if(validFrom&&validUntil&&validUntil<validFrom)invalid('validUntil');
   const startTime=time(x.startTime,'startTime'),endTime=time(x.endTime,'endTime');if(startTime&&endTime&&endTime<=startTime)invalid('endTime');
-  return {durationMinutes:x.durationMinutes==null&&!live?null:number(x.durationMinutes,'durationMinutes',1,1440),startTime,endTime,meal:pair(x.meal,'meal'),transferNote:pair(x.transferNote,'transferNote'),
+  const format=pair(x.format,'format');
+  return {...((format.vi||format.ko)&&{format:pair(format,'format',live)}),durationMinutes:x.durationMinutes==null&&!live?null:number(x.durationMinutes,'durationMinutes',1,1440),startTime,endTime,meal:pair(x.meal,'meal'),transferNote:pair(x.transferNote,'transferNote'),
     transferEnabled:x.transferEnabled===true,hotelEnabled:x.hotelEnabled===true,notesEnabled:x.notesEnabled!==false,maxGuests:number(x.maxGuests??20,'maxGuests',1,999),validFrom,validUntil,
     weekdays:list(x.weekdays??[0,1,2,3,4,5,6],'weekdays',7).map(v=>number(v,'weekdays',0,6)),highlights:pairs('highlights'),includes:pairs('includes'),excludes:pairs('excludes'),itinerary,policies,faq,tiers,pickupZones};
 }

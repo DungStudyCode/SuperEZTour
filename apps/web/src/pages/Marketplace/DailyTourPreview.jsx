@@ -4,16 +4,29 @@ import DailyTourExperience from '../../features/commerce/product-detail/daily-to
 import {productPlaceLabel} from './marketplaceData';
 
 export default function DailyTourPreview(){
-  const {productId}=useParams(),[params]=useSearchParams();
+  const {productId}=useParams(),[params,setParams]=useSearchParams();
   const [data,set]=useState();
-  const locale=params.get('lang')==='ko'?'ko':'vi';
+  const locale=params.get('lang')==='vi'?'vi':'ko';
   const tr=(ko,vi)=>locale==='ko'?ko:vi;
   useEffect(()=>{
     const abort=new AbortController();
-    fetch('/api/v1/admin/catalog/daily-tours/'+encodeURIComponent(productId)+'/preview',{cache:'no-store',signal:abort.signal})
-      .then(r=>r.ok?r.json():null).then(set).catch(()=>{if(!abort.signal.aborted)set(null)});
-    return ()=>abort.abort();
+    let loading=false;
+    async function refresh(){
+      if(loading)return;
+      loading=true;
+      try{
+        const response=await fetch('/api/v1/admin/catalog/daily-tours/'+encodeURIComponent(productId)+'/preview',{cache:'no-store',signal:abort.signal});
+        const next=response.ok?await response.json():null;
+        if(!abort.signal.aborted)set(next);
+      }catch{if(!abort.signal.aborted)set(null)}
+      finally{loading=false}
+    }
+    set(undefined);
+    refresh();
+    window.addEventListener('focus',refresh);
+    return ()=>{abort.abort();window.removeEventListener('focus',refresh)};
   },[productId]);
-  if(!data)return <main>{data===undefined?'…':tr('관리자 로그인이 필요합니다.','Vui lòng đăng nhập Admin.')}</main>;
-  return <DailyTourExperience preview product={data} tr={tr} locale={locale} place={productPlaceLabel(data,locale)} returnTo="/marketplace?category=daily-tours"/>;
+  if(!data)return <main className="daily-access">{data===undefined?'…':<a href="/admin/login" target="_blank" rel="noreferrer">{tr('관리자 로그인 후 이 탭으로 돌아오세요.','Đăng nhập Admin rồi quay lại tab này.')}</a>}</main>;
+  return <><nav className="daily-locales">{['ko','vi'].map(lang=><button key={lang} aria-pressed={locale===lang} onClick={()=>setParams({lang},{replace:true,preventScrollReset:true})}>{lang==='ko'?'한국어':'Tiếng Việt'}</button>)}</nav>
+    <DailyTourExperience key={data.id+'-'+data.revision} preview product={data} tr={tr} locale={locale} place={productPlaceLabel(data,locale)} returnTo="/marketplace?category=daily-tours"/></>;
 }

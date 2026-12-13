@@ -1,5 +1,6 @@
+import {CalendarDays,ChevronDown,Plus,Minus,MessageCircle,BookmarkPlus,ArrowLeftRight,NotebookPen} from 'lucide-react';
 import StayQuote from '../accommodation/StayQuote';
-import {useEffect,useState} from 'react';
+import {useEffect,useState,useRef} from 'react';
 import {Link} from 'react-router-dom';
 import {dailyEstimate} from './dailyTourModel';
 import {checkProduct,createItem} from '../../../my-trip/catalog';
@@ -8,6 +9,7 @@ import {saveItemToActiveTrip} from '../../../my-trip/store';
 export default function DailyTourRequest({product,tour,locale,tr,openNewConsultation,preview,onPriceLabel,onCurrency}) {
   const [inquiry,setInquiry]=useState(null);
   const [currency,setCurrency]=useState(locale==='ko'?'KRW':'VND'),[date,setDate]=useState('');
+  useEffect(()=>setCurrency(locale==='ko'?'KRW':'VND'),[locale]);
   const [counts,setCounts]=useState(()=>Object.fromEntries(tour.tiers.map(t=>[t.key,t.min??0])));
   const [zone,setZone]=useState(''),[hotel,setHotel]=useState(''),[notes,setNotes]=useState('');
   const [result,setResult]=useState(null),[error,setError]=useState(''),[state,setState]=useState('');
@@ -52,21 +54,51 @@ export default function DailyTourRequest({product,tour,locale,tr,openNewConsulta
       setState(saved.trips.find(t=>t.id===saved.activeTripId)?.items.some(i=>i.id===item.id)?'saved':'duplicate');
     }catch{setError(tr('상품을 다시 확인해 주세요. 새로고침 후 다시 시도하세요.','Vui lòng tải lại trang để kiểm tra sản phẩm và thử lại.'));setState('')}
   }
-  return <><form id="daily-booking" className="booking" onSubmit={submit}>
-    <div className="booking-header"><h2>{tr('투어 계획하기','Lên kế hoạch đi tour')}</h2><button type="button" className="curr-btn" onClick={()=>setCurrency(currency==='KRW'?'VND':'KRW')}>{currency} ⇄</button></div>
-    {adultPrice&&<><div className="price-intro">{tr('성인 1인 기준 · 예상 요금','Giá tham khảo/người lớn')}</div><div className="main-price">{money(adultPrice)}</div><hr/></>}
-    <label className="field"><span className="form-label">{tr('출발일','Ngày khởi hành')}</span><input type="date" required min={today} value={date} onChange={e=>setDate(e.target.value)}/></label>
-    {tour.tiers.map(t=><div className="counter" key={t.key}><div className="counter-info"><b>{t.title[locale]}</b><small>{t.policy?.[locale]}{tour.marketPrices?.[t.key]?.[currency]!=null?' · '+money(tour.marketPrices[t.key][currency]):''}</small></div><div className="counter-controls">
-      <button type="button" disabled={counts[t.key]<=(t.min??0)} aria-label={tr('인원 감소','Giảm')+' '+t.title[locale]} onClick={()=>setCounts({...counts,[t.key]:counts[t.key]-1})}>−</button><strong>{counts[t.key]}</strong>
-      <button type="button" disabled={counts[t.key]>=t.max} aria-label={tr('인원 증가','Tăng')+' '+t.title[locale]} onClick={()=>setCounts({...counts,[t.key]:counts[t.key]+1})}>+</button></div></div>)}
+  const panel=useRef(null);
+  useEffect(()=>{
+    const element=panel.current;
+    const measure=()=>element.style.setProperty('--panel-height',element.offsetHeight+'px');
+    const observer=new ResizeObserver(measure);
+    observer.observe(element);
+    return ()=>observer.disconnect();
+  },[]);
+  const selected=tour.pickupZones.find(z=>z.key===zone);
+  const policies=tour.tiers.filter(t=>t.policy?.[locale]);
+  const totalLabel=estimate?.total==null?tr('소계','Tạm tính'):tr('예상 총액','Tổng dự kiến');
+  return <><form ref={panel} id="daily-booking" className="booking" onSubmit={submit}>
+    <div className="booking-header">
+      <h2>{tr('투어 예약 문의','Lên kế hoạch đi tour')}</h2>
+      <button type="button" className="curr-btn" onClick={()=>setCurrency(currency==='KRW'?'VND':'KRW')}>{currency}<ArrowLeftRight size={14}/></button>
+    </div>
+    <label className="field"><span className="form-label"><CalendarDays size={15}/>{tr('출발일','Ngày khởi hành')}</span><input type="date" required min={today} value={date} onChange={e=>setDate(e.target.value)}/></label>
+    {tour.tiers.map(t=><div className="counter" key={t.key}><div className="counter-info"><b>{t.title[locale]}</b><small>{tour.marketPrices?.[t.key]?.[currency]!=null?money(tour.marketPrices[t.key][currency]):tr('상담','Liên hệ')}</small></div><div className="counter-controls">
+      <button type="button" disabled={counts[t.key]<=(t.min??0)} aria-label={tr('인원 감소','Giảm')+' '+t.title[locale]} onClick={()=>setCounts({...counts,[t.key]:counts[t.key]-1})}><Minus size={16}/></button><strong>{counts[t.key]}</strong>
+      <button type="button" disabled={counts[t.key]>=t.max} aria-label={tr('인원 증가','Tăng')+' '+t.title[locale]} onClick={()=>setCounts({...counts,[t.key]:counts[t.key]+1})}><Plus size={16}/></button></div></div>)}
+    {!!policies.length&&<details className="guest-help"><summary>{tr('인원별 요금 안내','Điều kiện theo nhóm khách')} <ChevronDown size={14}/></summary>
+      {policies.map(t=><p key={t.key}><b>{t.title[locale]}</b> · {t.policy[locale]}</p>)}</details>}
     {tour.transferEnabled&&<label className="field"><span className="form-label">{tr('픽업 구역','Khu vực đón')}</span><select value={zone} onChange={e=>setZone(e.target.value)}><option value="">{tr('미정 · 상담 필요','Chưa rõ · Cần tư vấn')}</option>{tour.pickupZones.map(z=><option value={z.key} key={z.key}>{z.title[locale]}</option>)}</select></label>}
+    {(tour.hotelEnabled||tour.notesEnabled)&&<details className="extras">
+      <summary><NotebookPen size={15}/>{tour.hotelEnabled?tr('숙소 및 요청 사항','Nơi đón và yêu cầu'):tr('요청 사항','Ghi chú')} {(hotel||notes)?'✓':tr('(선택)','(tùy chọn)')}<ChevronDown size={15}/></summary>
     {tour.hotelEnabled&&<label className="field"><span className="form-label">{tr('호텔 이름 (선택)','Tên khách sạn (tùy chọn)')}</span><input value={hotel} maxLength={120} onChange={e=>setHotel(e.target.value)}/></label>}
     {tour.notesEnabled&&<label className="field"><span className="form-label">{tr('요청 사항 (선택)','Ghi chú (tùy chọn)')}</span><textarea maxLength={350} value={notes} onChange={e=>setNotes(e.target.value)}/></label>}
-    <div className="breakdown" aria-live="polite">{estimate? <>{estimate.lines.map(line=><div className="bill-row" key={line.key}><span>{line.title[locale]} × {line.quantity}</span><strong>{money(line.amount)}</strong></div>)}<div className="bill-row total"><span>{estimate.total==null?tr('소계','Tạm tính'):tr('예상 총액','Tổng dự kiến')}</span><strong>{money(estimate.subtotal)}</strong></div>{estimate.total==null&&<p className="tip">{tr('추가 요금은 상담 후 확정됩니다.','Phụ phí cần xác nhận khi tư vấn.')}</p>}</>:tr('날짜와 인원을 선택해 요금을 확인하세요.','Chọn ngày và số khách để kiểm tra giá.')}</div>
+    </details>}
+    <div className="breakdown" aria-live="polite">
+      {estimate?<>{estimate.lines.map(line=>{
+        const fee=selected?.key===line.key;
+        return <div className={'bill-row'+(fee?' surcharge':'')} key={line.key}>
+          <span>{fee?tr('픽업 추가 요금','Phụ phí đón'):line.title[locale]} × {line.quantity}</span>
+          <strong>{fee?'+ ':''}{money(line.amount)}</strong>
+        </div>
+      })}
+      {selected?.mode==='included'&&<div className="bill-row"><span>{tr('픽업','Đưa đón')}</span><strong>{tr('포함','Đã bao gồm')}</strong></div>}
+      <div className="bill-row total"><span>{totalLabel}</span><strong>{money(estimate.subtotal)}</strong></div>
+      {estimate.total==null&&<p className="tip">{tr('추가 요금은 상담 후 확정됩니다.','Phụ phí cần xác nhận khi tư vấn.')}</p>}</>:
+      <div className="pending">{!date?tr('출발일을 선택해 주세요','Chọn ngày để xem tổng tiền'):error?tr('선택 확인','Kiểm tra lựa chọn'):tr('요금 확인 중…','Đang tính giá…')}</div>}
+    </div>
     {error&&<p role="alert">{error}</p>}
-    <button className="cta" value="trip" disabled={!available||!estimate||state==='saving'}>{tr('내 여행에 추가','Thêm vào chuyến đi')}</button>
-    <button className="cta orange" value="consult" disabled={!available||(tour.tiers.length>0&&!estimate)||state==='saving'}>{tr('상담 요청','Yêu cầu tư vấn')}</button>
+    <div className="booking-actions"><button className="cta" value="trip" disabled={!available||!estimate||state==='saving'}><BookmarkPlus size={17}/>{tr('내 여행에 추가','Thêm vào chuyến đi')}</button>
+    <button className="cta orange" value="consult" disabled={!available||(tour.tiers.length>0&&!estimate)||state==='saving'}><MessageCircle size={17}/>{tr('상담 요청','Tư vấn')}</button></div>
     {['saved','duplicate'].includes(state)&&<Link to="/my-trip" role="status">{tr('내 여행 보기','Xem chuyến đi')}</Link>}
     <p className="status-note">{tr('예약 가능 여부와 최종 요금은 상담 후 확정됩니다.','Khả năng đáp ứng và giá cuối cùng được xác nhận khi tư vấn.')}</p>
-  </form><div className="mobilebar"><div className="price"><small>{tr('예상 요금','Giá dự kiến')}</small><strong>{estimate?money(estimate.subtotal):tr('요금 문의','Liên hệ báo giá')}</strong></div><a className="cta" href="#daily-booking">{tr('날짜와 인원 선택','Chọn ngày và khách')}</a></div>{inquiry&&<StayQuote product={product} locale={locale} daily={inquiry} onDismiss={()=>setInquiry(null)}/>}</>;
+  </form><div className="mobilebar"><div className="price"><small>{estimate?totalLabel:tr('성인 1인 기준','Giá từ / người lớn')}</small><strong>{estimate?money(estimate.subtotal):adultPrice?money(adultPrice):tr('요금 문의','Liên hệ báo giá')}</strong></div><a className="cta" href="#daily-booking">{estimate?tr('선택 확인','Xem lựa chọn'):tr('날짜와 인원 선택','Chọn ngày và khách')}</a></div>{inquiry&&<StayQuote product={product} locale={locale} daily={inquiry} onDismiss={()=>setInquiry(null)}/>}</>;
 }
