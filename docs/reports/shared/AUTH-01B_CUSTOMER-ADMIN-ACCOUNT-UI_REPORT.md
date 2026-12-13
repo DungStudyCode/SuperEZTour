@@ -4,7 +4,15 @@
 
 AUTH-01 và AUTH-01B đã được Product Owner nghiệm thu. UI FREEZE · 2026-12-12.
 
-## AUTH-06 · PUBLIC_REGISTRATION_PENDING_POLICY · 13/12/2026
+## AUTH-06 · PUBLIC_REGISTRATION_DEPLOYED · 13/12/2026
+
+Main 3b4ccda. Web Marketplace 20261213-083547-3b4ccda-9dd5e726 và Shared API 20261213-083647-3b4ccda-75c6a7b6. Hai trang [điều khoản](https://superez.site/terms) và [quyền riêng tư](https://superez.site/privacy) KO/VI khớp bản công bố ACCOUNT-2026-12-13-v1. Runtime public-password đã bỏ danh sách email. Email vẫn chưa xác minh, không ghép lịch sử theo địa chỉ. Không bật email, Kakao hay Live Intake.
+
+155 kiểm thử và hai suite tích hợp trên PostgreSQL cô lập đạt. Chrome truy cập thẳng localhost và apex, config cho đăng ký, mở được form và chặn mật khẩu yếu. Request rỗng đăng ký và đăng nhập trả 422, logout khách 200, session khách và Admin Customers 401, ready và Accommodation 200. API không restart sau phát hành. Kiểm duyệt tự động từ chối tạo tài khoản kỹ thuật trên canonical vì dữ liệu sẽ tồn tại sau đăng xuất. Chưa kiểm chứng đăng ký thành công và phiên đăng nhập thực trên production ở chế độ mới.
+
+Backup auth06-live-eGy6M1cA đã kiểm tra checksum. Khi cần rollback, tắt đăng ký, dùng cấu hình tương thích và bản API 40be323, Web a4d3a68. Giữ văn bản công khai cho người đã đồng ý, bảo toàn tài khoản, media và lịch sử consent. Không chạy lại migration.
+
+## AUTH-06 · Lịch sử PUBLIC_REGISTRATION_PENDING_POLICY · 13/12/2026
 
 Đã push main 40be323 và phát hành Shared API 20261213-015007-40be323-98169b09. Backup auth06-public-ZU4j7syR gồm image, cấu hình và trang consent cũ. Gate B controlled vẫn hoạt động. Không dùng nội dung nội bộ cho khách thật. Chưa mở đăng ký công khai. Chưa phát hành Web mới trên apex. Web hiện hành chưa có nút tài khoản.
 
