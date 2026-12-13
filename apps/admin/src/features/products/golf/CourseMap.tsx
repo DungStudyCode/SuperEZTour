@@ -47,7 +47,7 @@ export default function CourseMap({pin,name,address,onChange}:Props){
    let closed=false;
    status('loading');
    const timer=setTimeout(()=>{if(!closed)status('failed')},14000);
-   Promise.all([import('maplibre-gl'),import('maplibre-gl/dist/maplibre-gl-worker.mjs?url')]).then(([lib,worker])=>{
+   Promise.all([import('maplibre-gl'),import('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url')]).then(([lib,worker])=>{
      if(closed||!host.current)return;
      const gl=lib;
      gl.setWorkerUrl(worker.default);
