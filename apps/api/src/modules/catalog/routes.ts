@@ -1,3 +1,4 @@
+import {readCourse,isCourse,estimateGolf} from './golf.ts';
 import {mediaKey,readDisplay} from './media-storage.ts';
 import type {SupportedMediaMime} from './media-storage.ts';
 ﻿import type { FastifyInstance } from 'fastify';
@@ -182,6 +183,14 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
     if (!row) throw new ApiError(404, 'NOT_FOUND');
     return row;
   }
+  app.get<{Params:{slug:string};Querystring:{packageId:string;players:string}}>(prefix+'/products/:slug/golf-estimate',{
+    schema:{params:slugParams,querystring:{type:'object',additionalProperties:false,required:['packageId','players'],
+      properties:{packageId:slugParams.properties.slug,players:boundedDigits(3)}}},config:rate
+  },async request=>{
+    const row=await lookup(request.params.slug);
+    if(row.category_id!=='golf'||row.illustrative||!['open','inquiry'].includes(row.sales_status))throw new ApiError(404,'NOT_FOUND');
+    return estimateGolf(readCourse(row.content),request.query.packageId,Number(request.query.players),row.revision);
+  });
   app.get<{ Params: { slug: string } }>(prefix + '/products/:slug', { schema: { params: slugParams, querystring: emptyQuery }, config: rate },
     async request => {
       const row = await lookup(request.params.slug);
@@ -190,8 +199,9 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
         : undefined;
       return {
         ...card(row), overview: pair(row.overview_ko, row.overview_vi), revision: row.revision,
-        updatedAt: row.updated_at.toISOString(), media: row.media, content: row.content, itinerary: row.itinerary ?? [], placements: row.placements,
+        updatedAt: row.updated_at.toISOString(), media: row.media, content: row.category_id==='golf' ? row.content.filter(s=>!isCourse(s)) : row.content, itinerary: row.itinerary ?? [], placements: row.placements,
         ...(row.secondary_destination_ids?.length ? {secondaryDestinationIds:row.secondary_destination_ids} : {}),
+        ...(row.category_id==='golf' ? {golf:readCourse(row.content)} : {}),
         ...(accommodation ? {accommodation} : {}),
       };
     });

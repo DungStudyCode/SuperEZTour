@@ -1,3 +1,4 @@
+import {readCourse,estimateGolf} from '../catalog/golf.ts';
 ﻿import { KNOWN_DESTINATIONS } from '@superez/contracts';
 import { normalizeConfiguration, tripFields } from '@superez/contracts/my-trip';
 import type { PoolClient } from 'pg';
@@ -44,7 +45,7 @@ function reject(path: string, code: string): never {
   throw new ApiError(422, 'VALIDATION_FAILED', [{ path, code }]);
 }
 
-export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, primaryDestinationId: string, now: Date) {
+export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, primaryDestinationId: string, now: Date, golfRoute?:string) {
   if (!input.destinationIds.includes(primaryDestinationId) || (input.requestKind === 'GENERAL') !== (input.items.length === 0)
     || new Set(input.items.map(item => item.itemId)).size !== input.items.length) reject('myTrip', 'INVALID_TRIP');
   const items = [];
@@ -57,16 +58,19 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
       if (day && !validDeparture(day, now)) reject(path, 'INVALID_DEPARTURE');
     }
     const { rows: [product] } = await db.query<{
-      name_ko: string; name_vi: string; revision: number; pricing_revision: number | null; configuration: TourPricing | null;
-    }>(`SELECT p.name_ko,p.name_vi,p.revision,q.revision AS pricing_revision,q.configuration
+      content:Parameters<typeof readCourse>[0]; slug:string; name_ko: string; name_vi: string; revision: number; pricing_revision: number | null; configuration: TourPricing | null;
+    }>(`SELECT p.content,p.slug,p.name_ko,p.name_vi,p.revision,q.revision AS pricing_revision,q.configuration
       FROM superez_catalog.published_products p
       LEFT JOIN superez_catalog.public_private_tour_pricing q ON p.slug=q.slug AND p.revision=q.revision
       WHERE p.id=$1 AND p.category_id=$2 AND $3=ANY(p.destination_ids)
         AND p.sales_status IN ('open','inquiry') AND NOT p.illustrative`,
     [item.productId, item.categoryId, item.destinationId]);
+    if (golfRoute && (!product || golfRoute!=='/marketplace/products/'+product.slug)) reject(path,'INVALID_ENTRY_ROUTE');
     if (!product) reject(path, 'PRODUCT_UNAVAILABLE');
     if (product.revision !== item.observedProductRevision) reject(path, 'PRODUCT_CHANGED');
     let estimate = null;
+    let golf;
+    const course=item.categoryId==='golf'?readCourse(product.content):undefined;
     if (item.categoryId === 'private-tours') {
       const { adults, childAges, departureDate, packageId, surchargeIds } = configuration;
       if (!product.configuration || !product.pricing_revision || !adults || !departureDate) reject(path, 'INVALID_CONFIGURATION');
@@ -74,6 +78,13 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
       try { price = estimateTourPricing(product.configuration, { adults, childAges, departureDate, packageId, surchargeIds }, true); }
       catch (error) { if (!(error instanceof ApiError)) throw error; reject(path, error.code); }
       if (price.total !== null) estimate = { amount: price.total, currency: price.currency, pricingRevision: product.pricing_revision };
+    } else if(course) {
+      const selected=course.packages.find(p=>p.key===configuration.packageId);
+      if(!selected || !configuration.serviceDate || !configuration.preferredTimeWindow ||
+         configuration.teeTime || configuration.courseId || configuration.addOnIds.length ||
+         configuration.holes!==course.facts.holes)reject(path,'INVALID_CONFIGURATION');
+      estimate=estimateGolf(course,selected.key,configuration.players,product.revision);
+      golf={packageId:selected.key,title:selected.title,price:selected.price};
     } else if (Object.entries(tripFields[item.categoryId]).some(([key, type]) =>
       (type === 'option' || type === 'options' && key !== 'dietaryRestrictionCodes') &&
       Boolean(Array.isArray(configuration[key]) ? configuration[key].length : configuration[key]))) {
@@ -81,7 +92,7 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
     }
     if (item.estimate?.amount !== estimate?.amount || item.estimate?.currency !== estimate?.currency
       || item.estimate?.pricingRevision !== estimate?.pricingRevision) reject(path, 'ESTIMATE_CHANGED');
-    items.push({ itemId: item.itemId, productId: item.productId, categoryId: item.categoryId,
+    items.push({ ...(golf && {golf}), itemId: item.itemId, productId: item.productId, categoryId: item.categoryId,
       destinationId: item.destinationId, quantity: item.quantity, configuration, productRevision: product.revision,
       name: { ko: product.name_ko, vi: product.name_vi }, estimate, estimateState: estimate ? 'VALID' : 'QUOTE_REQUIRED' });
   }

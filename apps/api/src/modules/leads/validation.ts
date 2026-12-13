@@ -56,7 +56,13 @@ export function canonicalize(input: LeadRequest, policy: Pick<Config, 'policy' |
   const add = (path: string, code: string) => fields.push({ path, code });
   if (input.schemaVersion === 2) {
     if (!input.myTrip || !knownDestinations.has(input.destinationId)) add('destinationId', 'UNKNOWN_DESTINATION');
-    if (input.entry.source !== 'my-trip' || input.entry.route !== '/my-trip') add('entry', 'INVALID_ENTRY_ROUTE');
+    if(input.entry.source==='golf-pdp'){
+      const item=input.myTrip?.items[0];
+      if(input.myTrip?.items.length!==1 || item?.categoryId!=='golf' || !item.configuration.packageId ||
+         item.destinationId!==input.destinationId || item.configuration.players!==input.trip.guests.adults ||
+         input.trip.guests.children!==0 || item.configuration.serviceDate!==input.trip.departure.date ||
+         !/^\/marketplace\/products\/[a-z][a-z0-9-]{0,79}$/.test(input.entry.route))add('entry','INVALID_ENTRY_ROUTE');
+    } else if (input.entry.source !== 'my-trip' || input.entry.route !== '/my-trip') add('entry', 'INVALID_ENTRY_ROUTE');
   } else if (input.privateTour) {
     if (!knownDestinations.has(input.destinationId)) add('destinationId', 'UNKNOWN_DESTINATION');
     const { source, route } = input.entry;

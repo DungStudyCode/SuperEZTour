@@ -4,7 +4,7 @@ export const tripFields = {
   'private-tours': { departureDate:'date', adults:'count', childAges:'ages', packageId:'option', surchargeIds:'options', largeGroup:'boolean' },
   accommodation: { checkIn:'date', checkOut:'date', roomTypeId:'option', ratePlanId:'option', roomCount:'count', occupancy:'occupancy' },
   'private-transport': { serviceDate:'date', pickupTime:'time', pickupPlaceId:'option', dropoffPlaceId:'option', tripMode:'mode', vehicleTypeId:'option', passengers:'count', luggageCount:'nonnegative', vehicleCount:'count' },
-  golf: { serviceDate:'date', teeTime:'time', courseId:'option', players:'count', holes:'holes', addOnIds:'options' },
+  golf: { packageId:'option', preferredTimeWindow:'window', notes:'memo', serviceDate:'date', teeTime:'time', courseId:'option', players:'count', holes:'holes', addOnIds:'options' },
   'attraction-tickets': { serviceDate:'date', slotId:'option', ticketTypeId:'option', ageBandId:'option' },
   experiences: { serviceDate:'date', slotId:'option', variantId:'option', adults:'count', childAges:'ages' },
   dining: { serviceDate:'date', seatingTime:'time', menuId:'option', guests:'count', dietaryRestrictionCodes:'options' },
@@ -18,6 +18,8 @@ const ages = value => Array.isArray(value) && value.length <= 999 && value.every
 const id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(value);
 const checks = {
   date: value => typeof value === 'string' && isValidCalendarDate(value),
+  window: value => ['morning','afternoon','flexible'].includes(value),
+  memo: value => typeof value==='string' && value.length<=500 && !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value),
   time: value => typeof value === 'string' && /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(value),
   count: value => integer(value, 1, 999),
   nonnegative: value => integer(value, 0, 999),
