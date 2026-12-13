@@ -2,6 +2,8 @@ import type { PoolClient } from 'pg';
 
 export async function grantCatalogDraftRuntime(db:PoolClient,role:string) {
   if(!/^superez_dev_runtime$|^sez_it_[a-f0-9]{16}_runtime$/.test(role))throw new Error('Expected a local Catalog runtime role');
+  if((await db.query("SELECT to_regclass('superez_catalog.golf_management') AS golf")).rows[0].golf)
+    await db.query(`GRANT SELECT,INSERT,UPDATE ON superez_catalog.golf_management TO ${role}`);
   const {rows:[projection]}=await db.query<{relation:string|null}>(
     "SELECT to_regclass('superez_catalog.published_closed_accommodation')::text AS relation");
   if(projection.relation)await db.query(`GRANT SELECT ON superez_catalog.published_closed_accommodation TO ${role}`);

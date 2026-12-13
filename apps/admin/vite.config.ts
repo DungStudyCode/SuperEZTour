@@ -38,6 +38,7 @@ function schemas(): Plugin {
           hasMore:{type:'boolean'},totals:{type:'object',required:['count','bytes'],properties:{count:{type:'integer'},bytes:{type:'string'}}}}},
         tour_pricing_preview:pricingPreviewResult as AnySchema,
         catalog_draft_page:pageSchema as AnySchema,
+        golf:{type:'object',additionalProperties:true},
         catalog_inventory:inventorySchema as AnySchema,
         catalog_bulk_archive:bulkArchiveResult as AnySchema,
         catalog_destinations:destinationsSchema as AnySchema,

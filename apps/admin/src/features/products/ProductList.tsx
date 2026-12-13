@@ -1,3 +1,4 @@
+import {GolfList} from './golf/Golf';
 import { marketPrice, priceFallback, marketCategory } from '@superez/contracts/marketplace';
 import {adminMediaUrl} from './MediaLibrary';
 import {useState} from 'react';
@@ -18,6 +19,7 @@ import css from './products.module.css';
 export function ProductList(){
   const {t}=useLocale();
   const {category}=useParams();
+  if(category==='golf')return <GolfList/>;
   if(category==='private-tours')return <PrivateTourList/>;
   if(category==='accommodation')return <AccommodationList/>;
   if(category&&!isEditorKind(category)){
@@ -107,7 +109,7 @@ function DraftList({category}:{category?:string}){
     </Panel>
     {picker&&<Modal title={t('Thêm sản phẩm','상품 추가')} description={t('Chọn ngành hàng.','카테고리를 선택하세요.')} close={()=>setPicker(false)}>
       <div className={css.categoryGrid}>{categories.map(([id,label])=><Link key={id} onClick={()=>setPicker(false)}
-        to={'/products/'+id+(isEditorKind(id)?'/new':'')}><strong>{t(label,categoryKo[id])}</strong>{!isEditorKind(id)&&<small>{t('Đang phát triển','개발 중')}</small>}</Link>)}</div>
+        to={'/products/'+id+(isEditorKind(id)||id==='golf'?'/new':'')}><strong>{t(label,categoryKo[id])}</strong>{!isEditorKind(id)&&id!=='golf'&&<small>{t('Đang phát triển','개발 중')}</small>}</Link>)}</div>
     </Modal>}
   </>;
 }

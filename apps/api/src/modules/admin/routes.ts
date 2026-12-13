@@ -1,3 +1,4 @@
+import {golfList,golfRead,saveGolf,locateGolf,golfDocument} from './golf.ts';
 import { registerCustomerAdmin } from '../customer/admin.ts';
 import {previewPricing,pricingPreviewResult,pricingPreviewSchema} from './tour-pricing.ts';
 import {listApprovedCatalogPreview,previewCopySchema,readApprovedCatalogPreview,updateApprovedCatalogPreview} from './catalog-preview.ts';
@@ -174,6 +175,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       status = error.statusCode;
       code = status === 400 ? 'MALFORMED_REQUEST' : status === 413 ? 'BODY_TOO_LARGE' : 'UNSUPPORTED_CONTENT_TYPE';
     }
+    if(request.routeOptions.url?.includes('/catalog/golf') && error instanceof ApiError)fields=error.fields;
     if (request.routeOptions.url === '/api/v1/admin/catalog/products/:productId/publish' && error instanceof ApiError) {
       fields = error.fields;
     }
@@ -244,6 +246,25 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
   }
 
   if (catalogDrafts) {
+    route('GET','/catalog/golf','admin',{},{},()=>golfList(pool));
+    route('GET','/catalog/golf/:productId','admin',{params:productParams},{},request=>golfRead(pool,id(request)));
+    route('GET','/catalog/golf/:productId/preview','admin',{params:productParams},{},request=>golfRead(pool,id(request),true));
+    route('POST','/catalog/golf','admin',{body:{type:'object'}},{},(request,_reply,actor)=>
+      inside(request,actor!,true,(db,current)=>saveGolf(db,current.id,request.body)));
+    route('POST','/catalog/golf/calculate','admin',{body:{type:'object'}},{},(request,_reply,actor)=>
+      inside(request,actor!,true,async()=>({profits:golfDocument(request.body,false).document.course.packages.map(p=>p.profit)})));
+    route('POST','/catalog/golf/location','admin',{body:{type:'object'}},{},async(request,_reply,actor)=>{
+      await inside(request,actor!,true,async()=>true);
+      limit('golf-location:'+actor!.id,12);
+      const {query,name,address}=request.body as Record<string,string>;
+      for(const candidate of [...new Set([query,name,address])]){
+        if(!candidate)continue;
+        const result=await locateGolf(candidate);
+        if(result.pin)return result;
+        await new Promise(resolve=>setTimeout(resolve,1250));
+      }
+      return {pin:null};
+    });
     const mediaParams={type:'object',required:['key'],additionalProperties:false,properties:{key:mediaKey}};
     route('POST','/catalog/media','admin',{body:{type:'object',additionalProperties:false,required:['filename','data'],properties:{
       filename:{type:'string',minLength:1,maxLength:180},data:{type:'string',maxLength:Math.ceil(maxUploadBytes/3)*4+4},
