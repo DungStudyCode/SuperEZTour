@@ -157,6 +157,11 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
     const url=prefix+'/media/'+request.params.key;
     const {rowCount}=await pool.query(`SELECT 1 FROM superez_catalog.published_products p
       WHERE p.cover_url=$1
+        OR (p.category_id='accommodation' AND NOT p.illustrative AND EXISTS (
+          SELECT 1 FROM superez_catalog.accommodation_rooms r
+          WHERE r.product_id=p.id AND r.details->>'status'='visible'
+            AND r.details->'gallery' @> jsonb_build_array(jsonb_build_object('url',$1::text))
+        ))
         OR p.media @> jsonb_build_array(jsonb_build_object('url',$1::text))
         OR strpos(coalesce(p.overview_ko,''),$1)>0
         OR strpos(coalesce(p.overview_vi,''),$1)>0
