@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+2026-12-13 · [DAILY-TOUR-01](reports/shared/DAILY-TOUR-01_FULL-PRODUCT-MANAGEMENT_REPORT.md) · Đã phát hành b5e6adc trên cả ba dịch vụ. Canonical đến 039. Kiểm tra nghiệp vụ trong giao dịch rollback đạt, chưa có sản phẩm thật để kiểm tra từ trình duyệt.
+
 **DN-TOUR-IMPORT** — Đã mở bán `da-nang-premium-private-4d3n` và `da-nang-hoi-an-private-3d2n` tại Marketplace và Đà Nẵng. Giá gói 2 người, KRW thủ công. Đã xác minh 50 hoạt động, 12 ảnh và ghi công, KO/VI. Không thay đổi mã sản phẩm hoặc schema.
 
 SHARED-MAP-01 · 4c9e6f5 — Đã gỡ bản đồ và geocoding trên Web, Admin và API. Không chạy migration. Giữ địa chỉ, điểm tham quan và dữ liệu lịch sử. 150 kiểm thử đạt. Chrome KO/VI trên localhost và superez.site, 10 điểm đến. Đã gỡ biến MapTiler. Chưa thu hồi khóa phía nhà cung cấp do chưa có phiên đăng nhập.

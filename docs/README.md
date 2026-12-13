@@ -13,6 +13,8 @@
 
 ## Báo cáo triển khai
 
+- [DAILY-TOUR-01 · Quản lý sản phẩm Daily Tour](reports/shared/DAILY-TOUR-01_FULL-PRODUCT-MANAGEMENT_REPORT.md)
+
 - Customer Web và Admin · [AUTH-01B đến AUTH-06 · Tài khoản, My Trip, CRM và phát hành có kiểm soát](reports/shared/AUTH-01B_CUSTOMER-ADMIN-ACCOUNT-UI_REPORT.md).
 
 - Customer Web · [NAVBAR-01 Customer Navbar Layout](reports/web/NAVBAR-01_CUSTOMER-NAVBAR-LAYOUT_REPORT.md).
