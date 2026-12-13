@@ -1,4 +1,3 @@
-import { requireSelectableProduct } from '../commerce/customerVisibility.js';
 const key = 'superez_my_trip_v1';
 import { normalizeConfiguration } from '@superez/contracts/my-trip';
 import { customerRequest } from '../customer-account/customerApi.js';
@@ -180,7 +179,6 @@ export function editItem(trip, item) {
 }
 
 export function saveItemToActiveTrip(item, defaultName) {
-  requireSelectableProduct(item);
   return storeTrips((envelope) => {
     if (envelope.activeTripId) {
       return updateTrip(envelope, envelope.activeTripId, (trip) => addItem(trip, item));

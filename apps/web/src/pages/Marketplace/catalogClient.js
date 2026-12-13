@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { customerCategoryVisible, customerListing, customerProductVisible } from '../../features/commerce/customerVisibility';
 
 const root = '/api/v1/catalog';
 const REVALIDATE_MIN_INTERVAL_MS = 1500;
@@ -32,15 +31,6 @@ export async function readCatalog(path, signal) {
   return response.json();
 }
 
-async function discover(path, signal) {
-  if (path.startsWith('/products?')) return customerListing(path, url => readCatalog(url, signal));
-  const result = await readCatalog(path, signal);
-  if (path === catalogPaths.categories) return { ...result, items: result.items.filter(c => customerCategoryVisible(c.id)) };
-  if (Array.isArray(result.items)) return { ...result, items: result.items.filter(customerProductVisible) };
-  if (!customerProductVisible(result)) throw Object.assign(new Error('Product unavailable'), { status: 404, hidden: true });
-  return result;
-}
-
 export function useCatalog(path) {
   const [state, setState] = useState(null);
   const [attempt, setAttempt] = useState(0);
@@ -59,7 +49,7 @@ export function useCatalog(path) {
         setState({ key, ...result });
       }
     };
-    discover(key.path, controller.signal)
+    readCatalog(key.path, controller.signal)
       .then(data => put({ data, error: undefined }))
       .catch(error => {
         if (error?.name !== 'AbortError') {

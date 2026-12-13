@@ -16,8 +16,8 @@ const STEPS = [
     Icon: AllCategoriesGridIcon,
     titleKo: '서비스 선택',
     titleVi: 'Lựa chọn dịch vụ',
-    descKo: '프라이빗 투어, 호텔과 원하는 현지 체험을 자유롭게 둘러보세요.',
-    descVi: 'Khám phá tour riêng, khách sạn và các trải nghiệm yêu thích.',
+    descKo: '프라이빗 투어, 호텔, 전용 차량과 원하는 현지 체험을 자유롭게 둘러보세요.',
+    descVi: 'Khám phá tour riêng, khách sạn, phương tiện và các trải nghiệm yêu thích.',
   },
   {
     num: '02',
