@@ -40,6 +40,65 @@ function Album({ images, index, setIndex, dialog, tr }) {
 }
 
 export default function GolfExperience(props) {
+  return props.product.golf ? <Course {...props}/> : <RegionalGolf {...props}/>;
+}
+
+function Course(props) {
+  const {product,locale:l,tr,returnTo,place}=props;
+  const {facts,packages,facilities,location,servicePolicy,pricing,galleryAssetIds}=product.golf;
+  const [selected,setSelected]=useState(packages[0]);
+  const [index,setIndex]=useState(0);
+  const dialog=useRef(null);
+  const images=pictures(product,l).filter(img=>img.url!=='/assets/golf-travel.svg');
+  const show=i=>{setIndex(i);dialog.current.showModal()};
+  const q=encodeURIComponent(location.mapsQuery);
+  const money=value=>new Intl.NumberFormat(l==='ko'?'ko-KR':'vi-VN',{style:'currency',currency:selected.price.currency}).format(value);
+  return <main className="gf gc">
+    <nav className="gf-trail"><Link to={returnTo}><ArrowLeft size={16}/>Marketplace</Link> / <Link to="/marketplace?category=golf">{tr('골프','Golf')}</Link> / {place}</nav>
+    <div className={'gc-gallery '+(images.length>=4?'gc-mosaic':'')}>
+      <section className="gf-hero">
+        <img fetchPriority="high" src={images[0]?.url||mediaUrl(product.cover.url)} alt={images[0]?.alt||''}/>
+        <div className="gf-caption"><div className="gf-kicker"><Flag size={17}/> GOLF JOURNEYS</div>
+          <h1>{product.name[l]}</h1><div className="gf-place"><MapPin size={17}/>{place} · {product.summary[l]}</div>
+        </div>
+        {images.length ? <button onClick={()=>show(0)}><Images size={17}/>{tr('전체 사진','Album ảnh')} · {images.length}</button>
+          : <small>{tr('일러스트','Tranh minh họa')}</small>}
+      </section>
+      {images.length>=4 && images.slice(1,4).map((img,i)=><button key={img.url} onClick={()=>show(i+1)}><img src={img.url} alt={img.alt}/></button>)}
+      <Album {...{images,index,setIndex,dialog,tr}}/>
+    </div>
+    <div className="gf-layout">
+      <article className="gf-story">
+        <section><dl>{[[tr('홀 수','Số hố'),facts.holes],['Par',facts.par],[tr('지형','Địa hình'),facts.terrain[l]],[tr('호텔 이동','Đưa đón'),packages.some(p=>p.hotelTransfer)?tr('패키지 선택','Theo gói'):tr('상담','Tư vấn')]].map(([key,v])=><div key={key}><dt>{key}</dt><dd>{v}</dd></div>)}</dl>
+          <h2>{tr('코스 소개','Trải nghiệm sân Golf')}</h2><p>{product.overview[l]}</p>
+          <p className="gc-sign">{facts.designer} · {facts.lengthMeters.toLocaleString(l)} m · {facts.openedYear}</p>
+          <div className="gc-fac">{facilities.map(f=>{
+            const i=galleryAssetIds.indexOf(f.assetIds[0]);
+            return <div key={f.key}>{images.length===galleryAssetIds.length && images[i] && <button onClick={()=>show(i)}><img loading="lazy" src={images[i].url} alt={images[i].alt}/></button>}<b>{f.title[l]}</b><p>{f.description[l]}</p></div>
+          })}</div>
+        </section>
+        <section><h2>{tr('라운드 패키지','Gói dịch vụ')}</h2>
+          <div className="gc-offers">{packages.map(p=><button key={p.key} aria-pressed={p===selected} onClick={()=>setSelected(p)}>
+            <b>{p.title[l]}</b><span>{p.description[l]}</span>
+            <strong>{money(p.price.amount)}</strong>{pricing.displayPriceLabel[l]}
+          </button>)}</div><p>{pricing.quoteNotice[l]}</p>
+        </section>
+        <section aria-live="polite"><h2>{selected.title[l]}</h2>
+          <div className="gc-terms">{[['includes',tr('포함 사항','Bao gồm')],['excludes',tr('불포함 사항','Không bao gồm')]].map(([key,label])=><div key={key}><b>{label}</b><ul>{selected[key].map(v=><li key={v.ko}>{v[l]}</li>)}</ul></div>)}</div>
+          {servicePolicy.map(p=><p key={p.title.ko}><b>{p.title[l]}</b> · {p.description[l]}</p>)}
+        </section>
+        <section><h2>{tr('오시는 길','Vị trí và di chuyển')}</h2><b>{location.address[l]}</b><p>{location.locationNote[l]}</p>
+          <iframe loading="lazy" referrerPolicy="no-referrer" title={product.name[l]} src={'https://www.google.com/maps?q='+q+'&z=14&output=embed'}/>
+          <a className="gf-map" target="_blank" rel="noreferrer" href={'https://www.google.com/maps/search/?api=1&query='+q}>{tr('지도에서 보기','Mở Google Maps')}<ArrowUpRight size={16}/></a>
+        </section>
+      </article>
+      <GolfRequest {...props} {...{selected,setSelected,money}}/>
+    </div>
+    <a className="gc-jump" href="#golf-plan">{tr('옵션 선택','Chọn gói')} · {pricing.displayPriceLabel[l]} {money(selected.price.amount)} ↗</a>
+  </main>
+}
+
+function RegionalGolf(props) {
   const { product, locale, tr, place, returnTo, suggestions } = props;
   const [index, setIndex] = useState(0);
   const dialog = useRef(null);

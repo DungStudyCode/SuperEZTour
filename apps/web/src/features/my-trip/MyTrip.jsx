@@ -174,6 +174,8 @@ function summarizeItemConfig(item, tr) {
       flexible: tr('시간 조율 가능', 'Linh hoạt'), pickup: tr('픽업', 'Đưa đón'),
       clubs: tr('클럽 대여', 'Thuê gậy'),
     };
+    if (cfg.preferredTimeWindow) parts.push(labels[cfg.preferredTimeWindow]);
+    if (cfg.notes) parts.push(cfg.notes);
     for (const id of cfg.addOnIds ?? []) if (labels[id]) parts.push(labels[id]);
   }
   if (Number.isInteger(cfg.cabinCount) && cfg.cabinCount > 0) {
@@ -796,6 +798,7 @@ export default function MyTrip() {
                   </button>
                 ) : check.result.state === 'VALID' ? (
                   <strong className="mt-price-line__amount">
+                    {item.configuration.packageId && item.categoryId==='golf' && tr('예상가 · ','Tham khảo · ')}
                     {formatMoney(check.result.money.amount, check.result.money.currency, locale)}
                   </strong>
                 ) : check.result.state === 'QUOTE_REQUIRED' ? (
@@ -1416,6 +1419,7 @@ export default function MyTrip() {
                                       </h3>
 
                                       <p className="mt-hcard__config-summary">
+                                        {check?.result?.packageTitle && check.result.packageTitle[locale]+' · '}
                                         {summarizeItemConfig(item, tr)}
                                       </p>
                                     </div>

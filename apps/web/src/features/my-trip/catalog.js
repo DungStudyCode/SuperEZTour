@@ -61,6 +61,15 @@ export async function refreshItem(item, signal) {
     }
     const normalized = normalizeConfiguration(item.categoryId, item.configuration);
     if (!normalized) return { state: 'NEEDS_REVIEW', coverUrl };
+    if (item.categoryId==='golf' && product.golf) {
+      const {packageId,players,serviceDate,preferredTimeWindow}=normalized;
+      if(!serviceDate||!preferredTimeWindow||!players||!packageId)return {state:'INCOMPLETE',coverUrl};
+      const selected=product.golf.packages.find(p=>p.key===packageId);
+      if(!selected)return {state:'NEEDS_REVIEW',coverUrl};
+      const result=await readCatalog(catalogPaths.golfEstimate(product.slug,packageId,players),signal);
+      if(result.pricingRevision!==product.revision)return {state:'NEEDS_REVIEW',coverUrl};
+      return {state:'VALID',money:{amount:result.amount,currency:result.currency},pricingRevision:product.revision,packageTitle:selected.title,coverUrl};
+    }
     if (item.categoryId !== 'private-tours') {
       const money = tripMoney(product, item);
       return money ? {state:'VALID',money,pricingRevision:product.revision,coverUrl}

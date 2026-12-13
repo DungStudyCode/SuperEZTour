@@ -329,7 +329,7 @@ export default function PremiumProductCard({
               <>
                 <div className="ppc-price-line">
                   {isStarting && (
-                    <span className="ppc-price-prefix">{isKo ? '최저가' : 'Từ'}</span>
+                    <span className="ppc-price-prefix">{product.categoryId==='golf' ? (isKo?'예상가':'Tham khảo từ') : (isKo ? '최저가' : 'Từ')}</span>
                   )}
                   <strong className="ppc-price-amount">{priceText}</strong>
                 </div>

@@ -1,6 +1,6 @@
 async function sendOnce(attempt) {
   const { submitConsultationAttempt } = await import('./consultationApiService.js');
-  return submitConsultationAttempt(attempt);
+  return submitConsultationAttempt(attempt,{version:attempt.version});
 }
 
 export const retryable = new Set(['unknown', 'unavailable', 'limited']);
@@ -43,7 +43,7 @@ export function createConsultationAttempts({ publish, accepted, transport = send
   return {
     submit(id, payload, customerId) {
       if (locksDraft(active.get(id)?.state)) return;
-      return send(id, { key: key(), draftId: payload.requestId, body: JSON.stringify(payload), customerId });
+      return send(id, { key: key(), draftId: payload.requestId, body: JSON.stringify(payload), version:payload.schemaVersion, customerId });
     },
     retry(id) {
       const attempt = active.get(id);

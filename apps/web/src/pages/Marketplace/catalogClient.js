@@ -14,6 +14,7 @@ export const catalogPaths = {
   marketplace: query => listPath('/marketplace', query),
   products: query => listPath('/products', query),
   featured: query => listPath('/products/featured', query),
+  golfEstimate: (slug,packageId,players) => listPath('/products/'+encodeURIComponent(slug)+'/golf-estimate',{packageId,players}),
   detail: slug => `/products/${encodeURIComponent(slug)}`,
   related: slug => `/products/${encodeURIComponent(slug)}/related`,
 };
