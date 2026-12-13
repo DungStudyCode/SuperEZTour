@@ -1,11 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Sparkles, ArrowRight, Check } from 'lucide-react';
+import { Sparkles, ArrowRight, Check, Users } from 'lucide-react';
 import { useLanguage } from '../../../../context/LanguageContext';
 import {
   CompassTourIcon,
-  PrivateVehicleIcon,
   LocalActivityExperienceIcon,
   LocalGuideMapIcon,
 } from '../../../../components/common/SignatureIcons';
@@ -33,15 +32,15 @@ const COMPARISON_CRITERIA = [
     privateKr: '취향과 일정에 맞춘 맞춤 여행',
   },
   {
-    id: 'transport',
+    id: 'group',
     num: '02',
-    Icon: PrivateVehicleIcon,
-    categoryVi: '02 / Không gian di chuyển',
-    categoryKr: '02 / 이동 및 차량',
-    standardVi: 'Di chuyển cùng những khách khác.',
-    standardKr: '다른 여행객과 차량 공동 이용',
-    privateVi: 'Phương tiện dành riêng cho nhóm của bạn.',
-    privateKr: '우리 일행만을 위한 전용 차량',
+    Icon: Users,
+    categoryVi: '02 / Nhóm đồng hành',
+    categoryKr: '02 / 여행 동반자',
+    standardVi: 'Ghép đoàn cùng những khách khác.',
+    standardKr: '다른 여행객과 함께하는 단체 여행',
+    privateVi: 'Chỉ đi cùng gia đình và bạn bè của bạn.',
+    privateKr: '가족, 친구와 우리 일행끼리만 여행',
   },
   {
     id: 'experiences',

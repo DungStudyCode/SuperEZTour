@@ -157,7 +157,7 @@ const DestinationFooter = ({ destination }) => {
                     !isHanoi && handleSectionLinkClick(e, essentialsTargetHash)
                   }
                 >
-                  {isKorean ? '04. 전용 단독 차량 & VIP 리무진' : '04. Xe riêng & Limousine VIP'}
+                  {isKorean ? '04. 여행 필수 서비스' : '04. Dịch vụ thiết yếu'}
                 </a>
               </li>
               <li>

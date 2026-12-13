@@ -1,3 +1,4 @@
+import { customerCategoryVisible } from '../../../features/commerce/customerVisibility.js';
 import { Link } from 'react-router-dom';
 import { VIETNAM_DESTINATIONS, VIETNAM_REGIONS } from '../../../data/vietnamDestinations';
 import { useLanguage } from '../../../context/LanguageContext';
@@ -72,7 +73,7 @@ export function ProductLinks({ onClose }) {
   const { isKorean } = useLanguage();
   return (
     <ul className="home-commerce-products">
-      {products.map(({ id, href: fallbackHref, to: fallbackRoute, ko, vi }) => {
+      {products.filter(item => customerCategoryVisible(catalogCategories[item.id])).map(({ id, href: fallbackHref, to: fallbackRoute, ko, vi }) => {
         const href = marketplaceEnabled ? undefined : fallbackHref;
         const to = marketplaceEnabled ? marketplaceCategoryPath(catalogCategories[id] ?? id) : fallbackRoute;
         const [title, description] = isKorean ? ko : vi;

@@ -92,6 +92,13 @@ export default function Marketplace() {
   const searchInput = useRef(null);
 
   const query = listingQuery(params, locale);
+  useEffect(() => {
+    if (params.get('category') === 'private-transport' || /^(trip|vehicle-trip|vehicle-day)$/.test(params.get('basis'))) {
+      const next = new URLSearchParams(params);
+      for (const key of ['category', 'basis', 'vehicle', 'seats', 'page']) next.delete(key);
+      setParams(next, { replace: true });
+    }
+  }, [params, setParams]);
   const categoryRequest = useCatalog(catalogPaths.categories);
   const listing = useCatalog(catalogPaths.products({ ...query, privateTourPlacement: 'marketplace' }));
   const categories = categoryRequest.data?.items ?? [];
@@ -383,8 +390,8 @@ export default function Marketplace() {
               </h1>
               <p className="market-hero-desc">
                 {text(
-                  '프라이빗 투어부터 숙소, 전용 차량, 미식과 현지 체험까지 여정에 필요한 서비스를 한곳에서 살펴보세요.',
-                  'Từ tour riêng, lưu trú, xe đưa đón đến ẩm thực và trải nghiệm — lựa chọn dịch vụ phù hợp cho hành trình của bạn.'
+                  '프라이빗 투어부터 숙소, 미식과 현지 체험까지 여정에 필요한 서비스를 한곳에서 살펴보세요.',
+                  'Khám phá tour riêng, lưu trú, ẩm thực và trải nghiệm phù hợp cho hành trình của bạn.'
                 )}
               </p>
 

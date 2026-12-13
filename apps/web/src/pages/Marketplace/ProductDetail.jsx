@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import Header from '../../components/layout/Header/Header';
 import { useConsultation } from '../../context/ConsultationContext';
@@ -32,6 +32,7 @@ export default function ProductDetail() {
   const listSearch = listQuery(state);
   const returnTo = marketplacePath + listSearch;
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [slug]);
+  if (detail.error?.hidden) return <Navigate replace to={marketplacePath} />;
   return <>
     <Header onOpenQuoteModal={openNewConsultation} />
     {product ? <ProductDetailFoundation key={product.id} product={product} tr={tr} locale={locale}

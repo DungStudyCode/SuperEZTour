@@ -1,3 +1,4 @@
+import { customerProductVisible } from '../customerVisibility.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
@@ -59,7 +60,7 @@ export function selectCrossSellProducts(product, destinationCatalogItems = []) {
   return destinationCatalogItems.filter((item) => {
     if (!item || seen.has(item.id) || seen.has(item.slug)) return false;
     if (item.salesStatus === 'closed' || item.salesStatus === 'paused') return false;
-    if (!CROSS_SELL_CATEGORIES.has(item.categoryId)) return false;
+    if (!customerProductVisible(item) || !CROSS_SELL_CATEGORIES.has(item.categoryId)) return false;
     if (item.categoryId === product.categoryId) return false;
     if (includedCats.has(item.categoryId) && !item.isUpgradeOption) return false;
     seen.add(item.id);
@@ -73,6 +74,7 @@ export function selectRelatedProducts(product, apiRelatedItems = [], destination
   const seen = new Set([product.id, product.slug]);
   const result = [];
   const pushValid = (item) => {
+    if (!item || !customerProductVisible(item)) return;
     if (!item || seen.has(item.id) || seen.has(item.slug)) return;
     if (item.salesStatus === 'closed' || item.salesStatus === 'paused') return;
     seen.add(item.id);

@@ -302,7 +302,7 @@ export default function ProductCollection() {
               ease: 'power3.out',
               stagger: {
                 each: 0.055,
-                grid: [2, 5],
+                grid: 'auto',
                 from: 'start',
               },
               clearProps: 'transform,opacity,clipPath',
@@ -321,7 +321,7 @@ export default function ProductCollection() {
               ease: 'power2.out',
               stagger: {
                 each: 0.055,
-                grid: [2, 5],
+                grid: 'auto',
                 from: 'start',
               },
               clearProps: 'transform',
@@ -341,7 +341,7 @@ export default function ProductCollection() {
               ease: 'power2.out',
               stagger: {
                 each: 0.045,
-                grid: [2, 5],
+                grid: 'auto',
                 from: 'start',
               },
               clearProps: 'transform,opacity',

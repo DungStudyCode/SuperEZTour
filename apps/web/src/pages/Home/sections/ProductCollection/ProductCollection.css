@@ -56,12 +56,12 @@
   --active-ty: 0px;
 }
 
-/* 5 Columns x 2 Rows Product Grid */
+/* 3 Columns x 3 Rows Product Grid */
 .product-collection__grid {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(22px, 2.6vw, 32px) clamp(16px, 2.2vw, 26px);
   list-style: none;
   margin: 0;
@@ -415,6 +415,12 @@
 @media (max-width: 560px) {
   .product-collection__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .product-collection__item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    width: calc(50% - 8px);
+    justify-self: center;
     gap: 20px 14px;
   }
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import { customerProductVisible } from '../../../../commerce/customerVisibility.js';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -120,7 +121,7 @@ const SECTION_COPY = Object.freeze({
     closedBadge: 'Tạm ngừng bán',
     pausedBadge: 'Tạm ngừng mở bán',
     bundleHint:
-      'Có thể gộp Fast Track, xe đón sân bay, eSIM và hướng dẫn viên trong cùng một yêu cầu tư vấn.',
+      'Có thể gộp Fast Track, eSIM và hướng dẫn viên trong cùng một yêu cầu tư vấn.',
     bundleInquiryCta: 'Tư vấn trọn gói dịch vụ thiết yếu',
   },
   ko: {
@@ -134,7 +135,7 @@ const SECTION_COPY = Object.freeze({
     closedBadge: '판매 종료',
     pausedBadge: '판매 일시 중단',
     bundleHint:
-      '패스트트랙, 공항 픽업, eSIM, 전담 가이드를 한 번의 상담으로 간편하게 묶어 준비하실 수 있습니다.',
+      '패스트트랙, eSIM, 전담 가이드를 한 번의 상담으로 간편하게 묶어 준비하실 수 있습니다.',
     bundleInquiryCta: '여행 필수 서비스 묶음 상담',
   },
 });
@@ -175,7 +176,7 @@ const DaNangEssentials = ({
       return [];
     }
 
-    const mapped = collection.products.map((product) => {
+    const mapped = collection.products.filter(customerProductVisible).map((product) => {
       const startingOutcome = getProductStartingPrice(product);
       const priceDisplay = formatCalculationOutcome(startingOutcome, lang);
       const customUnitBasis = resolveLocalized(product.pricingConfig?.unitLabel, lang);
