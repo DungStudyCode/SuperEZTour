@@ -46,3 +46,14 @@ export function moneyText(amount,currency,locale,units=1,id,key,previewKrw){
  const result=priceForMarket(base,target,policy,rule,units);
  return formattedMoney(result.amount,result.currency,locale);
 }
+
+export function comparablePrice(product,price,target){
+ if(!price)return null;
+ const rule=offer(product.id);
+ if(target==='KRW'&&rule?.krw)return rule.krw;
+ const result=priceForMarket(price,target,policy,rule);
+ return result.currency===target?result.amount:null;
+}
+export function filterThreshold(value,target){
+ return priceForMarket({currency:'KRW',amount:Number(value)},target,policy).amount;
+}

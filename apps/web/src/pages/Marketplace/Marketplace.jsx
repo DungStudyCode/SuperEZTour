@@ -1,3 +1,4 @@
+import {moneyText,displayCurrency} from '../../features/commerce/displayCurrency.js';
 import { marketCategory, pricedCategory } from '@superez/contracts/marketplace';
 import { useEffect, useRef } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -93,6 +94,7 @@ export default function Marketplace() {
   const searchInput = useRef(null);
 
   const query = listingQuery(params, locale);
+  if(query.unit)query.displayCurrency=displayCurrency(locale);
   const categoryRequest = useCatalog(catalogPaths.categories);
   const listing = useCatalog(catalogPaths.marketplace({ ...query, privateTourPlacement: 'marketplace' }));
   const categories = categoryRequest.data?.items ?? [];
@@ -169,7 +171,7 @@ export default function Marketplace() {
   const any = text('전체', 'Tất cả');
   const amountOptions = amounts.map((value) => ({
     value: String(value),
-    label: `${localizedNumber(value, locale)} KRW`,
+    label: moneyText(value,'KRW',locale),
   }));
 
   // Active filter chips for visual clarity & one-click removal
@@ -215,14 +217,14 @@ export default function Marketplace() {
   if (minVal) {
     activeChips.push({
       id: 'min',
-      label: `${text('최소', 'Từ')} ${localizedNumber(Number(minVal), locale)} KRW`,
+      label: `${text('최소', 'Từ')} ${moneyText(Number(minVal),'KRW',locale)}`,
       onRemove: () => update({ min: '' }),
     });
   }
   if (maxVal) {
     activeChips.push({
       id: 'max',
-      label: `${text('최대', 'Đến')} ${localizedNumber(Number(maxVal), locale)} KRW`,
+      label: `${text('최대', 'Đến')} ${moneyText(Number(maxVal),'KRW',locale)}`,
       onRemove: () => update({ max: '' }),
     });
   }

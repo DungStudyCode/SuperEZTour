@@ -1,3 +1,4 @@
+import {comparablePrice,filterThreshold} from '../../features/commerce/displayCurrency.js';
 import { marketCategories, marketCategory, marketPrice } from '@superez/contracts/marketplace';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -50,6 +51,14 @@ export async function discover(path, signal) {
   const page = Number(params.get('page')) || 1;
   const limit = Number(params.get('limit')) || 20;
   const end = page * limit;
+  const target=params.get('displayCurrency');
+  params.delete('displayCurrency');
+  const direction=target&&params.get('sort')==='price-asc'?1:target&&params.get('sort')==='price-desc'?-1:0;
+  const low=target&&params.has('minPrice')?filterThreshold(params.get('minPrice'),target):0;
+  const high=target&&params.has('maxPrice')?filterThreshold(params.get('maxPrice'),target):Infinity;
+  if(target){params.delete('minPrice');params.delete('maxPrice')}
+  if(direction)params.delete('sort');
+  const prices=new Map();
   if (['daily-tours','honeymoon'].includes(category)) params.delete('category');
   const items = [];
   for (let batch = 1; batch <= 9999; batch++) {
@@ -58,10 +67,16 @@ export async function discover(path, signal) {
       const id = marketCategory(product);
       if (category ? id !== category : !marketCategories.some(c => c.id === id)) continue;
       if (params.has('unit') && !marketPrice(product)) continue;
+      if(target&&(direction||low||high!==Infinity)){
+        const amount=comparablePrice(product,marketPrice(product),target);
+        if(amount==null||amount<low||amount>high)continue;
+        prices.set(product.id,amount);
+      }
       items.push(product);
     }
-    if (!data.hasMore || !data.items.length || items.length > end) break;
+    if (!data.hasMore || !data.items.length || (!direction&&items.length > end)) break;
   }
+  if(direction)items.sort((a,b)=>direction*(prices.get(a.id)-prices.get(b.id)));
   return {items:items.slice(end-limit,end),page,limit,hasMore:items.length>end};
 }
 
