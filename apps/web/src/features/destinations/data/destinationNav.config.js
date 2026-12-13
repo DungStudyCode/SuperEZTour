@@ -35,11 +35,13 @@ export const DESTINATION_NAV_CONFIG = {
     },
     {
       id: 'journal',
-      type: 'route-anchor',
-      to: '/destinations/da-nang#journal',
-      targetPath: '/destinations/da-nang',
-      matchPaths: ['/destinations/da-nang', '/destinations/danang', '/destinations/vietnam-danang'],
-      sectionId: 'journal',
+      type: 'route',
+      to: '/destinations/da-nang/blog',
+      matchPaths: [
+        '/destinations/da-nang/blog',
+        '/destinations/danang/blog',
+        '/destinations/vietnam-danang/blog',
+      ],
       labelKey: 'destinationNav.daNang.journal',
       labelVi: 'Blog',
       labelKo: '트래블 저널',

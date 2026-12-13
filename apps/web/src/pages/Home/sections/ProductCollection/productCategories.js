@@ -66,15 +66,54 @@ const categories = [
   },
 ];
 
-export const productCategories = marketCategories.map(({id,name,order}) => {
+// Homepage visual order & AI-generated illustrative category cover mapping (Homepage-only; shared marketCategories taxonomy unchanged)
+const HOMEPAGE_CATEGORY_ORDER = Object.freeze({
+  'private-tours': 10,
+  'daily-tours': 20,
+  accommodation: 30,
+  golf: 40,
+  'attraction-tickets': 50,
+  'private-transport': 60,
+  honeymoon: 70,
+  cruises: 80,
+  'spa-wellness': 90,
+  'local-guides': 100,
+});
+
+const HOMEPAGE_SERVICE_COVERS = Object.freeze({
+  'private-tours': '/assets/home/product-collection/home-service-private-tour.webp',
+  'daily-tours': '/assets/home/product-collection/home-service-daily-tour.webp',
+  accommodation: '/assets/home/product-collection/home-service-accommodation.webp',
+  golf: '/assets/home/product-collection/home-service-golf.webp',
+  'attraction-tickets': '/assets/home/product-collection/home-service-ticket-voucher.webp',
+  'private-transport': '/assets/home/product-collection/home-service-utilities.webp',
+});
+
+export const productCategories = marketCategories.map(({ id, name, order }) => {
   const asset = id === 'daily-tours' ? 'experiences' : id;
-  const original = categories.find(c => c.id === asset);
-  const description = id === 'honeymoon'
-    ? {ko:'둘만의 특별한 신혼여행',vi:'Kỳ trăng mật dành cho hai người'}
-    : id === 'daily-tours' ? {ko:'하루 동안 즐기는 현지 여행',vi:'Khám phá điểm đến trong ngày'} : original.description;
+  const original = categories.find((c) => c.id === asset);
+  const description =
+    id === 'honeymoon'
+      ? { ko: '둘만의 특별한 신혼여행', vi: 'Kỳ trăng mật dành cho hai người' }
+      : id === 'daily-tours'
+        ? { ko: '하루 동안 즐기는 현지 여행', vi: 'Khám phá điểm đến trong ngày' }
+        : original.description;
+  const homepageOrder = HOMEPAGE_CATEGORY_ORDER[id] ?? order + 100;
+  const coverImage =
+    HOMEPAGE_SERVICE_COVERS[id] ??
+    (id === 'honeymoon'
+      ? '/assets/home/hero/phu-quoc.webp'
+      : '/assets/home/product-collection/' + asset + '.jpg');
+
   return {
-    id, name, order, description, visible:true, saleStatus:'not-open',
-    navigation:original?.navigation ?? null,
-    image:id === 'honeymoon' ? '/assets/home/hero/phu-quoc.webp' : '/assets/home/product-collection/' + asset + '.jpg',
+    id,
+    name,
+    order: homepageOrder,
+    description,
+    visible: true,
+    saleStatus: 'not-open',
+    navigation: original?.navigation ?? null,
+    image: coverImage,
+    isIllustrativeCover: Boolean(HOMEPAGE_SERVICE_COVERS[id]),
   };
 });

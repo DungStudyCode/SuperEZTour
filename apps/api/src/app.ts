@@ -8,6 +8,7 @@ import type { Config } from './config/env.ts';
 import { createPool } from './database/pool.ts';
 import { registerHealthRoutes } from './modules/health/routes.ts';
 import { registerCatalogRoutes } from './modules/catalog/routes.ts';
+import { registerPublicBlogRoutes } from './modules/blog/routes.ts';
 import { registerLeadRoutes } from './modules/leads/routes.ts';
 import { registerCustomerRoutes } from './modules/customer/routes.ts';
 import { customerOptions } from './modules/customer/options.ts';
@@ -102,6 +103,7 @@ export async function buildApp(config: Config, options: { pool?: Pool; customer?
   }
   registerLeadRoutes(app, pool, config, now, customer && customerPool ? {pool:customerPool,origin:customer.origin} : undefined);
   if (config.catalogEnabled) registerCatalogRoutes(app, pool, config.catalogPreview);
+  registerPublicBlogRoutes(app, pool);
   if (config.admin) {
     const admin = config.admin;
     const leads = config.adminLeads;

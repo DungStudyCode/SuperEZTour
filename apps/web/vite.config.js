@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import fs from 'fs';
 import path from 'path';
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
@@ -32,6 +33,17 @@ export default defineConfig(() => {
               res.setHeader('Location', '/admin/');
               res.end();
               return;
+            }
+            if (req.url === '/__dev/blog-draft-preview.json') {
+              const draftPath = path.resolve(__dirname, '../api/data/blog/da-nang-articles.json');
+              if (fs.existsSync(draftPath)) {
+                res.statusCode = 200;
+                res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                res.setHeader('Cache-Control', 'no-store');
+                res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+                res.end(fs.readFileSync(draftPath, 'utf8'));
+                return;
+              }
             }
             next();
           });

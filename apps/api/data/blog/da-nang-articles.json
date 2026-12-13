@@ -1,0 +1,2490 @@
+{
+  "schemaVersion": 1,
+  "localeDefault": "ko",
+  "destination": "da-nang",
+  "categories": [
+    {
+      "id": "guide",
+      "name": {
+        "vi": "Cẩm nang",
+        "ko": "여행 가이드"
+      },
+      "coverMediaId": "journal-coast"
+    },
+    {
+      "id": "places",
+      "name": {
+        "vi": "Điểm đến",
+        "ko": "명소"
+      },
+      "coverMediaId": "journal-ba-na"
+    },
+    {
+      "id": "food",
+      "name": {
+        "vi": "Ẩm thực",
+        "ko": "미식"
+      },
+      "coverMediaId": "journal-food"
+    },
+    {
+      "id": "stay",
+      "name": {
+        "vi": "Nghỉ dưỡng",
+        "ko": "숙소·휴양"
+      },
+      "coverMediaId": "journal-resort"
+    },
+    {
+      "id": "golf",
+      "name": {
+        "vi": "Golf",
+        "ko": "골프"
+      },
+      "coverMediaId": "journal-golf"
+    },
+    {
+      "id": "itinerary",
+      "name": {
+        "vi": "Lịch trình",
+        "ko": "추천 일정"
+      },
+      "coverMediaId": "journal-hoi-an"
+    },
+    {
+      "id": "culture",
+      "name": {
+        "vi": "Văn hóa",
+        "ko": "문화"
+      },
+      "coverMediaId": "journal-culture"
+    },
+    {
+      "id": "tips",
+      "name": {
+        "vi": "Kinh nghiệm",
+        "ko": "여행 팁"
+      },
+      "coverMediaId": "journal-transport"
+    }
+  ],
+  "articles": [
+    {
+      "id": "blog-danang-lan-dau-den-da-nang",
+      "slug": "lan-dau-den-da-nang",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "guide",
+      "title": {
+        "vi": "Kinh nghiệm du lịch Đà Nẵng lần đầu",
+        "ko": "다낭 첫 여행, 이렇게 준비하세요"
+      },
+      "excerpt": {
+        "vi": "Từ nơi lưu trú đến nhịp tham quan: cách dành thời gian cho biển, thành phố và Hội An mà không vội vàng.",
+        "ko": "숙소 선택부터 바다와 호이안까지, 여유롭게 다낭을 만나는 첫 여행 가이드."
+      },
+      "seo": {
+        "vi": {
+          "title": "Kinh nghiệm du lịch Đà Nẵng lần đầu | Super EZ Tour",
+          "description": "Từ nơi lưu trú đến nhịp tham quan: cách dành thời gian cho biển, thành phố và Hội An mà không vội vàng."
+        },
+        "ko": {
+          "title": "다낭 첫 여행, 이렇게 준비하세요 | Super EZ Tour",
+          "description": "숙소 선택부터 바다와 호이안까지, 여유롭게 다낭을 만나는 첫 여행 가이드."
+        }
+      },
+      "coverMediaId": "journal-coast",
+      "inlineMediaIds": [
+        "journal-coast"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": 1,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Chọn nơi bắt đầu",
+            "ko": "여행의 출발점 정하기"
+          },
+          "paragraphs": {
+            "vi": [
+              "Đà Nẵng có thể được cảm nhận theo hai nhịp: buổi sáng ven biển và buổi chiều ở trung tâm, nơi sông Hàn kết nối đời sống đô thị. Nếu muốn tắm biển hằng ngày, hãy ưu tiên khu Mỹ Khê; nếu thích đi bộ khám phá quán ăn và chợ, hãy cân nhắc khu trung tâm. Chọn chỗ ở theo trải nghiệm muốn có, thay vì chỉ nhìn ảnh phòng đẹp."
+            ],
+            "ko": [
+              "다낭은 해변의 아침과 한강 주변 도심의 오후라는 두 가지 분위기로 즐길 수 있습니다. 매일 바다를 보고 싶다면 미케 해변 주변을, 시장과 식당을 걸어서 돌아보고 싶다면 시내를 고려해 보세요. 객실 사진뿐 아니라 원하는 여행 방식에 맞는 위치가 중요합니다."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Chia thời gian cho từng miền cảnh quan",
+            "ko": "하루에 한 가지 중심 경험"
+          },
+          "paragraphs": {
+            "vi": [
+              "Hãy dành một ngày chính cho Bà Nà Hills, một buổi cho Sơn Trà hoặc Ngũ Hành Sơn và một buổi chiều tối cho Hội An. Đừng cố đến cả ba khu vực trong cùng ngày. Khoảng thời gian nghỉ giữa các chuyến đi giúp gia đình tận hưởng bữa ăn và cảnh quan, đặc biệt khi vừa xuống máy bay."
+            ],
+            "ko": [
+              "바나힐에는 하루를, 손짜 또는 오행산에는 반나절을, 호이안에는 오후와 저녁을 배정해 보세요. 서로 떨어진 명소를 하루에 몰아 넣을 필요는 없습니다. 도착일과 이동 사이에 휴식 시간을 두면 식사와 풍경도 여유롭게 즐길 수 있습니다."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Chuẩn bị trước khi khởi hành",
+            "ko": "출발 전 확인할 것"
+          },
+          "paragraphs": {
+            "vi": [
+              "Kiểm tra dự báo gần ngày đi, giờ đến sân bay, hành lý và điều kiện nhận phòng. Gửi thông tin số người, trẻ em và người lớn tuổi cho đơn vị tư vấn trước khi chọn xe hoặc phòng. Các thông tin vé, hoạt động và giá phải được xác nhận tại thời điểm đặt."
+            ],
+            "ko": [
+              "출발일에 가까워지면 날씨, 항공편 도착 시각, 수하물과 체크인 조건을 확인하세요. 차량이나 객실을 고르기 전에 인원과 어린이, 어르신 동반 여부를 알려 주세요. 입장권과 운영 여부, 요금은 예약할 때 다시 확인해야 합니다."
+            ]
+          }
+        },
+        {
+          "id": "section-4",
+          "heading": {
+            "vi": "Một chuyến đi đúng nhịp",
+            "ko": "나에게 맞는 여행 속도"
+          },
+          "paragraphs": {
+            "vi": [
+              "Đối với chuyến đi đầu tiên, lựa chọn ít địa danh mà dành thời gian trải nghiệm thường thú vị hơn chạy theo danh sách dài. Có thể mở trang Khám phá dịch vụ để xem tour riêng và lưu trú phù hợp. Lịch trình tham khảo không phải booking đã xác nhận."
+            ],
+            "ko": [
+              "첫 여행이라면 많은 장소를 체크하는 것보다 적은 장소에서 충분히 머무는 것이 더 만족스러울 수 있습니다. 여행 상품 둘러보기에서 단독 투어와 숙소를 살펴보세요. 추천 일정은 예약 확정이 아닙니다."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        },
+        {
+          "name": "Vietnam Tourism — Da Nang Travel Guides",
+          "url": "https://vietnam.travel/things-to-do/da-nang-travel-guides/"
+        }
+      ],
+      "relatedServiceCategory": "private-tours",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-mua-dep-nhat",
+      "slug": "mua-dep-nhat",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "guide",
+      "title": {
+        "vi": "Du lịch Đà Nẵng mùa nào đẹp nhất?",
+        "ko": "다낭 여행하기 좋은 계절은 언제일까요?"
+      },
+      "excerpt": {
+        "vi": "Chọn thời điểm theo mục tiêu: biển, tham quan, nghỉ dưỡng hay tránh nắng nóng.",
+        "ko": "해변, 관광, 휴양 등 여행 목적에 맞춰 계절을 선택하는 방법."
+      },
+      "seo": {
+        "vi": {
+          "title": "Du lịch Đà Nẵng mùa nào đẹp nhất? | Super EZ Tour",
+          "description": "Chọn thời điểm theo mục tiêu: biển, tham quan, nghỉ dưỡng hay tránh nắng nóng."
+        },
+        "ko": {
+          "title": "다낭 여행하기 좋은 계절은 언제일까요? | Super EZ Tour",
+          "description": "해변, 관광, 휴양 등 여행 목적에 맞춰 계절을 선택하는 방법."
+        }
+      },
+      "coverMediaId": "journal-coast",
+      "inlineMediaIds": [
+        "journal-coast"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Mùa nắng và biển",
+            "ko": "맑은 날과 해변"
+          },
+          "paragraphs": {
+            "vi": [
+              "Các tháng từ khoảng tháng 2 đến tháng 8 thường thuận lợi cho hoạt động ngoài trời, nhưng thời tiết thực tế biến động theo năm. Người thích biển có thể chọn sáng sớm và cuối chiều; tránh xếp các hoạt động ngoài trời liên tục giữa trưa nếu trời nóng."
+            ],
+            "ko": [
+              "대체로 2월부터 8월은 야외 활동을 계획하기 좋은 시기지만 해마다 날씨는 달라집니다. 해변은 이른 아침이나 늦은 오후에 즐기고, 더운 날 한낮에 야외 일정을 연달아 잡지 마세요."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Khi trời mưa",
+            "ko": "비가 오는 계절"
+          },
+          "paragraphs": {
+            "vi": [
+              "Cuối năm thường có nhiều mưa hơn. Hãy dành thời gian cho bảo tàng, cà phê và những hoạt động trong nhà, đồng thời giữ lịch linh hoạt cho Bà Nà Hills và Hội An. Kiểm tra thông báo địa phương nếu có thời tiết bất lợi."
+            ],
+            "ko": [
+              "연말에는 비가 잦아지는 편입니다. 박물관과 카페, 실내 활동을 대안으로 마련하고 바나힐과 호이안 일정은 유연하게 두세요. 날씨가 좋지 않을 때는 현지 안내를 확인해야 합니다."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Chọn theo trải nghiệm",
+            "ko": "여행 목적에 따라 선택"
+          },
+          "paragraphs": {
+            "vi": [
+              "Kỳ nghỉ gia đình có thể ưu tiên resort và nhịp nghỉ nhẹ; người muốn đi bộ phố cổ nên chọn giờ mát. Dữ liệu khí hậu trung bình chỉ dùng để lập kế hoạch, không thay thế dự báo ngày cụ thể."
+            ],
+            "ko": [
+              "가족 여행은 리조트와 여유 있는 일정, 올드타운 산책은 비교적 선선한 시간을 우선하세요. 평년 기후는 계획을 위한 자료이며 여행 날짜의 예보를 대신하지 않습니다."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        },
+        {
+          "name": "Vietnam Tourism — Da Nang Travel Guides",
+          "url": "https://vietnam.travel/things-to-do/da-nang-travel-guides/"
+        }
+      ],
+      "relatedServiceCategory": "accommodation",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-chuan-bi-truoc-chuyen-di",
+      "slug": "chuan-bi-truoc-chuyen-di",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "guide",
+      "title": {
+        "vi": "Những điều khách Hàn Quốc cần chuẩn bị trước chuyến đi",
+        "ko": "한국 여행객을 위한 다낭 출발 체크리스트"
+      },
+      "excerpt": {
+        "vi": "Chuẩn bị giấy tờ, thông tin liên hệ, phương án di chuyển và hành lý theo kế hoạch thực tế.",
+        "ko": "서류, 연락처, 이동 수단과 짐을 출발 전에 정리해 보세요."
+      },
+      "seo": {
+        "vi": {
+          "title": "Những điều khách Hàn Quốc cần chuẩn bị trước chuyến đi | Super EZ Tour",
+          "description": "Chuẩn bị giấy tờ, thông tin liên hệ, phương án di chuyển và hành lý theo kế hoạch thực tế."
+        },
+        "ko": {
+          "title": "한국 여행객을 위한 다낭 출발 체크리스트 | Super EZ Tour",
+          "description": "서류, 연락처, 이동 수단과 짐을 출발 전에 정리해 보세요."
+        }
+      },
+      "coverMediaId": "journal-transport",
+      "inlineMediaIds": [
+        "journal-transport",
+        "journal-coast"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Hồ sơ và thông tin lưu trú",
+            "ko": "서류와 숙소 정보"
+          },
+          "paragraphs": {
+            "vi": [
+              "Lưu hộ chiếu, xác nhận chuyến bay và địa chỉ khách sạn ở nơi có thể truy cập khi chưa có mạng. Trước khi khởi hành, đối chiếu quy định nhập cảnh với cơ quan có thẩm quyền; không dựa vào bài đăng cũ."
+            ],
+            "ko": [
+              "여권, 항공편 확인서, 숙소 주소를 인터넷 없이도 확인할 수 있게 준비하세요. 입국 요건은 출발 전에 공식 기관에서 확인하고 오래된 게시물에 의존하지 마세요."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Kết nối và đón sân bay",
+            "ko": "통신과 공항 픽업"
+          },
+          "paragraphs": {
+            "vi": [
+              "Chuẩn bị phương án kết nối mạng, lưu số điện thoại liên hệ và xác nhận điểm gặp tài xế. Nếu đi cùng nhiều người, khai báo số vali và nhu cầu ghế trẻ em trước khi chọn loại xe."
+            ],
+            "ko": [
+              "인터넷 연결 방법과 연락처를 준비하고 기사님과 만날 장소를 확인하세요. 여러 명이 함께 여행한다면 차량 선택 전에 짐의 개수와 어린이 좌석 필요 여부를 알려 주세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Hành lý theo mùa",
+            "ko": "계절에 맞는 짐"
+          },
+          "paragraphs": {
+            "vi": [
+              "Mang trang phục phù hợp với biển và cả nơi tâm linh, giày dễ đi bộ và áo mưa nhẹ tùy mùa. Để dành chỗ cho đồ mua thêm thay vì mang quá nhiều. Xác nhận các yêu cầu đặc biệt với nhà cung cấp."
+            ],
+            "ko": [
+              "해변과 사원 방문에 모두 맞는 옷, 걷기 편한 신발, 계절에 따라 가벼운 우비를 챙기세요. 여행 중 구입할 물건을 위한 공간도 남겨 두고 특별한 요청은 공급자에게 미리 확인하세요."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        },
+        {
+          "name": "Vietnam Tourism — Traveller etiquette",
+          "url": "https://vietnam.travel/things-to-do/vietnamese-etiquette-travellers/"
+        }
+      ],
+      "relatedServiceCategory": "essentials",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-ba-na-hills-cau-vang",
+      "slug": "ba-na-hills-cau-vang",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "places",
+      "title": {
+        "vi": "Khám phá Bà Nà Hills và Cầu Vàng",
+        "ko": "바나힐과 골든브리지의 매력"
+      },
+      "excerpt": {
+        "vi": "Một ngày trên núi với kiến trúc, cảnh quan và những khoảng dừng thưởng thức không gian.",
+        "ko": "산 위의 풍경과 건축을 여유롭게 만나는 바나힐 여행."
+      },
+      "seo": {
+        "vi": {
+          "title": "Khám phá Bà Nà Hills và Cầu Vàng | Super EZ Tour",
+          "description": "Một ngày trên núi với kiến trúc, cảnh quan và những khoảng dừng thưởng thức không gian."
+        },
+        "ko": {
+          "title": "바나힐과 골든브리지의 매력 | Super EZ Tour",
+          "description": "산 위의 풍경과 건축을 여유롭게 만나는 바나힐 여행."
+        }
+      },
+      "coverMediaId": "journal-ba-na",
+      "inlineMediaIds": [
+        "journal-ba-na"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": 2,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Bắt đầu từ hành trình lên núi",
+            "ko": "산으로 올라가는 여정"
+          },
+          "paragraphs": {
+            "vi": [
+              "Bà Nà Hills kết hợp cảnh quan núi rừng với không gian tham quan và giải trí. Thay vì chỉ đến để chụp một bức ảnh, dành phần lớn một ngày cho khu du lịch và tính cả thời gian di chuyển."
+            ],
+            "ko": [
+              "바나힐은 산과 숲의 풍경, 관광과 놀이 공간이 어우러진 곳입니다. 사진 한 장만 찍고 떠나기보다 이동 시간을 포함해 하루의 상당 부분을 배정해 보세요."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Cầu Vàng và các góc nhìn",
+            "ko": "골든브리지를 보는 여러 시선"
+          },
+          "paragraphs": {
+            "vi": [
+              "Hai bàn tay đá và dải cầu cong là hình ảnh dễ nhận ra của Bà Nà. Quan sát từ nhiều phía để cảm nhận sự kết hợp giữa công trình và núi rừng. Mây có thể thay đổi rất nhanh, nên hãy dành thời gian và không kỳ vọng một khung hình giống hệt ảnh quảng bá."
+            ],
+            "ko": [
+              "거대한 돌 손과 곡선형 다리는 바나힐의 대표적인 이미지입니다. 다양한 각도에서 건축과 산의 조화를 바라보세요. 구름과 시야는 빠르게 달라질 수 있으므로 홍보 사진과 똑같은 풍경을 기대하기보다 충분한 시간을 두는 것이 좋습니다."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Khám phá theo sở thích",
+            "ko": "취향에 맞춘 선택"
+          },
+          "paragraphs": {
+            "vi": [
+              "Làng Pháp và các khu vườn bổ sung góc nhìn kiến trúc, trong khi những không gian vui chơi phù hợp với nhóm thích hoạt động. Hãy chọn vài điểm chính và kiểm tra giờ mở cửa, điều kiện vé với đơn vị vận hành trước chuyến đi."
+            ],
+            "ko": [
+              "프랑스 마을과 정원은 건축을 즐기기에 좋고 놀이 공간은 활동적인 일행에게 어울립니다. 관심 있는 장소를 몇 곳 고른 뒤 운영 시간과 티켓 조건을 공식 안내에서 확인하세요."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        }
+      ],
+      "relatedServiceCategory": "private-tours",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-mot-ngay-hoi-an",
+      "slug": "mot-ngay-hoi-an",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "places",
+      "title": {
+        "vi": "Một ngày tại phố cổ Hội An",
+        "ko": "호이안 올드타운에서 보내는 하루"
+      },
+      "excerpt": {
+        "vi": "Những con phố vàng, mái ngói, đèn lồng và khoảnh khắc bên sông Hoài.",
+        "ko": "노란 골목과 기와지붕, 등불, 호아이강의 시간을 만나 보세요."
+      },
+      "seo": {
+        "vi": {
+          "title": "Một ngày tại phố cổ Hội An | Super EZ Tour",
+          "description": "Những con phố vàng, mái ngói, đèn lồng và khoảnh khắc bên sông Hoài."
+        },
+        "ko": {
+          "title": "호이안 올드타운에서 보내는 하루 | Super EZ Tour",
+          "description": "노란 골목과 기와지붕, 등불, 호아이강의 시간을 만나 보세요."
+        }
+      },
+      "coverMediaId": "journal-hoi-an",
+      "inlineMediaIds": [
+        "journal-hoi-an",
+        "journal-ba-na"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Phố cổ khi còn nắng",
+            "ko": "햇살이 남아 있는 올드타운"
+          },
+          "paragraphs": {
+            "vi": [
+              "Hội An là đô thị thương cảng lịch sử được UNESCO ghi danh năm 1999. Những mái ngói thấp và các dãy nhà cổ kể câu chuyện giao thương, thay vì chỉ là phông nền chụp ảnh. Đi bộ chậm, quan sát cửa gỗ, ngõ nhỏ và không gian sinh hoạt."
+            ],
+            "ko": [
+              "호이안은 1999년 유네스코 세계유산에 등재된 역사적인 무역항 도시입니다. 낮은 기와지붕과 오래된 가옥에는 교류의 역사가 담겨 있습니다. 천천히 걸으며 나무 문과 골목, 생활 공간을 살펴보세요."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Khoảng nghỉ trong phố",
+            "ko": "골목에서의 휴식"
+          },
+          "paragraphs": {
+            "vi": [
+              "Chọn một bữa ăn địa phương hoặc cà phê giữa buổi. Nếu muốn tham quan di tích, hỏi thông tin vé và quy định chụp ảnh ở quầy chính thức. Không cần đi hết mọi cửa hàng; chọn vài nghề thủ công thực sự khiến bạn tò mò."
+            ],
+            "ko": [
+              "중간에 현지 식사나 커피를 즐기세요. 유적에 들어가려면 공식 안내에서 입장권과 촬영 규정을 확인하고, 모든 가게를 들르기보다는 관심 있는 공예를 몇 가지 골라 보세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Khi đèn lồng lên sáng",
+            "ko": "등불이 켜지는 저녁"
+          },
+          "paragraphs": {
+            "vi": [
+              "Ở lại đến chạng vạng giúp cảm nhận phố cổ dưới ánh sáng khác. Dành thời gian dạo ven sông, sắp xếp trước điểm gặp xe và giờ trở về Đà Nẵng. Kiểm tra điều kiện thời tiết trước khi lên kế hoạch đi thuyền."
+            ],
+            "ko": [
+              "해 질 무렵까지 머물면 다른 분위기의 올드타운을 만날 수 있습니다. 강변을 산책하고 차량을 만날 장소와 다낭으로 돌아갈 시간을 정해 두세요. 배를 탈 계획이라면 날씨와 현지 운영 안내를 확인하세요."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "UNESCO — Hoi An Ancient Town",
+          "url": "https://whc.unesco.org/en/list/948/"
+        },
+        {
+          "name": "Vietnam Tourism — The best ways to explore Hoi An",
+          "url": "https://vietnam.travel/things-to-do/the-best-ways-to-explore-the-ancient-town-of-hoi-an/"
+        }
+      ],
+      "relatedServiceCategory": "tours-experiences",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-son-tra-ngu-hanh-son",
+      "slug": "son-tra-ngu-hanh-son",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "places",
+      "title": {
+        "vi": "Khám phá bán đảo Sơn Trà và Ngũ Hành Sơn",
+        "ko": "손짜반도와 오행산 둘러보기"
+      },
+      "excerpt": {
+        "vi": "Hai không gian thiên nhiên và văn hóa với góc nhìn khác nhau về Đà Nẵng.",
+        "ko": "자연과 문화가 서로 다른 매력을 보여 주는 다낭의 두 장소."
+      },
+      "seo": {
+        "vi": {
+          "title": "Khám phá bán đảo Sơn Trà và Ngũ Hành Sơn | Super EZ Tour",
+          "description": "Hai không gian thiên nhiên và văn hóa với góc nhìn khác nhau về Đà Nẵng."
+        },
+        "ko": {
+          "title": "손짜반도와 오행산 둘러보기 | Super EZ Tour",
+          "description": "자연과 문화가 서로 다른 매력을 보여 주는 다낭의 두 장소."
+        }
+      },
+      "coverMediaId": "journal-culture",
+      "inlineMediaIds": [
+        "journal-culture",
+        "journal-ba-na"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Sơn Trà: rừng gặp biển",
+            "ko": "손짜: 숲과 바다가 만나는 곳"
+          },
+          "paragraphs": {
+            "vi": [
+              "Bán đảo Sơn Trà mang đến góc nhìn rộng ra biển và thành phố. Chọn các điểm được phép tham quan, giữ khoảng cách với động vật hoang dã và không cho chúng ăn. Tôn trọng biển báo hạn chế tiếp cận."
+            ],
+            "ko": [
+              "손짜반도에서는 바다와 도시를 넓게 바라볼 수 있습니다. 방문이 허용된 구역을 이용하고 야생동물에게 먹이를 주거나 가까이 다가가지 마세요. 출입 제한 안내를 지켜 주세요."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Ngũ Hành Sơn: đá và kiến trúc",
+            "ko": "오행산: 바위와 건축"
+          },
+          "paragraphs": {
+            "vi": [
+              "Các không gian chùa, hang động và đá tạo nên sự khác biệt của Ngũ Hành Sơn. Chọn lối đi phù hợp với khả năng đi bộ, dành thời gian ngắm ánh sáng và chi tiết kiến trúc."
+            ],
+            "ko": [
+              "사원과 동굴, 바위가 오행산의 독특한 분위기를 만듭니다. 일행의 걷기 수준에 맞는 동선을 선택하고 빛과 건축의 세부를 충분히 감상하세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Kết hợp trong hành trình",
+            "ko": "함께 둘러보는 방법"
+          },
+          "paragraphs": {
+            "vi": [
+              "Có thể tách hai điểm thành hai buổi để không bị vội, hoặc chọn một điểm phù hợp ngày đi biển. Hỏi đơn vị tư vấn về điều kiện đường đi và nhu cầu hỗ trợ nếu có trẻ nhỏ hoặc người khó di chuyển."
+            ],
+            "ko": [
+              "두 장소를 각각 반나절 일정으로 나누거나 해변을 즐기는 날 한 곳만 선택해도 좋습니다. 어린이나 이동이 불편한 분이 있다면 이동 조건과 필요한 지원을 미리 문의하세요."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        },
+        {
+          "name": "Vietnam Tourism — Traveller etiquette",
+          "url": "https://vietnam.travel/things-to-do/vietnamese-etiquette-travellers/"
+        }
+      ],
+      "relatedServiceCategory": "tours-experiences",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-10-mon-an-da-nang",
+      "slug": "10-mon-an-da-nang",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "food",
+      "title": {
+        "vi": "10 món ăn đặc trưng của Đà Nẵng",
+        "ko": "다낭에서 맛볼 대표 음식 10가지"
+      },
+      "excerpt": {
+        "vi": "Từ mì Quảng đến bánh xèo, khám phá các hương vị đa dạng của miền Trung.",
+        "ko": "미꽝부터 반쎄오까지, 중부 베트남의 다채로운 맛."
+      },
+      "seo": {
+        "vi": {
+          "title": "10 món ăn đặc trưng của Đà Nẵng | Super EZ Tour",
+          "description": "Từ mì Quảng đến bánh xèo, khám phá các hương vị đa dạng của miền Trung."
+        },
+        "ko": {
+          "title": "다낭에서 맛볼 대표 음식 10가지 | Super EZ Tour",
+          "description": "미꽝부터 반쎄오까지, 중부 베트남의 다채로운 맛."
+        }
+      },
+      "coverMediaId": "journal-food",
+      "inlineMediaIds": [
+        "journal-food"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": 3,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Những món ăn mở đầu",
+            "ko": "첫 식사로 좋은 메뉴"
+          },
+          "paragraphs": {
+            "vi": [
+              "1. Mì Quảng: sợi mì bản rộng, nước dùng vừa phải, rau và đậu phộng. 2. Bún chả cá: bún với chả cá và nước dùng. 3. Bánh tráng cuốn thịt heo: tự cuốn thịt, rau và bánh tráng với nước chấm."
+            ],
+            "ko": [
+              "1. 미꽝: 넓은 면, 적은 양의 국물, 채소와 땅콩. 2. 분짜까: 어묵과 국물을 곁들인 쌀국수. 3. 반짱꾸온팃헤오: 돼지고기와 채소를 라이스페이퍼에 싸 소스에 찍어 먹는 음식."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Những món ăn chia sẻ",
+            "ko": "함께 나누는 음식"
+          },
+          "paragraphs": {
+            "vi": [
+              "4. Bánh xèo: bánh vàng giòn ăn kèm rau. 5. Nem lụi: thịt xiên nướng, thường cuốn với bánh tráng. 6. Hải sản nướng hoặc hấp: thích hợp gọi nhiều món cùng chia sẻ. Hỏi rõ nguyên liệu, đơn vị tính giá và cách chế biến trước khi gọi."
+            ],
+            "ko": [
+              "4. 반쎄오: 바삭한 노란색 전을 채소와 함께 즐깁니다. 5. 넴루이: 구운 고기 꼬치를 라이스페이퍼에 싸 먹습니다. 6. 해산물 구이 또는 찜: 여러 메뉴를 함께 나누기 좋습니다. 주문 전에 재료와 가격 단위, 조리 방식을 확인하세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Món nhẹ và đồ uống",
+            "ko": "가벼운 음식과 음료"
+          },
+          "paragraphs": {
+            "vi": [
+              "7. Bánh bèo: bánh nhỏ từ bột gạo. 8. Bánh mì: bánh giòn với nhân đa dạng. 9. Cơm gà: cơm và thịt gà ăn kèm rau. 10. Cà phê phin: thưởng thức chậm, có thể chọn đen hoặc sữa. Các công thức khác nhau theo từng quán; hỏi trước nếu cần tránh nguyên liệu cụ thể."
+            ],
+            "ko": [
+              "7. 반베오: 쌀가루로 만든 작은 떡. 8. 반미: 바삭한 빵에 다양한 속재료를 넣은 음식. 9. 껌가: 닭고기와 채소를 곁들인 밥. 10. 핀 커피: 천천히 내려 블랙이나 연유와 함께 즐깁니다. 가게마다 조리법이 다르므로 피해야 하는 재료는 미리 확인하세요."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Vietnamese dishes",
+          "url": "https://vietnam.travel/things-to-do/21-must-try-vietnamese-dishes/"
+        },
+        {
+          "name": "Da Nang Fantasticity — Culinary guide (2026)",
+          "url": "https://danangfantasticity.com/tin-tuc/danh-sach-cac-co-so-an-uong-michelin-guide-da-nang-2026"
+        }
+      ],
+      "relatedServiceCategory": "tickets-vouchers",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-van-hoa-hai-san",
+      "slug": "van-hoa-hai-san",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "food",
+      "title": {
+        "vi": "Khám phá văn hóa hải sản miền Trung",
+        "ko": "중부 베트남의 해산물 식문화"
+      },
+      "excerpt": {
+        "vi": "Cách chọn món, chia sẻ bữa ăn và trao đổi giá rõ ràng khi thưởng thức hải sản.",
+        "ko": "해산물을 고르고 함께 나누며 가격을 명확히 확인하는 방법."
+      },
+      "seo": {
+        "vi": {
+          "title": "Khám phá văn hóa hải sản miền Trung | Super EZ Tour",
+          "description": "Cách chọn món, chia sẻ bữa ăn và trao đổi giá rõ ràng khi thưởng thức hải sản."
+        },
+        "ko": {
+          "title": "중부 베트남의 해산물 식문화 | Super EZ Tour",
+          "description": "해산물을 고르고 함께 나누며 가격을 명확히 확인하는 방법."
+        }
+      },
+      "coverMediaId": "journal-food",
+      "inlineMediaIds": [
+        "journal-food"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Chọn món cùng nhau",
+            "ko": "함께 메뉴 고르기"
+          },
+          "paragraphs": {
+            "vi": [
+              "Một bữa hải sản có thể kết hợp món hấp, nướng, rau và cơm để cả bàn thưởng thức nhiều hương vị. Hỏi về cách chế biến và mức cay trước khi gọi."
+            ],
+            "ko": [
+              "해산물 찜과 구이, 채소, 밥을 함께 주문하면 여러 맛을 나누어 즐길 수 있습니다. 주문하기 전에 조리 방식과 매운맛을 물어보세요."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Hiểu cách tính giá",
+            "ko": "가격 단위 이해하기"
+          },
+          "paragraphs": {
+            "vi": [
+              "Một số món tính theo khối lượng, số con hoặc phần. Yêu cầu quán xác nhận đơn vị tính và giá dự kiến trước khi chế biến; kiểm tra các khoản đi kèm nếu có. Không dựa vào giá trên bài viết cũ."
+            ],
+            "ko": [
+              "메뉴에 따라 무게, 마리 수 또는 접시 단위로 가격을 매깁니다. 조리 전에 가격 단위와 예상 금액, 추가 비용을 확인하세요. 오래된 게시물의 가격을 기준으로 삼지 마세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Thưởng thức theo nhịp địa phương",
+            "ko": "현지 방식으로 즐기기"
+          },
+          "paragraphs": {
+            "vi": [
+              "Gọi lượng vừa đủ, chia sẻ món và thử nước chấm riêng. Nếu có dị ứng hay yêu cầu đặc biệt, trao đổi rõ với nhân viên và kiểm tra cả thành phần nước sốt."
+            ],
+            "ko": [
+              "적당한 양을 주문해 함께 나누고 소스는 따로 맛보세요. 알레르기나 특별한 식사 요청이 있으면 직원에게 알리고 소스 재료도 확인하세요."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Vietnamese dishes",
+          "url": "https://vietnam.travel/things-to-do/21-must-try-vietnamese-dishes/"
+        },
+        {
+          "name": "Da Nang Fantasticity — Culinary guide (2026)",
+          "url": "https://danangfantasticity.com/tin-tuc/danh-sach-cac-co-so-an-uong-michelin-guide-da-nang-2026"
+        },
+        {
+          "name": "Vietnam Tourism — Traveller etiquette",
+          "url": "https://vietnam.travel/things-to-do/vietnamese-etiquette-travellers/"
+        }
+      ],
+      "relatedServiceCategory": "tickets-vouchers",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-ca-phe-da-nang",
+      "slug": "ca-phe-da-nang",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "food",
+      "title": {
+        "vi": "Cà phê và những góc thư giãn tại Đà Nẵng",
+        "ko": "다낭의 커피와 여유로운 쉼"
+      },
+      "excerpt": {
+        "vi": "Một khoảng dừng thư thái giữa lịch trình với cà phê phin và không gian phố biển.",
+        "ko": "일정 중간에 핀 커피와 해변 도시의 여유를 즐겨 보세요."
+      },
+      "seo": {
+        "vi": {
+          "title": "Cà phê và những góc thư giãn tại Đà Nẵng | Super EZ Tour",
+          "description": "Một khoảng dừng thư thái giữa lịch trình với cà phê phin và không gian phố biển."
+        },
+        "ko": {
+          "title": "다낭의 커피와 여유로운 쉼 | Super EZ Tour",
+          "description": "일정 중간에 핀 커피와 해변 도시의 여유를 즐겨 보세요."
+        }
+      },
+      "coverMediaId": "journal-food",
+      "inlineMediaIds": [
+        "journal-food"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Nhịp nhỏ giọt",
+            "ko": "한 방울씩 내리는 시간"
+          },
+          "paragraphs": {
+            "vi": [
+              "Cà phê phin là cách thưởng thức chậm: nước đi qua lớp bột cà phê rồi nhỏ vào ly. Nếu thích vị dịu hơn, có thể hỏi lựa chọn sữa hoặc đồ uống khác."
+            ],
+            "ko": [
+              "핀 커피는 커피 가루에 물을 부어 한 방울씩 내리는 방식입니다. 부드러운 맛을 원한다면 연유나 다른 음료를 선택할 수 있는지 물어보세요."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Chọn không gian thay vì danh sách",
+            "ko": "공간을 고르는 즐거움"
+          },
+          "paragraphs": {
+            "vi": [
+              "Ven biển thích hợp với một buổi sáng thư giãn; trung tâm thành phố phù hợp để nghỉ giữa các chuyến tham quan. Một chỗ ngồi thoáng, ánh sáng tự nhiên và đường đi thuận tiện thường đáng giá hơn việc chạy nhiều quán."
+            ],
+            "ko": [
+              "해변에서는 여유로운 아침을, 시내에서는 관광 중 잠깐의 휴식을 즐기기 좋습니다. 여러 카페를 돌아다니기보다 편안한 자리와 자연광, 이동 편의성을 고려해 보세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Dành một khoảng nghỉ",
+            "ko": "휴식 시간을 남겨 두기"
+          },
+          "paragraphs": {
+            "vi": [
+              "Không nhất thiết đặt lịch cho từng phút. Giữ một buổi ngắn để trò chuyện, nhìn phố hoặc đọc vài trang sách. Kiểm tra giờ mở cửa của quán bạn chọn trong ngày đi."
+            ],
+            "ko": [
+              "모든 시간을 일정으로 채울 필요는 없습니다. 짧은 시간을 남겨 대화를 나누고 거리를 바라보거나 책을 읽어 보세요. 방문할 카페의 운영 시간은 당일 확인하세요."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        },
+        {
+          "name": "Vietnam Tourism — Vietnamese dishes",
+          "url": "https://vietnam.travel/things-to-do/21-must-try-vietnamese-dishes/"
+        }
+      ],
+      "relatedServiceCategory": "tickets-vouchers",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-khach-san-hay-resort",
+      "slug": "khach-san-hay-resort",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "stay",
+      "title": {
+        "vi": "Nên ở khách sạn trung tâm hay resort ven biển?",
+        "ko": "시내 호텔과 해변 리조트, 어디가 좋을까요?"
+      },
+      "excerpt": {
+        "vi": "So sánh không gian, nhịp sinh hoạt và chi phí theo nhu cầu chuyến đi.",
+        "ko": "여행의 목적과 동선에 맞춰 숙소 형태를 비교해 보세요."
+      },
+      "seo": {
+        "vi": {
+          "title": "Nên ở khách sạn trung tâm hay resort ven biển? | Super EZ Tour",
+          "description": "So sánh không gian, nhịp sinh hoạt và chi phí theo nhu cầu chuyến đi."
+        },
+        "ko": {
+          "title": "시내 호텔과 해변 리조트, 어디가 좋을까요? | Super EZ Tour",
+          "description": "여행의 목적과 동선에 맞춰 숙소 형태를 비교해 보세요."
+        }
+      },
+      "coverMediaId": "journal-resort",
+      "inlineMediaIds": [
+        "journal-resort"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Trung tâm: dễ kết nối",
+            "ko": "시내: 편리한 접근성"
+          },
+          "paragraphs": {
+            "vi": [
+              "Khách sạn trung tâm có thể thuận tiện cho những buổi khám phá chợ, quán ăn và sông Hàn. Phù hợp với nhóm dành nhiều thời gian bên ngoài phòng và muốn thay đổi địa điểm ăn uống."
+            ],
+            "ko": [
+              "시내 호텔은 시장과 식당, 한강을 둘러보기에 편리할 수 있습니다. 숙소 밖에서 많은 시간을 보내고 다양한 식당을 방문하려는 일행에게 적합합니다."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Ven biển: ưu tiên nghỉ dưỡng",
+            "ko": "해변: 휴양의 여유"
+          },
+          "paragraphs": {
+            "vi": [
+              "Resort ven biển phù hợp nếu bạn muốn dành một phần lớn kỳ nghỉ tại nơi lưu trú. Hãy xem vị trí thực tế, lối ra biển, hồ bơi và dịch vụ có sẵn, thay vì suy diễn từ ảnh quảng bá."
+            ],
+            "ko": [
+              "해변 리조트는 숙소에서 충분한 시간을 보내고 싶을 때 어울립니다. 홍보 사진만 보지 말고 실제 위치와 해변 접근, 수영장, 이용 가능한 서비스를 확인하세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "So sánh đúng điều kiện",
+            "ko": "같은 조건으로 비교하기"
+          },
+          "paragraphs": {
+            "vi": [
+              "So cùng ngày nhận trả phòng, số người, loại giường, bữa sáng và chính sách hủy. Giá của từng phòng có thể khác theo điều kiện. Chỉ quyết định sau khi xem thông tin xác thực của phòng và báo giá."
+            ],
+            "ko": [
+              "같은 체크인·체크아웃 날짜와 인원, 침대 종류, 조식, 취소 정책을 기준으로 비교하세요. 객실 요금은 조건에 따라 달라지므로 확인된 객실 정보와 견적을 보고 결정하세요."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        }
+      ],
+      "relatedServiceCategory": "accommodation",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-villa-gia-dinh",
+      "slug": "villa-gia-dinh",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "stay",
+      "title": {
+        "vi": "Kinh nghiệm lựa chọn villa cho gia đình",
+        "ko": "가족 여행을 위한 빌라 선택법"
+      },
+      "excerpt": {
+        "vi": "Từ số phòng ngủ đến không gian chung: những điều nên kiểm tra trước khi chọn villa.",
+        "ko": "침실 수와 공용 공간 등 빌라를 결정하기 전에 확인할 사항."
+      },
+      "seo": {
+        "vi": {
+          "title": "Kinh nghiệm lựa chọn villa cho gia đình | Super EZ Tour",
+          "description": "Từ số phòng ngủ đến không gian chung: những điều nên kiểm tra trước khi chọn villa."
+        },
+        "ko": {
+          "title": "가족 여행을 위한 빌라 선택법 | Super EZ Tour",
+          "description": "침실 수와 공용 공간 등 빌라를 결정하기 전에 확인할 사항."
+        }
+      },
+      "coverMediaId": "journal-resort",
+      "inlineMediaIds": [
+        "journal-resort"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Phòng ngủ và sức chứa",
+            "ko": "침실과 수용 인원"
+          },
+          "paragraphs": {
+            "vi": [
+              "Đừng chỉ xem tổng sức chứa; hãy kiểm tra số phòng ngủ thực sự, loại giường, phòng tắm và cách bố trí giữa các tầng. Trẻ em, người lớn tuổi và các cặp đôi có thể cần không gian riêng khác nhau."
+            ],
+            "ko": [
+              "총 수용 인원만 보지 말고 실제 침실 수, 침대 종류, 욕실과 층별 배치를 확인하세요. 어린이, 어르신, 커플마다 필요한 공간이 다를 수 있습니다."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Không gian chung và tiện nghi",
+            "ko": "공용 공간과 편의시설"
+          },
+          "paragraphs": {
+            "vi": [
+              "Kiểm tra bàn ăn, bếp, khu sinh hoạt, lối đi và điều kiện sử dụng hồ bơi. Nếu cần hỗ trợ đặc biệt, yêu cầu đơn vị lưu trú xác nhận trước."
+            ],
+            "ko": [
+              "식탁, 주방, 거실, 이동 동선과 수영장 이용 조건을 확인하세요. 특별한 지원이 필요하다면 숙소에 미리 확인을 요청하세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Đọc chính sách trước khi chọn",
+            "ko": "예약 정책 읽기"
+          },
+          "paragraphs": {
+            "vi": [
+              "Hỏi về phụ thu, nhận trả phòng, dọn dẹp và quy định sử dụng. Sử dụng Room Explorer và yêu cầu tư vấn khi chưa thấy đủ thông tin; không mặc định mọi ảnh là đúng căn villa được giao."
+            ],
+            "ko": [
+              "추가 요금, 체크인과 체크아웃, 청소 및 이용 규정을 물어보세요. 정보가 충분하지 않다면 객실 정보를 확인하고 상담을 요청하세요. 모든 사진이 배정될 빌라와 일치한다고 가정하지 마세요."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        }
+      ],
+      "relatedServiceCategory": "accommodation",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-chon-phong-khach-san",
+      "slug": "chon-phong-khach-san",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "stay",
+      "title": {
+        "vi": "Cách lựa chọn phòng khách sạn phù hợp",
+        "ko": "나에게 맞는 호텔 객실 고르기"
+      },
+      "excerpt": {
+        "vi": "Đọc loại giường, sức chứa, hướng nhìn và chính sách thay vì chỉ nhìn giá.",
+        "ko": "가격뿐 아니라 침대, 수용 인원, 전망과 정책을 함께 확인하세요."
+      },
+      "seo": {
+        "vi": {
+          "title": "Cách lựa chọn phòng khách sạn phù hợp | Super EZ Tour",
+          "description": "Đọc loại giường, sức chứa, hướng nhìn và chính sách thay vì chỉ nhìn giá."
+        },
+        "ko": {
+          "title": "나에게 맞는 호텔 객실 고르기 | Super EZ Tour",
+          "description": "가격뿐 아니라 침대, 수용 인원, 전망과 정책을 함께 확인하세요."
+        }
+      },
+      "coverMediaId": "journal-resort",
+      "inlineMediaIds": [
+        "journal-resort"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Tên phòng chưa đủ",
+            "ko": "객실 이름만으로는 부족합니다"
+          },
+          "paragraphs": {
+            "vi": [
+              "Hai phòng cùng tên Suite có thể khác nhau về bố cục, diện tích và giường. Đọc chi tiết loại phòng, số người tối đa và ảnh thực tế tương ứng trước khi chọn."
+            ],
+            "ko": [
+              "같은 스위트라는 이름의 객실도 구조, 면적, 침대가 다를 수 있습니다. 예약 전 객실 상세 정보와 최대 인원, 해당 객실 사진을 확인하세요."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Hướng nhìn và nhu cầu",
+            "ko": "전망과 필요 조건"
+          },
+          "paragraphs": {
+            "vi": [
+              "Ocean view phải được đối chiếu theo mô tả chính thức; không suy ra từ ảnh chụp chung của khách sạn. Nếu cần giường đôi, giường tách hoặc phòng gần nhau, hãy hỏi khả năng đáp ứng."
+            ],
+            "ko": [
+              "오션뷰 여부는 공식 객실 설명에서 확인해야 하며 호텔의 대표 사진만으로 판단하지 마세요. 더블베드, 트윈베드 또는 가까운 객실이 필요하면 가능 여부를 문의하세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Giá và chính sách",
+            "ko": "요금과 정책"
+          },
+          "paragraphs": {
+            "vi": [
+              "Xác định giá theo phòng hay người, ngày lưu trú, bữa sáng, phụ thu và hủy đổi. Chỉ xem báo giá hợp lệ từ hệ thống; yêu cầu được gửi không đồng nghĩa với đặt phòng đã xác nhận."
+            ],
+            "ko": [
+              "객실당 또는 인당 요금인지, 숙박 날짜, 조식과 추가 요금, 변경·취소 조건을 확인하세요. 시스템의 유효한 견적을 기준으로 하며 상담 요청은 예약 확정을 의미하지 않습니다."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        }
+      ],
+      "relatedServiceCategory": "accommodation",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-cam-nang-golf",
+      "slug": "cam-nang-golf",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "golf",
+      "title": {
+        "vi": "Cẩm nang chơi Golf tại Đà Nẵng",
+        "ko": "다낭 골프 여행 가이드"
+      },
+      "excerpt": {
+        "vi": "Cách tổ chức một ngày golf với thời gian di chuyển, giờ phát bóng và dịch vụ đi kèm.",
+        "ko": "이동, 티오프 시간, 포함 서비스를 고려한 골프 여행 준비."
+      },
+      "seo": {
+        "vi": {
+          "title": "Cẩm nang chơi Golf tại Đà Nẵng | Super EZ Tour",
+          "description": "Cách tổ chức một ngày golf với thời gian di chuyển, giờ phát bóng và dịch vụ đi kèm."
+        },
+        "ko": {
+          "title": "다낭 골프 여행 가이드 | Super EZ Tour",
+          "description": "이동, 티오프 시간, 포함 서비스를 고려한 골프 여행 준비."
+        }
+      },
+      "coverMediaId": "journal-golf",
+      "inlineMediaIds": [
+        "journal-golf"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Xác định hình thức chơi",
+            "ko": "라운드 방식 정하기"
+          },
+          "paragraphs": {
+            "vi": [
+              "Trước khi chọn sân, xác định số golfer, số hố dự kiến và trình độ của nhóm. Người đi cùng không chơi golf có thể sắp xếp một hoạt động riêng trong thời gian này."
+            ],
+            "ko": [
+              "골프장을 고르기 전에 골퍼 수와 희망 홀 수, 일행의 경험 수준을 정하세요. 골프를 치지 않는 동행은 같은 시간에 별도 활동을 계획할 수 있습니다."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Hiểu gói chơi",
+            "ko": "패키지의 구성 이해"
+          },
+          "paragraphs": {
+            "vi": [
+              "Giá green fee không luôn gồm caddie, xe điện, thuê gậy hoặc đưa đón. Đối chiếu từng dòng bao gồm và không bao gồm, điều kiện ngày thường, cuối tuần và khung giờ."
+            ],
+            "ko": [
+              "그린피에 캐디, 카트, 클럽 대여, 차량 이동이 항상 포함되는 것은 아닙니다. 포함·불포함 사항과 평일, 주말, 시간대 조건을 각각 확인하세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Giữ lịch linh hoạt",
+            "ko": "유연한 일정 유지"
+          },
+          "paragraphs": {
+            "vi": [
+              "Để thời gian chuẩn bị và di chuyển trước giờ phát bóng. Kiểm tra thời tiết cùng điều kiện đổi hủy, xác nhận lại lịch chơi trước chuyến đi; không coi giờ mong muốn là giờ đã được đặt."
+            ],
+            "ko": [
+              "티오프 전 준비와 이동 시간을 확보하세요. 날씨와 변경·취소 조건을 확인하고 출발 전에 티타임을 재확인하세요. 희망 시간은 확정 예약 시간이 아닙니다."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Ba Na Hills Golf Club — About",
+          "url": "https://banahillsgolf.com/about-ba-na-hills-golf-club/"
+        },
+        {
+          "name": "Ba Na Hills Golf Club — Driving range",
+          "url": "https://banahillsgolf.com/driving-range/"
+        }
+      ],
+      "relatedServiceCategory": "golf",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-ba-na-hills-golf",
+      "slug": "ba-na-hills-golf",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "golf",
+      "title": {
+        "vi": "Khám phá Ba Na Hills Golf Club",
+        "ko": "바나힐스 골프클럽 만나보기"
+      },
+      "excerpt": {
+        "vi": "Sân golf 18 hố giữa cảnh quan đồi núi và trải nghiệm chơi golf có ánh sáng đèn.",
+        "ko": "산을 배경으로 펼쳐진 18홀 코스와 조명 라운드의 매력."
+      },
+      "seo": {
+        "vi": {
+          "title": "Khám phá Ba Na Hills Golf Club | Super EZ Tour",
+          "description": "Sân golf 18 hố giữa cảnh quan đồi núi và trải nghiệm chơi golf có ánh sáng đèn."
+        },
+        "ko": {
+          "title": "바나힐스 골프클럽 만나보기 | Super EZ Tour",
+          "description": "산을 배경으로 펼쳐진 18홀 코스와 조명 라운드의 매력."
+        }
+      },
+      "coverMediaId": "journal-golf",
+      "inlineMediaIds": [
+        "journal-golf"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Cảnh quan sân golf",
+            "ko": "산과 어우러진 코스"
+          },
+          "paragraphs": {
+            "vi": [
+              "Ba Na Hills Golf Club giới thiệu sân 18 hố do Luke Donald thiết kế. Cảnh quan núi rừng tạo nên những góc nhìn khác nhau qua các hố. Đây là lựa chọn đáng tìm hiểu nếu nhóm thích không gian golf giữa thiên nhiên."
+            ],
+            "ko": [
+              "바나힐스 골프클럽은 루크 도널드가 설계한 18홀 코스를 소개합니다. 산과 숲을 배경으로 홀마다 다른 풍경을 만날 수 있어 자연 속 골프를 원하는 여행객이 살펴볼 만한 곳입니다."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Trải nghiệm khung giờ khác nhau",
+            "ko": "시간대에 따른 경험"
+          },
+          "paragraphs": {
+            "vi": [
+              "Sân có hệ thống chiếu sáng phục vụ các khung giờ chơi phù hợp theo vận hành. Không phải mọi ngày đều có cùng lịch; hỏi đơn vị đặt dịch vụ về giờ phát bóng, điều kiện gói và tình trạng thực tế."
+            ],
+            "ko": [
+              "코스에는 운영 일정에 따라 야간 라운드를 지원하는 조명 설비가 있습니다. 매일 같은 시간으로 운영되는 것은 아니므로 티타임, 상품 조건, 운영 상황을 확인하세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Đặt dịch vụ đúng cách",
+            "ko": "상품 선택 시 확인 사항"
+          },
+          "paragraphs": {
+            "vi": [
+              "Chọn số người, ngày chơi, số hố và dịch vụ đi kèm. Xem giá trực tiếp từ trang dịch vụ Super EZ Tour; bài viết không đưa mức giá cố định vì giá có thể thay đổi."
+            ],
+            "ko": [
+              "인원과 플레이 날짜, 홀 수, 추가 서비스를 선택하세요. 요금은 변경될 수 있으므로 슈퍼이지투어 여행 상품 화면에서 실제 조건을 확인하세요."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Ba Na Hills Golf Club — About",
+          "url": "https://banahillsgolf.com/about-ba-na-hills-golf-club/"
+        },
+        {
+          "name": "Ba Na Hills Golf Club — Driving range",
+          "url": "https://banahillsgolf.com/driving-range/"
+        }
+      ],
+      "relatedServiceCategory": "golf",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-du-lich-ket-hop-golf",
+      "slug": "du-lich-ket-hop-golf",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "golf",
+      "title": {
+        "vi": "Chuẩn bị cho chuyến du lịch kết hợp Golf",
+        "ko": "골프와 관광을 함께 즐기는 여행 준비"
+      },
+      "excerpt": {
+        "vi": "Kết hợp ngày chơi golf với ngày nghỉ dưỡng và những trải nghiệm của người đi cùng.",
+        "ko": "라운드와 휴양, 동행의 관광 일정까지 조화롭게 준비하는 방법."
+      },
+      "seo": {
+        "vi": {
+          "title": "Chuẩn bị cho chuyến du lịch kết hợp Golf | Super EZ Tour",
+          "description": "Kết hợp ngày chơi golf với ngày nghỉ dưỡng và những trải nghiệm của người đi cùng."
+        },
+        "ko": {
+          "title": "골프와 관광을 함께 즐기는 여행 준비 | Super EZ Tour",
+          "description": "라운드와 휴양, 동행의 관광 일정까지 조화롭게 준비하는 방법."
+        }
+      },
+      "coverMediaId": "journal-golf",
+      "inlineMediaIds": [
+        "journal-golf"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Chia nhóm theo sở thích",
+            "ko": "취향별 일정 나누기"
+          },
+          "paragraphs": {
+            "vi": [
+              "Thay vì bắt cả nhóm cùng đi sân golf, sắp xếp hoạt động biển hoặc khám phá địa phương cho người không chơi. Có thể hẹn gặp nhau vào bữa tối."
+            ],
+            "ko": [
+              "모든 일행이 골프장에 갈 필요는 없습니다. 골프를 치지 않는 동행은 해변이나 현지 관광을 즐기고 저녁 식사에서 다시 만날 수 있습니다."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Chuẩn bị dụng cụ",
+            "ko": "장비 준비하기"
+          },
+          "paragraphs": {
+            "vi": [
+              "Xác nhận chính sách hành lý golf với hãng bay và nhu cầu thuê gậy tại sân. Kiểm tra trang phục, giày, giờ đến và các quy định riêng trước khi đi."
+            ],
+            "ko": [
+              "항공사의 골프백 수하물 정책과 현지 클럽 대여 필요 여부를 확인하세요. 복장, 신발, 도착 시간, 골프장 규정도 미리 살펴보세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Để dành ngày nghỉ",
+            "ko": "휴식일 확보하기"
+          },
+          "paragraphs": {
+            "vi": [
+              "Xen giữa các ngày chơi với hoạt động ngắn hoặc thời gian tại khách sạn. Chủ động thay đổi kế hoạch theo thời tiết; yêu cầu báo giá riêng cho các dịch vụ có điều kiện khác nhau."
+            ],
+            "ko": [
+              "라운드 사이에 짧은 관광이나 숙소에서의 휴식 시간을 넣어 보세요. 날씨에 따라 계획을 조정하고 조건이 다른 서비스는 별도로 견적을 확인하세요."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Ba Na Hills Golf Club — About",
+          "url": "https://banahillsgolf.com/about-ba-na-hills-golf-club/"
+        },
+        {
+          "name": "Ba Na Hills Golf Club — Driving range",
+          "url": "https://banahillsgolf.com/driving-range/"
+        },
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        }
+      ],
+      "relatedServiceCategory": "golf",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-da-nang-3n2d",
+      "slug": "da-nang-3n2d",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "itinerary",
+      "title": {
+        "vi": "Gợi ý khám phá Đà Nẵng 3 ngày 2 đêm",
+        "ko": "다낭 2박 3일 추천 일정"
+      },
+      "excerpt": {
+        "vi": "Hành trình ngắn, ưu tiên những khoảnh khắc đặc trưng thay vì đi quá nhiều nơi.",
+        "ko": "짧은 일정에 대표적인 경험을 담고 무리한 이동은 줄이는 방법."
+      },
+      "seo": {
+        "vi": {
+          "title": "Gợi ý khám phá Đà Nẵng 3 ngày 2 đêm | Super EZ Tour",
+          "description": "Hành trình ngắn, ưu tiên những khoảnh khắc đặc trưng thay vì đi quá nhiều nơi."
+        },
+        "ko": {
+          "title": "다낭 2박 3일 추천 일정 | Super EZ Tour",
+          "description": "짧은 일정에 대표적인 경험을 담고 무리한 이동은 줄이는 방법."
+        }
+      },
+      "coverMediaId": "journal-coast",
+      "inlineMediaIds": [
+        "journal-coast",
+        "journal-hoi-an"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Ngày 1 — Làm quen thành phố",
+            "ko": "1일차 — 도시와 친해지기"
+          },
+          "paragraphs": {
+            "vi": [
+              "Sau khi đến, nhận phòng theo điều kiện của khách sạn và dành buổi còn lại cho bãi biển hoặc sông Hàn. Chọn một bữa ăn địa phương gần nơi ở."
+            ],
+            "ko": [
+              "도착 후 숙소의 체크인 조건에 맞춰 입실하고 남은 시간은 해변이나 한강에서 보내세요. 숙소 근처에서 현지 식사를 즐겨 보세요."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Ngày 2 — Một điểm nổi bật",
+            "ko": "2일차 — 대표 명소 한 곳"
+          },
+          "paragraphs": {
+            "vi": [
+              "Chọn Bà Nà Hills hoặc Hội An theo sở thích và thời tiết. Nếu chọn Hội An, có thể dành buổi chiều tối cho phố cổ; nếu chọn Bà Nà, dành phần lớn ngày cho khu tham quan."
+            ],
+            "ko": [
+              "취향과 날씨에 따라 바나힐 또는 호이안을 선택하세요. 호이안은 오후와 저녁까지, 바나힐은 하루의 대부분을 배정하는 것이 좋습니다."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Ngày 3 — Kết thúc nhẹ nhàng",
+            "ko": "3일차 — 여유로운 마무리"
+          },
+          "paragraphs": {
+            "vi": [
+              "Dành thời gian ăn sáng, trả phòng và đến sân bay. Nếu giờ bay phù hợp, ghé một quán cà phê hoặc đi dạo gần khách sạn. Đây là lịch trình tham khảo, có thể thay đổi theo chuyến bay."
+            ],
+            "ko": [
+              "아침 식사, 체크아웃과 공항 이동 시간을 확보하세요. 항공편 시간에 여유가 있다면 근처 카페나 산책을 즐기세요. 이 일정은 항공편에 따라 조정하는 참고 일정입니다."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        },
+        {
+          "name": "Vietnam Tourism — The best ways to explore Hoi An",
+          "url": "https://vietnam.travel/things-to-do/the-best-ways-to-explore-the-ancient-town-of-hoi-an/"
+        }
+      ],
+      "relatedServiceCategory": "private-tours",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-da-nang-hoi-an-4n3d",
+      "slug": "da-nang-hoi-an-4n3d",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "itinerary",
+      "title": {
+        "vi": "Hành trình Đà Nẵng – Hội An 4 ngày 3 đêm",
+        "ko": "다낭·호이안 3박 4일 추천 일정"
+      },
+      "excerpt": {
+        "vi": "Kết hợp biển, núi và phố cổ trong bốn ngày với nhịp đi linh hoạt.",
+        "ko": "바다와 산, 올드타운을 여유롭게 연결하는 4일 여행."
+      },
+      "seo": {
+        "vi": {
+          "title": "Hành trình Đà Nẵng – Hội An 4 ngày 3 đêm | Super EZ Tour",
+          "description": "Kết hợp biển, núi và phố cổ trong bốn ngày với nhịp đi linh hoạt."
+        },
+        "ko": {
+          "title": "다낭·호이안 3박 4일 추천 일정 | Super EZ Tour",
+          "description": "바다와 산, 올드타운을 여유롭게 연결하는 4일 여행."
+        }
+      },
+      "coverMediaId": "journal-hoi-an",
+      "inlineMediaIds": [
+        "journal-hoi-an"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Ngày 1 và 2 — Thành phố và núi",
+            "ko": "1~2일차 — 도시와 산"
+          },
+          "paragraphs": {
+            "vi": [
+              "Ngày đầu dành cho việc đến nơi, nhận phòng và ăn tối. Ngày thứ hai chọn Bà Nà Hills để khám phá cảnh quan trên núi, kiểm tra điều kiện thời tiết và vận hành trước khi khởi hành."
+            ],
+            "ko": [
+              "첫날은 도착, 체크인과 저녁 식사에 집중하세요. 둘째 날에는 바나힐 산악 풍경을 즐기고 출발 전에 날씨와 운영 상황을 확인하세요."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Ngày 3 — Phố cổ",
+            "ko": "3일차 — 호이안"
+          },
+          "paragraphs": {
+            "vi": [
+              "Buổi sáng nghỉ tại khách sạn hoặc ngắm biển. Buổi chiều đi Hội An, khám phá kiến trúc và dành thời gian bên sông khi phố lên đèn. Chốt điểm gặp tài xế để trở về."
+            ],
+            "ko": [
+              "오전에는 숙소에서 쉬거나 해변을 즐기고 오후에 호이안으로 이동하세요. 건축을 둘러보고 등불이 켜지는 강변 풍경을 감상한 뒤 차량을 만날 장소를 정해 두세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Ngày 4 — Hoàn thiện hành trình",
+            "ko": "4일차 — 여행 마무리"
+          },
+          "paragraphs": {
+            "vi": [
+              "Dành ngày cuối để mua vài món quà, ăn sáng và di chuyển sân bay theo giờ bay thực tế. Không xếp hoạt động xa vào ngày về nếu thời gian không đủ."
+            ],
+            "ko": [
+              "마지막 날에는 선물 구입과 아침 식사를 즐기고 실제 항공편 시간에 맞춰 공항으로 이동하세요. 시간이 부족하다면 먼 곳으로 가는 일정은 넣지 마세요."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        },
+        {
+          "name": "Vietnam Tourism — The best ways to explore Hoi An",
+          "url": "https://vietnam.travel/things-to-do/the-best-ways-to-explore-the-ancient-town-of-hoi-an/"
+        }
+      ],
+      "relatedServiceCategory": "private-tours",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-da-nang-hoi-an-ba-na-5n4d",
+      "slug": "da-nang-hoi-an-ba-na-5n4d",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "itinerary",
+      "title": {
+        "vi": "Trải nghiệm Đà Nẵng – Hội An – Bà Nà 5 ngày 4 đêm",
+        "ko": "다낭·호이안·바나힐 4박 5일 여정"
+      },
+      "excerpt": {
+        "vi": "Một hành trình cân bằng giữa biển, điểm đến nổi bật và thời gian nghỉ dưỡng.",
+        "ko": "해변, 대표 명소와 휴양 시간을 균형 있게 배치한 여행."
+      },
+      "seo": {
+        "vi": {
+          "title": "Trải nghiệm Đà Nẵng – Hội An – Bà Nà 5 ngày 4 đêm | Super EZ Tour",
+          "description": "Một hành trình cân bằng giữa biển, điểm đến nổi bật và thời gian nghỉ dưỡng."
+        },
+        "ko": {
+          "title": "다낭·호이안·바나힐 4박 5일 여정 | Super EZ Tour",
+          "description": "해변, 대표 명소와 휴양 시간을 균형 있게 배치한 여행."
+        }
+      },
+      "coverMediaId": "journal-ba-na",
+      "inlineMediaIds": [
+        "journal-ba-na",
+        "journal-hoi-an"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Ngày 1 và 2 — Thành phố biển",
+            "ko": "1~2일차 — 해변 도시"
+          },
+          "paragraphs": {
+            "vi": [
+              "Ngày đầu làm quen nơi ở và ẩm thực. Ngày hai có thể lựa chọn Sơn Trà hoặc Ngũ Hành Sơn, kết hợp buổi chiều thư giãn. Không nhất thiết phải hoàn thành mọi điểm cùng ngày."
+            ],
+            "ko": [
+              "첫날에는 숙소와 현지 음식에 익숙해지고 둘째 날은 손짜 또는 오행산을 선택해 오후 휴식과 연결하세요. 모든 명소를 하루에 돌아볼 필요는 없습니다."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Ngày 3 và 4 — Bà Nà, Hội An",
+            "ko": "3~4일차 — 바나힐과 호이안"
+          },
+          "paragraphs": {
+            "vi": [
+              "Dành một ngày cho Bà Nà Hills và một buổi chiều tối cho Hội An. Điều chỉnh thứ tự theo thời tiết và sở thích, để cả nhóm có thời gian ăn uống, chụp ảnh và nghỉ ngơi."
+            ],
+            "ko": [
+              "바나힐에 하루, 호이안에 오후와 저녁을 배정하세요. 날씨와 취향에 맞춰 순서를 조정하고 식사, 사진, 휴식 시간도 남겨 둡니다."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Ngày 5 — Trở về",
+            "ko": "5일차 — 귀국"
+          },
+          "paragraphs": {
+            "vi": [
+              "Sắp xếp trả phòng và đưa đón sân bay theo giờ bay. Hành trình này chỉ là gợi ý biên tập; lịch trình sản phẩm thực tế và các khoản bao gồm phải lấy từ Catalog và xác nhận theo điều kiện đặt."
+            ],
+            "ko": [
+              "항공편에 맞춰 체크아웃과 공항 이동을 준비하세요. 이 글은 편집팀의 참고 일정입니다. 실제 상품 일정과 포함 사항은 카탈로그와 예약 조건을 확인해야 합니다."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        },
+        {
+          "name": "Vietnam Tourism — The best ways to explore Hoi An",
+          "url": "https://vietnam.travel/things-to-do/the-best-ways-to-explore-the-ancient-town-of-hoi-an/"
+        }
+      ],
+      "relatedServiceCategory": "private-tours",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-van-hoa-doi-song",
+      "slug": "van-hoa-doi-song",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "culture",
+      "title": {
+        "vi": "Khám phá văn hóa và đời sống người Đà Nẵng",
+        "ko": "다낭의 문화와 일상 만나기"
+      },
+      "excerpt": {
+        "vi": "Nhìn thành phố qua nhịp sống ven biển, chợ và những bữa ăn sẻ chia.",
+        "ko": "해변의 일상, 시장과 함께 나누는 식사로 만나는 도시."
+      },
+      "seo": {
+        "vi": {
+          "title": "Khám phá văn hóa và đời sống người Đà Nẵng | Super EZ Tour",
+          "description": "Nhìn thành phố qua nhịp sống ven biển, chợ và những bữa ăn sẻ chia."
+        },
+        "ko": {
+          "title": "다낭의 문화와 일상 만나기 | Super EZ Tour",
+          "description": "해변의 일상, 시장과 함께 나누는 식사로 만나는 도시."
+        }
+      },
+      "coverMediaId": "journal-culture",
+      "inlineMediaIds": [
+        "journal-culture"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Buổi sáng ven biển",
+            "ko": "해변의 아침"
+          },
+          "paragraphs": {
+            "vi": [
+              "Đi dạo sớm để cảm nhận thành phố lúc người dân bắt đầu ngày mới. Tôn trọng không gian sinh hoạt và không đưa máy ảnh quá gần người khác khi chưa xin phép."
+            ],
+            "ko": [
+              "이른 아침 산책을 하며 주민들이 하루를 시작하는 모습을 느껴 보세요. 일상 공간을 존중하고 허락 없이 가까이에서 사람을 촬영하지 마세요."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Chợ và bữa ăn",
+            "ko": "시장과 식사"
+          },
+          "paragraphs": {
+            "vi": [
+              "Chợ truyền thống là nơi nhìn thấy nguyên liệu, món ăn và giao tiếp hằng ngày. Hỏi giá trước khi mua, dùng lời chào và cảm ơn đơn giản. Khi ăn cùng nhóm, thử nhiều món bằng cách chia sẻ phù hợp."
+            ],
+            "ko": [
+              "전통시장에서는 식재료와 음식, 일상적인 대화를 만날 수 있습니다. 가격을 먼저 확인하고 간단한 인사와 감사 표현을 사용하세요. 일행과 함께라면 여러 음식을 적당히 나누어 즐겨 보세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Khám phá bằng sự tôn trọng",
+            "ko": "존중하는 여행"
+          },
+          "paragraphs": {
+            "vi": [
+              "Văn hóa không chỉ là các công trình nổi tiếng. Dành thời gian quan sát, lắng nghe và tránh làm phiền sinh hoạt của người dân. Một chuyến đi riêng có thể giúp nhóm linh hoạt lựa chọn nhịp khám phá."
+            ],
+            "ko": [
+              "문화는 유명 건축물만을 의미하지 않습니다. 주민들의 일상에 방해가 되지 않도록 관찰하고 이야기에 귀 기울이세요. 단독 여행은 일행에 맞게 탐방 속도를 조정하는 데 도움이 됩니다."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        },
+        {
+          "name": "Vietnam Tourism — Traveller etiquette",
+          "url": "https://vietnam.travel/things-to-do/vietnamese-etiquette-travellers/"
+        }
+      ],
+      "relatedServiceCategory": "tours-experiences",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-den-long-hoi-an",
+      "slug": "den-long-hoi-an",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "culture",
+      "title": {
+        "vi": "Nghệ thuật đèn lồng Hội An",
+        "ko": "호이안 등불의 아름다움"
+      },
+      "excerpt": {
+        "vi": "Khám phá hình dáng, màu sắc và không gian phố cổ khi ánh đèn xuất hiện.",
+        "ko": "다양한 모양과 색, 저녁에 불빛이 켜지는 올드타운의 아름다움."
+      },
+      "seo": {
+        "vi": {
+          "title": "Nghệ thuật đèn lồng Hội An | Super EZ Tour",
+          "description": "Khám phá hình dáng, màu sắc và không gian phố cổ khi ánh đèn xuất hiện."
+        },
+        "ko": {
+          "title": "호이안 등불의 아름다움 | Super EZ Tour",
+          "description": "다양한 모양과 색, 저녁에 불빛이 켜지는 올드타운의 아름다움."
+        }
+      },
+      "coverMediaId": "journal-hoi-an",
+      "inlineMediaIds": [
+        "journal-hoi-an",
+        "journal-culture"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Nhìn kỹ những chiếc đèn",
+            "ko": "등불을 자세히 바라보기"
+          },
+          "paragraphs": {
+            "vi": [
+              "Đèn lồng là hình ảnh đặc trưng của Hội An. Ban ngày, quan sát chất liệu, màu sắc và hình dáng bên cạnh những bức tường vàng; buổi tối đèn trở thành nguồn sáng tạo không khí trên phố."
+            ],
+            "ko": [
+              "등불은 호이안의 대표 이미지입니다. 낮에는 노란 벽과 어우러지는 재료, 색과 모양을 관찰하고 밤에는 거리의 분위기를 만드는 빛을 즐겨 보세요."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Gặp người làm nghề",
+            "ko": "공예를 만나는 시간"
+          },
+          "paragraphs": {
+            "vi": [
+              "Nếu chọn trải nghiệm làm đèn, hãy hỏi cơ sở về vật liệu, thời lượng và sản phẩm hoàn thiện có thể mang về. Lắng nghe hướng dẫn của người thợ và không tự ý chạm các mẫu trưng bày."
+            ],
+            "ko": [
+              "등 만들기 체험을 선택한다면 재료와 소요 시간, 완성품을 가져갈 수 있는지 확인하세요. 장인의 안내를 듣고 전시품은 허락 없이 만지지 마세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Khoảnh khắc phố lên đèn",
+            "ko": "불빛이 켜지는 순간"
+          },
+          "paragraphs": {
+            "vi": [
+              "Đến trước khi trời tối giúp bạn ngắm cả hai diện mạo của phố cổ. Không mặc định lịch lễ hội hay hoạt động trên sông diễn ra mọi ngày; hãy xem thông báo địa phương trước chuyến đi."
+            ],
+            "ko": [
+              "해 지기 전에 도착하면 호이안의 두 가지 모습을 함께 볼 수 있습니다. 축제와 강 위 활동이 매일 진행된다고 가정하지 말고 현지 공지를 확인하세요."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — The best ways to explore Hoi An",
+          "url": "https://vietnam.travel/things-to-do/the-best-ways-to-explore-the-ancient-town-of-hoi-an/"
+        },
+        {
+          "name": "UNESCO — Hoi An Ancient Town",
+          "url": "https://whc.unesco.org/en/list/948/"
+        }
+      ],
+      "relatedServiceCategory": "tours-experiences",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-tham-quan-chua",
+      "slug": "tham-quan-chua",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "culture",
+      "title": {
+        "vi": "Những lưu ý khi tham quan chùa tại Việt Nam",
+        "ko": "베트남 사원 방문 시 지켜야 할 예절"
+      },
+      "excerpt": {
+        "vi": "Trang phục, thái độ và cách chụp ảnh thể hiện sự tôn trọng không gian tâm linh.",
+        "ko": "복장, 행동과 촬영에서 종교 공간을 존중하는 방법."
+      },
+      "seo": {
+        "vi": {
+          "title": "Những lưu ý khi tham quan chùa tại Việt Nam | Super EZ Tour",
+          "description": "Trang phục, thái độ và cách chụp ảnh thể hiện sự tôn trọng không gian tâm linh."
+        },
+        "ko": {
+          "title": "베트남 사원 방문 시 지켜야 할 예절 | Super EZ Tour",
+          "description": "복장, 행동과 촬영에서 종교 공간을 존중하는 방법."
+        }
+      },
+      "coverMediaId": "journal-culture",
+      "inlineMediaIds": [
+        "journal-culture"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Trang phục phù hợp",
+            "ko": "단정한 복장"
+          },
+          "paragraphs": {
+            "vi": [
+              "Chọn quần áo kín đáo khi tham quan nơi thờ tự. Tuân theo biển báo về mũ, giày dép và khu vực hạn chế; mỗi địa điểm có thể có quy định riêng."
+            ],
+            "ko": [
+              "예배 공간을 방문할 때는 단정한 옷을 입으세요. 모자와 신발, 출입 제한에 대한 현장 안내를 따르며 장소마다 규정이 다를 수 있습니다."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Giữ không gian yên tĩnh",
+            "ko": "조용한 분위기 지키기"
+          },
+          "paragraphs": {
+            "vi": [
+              "Nói nhỏ, không chạm đồ thờ và không cản trở người đang hành lễ. Chỉ chụp ảnh khi được phép; xin phép trước khi chụp người khác."
+            ],
+            "ko": [
+              "작은 목소리로 대화하고 제단이나 종교 물품을 함부로 만지지 마세요. 예불 중인 분들을 방해하지 않고 촬영이 허용된 곳에서만 사진을 찍으세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Tham quan chậm rãi",
+            "ko": "천천히 둘러보기"
+          },
+          "paragraphs": {
+            "vi": [
+              "Quan sát kiến trúc, các chi tiết trang trí và phong cảnh xung quanh thay vì chỉ tập trung chụp ảnh. Nếu không chắc về cách ứng xử, hỏi người hướng dẫn tại chỗ."
+            ],
+            "ko": [
+              "사진 촬영에만 집중하지 말고 건축과 장식, 주변 풍경을 감상하세요. 어떻게 행동해야 할지 모르겠다면 현지 안내자에게 물어보세요."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Traveller etiquette",
+          "url": "https://vietnam.travel/things-to-do/vietnamese-etiquette-travellers/"
+        },
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        }
+      ],
+      "relatedServiceCategory": "tours-experiences",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-di-chuyen-da-nang",
+      "slug": "di-chuyen-da-nang",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "tips",
+      "title": {
+        "vi": "Di chuyển tại Đà Nẵng dành cho khách Hàn Quốc",
+        "ko": "한국 여행객을 위한 다낭 이동 안내"
+      },
+      "excerpt": {
+        "vi": "Lựa chọn xe, xác nhận điểm hẹn và sắp xếp di chuyển theo số người, hành lý.",
+        "ko": "인원과 짐에 맞는 차량, 만남 장소와 이동 일정 준비."
+      },
+      "seo": {
+        "vi": {
+          "title": "Di chuyển tại Đà Nẵng dành cho khách Hàn Quốc | Super EZ Tour",
+          "description": "Lựa chọn xe, xác nhận điểm hẹn và sắp xếp di chuyển theo số người, hành lý."
+        },
+        "ko": {
+          "title": "한국 여행객을 위한 다낭 이동 안내 | Super EZ Tour",
+          "description": "인원과 짐에 맞는 차량, 만남 장소와 이동 일정 준비."
+        }
+      },
+      "coverMediaId": "journal-transport",
+      "inlineMediaIds": [
+        "journal-transport"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Đến sân bay",
+            "ko": "공항 도착"
+          },
+          "paragraphs": {
+            "vi": [
+              "Chuẩn bị số hiệu chuyến bay, giờ đến dự kiến và địa chỉ lưu trú. Với dịch vụ đón sân bay, xác nhận cách nhận diện tài xế và kênh liên lạc khi lịch bay thay đổi."
+            ],
+            "ko": [
+              "항공편 번호, 예상 도착 시간과 숙소 주소를 준비하세요. 공항 픽업을 이용한다면 기사님 확인 방법과 항공편 변경 시 연락할 방법을 정해 두세요."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Chọn xe theo nhóm",
+            "ko": "일행에 맞는 차량"
+          },
+          "paragraphs": {
+            "vi": [
+              "Số ghế không luôn tương đương lượng hành lý có thể mang. Cung cấp số vali, túi golf và nhu cầu ghế trẻ em để đơn vị vận chuyển đề xuất xe phù hợp."
+            ],
+            "ko": [
+              "좌석 수와 실을 수 있는 짐의 양은 다를 수 있습니다. 캐리어, 골프백, 어린이 좌석 필요 여부를 알려 차량을 선택하세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Xác nhận phạm vi dịch vụ",
+            "ko": "서비스 범위 확인"
+          },
+          "paragraphs": {
+            "vi": [
+              "Hỏi trước thời lượng sử dụng, khu vực di chuyển, điểm đón trả và điều kiện phát sinh. Lưu tên địa điểm tiếng Việt để trao đổi thuận tiện. Không mặc định có thể thêm điểm dừng miễn phí."
+            ],
+            "ko": [
+              "이용 시간, 이동 가능 지역, 픽업·드롭 장소와 추가 조건을 미리 확인하세요. 베트남어 지명을 저장해 두면 소통에 도움이 됩니다. 추가 경유지가 무료라고 가정하지 마세요."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        }
+      ],
+      "relatedServiceCategory": "essentials",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-du-lich-cung-tre-nho",
+      "slug": "du-lich-cung-tre-nho",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "tips",
+      "title": {
+        "vi": "Du lịch Đà Nẵng cùng trẻ nhỏ",
+        "ko": "어린이와 함께하는 다낭 여행"
+      },
+      "excerpt": {
+        "vi": "Lịch trình có khoảng nghỉ, lựa chọn lưu trú phù hợp và chuẩn bị dịch vụ cho cả gia đình.",
+        "ko": "휴식 시간과 숙소, 가족에게 필요한 서비스를 고려한 여행."
+      },
+      "seo": {
+        "vi": {
+          "title": "Du lịch Đà Nẵng cùng trẻ nhỏ | Super EZ Tour",
+          "description": "Lịch trình có khoảng nghỉ, lựa chọn lưu trú phù hợp và chuẩn bị dịch vụ cho cả gia đình."
+        },
+        "ko": {
+          "title": "어린이와 함께하는 다낭 여행 | Super EZ Tour",
+          "description": "휴식 시간과 숙소, 가족에게 필요한 서비스를 고려한 여행."
+        }
+      },
+      "coverMediaId": "journal-resort",
+      "inlineMediaIds": [
+        "journal-resort",
+        "journal-transport"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Đi ít điểm hơn",
+            "ko": "명소는 적게, 시간은 충분히"
+          },
+          "paragraphs": {
+            "vi": [
+              "Chọn một hoạt động chính mỗi buổi và để khoảng nghỉ giữa các hoạt động. Nếu trẻ mệt, có thể đổi sang thời gian tại khách sạn hoặc một hoạt động gần nơi ở."
+            ],
+            "ko": [
+              "반나절에 주요 활동 한 가지를 정하고 중간에 휴식 시간을 두세요. 아이가 피곤하다면 숙소나 가까운 장소에서 시간을 보내는 일정으로 바꿔도 좋습니다."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Kiểm tra phòng và xe",
+            "ko": "객실과 차량 확인"
+          },
+          "paragraphs": {
+            "vi": [
+              "Xác nhận sức chứa, giường, phụ thu trẻ em và bữa sáng theo điều kiện thực tế. Khi di chuyển, hỏi trước về ghế trẻ em và không gian để xe đẩy."
+            ],
+            "ko": [
+              "객실 수용 인원, 침대, 어린이 추가 요금과 조식 조건을 확인하세요. 차량 이용 시 어린이 좌석과 유모차 수납 공간도 미리 문의하세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Linh hoạt với thời tiết",
+            "ko": "날씨에 맞춰 조정하기"
+          },
+          "paragraphs": {
+            "vi": [
+              "Chuẩn bị phương án trong nhà và không cố giữ lịch tham quan ngoài trời khi thời tiết không thuận lợi. Kiểm tra hướng dẫn của địa điểm, giám sát trẻ ở hồ bơi và khu vui chơi."
+            ],
+            "ko": [
+              "실내 대안을 준비하고 날씨가 좋지 않을 때 야외 일정을 무리하게 유지하지 마세요. 시설의 이용 안내를 따르고 수영장과 놀이 공간에서는 아이를 잘 살펴보세요."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        }
+      ],
+      "relatedServiceCategory": "accommodation",
+      "relatedProductIds": []
+    },
+    {
+      "id": "blog-danang-gia-dinh-nguoi-lon-tuoi",
+      "slug": "gia-dinh-nguoi-lon-tuoi",
+      "destinationSlugs": [
+        "da-nang"
+      ],
+      "categoryId": "tips",
+      "title": {
+        "vi": "Kinh nghiệm du lịch riêng cùng gia đình và người lớn tuổi",
+        "ko": "부모님과 가족을 위한 단독 여행 팁"
+      },
+      "excerpt": {
+        "vi": "Sắp xếp nhịp điệu, điểm dừng và dịch vụ phù hợp với từng thành viên.",
+        "ko": "가족 구성원마다 편안한 속도와 이동, 휴식을 고려하세요."
+      },
+      "seo": {
+        "vi": {
+          "title": "Kinh nghiệm du lịch riêng cùng gia đình và người lớn tuổi | Super EZ Tour",
+          "description": "Sắp xếp nhịp điệu, điểm dừng và dịch vụ phù hợp với từng thành viên."
+        },
+        "ko": {
+          "title": "부모님과 가족을 위한 단독 여행 팁 | Super EZ Tour",
+          "description": "가족 구성원마다 편안한 속도와 이동, 휴식을 고려하세요."
+        }
+      },
+      "coverMediaId": "journal-coast",
+      "inlineMediaIds": [
+        "journal-coast",
+        "journal-transport"
+      ],
+      "author": "Super EZ Tour Editorial",
+      "status": "DRAFT",
+      "publishedAt": null,
+      "editorialCheckedAt": "2026-12-13",
+      "featuredOrder": null,
+      "readingMinutes": {
+        "vi": 1,
+        "ko": 1
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "heading": {
+            "vi": "Bắt đầu từ nhu cầu thật",
+            "ko": "실제 필요부터 확인하기"
+          },
+          "paragraphs": {
+            "vi": [
+              "Hỏi từng thành viên về khả năng đi bộ, sở thích, thời gian nghỉ và những yêu cầu hỗ trợ. Xây dựng kế hoạch dựa trên người cần nhiều thời gian nhất thay vì người đi nhanh nhất."
+            ],
+            "ko": [
+              "일행마다 걷기 수준과 취향, 휴식 시간, 필요한 지원을 확인하세요. 가장 빠른 사람보다 더 많은 시간이 필요한 사람을 기준으로 일정을 구성하세요."
+            ]
+          }
+        },
+        {
+          "id": "section-2",
+          "heading": {
+            "vi": "Đọc kỹ điều kiện địa điểm",
+            "ko": "명소의 이용 조건 확인"
+          },
+          "paragraphs": {
+            "vi": [
+              "Một số nơi có cầu thang, mặt đường không bằng phẳng hoặc thời gian đứng lâu. Hỏi trước về lối tiếp cận và lựa chọn thay thế. Không ép cả nhóm tham gia mọi hoạt động."
+            ],
+            "ko": [
+              "일부 명소는 계단, 고르지 않은 길, 오래 서 있어야 하는 구간이 있을 수 있습니다. 접근 가능 여부와 대안을 미리 확인하고 모든 활동에 일행 전원이 참여하도록 강요하지 마세요."
+            ]
+          }
+        },
+        {
+          "id": "section-3",
+          "heading": {
+            "vi": "Tư vấn trước khi chọn dịch vụ",
+            "ko": "상품 선택 전 상담하기"
+          },
+          "paragraphs": {
+            "vi": [
+              "Cung cấp ngày đi, số người và nhu cầu hỗ trợ cho tư vấn viên. Chọn xe, phòng và lịch trình theo điều kiện đã xác nhận; để dư thời gian di chuyển và nghỉ."
+            ],
+            "ko": [
+              "여행 날짜와 인원, 필요한 지원을 상담 담당자에게 알려 주세요. 확인된 조건에 따라 차량, 숙소와 일정을 선택하고 이동 및 휴식 시간을 충분히 남겨 두세요."
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "Vietnam Tourism — Da Nang",
+          "url": "https://vietnam.travel/place-to-go/south-central-coast-central-highlands/da-nang/"
+        },
+        {
+          "name": "Vietnam Tourism — Traveller etiquette",
+          "url": "https://vietnam.travel/things-to-do/vietnamese-etiquette-travellers/"
+        }
+      ],
+      "relatedServiceCategory": "private-tours",
+      "relatedProductIds": []
+    }
+  ],
+  "media": [
+    {
+      "id": "journal-coast",
+      "file": "media/coast.webp",
+      "kind": "AI_EDITORIAL_ILLUSTRATION",
+      "credit": "Super EZ Tour — AI editorial illustration",
+      "productionReviewRequired": true
+    },
+    {
+      "id": "journal-ba-na",
+      "file": "media/ba-na.webp",
+      "kind": "AI_EDITORIAL_ILLUSTRATION",
+      "credit": "Super EZ Tour — AI editorial illustration",
+      "productionReviewRequired": true
+    },
+    {
+      "id": "journal-food",
+      "file": "media/food.webp",
+      "kind": "AI_EDITORIAL_ILLUSTRATION",
+      "credit": "Super EZ Tour — AI editorial illustration",
+      "productionReviewRequired": true
+    },
+    {
+      "id": "journal-resort",
+      "file": "media/resort.webp",
+      "kind": "AI_EDITORIAL_ILLUSTRATION",
+      "credit": "Super EZ Tour — AI editorial illustration",
+      "productionReviewRequired": true
+    },
+    {
+      "id": "journal-golf",
+      "file": "media/golf.webp",
+      "kind": "AI_EDITORIAL_ILLUSTRATION",
+      "credit": "Super EZ Tour — AI editorial illustration",
+      "productionReviewRequired": true
+    },
+    {
+      "id": "journal-hoi-an",
+      "file": "media/hoi-an.webp",
+      "kind": "AI_EDITORIAL_ILLUSTRATION",
+      "credit": "Super EZ Tour — AI editorial illustration",
+      "productionReviewRequired": true
+    },
+    {
+      "id": "journal-culture",
+      "file": "media/culture.webp",
+      "kind": "AI_EDITORIAL_ILLUSTRATION",
+      "credit": "Super EZ Tour — AI editorial illustration",
+      "productionReviewRequired": true
+    },
+    {
+      "id": "journal-transport",
+      "file": "media/transport.webp",
+      "kind": "AI_EDITORIAL_ILLUSTRATION",
+      "credit": "Super EZ Tour — AI editorial illustration",
+      "productionReviewRequired": true
+    }
+  ]
+}

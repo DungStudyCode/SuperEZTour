@@ -6,7 +6,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { productCategories } from './productCategories';
 import { marketplaceCategoryPath, marketplaceEnabled, marketplacePath } from '../../../Marketplace/paths';
-import ProductCollectionWebGL from './ProductCollectionWebGL';
 import { useMagnetic } from '../HeroBanner/useMagnetic';
 import './ProductCollection.css';
 
@@ -182,13 +181,9 @@ export default function ProductCollection() {
   const { isKorean } = useLanguage();
   const locale = isKorean ? 'ko' : 'vi';
   const [upcomingNotice, setUpcomingNotice] = useState('');
-  const [activeTile, setActiveTile] = useState(null);
-  const [isSectionVisible, setIsSectionVisible] = useState(false);
 
   const sectionRef = useRef(null);
   const gridRef = useRef(null);
-  const pointerRef = useRef({ x: 0.5, y: 0.5, velocity: 0 });
-  const lastPointerRef = useRef({ x: 0.5, y: 0.5, time: 0 });
 
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
     typeof window !== 'undefined'
@@ -205,10 +200,7 @@ export default function ProductCollection() {
     const mqDesktop = window.matchMedia('(min-width: 768px)');
 
     const onMotionChange = (e) => setPrefersReducedMotion(e.matches);
-    const onDesktopChange = (e) => {
-      setIsDesktop(e.matches);
-      if (!e.matches) setActiveTile(null);
-    };
+    const onDesktopChange = (e) => setIsDesktop(e.matches);
 
     setPrefersReducedMotion(mqMotion.matches);
     setIsDesktop(mqDesktop.matches);
@@ -222,21 +214,6 @@ export default function ProductCollection() {
   }, []);
 
   const isInteractive3D = isDesktop && !prefersReducedMotion;
-
-  // Track section visibility so WebGL rAF pauses cleanly when scrolled out of view
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        setIsSectionVisible(entry.isIntersecting);
-        if (!entry.isIntersecting) setActiveTile(null);
-      },
-      { rootMargin: '120px 0px' }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
 
   // P01 — Cinematic Image Reveal (GSAP Timeline + ScrollTrigger, one-shot)
   useEffect(() => {
@@ -374,7 +351,7 @@ export default function ProductCollection() {
     };
   }, [prefersReducedMotion]);
 
-  // P02 — 3D Perspective Tilt + Dynamic Lighting + P03/P04 Pointer Sync
+  // P02 — Clean Tactile Hover Tilt & Soft Specular Highlight (Zero floating 3D objects or canvas overlays)
   const applyTileTilt = useCallback((mediaEl, clientX, clientY) => {
     const rect = mediaEl.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
@@ -384,24 +361,13 @@ export default function ProductCollection() {
     const nx = (px - 0.5) * 2; // -1..1
     const ny = (py - 0.5) * 2; // -1..1
 
-    const now = performance.now();
-    const dt = Math.max(8, now - lastPointerRef.current.time);
-    const dx = px - lastPointerRef.current.x;
-    const dy = py - lastPointerRef.current.y;
-    const speed = Math.min(1.2, (Math.hypot(dx, dy) / dt) * 26);
-
-    lastPointerRef.current = { x: px, y: py, time: now };
-    pointerRef.current.x = px;
-    pointerRef.current.y = py;
-    pointerRef.current.velocity = Math.max(pointerRef.current.velocity, speed);
-
-    // Subtle luxury 3D tilt (max ±7.5 deg) & dynamic perspective shadow
-    const rx = (-ny * 7.5).toFixed(2);
-    const ry = (nx * 7.5).toFixed(2);
-    const imgX = (-nx * 5).toFixed(2);
-    const imgY = (-ny * 5).toFixed(2);
-    const shadowX = (-nx * 10).toFixed(1);
-    const shadowY = (14 - ny * 6).toFixed(1);
+    // Subtle luxury perspective tilt & soft shadow
+    const rx = (-ny * 6).toFixed(2);
+    const ry = (nx * 6).toFixed(2);
+    const imgX = (-nx * 4).toFixed(2);
+    const imgY = (-ny * 4).toFixed(2);
+    const shadowX = (-nx * 8).toFixed(1);
+    const shadowY = (14 - ny * 5).toFixed(1);
 
     gsap.to(mediaEl, {
       '--rx': `${rx}deg`,
@@ -411,49 +377,18 @@ export default function ProductCollection() {
       '--img-y': `${imgY}px`,
       '--glare-x': `${(px * 100).toFixed(1)}%`,
       '--glare-y': `${(py * 100).toFixed(1)}%`,
-      '--glare-op': 1,
+      '--glare-op': 0.55,
       '--shadow-x': `${shadowX}px`,
       '--shadow-y': `${shadowY}px`,
       duration: 0.28,
       ease: 'power2.out',
       overwrite: 'auto',
     });
-
-    if (gridRef.current) {
-      gsap.to(gridRef.current, {
-        '--active-rx': `${rx}deg`,
-        '--active-ry': `${ry}deg`,
-        '--active-ty': '-4px',
-        duration: 0.28,
-        ease: 'power2.out',
-        overwrite: 'auto',
-      });
-    }
   }, []);
 
   const handleTileEnter = useCallback(
-    (category, mediaEl, e) => {
-      if (!gridRef.current) return;
-      const gridRect = gridRef.current.getBoundingClientRect();
-      const mediaRect = mediaEl.getBoundingClientRect();
-
-      // Measure un-tilted layout coordinates relative to .product-collection__grid
-      const rect = {
-        left: mediaRect.left - gridRect.left,
-        top: mediaRect.top - gridRect.top,
-        width: mediaEl.offsetWidth || mediaRect.width,
-        height: mediaEl.offsetHeight || mediaRect.height,
-      };
-
-      lastPointerRef.current = { x: 0.5, y: 0.5, time: performance.now() };
-      pointerRef.current.velocity = 0.55; // Gentle entry ripple impulse
+    (_category, mediaEl, e) => {
       applyTileTilt(mediaEl, e.clientX, e.clientY);
-
-      setActiveTile({
-        id: category.id,
-        image: category.image,
-        rect,
-      });
     },
     [applyTileTilt]
   );
@@ -465,7 +400,7 @@ export default function ProductCollection() {
     [applyTileTilt]
   );
 
-  const handleTileLeave = useCallback((category, mediaEl) => {
+  const handleTileLeave = useCallback((_category, mediaEl) => {
     gsap.to(mediaEl, {
       '--rx': '0deg',
       '--ry': '0deg',
@@ -475,23 +410,10 @@ export default function ProductCollection() {
       '--glare-op': 0,
       '--shadow-x': '0px',
       '--shadow-y': '10px',
-      duration: 0.55,
-      ease: 'elastic.out(1, 0.65)',
+      duration: 0.5,
+      ease: 'power3.out',
       overwrite: 'auto',
     });
-
-    if (gridRef.current) {
-      gsap.to(gridRef.current, {
-        '--active-rx': '0deg',
-        '--active-ry': '0deg',
-        '--active-ty': '0px',
-        duration: 0.45,
-        ease: 'power3.out',
-        overwrite: 'auto',
-      });
-    }
-
-    setActiveTile((prev) => (prev?.id === category.id ? null : prev));
   }, []);
 
   // P05 — Magnetic Marketplace CTA
@@ -556,16 +478,6 @@ export default function ProductCollection() {
               />
             ))}
           </ul>
-
-          {/* Single-renderer WebGL Stage (P03 Liquid Image Shader + P04 Animated 3D Travel Objects) */}
-          {isInteractive3D && (
-            <ProductCollectionWebGL
-              activeTile={activeTile}
-              pointerRef={pointerRef}
-              isSectionVisible={isSectionVisible}
-              prefersReducedMotion={prefersReducedMotion}
-            />
-          )}
         </div>
 
         {upcomingNotice && (

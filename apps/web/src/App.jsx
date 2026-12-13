@@ -19,6 +19,12 @@ const ExperienceDrawer = lazy(() => import('./components/common/ExperienceDrawer
 const QuoteModal = lazy(() => import('./components/common/QuoteModal/QuoteModal'));
 const AccountWorkspace = lazy(() => import('./features/customer-account/AccountWorkspace'));
 const MyTrip = lazy(() => import('./features/my-trip/MyTrip'));
+const BlogListingPage = lazy(() =>
+  import('./features/blog/SignatureTravelJournal').then((m) => ({ default: m.BlogListingPage }))
+);
+const BlogArticleDetailPage = lazy(() =>
+  import('./features/blog/SignatureTravelJournal').then((m) => ({ default: m.BlogArticleDetailPage }))
+);
 
 function RouteLoadingFallback() {
   return <div style={{ minHeight: '100vh', background: '#061426' }} aria-busy="true" />;
@@ -46,6 +52,8 @@ function AppContent() {
           <Suspense fallback={<RouteLoadingFallback />}>
             <Routes>
               <Route path="/" element={<HomeRoute />} />
+              <Route path="/blog" element={<ErrorBoundary isolated><BlogListingPage destinationMode={false} /></ErrorBoundary>} />
+              <Route path="/blog/:slug" element={<ErrorBoundary isolated><BlogArticleDetailPage destinationMode={false} /></ErrorBoundary>} />
               <Route path="/my-trip" element={<MyTrip />} />
             <Route path="/account/:section?/:requestId?" element={<AccountWorkspace />} />
               {Marketplace && <Route path={marketplacePath} element={<Marketplace />} />}
@@ -69,6 +77,24 @@ function AppContent() {
                 element={
                   <ErrorBoundary isolated>
                     <DestinationPage slugProp="da-nang" mode="itinerary" />
+                  </ErrorBoundary>
+                }
+              />
+
+              <Route
+                path="/destinations/:slug/blog/:articleSlug"
+                element={
+                  <ErrorBoundary isolated>
+                    <BlogArticleDetailPage destinationMode={true} />
+                  </ErrorBoundary>
+                }
+              />
+
+              <Route
+                path="/destinations/:slug/blog"
+                element={
+                  <ErrorBoundary isolated>
+                    <BlogListingPage destinationMode={true} />
                   </ErrorBoundary>
                 }
               />

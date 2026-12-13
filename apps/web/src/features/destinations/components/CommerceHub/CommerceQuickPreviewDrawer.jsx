@@ -31,6 +31,7 @@ import {
   resolveProductHighlights,
   resolveProductSummary,
   resolveProductTitle,
+  sanitizeCustomerText,
 } from './da-nang.commerce-hub.config';
 
 /**
@@ -102,22 +103,25 @@ export const CommerceQuickPreviewDrawer = ({
 
   const active = detail || product;
   const title = resolveProductTitle(active, locale);
-  const summary = resolveProductSummary(active, locale);
-  const overview =
+  const summary = sanitizeCustomerText(resolveProductSummary(active, locale), '');
+  const rawOverview =
     (locale === 'ko' ? active.overview?.ko || active.overview?.vi : active.overview?.vi || active.overview?.ko) ||
     summary;
+  const overview = sanitizeCustomerText(rawOverview, summary);
   const priceInfo = formatCanonicalProductPrice(active, locale);
   const duration = formatProductDurationMeta(active, locale);
   const guests = formatProductGuestMeta(active, locale);
-  const highlights = resolveProductHighlights(active, locale, 5);
+  const highlights = resolveProductHighlights(active, locale, 5)
+    .map((h) => sanitizeCustomerText(h, ''))
+    .filter(Boolean);
   const included = (Array.isArray(active.content) ? active.content : [])
     .filter((b) => b.kind === 'included')
-    .map((b) => (locale === 'ko' ? b.body?.ko || b.body?.vi : b.body?.vi || b.body?.ko))
+    .map((b) => sanitizeCustomerText(locale === 'ko' ? b.body?.ko || b.body?.vi : b.body?.vi || b.body?.ko, ''))
     .filter(Boolean)
     .slice(0, 6);
   const excluded = (Array.isArray(active.content) ? active.content : [])
     .filter((b) => b.kind === 'excluded')
-    .map((b) => (locale === 'ko' ? b.body?.ko || b.body?.vi : b.body?.vi || b.body?.ko))
+    .map((b) => sanitizeCustomerText(locale === 'ko' ? b.body?.ko || b.body?.vi : b.body?.vi || b.body?.ko, ''))
     .filter(Boolean)
     .slice(0, 4);
 

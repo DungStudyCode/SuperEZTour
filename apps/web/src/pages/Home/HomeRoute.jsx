@@ -9,7 +9,7 @@ const HomeRoute = () => {
 
   return (
     <>
-      <Header onOpenQuoteModal={(opts) => openNewConsultation(opts || { source: 'navbar' })} />
+      <Header hideScrollProgress onOpenQuoteModal={(opts) => openNewConsultation(opts || { source: 'navbar' })} />
       <Home
         onOpenQuoteModal={openNewConsultation}
         onSelectDestination={(destId) =>

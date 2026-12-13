@@ -1,5 +1,10 @@
 # Handoff
 
+SHARED-MAP-01 · 4c9e6f5 — Đã gỡ bản đồ và geocoding trên Web, Admin và API. Không chạy migration. Giữ địa chỉ, điểm tham quan và dữ liệu lịch sử. 150 kiểm thử đạt. Chrome KO/VI trên localhost và superez.site, 10 điểm đến. Đã gỡ biến MapTiler. Chưa thu hồi khóa phía nhà cung cấp do chưa có phiên đăng nhập.
+
+### SHARED-CURRENCY-01
+Quản lý tỷ giá tại /admin/settings/currency, đối chiếu mức VNĐ công khai tại /admin/products/prices, giá riêng từng gói Golf trong tab giá. Sản phẩm chưa có bản ghi KRW giữ cách quy đổi cũ. Snapshot kiểm thử cô lập.
+
 ### TPMS-GOLF-03
 752c192 · Khi build Web/Admin cần nạp biến người dùng VITE_MAPTILER_KEY vào môi trường release. Không lưu giá trị trong Git.
 5e83343 · Tỷ giá dùng chung trong Admin Golf, revision 1 theo Vietcombank 18,88 VNĐ/KRW, làm tròn 1 won. Tải lại trang sau khi đổi tỷ giá. Kiểm tra ghi snapshot cô lập, không tạo yêu cầu tư vấn thật.

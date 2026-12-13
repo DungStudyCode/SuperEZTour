@@ -1,4 +1,4 @@
-import {Bell,ChartNoAxesCombined,ContactRound,Folder,Image,LayoutDashboard,MapPinned,Package,Settings,Truck,UsersRound} from 'lucide-react';
+import {Bell,BookOpen,ChartNoAxesCombined,ContactRound,Folder,Image,LayoutDashboard,MapPinned,Package,Settings,Truck,UsersRound} from 'lucide-react';
 import {categories,isEditorKind} from '../features/products/model';
 import type {LucideIcon} from 'lucide-react';
 
@@ -20,7 +20,7 @@ export const navigation:{title:string;links:NavigationLink[]}[]=[
     {path:'/products',label:'Quản lý sản phẩm',icon:Package,children:[{path:'/products',label:'Tất cả sản phẩm'},{path:'/products/prices',label:'Giá theo thị trường'},...productNavigation],admin:true},
     {...deferred[0],admin:true},
   ]},
-  {title:'Quản trị website',links:deferred.slice(1,4).map(link=>({...link,admin:true}))},
+  {title:'Quản trị website',links:[{path:'/blog',label:'Blog & Travel Journal',icon:BookOpen,admin:true},...deferred.slice(1,4).map(link=>({...link,admin:true}))]},
   {title:'Hệ thống',links:[
     {path:'/settings/currency',label:'Cài đặt tiền tệ',icon:Settings,admin:true},
     {...deferred[4],admin:true},{path:'/employees',label:'Nhân viên',icon:UsersRound,admin:true},

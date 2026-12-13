@@ -14,7 +14,7 @@ import './Header.css';
 
 const desktopQuery = '(min-width: 1152px)';
 
-export default function Header({ onOpenQuoteModal }) {
+export default function Header({ onOpenQuoteModal, hideScrollProgress = false }) {
   const [activeMenu, setActiveMenu] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -199,7 +199,9 @@ export default function Header({ onOpenQuoteModal }) {
               </div>
             </div>
           </div>
-          <div className="navbar-scroll-progress" style={{ transform: `scaleX(${scrollProgress / 100})` }} aria-hidden="true" />
+          {!hideScrollProgress && (
+            <div className="navbar-scroll-progress" style={{ transform: `scaleX(${scrollProgress / 100})` }} aria-hidden="true" />
+          )}
         </header>
       </div>
 

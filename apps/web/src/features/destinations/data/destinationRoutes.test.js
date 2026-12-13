@@ -67,7 +67,7 @@ test('keeps Discovery hashes on Discovery and redirects reverse/legacy hashes cl
   assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#nature'), null);
   assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#attractions'), null);
   assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#culinary'), null);
-  assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#journal'), null);
+  assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#journal'), '/destinations/da-nang/blog');
   assert.equal(resolveDestinationHashRedirect('da-nang', 'discovery', '#final-cta'), null);
 
   // Screen 05 #attractions belongs directly on Discovery; itinerary#attractions redirects cleanly to Discovery#attractions
@@ -103,10 +103,12 @@ test('Da Nang shared navbar uses route-based Khám phá, Khám phá dịch vụ,
   assert.equal(nav[1].to, '/destinations/da-nang/itinerary');
   assert.equal(nav[1].labelVi, 'Khám phá dịch vụ');
   assert.equal(nav[1].labelKo, '여행 상품 둘러보기');
-  assert.equal(nav[2].type, 'route-anchor');
-  assert.equal(nav[2].to, '/destinations/da-nang#journal');
+  assert.equal(nav[2].type, 'route');
+  assert.equal(nav[2].to, '/destinations/da-nang/blog');
 
   assert.equal(matchesDestinationPathname('/destinations/da-nang/', nav[0].matchPaths), true);
   assert.equal(matchesDestinationPathname('/destinations/da-nang/itinerary', nav[0].matchPaths), false);
   assert.equal(matchesDestinationPathname('/destinations/da-nang/itinerary/', nav[1].matchPaths), true);
+  assert.equal(matchesDestinationPathname('/destinations/da-nang/blog', nav[2].matchPaths), true);
+  assert.equal(matchesDestinationPathname('/destinations/da-nang/blog/lan-dau-den-da-nang', nav[2].matchPaths), true);
 });

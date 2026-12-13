@@ -1524,6 +1524,122 @@ export const DA_NANG_MEDIA_REGISTRY = createDestinationMediaRegistry({
         license: 'Project Editorial Asset',
       },
     },
+    /* =========================================================================
+       SIGNATURE TRAVEL JOURNAL (WEB-UX-26 — AI Illustration Demo Set)
+       Marked `aiArtwork: true`; requires PO media approval / real-photo replacement before production publish.
+       ========================================================================= */
+    'journal-coast': {
+      filename: 'da-nang-journal-coast-ai.webp',
+      category: 'journal',
+      defaultPosition: '50% 44%',
+      aiArtwork: true,
+      alt: {
+        ko: '다낭 해안선과 미케 비치 일러스트 (AI 예시 이미지)',
+        vi: 'Minh họa bờ biển Đà Nẵng và Mỹ Khê (Ảnh minh họa AI)',
+      },
+      credit: {
+        photographer: 'AI Illustration · WEB-UX-26 Demo Reference (Not documentary photo)',
+        license: 'Internal Draft Preview Only',
+      },
+    },
+    'journal-ba-na': {
+      filename: 'da-nang-journal-ba-na-ai.webp',
+      category: 'journal',
+      defaultPosition: '50% 46%',
+      aiArtwork: true,
+      alt: {
+        ko: '바나힐과 골든브릿지 일러스트 (AI 예시 이미지)',
+        vi: 'Minh họa Bà Nà Hills và Cầu Vàng (Ảnh minh họa AI)',
+      },
+      credit: {
+        photographer: 'AI Illustration · WEB-UX-26 Demo Reference (Not documentary photo)',
+        license: 'Internal Draft Preview Only',
+      },
+    },
+    'journal-food': {
+      filename: 'da-nang-journal-food-ai.webp',
+      category: 'journal',
+      defaultPosition: '50% 50%',
+      aiArtwork: true,
+      alt: {
+        ko: '다낭 미식 일러스트 (AI 예시 이미지)',
+        vi: 'Minh họa ẩm thực Đà Nẵng (Ảnh minh họa AI)',
+      },
+      credit: {
+        photographer: 'AI Illustration · WEB-UX-26 Demo Reference (Not documentary photo)',
+        license: 'Internal Draft Preview Only',
+      },
+    },
+    'journal-resort': {
+      filename: 'da-nang-journal-resort-ai.webp',
+      category: 'journal',
+      defaultPosition: '50% 50%',
+      aiArtwork: true,
+      alt: {
+        ko: '다낭 리조트 휴양 일러스트 (AI 예시 이미지)',
+        vi: 'Minh họa khu nghỉ dưỡng ven biển Đà Nẵng (Ảnh minh họa AI)',
+      },
+      credit: {
+        photographer: 'AI Illustration · WEB-UX-26 Demo Reference (Not documentary photo)',
+        license: 'Internal Draft Preview Only',
+      },
+    },
+    'journal-golf': {
+      filename: 'da-nang-journal-golf-ai.webp',
+      category: 'journal',
+      defaultPosition: '50% 48%',
+      aiArtwork: true,
+      alt: {
+        ko: '다낭 골프 코스 일러스트 (AI 예시 이미지)',
+        vi: 'Minh họa sân golf Đà Nẵng (Ảnh minh họa AI)',
+      },
+      credit: {
+        photographer: 'AI Illustration · WEB-UX-26 Demo Reference (Not documentary photo)',
+        license: 'Internal Draft Preview Only',
+      },
+    },
+    'journal-hoi-an': {
+      filename: 'da-nang-journal-hoi-an-ai.webp',
+      category: 'journal',
+      defaultPosition: '50% 46%',
+      aiArtwork: true,
+      alt: {
+        ko: '호이안 올드타운 일러스트 (AI 예시 이미지)',
+        vi: 'Minh họa phố cổ Hội An (Ảnh minh họa AI)',
+      },
+      credit: {
+        photographer: 'AI Illustration · WEB-UX-26 Demo Reference (Not documentary photo)',
+        license: 'Internal Draft Preview Only',
+      },
+    },
+    'journal-culture': {
+      filename: 'da-nang-journal-culture-ai.webp',
+      category: 'journal',
+      defaultPosition: '50% 48%',
+      aiArtwork: true,
+      alt: {
+        ko: '다낭 문화와 유산 일러스트 (AI 예시 이미지)',
+        vi: 'Minh họa văn hóa và di sản Đà Nẵng (Ảnh minh họa AI)',
+      },
+      credit: {
+        photographer: 'AI Illustration · WEB-UX-26 Demo Reference (Not documentary photo)',
+        license: 'Internal Draft Preview Only',
+      },
+    },
+    'journal-transport': {
+      filename: 'da-nang-journal-transport-ai.webp',
+      category: 'journal',
+      defaultPosition: '50% 50%',
+      aiArtwork: true,
+      alt: {
+        ko: '다낭 이동과 여행 팁 일러스트 (AI 예시 이미지)',
+        vi: 'Minh họa di chuyển và kinh nghiệm du lịch Đà Nẵng (Ảnh minh họa AI)',
+      },
+      credit: {
+        photographer: 'AI Illustration · WEB-UX-26 Demo Reference (Not documentary photo)',
+        license: 'Internal Draft Preview Only',
+      },
+    },
   },
 });
 

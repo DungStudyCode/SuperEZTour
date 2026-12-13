@@ -1,7 +1,19 @@
 # Active Tasks
 
-### SHARED-CURRENCY-01 · WEB_AGENT · IN_PROGRESS
-Currency policy, product pricing, snapshot, display and migration 035. Single writer.
+### PQ-MORE-TOURS · WEB_AGENT · IN_PROGRESS
+Nhập hai tour Phú Quốc qua Admin và Shared Media, không sửa tour cũ.
+
+### HOME-SERVICE-IMAGES · WEB_AGENT · REVIEW
+2026-12-13 · Triển khai gói `SuperEZ-Homepage-Service-Images.zip` cho Homepage (`/`): thay mới 6 ảnh WebP (`1024×1024`, ảnh minh họa AI) cho nhóm dịch vụ `#product-collection` (`Tour riêng` #1, `Daily Tour` #2, `Lưu trú` #3, `Golf` #4, `Vé tham quan` #5, `Xe` #6; giữ nguyên taxonomy dùng chung, routing Marketplace và 4 mục còn lại), gỡ `<ProductCollectionWebGL />` (3D floating objects/canvas overlay trên ảnh) trong khi giữ hover tilt nhẹ, gỡ thanh tiến trình màu cam `.navbar-scroll-progress` ngay dưới navbar riêng Homepage (`hideScrollProgress`, không ảnh hưởng trang khác). Xác minh `@superez/web` production build PASS, 39/39 unit test PASS, Chrome 6 viewport × KO/VI (`0` `overflowX`/`pageErrors`/asset lỗi, `0` canvas trên `#product-collection`, `0` progress bar trên Home, giữ nguyên trên `/marketplace`). Chưa deploy Production.
+
+### DN-TOUR-IMPORT · WEB_AGENT · PUBLISHED
+Đã xuất bản hai tour Đà Nẵng 4N3Đ và 3N2Đ qua Admin, 50 hoạt động và 12 ảnh Shared Media. Kiểm tra giá gói, My Trip và mở tư vấn, không gửi lead.
+
+### SHARED-MAP-01 · WEB_AGENT · DEPLOYED
+SHARED-MAP-01 · 4c9e6f5 — Đã gỡ bản đồ và geocoding trên Web, Admin và API. Không chạy migration. Giữ địa chỉ, điểm tham quan và dữ liệu lịch sử. 150 kiểm thử đạt. Chrome KO/VI trên localhost và superez.site, 10 điểm đến. Đã gỡ biến MapTiler. Chưa thu hồi khóa phía nhà cung cấp do chưa có phiên đăng nhập.
+
+### SHARED-CURRENCY-01 · WEB_AGENT · DEPLOYED
+Migration 035, API và Admin e1e927e, Web 300d08d. Giá bán Ba Na Hills theo gói đã xác minh KO/VI.
 
 ### TPMS-GOLF-03 · WEB_AGENT · DEPLOYED
 752c192 · MapTiler Streets đã phát hành Admin và Web, kiểm tra 1440/390 px.
@@ -22,6 +34,14 @@ WEB_AGENT · OPEN · Revision 11, Owner duyệt mở bán 19.900.000 VND/đoàn 
 WEB_AGENT · PUBLISHED · Revision 7, đóng bán. Owner duyệt công khai, đoàn 2–4 là giả định cho hành trình tham khảo. Chrome ẩn danh KO/VI tải đủ 15 ảnh.
 
 WEB_AGENT · DONE · Tour riêng Phú Quốc 4N3Đ đã nhập qua Admin Catalog. Một bản nháp revision 5, 37 hoạt động, 15 ảnh, 19.900.000 VND/đoàn. Đối chiếu Admin và Customer Preview KO/VI.
+
+### WEB-UX-26
+
+WEB_AGENT · REVIEW · 2026-12-13 · **WEB-UX-26_READY_FOR_OWNER_UI_UX_AND_CONTENT_REVIEW**. Triển khai full-stack Signature Travel Journal dùng chung 10 điểm đến (khởi tạo dữ liệu Đà Nẵng: 24 bài KO/VI + 8 chuyên mục từ `articles.json`, giữ nguyên `DRAFT` & `publishedAt = null`): PostgreSQL migration `036_blog_journal_cms.sql`, idempotent importer + XSS sanitizer, Fastify Public & Admin Blog CMS API, Admin Blog CMS (`/admin/blog`), Customer Blog & Article Detail (`/destinations/:slug/blog`, `/destinations/:slug/blog/:articleSlug`, `/blog`, `/blog/:slug`) tích hợp Shared Navbar/`SharedSignatureBrandEnding`/Live Shared Catalog/SEO/Lightbox/TOC/Reading Progress, đăng ký 8 ảnh minh họa AI vào `DA_NANG_MEDIA_REGISTRY` (phẳng 1-1). Xác minh PostgreSQL 17 integration test PASS, 9/9 unit test PASS, build API/Admin/Web PASS, Chrome 6 viewport + KO/VI PASS. Chưa xuất bản và chưa deploy Production. [Báo cáo](../docs/reports/web/WEB-UX-26_SIGNATURE-TRAVEL-JOURNAL_REPORT.md).
+
+### WEB-UX-17
+
+WEB_AGENT · REVIEW · 2026-12-13 · **WEB-UX-17_COMMERCE_OVERVIEW_READY_FOR_OWNER_UI_UX_REVIEW**. Triển khai PA4 Hybrid Commerce Experience cho trang Khám phá dịch vụ Đà Nẵng (`/destinations/da-nang/itinerary`) với nền tảng `CommerceHub/` tái sử dụng cho 10 điểm đến, kết nối 100% Shared Catalog canonical API: Compact Hero + live search + 5 quick chips, Signature 6-Category Image Navigation + Sticky Service Bar, Commerce Overview (Signature Private Tours 50/50 với flagship `tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d`, Signature Golf ưu tiên `ba-na-hills-golf-club`, Recommended Itineraries editorial, Curated Collections tách bạch `inquiry` với `closed`/`illustrative`), 6 Category Explorer không reload (`?category=...` + Browser Back/Forward + legacy `#hash`), Quick Preview Drawer lazy-load canonical API + My Trip + Consultation. Chrome xác minh 6 viewport + KO/VI (`0` `overflowX`/`pageErrors`/broken images), 7/7 test & `@superez/web` production build PASS. Chưa deploy Production. [Báo cáo](../docs/reports/web/WEB-UX-17_DA-NANG-COMMERCE-HUB_REPORT.md).
 
 ### WEB-UX-16
 

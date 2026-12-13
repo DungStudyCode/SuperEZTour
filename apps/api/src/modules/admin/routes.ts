@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { registerManagedLeadRoutes } from '../admin-leads/routes.ts';
+import { registerAdminBlogRoutes } from '../blog/routes.ts';
 import { registerNotifications } from '../notifications/routes.ts';
 import type { Config } from '../../config/env.ts';
 import { transaction } from '../../database/pool.ts';
@@ -397,6 +398,8 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       (request,_reply,actor)=>inside(request,actor!,true,(db,current)=>
         unpublishProduct(db,current.id,id(request),(request.body as {revision:number}).revision)));
   }
+
+  registerAdminBlogRoutes(route, pool, inside);
 
   if (leads) {
     const managedRoute: import('../admin-leads/routes.ts').LeadRoute=(method,url,input,response,handler)=>{

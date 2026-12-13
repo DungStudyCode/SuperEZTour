@@ -65,6 +65,11 @@ export function getDestinationItineraryPath(slug) {
   return `/destinations/${canonical}/itinerary`;
 }
 
+export function getDestinationBlogPath(slug) {
+  const canonical = normalizeDestinationSlug(slug) || 'da-nang';
+  return `/destinations/${canonical}/blog`;
+}
+
 /**
  * Preserves legacy hash links after separating Discovery and Itinerary & Commerce:
  * - `/destinations/da-nang#accommodation` -> `/destinations/da-nang/itinerary#accommodation`
@@ -87,6 +92,10 @@ export function resolveDestinationHashRedirect(slug, mode, rawHash = '') {
     cleanHash = String(rawHash || '').replace(/^#/, '').trim();
   }
   if (!cleanHash) return null;
+
+  if (cleanHash === 'journal' && (mode === 'discovery' || mode === 'itinerary')) {
+    return getDestinationBlogPath(canonical);
+  }
 
   if (mode === 'discovery' && ITINERARY_SECTION_HASHES[cleanHash]) {
     const mapped = ITINERARY_SECTION_HASHES[cleanHash];
@@ -113,6 +122,11 @@ export function matchesDestinationPathname(pathname, matchPaths = []) {
   const normalizedPath = String(pathname || '').replace(/\/+$/, '').toLowerCase() || '/';
   return matchPaths.some((candidate) => {
     const normalizedCandidate = String(candidate || '').replace(/\/+$/, '').toLowerCase() || '/';
-    return normalizedPath === normalizedCandidate;
+    if (normalizedPath === normalizedCandidate) return true;
+    // Allow nested article detail routes under `/blog/:articleSlug` to highlight Blog nav
+    if (normalizedCandidate.endsWith('/blog') && normalizedPath.startsWith(`${normalizedCandidate}/`)) {
+      return true;
+    }
+    return false;
   });
 }

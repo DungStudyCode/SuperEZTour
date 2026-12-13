@@ -23,6 +23,8 @@ const Employees=lazy(()=>import('./features/employees/Employees').then(m=>({defa
 const ProductList=lazy(()=>import('./features/products/ProductList').then(m=>({default:m.ProductList})));
 const ProductEditor=lazy(()=>import('./features/products/ProductEditor').then(m=>({default:m.ProductEditor})));
 const AccommodationPreview=lazy(()=>import('./features/products/accommodation/AccommodationPreview'));
+const BlogListPage=lazy(()=>import('./features/blog/BlogCms').then(m=>({default:m.BlogListPage})));
+const BlogEditorPage=lazy(()=>import('./features/blog/BlogCms').then(m=>({default:m.BlogEditorPage})));
 const cache=new QueryClient({defaultOptions:{queries:{staleTime:20000,refetchOnWindowFocus:false,
  retry:(n,error)=>n<1&&error instanceof AdminError&&(error.status===503||error.code==='NETWORK'||error.code==='TIMEOUT')},mutations:{retry:false}}});
 function Guard(){
@@ -51,6 +53,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(<QueryClientProvide
  <Route path="products/accommodation/:productId/preview" element={<AdminOnly><AccommodationPreview/></AdminOnly>}/>
  <Route path="products/:category/:productId" element={<AdminOnly><ProductEditor/></AdminOnly>}/>
  <Route path="media" element={<AdminOnly><MediaLibraryPage/></AdminOnly>}/>
+ <Route path="blog" element={<AdminOnly><BlogListPage/></AdminOnly>}/>
+ <Route path="blog/new" element={<AdminOnly><BlogEditorPage/></AdminOnly>}/>
+ <Route path="blog/:articleId" element={<AdminOnly><BlogEditorPage/></AdminOnly>}/>
  {deferred.filter(item=>item.path!=='/media').map(item=><Route key={item.path} path={item.path.slice(1)} element={<AdminOnly><ComingSoon title={item.label} description={item.description}/></AdminOnly>}/>)}
  <Route path="forbidden" element={<StateView kind="error" message="Bạn không có quyền xem trang này."/>}/><Route path="*" element={<StateView kind="error" message="Không tìm thấy trang."/>}/></Route></Route>
  </Routes></Suspense></BrowserRouter></SessionProvider></LocaleProvider></QueryClientProvider>);

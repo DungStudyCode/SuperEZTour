@@ -162,9 +162,42 @@ export function canAddProductToMyTrip(product) {
   return Boolean(
     product &&
       !product.illustrative &&
+      !product.previewHref &&
       ['open', 'inquiry'].includes(product.salesStatus) &&
-      Number.isInteger(product.revision)
+      Boolean(product.slug && product.id)
   );
+}
+
+/**
+ * Converts optional rich-text API fields to clean plain prose for customer cards/drawers
+ * and removes internal localhost/acceptance-test phrasing per Customer UI standard.
+ */
+export function sanitizeCustomerText(raw, fallback = '') {
+  if (!raw || typeof raw !== 'string') return fallback;
+  const plain = raw
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/p>\s*<p[^>]*>/gi, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!plain) return fallback;
+
+  // Strip sentences that leak internal acceptance/localhost/demo phrasing
+  const cleanedSentences = plain
+    .split(/(?<=[.!?])\s+/)
+    .filter(
+      (s) =>
+        !/localhost|nghiệm thu|chương trình mẫu để|acceptance|test fixture|demo only/i.test(s)
+    )
+    .join(' ')
+    .trim();
+
+  return cleanedSentences || fallback;
 }
 
 export function classifyHubCategory(product) {

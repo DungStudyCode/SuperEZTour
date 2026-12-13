@@ -16,7 +16,7 @@ import {
   ResortVillaIcon,
 } from '../../../../components/common/SignatureIcons';
 import PrivateTourTravelJournal from './PrivateTourTravelJournal';
-import InteractiveSignatureJourney from './InteractiveSignatureJourney';
+import SignatureItineraryViewer from '../SignatureItineraryViewer';
 import SignatureServiceComparison from './SignatureServiceComparison';
 import SignaturePolicyNavigator from './SignaturePolicyNavigator';
 import SignatureConciergeCta from './SignatureConciergeCta';
@@ -864,7 +864,7 @@ export default function getPrivateTourExperience(rawProduct) {
   const candidates = [
     { id: 'overview', label: catCopy.overview ?? labels.overview, Content: TourOverview, visible: true, hideHeading: true },
     { id: 'packages', label: catCopy.packages ?? labels.packages, Content: TourPackages, visible: Boolean(tour?.packages?.length) },
-    { id: 'itinerary', label: catCopy.itinerary ?? labels.itinerary, Content: InteractiveSignatureJourney, visible: hasItinerary, hideHeading: true },
+    { id: 'itinerary', label: catCopy.itinerary ?? labels.itinerary, Content: SignatureItineraryViewer, visible: hasItinerary, hideHeading: true },
     { id: 'services', label: catCopy.services ?? labels.services, Content: TourServices, visible: Boolean(tour?.services || tour?.packages?.some(item => item.services)) },
     {
       id: 'inclusions',
