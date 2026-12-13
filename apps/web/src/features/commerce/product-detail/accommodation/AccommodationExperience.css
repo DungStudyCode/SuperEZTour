@@ -142,38 +142,6 @@
   margin-top: 2px;
 }
 
-.sig-location-editorial {
-  padding: 26px 28px;
-  border-radius: 18px;
-  background: linear-gradient(155deg, #fbf9f4 0%, #f3ede2 100%);
-  border: 1px solid rgba(166, 124, 61, 0.24);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.sig-location-editorial h3 {
-  margin: 0;
-  font-size: 1.2rem;
-  color: #16221e;
-}
-
-.sig-location-address {
-  margin: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  font-size: 0.92rem;
-  line-height: 1.6;
-  color: #364540;
-}
-
-.sig-location-address svg {
-  color: #a67c3d;
-  flex-shrink: 0;
-  margin-top: 3px;
-}
-
 .sig-arrival-times {
   margin: 4px 0 0;
   padding-top: 14px;
@@ -195,22 +163,6 @@
   font-size: 1.02rem;
   font-weight: 700;
   color: #16221e;
-}
-
-.sig-map-btn {
-  margin-top: 4px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 10px 16px;
-  border-radius: 999px;
-  background: #ffffff;
-  border: 1px solid rgba(22, 34, 30, 0.18);
-  color: #16221e;
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-decoration: none;
 }
 
 /* Pill Tabs */
@@ -1635,86 +1587,12 @@
   font-weight: 600;
 }
 
-/* Section 05: Dedicated Location & Discovery Stage */
-.sig-location-stage {
-  display: grid;
-  grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.35fr);
-  gap: 24px;
-  align-items: stretch;
-}
-
-.sig-location-info-panel {
-  padding: 28px;
-  border-radius: 18px;
-  background: linear-gradient(155deg, #fbf9f4 0%, #f3ede2 100%);
-  border: 1px solid rgba(166, 124, 61, 0.24);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  align-items: flex-start;
-}
-
-.sig-location-info-panel h3 {
-  margin: 0;
-  font-size: 1.25rem;
-  color: #16221e;
-}
-
-.sig-location-map-panel {
-  border-radius: 18px;
-  overflow: hidden;
-  min-height: 280px;
-  border: 1px solid rgba(22, 34, 30, 0.1);
-  background: #f5f2eb;
-}
-
-.sig-location-map-panel iframe {
-  width: 100%;
-  height: 100%;
-  min-height: 280px;
-  border: 0;
-  display: block;
-}
-
-.sig-map-placeholder {
-  width: 100%;
-  height: 100%;
-  min-height: 280px;
-  padding: 32px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 10px;
-  background: linear-gradient(145deg, #f7f4ec 0%, #ede7da 100%);
-  color: #364540;
-}
-
-.sig-map-placeholder svg {
-  color: #a67c3d;
-}
-
-.sig-map-placeholder strong {
-  font-size: 1.05rem;
-  color: #16221e;
-}
-
-.sig-map-placeholder p {
-  margin: 0;
-  max-width: 380px;
-  font-size: 0.84rem;
-  line-height: 1.6;
-  color: #5c6b66;
-}
-
 .sig-consultation-wrap {
   margin-top: 24px;
 }
 
 @media (max-width: 1024px) {
-  .sig-overview-editorial.has-collage,
-  .sig-location-stage {
+  .sig-overview-editorial.has-collage {
     grid-template-columns: 1fr;
   }
 }
