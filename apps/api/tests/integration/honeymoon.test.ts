@@ -7,7 +7,8 @@ import {grantCatalogDraftRuntime} from '../../src/modules/admin/catalog-draft-gr
 import {bootstrap} from '../../src/modules/admin/bootstrap.ts';
 import {migrate} from '../../src/database/migrate.ts';
 import {transaction} from '../../src/database/pool.ts';
-import {savePackage,packageRead} from '../../src/modules/admin/honeymoon.ts';
+import {savePackage,packageRead,decodePackage} from '../../src/modules/admin/honeymoon.ts';
+import {gzipSync} from 'node:zlib';
 import {snapshotMyTrip} from '../../src/modules/leads/my-trip.ts';
 import {buildApp} from '../../src/app.ts';
 import {testConfig} from '../fixtures/setup.ts';
@@ -49,7 +50,10 @@ test('Honeymoon isolated catalog, revisions, CRM and replay',async()=>{
   const legacyId=randomUUID();
   await pool.query("INSERT INTO superez_catalog.products(id,category_id,slug,primary_destination_id) VALUES($1,'private-tours','sig-tour-honeymoon-isolated','phu-quoc')",[legacyId]);
   const legacy=await packageRead(runtime,legacyId);
-  const converted=await transaction(runtime,db=>savePackage(db,actor,{...legacy,...create}));
+  const compress=(data:unknown)=>({gzip:gzipSync(JSON.stringify(data)).toString('base64')});
+  assert.throws(()=>decodePackage({gzip:'bad'}));
+  assert.throws(()=>decodePackage(compress({document:'x'.repeat(524288)})));
+  const converted=await transaction(runtime,db=>savePackage(db,actor,compress({...legacy,...create})));
   assert.equal(converted.id,legacyId);
   const legacyResponse=await app.inject({url:'/api/v1/catalog/products/'+converted.slug});
   assert.equal(legacyResponse.json().honeymoon.nights,1);

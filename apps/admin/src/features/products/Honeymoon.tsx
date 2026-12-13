@@ -12,6 +12,15 @@ import './daily-tour/dailyTourAdmin.css';
 import './honeymoonAdmin.css';
 
 type Data=Record<string,any>;
+// The shared Admin ingress accepts 16 KiB. Compress bilingual text and repeated media references together.
+async function packageBody(record:Data){
+ const body=new Blob([JSON.stringify(record)]);
+ if(body.size<=16384)return record;
+ const gzip=body.stream().pipeThrough(new CompressionStream('gzip'));
+ const bytes=new Uint8Array(await new Response(gzip).arrayBuffer());
+ if(bytes.length>12270)throw new RangeError('package size');
+ return {gzip:btoa(String.fromCharCode(...bytes))};
+}
 const root='/catalog/honeymoon',home='/products/honeymoon';
 const media=(id:string)=>'/api/v1/admin/catalog/media/'+id;
 const preview=(id:string,l:string)=>'/marketplace/admin-preview/catalog/'+id+'?category=honeymoon&lang='+l;
@@ -90,10 +99,12 @@ export function HoneymoonEditor({id}:{id?:string}){
  async function save(){
    lock(true);report(null);mark('');tell('');
    try{
-     const {data}=await api.write<Data>(root,'honeymoon',record);
+     const {data}=await api.write<Data>(root,'honeymoon',await packageBody(record));
      client.setQueryData(['honeymoon',data.id],data);void client.invalidateQueries({queryKey:['honeymoon'],exact:true});
      setRecord(data);edit(false);tell(t('Đã lưu','저장됨'));if(!id)nav(home+'/'+data.id,{replace:true});
-   }catch(e){report(e);if(e instanceof AdminError&&e.fields.length){
+   }catch(e){
+     if(e instanceof RangeError){tell(t('Nội dung quá dài. Rút gọn mô tả hoặc giảm số ảnh trong album.','내용이 너무 깁니다. 설명이나 앨범 사진 수를 줄여 주세요.'));return}
+     report(e);if(e instanceof AdminError&&e.fields.length){
      const p=e.fields[0].path;mark(p);
      const index=['','gallery|coverId','experiences','days','includes|excludes|faq|policies','labels|maxLength|stays|occasions','internal|supplier','publication|salesStatus'].findIndex(x=>x&&new RegExp('^('+x+')').test(p));
      change(Math.max(index,0));tell(t('Kiểm tra mục đã đánh dấu và nội dung KO/VI.','표시된 항목과 번역을 확인하세요.'));

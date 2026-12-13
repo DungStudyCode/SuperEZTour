@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {gunzipSync} from 'node:zlib';
 import type {PoolClient} from 'pg';
 import {ApiError} from '../../shared/errors.ts';
 import {object,text,key} from '../catalog/daily-tour.ts';
@@ -22,8 +23,17 @@ export async function packageRead(db:DB,id:string,preview=false){
   const honeymoon=honeymoonDocument(document,false);
   return {id,slug,revision,salesStatus,categoryId:r.category_id,destinationIds:[honeymoon.destination],name:honeymoon.name,honeymoon};
 }
+export function decodePackage(raw:unknown){
+  const body=object(raw);
+  if(!Object.hasOwn(body,'gzip'))return body;
+  if(Object.keys(body).length!==1||typeof body.gzip!=='string'||body.gzip.length>16360)fail('document');
+  try{
+    const bytes=gunzipSync(Buffer.from(body.gzip,'base64'),{maxOutputLength:512*1024});
+    return object(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));
+  }catch{fail('document')}
+}
 export async function savePackage(db:PoolClient,actor:string,raw:unknown){
-  const x=object(raw),input=object(x.document),publication=text(x.publication,'publication'),sales=text(x.salesStatus,'salesStatus');
+  const x=decodePackage(raw),input=object(x.document),publication=text(x.publication,'publication'),sales=text(x.salesStatus,'salesStatus');
   if(!['published','unpublished','draft'].includes(publication)||!['open','inquiry','closed'].includes(sales))fail('publication');
   const d=honeymoonDocument(input,publication==='published');
   const document={...d,supplier:text(input.supplier,'supplier'),internal:text(input.internal,'internal',4000)};
