@@ -201,8 +201,8 @@ const LegacyQuoteForm = ({
     return t(
       'modal.notesPlaceholder',
       isKorean
-        ? '예: 5성급 호텔, 전담 가이드, 현지 미식 체험 등'
-        : 'Ví dụ: Khách sạn 5 sao, hướng dẫn viên chuyên tuyến, trải nghiệm ẩm thực...'
+        ? '예: 5성급 호텔, 전용 차량, 전담 가이드, 현지 미식 체험 등'
+        : 'Ví dụ: Khách sạn 5 sao, xe riêng, hướng dẫn viên chuyên tuyến, trải nghiệm ẩm thực...'
     );
   }, [draft.themeId, isKorean, t]);
 

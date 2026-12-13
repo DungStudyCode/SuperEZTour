@@ -82,7 +82,7 @@ export function parseBasis(input = '') {
 }
 
 export const basisKey = price => price.unit ? price.unit + (price.groupSize ? `-group-${price.groupSize}` : '') : '';
-export const basisUnits = Object.keys(labels).filter(unit => !unit.startsWith('vehicle-'));
+export const basisUnits = Object.keys(labels);
 
 export function listingQuery(params, locale) {
   const query = {};

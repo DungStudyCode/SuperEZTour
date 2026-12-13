@@ -1,4 +1,3 @@
-import { requireSelectableProduct } from '../commerce/customerVisibility.js';
 import { catalogPaths, readCatalog } from '../../pages/Marketplace/catalogClient';
 import { mediaUrl } from '../../pages/Marketplace/marketplaceData';
 import { normalizeConfiguration } from '@superez/contracts/my-trip';
@@ -22,7 +21,6 @@ export async function checkProduct(slug, productId, destinationId, signal) {
 }
 
 export function createItem(product, destinationId, configuration = { kind: product.categoryId }) {
-  requireSelectableProduct(product);
   const normalized = normalizeConfiguration(product.categoryId, configuration);
   if (!normalized) throw new Error('Invalid service selection');
   const now = new Date().toISOString();

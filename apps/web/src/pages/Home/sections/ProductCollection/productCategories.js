@@ -1,4 +1,3 @@
-import { customerCategoryVisible } from '../../../../features/commerce/customerVisibility.js';
 const categories = [
   {
     id: 'private-tours',
@@ -70,7 +69,7 @@ const categories = [
 export const productCategories = categories.map(({ id, navigation = null, ...category }) => ({
   id,
   image: `/assets/home/product-collection/${id}.jpg`,
-  visible: customerCategoryVisible(id),
+  visible: true,
   saleStatus: 'not-open',
   ...category,
   navigation,

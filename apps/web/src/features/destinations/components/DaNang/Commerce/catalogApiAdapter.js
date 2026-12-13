@@ -1,4 +1,3 @@
-import { customerProductVisible } from '../../../../commerce/customerVisibility.js';
 /**
  * Official Catalog API -> Destination Commerce Adapter
  *
@@ -58,12 +57,12 @@ const COLLECTION_META = Object.freeze({
     category: 'ESSENTIAL',
     categoryIds: ['private-transport', 'local-guides'],
     title: {
-      ko: '다낭 여행 필수 서비스',
-      vi: 'Dịch vụ thiết yếu tại Đà Nẵng',
+      ko: '다낭 전용 차량 · 전담 가이드',
+      vi: 'Xe Riêng & Hướng Dẫn Viên Đà Nẵng',
     },
     subtitle: {
-      ko: '공항 패스트트랙부터 현지 가이드까지',
-      vi: 'Fast Track sân bay và hướng dẫn viên đồng hành',
+      ko: '공항 픽업부터 전 일정 전용 차량 및 현지 가이드 케어',
+      vi: 'Đưa đón sân bay, xe riêng và hướng dẫn viên đồng hành',
     },
   },
 });
@@ -211,7 +210,6 @@ function mapCatalogDtoToCommerceProduct(dto, collectionCategory) {
 export function createLiveCatalogRepository(destinationId, apiItems = []) {
   const destinationFiltered = (Array.isArray(apiItems) ? apiItems : []).filter(
     (item) =>
-      customerProductVisible(item) &&
       Array.isArray(item.destinationIds) &&
       item.destinationIds.includes(destinationId)
   );

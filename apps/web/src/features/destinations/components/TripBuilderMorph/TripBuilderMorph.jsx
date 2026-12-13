@@ -388,7 +388,7 @@ const TripBuilderMorph = ({ destinationConfig }) => {
       `${tr('기간', 'Thời gian')}: ${tripState.durationDays}N${tripState.durationDays - 1}Đ`,
       `${tr('인원', 'Quy mô')}: ${tripState.adultsCount} ${tr('성인', 'người lớn')}${tripState.childrenCount > 0 ? `, ${tripState.childrenCount} ${tr('아동', 'trẻ em')}` : ''}`,
       `${tr('숙소', 'Lưu trú')}: ${selectedAccommodationLabel}`,
-      ...(tripState.transportType ? [`${tr('차량', 'Xe riêng')}: ${selectedTransportLabel}`] : []),
+      `${tr('차량', 'Xe riêng')}: ${selectedTransportLabel}`,
       `${tr('가이드', 'HDV')}: ${selectedGuideLabel}`,
       `${tr('항공권', 'Vé máy bay')}: ${selectedFlightLabel}`,
       selectedAttractionNames.length > 0
@@ -475,7 +475,7 @@ const TripBuilderMorph = ({ destinationConfig }) => {
           </div>
         </div>
 
-        {tripState.transportType && <div className="td-sum-row">
+        <div className="td-sum-row">
           <Car size={14} className="td-sum-icon" aria-hidden="true" />
           <div>
             <span className="td-sum-lbl">{tr('전용 차량', 'Xe riêng')}</span>
@@ -483,7 +483,7 @@ const TripBuilderMorph = ({ destinationConfig }) => {
               {selectedTransportLabel}
             </strong>
           </div>
-        </div>}
+        </div>
 
         <div className="td-sum-row">
           <UserCheck size={14} className="td-sum-icon" aria-hidden="true" />
@@ -770,7 +770,7 @@ const TripBuilderMorph = ({ destinationConfig }) => {
 
                   {/* Compact Sub-tabs for the 4 Service Groups */}
                   <div className="td-service-tabs" role="tablist">
-                    {SERVICE_TABS.filter(tab => tab.id !== 'transport').map((tab) => {
+                    {SERVICE_TABS.map((tab) => {
                       const TabIcon = tab.Icon;
                       const isCurrent = activeServiceTab === tab.id;
                       const isChosen = serviceStatusMap[tab.id];
@@ -893,11 +893,11 @@ const TripBuilderMorph = ({ destinationConfig }) => {
                         {(isKorean
                           ? [
                               { id: 'dedicated', title: '1:1 전담 프라이빗 가이드', desc: '문화 해설, 사진 촬영, 명소 우선 입장 지원' },
-                              { id: 'none', title: '가이드 미포함', desc: '자유로운 독립 일정 선호' },
+                              { id: 'none', title: '가이드 미포함 (전용 차량 & 기사님만)', desc: '자유로운 독립 일정 선호' },
                             ]
                           : [
                               { id: 'dedicated', title: 'Hướng dẫn viên riêng chuyên tuyến', desc: 'Thuyết minh văn hóa, hỗ trợ chụp ảnh, sắp xếp vé ưu tiên' },
-                              { id: 'none', title: 'Không cần HDV', desc: 'Ưu tiên tự do khám phá theo nhịp riêng' },
+                              { id: 'none', title: 'Không cần HDV (Chỉ xe riêng & tài xế)', desc: 'Ưu tiên tự do khám phá theo nhịp riêng' },
                             ]
                         ).map((g) => {
                           const active = tripState.guideOption === g.id;
@@ -960,12 +960,12 @@ const TripBuilderMorph = ({ destinationConfig }) => {
                         {(isKorean
                           ? [
                               { id: 'need_support', title: '왕복 항공권 예약 지원 요청', desc: '최적 시간대 안내 및 공항 픽업 연계' },
-                              { id: 'have_ticket', title: '항공권 개별 발권 완료', desc: '도착 시간에 맞춰 일정 조율' },
+                              { id: 'have_ticket', title: '항공권 개별 발권 완료', desc: '도착 시간에 맞춰 공항 픽업만 연결' },
                               { id: 'undecided', title: '일정 확정 후 추후 결정', desc: '견적 확인 후 항공권 결정' },
                             ]
                           : [
                               { id: 'need_support', title: 'Cần hỗ trợ đặt vé máy bay khứ hồi', desc: 'Tư vấn giờ bay đẹp kết nối đón sân bay' },
-                              { id: 'have_ticket', title: 'Đã tự đặt vé máy bay', desc: 'Sắp xếp lịch trình theo giờ đến' },
+                              { id: 'have_ticket', title: 'Đã tự đặt vé máy bay', desc: 'Chỉ cần xe riêng đón theo giờ hạ cánh' },
                               { id: 'undecided', title: 'Chưa quyết định (Tư vấn sau)', desc: 'Xem lịch trình trước rồi mới đặt vé' },
                             ]
                         ).map((f) => {

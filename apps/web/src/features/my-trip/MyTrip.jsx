@@ -953,7 +953,7 @@ export default function MyTrip() {
               <h2>{tr('나만의 베트남 여정을 시작해 보세요', 'Bắt đầu hành trình riêng của bạn')}</h2>
               <p>
                 {tr(
-                  '여러 목적지의 투어, 숙소, 스파를 한곳에 담아 예상 비용을 확인하고 1:1 상담을 받아보세요.',
+                  '여러 목적지의 투어, 숙소, 차량, 스파를 한곳에 담아 예상 비용을 확인하고 1:1 상담을 받아보세요.',
                   'Lưu dịch vụ từ nhiều điểm đến Việt Nam, theo dõi chi phí dự kiến và nhận tư vấn 1:1 từ Super EZ Tour.'
                 )}
               </p>
@@ -1325,7 +1325,7 @@ export default function MyTrip() {
                       <div className="mt-empty-services">
                         <p>
                           {tr(
-                            '아직 담은 서비스가 없습니다. 원하는 투어·숙소를 추가하거나, 서비스 없이 바로 맞춤 상담을 요청하실 수 있습니다.',
+                            '아직 담은 서비스가 없습니다. 원하는 투어·숙소·차량을 추가하거나, 서비스 없이 바로 맞춤 상담을 요청하실 수 있습니다.',
                             'Chưa có dịch vụ nào trong chuyến đi. Thêm dịch vụ vào chuyến đi hoặc gửi yêu cầu tư vấn chung.'
                           )}
                         </p>
