@@ -9,5 +9,6 @@ export interface CurrencyPolicy {revision:number;rate:number;step:number}
 export function displayMoney(amount:number,currency:string,locale:string,policy:CurrencyPolicy|null,units?:number):{currency:string;amount:number};
 export function tripUnits(item:object):number;
 
-export function addGolfRelief(map:object):void;
+export function golfMapStyle(key?:string,fallback?:boolean):string;
+export function addGolfRelief(map:object,streets?:boolean):void;
 export function showGolfRelief(map:object,enabled:boolean):void;

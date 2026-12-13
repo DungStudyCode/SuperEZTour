@@ -82,4 +82,4 @@ export function displayMoney(amount,currency,locale,policy,units=1){
  return Number.isSafeInteger(result)&&result>0?{amount:result,currency:target}:source;
 }
 
-export {addGolfRelief,showGolfRelief} from './terrain.js';
+export {golfMapStyle,addGolfRelief,showGolfRelief} from './terrain.js';
