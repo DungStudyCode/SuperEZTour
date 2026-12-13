@@ -107,7 +107,7 @@ export const DA_NANG_CLIMATE_DATA = Object.freeze({
       ariaLabel: '다낭 시그니처 기후 익스플로러',
       navAria: '다낭 기후 이야기 빠른 이동',
       skipLabel: '건너뛰기',
-      skipAria: '기후 가이드를 건너뛰고 명소 지도로 이동',
+      skipAria: '기후 가이드를 건너뛰고 명소 소개로 이동',
       navLabels: ['계절의 시작', '월별 기후', '맞춤 시기', '여행 준비'],
 
       opening: {
@@ -171,7 +171,7 @@ export const DA_NANG_CLIMATE_DATA = Object.freeze({
       ariaLabel: 'Khám phá khí hậu Đà Nẵng theo mùa',
       navAria: 'Điều hướng nhanh bốn phân cảnh khí hậu Đà Nẵng',
       skipLabel: 'Bỏ qua',
-      skipAria: 'Bỏ qua phần khí hậu và chuyển tới bản đồ khám phá',
+      skipAria: 'Bỏ qua phần khí hậu và chuyển tới các điểm tham quan',
       navLabels: ['Mở đầu', 'Khí hậu 12 tháng', 'Chọn mùa lý tưởng', 'Chuẩn bị hành lý'],
 
       opening: {

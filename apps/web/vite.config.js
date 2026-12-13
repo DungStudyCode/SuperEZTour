@@ -38,9 +38,6 @@ export default defineConfig(() => {
         },
       },
     ],
-    optimizeDeps: {
-      exclude: ['maplibre-gl'],
-    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

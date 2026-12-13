@@ -173,16 +173,6 @@ function toPair(raw, koKey, viKey) {
   return { ko: String(koKey ?? '').trim(), vi: String(viKey ?? '').trim() };
 }
 
-function normalizeCoordinates(rawCoords, latRaw, lngRaw) {
-  const lat = Number(rawCoords?.lat ?? latRaw);
-  const lng = Number(rawCoords?.lng ?? lngRaw);
-  const hasRaw = (rawCoords?.lat != null && rawCoords?.lng != null) || (String(latRaw ?? '').trim() !== '' && String(lngRaw ?? '').trim() !== '');
-  if (!hasRaw || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-    return null;
-  }
-  return { lat, lng };
-}
-
 function normalizeNearbyPlace(place, index) {
   if (!place || typeof place !== 'object') return null;
   const name = place.name ? toPair(place.name) : toPair(null, place.nameKo, place.nameVi);
@@ -196,7 +186,6 @@ function normalizeNearbyPlace(place, index) {
     distanceKm: distanceKmNum != null && Number.isFinite(distanceKmNum) && distanceKmNum > 0 ? distanceKmNum : null,
     travelMinutes: travelMinutesNum != null && Number.isFinite(travelMinutesNum) && travelMinutesNum > 0 ? Math.round(travelMinutesNum) : null,
     travelMode: place.travelMode === 'drive' || place.travelMode === 'walk' ? place.travelMode : null,
-    coordinates: normalizeCoordinates(place.coordinates, place.latitude, place.longitude),
   };
 }
 
@@ -206,9 +195,6 @@ function normalizeProperty(rawProp) {
   const starRating = rawProp.starRating ? String(rawProp.starRating) : '';
   const district = toPair(rawProp.district, rawProp.districtKo, rawProp.district);
   const address = toPair(rawProp.address, rawProp.addressKo, rawProp.address);
-  const coordinates = normalizeCoordinates(rawProp.coordinates, rawProp.latitude, rawProp.longitude);
-  const latitude = coordinates ? String(coordinates.lat) : '';
-  const longitude = coordinates ? String(coordinates.lng) : '';
   const nearbyPlaces = Array.isArray(rawProp.nearbyPlaces)
     ? rawProp.nearbyPlaces.map(normalizeNearbyPlace).filter(Boolean)
     : [];
@@ -231,7 +217,7 @@ function normalizeProperty(rawProp) {
 
   const hasAny = Boolean(
     type || starRating || district.ko || district.vi || address.ko || address.vi ||
-    coordinates || nearbyPlaces.length > 0 ||
+    nearbyPlaces.length > 0 ||
     checkInTime || checkOutTime || childPolicy.ko || childPolicy.vi ||
     extraBedPolicy.ko || extraBedPolicy.vi || cancellationNote.ko || cancellationNote.vi,
   );
@@ -242,9 +228,6 @@ function normalizeProperty(rawProp) {
     starRating,
     district,
     address,
-    coordinates,
-    latitude,
-    longitude,
     nearbyPlaces,
     mediaRightsStatus,
     demoListing,

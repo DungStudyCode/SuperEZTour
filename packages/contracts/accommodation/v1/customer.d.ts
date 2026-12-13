@@ -57,11 +57,6 @@ export type AccommodationNearbyCategory =
 
 export type AccommodationTravelMode = 'drive' | 'walk';
 
-export interface AccommodationCoordinates {
-  lat: number;
-  lng: number;
-}
-
 export interface AccommodationNearbyPlace {
   id: string;
   name: AccommodationLocalized;
@@ -69,7 +64,6 @@ export interface AccommodationNearbyPlace {
   distanceKm: number | null;
   travelMinutes: number | null;
   travelMode: AccommodationTravelMode | null;
-  coordinates: AccommodationCoordinates | null;
 }
 
 export type AccommodationMediaRightsStatus = 'verified' | 'demo-licensed' | 'unverified';
@@ -79,7 +73,6 @@ export interface AccommodationCustomerProperty {
   starRating: string;
   address: AccommodationLocalized;
   district: AccommodationLocalized;
-  coordinates?: AccommodationCoordinates | null;
   nearbyPlaces?: AccommodationNearbyPlace[];
   mediaRightsStatus?: AccommodationMediaRightsStatus;
   demoListing?: boolean;
@@ -139,8 +132,6 @@ export type AccommodationProtectedPreview = Omit<AccommodationCustomerDetail, 'a
   property: Omit<AccommodationCustomerProperty, 'address' | 'district'> & {
     address: string;
     district: string;
-    latitude?: string;
-    longitude?: string;
   };
   relatedProducts: [];
 };

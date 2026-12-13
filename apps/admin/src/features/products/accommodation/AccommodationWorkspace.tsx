@@ -273,8 +273,8 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
           distanceKm: item.distanceKm != null && Number.isFinite(Number(item.distanceKm)) && Number(item.distanceKm) > 0 ? Number(item.distanceKm) : null,
           travelMinutes: item.travelMinutes != null && Number.isFinite(Number(item.travelMinutes)) && Number(item.travelMinutes) > 0 ? Math.round(Number(item.travelMinutes)) : null,
           travelMode: item.travelMode === 'drive' || item.travelMode === 'walk' ? item.travelMode : null,
-          latitude: item.latitude.trim(),
-          longitude: item.longitude.trim(),
+          latitude: item.latitude?.trim() ?? '',
+          longitude: item.longitude?.trim() ?? '',
         }));
       const accommodation = {
         profile: {
@@ -703,24 +703,6 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
                     onChange={e => setExtended(prev => ({ ...prev, addressKo: e.target.value }))}
                   />
                 </label>
-                <label className={css.field}>
-                  {t('Vĩ độ (Latitude)', '위도 (Latitude)')}
-                  <input
-                    disabled={locked}
-                    value={extended.latitude}
-                    placeholder="16.0149"
-                    onChange={e => setExtended(prev => ({ ...prev, latitude: e.target.value }))}
-                  />
-                </label>
-                <label className={css.field}>
-                  {t('Kinh độ (Longitude)', '경도 (Longitude)')}
-                  <input
-                    disabled={locked}
-                    value={extended.longitude}
-                    placeholder="108.2627"
-                    onChange={e => setExtended(prev => ({ ...prev, longitude: e.target.value }))}
-                  />
-                </label>
               </div>
 
               <div className={css.nearbyBlock}>
@@ -729,8 +711,8 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
                     <h3 className={css.nearbyTitle}><MapPin size={15} /> {t('Địa điểm lân cận & kết nối', '주변 주요 명소 및 접근성')}</h3>
                     <p className={css.fieldHint}>
                       {t(
-                        'Chỉ nhập khoảng cách/thời gian di chuyển đã xác thực. Tọa độ (tùy chọn) cho phép ghim điểm trên bản đồ khách hàng.',
-                        '검증된 거리 및 소요 시간만 입력하세요. 좌표(선택)를 입력하면 고객 지도에 핀이 표시됩니다.',
+                        'Chỉ nhập khoảng cách/thời gian di chuyển đã xác thực.',
+                        '검증된 거리 및 소요 시간만 입력하세요.',
                       )}
                     </p>
                   </div>
@@ -845,30 +827,6 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
                               <option value="walk">{t('Đi bộ', '도보')}</option>
                             </select>
                           </label>
-                          <label className={css.field}>
-                            {t('Vĩ độ (tùy chọn)', '위도 (선택)')}
-                            <input
-                              disabled={locked}
-                              value={place.latitude}
-                              placeholder="16.0044"
-                              onChange={e => setExtended(prev => ({
-                                ...prev,
-                                nearbyPlaces: (prev.nearbyPlaces ?? []).map((p, i) => i === idx ? { ...p, latitude: e.target.value } : p),
-                              }))}
-                            />
-                          </label>
-                          <label className={css.field}>
-                            {t('Kinh độ (tùy chọn)', '경도 (선택)')}
-                            <input
-                              disabled={locked}
-                              value={place.longitude}
-                              placeholder="108.2633"
-                              onChange={e => setExtended(prev => ({
-                                ...prev,
-                                nearbyPlaces: (prev.nearbyPlaces ?? []).map((p, i) => i === idx ? { ...p, longitude: e.target.value } : p),
-                              }))}
-                            />
-                          </label>
                         </div>
                         <button
                           type="button"
@@ -892,8 +850,8 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
                 <Info size={16} />
                 <div>
                   {t(
-                    'Bấm Lưu thay đổi để ghi thông tin phân loại, địa chỉ, tọa độ và nội dung VI/KO vào hồ sơ.',
-                    '변경사항 저장을 눌러 분류, 주소, 좌표 및 VI/KO 콘텐츠를 저장하세요.',
+                    'Bấm Lưu thay đổi để ghi thông tin phân loại, địa chỉ và nội dung VI/KO vào hồ sơ.',
+                    '변경사항 저장을 눌러 분류, 주소 및 VI/KO 콘텐츠를 저장하세요.',
                   )}
                 </div>
               </div>

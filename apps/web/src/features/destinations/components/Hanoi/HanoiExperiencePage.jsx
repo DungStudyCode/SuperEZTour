@@ -6,7 +6,7 @@ import HanoiOldQuarterWalk from './HanoiOldQuarterWalk/HanoiOldQuarterWalk';
 import HanoiHeritageChamber from './HanoiHeritageChamber/HanoiHeritageChamber';
 import HanoiTaste3D from './HanoiTaste3D/HanoiTaste3D';
 import HanoiSeasons3D from './HanoiSeasons3D/HanoiSeasons3D';
-import Interactive3DMap from '../Interactive3DMap/Interactive3DMap';
+import HanoiPlaces from './HanoiPlaces';
 import ItineraryStickyTimeline from '../ItinerarySticky/ItineraryStickyTimeline';
 import TripBuilderMorph from '../TripBuilderMorph/TripBuilderMorph';
 import CustomerStories from '../CustomerStories/CustomerStories';
@@ -54,9 +54,9 @@ const HanoiExperiencePage = ({ destination, onOpenConsultModal }) => {
         <HanoiSeasons3D />
       </ErrorBoundary>
 
-      {/* SCENE 06 — HANOI INTERACTIVE ATLAS (MapLibre 3D Discovery Engine) */}
+      {/* SCENE 06 — HANOI PLACES */}
       <ErrorBoundary isolated>
-        <Interactive3DMap attractionsData={destination.attractions} />
+        <HanoiPlaces data={destination.attractions} />
       </ErrorBoundary>
 
       {/* SCENE 07 — CINEMATIC TRAVEL JOURNAL (Suggested 3D2N / 2박 3일 Hanoi Journey) */}

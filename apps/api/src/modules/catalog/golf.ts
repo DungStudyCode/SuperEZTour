@@ -1,7 +1,7 @@
 import {ApiError} from '../../shared/errors.ts';
 
 type Package = {key:string; title:{ko:string;vi:string}; price:{amount:number;currency:string;unit:string;status:string}};
-type Course = {packages:Package[]; facts:{holes:number}};
+type Course = {location?:Record<string,unknown>;packages:Package[]; facts:{holes:number}};
 type Section = {heading?:{vi:string}|null; body:{vi:string}};
 export const isCourse = (s:Section) => s.heading?.vi === 'golf-travel-v1';
 
@@ -14,6 +14,7 @@ export function readCourse(content:Section[]):Course | undefined {
       course.packages.some(({key,price})=>!(/^[a-z][a-z0-9-]{0,79}$/).test(key) ||
         price.status!=='REFERENCE_QUOTE'||price.currency!=='VND'||price.unit!=='PER_GOLFER'||
         !Number.isSafeInteger(price.amount)||price.amount<=0)) throw new ApiError(422,'INVALID_CONFIGURATION');
+  if(course.location){delete course.location.pin;delete course.location.mapsQuery}
   return course;
 }
 

@@ -42,7 +42,7 @@ export const DA_NANG_STORY_COPY = Object.freeze({
     ariaLabel: '다낭 시그니처 이머시브 스토리텔링',
     navAria: '다낭 소개 이야기 바로가기',
     skipLabel: '건너뛰기',
-    skipAria: '다낭 소개를 건너뛰고 명소 지도로 이동',
+    skipAria: '다낭 소개를 건너뛰고 명소 소개로 이동',
     navLabels: ['첫인상', '다낭의 매력', '휴가의 방식', '중부 베트남', '여행 정보'],
 
     scene1: {
@@ -228,7 +228,7 @@ export const DA_NANG_STORY_COPY = Object.freeze({
     ariaLabel: 'Câu chuyện trải nghiệm điểm đến Đà Nẵng',
     navAria: 'Điều hướng nhanh năm phân cảnh giới thiệu Đà Nẵng',
     skipLabel: 'Bỏ qua',
-    skipAria: 'Bỏ qua phần giới thiệu và chuyển tới bản đồ khám phá',
+    skipAria: 'Bỏ qua phần giới thiệu và chuyển tới các điểm tham quan',
     navLabels: ['Ấn tượng đầu', 'Vì sao Đà Nẵng', 'Kỳ nghỉ của bạn', 'Miền Trung', 'Thông tin'],
 
     scene1: {

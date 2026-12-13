@@ -82,7 +82,6 @@ export function displayMoney(amount,currency,locale,policy,units=1){
  return Number.isSafeInteger(result)&&result>0?{amount:result,currency:target}:source;
 }
 
-export {golfMapStyle,addGolfRelief,showGolfRelief} from './terrain.js';
 
 // Use the catalog unit for manual pricing. Seasonal adjustments and extras
 // remain denominated in the original currency.

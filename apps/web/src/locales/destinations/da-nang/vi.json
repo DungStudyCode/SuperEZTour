@@ -428,16 +428,13 @@
     ]
   },
   "attractions": {
-    "kicker": "THE DA NANG DISCOVERY ATLAS",
+    "kicker": "DA NANG",
     "title": "Những Điểm Đến Không Thể Bỏ Lỡ Tại Đà Nẵng",
-    "subtitle": "Khám phá các tọa độ biểu tượng qua mô hình bản đồ vệ tinh 3D chân thực.",
     "lead": "Hãy chọn những điểm đến bạn yêu thích. Quản lý hành trình sẽ thiết kế lộ trình thư thái, tối ưu nhất mà không gây mệt mỏi cho cả gia đình.",
     "cartPrefix": "Điểm đến đã chọn",
     "cartSuffix": "điểm đã lưu",
-    "resetViewText": "Toàn cảnh Đà Nẵng",
     "btnInCart": "Đã chọn (Nhấn để bỏ)",
     "btnAdd": "Thêm điểm này vào lịch trình",
-    "disclaimer": "Mô hình địa hình 3D vệ tinh thực tế. Toàn bộ lộ trình di chuyển và thời gian tham quan sẽ được tùy biến tối ưu 100% theo nhịp sống và sở thích riêng của quý khách.",
     "items": [
       {
         "id": "ba-na-hills",

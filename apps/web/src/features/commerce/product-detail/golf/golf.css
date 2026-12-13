@@ -10,9 +10,9 @@
 .gf button:disabled{cursor:default}
 .gf :focus-visible,.gf-times label:has(:focus-visible){outline:3px solid #e77936;outline-offset:3px}
 .gf svg{flex-shrink:0}
-.gf-trail,.gf-trail a,.gf-place,.gf-kicker,.gf-hero button,.gf-map,.gf dt,.gf-picks span,.gf-actions button,.gf-times label,.gf-extra label,.gf-counter,.gf-counter button{display:flex;align-items:center;gap:8px}
+.gf-trail,.gf-trail a,.gf-place,.gf-kicker,.gf-hero button,.gf dt,.gf-picks span,.gf-actions button,.gf-times label,.gf-extra label,.gf-counter,.gf-counter button{display:flex;align-items:center;gap:8px}
 .gf-trail{min-height:54px;font-size:13px;gap:14px;color:#50636e;flex-wrap:wrap}
-.gf-trail a:hover,.gf-map:hover{color:#b65015}
+.gf-trail a:hover{color:#b65015}
 .gf-trail span{color:#aab9b6}
 .gf-hero{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(330px,29vw,420px);border-radius:24px;background:var(--pine);display:flex;align-items:end;justify-content:space-between;padding:clamp(24px,3.5vw,50px);color:white;gap:16px}
 .gf-hero img,.gf-hero:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
@@ -39,7 +39,7 @@
 .gf-photos svg{position:absolute;right:10px;top:10px;color:white;filter:drop-shadow(0 1px 2px black)}
 .gf-photos span{display:block;font-size:13px;margin-top:9px}
 .gf-story iframe{width:100%;height:264px;border:0;border-radius:16px;margin:16px 0;background:#edf4ee}
-.gf .gf-map{font-weight:650;color:var(--pine);width:fit-content}
+
 .gf-picks>div{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
 .gf-picks img{aspect-ratio:1.68}
 .gf-picks span{margin-top:14px;justify-content:space-between;font-weight:650}

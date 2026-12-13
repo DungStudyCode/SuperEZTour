@@ -28,11 +28,6 @@
 .gc .gc-policy p{white-space:pre-line}
 .gc .gf-form{border-radius:20px;box-shadow:0 12px 38px #18382812;border:1px solid #d8e5dc}
 .gc .gc-est>div{font-weight:600}
-.gc .gc-geo{position:relative;border-radius:16px;overflow:hidden;margin:20px 0 12px;background:#eef3ed}
-.gc .gc-geo>div:first-child{height:clamp(245px,28vw,365px);width:100%}
-.gc .gc-geo>[role=status]{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:18px;gap:12px;background:#eef3ed}
-.gc .gc-geo>[role=status] button{color:white;background:var(--pine);border-radius:9px;padding:10px}
-.gc .gc-geo .maplibregl-ctrl-group button{padding:0;min-height:0}
 @media(max-width:800px){
 .gc .gc-jump{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#124632;color:white;box-shadow:0 6px 20px #08281d33;padding:14px 18px;bottom:calc(12px + env(safe-area-inset-bottom));font-size:14px}
 .gc:has(.gf-form:focus-within) .gc-jump{display:none}
@@ -42,9 +37,3 @@
 .gc .gf-story dl{padding:12px}
 .gc .gf-form{scroll-margin-top:85px}
 }
-
-.gc .gc-geo>div:first-child{height:clamp(320px,32vw,440px)}
-.gc .gc-pin-title{max-width:min(225px,68vw);text-align:center;padding:8px 14px;border:1px solid white;border-radius:12px;color:white;background:#124632;box-shadow:0 4px 14px #102f2538;font:600 14px/1.4 "Noto Sans KR","Segoe UI",sans-serif;pointer-events:none}
-.gc .gc-map-modes{position:absolute;top:12px;left:12px;display:flex;padding:3px;border-radius:12px;background:white;box-shadow:0 2px 10px #173c3224}
-.gc .gc-map-modes button{font-weight:600;font-size:13px;padding:10px 13px;border:0;border-radius:9px;background:white;color:#244637}
-.gc .gc-map-modes button[aria-pressed=true]{background:#145542;color:white}

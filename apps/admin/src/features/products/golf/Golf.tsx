@@ -1,6 +1,5 @@
 import {MarketFields,type Market} from '../MarketPricing';
 import {ArrowLeft,ArrowRight,Car,ChevronDown,ChevronRight,CheckCircle2,Club,CloudUpload,Copy,Eye,EyeOff,FileText,Flag,Footprints,Globe,House,Images,Info,LayoutGrid,LockKeyhole,MapPin,Maximize2,Moon,Pencil,Plus,RefreshCw,Save,Search,Shirt,ShoppingBag,ShowerHead,Star,Tags,Trash2,Utensils,X} from 'lucide-react';
-import CourseMap from './CourseMap';
 import {useEffect,useState,useRef} from 'react';
 import {Link,useNavigate,useLocation} from 'react-router-dom';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
@@ -13,14 +12,13 @@ import {AdminError} from '../../../api/client';
 import './golf.css';
 
 type Pair={ko:string;vi:string};
-type Pin={lat:number;lng:number};
 type Photo={id:string;key:string;alt:Pair};
 type Amenity={key:string;title:Pair;description:Pair;assetIds:string[]};
 type Deal={market?:Market;key:string;title:Pair;description:Pair;conditions:Pair;active:boolean;hotelTransfer:boolean;
  price:{amount:number|null};cost:number|null;supplier:string;includes:Pair[];excludes:Pair[]};
 type Doc={destination:string;name:Pair;summary:Pair;overview:Pair;gallery:Photo[];coverId:string;placements:string[];
  course:{facts:{holes:number|null;par:number|null;terrain:Pair;designer:string;lengthMeters:number|null;openedYear:number|null;nightGolf:boolean};
- location:{address:Pair;locationNote:Pair;mapsQuery:string;pin:Pin|null};facilities:Amenity[];packages:Deal[];
+ location:{address:Pair;locationNote:Pair};facilities:Amenity[];packages:Deal[];
  commonExclusions:Pair[];servicePolicy:{title:Pair;description:Pair}[]}};
 type Status='draft'|'published'|'unpublished';
 type RecordData={id?:string;slug?:string;publication:Status;revision?:number;document:Doc};
@@ -33,7 +31,7 @@ const presets=[
  ['night','Golf ban đêm','야간 골프'],['clubs','Thuê gậy','클럽 대여'],['shoes','Thuê giày','골프화 대여'],['transfer','Đưa đón khách sạn','호텔 픽업']];
 const uid=()=> 'g-'+crypto.randomUUID();
 const fresh=():RecordData=>({publication:'draft',document:{destination:'',name:pair(),summary:pair(),overview:pair(),gallery:[],coverId:'',placements:['marketplace','destination'],
- course:{facts:{holes:null,par:null,terrain:pair(),designer:'',lengthMeters:null,openedYear:null,nightGolf:false},location:{address:pair(),locationNote:pair(),pin:null,mapsQuery:''},
+ course:{facts:{holes:null,par:null,terrain:pair(),designer:'',lengthMeters:null,openedYear:null,nightGolf:false},location:{address:pair(),locationNote:pair()},
  facilities:[],packages:[],commonExclusions:[],servicePolicy:[]}}});
 const currency=(n:number|null)=>n==null?'—':n.toLocaleString('vi-VN')+' ₫';
 const statusNames={draft:pair('Bản nháp','초안'),published:pair('Công khai','공개'),unpublished:pair('Đã ẩn','비공개')};
@@ -111,7 +109,6 @@ function Editor({initial}:{initial:RecordData}){
  const tabs=[t('Thông tin chung','기본 정보'),t('Hình ảnh','사진'),t('Tiện ích','편의시설'),t('Gói dịch vụ & Giá','패키지·요금'),t('Chính sách','정책'),t('Xuất bản','게시')];
  const note=()=>{set({...row});mark(true);say('');report(null)};
  const [term,search]=useState(''),[pic,show]=useState<Photo>(),[drag,setDrag]=useState(false),[checked,check]=useState(false);
- const [geo,setGeo]=useState({name:d.name.vi||d.name.ko,address:loc.address.vi||loc.address.ko});
  const icons=[Info,Images,LayoutGrid,Tags,FileText,Globe];
  const amenityIcons=[House,Utensils,Shirt,Flag,ShoppingBag,ShowerHead,Moon,Club,Footprints,Car];
  const dialog=useRef<HTMLDialogElement>(null);
@@ -188,18 +185,12 @@ function Editor({initial}:{initial:RecordData}){
      note();
    }}catch(e){report(e)}finally{lock(false)}
  }
- function bi(label:string,value:Pair,long=false,geoField=false,required=false){
+ function bi(label:string,value:Pair,long=false,required=false){
    const Field=long?'textarea':'input';
    return <div className="ag-grid">{(['vi','ko'] as const).map(k=>{
      const invalid=required&&(checked||live)&&!value[k].trim();
      return <label key={k}><span>{label} <i>{k.toUpperCase()}</i></span><Field value={value[k]} aria-invalid={invalid} onChange={e=>{
        value[k]=e.target.value;note()
-     }} onBlur={()=>{
-       if(!geoField)return;
-       const name=d.name.vi||d.name.ko,address=loc.address.vi||loc.address.ko;
-       if(name!==geo.name||address!==geo.address){
-         if(address!==geo.address){loc.pin=null;loc.mapsQuery=''}setGeo({name,address});note();
-       }
      }}/>{invalid&&<em>{needed}</em>}</label>
    })}</div>
  }
@@ -230,17 +221,16 @@ function Editor({initial}:{initial:RecordData}){
  <nav>{tabs.map((x,i)=>{const Icon=icons[i];return <button key={x} aria-current={tab===i?'step':undefined} onClick={()=>change(i)}><Icon size={17}/>{x}</button>})}</nav>
  <fieldset disabled={busy}>
  {tab===0&&<div className="ag-overview">
- <div><section><h3><Flag/>{t('Hồ sơ sân Golf','골프장 정보')}</h3>{bi(t('Tên sân','골프장명'),d.name,false,true,true)}
+ <div><section><h3><Flag/>{t('Hồ sơ sân Golf','골프장 정보')}</h3>{bi(t('Tên sân','골프장명'),d.name,false,true)}
  <div className="ag-grid"><label>{t('Điểm đến','지역')}<select aria-invalid={checked&&!d.destination} value={d.destination} onChange={e=>{d.destination=e.target.value;note()}}><option value="">{t('Chọn điểm đến','지역 선택')}</option><Destinations/></select>{checked&&!d.destination&&<em>{needed}</em>}</label>
  <div className="ag-grid"><label>{t('Số hố','홀 수')}<select aria-invalid={!f.holes&&(checked||live)} value={f.holes||''} onChange={e=>{f.holes=Number(e.target.value)||null;note()}}><option value="">—</option><option>9</option><option>18</option></select></label>
  {amount('Par',f.par,n=>f.par=n,200)}</div></div>
- {bi(t('Địa hình','지형'),f.terrain,false,false,true)}
+ {bi(t('Địa hình','지형'),f.terrain,false,true)}
  <div className="ag-grid">{amount(t('Chiều dài (m)','길이 (m)'),f.lengthMeters,n=>f.lengthMeters=n,50000)}{amount(t('Năm mở cửa','개장 연도'),f.openedYear,n=>f.openedYear=n,2200)}</div>
  <label>{t('Thiết kế sân','코스 설계')}<input value={f.designer} onChange={e=>{f.designer=e.target.value;note()}}/></label></section>
- <section><h3><FileText/>{t('Giới thiệu sân','코스 소개')}</h3>{bi(t('Tóm tắt','요약'),d.summary)}{bi(t('Giới thiệu','소개'),d.overview,true,false,true)}</section></div>
+ <section><h3><FileText/>{t('Giới thiệu sân','코스 소개')}</h3>{bi(t('Tóm tắt','요약'),d.summary)}{bi(t('Giới thiệu','소개'),d.overview,true,true)}</section></div>
  <section><h3><MapPin/>{t('Vị trí & di chuyển','위치 및 교통')}</h3>
- {bi(t('Địa chỉ','주소'),loc.address,false,true,true)}
- <CourseMap pin={loc.pin} {...geo} onChange={(p,q)=>{loc.pin=p;loc.mapsQuery=q;note()}}/>
+ {bi(t('Địa chỉ','주소'),loc.address,false,true)}
  {bi(t('Thông tin di chuyển','교통 안내'),loc.locationNote,true)}
  </section></div>}
  {tab===1&&<section><h3><Images/>{tabs[1]} · {d.gallery.length}/30</h3>
@@ -273,7 +263,7 @@ function Editor({initial}:{initial:RecordData}){
  }}/></label>})}</div>
  {c.facilities.map((v,i)=>{if(!(v.title.vi+v.title.ko).toLowerCase().includes(term.toLowerCase()))return null;
  const photo=d.gallery.find(a=>a.key===v.assetIds[0]);return <article key={v.key} className="ag-fac"><div className="ag-row">{photo&&<img src={img(photo.id)} alt=""/>}<b>{i+1}. {v.title[l]||t('Tiện ích mới','새 시설')}</b>{order(c.facilities,i,()=>{if(v.key==='night')f.nightGolf=false})}</div>
- {bi(t('Tiện ích','시설명'),v.title,false,false,true)}{duplicate(v)&&<em>{t('Tên tiện ích đã tồn tại','중복된 시설명')}</em>}{bi(policy,v.description)}
+ {bi(t('Tiện ích','시설명'),v.title,false,true)}{duplicate(v)&&<em>{t('Tên tiện ích đã tồn tại','중복된 시설명')}</em>}{bi(policy,v.description)}
  <label>{t('Ảnh','사진')}<select value={v.assetIds[0]||''} onChange={e=>{v.assetIds=e.target.value?[e.target.value]:[];note()}}><option value="">—</option>{d.gallery.map((a,j)=><option value={a.key} key={a.id}>{j+1}. {a.alt[l]}</option>)}</select></label></article>})}
  </section>}
  {tab===3&&<section><h3><Tags/>{tabs[3]} · {c.packages.length}</h3>
@@ -282,7 +272,7 @@ function Editor({initial}:{initial:RecordData}){
  <article><div className="ag-row"><label><input type="checkbox" checked={p.active} onChange={e=>{p.active=e.target.checked;note()}}/>{t('Hoạt động','사용')}</label>
  <label><input type="checkbox" checked={p.hotelTransfer} onChange={e=>{p.hotelTransfer=e.target.checked;note()}}/>{t('Đưa đón','픽업')}</label>
  <button onClick={()=>{const clone=structuredClone(p);clone.key=uid();if(clone.market)clone.market.version=0;clone.active=false;clone.title=pair(p.title.vi+' (bản sao)',p.title.ko+' (복사본)');c.packages.splice(i+1,0,clone);note()}}><Copy size={15}/>{t('Nhân bản','복제')}</button>{order(c.packages,i)}</div>
- {bi(t('Tên gói','패키지명'),p.title,false,false,p.active)}{bi(t('Mô tả','설명'),p.description)}
+ {bi(t('Tên gói','패키지명'),p.title,false,p.active)}{bi(t('Mô tả','설명'),p.description)}
  <div className="ag-finance"><b><LockKeyhole size={15}/>{t('Tài chính theo golfer · Chỉ nội bộ xem giá vốn và lợi nhuận','1인 요금 · 원가 및 이익은 내부 전용')}</b>
  <div className="ag-grid">{priceField(t('Giá bán VNĐ','판매가 VND'),p.price.amount,n=>p.price.amount=n,p.active)}
  {priceField(t('Giá vốn VNĐ','원가 VND'),p.cost,n=>p.cost=n)}
@@ -293,7 +283,7 @@ function Editor({initial}:{initial:RecordData}){
  {bi(t('Điều kiện riêng','개별 조건'),p.conditions,true)}</article></details>)}
  <button onClick={()=>{c.packages.push({market:{method:"manual",manualKrw:null,version:0},key:uid(),active:true,hotelTransfer:false,title:pair(),description:pair(),price:{amount:null},cost:null,supplier:'',includes:[],excludes:[],conditions:pair()});note()}}><Plus size={16}/>{t('Thêm gói','패키지 추가')}</button></section>}
  {tab===4&&<section><h3><FileText/>{tabs[4]}</h3>{lines(t('Không bao gồm chung','공통 불포함'),c.commonExclusions)}
- {c.servicePolicy.map((p,i)=><article key={i}><div className="ag-row"><b>{i+1}. {p.title[l]}</b>{order(c.servicePolicy,i)}</div>{bi(t('Tiêu đề','제목'),p.title,false,false,true)}{bi(policy,p.description,true,false,true)}</article>)}
+ {c.servicePolicy.map((p,i)=><article key={i}><div className="ag-row"><b>{i+1}. {p.title[l]}</b>{order(c.servicePolicy,i)}</div>{bi(t('Tiêu đề','제목'),p.title,false,true)}{bi(policy,p.description,true,true)}</article>)}
  <div className="ag-row">{[pair('Điều kiện sử dụng','이용 조건'),pair('Đổi lịch và hủy','변경 및 취소'),pair('Lưu ý','유의사항')].map(label=>
  <button key={label.vi} onClick={()=>{c.servicePolicy.push({title:label,description:pair()});note()}}><Plus size={15}/>{label[l]}</button>)}</div></section>}
  {tab===5&&<div className="ag-overview"><section><h3><Globe/>{t('Tổng quan sản phẩm','상품 요약')}</h3>

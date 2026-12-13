@@ -39,12 +39,6 @@ function unique(a:string[],path:string){
   const cleaned=a.filter(Boolean).map(v=>v.toLowerCase().replace(/\s+/g,' '));
   if(new Set(cleaned).size!==cleaned.length)fail(path);
 }
-export function point(v:unknown){
-  if(v==null)return null;
-  const {lat,lng}=obj(v);
-  if(typeof lat!=='number'||typeof lng!=='number'||!Number.isFinite(lat+lng)||Math.abs(lat)>85||Math.abs(lng)>180)fail('location');
-  return {lat,lng};
-}
 export function golfDocument(raw:unknown,live:boolean){
   const x=obj(raw),course=obj(x.course),f=obj(course.facts??{}),loc=obj(course.location??{});
   const destination=key(x.destination),name=pair(x.name,live,180),overview=pair(x.overview,live,4000),summary=pair(x.summary,false,350);
@@ -59,8 +53,7 @@ export function golfDocument(raw:unknown,live:boolean){
   const facts={holes:num(f.holes,18),par:num(f.par,200),terrain:pair(f.terrain,live),designer:str(f.designer),
     lengthMeters:num(f.lengthMeters,50000),openedYear:num(f.openedYear,2200),nightGolf:f.nightGolf===true};
   if((facts.holes!==null&&![9,18].includes(facts.holes))||(live&&(!facts.holes||!facts.par)))fail('facts');
-  const location={address:pair(loc.address,live),locationNote:pair(loc.locationNote),mapsQuery:str(loc.mapsQuery),
-    pin:point(loc.pin),officialWebsite:str(loc.officialWebsite)};
+  const location={address:pair(loc.address,live),locationNote:pair(loc.locationNote),officialWebsite:str(loc.officialWebsite)};
   const facilities=list(course.facilities).map(v=>{
     const a=obj(v);
     return {key:key(a.key),title:pair(a.title,live),description:pair(a.description),
@@ -140,6 +133,11 @@ export async function saveGolf(db:PoolClient,actor:string,body:unknown){
   if(input.id){
     const {rows:[existing]}=await db.query(base+' AND p.id=$1 FOR UPDATE OF p',[id]);
     if(!existing||existing.revision!==input.revision)throw new ApiError(409,'STALE_REVISION');
+    // Retain legacy metadata from the locked record only, never from an editor submission.
+    const previousLocation=existing.document?.course?.location;
+    for(const key of ['pin','mapsQuery']){
+      if(previousLocation && Object.hasOwn(previousLocation,key))Object.assign(d.course.location,{[key]:previousLocation[key]});
+    }
   }else{
     await db.query("INSERT INTO superez_catalog.products(id,category_id,slug,primary_destination_id) VALUES($1,'golf',$2,$3)",[id,'golf-'+id,d.destination]);
   }
@@ -179,31 +177,4 @@ export async function saveGolf(db:PoolClient,actor:string,body:unknown){
     await saveMarket(db,actor,{id,packageKey,method:market.method as 'manual'|'automatic',manualKrw:market.manualKrw as number|null,cost:null,version:market.version as number});
   }
   return golfRead(db,id);
-}
-
-type Result={pin:NonNullable<ReturnType<typeof point>>;label:string};
-const cache=new Map<string,Result[]>();
-let nextLookup=0;
-export async function locateGolf(raw:unknown){
-  const query=str(raw,400);
-  if(!query)fail('address');
-  const cached=cache.get(query);
-  if(cached)return {pin:cached[0]?.pin??null,suggestions:cached};
-  if(Date.now()<nextLookup)throw new ApiError(429,'TOO_MANY_REQUESTS');
-  nextLookup=Date.now()+1200;
-  const url=new URL(process.env.GOLF_GEOCODER_URL||'https://nominatim.openstreetmap.org/search');
-  url.search=new URLSearchParams({q:query,countrycodes:'vn',format:'jsonv2',limit:'5'}).toString();
-  try{
-    const response=await fetch(url,{headers:{'User-Agent':'SuperEZTour-Golf/1.0 (+https://superez.site)'},signal:AbortSignal.timeout(6500)});
-    if(!response.ok)throw Error();
-    const results=await response.json() as {lat:string;lon:string;display_name:string}[];
-    const suggestions:Result[]=[];
-    for(const match of results.slice(0,5)){
-      const pin=match.lat&&match.lon?point({lat:Number(match.lat),lng:Number(match.lon)}):null;
-      if(pin&&match.display_name)suggestions.push({pin,label:match.display_name.slice(0,400)});
-    }
-    if(cache.size>=500)cache.clear();
-    cache.set(query,suggestions);
-    return {pin:suggestions[0]?.pin??null,suggestions};
-  }catch{throw new ApiError(503,'GEOCODING_UNAVAILABLE')}
 }

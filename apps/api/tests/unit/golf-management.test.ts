@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {golfDocument,point} from '../../src/modules/admin/golf.ts';
+import {golfDocument} from '../../src/modules/admin/golf.ts';
 
 const name={vi:'Tên',ko:'이름'},id='a'.repeat(64);
 const make=()=>({name,destination:'da-nang',overview:name,coverId:id,gallery:[{id,key:'cover'}],
@@ -15,12 +15,11 @@ test('Public Golf excludes inactive offers, suppliers and internal amounts at ev
   assert.doesNotMatch(JSON.stringify(data.golf),/supplier|private|profit|cost|off"/);
   assert.equal(data.golf.coverAssetId,'cover');
 });
-test('Partial draft, duplicate facilities, missing cover and invalid pin',()=>{
+test('Partial draft, duplicate facilities, missing cover and optional location metadata',()=>{
   assert.equal(golfDocument({destination:'da-nang',course:{}},false).minimum,null);
   assert.throws(()=>golfDocument({destination:'da-nang',course:{}},true));
   const x=make();
   assert.throws(()=>golfDocument({...x,coverId:'b'.repeat(64)},true));
   assert.throws(()=>golfDocument({...x,course:{...x.course,facilities:[{title:name,key:'a'},{title:name,key:'b'}]}},true));
-  assert.throws(()=>point({lat:91,lng:50}));
-  assert.equal(point(null),null);
+  assert.equal('pin' in golfDocument(x,true).golf.location,false);
 });

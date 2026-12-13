@@ -7,7 +7,6 @@ import { catalogPaths, useCatalog } from '../../../../pages/Marketplace/catalogC
 import { productDetailPath } from '../../../../pages/Marketplace/paths';
 import GolfRequest from './GolfRequest.jsx';
 import './golf.css';
-import LocationMap from './LocationMap.jsx';
 import './golfPremium.css';
 
 function pictures(product, locale) {
@@ -56,7 +55,6 @@ function Course(props) {
   const dialog=useRef(null);
   const images=pictures(product,l).filter(img=>img.url!=='/assets/golf-travel.svg');
   const show=i=>{setIndex(i);dialog.current.showModal()};
-  const q=encodeURIComponent(location.pin ? location.pin.lat+','+location.pin.lng : location.mapsQuery||location.address[l]||"");
   const details=[facts.designer,facts.lengthMeters&&facts.lengthMeters.toLocaleString(l)+' m',facts.openedYear&&tr(facts.openedYear+'년 개장','Khai trương '+facts.openedYear),facts.nightGolf&&tr('야간 골프','Golf ban đêm')].filter(Boolean);
   const money=(value,units=1,pkg=selected)=>moneyText(value,pkg?.price.currency,l,units,product.id,pkg?.key,pkg?.price.manualKrw);
   return <main className="gf gc">
@@ -96,9 +94,7 @@ function Course(props) {
         </section></>}
         {servicePolicy.some(p=>p.title[l]&&p.description[l])&&<section><h2>{tr('이용 안내 및 유의 사항','Chính sách và lưu ý')}</h2>
           {servicePolicy.filter(p=>p.title[l]&&p.description[l]).map((p,i)=><details className="gc-policy" key={i} open={i===0}><summary>{p.title[l]}</summary><p>{p.description[l]}</p></details>)}</section>}
-        {q&&<section><h2>{tr('오시는 길','Vị trí và di chuyển')}</h2><b>{location.address[l]}</b><p>{location.locationNote[l]}</p>
-          {location.pin&&<LocationMap pin={location.pin} title={product.name[l]} tr={tr}/>}
-          <a className="gf-map" target="_blank" rel="noreferrer" href={'https://www.google.com/maps/search/?api=1&query='+q}>{tr('지도에서 보기','Mở Google Maps')}<ArrowUpRight size={16}/></a>
+        {(location.address[l]||location.locationNote[l])&&<section><h2>{tr('오시는 길','Vị trí và di chuyển')}</h2><b>{location.address[l]}</b><p>{location.locationNote[l]}</p>
         </section>}
       </article>
       {selected&&!props.preview&&<GolfRequest {...props} {...{selected,setSelected,money}}/>}
@@ -136,7 +132,6 @@ function RegionalGolf(props) {
   ];
   const others = suggestions.filter(p => p.categoryId !== 'golf' && p.cover && p.salesStatus !== 'paused');
   const picks = Array.from(new Map(others.map(p => [p.categoryId,p])).values()).slice(0,3);
-  const mapQuery = encodeURIComponent(place + ', Vietnam');
   return <main className="gf">
     <nav className="gf-trail"><Link to={returnTo}><ArrowLeft size={16}/> Marketplace</Link><span>/</span>
       <Link to="/marketplace?category=golf">{tr('골프','Golf')}</Link><span>/</span>{place}</nav>
@@ -169,10 +164,8 @@ function RegionalGolf(props) {
         </section>}
         {place && <section>
           <h2>{tr('여행 지역','Khu vực trải nghiệm')} · {place}</h2>
-          <p>{tr('지역 지도입니다. 골프장 이름과 정확한 위치는 상담 시 확인해 주세요.',
-            'Bản đồ hiển thị khu vực chung. Tên sân và địa chỉ cụ thể cần được xác nhận khi tư vấn.')}</p>
-          <iframe loading="lazy" referrerPolicy="no-referrer" title={tr('지역 지도','Bản đồ khu vực')} src={'https://www.google.com/maps?q='+mapQuery+'&z=11&output=embed'}/>
-          <a className="gf-map" target="_blank" rel="noreferrer" href={'https://www.google.com/maps/search/?api=1&query='+mapQuery}>{tr('지도에서 보기','Mở Google Maps')}<ArrowUpRight size={17}/></a>
+          <p>{tr('골프장 이름과 정확한 위치는 상담 시 확인해 주세요.',
+            'Tên sân và địa chỉ cụ thể cần được xác nhận khi tư vấn.')}</p>
         </section>}
       </div>
       <GolfRequest {...props}/>

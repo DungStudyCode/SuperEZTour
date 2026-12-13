@@ -12,8 +12,6 @@ export const GOLDEN_RIVER_PREVIEW_DATA = {
     districtKo: '하이쩌우',
     address: '88 Bạch Đằng, Hải Châu, Đà Nẵng, Vietnam',
     addressKo: '베트남 다낭 하이쩌우 바익당 거리 88',
-    latitude: '16.0678',
-    longitude: '108.2248',
     checkInTime: '15:00',
     checkOutTime: '12:00',
     childPolicyNote: 'Miễn phí 1 trẻ dưới 6 tuổi ngủ chung giường bố mẹ. Trẻ 6–11 tuổi áp dụng phụ thu bữa sáng theo quy định.',

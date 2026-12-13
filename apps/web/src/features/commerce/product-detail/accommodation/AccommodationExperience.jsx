@@ -15,9 +15,7 @@ import {
   ChevronUp,
   Clock,
   Coffee,
-  Compass,
   Dumbbell,
-  ExternalLink,
   Eye,
   HelpCircle,
   ImageOff,
@@ -27,7 +25,6 @@ import {
   MapPin,
   Maximize2,
   Minus,
-  Navigation,
   Plane,
   Plus,
   RotateCcw,
@@ -45,7 +42,6 @@ import {
   X,
 } from 'lucide-react';
 import { SafeRichTextOverview } from '../SafeRichTextOverview';
-import AccommodationLocationMap from './AccommodationLocationMap';
 import { useConsultation } from '../../../../context/ConsultationContext';
 import {
   AMENITY_CATEGORY_LABELS,
@@ -1868,153 +1864,28 @@ function formatNearbyConnectivity(place, isKo) {
 }
 
 function SignatureLocationSection({ product, locale }) {
-  const accData = useMemo(() => resolveAccommodationData(product), [product]);
-  const [selectedPlaceId, setSelectedPlaceId] = useState(null);
-  const property = accData.property;
+  const {property} = useMemo(() => resolveAccommodationData(product), [product]);
   const isKo = locale === 'ko';
-  const hotelName = localizedText(product.name, locale);
-  const addressText = localizedText(property?.address, locale);
-  const districtText = localizedText(property?.district, locale);
-  const coordinates = property?.coordinates ?? null;
-  const nearbyPlaces = property?.nearbyPlaces ?? [];
-  const hasCoords = Boolean(coordinates && Number.isFinite(coordinates.lat) && Number.isFinite(coordinates.lng));
-
-  if (!addressText && !districtText && !hasCoords && nearbyPlaces.length === 0) return null;
-
-  const destinationQuery = hasCoords
-    ? `${coordinates.lat},${coordinates.lng}`
-    : (addressText || hotelName);
-  const directionsHref = destinationQuery
-    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destinationQuery)}`
-    : null;
-
-  const handleSelectPlace = (placeId) => {
-    setSelectedPlaceId((prev) => (prev === placeId ? null : placeId));
-  };
-
+  const address = localizedText(property?.address, locale);
+  const district = localizedText(property?.district, locale);
+  const nearby = property?.nearbyPlaces ?? [];
+  if (!address && !district && !nearby.length) return null;
   return (
-    <div className="sig-s05-section">
+    <section className="sig-s05-section">
       <header className="sig-s05-head">
-        <span className="sig-s05-eyebrow">
-          {isKo ? 'LOCATION & CONNECTIVITY' : 'VỊ TRÍ & KẾT NỐI'}
-        </span>
-        <h2 className="sig-s05-title">
-          {isKo ? '위치 및 주변 접근성' : 'Vị trí & kết nối khu vực'}
-        </h2>
+        <h2 className="sig-s05-title">{isKo ? '위치 및 주변 명소' : 'Vị trí và khu vực lân cận'}</h2>
+        {district && <strong>{district}</strong>}
+        {address && <p>{address}</p>}
       </header>
-
-      <div className="sig-s05-stage">
-        {/* Left 40%: Minimal Luxury Location & Connectivity Info */}
-        <div className="sig-s05-info">
-          <div className="sig-s05-property-block">
-            {districtText && (
-              <span className="sig-s05-district">{districtText}</span>
-            )}
-            <h3 className="sig-s05-hotel-name">
-              {hasCoords ? (
-                <button
-                  type="button"
-                  className={`sig-s05-hotel-focus-btn${!selectedPlaceId ? ' is-active' : ''}`}
-                  onClick={() => setSelectedPlaceId(null)}
-                >
-                  {hotelName}
-                </button>
-              ) : (
-                hotelName
-              )}
-            </h3>
-            {addressText && (
-              <p className="sig-s05-address">
-                <MapPin size={16} strokeWidth={1.75} aria-hidden="true" />
-                <span>{addressText}</span>
-              </p>
-            )}
+      {!!nearby.length && <ul className="sig-nearby">
+        {nearby.map(place => <li key={place.id}>
+          <div><strong>{localizedText(place.name,locale)}</strong>
+            <small>{NEARBY_CATEGORY_LABELS[place.category]?.[locale]}</small>
           </div>
-
-          {nearbyPlaces.length > 0 && (
-            <div className="sig-s05-nearby">
-              <div className="sig-s05-nearby-head">
-                <span className="sig-s05-nearby-label">
-                  {isKo ? '주변 주요 명소' : 'Địa điểm lân cận'}
-                </span>
-                {selectedPlaceId && hasCoords && (
-                  <button
-                    type="button"
-                    className="sig-s05-reset-btn"
-                    onClick={() => setSelectedPlaceId(null)}
-                  >
-                    {isKo ? '숙소로 돌아가기' : 'Về khách sạn'}
-                  </button>
-                )}
-              </div>
-              <ul className="sig-s05-nearby-list">
-                {nearbyPlaces.map((place, index) => {
-                  const placeName = localizedText(place.name, locale);
-                  const categoryLabel = NEARBY_CATEGORY_LABELS[place.category]?.[locale] ?? '';
-                  const metaText = formatNearbyConnectivity(place, isKo);
-                  const isActive = selectedPlaceId === place.id;
-                  const canFocusMap = Boolean(hasCoords && place.coordinates);
-
-                  return (
-                    <li key={place.id} className="sig-s05-nearby-item">
-                      <button
-                        type="button"
-                        className={`sig-s05-nearby-btn${isActive ? ' is-active' : ''}${canFocusMap ? ' has-pin' : ''}`}
-                        onClick={() => handleSelectPlace(place.id)}
-                        aria-pressed={isActive}
-                      >
-                        <span className="sig-s05-nearby-index" aria-hidden="true">
-                          {place.coordinates ? index + 1 : '·'}
-                        </span>
-                        <span className="sig-s05-nearby-copy">
-                          <span className="sig-s05-nearby-name">{placeName}</span>
-                          {categoryLabel && (
-                            <span className="sig-s05-nearby-cat">{categoryLabel}</span>
-                          )}
-                        </span>
-                        {metaText && (
-                          <span className="sig-s05-nearby-meta">{metaText}</span>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-
-          {directionsHref && (
-            <div className="sig-s05-actions">
-              <a
-                href={directionsHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="sig-s05-directions-btn"
-              >
-                <Navigation size={15} strokeWidth={1.85} aria-hidden="true" />
-                <span>{isKo ? 'Google 지도 길찾기' : 'Chỉ đường Google Maps'}</span>
-                <ExternalLink size={13} strokeWidth={1.85} aria-hidden="true" />
-              </a>
-            </div>
-          )}
-        </div>
-
-        {/* Right 60%: Minimal 2D MapLibre Interactive Map */}
-        <div className="sig-s05-map-col">
-          <AccommodationLocationMap
-            hotelName={hotelName}
-            districtText={districtText}
-            addressText={addressText}
-            coordinates={coordinates}
-            nearbyPlaces={nearbyPlaces}
-            selectedPlaceId={selectedPlaceId}
-            onSelectPlace={setSelectedPlaceId}
-            mapHref={directionsHref}
-            locale={locale}
-          />
-        </div>
-      </div>
-    </div>
+          <span>{formatNearbyConnectivity(place,isKo)}</span>
+        </li>)}
+      </ul>}
+    </section>
   );
 }
 
@@ -2644,7 +2515,6 @@ export default function getAccommodationExperience(rawProduct, { preview = false
   const hasLocation = Boolean(
     localizedText(accData.property?.address, 'ko') ||
     localizedText(accData.property?.district, 'ko') ||
-    accData.property?.coordinates ||
     (accData.property?.nearbyPlaces?.length ?? 0) > 0,
   );
 

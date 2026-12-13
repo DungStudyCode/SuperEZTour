@@ -61,21 +61,19 @@ const nearbyPlace = object({
   distanceKm:{type:['number','null'],exclusiveMinimum:0,maximum:500},
   travelMinutes:{type:['integer','null'],minimum:1,maximum:600},
   travelMode:{type:['string','null'],enum:['drive','walk',null]},
-  latitude:{type:'string',pattern:'^(?:-?[0-9]{1,2}(?:\\.[0-9]{1,8})?)?$'},
-  longitude:{type:'string',pattern:'^(?:-?[0-9]{1,3}(?:\\.[0-9]{1,8})?)?$'},
+  latitude:text,longitude:text,
 });
 
 export const accommodationSchema = object({
   profile:object({
     propertyType:{type:'string',enum:['','hotel','resort','villa','boutique','homestay','serviced-apartment']},
     starRating:{type:'string',enum:['','1','2','3','4','5']},district:text,address:text,
-    latitude:{type:'string',pattern:'^(?:-?[0-9]{1,2}(?:\\.[0-9]{1,8})?)?$'},
-    longitude:{type:'string',pattern:'^(?:-?[0-9]{1,3}(?:\\.[0-9]{1,8})?)?$'},
     checkInTime:time,checkOutTime:time,childPolicyNote:text,extraBedNote:text,cancellationNote:text,
     childPolicyNoteKo:text,extraBedNoteKo:text,cancellationNoteKo:text,
     hotelAmenities:ids,roomAmenities:ids,supplierName:text,supplierContact:text,
     supplierEmail:{type:'string',maxLength:254,pattern:'^(?:[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+)?$'},internalCostNote:text,
   },{
+    latitude:text,longitude:text,
     districtKo:text,
     addressKo:text,
     mediaRightsStatus:{type:'string',enum:['verified','demo-licensed','unverified']},
@@ -126,7 +124,7 @@ type NearbyPlace = {
 };
 export type Accommodation = {
   profile:Record<string,unknown>&{
-    latitude:string;longitude:string;districtKo?:string;addressKo?:string;
+    latitude?:string;longitude?:string;districtKo?:string;addressKo?:string;
     propertyAmenities?:PropertyAmenity[];nearbyPlaces?:NearbyPlace[];
   };
   rooms:Room[];
@@ -154,8 +152,6 @@ export async function saveAccommodation(
     throw new ApiError(422,'VALIDATION_FAILED',[{path:`accommodation.${path}`,code}]);
   };
   const {profile,rooms}=input;
-  if(Math.abs(Number(profile.latitude))>90||Math.abs(Number(profile.longitude))>180||
-    Boolean(profile.latitude)!==Boolean(profile.longitude))fail('profile.latitude','INVALID_COORDINATES');
   if(profile.propertyAmenities){
     const normalize=(value:string)=>value.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
     for(const key of ['id','nameVi','nameKo'] as const){
@@ -166,14 +162,6 @@ export async function saveAccommodation(
   if(profile.nearbyPlaces){
     if(new Set(profile.nearbyPlaces.map(item=>item.id)).size!==profile.nearbyPlaces.length)
       fail('profile.nearbyPlaces','DUPLICATE_NEARBY_PLACE');
-    for(const [index,place] of profile.nearbyPlaces.entries()){
-      const lat=place.latitude?.trim()??'';
-      const lng=place.longitude?.trim()??'';
-      if(Boolean(lat)!==Boolean(lng)||
-        (lat&&(!Number.isFinite(Number(lat))||Math.abs(Number(lat))>90||!Number.isFinite(Number(lng))||Math.abs(Number(lng))>180))){
-        fail(`profile.nearbyPlaces.${index}.latitude`,'INVALID_COORDINATES');
-      }
-    }
   }
   const roomIds=new Set(rooms.map(room=>room.id));
   const codes=rooms.map(room=>room.code).filter(Boolean);

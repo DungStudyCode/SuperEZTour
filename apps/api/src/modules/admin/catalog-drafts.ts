@@ -805,18 +805,6 @@ export async function readAccommodationPreview(db:Pick<PoolClient,'query'>,id:st
   const accommodation=record.accommodation as Accommodation|undefined;
   const profile=accommodation?.profile;
   const profileText=(key:string)=>typeof profile?.[key]==='string'?String(profile[key]):'';
-  const parseCoords=(latRaw?:string|null,lngRaw?:string|null)=>{
-    const latStr=(latRaw??'').trim();
-    const lngStr=(lngRaw??'').trim();
-    if(!latStr||!lngStr)return null;
-    const lat=Number(latStr);
-    const lng=Number(lngStr);
-    if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return null;
-    return {lat,lng};
-  };
-  const propertyLat=profileText('latitude').trim();
-  const propertyLng=profileText('longitude').trim();
-  const propertyCoordinates=parseCoords(propertyLat,propertyLng);
   const rawMediaRights=profileText('mediaRightsStatus');
   const mediaRightsStatus=rawMediaRights==='verified'||rawMediaRights==='demo-licensed'||rawMediaRights==='unverified'?rawMediaRights:undefined;
   const demoListing=mediaRightsStatus==='demo-licensed';
@@ -827,7 +815,6 @@ export async function readAccommodationPreview(db:Pick<PoolClient,'query'>,id:st
     distanceKm:typeof place.distanceKm==='number'&&Number.isFinite(place.distanceKm)&&place.distanceKm>0?place.distanceKm:null,
     travelMinutes:typeof place.travelMinutes==='number'&&Number.isFinite(place.travelMinutes)&&place.travelMinutes>0?Math.round(place.travelMinutes):null,
     travelMode:place.travelMode==='drive'||place.travelMode==='walk'?place.travelMode:null,
-    coordinates:parseCoords(place.latitude,place.longitude),
   }));
   const propertyExtraBed=pair(profileText('extraBedNoteKo'),profileText('extraBedNote'));
   const legacy = {
@@ -839,8 +826,8 @@ export async function readAccommodationPreview(db:Pick<PoolClient,'query'>,id:st
     media:orderPreviewMedia(record.mediaOrder,media(record.gallery,'image'),media(record.videos,'video')),
     property:{
       type:profileText('propertyType'),starRating:profileText('starRating'),address:profileText('address'),
-      district:profileText('district'),latitude:propertyLat,longitude:propertyLng,
-      coordinates:propertyCoordinates,nearbyPlaces,
+      district:profileText('district'),
+      nearbyPlaces,
       ...(mediaRightsStatus?{mediaRightsStatus}:{}),
       ...(demoListing?{demoListing:true}:{}),
       checkInTime:profileText('checkInTime'),checkOutTime:profileText('checkOutTime'),
@@ -911,15 +898,6 @@ export async function readPublishedClosedAccommodation(db:Pick<PoolClient,'query
   const profile=accommodation.profile;
   const pair=(ko?:string|null,vi?:string|null)=>({ko:ko??'',vi:vi??''});
   const profileText=(key:string)=>typeof profile?.[key]==='string'?String(profile[key]):'';
-  const parseCoords=(latRaw?:string|null,lngRaw?:string|null)=>{
-    const latStr=(latRaw??'').trim();
-    const lngStr=(lngRaw??'').trim();
-    if(!latStr||!lngStr)return null;
-    const lat=Number(latStr);
-    const lng=Number(lngStr);
-    if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return null;
-    return {lat,lng};
-  };
   const rawMediaRights=profileText('mediaRightsStatus');
   const mediaRightsStatus=rawMediaRights==='verified'||rawMediaRights==='demo-licensed'||rawMediaRights==='unverified'?rawMediaRights:undefined;
   const demoListing=mediaRightsStatus==='demo-licensed';
@@ -932,13 +910,11 @@ export async function readPublishedClosedAccommodation(db:Pick<PoolClient,'query
       type:profileText('propertyType'),starRating:profileText('starRating'),
       address:pair(profileText('addressKo'),profileText('address')),
       district:pair(profileText('districtKo'),profileText('district')),
-      coordinates:parseCoords(profileText('latitude'),profileText('longitude')),
       nearbyPlaces:(profile?.nearbyPlaces??[]).map(place=>({
         id:place.id,name:pair(place.nameKo,place.nameVi),category:place.category,
         distanceKm:typeof place.distanceKm==='number'&&Number.isFinite(place.distanceKm)&&place.distanceKm>0?place.distanceKm:null,
         travelMinutes:typeof place.travelMinutes==='number'&&Number.isFinite(place.travelMinutes)&&place.travelMinutes>0?Math.round(place.travelMinutes):null,
         travelMode:place.travelMode==='drive'||place.travelMode==='walk'?place.travelMode:null,
-        coordinates:parseCoords(place.latitude,place.longitude),
       })),
       ...(mediaRightsStatus?{mediaRightsStatus}:{}),
       ...(demoListing?{demoListing:true}:{}),

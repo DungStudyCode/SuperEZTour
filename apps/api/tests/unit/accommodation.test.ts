@@ -105,7 +105,7 @@ test('protected preview exposes the canonical block and preserves the legacy ali
   assert.doesNotMatch(JSON.stringify(preview),/supplierName|internalCostNote|PRIVATE_SUPPLIER_VALUE|PRIVATE_COST_VALUE/);
 });
 
-test('protected preview projects coordinates, bilingual address/district and nearby places',async()=>{
+test('preview retains bilingual address and nearby places without map fields',async()=>{
   const input=accommodation();
   Object.assign(input.profile,{
     address:'5 Truong Sa, Ngu Hanh Son, Da Nang',
@@ -135,7 +135,7 @@ test('protected preview projects coordinates, bilingual address/district and nea
     return {rows:[]};
   }} as Pick<PoolClient,'query'>;
   const preview=await readAccommodationPreview(db,productId);
-  assert.deepEqual(preview.accommodation.property.coordinates,{lat:16.0149,lng:108.2627});
+  assert.equal('coordinates' in preview.accommodation.property,false);
   assert.deepEqual(preview.accommodation.property.address,{ko:'다낭 응우한선 쯔엉사 5번지',vi:'5 Truong Sa, Ngu Hanh Son, Da Nang'});
   assert.deepEqual(preview.accommodation.property.district,{ko:'응우한선',vi:'Ngũ Hành Sơn'});
   assert.equal(preview.accommodation.property.nearbyPlaces?.length,1);
@@ -146,11 +146,10 @@ test('protected preview projects coordinates, bilingual address/district and nea
     distanceKm:1.4,
     travelMinutes:5,
     travelMode:'drive',
-    coordinates:{lat:16.0044,lng:108.2633},
   });
 });
 
-test('incomplete nearby place coordinates are rejected on save',async()=>{
+test('legacy partial coordinates never block accommodation edits',async()=>{
   const input=accommodation();
   input.profile.nearbyPlaces=[{
     id:'bad-place',
@@ -161,7 +160,6 @@ test('incomplete nearby place coordinates are rejected on save',async()=>{
     longitude:'',
   }];
   const {db,savedRooms}=database();
-  await assert.rejects(saveAccommodation(db,productId,input,'accommodation',canonicalVideo),
-    error=>error instanceof ApiError&&error.status===422);
-  assert.equal(savedRooms.length,0);
+  await saveAccommodation(db,productId,input,'accommodation',canonicalVideo);
+  assert.equal(savedRooms.length,input.rooms.length);
 });

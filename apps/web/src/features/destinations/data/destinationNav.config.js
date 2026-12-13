@@ -72,8 +72,8 @@ export const DESTINATION_NAV_CONFIG = {
       id: 'attractions',
       sectionId: 'attractions',
       labelKey: 'destinationNav.haNoi.attractions',
-      labelVi: 'Bản đồ 3D',
-      labelKo: '3D 지도',
+      labelVi: 'Điểm tham quan',
+      labelKo: '명소',
     },
     {
       id: 'itinerary',

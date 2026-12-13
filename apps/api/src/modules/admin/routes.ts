@@ -1,6 +1,6 @@
 import {marketAdmin,updateMarket} from '../catalog/market-prices.ts';
 import {currencyPolicy,setCurrency} from '../catalog/currency.ts';
-import {golfList,golfRead,saveGolf,locateGolf,golfDocument} from './golf.ts';
+import {golfList,golfRead,saveGolf,golfDocument} from './golf.ts';
 import { registerCustomerAdmin } from '../customer/admin.ts';
 import {previewPricing,pricingPreviewResult,pricingPreviewSchema} from './tour-pricing.ts';
 import {listApprovedCatalogPreview,previewCopySchema,readApprovedCatalogPreview,updateApprovedCatalogPreview} from './catalog-preview.ts';
@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { registerManagedLeadRoutes } from '../admin-leads/routes.ts';
+import { registerAdminBlogRoutes } from '../blog/routes.ts';
 import { registerNotifications } from '../notifications/routes.ts';
 import type { Config } from '../../config/env.ts';
 import { transaction } from '../../database/pool.ts';
@@ -265,26 +266,6 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       inside(request,actor!,true,(db,current)=>saveGolf(db,current.id,request.body)));
     route('POST','/catalog/golf/calculate','admin',{body:{type:'object'}},{},(request,_reply,actor)=>
       inside(request,actor!,true,async()=>({profits:golfDocument(request.body,false).document.course.packages.map(p=>p.profit)})));
-    route('POST','/catalog/golf/location','admin',{body:{type:'object'}},{},async(request,_reply,actor)=>{
-      await inside(request,actor!,true,async()=>true);
-      limit('golf-location:'+actor!.id,12);
-      const {query,name,address}=request.body as Record<string,string>;
-      if(typeof query==='string' && query.trim().length>=3 && query.length<=400){
-        const {rows}=await pool.query(`SELECT document->'course'->'location'->'pin' AS pin,
-          concat_ws(', ',document->'name'->>'vi',document->'course'->'location'->'address'->>'vi') AS label
-          FROM superez_catalog.golf_management WHERE jsonb_typeof(document->'course'->'location'->'pin')='object'
-          AND lower($1) IN (lower(document->'name'->>'ko'),lower(document->'name'->>'vi'),
-           lower(document->'course'->'location'->>'mapsQuery'),lower(concat_ws(', ',document->'name'->>'vi',document->'course'->'location'->'address'->>'vi'))) LIMIT 5`,[query.trim()]);
-        if(rows.length)return {pin:rows[0].pin,suggestions:rows};
-      }
-      for(const candidate of [...new Set([query,address,name])]){
-        if(!candidate)continue;
-        const result=await locateGolf(candidate);
-        if(result.pin)return result;
-        await new Promise(resolve=>setTimeout(resolve,1250));
-      }
-      return {pin:null};
-    });
     const mediaParams={type:'object',required:['key'],additionalProperties:false,properties:{key:mediaKey}};
     route('POST','/catalog/media','admin',{body:{type:'object',additionalProperties:false,required:['filename','data'],properties:{
       filename:{type:'string',minLength:1,maxLength:180},data:{type:'string',maxLength:Math.ceil(maxUploadBytes/3)*4+4},
@@ -417,6 +398,8 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       (request,_reply,actor)=>inside(request,actor!,true,(db,current)=>
         unpublishProduct(db,current.id,id(request),(request.body as {revision:number}).revision)));
   }
+
+  registerAdminBlogRoutes(route, pool, inside);
 
   if (leads) {
     const managedRoute: import('../admin-leads/routes.ts').LeadRoute=(method,url,input,response,handler)=>{
