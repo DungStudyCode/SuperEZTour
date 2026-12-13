@@ -163,23 +163,29 @@ export async function saveGolf(db:PoolClient,actor:string,body:unknown){
   return golfRead(db,id);
 }
 
-const cache=new Map<string,ReturnType<typeof point>>();
+type Result={pin:NonNullable<ReturnType<typeof point>>;label:string};
+const cache=new Map<string,Result[]>();
 let nextLookup=0;
 export async function locateGolf(raw:unknown){
   const query=str(raw,400);
   if(!query)fail('address');
-  if(cache.has(query))return {pin:cache.get(query)};
+  const cached=cache.get(query);
+  if(cached)return {pin:cached[0]?.pin??null,suggestions:cached};
   if(Date.now()<nextLookup)throw new ApiError(429,'TOO_MANY_REQUESTS');
   nextLookup=Date.now()+1200;
   const url=new URL(process.env.GOLF_GEOCODER_URL||'https://nominatim.openstreetmap.org/search');
-  url.search=new URLSearchParams({q:query,countrycodes:'vn',format:'jsonv2',limit:'1'}).toString();
+  url.search=new URLSearchParams({q:query,countrycodes:'vn',format:'jsonv2',limit:'5'}).toString();
   try{
     const response=await fetch(url,{headers:{'User-Agent':'SuperEZTour-Golf/1.0 (+https://superez.site)'},signal:AbortSignal.timeout(6500)});
     if(!response.ok)throw Error();
-    const [match]=await response.json() as {lat:string;lon:string}[];
-    const pin=match?.lat&&match.lon?point({lat:Number(match.lat),lng:Number(match.lon)}):null;
+    const results=await response.json() as {lat:string;lon:string;display_name:string}[];
+    const suggestions:Result[]=[];
+    for(const match of results.slice(0,5)){
+      const pin=match.lat&&match.lon?point({lat:Number(match.lat),lng:Number(match.lon)}):null;
+      if(pin&&match.display_name)suggestions.push({pin,label:match.display_name.slice(0,400)});
+    }
     if(cache.size>=500)cache.clear();
-    cache.set(query,pin);
-    return {pin};
+    cache.set(query,suggestions);
+    return {pin:suggestions[0]?.pin??null,suggestions};
   }catch{throw new ApiError(503,'GEOCODING_UNAVAILABLE')}
 }

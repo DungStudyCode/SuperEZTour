@@ -257,7 +257,15 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       await inside(request,actor!,true,async()=>true);
       limit('golf-location:'+actor!.id,12);
       const {query,name,address}=request.body as Record<string,string>;
-      for(const candidate of [...new Set([query,name,address])]){
+      if(typeof query==='string' && query.trim().length>=3 && query.length<=400){
+        const {rows}=await pool.query(`SELECT document->'course'->'location'->'pin' AS pin,
+          concat_ws(', ',document->'name'->>'vi',document->'course'->'location'->'address'->>'vi') AS label
+          FROM superez_catalog.golf_management WHERE jsonb_typeof(document->'course'->'location'->'pin')='object'
+          AND lower($1) IN (lower(document->'name'->>'ko'),lower(document->'name'->>'vi'),
+           lower(document->'course'->'location'->>'mapsQuery'),lower(concat_ws(', ',document->'name'->>'vi',document->'course'->'location'->'address'->>'vi'))) LIMIT 5`,[query.trim()]);
+        if(rows.length)return {pin:rows[0].pin,suggestions:rows};
+      }
+      for(const candidate of [...new Set([query,address,name])]){
         if(!candidate)continue;
         const result=await locateGolf(candidate);
         if(result.pin)return result;
