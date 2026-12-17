@@ -1,6 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import gsap from 'gsap';
+import {
+  acquireWebGLSlot,
+  createManagedRafLoop,
+  getRenderingState,
+  releaseWebGLSlot,
+} from '../../../../core/performance';
 
 const PHOTO_VERT = `
   varying vec2 vUv;
@@ -191,11 +197,15 @@ const SignaturePhotoWebGL = ({
     smoothLight: { x: 0.5, y: 0.5 },
   });
 
-  // Initialize ONE WebGLRenderer on desktop when reduced-motion is off
+  // Initialize ONE WebGLRenderer on HIGH-tier desktop when reduced-motion is off
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || prefersReducedMotion || typeof window === 'undefined') return undefined;
+    const rendering = getRenderingState();
+    if (!canvas || prefersReducedMotion || !rendering.canUseWebGL || typeof window === 'undefined') {
+      return undefined;
+    }
     if (window.innerWidth < 768) return undefined;
+    if (!acquireWebGLSlot('home-sig-photo-webgl')) return undefined;
 
     const st = gpuRef.current;
     st.disposed = false;
@@ -206,17 +216,32 @@ const SignaturePhotoWebGL = ({
         canvas,
         alpha: true,
         antialias: true,
-        preserveDrawingBuffer: true,
-        powerPreference: 'high-performance',
+        preserveDrawingBuffer: false,
+        powerPreference: 'default',
       });
     } catch {
+      releaseWebGLSlot('home-sig-photo-webgl');
       onWebGLStatus?.(false);
       return undefined;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, rendering.maxDpr || 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.autoClear = true;
+
+    const handleContextLost = (e) => {
+      e.preventDefault();
+      setReady(false);
+      onWebGLStatus?.(false);
+    };
+    const handleContextRestored = () => {
+      if (!st.disposed) {
+        setReady(true);
+        onWebGLStatus?.(true);
+      }
+    };
+    canvas.addEventListener('webglcontextlost', handleContextLost, false);
+    canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
 
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -254,6 +279,8 @@ const SignaturePhotoWebGL = ({
 
     return () => {
       st.disposed = true;
+      canvas.removeEventListener('webglcontextlost', handleContextLost);
+      canvas.removeEventListener('webglcontextrestored', handleContextRestored);
       if (st.rafId) cancelAnimationFrame(st.rafId);
       st.hoverTween?.kill();
       for (const entry of st.cache.values()) {
@@ -266,7 +293,13 @@ const SignaturePhotoWebGL = ({
       quadGeo.dispose();
       material.dispose();
       renderer.dispose();
+      renderer.forceContextLoss?.();
+      releaseWebGLSlot('home-sig-photo-webgl');
       st.renderer = null;
+      st.scene = null;
+      st.camera = null;
+      st.material = null;
+      st.fallbackDepth = null;
       setReady(false);
     };
   }, [prefersReducedMotion, onWebGLStatus]);
@@ -337,47 +370,37 @@ const SignaturePhotoWebGL = ({
     img.src = imgUrl;
   }, [activeCard, ready]);
 
-  // Render loop — active ONLY while hovering a card and section is visible
+  // Render loop — truly cancels rAF when not hovering, offscreen, or tab hidden
   useEffect(() => {
     const st = gpuRef.current;
+    const canvas = canvasRef.current;
     if (!ready || !st.renderer || !activeCard || !isSectionVisible || prefersReducedMotion) {
-      if (st.rafId) {
-        cancelAnimationFrame(st.rafId);
-        st.rafId = null;
-      }
       return undefined;
     }
 
-    const tick = (now) => {
-      if (st.disposed || document.hidden) {
-        st.rafId = null;
-        return;
-      }
-      const t = (now - st.startTime) * 0.001;
-      const ptr = pointerRef.current || { nx: 0, ny: 0, px: 0.5, py: 0.5 };
+    const loop = createManagedRafLoop({
+      targetEl: canvas,
+      enabled: true,
+      onFrame: (now) => {
+        if (st.disposed || !st.renderer || !st.material) return;
+        const t = (now - st.startTime) * 0.001;
+        const ptr = pointerRef.current || { nx: 0, ny: 0, px: 0.5, py: 0.5 };
 
-      // Smooth spring-like damping toward pointer
-      st.smoothMouse.x += (ptr.nx - st.smoothMouse.x) * 0.11;
-      st.smoothMouse.y += (ptr.ny - st.smoothMouse.y) * 0.11;
-      st.smoothLight.x += (ptr.px - st.smoothLight.x) * 0.14;
-      st.smoothLight.y += (1.0 - ptr.py - st.smoothLight.y) * 0.14;
+        st.smoothMouse.x += (ptr.nx - st.smoothMouse.x) * 0.11;
+        st.smoothMouse.y += (ptr.ny - st.smoothMouse.y) * 0.11;
+        st.smoothLight.x += (ptr.px - st.smoothLight.x) * 0.14;
+        st.smoothLight.y += (1.0 - ptr.py - st.smoothLight.y) * 0.14;
 
-      const u = st.material.uniforms;
-      u.uMouse.value.set(st.smoothMouse.x, -st.smoothMouse.y);
-      u.uLightPos.value.set(st.smoothLight.x, st.smoothLight.y);
-      u.uTime.value = t;
+        const u = st.material.uniforms;
+        u.uMouse.value.set(st.smoothMouse.x, -st.smoothMouse.y);
+        u.uLightPos.value.set(st.smoothLight.x, st.smoothLight.y);
+        u.uTime.value = t;
 
-      st.renderer.render(st.scene, st.camera);
-      st.rafId = requestAnimationFrame(tick);
-    };
+        st.renderer.render(st.scene, st.camera);
+      },
+    });
 
-    st.rafId = requestAnimationFrame(tick);
-    return () => {
-      if (st.rafId) {
-        cancelAnimationFrame(st.rafId);
-        st.rafId = null;
-      }
-    };
+    return () => loop.destroy();
   }, [activeCard, ready, isSectionVisible, prefersReducedMotion, pointerRef]);
 
   const style = activeCard?.rect

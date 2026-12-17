@@ -1,4 +1,5 @@
 const mascotImg = '/assets/brand/zizi-mascot.png';
+const mascotNavbarImg = '/assets/brand/mascot-navbar.webp';
 const brandBannerImg = '/assets/brand/brand-banner.webp';
 const logoImg = mascotImg;
 
@@ -54,6 +55,7 @@ export const BRAND_CONFIG = {
   logo: logoImg,
   logoDark: logoImg,
   mascot: mascotImg,
+  mascotNavbar: mascotNavbarImg,
   brandBanner: brandBannerImg,
   tagline: 'Tour riêng 100% · Không ghép đoàn',
   taglineLong: 'Nền tảng đặt tour riêng tư, lịch trình linh hoạt hàng đầu Châu Á',

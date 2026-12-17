@@ -61,7 +61,8 @@ export default defineConfig(() => {
           manualChunks(id) {
             if (!id.includes('node_modules')) return undefined;
             if (id.includes('/node_modules/three/')) return 'vendor-three';
-            if (id.includes('/node_modules/gsap/') || id.includes('/node_modules/lenis/')) return 'vendor-motion';
+            if (id.includes('/node_modules/gsap/')) return 'vendor-gsap';
+            if (id.includes('/node_modules/lenis/')) return 'vendor-lenis';
             if (
               id.includes('/node_modules/react/') ||
               id.includes('/node_modules/react-dom/') ||

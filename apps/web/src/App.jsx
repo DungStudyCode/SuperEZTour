@@ -1,52 +1,110 @@
-import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useMatch } from 'react-router-dom';
+import React, { Suspense, useEffect, useState } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useMatch } from 'react-router-dom';
 import ErrorBoundary from './components/common/ErrorBoundary/ErrorBoundary';
 import { LanguageProvider } from './context/LanguageContext';
 import { ConsultationProvider, useConsultation } from './context/ConsultationContext';
-import FloatingActions from './components/layout/FloatingActions/FloatingActions';
 import { CustomerAccountProvider } from './features/customer-account/CustomerAccount';
 import { marketplaceEnabled, marketplacePath } from './pages/Marketplace/paths';
+import {
+  lazyWithRetry,
+  SmartLoadingShell,
+  startFpsHealthMonitor,
+  cleanupDetachedRouteAnimations,
+} from './core/performance';
 
-const Marketplace = marketplaceEnabled ? lazy(() => import('./pages/Marketplace/Marketplace')) : null;
-const ProductDetail = marketplaceEnabled ? lazy(() => import('./pages/Marketplace/ProductDetail')) : null;
-const DailyTourPreview = lazy(() => import('./pages/Marketplace/DailyTourPreview'));
-const GolfPreview = lazy(() => import('./pages/Marketplace/GolfPreview'));
-const AdminTourPreview = lazy(() => import('./pages/Marketplace/AdminTourPreview'));
-const AdminAccommodationPreview = lazy(() => import('./pages/Marketplace/AdminAccommodationPreview'));
-const AdminCatalogPreview = lazy(() => import('./pages/Marketplace/AdminCatalogPreview'));
-const HomeRoute = lazy(() => import('./pages/Home/HomeRoute'));
-const DestinationPage = lazy(() => import('./features/destinations/DestinationPage'));
-const ExperienceDrawer = lazy(() => import('./components/common/ExperienceDrawer/ExperienceDrawer'));
-const QuoteModal = lazy(() => import('./components/common/QuoteModal/QuoteModal'));
-const AccountWorkspace = lazy(() => import('./features/customer-account/AccountWorkspace'));
-const MyTrip = lazy(() => import('./features/my-trip/MyTrip'));
-const BlogListingPage = lazy(() =>
+const Marketplace = marketplaceEnabled ? lazyWithRetry(() => import('./pages/Marketplace/Marketplace')) : null;
+const ProductDetail = marketplaceEnabled ? lazyWithRetry(() => import('./pages/Marketplace/ProductDetail')) : null;
+const DailyTourPreview = lazyWithRetry(() => import('./pages/Marketplace/DailyTourPreview'));
+const GolfPreview = lazyWithRetry(() => import('./pages/Marketplace/GolfPreview'));
+const AdminTourPreview = lazyWithRetry(() => import('./pages/Marketplace/AdminTourPreview'));
+const AdminAccommodationPreview = lazyWithRetry(() => import('./pages/Marketplace/AdminAccommodationPreview'));
+const AdminCatalogPreview = lazyWithRetry(() => import('./pages/Marketplace/AdminCatalogPreview'));
+const HomeRoute = lazyWithRetry(() => import('./pages/Home/HomeRoute'));
+const DestinationPage = lazyWithRetry(() => import('./features/destinations/DestinationPage'));
+const ExperienceDrawer = lazyWithRetry(() => import('./components/common/ExperienceDrawer/ExperienceDrawer'));
+const QuoteModal = lazyWithRetry(() => import('./components/common/QuoteModal/QuoteModal'));
+const FloatingActions = lazyWithRetry(() => import('./components/layout/FloatingActions/FloatingActions'));
+const AccountWorkspace = lazyWithRetry(() => import('./features/customer-account/AccountWorkspace'));
+const MyTrip = lazyWithRetry(() => import('./features/my-trip/MyTrip'));
+const BlogListingPage = lazyWithRetry(() =>
   import('./features/blog/SignatureTravelJournal').then((m) => ({ default: m.BlogListingPage }))
 );
-const BlogArticleDetailPage = lazy(() =>
+const BlogArticleDetailPage = lazyWithRetry(() =>
   import('./features/blog/SignatureTravelJournal').then((m) => ({ default: m.BlogArticleDetailPage }))
 );
 
 function RouteLoadingFallback() {
-  return <div style={{ minHeight: '100vh', background: '#061426' }} aria-busy="true" />;
+  const location = useLocation();
+  return <SmartLoadingShell pathname={location.pathname} />;
+}
+
+function RouteLifecycleSweeper() {
+  const location = useLocation();
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      cleanupDetachedRouteAnimations();
+    });
+    const timerId = window.setTimeout(() => {
+      cleanupDetachedRouteAnimations();
+    }, 260);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
+    };
+  }, [location.pathname]);
+  return null;
 }
 
 function CustomerOverlays() {
   const { modalOpen, drawerOpen } = useConsultation();
+  const [floatingReady, setFloatingReady] = useState(false);
   const dailyPreview = useMatch('/marketplace/admin-preview/daily-tours/:productId');
   const golfPreview = useMatch('/marketplace/admin-preview/golf/:productId');
   const previewTour = useMatch('/marketplace/admin-preview/:productId');
   const previewAcc = useMatch('/marketplace/admin-preview/accommodation/:productId');
   const previewCatalog = useMatch('/marketplace/admin-preview/catalog/:productId');
+
+  // Defer FloatingActions until after critical route paint/idle so it never competes with Hero LCP on Slow 4G
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    let done = false;
+    const enable = () => {
+      if (done) return;
+      done = true;
+      setFloatingReady(true);
+    };
+    const idleId =
+      typeof window.requestIdleCallback === 'function'
+        ? window.requestIdleCallback(enable, { timeout: 1800 })
+        : null;
+    const timerId = idleId === null ? window.setTimeout(enable, 1400) : null;
+    window.addEventListener('pointerdown', enable, { passive: true, once: true });
+    window.addEventListener('scroll', enable, { passive: true, once: true });
+    return () => {
+      done = true;
+      if (idleId !== null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) window.clearTimeout(timerId);
+      window.removeEventListener('pointerdown', enable);
+      window.removeEventListener('scroll', enable);
+    };
+  }, []);
+
   if (dailyPreview || golfPreview || previewTour || previewAcc || previewCatalog) return null;
   return <>
     {drawerOpen&&<ErrorBoundary isolated><Suspense fallback={null}><ExperienceDrawer /></Suspense></ErrorBoundary>}
     {modalOpen&&<ErrorBoundary isolated><Suspense fallback={null}><QuoteModal /></Suspense></ErrorBoundary>}
-    <ErrorBoundary isolated><FloatingActions /></ErrorBoundary>
+    {floatingReady&&<ErrorBoundary isolated><Suspense fallback={null}><FloatingActions /></Suspense></ErrorBoundary>}
   </>;
 }
 
 function AppContent() {
+  useEffect(() => {
+    const stopMonitor = startFpsHealthMonitor();
+    return () => stopMonitor?.();
+  }, []);
+
   return (
     <Router>
       <CustomerAccountProvider>
@@ -124,6 +182,7 @@ function AppContent() {
             </Routes>
           </Suspense>
 
+          <RouteLifecycleSweeper />
           <CustomerOverlays />
         </div>
       </CustomerAccountProvider>

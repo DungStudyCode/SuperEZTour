@@ -16,10 +16,24 @@ export function createDestinationMediaRegistry({ destinationId, basePath, entrie
 
   for (const [id, entry] of Object.entries(entries)) {
     const src = entry.src || `${normalizedBase}${entry.filename}`;
+    let frozenVariants = null;
+    if (entry.variants && typeof entry.variants === 'object') {
+      const resolved = {};
+      for (const [w, fileOrUrl] of Object.entries(entry.variants)) {
+        if (!fileOrUrl) continue;
+        resolved[w] = fileOrUrl.startsWith('/') ? fileOrUrl : `${normalizedBase}${fileOrUrl}`;
+      }
+      if (Object.keys(resolved).length > 0) {
+        frozenVariants = Object.freeze(resolved);
+      }
+    }
     byId[id] = Object.freeze({
       id,
       destinationId,
       src,
+      variants: frozenVariants,
+      width: entry.width || undefined,
+      height: entry.height || undefined,
       category: entry.category,
       alt: Object.freeze({
         ko: entry.alt?.ko || '',

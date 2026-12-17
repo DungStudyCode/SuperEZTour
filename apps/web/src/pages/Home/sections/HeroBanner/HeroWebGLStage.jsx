@@ -1,6 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import gsap from 'gsap';
+import {
+  acquireWebGLSlot,
+  createManagedRafLoop,
+  getRenderingState,
+  releaseWebGLSlot,
+} from '../../../../core/performance';
 
 const VERTEX_SHADER = `
   varying vec2 vUv;
@@ -212,11 +218,15 @@ const HeroWebGLStage = ({
     });
   };
 
-  // Initialize ONE WebGLRenderer on desktop when reduced-motion is off
+  // Initialize ONE WebGLRenderer on HIGH-tier desktop when reduced-motion is off
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || prefersReducedMotion || typeof window === 'undefined') return undefined;
+    const rendering = getRenderingState();
+    if (!canvas || prefersReducedMotion || !rendering.canUseWebGL || typeof window === 'undefined') {
+      return undefined;
+    }
     if (window.innerWidth < 768) return undefined;
+    if (!acquireWebGLSlot('home-hero-webgl')) return undefined;
 
     const st = stateRef.current;
     st.disposed = false;
@@ -227,16 +237,29 @@ const HeroWebGLStage = ({
         canvas,
         alpha: true,
         antialias: true,
-        preserveDrawingBuffer: true,
-        powerPreference: 'high-performance',
+        preserveDrawingBuffer: false,
+        powerPreference: 'default',
       });
     } catch {
+      releaseWebGLSlot('home-hero-webgl');
       return undefined; // Graceful fallback when WebGL is unavailable
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, rendering.maxDpr || 1.5);
     renderer.setPixelRatio(dpr);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const handleContextLost = (e) => {
+      e.preventDefault();
+      setWebglReady(false);
+    };
+    const handleContextRestored = () => {
+      if (!st.disposed && isDestinationSlide) {
+        setWebglReady(true);
+      }
+    };
+    canvas.addEventListener('webglcontextlost', handleContextLost, false);
+    canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
 
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -293,6 +316,8 @@ const HeroWebGLStage = ({
 
     return () => {
       st.disposed = true;
+      canvas.removeEventListener('webglcontextlost', handleContextLost);
+      canvas.removeEventListener('webglcontextrestored', handleContextRestored);
       if (st.rafId) cancelAnimationFrame(st.rafId);
       st.transitionTween?.kill();
       st.zoomTween?.kill();
@@ -304,7 +329,11 @@ const HeroWebGLStage = ({
       geometry.dispose();
       material.dispose();
       renderer.dispose();
+      renderer.forceContextLoss?.();
+      releaseWebGLSlot('home-hero-webgl');
       st.renderer = null;
+      st.scene = null;
+      st.camera = null;
       st.material = null;
       setWebglReady(false);
     };
@@ -385,41 +414,32 @@ const HeroWebGLStage = ({
     };
   }, [activeIndex, direction, isDestinationSlide, prefersReducedMotion, slides]);
 
-  // Render loop — runs ONLY when visible, tab active, and destination slide is ready
+  // Render loop — truly cancels rAF when offscreen, tab hidden, or inactive
   useEffect(() => {
     const st = stateRef.current;
+    const canvas = canvasRef.current;
     if (!st.renderer || !st.material || !webglReady || !isDestinationSlide || !isHeroVisible || prefersReducedMotion) {
-      if (st.rafId) {
-        cancelAnimationFrame(st.rafId);
-        st.rafId = null;
-      }
       return undefined;
     }
 
-    const tick = (now) => {
-      if (st.disposed || document.hidden) {
-        st.rafId = null;
-        return;
-      }
-      const target = mouseRef.current || { x: 0, y: 0 };
-      st.mouseSmooth.x += (target.x - st.mouseSmooth.x) * 0.075;
-      st.mouseSmooth.y += (target.y - st.mouseSmooth.y) * 0.075;
+    const loop = createManagedRafLoop({
+      targetEl: canvas,
+      enabled: true,
+      onFrame: (now) => {
+        if (st.disposed || !st.renderer || !st.material) return;
+        const target = mouseRef.current || { x: 0, y: 0 };
+        st.mouseSmooth.x += (target.x - st.mouseSmooth.x) * 0.075;
+        st.mouseSmooth.y += (target.y - st.mouseSmooth.y) * 0.075;
 
-      const u = st.material.uniforms;
-      u.uMouse.value.set(st.mouseSmooth.x, st.mouseSmooth.y);
-      u.uTime.value = (now - st.clockStart) * 0.001;
+        const u = st.material.uniforms;
+        u.uMouse.value.set(st.mouseSmooth.x, st.mouseSmooth.y);
+        u.uTime.value = (now - st.clockStart) * 0.001;
 
-      st.renderer.render(st.scene, st.camera);
-      st.rafId = requestAnimationFrame(tick);
-    };
+        st.renderer.render(st.scene, st.camera);
+      },
+    });
 
-    st.rafId = requestAnimationFrame(tick);
-    return () => {
-      if (st.rafId) {
-        cancelAnimationFrame(st.rafId);
-        st.rafId = null;
-      }
-    };
+    return () => loop.destroy();
   }, [webglReady, isDestinationSlide, isHeroVisible, prefersReducedMotion, mouseRef]);
 
   return (

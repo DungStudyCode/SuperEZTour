@@ -1,5 +1,6 @@
-import {displayCurrency,selectCurrency} from '../features/commerce/displayCurrency.js';
+import {displayCurrency,selectCurrency,subscribeCurrencyLoaded} from '../features/commerce/displayCurrency.js';
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { ensureLocaleFonts } from '../core/performance/localeFontLoader.js';
 import koTranslations from '../locales/ko.json';
 import viTranslations from '../locales/vi.json';
 
@@ -26,7 +27,8 @@ export const LanguageProvider = ({ children }) => {
     }
   });
 
-  const [,refreshCurrency]=useState(0);
+  const [currencyRevision,refreshCurrency]=useState(0);
+  useEffect(()=>subscribeCurrencyLoaded(()=>refreshCurrency(n=>n+1)),[]);
   const setCurrency=value=>{selectCurrency(value);refreshCurrency(n=>n+1)};
   const setLanguage = (newLang) => {
     const validLang = newLang === 'vi' ? 'vi' : 'ko';
@@ -46,6 +48,7 @@ export const LanguageProvider = ({ children }) => {
 
   useEffect(() => {
     document.documentElement.lang = language;
+    ensureLocaleFonts(language);
   }, [language]);
 
   /**
@@ -69,7 +72,7 @@ export const LanguageProvider = ({ children }) => {
   };
 
   const value = {
-    currency:displayCurrency(language),setCurrency,
+    currency:displayCurrency(language),currencyRevision,setCurrency,
     language,
     setLanguage,
     toggleLanguage,

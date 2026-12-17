@@ -1,4 +1,4 @@
-import { contentOf, localized, selectedPackage } from './private-tour/privateTourPresentation';
+import { contentOf, localized, selectedPackage } from './private-tour/privateTourPresentation.js';
 
 /**
  * Normalize itinerary days from any canonical product shape:

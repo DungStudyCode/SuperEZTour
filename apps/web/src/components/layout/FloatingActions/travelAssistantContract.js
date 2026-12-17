@@ -5,7 +5,7 @@
  * No fake API calls or synthetic AI replies are generated when backend is offline.
  */
 
-export const OFFICIAL_MASCOT_ASSET = '/assets/brand/zizi-mascot.png';
+export const OFFICIAL_MASCOT_ASSET = '/assets/brand/mascot-navbar.webp';
 
 /**
  * Planned capabilities for Super EZ AI Assistant when AI Backend is connected.

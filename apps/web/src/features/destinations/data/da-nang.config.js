@@ -5,6 +5,7 @@
  */
 
 import daNangVi from '../../../locales/destinations/da-nang/vi.json' with { type: 'json' };
+import { getDaNangMediaSrc } from './media/da-nang.media.js';
 
 export const DA_NANG_CONFIG = {
   id: 'da-nang',
@@ -32,7 +33,7 @@ export const DA_NANG_CONFIG = {
     description: '100% 단독 프라이빗 투어 · 쇼핑 강요 0% 보장 · 다낭 현지 전문 운영팀의 1:1 맞춤 일정 설계.',
     ctaPrimary: '나만의 여행 만들기',
     ctaGhost: '다낭 탐방 시작하기',
-    posterImage: 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=2000&q=85',
+    posterImage: getDaNangMediaSrc('panorama-bay-mountains'),
     overlayOpacity: 0.45,
     quickStats: [
       { label: '에메랄드 해안선', value: '30+ km' },
@@ -40,12 +41,12 @@ export const DA_NANG_CONFIG = {
       { label: '연평균 기온', value: '26°C - 29°C' },
       { label: '고객 만족도', value: '99.8%' }
     ],
-    // Cinematic Journey Stages inside Airplane Window Portal
+    // Cinematic Journey Stages inside Airplane Window Portal (WEB-PERF-03 · Local DA_NANG_MEDIA_REGISTRY WebP)
     introJourney: {
-      stage1: 'https://images.unsplash.com/photo-1674296067534-0f9769040781?auto=format&fit=crop&w=2000&q=85', // Approach Da Nang: Drone Aerial Coastline & Ocean
-      stage2: 'https://images.unsplash.com/photo-1693282815001-0471e68d3bc0?auto=format&fit=crop&w=2000&q=85', // Into the Mountains: Ba Na Hills Rainforest & Mist
-      stage3: 'https://images.unsplash.com/photo-1603852452378-a4e8d84324a2?auto=format&fit=crop&w=2000&q=85', // Discover Golden Bridge: Panoramic Architecture
-      stage4: 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=2000&q=85'  // Welcome to Da Nang: Hero Section Backdrop
+      stage1: getDaNangMediaSrc('city-arrival-panorama'),
+      stage2: getDaNangMediaSrc('mountain-hai-van-cloud'),
+      stage3: getDaNangMediaSrc('attraction-golden-bridge-clouds'),
+      stage4: getDaNangMediaSrc('panorama-bay-mountains')
     },
     scrollPrompt: {
       title: '다낭이 당신을 기다립니다.',

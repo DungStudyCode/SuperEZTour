@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test src/components/common/QuoteModal/consultationModel.test.js src/services/consultationIntegration.test.js src/features/destinations/data/destinations.localization.test.js"
+    "test": "node --test src/components/common/QuoteModal/consultationModel.test.js src/services/consultationIntegration.test.js src/features/destinations/data/destinations.localization.test.js",
+    "test:perf": "node --test src/core/performance/performanceFoundation.test.js src/core/performance/performanceGovernance.test.js src/features/destinations/data/media/da-nang.media.test.js src/features/destinations/data/media/phu-quoc.media.test.js src/features/commerce/product-detail/itineraryViewerModel.test.js"
   },
   "dependencies": {
     "@superez/contracts": "*",

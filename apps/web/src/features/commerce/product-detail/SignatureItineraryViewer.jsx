@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Clock, MapPin } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import {
   ActivityDiningIcon,
   ActivityHotelIcon,
@@ -27,6 +27,13 @@ export default function SignatureItineraryViewer({
   const mode = useMemo(() => getItineraryViewerMode(product, days), [product, days]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [lowResHero, setLowResHero] = useState(false);
+  const [indicatorStyle, setIndicatorStyle] = useState({
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+    ready: false,
+  });
 
   const scrollBodyRef = useRef(null);
   const dayListRef = useRef(null);
@@ -35,7 +42,7 @@ export default function SignatureItineraryViewer({
   const safeIndex = clampDayIndex(activeIndex, days.length);
   const currentDay = days[safeIndex] ?? days[0] ?? null;
 
-  // Reset active day when switching products
+  // Reset active day & internal scroll when navigating to a different product
   useEffect(() => {
     setActiveIndex(0);
     setLowResHero(false);
@@ -44,14 +51,57 @@ export default function SignatureItineraryViewer({
     }
   }, [product?.id]);
 
-  // Reset internal scroll container to top whenever day changes (never alters window.scrollY)
+  // Reset internal timeline scroll to top on day switch (never alters window.scrollY)
   useEffect(() => {
     if (scrollBodyRef.current) {
       scrollBodyRef.current.scrollTop = 0;
     }
   }, [safeIndex]);
 
-  // Keep active day button visible inside sidebar/horizontal strip without shifting main page scroll
+  // Measure sliding Navy + Champagne active indicator inside day list (Desktop vertical & Mobile horizontal)
+  const measureIndicator = useCallback(() => {
+    if (!mode.showDayNavigation) return;
+    const listEl = dayListRef.current;
+    const activeBtn = tabRefs.current[safeIndex];
+    if (!listEl || !activeBtn) return;
+
+    setIndicatorStyle({
+      x: activeBtn.offsetLeft,
+      y: activeBtn.offsetTop,
+      width: activeBtn.offsetWidth,
+      height: activeBtn.offsetHeight,
+      ready: true,
+    });
+  }, [mode.showDayNavigation, safeIndex]);
+
+  useLayoutEffect(() => {
+    measureIndicator();
+  }, [measureIndicator, locale, days.length]);
+
+  useEffect(() => {
+    if (!mode.showDayNavigation) return undefined;
+    const listEl = dayListRef.current;
+    if (!listEl) return undefined;
+
+    const onResize = () => measureIndicator();
+    window.addEventListener('resize', onResize);
+
+    let ro;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(onResize);
+      ro.observe(listEl);
+      tabRefs.current.forEach((btn) => {
+        if (btn) ro.observe(btn);
+      });
+    }
+
+    return () => {
+      window.removeEventListener('resize', onResize);
+      ro?.disconnect();
+    };
+  }, [mode.showDayNavigation, measureIndicator, days.length]);
+
+  // Keep active day visible in sidebar or horizontal swipe strip without shifting main page scroll
   useEffect(() => {
     if (!mode.showDayNavigation) return;
     const listEl = dayListRef.current;
@@ -66,6 +116,53 @@ export default function SignatureItineraryViewer({
       listEl.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
     }
   }, [safeIndex, mode.showDayNavigation]);
+
+  // Internal scroll-driven activity reveal (scoped strictly to .siv-body, reduced-motion safe)
+  useEffect(() => {
+    const scroller = scrollBodyRef.current;
+    if (!scroller) return undefined;
+
+    const items = Array.from(scroller.querySelectorAll('.siv-act'));
+    if (!items.length) return undefined;
+
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const isInternalScroll = getComputedStyle(scroller).overflowY === 'auto';
+
+    if (reducedMotion || !isInternalScroll || typeof IntersectionObserver === 'undefined') {
+      items.forEach((el) => el.classList.add('is-revealed'));
+      return undefined;
+    }
+
+    // Immediately reveal items currently inside the viewport of .siv-body; observe lower items on internal scroll
+    const rootRect = scroller.getBoundingClientRect();
+    const pending = [];
+    items.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.top < rootRect.bottom + 24) {
+        el.classList.add('is-revealed');
+      } else {
+        el.classList.remove('is-revealed');
+        pending.push(el);
+      }
+    });
+
+    if (!pending.length) return undefined;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { root: scroller, rootMargin: '0px 0px 28px 0px', threshold: 0.05 },
+    );
+
+    pending.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [safeIndex, currentDay?.id, locale]);
 
   const selectDay = useCallback(
     (nextIndex) => {
@@ -109,7 +206,7 @@ export default function SignatureItineraryViewer({
 
   const defaultHeading =
     categorySectionCopy[product?.categoryId]?.itinerary ??
-    { ko: '일차별 상세 일정', vi: 'Lịch trình chi tiết' };
+    { ko: '일차별 일정', vi: 'Lịch trình chi tiết' };
   const sectionTitle = heading
     ? (typeof heading === 'string' ? heading : localized(heading, locale))
     : localized(defaultHeading, locale);
@@ -147,47 +244,26 @@ export default function SignatureItineraryViewer({
 
   const prevDay = safeIndex > 0 ? days[safeIndex - 1] : null;
   const nextDay = safeIndex < days.length - 1 ? days[safeIndex + 1] : null;
+  const progressPercent = days.length > 0 ? ((safeIndex + 1) / days.length) * 100 : 100;
   const panelId = `siv-panel-${product?.id ?? 'tour'}`;
 
   return (
-    <div className="siv-root" data-mode={mode.showDayNavigation ? 'multi-day' : 'single-day'}>
+    <div className="siv-root" data-version="v2" data-mode={mode.showDayNavigation ? 'multi-day' : 'single-day'}>
       <div className="siv-section-head">
-        <div className="siv-section-head-copy">
-          <span className="siv-section-kicker" aria-hidden="true">
-            <span className="siv-kicker-rule" />
-            <span>{locale === 'ko' ? 'SIGNATURE ITINERARY' : 'HÀNH TRÌNH CHI TIẾT'}</span>
-          </span>
-          <h2 className="siv-section-title">{sectionTitle}</h2>
-          {mode.isFlexibleTour && (
-            <p className="siv-flex-note">
-              {locale === 'ko'
-                ? '요청에 따라 유동적으로 조정 가능한 맞춤 여정입니다.'
-                : 'Lịch trình linh hoạt, có thể tùy chỉnh theo nhu cầu thực tế của đoàn.'}
-            </p>
-          )}
-        </div>
-        {mode.showDayNavigation && (
-          <div className="siv-section-meta" aria-hidden="true">
-            <span>
-              {locale === 'ko' ? `총 ${days.length}일 여정` : `${days.length} ngày hành trình`}
-            </span>
-          </div>
+        <h2 className="siv-section-title">{sectionTitle}</h2>
+        {mode.isFlexibleTour && (
+          <p className="siv-flex-note">
+            {locale === 'ko'
+              ? '요청에 따라 유동적으로 조정 가능한 맞춤 여정입니다.'
+              : 'Lịch trình linh hoạt, có thể tùy chỉnh theo nhu cầu thực tế của đoàn.'}
+          </p>
         )}
       </div>
 
       <div className={`siv-frame${mode.showDayNavigation ? ' siv-frame--split' : ' siv-frame--single'}`}>
-        {/* Left Column (Desktop 18%) / Sticky Horizontal Swipe Bar (Tablet & Mobile) */}
+        {/* Left Column (Desktop Fixed Day Navigation) / Horizontal Swipe Strip (Tablet & Mobile) */}
         {mode.showDayNavigation && (
           <aside className="siv-sidebar" aria-label={locale === 'ko' ? '여정 일차 선택' : 'Chọn ngày lịch trình'}>
-            <div className="siv-sidebar-head">
-              <span className="siv-sidebar-label">
-                {locale === 'ko' ? '일차 선택' : 'Danh sách ngày'}
-              </span>
-              <span className="siv-sidebar-count">
-                {String(safeIndex + 1).padStart(2, '0')}/{String(days.length).padStart(2, '0')}
-              </span>
-            </div>
-
             <div
               ref={dayListRef}
               className="siv-day-list"
@@ -195,6 +271,17 @@ export default function SignatureItineraryViewer({
               aria-label={locale === 'ko' ? '여정 일차 선택' : 'Chọn ngày lịch trình'}
               onKeyDown={handleTabListKeyDown}
             >
+              {/* Animated Active Indicator (glides smoothly on day change) */}
+              <span
+                className={`siv-active-indicator${indicatorStyle.ready ? ' is-ready' : ''}`}
+                style={{
+                  transform: `translate3d(${indicatorStyle.x}px, ${indicatorStyle.y}px, 0)`,
+                  width: `${indicatorStyle.width}px`,
+                  height: `${indicatorStyle.height}px`,
+                }}
+                aria-hidden="true"
+              />
+
               {days.map((entry, idx) => {
                 const isActive = idx === safeIndex;
                 const badge = formatDayBadge(entry.day ?? idx + 1, locale);
@@ -216,8 +303,17 @@ export default function SignatureItineraryViewer({
                     onClick={() => selectDay(idx)}
                   >
                     <span className="siv-day-btn-top">
-                      <span className="siv-day-num">{num}</span>
-                      <span className="siv-day-badge">{badge}</span>
+                      {locale === 'vi' ? (
+                        <>
+                          <span className="siv-day-badge">Ngày</span>
+                          <span className="siv-day-num">{num}</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="siv-day-num">{num}</span>
+                          <span className="siv-day-badge">일차</span>
+                        </>
+                      )}
                     </span>
                     {subtitle && <span className="siv-day-sub">{subtitle}</span>}
                   </button>
@@ -227,35 +323,37 @@ export default function SignatureItineraryViewer({
           </aside>
         )}
 
-        {/* Right Column (Desktop 82%) / Full Width (Single-Day & Mobile) */}
+        {/* Right Column (Editorial Day Header + Internal Scroll Timeline + Fixed Bottom Navigation) */}
         <div
           id={panelId}
           className="siv-main"
           role={mode.showDayNavigation ? 'tabpanel' : undefined}
           aria-labelledby={mode.showDayNavigation ? `siv-tab-${currentDay.id}` : undefined}
         >
-          {/* Fixed Day Header */}
+          {/* Fixed Editorial Day Header */}
           <header className="siv-day-header">
             <div className="siv-day-header-meta">
               {mode.showDayNavigation && (
-                <span className="siv-day-pill">
-                  {formatDayBadge(dayNumber, locale)}
-                  <span className="siv-day-pill-sep" aria-hidden="true">·</span>
-                  <span className="siv-day-pill-total">
-                    {String(safeIndex + 1).padStart(2, '0')} / {String(days.length).padStart(2, '0')}
-                  </span>
-                </span>
+                <span className="siv-day-kicker">{formatDayBadge(dayNumber, locale)}</span>
               )}
               {currentDay.location && (
-                <span className="siv-day-location">
-                  <MapPin size={13} aria-hidden="true" />
-                  <span>{currentDay.location}</span>
-                </span>
+                <>
+                  {mode.showDayNavigation && <span className="siv-meta-dot" aria-hidden="true">·</span>}
+                  <span className="siv-day-location">
+                    <MapPin size={13} aria-hidden="true" />
+                    <span>{currentDay.location}</span>
+                  </span>
+                </>
               )}
               {activityCount > 0 && (
-                <span className="siv-day-act-count">
-                  {locale === 'ko' ? `${activityCount}개 일정` : `${activityCount} hoạt động`}
-                </span>
+                <>
+                  {(mode.showDayNavigation || currentDay.location) && (
+                    <span className="siv-meta-dot" aria-hidden="true">·</span>
+                  )}
+                  <span className="siv-day-act-count">
+                    {locale === 'ko' ? `${activityCount}개 일정` : `${activityCount} hoạt động`}
+                  </span>
+                </>
               )}
             </div>
 
@@ -263,7 +361,7 @@ export default function SignatureItineraryViewer({
             {dayOverview && <p className="siv-day-overview">{dayOverview}</p>}
           </header>
 
-          {/* Internal Scrollable Timeline Body (native scroll chaining — zero wheel trap) */}
+          {/* Internal Scrollable Editorial Timeline (native scroll chaining — zero wheel trap) */}
           <div className="siv-body" ref={scrollBodyRef} tabIndex={0} aria-label={dayTitle || sectionTitle}>
             <div className="siv-body-inner" key={currentDay.id}>
               {heroImageUrl && (
@@ -317,26 +415,27 @@ export default function SignatureItineraryViewer({
                     const hasPhoto = Boolean(actImgUrl);
 
                     return (
-                      <li className={`siv-act${hasPhoto ? ' siv-act--with-photo' : ''}`} key={act.id}>
+                      <li
+                        className={`siv-act is-revealed${hasPhoto ? ' siv-act--with-photo' : ''}`}
+                        key={act.id}
+                      >
                         <span className="siv-act-node" aria-hidden="true">
-                          <ActIcon size={21} />
+                          <ActIcon size={20} />
                         </span>
 
                         <div className="siv-act-grid">
                           <div className="siv-act-copy">
                             {(act.time || act.location) && (
                               <div className="siv-act-meta">
-                                {act.time && (
-                                  <span className="siv-act-time">
-                                    <Clock size={12} aria-hidden="true" />
-                                    <span>{act.time}</span>
-                                  </span>
-                                )}
+                                {act.time && <span className="siv-act-time">{act.time}</span>}
                                 {act.location && (
-                                  <span className="siv-act-loc">
-                                    <MapPin size={12} aria-hidden="true" />
-                                    <span>{act.location}</span>
-                                  </span>
+                                  <>
+                                    {act.time && <span className="siv-meta-dot" aria-hidden="true">·</span>}
+                                    <span className="siv-act-loc">
+                                      <MapPin size={12} aria-hidden="true" />
+                                      <span>{act.location}</span>
+                                    </span>
+                                  </>
                                 )}
                               </div>
                             )}
@@ -366,7 +465,7 @@ export default function SignatureItineraryViewer({
                 <div className="siv-services">
                   {accommodationText && (
                     <div className="siv-service-item">
-                      <ActivityHotelIcon size={24} />
+                      <ActivityHotelIcon size={22} />
                       <div>
                         <strong>{locale === 'ko' ? '숙박' : 'Lưu trú'}</strong>
                         <span>{accommodationText}</span>
@@ -375,7 +474,7 @@ export default function SignatureItineraryViewer({
                   )}
                   {mealParts.length > 0 && (
                     <div className="siv-service-item">
-                      <ActivityDiningIcon size={24} />
+                      <ActivityDiningIcon size={22} />
                       <div>
                         <strong>{locale === 'ko' ? '식사' : 'Bữa ăn'}</strong>
                         <span>{mealParts.join(' · ')}</span>
@@ -384,7 +483,7 @@ export default function SignatureItineraryViewer({
                   )}
                   {transportText && (
                     <div className="siv-service-item">
-                      <ActivityVehicleIcon size={24} />
+                      <ActivityVehicleIcon size={22} />
                       <div>
                         <strong>{locale === 'ko' ? '이동' : 'Phương tiện'}</strong>
                         <span>{transportText}</span>
@@ -396,7 +495,7 @@ export default function SignatureItineraryViewer({
             </div>
           </div>
 
-          {/* Fixed Bottom Prev / Next Day Navigation Bar (Multi-day tours only) */}
+          {/* Fixed Bottom Navigation & Journey Progress (Multi-day tours only) */}
           {mode.showDayNavigation && (
             <footer className="siv-footer" aria-label={locale === 'ko' ? '일차 이동' : 'Điều hướng ngày'}>
               <button
@@ -405,21 +504,21 @@ export default function SignatureItineraryViewer({
                 disabled={!prevDay}
                 onClick={() => selectDay(safeIndex - 1)}
               >
-                <ChevronLeft size={16} aria-hidden="true" />
+                <ChevronLeft size={16} className="siv-nav-arrow" aria-hidden="true" />
                 <span>{locale === 'ko' ? '이전 일차' : 'Ngày trước'}</span>
               </button>
 
-              <div className="siv-footer-status" aria-live="polite">
+              <div className="siv-footer-progress" aria-live="polite">
                 <span className="siv-footer-counter">
-                  {formatDayBadge(dayNumber, locale)} / {String(days.length).padStart(2, '0')}
+                  {locale === 'ko'
+                    ? `${dayNumber}일차 / ${days.length}일`
+                    : `${formatDayBadge(dayNumber, locale)} / ${String(days.length).padStart(2, '0')}`}
                 </span>
-                <span className="siv-footer-dots" aria-hidden="true">
-                  {days.map((entry, idx) => (
-                    <span
-                      key={entry.id}
-                      className={`siv-footer-dot${idx === safeIndex ? ' is-active' : ''}`}
-                    />
-                  ))}
+                <span className="siv-progress-track" aria-hidden="true">
+                  <span
+                    className="siv-progress-fill"
+                    style={{ width: `${progressPercent}%` }}
+                  />
                 </span>
               </div>
 
@@ -430,7 +529,7 @@ export default function SignatureItineraryViewer({
                 onClick={() => selectDay(safeIndex + 1)}
               >
                 <span>{locale === 'ko' ? '다음 일차' : 'Ngày tiếp theo'}</span>
-                <ChevronRight size={16} aria-hidden="true" />
+                <ChevronRight size={16} className="siv-nav-arrow" aria-hidden="true" />
               </button>
             </footer>
           )}

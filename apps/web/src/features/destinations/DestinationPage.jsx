@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useState, useMemo, useRef, Suspense, lazy } from 'react';
+import React, { useEffect, useLayoutEffect, useState, useMemo, useRef, Suspense } from 'react';
 import { useParams, useLocation, useNavigationType, Link, Navigate } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -8,6 +8,7 @@ import { useConsultation } from '../../context/ConsultationContext';
 import { TripBuilderProvider } from './context/TripBuilderContext';
 import { initSmoothScroll, destroySmoothScroll, getLenis } from '../../utils/lenisManager';
 import { readCurrentScrollY } from '../../hooks/useNavbarScroll';
+import { lazyWithRetry, SmartLoadingShell } from '../../core/performance';
 import {
   cancelScheduledScrollTriggerRefresh,
   scheduleScrollTriggerRefresh,
@@ -29,26 +30,43 @@ gsap.registerPlugin(ScrollTrigger);
 const loadHanoiPage = () => import('./components/Hanoi/HanoiExperiencePage');
 const loadDaNangDiscoveryPage = () => import('./components/DaNang/DaNangDiscoveryPage');
 const loadDaNangItineraryPage = () => import('./components/DaNang/DaNangItineraryPage');
+const loadPhuQuocDiscoveryPage = () => import('./components/PhuQuoc/PhuQuocDiscoveryPage');
+const loadPhuQuocItineraryPage = () => import('./components/PhuQuoc/PhuQuocItineraryPage');
 
-const HanoiExperiencePage = lazy(loadHanoiPage);
-const DaNangDiscoveryPage = lazy(loadDaNangDiscoveryPage);
-const DaNangItineraryPage = lazy(loadDaNangItineraryPage);
-const SharedSignatureBrandEnding = lazy(
+const HanoiExperiencePage = lazyWithRetry(loadHanoiPage);
+const DaNangDiscoveryPage = lazyWithRetry(loadDaNangDiscoveryPage);
+const DaNangItineraryPage = lazyWithRetry(loadDaNangItineraryPage);
+const PhuQuocDiscoveryPage = lazyWithRetry(loadPhuQuocDiscoveryPage);
+const PhuQuocItineraryPage = lazyWithRetry(loadPhuQuocItineraryPage);
+const SharedSignatureBrandEnding = lazyWithRetry(
   () => import('./components/BrandEnding/SharedSignatureBrandEnding')
 );
 
-// Module-level config cache eliminates warm-navigation double waterfall & blank flash
+// Bounded LRU module caches prevent unbounded memory growth across long SPA sessions
+const MAX_CONFIG_CACHE_ENTRIES = 3;
+const MAX_SCROLL_MEMORY_ENTRIES = 20;
 const destinationConfigCache = new Map();
 
 // Per-route scroll restoration memory (keyed by history key & pathname)
 const routeScrollMemoryByKey = new Map();
 const routeScrollMemoryByPath = new Map();
 
+function setBoundedMapEntry(map, key, value, limit) {
+  if (!key) return;
+  if (map.has(key)) map.delete(key);
+  map.set(key, value);
+  while (map.size > limit) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey === undefined) break;
+    map.delete(oldestKey);
+  }
+}
+
 function saveRouteScrollPosition(historyKey, pathname) {
   if (typeof window === 'undefined') return;
   const y = Math.max(0, Math.round(readCurrentScrollY()));
-  if (historyKey) routeScrollMemoryByKey.set(historyKey, y);
-  if (pathname) routeScrollMemoryByPath.set(pathname, y);
+  if (historyKey) setBoundedMapEntry(routeScrollMemoryByKey, historyKey, y, MAX_SCROLL_MEMORY_ENTRIES);
+  if (pathname) setBoundedMapEntry(routeScrollMemoryByPath, pathname, y, MAX_SCROLL_MEMORY_ENTRIES);
 }
 
 function readSavedRouteScrollPosition(historyKey, pathname) {
@@ -78,7 +96,7 @@ function cleanupOrphanedScrollTriggers() {
 
 function resolvePublishedDestinationKey(slug) {
   const canonical = normalizeDestinationSlug(slug);
-  if (canonical === 'ha-noi' || canonical === 'da-nang') {
+  if (canonical === 'ha-noi' || canonical === 'da-nang' || canonical === 'phu-quoc') {
     return canonical;
   }
   return null;
@@ -121,6 +139,12 @@ const DestinationPage = ({ slugProp, mode = 'discovery' }) => {
     // Kick off ONLY the active route's chunk in parallel with config (never preload sibling heavy bundle)
     if (publishedKey === 'ha-noi') {
       loadHanoiPage();
+    } else if (publishedKey === 'phu-quoc') {
+      if (effectiveMode === 'itinerary') {
+        loadPhuQuocItineraryPage();
+      } else {
+        loadPhuQuocDiscoveryPage();
+      }
     } else if (effectiveMode === 'itinerary') {
       loadDaNangItineraryPage();
     } else {
@@ -139,13 +163,18 @@ const DestinationPage = ({ slugProp, mode = 'discovery' }) => {
             key: 'ha-noi',
             getConfig: m.getLocalizedHaNoiConfig,
           }))
-        : import('./data/da-nang.config.js').then((m) => ({
-            key: 'da-nang',
-            getConfig: m.getLocalizedDaNangConfig,
-          }));
+        : publishedKey === 'phu-quoc'
+          ? import('./data/phu-quoc.config.js').then((m) => ({
+              key: 'phu-quoc',
+              getConfig: m.getLocalizedPhuQuocConfig,
+            }))
+          : import('./data/da-nang.config.js').then((m) => ({
+              key: 'da-nang',
+              getConfig: m.getLocalizedDaNangConfig,
+            }));
 
     load.then((entry) => {
-      destinationConfigCache.set(publishedKey, entry);
+      setBoundedMapEntry(destinationConfigCache, publishedKey, entry, MAX_CONFIG_CACHE_ENTRIES);
       if (!cancelled) {
         setConfigLoader(entry);
       }
@@ -321,7 +350,7 @@ const DestinationPage = ({ slugProp, mode = 'discovery' }) => {
   }
 
   if (isLoadingPublished) {
-    return <div style={{ minHeight: '100vh', background: '#061426' }} aria-busy="true" />;
+    return <SmartLoadingShell variant={effectiveMode === 'itinerary' ? 'local' : 'signature'} />;
   }
 
   if (!destination) {
@@ -403,13 +432,27 @@ const DestinationPage = ({ slugProp, mode = 'discovery' }) => {
 
   return (
     <TripBuilderProvider destinationConfig={destination}>
-      <Suspense fallback={<div style={{ minHeight: '100vh', background: '#061426' }} aria-busy="true" />}>
+      <Suspense fallback={<SmartLoadingShell variant={effectiveMode === 'itinerary' ? 'local' : 'signature'} />}>
         {destination.id === 'ha-noi' ? (
           <HanoiExperiencePage
             key="ha-noi:discovery"
             destination={destination}
             onOpenConsultModal={openNewConsultation}
           />
+        ) : destination.id === 'phu-quoc' ? (
+          effectiveMode === 'itinerary' ? (
+            <PhuQuocItineraryPage
+              key="phu-quoc:itinerary"
+              destination={destination}
+              onOpenConsultModal={openNewConsultation}
+            />
+          ) : (
+            <PhuQuocDiscoveryPage
+              key="phu-quoc:discovery"
+              destination={destination}
+              onOpenConsultModal={openNewConsultation}
+            />
+          )
         ) : effectiveMode === 'itinerary' ? (
           <DaNangItineraryPage
             key="da-nang:itinerary"

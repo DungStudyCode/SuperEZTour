@@ -1,7 +1,13 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Sparkles, Compass, ShieldCheck, ArrowDown, ChevronRight } from 'lucide-react';
+import { getDaNangMediaSrc } from '../../data/media/da-nang.media';
+import {
+  getResponsiveImageProps,
+  releaseResponsiveImageListeners,
+  useRenderingTier,
+} from '../../../../core/performance';
 import './AirplanePortalScene.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -44,59 +50,39 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
 
   const hasCountedUpRef = useRef(false);
 
+  const { reducedMotion } = useRenderingTier();
+
   // Dynamic Title splitting for Vietnamese accent-safe Text Mask Reveal
   const heroTitle = heroData?.title || 'ĐÀ NẴNG';
   const titleWords = heroTitle.split(' ');
 
-  // Images for the 4 cinematic journey stages
+  // Images for the 4 cinematic journey stages (WEB-PERF-03 · Local DA_NANG_MEDIA_REGISTRY WebP)
   const stageImages = {
-    stage1:
-      heroData?.introJourney?.stage1 ||
-      'https://images.unsplash.com/photo-1674296067534-0f9769040781?auto=format&fit=crop&w=2000&q=85',
-    stage2:
-      heroData?.introJourney?.stage2 ||
-      'https://images.unsplash.com/photo-1693282815001-0471e68d3bc0?auto=format&fit=crop&w=2000&q=85',
-    stage3:
-      heroData?.introJourney?.stage3 ||
-      'https://images.unsplash.com/photo-1603852452378-a4e8d84324a2?auto=format&fit=crop&w=2000&q=85',
+    stage1: heroData?.introJourney?.stage1 || getDaNangMediaSrc('city-arrival-panorama'),
+    stage2: heroData?.introJourney?.stage2 || getDaNangMediaSrc('mountain-hai-van-cloud'),
+    stage3: heroData?.introJourney?.stage3 || getDaNangMediaSrc('attraction-golden-bridge-clouds'),
     stage4:
       heroData?.introJourney?.stage4 ||
       heroData?.posterImage ||
-      'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=2000&q=85',
+      getDaNangMediaSrc('panorama-bay-mountains'),
   };
 
-  // Prioritize Hero stage1 immediately; defer stages 2–4 preload until browser is idle
-  useEffect(() => {
-    if (stageImages.stage1) {
-      const first = new Image();
-      first.fetchPriority = 'high';
-      first.src = stageImages.stage1;
-    }
-
-    const deferred = [stageImages.stage2, stageImages.stage3, stageImages.stage4].filter(Boolean);
-    const preloadRest = () => {
-      deferred.forEach((src) => {
-        const img = new Image();
-        img.decoding = 'async';
-        img.src = src;
-      });
-    };
-
-    let idleId = null;
-    let timerId = null;
-    if (typeof window.requestIdleCallback === 'function') {
-      idleId = window.requestIdleCallback(preloadRest, { timeout: 900 });
-    } else {
-      timerId = setTimeout(preloadRest, 300);
-    }
-
-    return () => {
-      if (idleId !== null && typeof window.cancelIdleCallback === 'function') {
-        window.cancelIdleCallback(idleId);
-      }
-      if (timerId !== null) clearTimeout(timerId);
-    };
-  }, [stageImages.stage1, stageImages.stage2, stageImages.stage3, stageImages.stage4]);
+  const stage1ImgProps = getResponsiveImageProps(stageImages.stage1, {
+    preset: 'hero',
+    priority: !reducedMotion,
+  });
+  const stage2ImgProps = getResponsiveImageProps(stageImages.stage2, {
+    preset: 'hero',
+    priority: false,
+  });
+  const stage3ImgProps = getResponsiveImageProps(stageImages.stage3, {
+    preset: 'hero',
+    priority: false,
+  });
+  const stage4ImgProps = getResponsiveImageProps(stageImages.stage4, {
+    preset: 'hero',
+    priority: reducedMotion,
+  });
 
   // Subtle Mouse Parallax inside Cabin (Desktop only, when near top)
   useEffect(() => {
@@ -252,9 +238,37 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
     });
   };
 
-  // Master GSAP ScrollTrigger Scrubbing Timeline
-  useEffect(() => {
+  // Master GSAP ScrollTrigger Scrubbing Timeline (useLayoutEffect prevents post-paint pin CLS; static arrived hero on reduced-motion)
+  useLayoutEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
     const ctx = gsap.context(() => {
+      const fullClip = 'ellipse(160% 160% at 50% 50%)';
+
+      if (prefersReducedMotion) {
+        gsap.set(portalMaskRef.current, { clipPath: fullClip });
+        gsap.set([cabinFrameRef.current, scrollIndicatorRef.current, stage1Ref.current, stage2Ref.current, stage3Ref.current], {
+          opacity: 0,
+          pointerEvents: 'none',
+        });
+        gsap.set(stage4Ref.current, { opacity: 1, scale: 1 });
+        gsap.set(ambientLightRef.current, { opacity: 0.45 });
+        gsap.set([badgesRef.current, taglineRef.current, leadRef.current, ctaPrimaryRef.current, ctaGhostRef.current, quickStatsRef.current], {
+          opacity: 1,
+          y: 0,
+          filter: 'blur(0px)',
+        });
+        gsap.set(titleWordsRef.current, { opacity: 1, yPercent: 0, filter: 'blur(0px)' });
+        const stats = heroData?.quickStats || [];
+        stats.forEach((st, idx) => {
+          const el = statNumRefs.current[idx];
+          if (el && st?.value) el.textContent = st.value;
+        });
+        return;
+      }
+
       const isMobile = window.innerWidth <= 768;
 
       // Responsive ellipse geometries for the window reveal
@@ -273,7 +287,6 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
       const stage3Clip = isMobile
         ? 'ellipse(600px 750px at 50% 50%)'
         : 'ellipse(850px 1000px at 50% 50%)';
-      const fullClip = 'ellipse(160% 160% at 50% 50%)';
 
       // Set initial state
       gsap.set(portalMaskRef.current, { clipPath: initialClip });
@@ -587,7 +600,11 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
       // =================================================================
     }, containerRef);
 
-    return () => ctx.revert();
+    const containerEl = containerRef.current;
+    return () => {
+      releaseResponsiveImageListeners(containerEl);
+      ctx.revert();
+    };
   }, []);
 
   const scrollToNext = () => {
@@ -605,11 +622,9 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
           <div className="portal-journey-layer portal-layer-stage1" ref={stage1Ref}>
             <div className="portal-layer-inner portal-idle-drift">
               <img
-                src={stageImages.stage1}
+                {...stage1ImgProps}
                 alt="Toàn cảnh bờ biển Mỹ Khê và thành phố Đà Nẵng từ trên cao"
                 className="portal-bg-img portal-img-stage1"
-                loading="eager"
-                decoding="async"
               />
             </div>
           </div>
@@ -618,11 +633,9 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
           <div className="portal-journey-layer portal-layer-stage2" ref={stage2Ref}>
             <div className="portal-layer-inner">
               <img
-                src={stageImages.stage2}
+                {...stage2ImgProps}
                 alt="Núi rừng Bà Nà Hills trong sương mây"
                 className="portal-bg-img portal-img-stage2"
-                loading="eager"
-                decoding="async"
               />
             </div>
           </div>
@@ -631,11 +644,9 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
           <div className="portal-journey-layer portal-layer-stage3" ref={stage3Ref}>
             <div className="portal-layer-inner">
               <img
-                src={stageImages.stage3}
+                {...stage3ImgProps}
                 alt="Toàn cảnh kiến trúc Cầu Vàng Bà Nà Hills"
                 className="portal-bg-img portal-img-stage3"
-                loading="eager"
-                decoding="async"
               />
             </div>
           </div>
@@ -644,11 +655,9 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
           <div className="portal-journey-layer portal-layer-stage4" ref={stage4Ref}>
             <div className="portal-layer-inner">
               <img
-                src={stageImages.stage4}
-                alt="Cầu Vàng biểu tượng Đà Nẵng"
+                {...stage4ImgProps}
+                alt="Toàn cảnh vịnh Đà Nẵng, đường bờ biển và núi rừng từ trên cao"
                 className="portal-bg-img portal-img-stage4"
-                loading="eager"
-                decoding="async"
               />
             </div>
           </div>

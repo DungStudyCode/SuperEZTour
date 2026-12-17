@@ -1,47 +1,51 @@
 import React, { useEffect, useRef } from 'react';
+import { createManagedRafLoop, useRenderingTier } from '../../../../core/performance';
 
 /**
- * Natural Atmospheric Weather Layer (WEB-UX-11 V2)
- * Soft, non-artificial lighting, natural atmospheric mist/cloud veil, subtle sunlit sea glints,
- * and hair-thin multi-depth coastal rain over a SINGLE persistent panorama (zero reload flicker).
- * Automatically pauses RAF when offscreen, tab-hidden, or prefers-reduced-motion is enabled.
+ * Natural Atmospheric Weather Layer (WEB-UX-11 V2 · WEB-PERF-02 Managed Lifecycle)
+ * Truly cancels RAF when offscreen, tab-hidden, LITE tier, or prefers-reduced-motion is enabled.
+ * Scales particle density and FPS automatically on BALANCED tier (~30 FPS).
  */
-const ClimateAtmosphereCanvas = ({ atmosphere, isActive = true }) => {
+const ClimateAtmosphereCanvas = ({ atmosphere, isActive = true, theme = 'da-nang' }) => {
+  const renderingTier = useRenderingTier();
   const canvasRef = useRef(null);
   const stateRef = useRef({
     targetRain: atmosphere?.rainIntensity || 0,
     targetClouds: atmosphere?.cloudDensity || 0.2,
     targetShimmer: atmosphere?.seaShimmer || 0.5,
+    targetWave: atmosphere?.oceanWaveIntensity || 0,
     rain: atmosphere?.rainIntensity || 0,
     clouds: atmosphere?.cloudDensity || 0.2,
     shimmer: atmosphere?.seaShimmer || 0.5,
+    wave: atmosphere?.oceanWaveIntensity || 0,
   });
 
   useEffect(() => {
     stateRef.current.targetRain = atmosphere?.rainIntensity ?? 0;
     stateRef.current.targetClouds = atmosphere?.cloudDensity ?? 0.2;
     stateRef.current.targetShimmer = atmosphere?.seaShimmer ?? 0.5;
+    stateRef.current.targetWave = atmosphere?.oceanWaveIntensity ?? 0;
   }, [atmosphere]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || typeof window === 'undefined') return undefined;
 
-    const prefersReduced =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced || !isActive) return undefined;
+    if (renderingTier.reducedMotion || !renderingTier.canUseAtmosphericCanvas || !isActive) {
+      return undefined;
+    }
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return undefined;
 
-    let rafId = 0;
-    let inViewport = true;
     let width = 0;
     let height = 0;
+    const density = renderingTier.particleDensity || 1;
+    const dropCount = Math.max(18, Math.round(82 * density));
+    const shimmerCount = Math.max(10, Math.round(28 * density));
 
     // Two-depth natural raindrops (fine far mist + delicate near drops)
-    const drops = Array.from({ length: 82 }, (_, i) => {
+    const drops = Array.from({ length: dropCount }, (_, i) => {
       const near = i % 3 === 0;
       return {
         x: ((i * 97 + 13) % 100) / 100,
@@ -54,7 +58,7 @@ const ClimateAtmosphereCanvas = ({ atmosphere, isActive = true }) => {
     });
 
     // Organic feathered cloud bands (wide, low-contrast horizon mist — zero hard ovals)
-    const cloudBands = Array.from({ length: 5 }, (_, i) => ({
+    const cloudBands = Array.from({ length: density < 0.7 ? 3 : 5 }, (_, i) => ({
       x: i * 0.28 - 0.1,
       y: 0.05 + (i % 3) * 0.07,
       radius: 0.32 + (i % 3) * 0.09,
@@ -62,7 +66,7 @@ const ClimateAtmosphereCanvas = ({ atmosphere, isActive = true }) => {
     }));
 
     // Subtle sunlight glints over My Khe turquoise waters
-    const shimmers = Array.from({ length: 28 }, (_, i) => ({
+    const shimmers = Array.from({ length: shimmerCount }, (_, i) => ({
       x: 0.46 + ((i * 41) % 50) / 100,
       y: 0.44 + ((i * 31) % 48) / 100,
       phase: i * 0.95,
@@ -71,7 +75,7 @@ const ClimateAtmosphereCanvas = ({ atmosphere, isActive = true }) => {
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, renderingTier.maxDpr || 1.25);
       width = Math.max(1, Math.floor(rect.width));
       height = Math.max(1, Math.floor(rect.height));
       canvas.width = Math.floor(width * dpr);
@@ -83,34 +87,15 @@ const ClimateAtmosphereCanvas = ({ atmosphere, isActive = true }) => {
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
     ro?.observe(canvas);
 
-    const io =
-      typeof IntersectionObserver !== 'undefined'
-        ? new IntersectionObserver(
-            (entries) => {
-              inViewport = entries.some((e) => e.isIntersecting);
-            },
-            { threshold: 0.01 }
-          )
-        : null;
-    io?.observe(canvas);
-
-    let lastTime = performance.now();
-
-    const frame = (now) => {
-      rafId = window.requestAnimationFrame(frame);
-      if (!inViewport || document.hidden || width < 4 || height < 4) {
-        lastTime = now;
-        return;
-      }
-
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
+    const frame = (now, dt) => {
+      if (width < 4 || height < 4) return;
 
       const s = stateRef.current;
       const lerp = Math.min(1, dt * 4.2);
       s.rain += (s.targetRain - s.rain) * lerp;
       s.clouds += (s.targetClouds - s.clouds) * lerp;
       s.shimmer += (s.targetShimmer - s.shimmer) * lerp;
+      s.wave += (s.targetWave - s.wave) * lerp;
 
       ctx.clearRect(0, 0, width, height);
 
@@ -172,6 +157,26 @@ const ClimateAtmosphereCanvas = ({ atmosphere, isActive = true }) => {
         }
       }
 
+      // 3b. Gentle shoreline ocean wave ripples (tropical island climate mode)
+      if (s.wave > 0.08) {
+        const wt = now * 0.0012;
+        const bandCount = density < 0.7 ? 3 : 5;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < bandCount; i += 1) {
+          const phase = (wt * (0.35 + s.wave * 0.28) + i / bandCount) % 1;
+          const env = Math.sin(phase * Math.PI);
+          const wy = height * (0.58 + (i / bandCount) * 0.32) + phase * 10;
+          const wxStart = width * (0.28 + i * 0.06);
+          const wxSpan = width * (0.22 + (i % 2) * 0.12);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(env * (0.12 + s.wave * 0.14)).toFixed(3)})`;
+          ctx.lineWidth = 1.2 + s.wave * 0.7;
+          ctx.beginPath();
+          ctx.moveTo(wxStart, wy);
+          ctx.quadraticCurveTo(wxStart + wxSpan * 0.5, wy - 2.5 - s.wave * 2, wxStart + wxSpan, wy + 2);
+          ctx.stroke();
+        }
+      }
+
       // 4. Fine natural multi-depth rain streaks during monsoon / shower months
       if (s.rain > 0.05) {
         const activeCount = Math.max(10, Math.round(drops.length * s.rain));
@@ -197,14 +202,28 @@ const ClimateAtmosphereCanvas = ({ atmosphere, isActive = true }) => {
       }
     };
 
-    rafId = window.requestAnimationFrame(frame);
+    const loop = createManagedRafLoop({
+      targetEl: canvas,
+      enabled: true,
+      getFpsLimit: () => renderingTier.canvasTargetFps || 60,
+      onFrame: frame,
+    });
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      loop.destroy();
       ro?.disconnect();
-      io?.disconnect();
+      ctx.clearRect(0, 0, width, height);
     };
-  }, [isActive]);
+  }, [
+    isActive,
+    renderingTier.reducedMotion,
+    renderingTier.canUseAtmosphericCanvas,
+    renderingTier.canvasTargetFps,
+    renderingTier.maxDpr,
+    renderingTier.particleDensity,
+  ]);
+
+  const bottomShade = theme === 'phu-quoc' ? 'rgba(16, 34, 56, 0.06)' : 'rgba(9, 20, 35, 0.24)';
 
   return (
     <>
@@ -213,7 +232,7 @@ const ClimateAtmosphereCanvas = ({ atmosphere, isActive = true }) => {
         style={{
           background: `linear-gradient(180deg, ${atmosphere?.skyTint || 'transparent'} 0%, ${
             atmosphere?.horizonGlow || 'transparent'
-          } 45%, rgba(9, 20, 35, 0.24) 100%)`,
+          } 45%, ${bottomShade} 100%)`,
         }}
         aria-hidden="true"
       />

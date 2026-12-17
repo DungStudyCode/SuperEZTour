@@ -1,5 +1,5 @@
 import { TRAVEL_STYLES, TRAVEL_STYLE_LABELS } from '@superez/contracts';
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight, Clock, MapPin } from 'lucide-react';
 import gsap from 'gsap';
@@ -18,9 +18,11 @@ import { catalogPaths, useCatalog } from '../../../Marketplace/catalogClient';
 import { basisLabel, destinations, formatCatalogDuration, formats, mediaUrl } from '../../../Marketplace/marketplaceData';
 import { marketplaceCategoryPath, marketplaceEnabled, productDetailPath } from '../../../Marketplace/paths';
 import { useMagnetic } from '../HeroBanner/useMagnetic';
-import SignaturePhotoWebGL from './SignaturePhotoWebGL';
+import { lazyWithRetry, useRenderingTier } from '../../../../core/performance';
 import PremiumProductCard from '../../../../features/commerce/components/PremiumProductCard';
 import './SignatureJourneys.css';
+
+const SignaturePhotoWebGL = lazyWithRetry(() => import('./SignaturePhotoWebGL'));
 
 if (typeof window !== 'undefined' && gsap) {
   gsap.registerPlugin(ScrollTrigger, SplitText, Flip);
@@ -138,6 +140,7 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
     };
   }, []);
 
+  const renderingTier = useRenderingTier();
   const isInteractive = isDesktop && !prefersReducedMotion;
 
   const catalogRequest = useCatalog(marketplaceEnabled ? catalogPaths.featured({
@@ -871,14 +874,16 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
             )}
           </div>
 
-          {/* S03 — Single-Renderer WebGL Depth-Map Photography Overlay (Desktop, !reduced-motion) */}
-          {isInteractive && (
-            <SignaturePhotoWebGL
-              activeCard={activeCard}
-              pointerRef={pointerRef}
-              isSectionVisible={isSectionVisible}
-              prefersReducedMotion={prefersReducedMotion}
-            />
+          {/* S03 — Single-Renderer WebGL Depth-Map Photography Overlay (HIGH tier desktop only, lazy-loaded when visible) */}
+          {isInteractive && isSectionVisible && renderingTier.canUseWebGL && (
+            <Suspense fallback={null}>
+              <SignaturePhotoWebGL
+                activeCard={activeCard}
+                pointerRef={pointerRef}
+                isSectionVisible={isSectionVisible}
+                prefersReducedMotion={prefersReducedMotion}
+              />
+            </Suspense>
           )}
         </div>
       </div>

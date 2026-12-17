@@ -1,99 +1,243 @@
-import React, { lazy, Suspense } from 'react';
+import React, { useCallback } from 'react';
 import ErrorBoundary from '../../../../components/common/ErrorBoundary/ErrorBoundary';
 import DestinationHeader from '../DestinationHeader/DestinationHeader';
 import HanoiAwakeningHero from './HanoiAwakeningHero/HanoiAwakeningHero';
-import HanoiOldQuarterWalk from './HanoiOldQuarterWalk/HanoiOldQuarterWalk';
-import HanoiHeritageChamber from './HanoiHeritageChamber/HanoiHeritageChamber';
-import HanoiTaste3D from './HanoiTaste3D/HanoiTaste3D';
-import HanoiSeasons3D from './HanoiSeasons3D/HanoiSeasons3D';
-import HanoiPlaces from './HanoiPlaces';
-import ItineraryStickyTimeline from '../ItinerarySticky/ItineraryStickyTimeline';
-import TripBuilderMorph from '../TripBuilderMorph/TripBuilderMorph';
-import CustomerStories from '../CustomerStories/CustomerStories';
-import TravelStyleDiscovery from '../../../commerce/TravelStyleDiscovery';
+import { scheduleScrollTriggerRefresh } from '../DaNang/ViewportLazySection';
+import { lazyWithRetry, ViewportSceneController } from '../../../../core/performance';
 
-const SharedSignatureBrandEnding = lazy(
-  () => import('../BrandEnding/SharedSignatureBrandEnding')
-);
+// Code-split Scenes 02–11 + Brand Ending so Hanoi initial route chunk stays lightweight (< 60 KB raw)
+const loadOldQuarterWalk = () => import('./HanoiOldQuarterWalk/HanoiOldQuarterWalk');
+const loadHeritageChamber = () => import('./HanoiHeritageChamber/HanoiHeritageChamber');
+const loadTaste3D = () => import('./HanoiTaste3D/HanoiTaste3D');
+const loadSeasons3D = () => import('./HanoiSeasons3D/HanoiSeasons3D');
+const loadHanoiPlaces = () => import('./HanoiPlaces');
+const loadItineraryStickyTimeline = () => import('../ItinerarySticky/ItineraryStickyTimeline');
+const loadTripBuilderMorph = () => import('../TripBuilderMorph/TripBuilderMorph');
+const loadCustomerStories = () => import('../CustomerStories/CustomerStories');
+const loadTravelStyleDiscovery = () => import('../../../commerce/TravelStyleDiscovery');
+const loadBrandEnding = () => import('../BrandEnding/SharedSignatureBrandEnding');
+
+const HanoiOldQuarterWalk = lazyWithRetry(loadOldQuarterWalk);
+const HanoiHeritageChamber = lazyWithRetry(loadHeritageChamber);
+const HanoiTaste3D = lazyWithRetry(loadTaste3D);
+const HanoiSeasons3D = lazyWithRetry(loadSeasons3D);
+const HanoiPlaces = lazyWithRetry(loadHanoiPlaces);
+const ItineraryStickyTimeline = lazyWithRetry(loadItineraryStickyTimeline);
+const TripBuilderMorph = lazyWithRetry(loadTripBuilderMorph);
+const CustomerStories = lazyWithRetry(loadCustomerStories);
+const TravelStyleDiscovery = lazyWithRetry(loadTravelStyleDiscovery);
+const SharedSignatureBrandEnding = lazyWithRetry(loadBrandEnding);
+
+const HANOI_SCENE_ORDER = Object.freeze([
+  'hanoi-hero',
+  'scene-old-quarter',
+  'hanoi-heritage',
+  'hanoi-taste',
+  'hanoi-seasons',
+  'attractions',
+  'itinerary',
+  'trip-builder',
+  'stories',
+  'travel-styles',
+  'final-cta',
+]);
 
 /**
  * Super EZ Tour — HANOI: A LIVING MEMORY
- * Master Immersive 3D Cultural Journey for Hanoi (Production Experience)
+ * Master Immersive 3D Cultural Journey for Hanoi (Production Experience · WEB-PERF-03 Progressive Lifecycle)
  */
 const HanoiExperiencePage = ({ destination, onOpenConsultModal }) => {
+  const handleSceneMounted = useCallback(() => {
+    scheduleScrollTriggerRefresh(180);
+  }, []);
+
   return (
     <div className="hanoi-experience-wrapper dest-theme-ha-noi">
       {/* Persistent Smart Destination Header */}
       <DestinationHeader destination={destination} onOpenConsultModal={onOpenConsultModal} />
 
-      {/* SCENE 01 — THE AWAKENING OF HANOI (Production Hero Experience) */}
+      {/* SCENE 01 — THE AWAKENING OF HANOI (Immediate First-Frame Priority) */}
       <ErrorBoundary isolated>
-        <HanoiAwakeningHero
-          heroData={destination.hero}
-          onOpenConsultModal={onOpenConsultModal}
-        />
+        <div data-scene-controller="hanoi-hero" data-scene-lifecycle="ACTIVE">
+          <HanoiAwakeningHero
+            heroData={destination.hero}
+            onOpenConsultModal={onOpenConsultModal}
+          />
+        </div>
       </ErrorBoundary>
 
       {/* SCENE 02 — WALK THROUGH THE OLD QUARTER (Interactive 3D Street Experience) */}
-      <ErrorBoundary isolated>
+      <ViewportSceneController
+        id="scene-old-quarter"
+        minHeight="100vh"
+        mobileMinHeight="85vh"
+        reducedMotionMinHeight="80vh"
+        background="#0E1117"
+        tone="dark"
+        lookaheadMargin="1600px 0px"
+        mountMargin="800px 0px"
+        preloadChunk={loadOldQuarterWalk}
+        sceneOrder={HANOI_SCENE_ORDER}
+        onMount={handleSceneMounted}
+      >
         <HanoiOldQuarterWalk />
-      </ErrorBoundary>
+      </ViewportSceneController>
 
       {/* SCENE 03 — THE HERITAGE CHAMBER (Văn Miếu 3D Architectural Pavilion) */}
-      <ErrorBoundary isolated>
+      <ViewportSceneController
+        id="hanoi-heritage"
+        minHeight="100vh"
+        mobileMinHeight="85vh"
+        reducedMotionMinHeight="80vh"
+        background="#14110E"
+        tone="dark"
+        lookaheadMargin="1600px 0px"
+        mountMargin="800px 0px"
+        preloadChunk={loadHeritageChamber}
+        sceneOrder={HANOI_SCENE_ORDER}
+        onMount={handleSceneMounted}
+      >
         <HanoiHeritageChamber />
-      </ErrorBoundary>
+      </ViewportSceneController>
 
       {/* SCENE 04 — THE TASTE OF HANOI (3D Café Salon & Egg Coffee Steam) */}
-      <ErrorBoundary isolated>
+      <ViewportSceneController
+        id="hanoi-taste"
+        minHeight="100vh"
+        mobileMinHeight="85vh"
+        reducedMotionMinHeight="80vh"
+        background="#17130F"
+        tone="dark"
+        lookaheadMargin="1600px 0px"
+        mountMargin="800px 0px"
+        preloadChunk={loadTaste3D}
+        sceneOrder={HANOI_SCENE_ORDER}
+        onMount={handleSceneMounted}
+      >
         <HanoiTaste3D />
-      </ErrorBoundary>
+      </ViewportSceneController>
 
       {/* SCENE 05 — HANOI THROUGH THE SEASONS (Interactive Environmental Transformation) */}
-      <ErrorBoundary isolated>
+      <ViewportSceneController
+        id="hanoi-seasons"
+        minHeight="100vh"
+        mobileMinHeight="85vh"
+        reducedMotionMinHeight="80vh"
+        background="#101824"
+        tone="dark"
+        lookaheadMargin="1600px 0px"
+        mountMargin="800px 0px"
+        preloadChunk={loadSeasons3D}
+        sceneOrder={HANOI_SCENE_ORDER}
+        onMount={handleSceneMounted}
+      >
         <HanoiSeasons3D />
-      </ErrorBoundary>
+      </ViewportSceneController>
 
       {/* SCENE 06 — HANOI PLACES */}
-      <ErrorBoundary isolated>
+      <ViewportSceneController
+        id="attractions"
+        minHeight="80vh"
+        mobileMinHeight="70vh"
+        reducedMotionMinHeight="70vh"
+        background="#F8F5EE"
+        tone="light"
+        lookaheadMargin="1500px 0px"
+        mountMargin="750px 0px"
+        preloadChunk={loadHanoiPlaces}
+        sceneOrder={HANOI_SCENE_ORDER}
+        onMount={handleSceneMounted}
+      >
         <HanoiPlaces data={destination.attractions} />
-      </ErrorBoundary>
+      </ViewportSceneController>
 
       {/* SCENE 07 — CINEMATIC TRAVEL JOURNAL (Suggested 3D2N / 2박 3일 Hanoi Journey) */}
-      <ErrorBoundary isolated>
+      <ViewportSceneController
+        id="itinerary"
+        minHeight="90vh"
+        mobileMinHeight="75vh"
+        reducedMotionMinHeight="75vh"
+        background="#F7F5EF"
+        tone="light"
+        lookaheadMargin="1500px 0px"
+        mountMargin="750px 0px"
+        preloadChunk={loadItineraryStickyTimeline}
+        sceneOrder={HANOI_SCENE_ORDER}
+        onMount={handleSceneMounted}
+      >
         <ItineraryStickyTimeline itinerariesData={destination.itineraries} />
-      </ErrorBoundary>
+      </ViewportSceneController>
 
       {/* [Future Screen 08 — Private Chauffeur Experience (#transportation)] */}
       {/* [Future Screen 09 — Curated Hotel Collection (#accommodation)] */}
 
       {/* SCENE 10 — TRIP BUILDER MORPHING ENGINE (7-Step Bespoke Customizer) */}
-      <ErrorBoundary isolated>
+      <ViewportSceneController
+        id="trip-builder"
+        minHeight="90vh"
+        mobileMinHeight="75vh"
+        reducedMotionMinHeight="75vh"
+        background="#081A30"
+        tone="dark"
+        lookaheadMargin="1500px 0px"
+        mountMargin="750px 0px"
+        preloadChunk={loadTripBuilderMorph}
+        sceneOrder={HANOI_SCENE_ORDER}
+        onMount={handleSceneMounted}
+      >
         <TripBuilderMorph destinationConfig={destination} />
-      </ErrorBoundary>
+      </ViewportSceneController>
 
       {/* SCENE 11 — CUSTOMER STORIES (Authentic Traveler Journals) */}
-      <ErrorBoundary isolated>
+      <ViewportSceneController
+        id="stories"
+        minHeight="70vh"
+        mobileMinHeight="60vh"
+        reducedMotionMinHeight="60vh"
+        background="#F8F5EE"
+        tone="light"
+        lookaheadMargin="1400px 0px"
+        mountMargin="700px 0px"
+        preloadChunk={loadCustomerStories}
+        sceneOrder={HANOI_SCENE_ORDER}
+        onMount={handleSceneMounted}
+      >
         <CustomerStories storiesData={destination.customerStories} />
-      </ErrorBoundary>
+      </ViewportSceneController>
 
       {/* Travel Style Discovery */}
-      <TravelStyleDiscovery destination={destination.id} />
+      <ViewportSceneController
+        id="travel-styles"
+        minHeight="55vh"
+        mobileMinHeight="50vh"
+        reducedMotionMinHeight="50vh"
+        background="#F8F5EE"
+        tone="light"
+        lookaheadMargin="1400px 0px"
+        mountMargin="700px 0px"
+        preloadChunk={loadTravelStyleDiscovery}
+        sceneOrder={HANOI_SCENE_ORDER}
+        onMount={handleSceneMounted}
+      >
+        <TravelStyleDiscovery destination={destination.id} />
+      </ViewportSceneController>
 
       {/* Shared Signature Brand Ending (WEB-UX-16 · Replaces Traditional Footer on Discovery) */}
-      <ErrorBoundary isolated>
-        <Suspense
-          fallback={
-            <section
-              id="final-cta"
-              style={{ minHeight: '100vh', background: '#051122' }}
-              aria-busy="true"
-            />
-          }
-        >
-          <SharedSignatureBrandEnding id="final-cta" />
-        </Suspense>
-      </ErrorBoundary>
+      <ViewportSceneController
+        id="final-cta"
+        minHeight="100vh"
+        mobileMinHeight="85vh"
+        reducedMotionMinHeight="80vh"
+        background="#051122"
+        tone="dark"
+        lookaheadMargin="1500px 0px"
+        mountMargin="700px 0px"
+        preloadChunk={loadBrandEnding}
+        sceneOrder={HANOI_SCENE_ORDER}
+        onMount={handleSceneMounted}
+      >
+        <SharedSignatureBrandEnding id="final-cta" />
+      </ViewportSceneController>
     </div>
   );
 };

@@ -22,6 +22,7 @@ import {
 import { categoryDetail, fields } from './productDetailPresentation';
 import './ProductDetailFoundation.css';
 import { SafeRichTextOverview } from './SafeRichTextOverview';
+import SignatureItineraryViewer from './SignatureItineraryViewer';
 import TravelStyleLinks from '../TravelStyleLinks';
 import PremiumProductCard from '../components/PremiumProductCard';
 
@@ -98,6 +99,7 @@ function ConfigurationPanel({ product, tr, locale, selection, onSelection, actio
 function CategoryContent({ product, layout, tr, locale }) {
   const blocks = kind => product.content?.filter(item => item.kind === kind) ?? [];
   const editorial = blocks('section');
+  const hasItinerary = Boolean(product.itinerary?.length || editorial.length);
   const policies = [...blocks('policy'), ...blocks('faq')];
   return <>
     <section className="pd-section" id="product-overview">
@@ -105,9 +107,15 @@ function CategoryContent({ product, layout, tr, locale }) {
       <SafeRichTextOverview text={product.overview?.[locale] || product.summary[locale]} />
       {!!blocks('highlight').length && <ul>{blocks('highlight').map(item => <li key={item.id}>{item.body[locale]}</li>)}</ul>}
     </section>
-    {(editorial.length > 0 || blocks('included').length > 0 || blocks('excluded').length > 0) && <section className="pd-section" id="product-content">
-      <h2>{layout?.heading[locale] ?? tr('상품 구성','Nội dung dịch vụ')}</h2>
-      {editorial.map(item => <details key={item.id}><summary>{item.heading[locale]}</summary><p>{item.body[locale]}</p></details>)}
+    {(hasItinerary || blocks('included').length > 0 || blocks('excluded').length > 0) && <section className="pd-section" id="product-content">
+      {hasItinerary && (
+        <SignatureItineraryViewer
+          product={product}
+          locale={locale}
+          heading={layout?.heading?.[locale] ?? tr('상품 구성', 'Nội dung dịch vụ')}
+        />
+      )}
+      {!hasItinerary && <h2>{layout?.heading[locale] ?? tr('상품 구성','Nội dung dịch vụ')}</h2>}
       {['included','excluded'].map((key, index) => blocks(key).length > 0 && <div key={key}>
         <h3>{index ? tr('불포함','Không bao gồm') : tr('포함','Bao gồm')}</h3>
         <ul>{blocks(key).map(item => <li key={item.id}>{item.body[locale]}</li>)}</ul>

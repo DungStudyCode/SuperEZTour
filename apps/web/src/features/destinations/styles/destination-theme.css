@@ -439,3 +439,26 @@
   word-break: keep-all;
   overflow-wrap: break-word;
 }
+
+/* ==========================================================================
+   PHU QUOC (WEB-PQ-01) — LUXURY TROPICAL ISLAND THEME (SCOPED TO phu-quoc)
+   Ocean Teal #087F8C · Lagoon Blue #65C9C3 · Pearl Sand #F5EFE1 ·
+   Tropical Green #28513D · Sunset Gold #E7AD68 · Deep Navy #102238
+   ========================================================================== */
+.dest-theme-phu-quoc {
+  --dest-navy: #102238;
+  --dest-navy-deep: #0B192B;
+  --dest-ivory: #F5EFE1;
+  --dest-ivory-light: #FCF9F2;
+  --dest-gold: #E7AD68;
+  --dest-orange: #087F8C;
+  --dest-orange-hover: #066A75;
+  --pq-ocean-teal: #087F8C;
+  --pq-lagoon-blue: #65C9C3;
+  --pq-pearl-sand: #F5EFE1;
+  --pq-tropical-green: #28513D;
+  --pq-sunset-gold: #E7AD68;
+  --pq-deep-navy: #102238;
+  background-color: #F5EFE1;
+  color: #102238;
+}

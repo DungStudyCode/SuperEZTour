@@ -843,6 +843,108 @@
 }
 
 /* ==========================================================================
+   PHU QUOC (WEB-PQ-01) — 3-GROUP EDITORIAL NAVBAR (SCOPED TO phu-quoc)
+   Ocean Teal #087F8C · Sunset Gold #E7AD68 · Deep Navy #102238
+   ========================================================================== */
+
+.dest-header[data-destination="phu-quoc"] {
+  background: rgba(16, 34, 56, 0.84);
+  border-bottom-color: rgba(231, 173, 104, 0.28);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f5efe1;
+}
+
+.dest-header[data-destination="phu-quoc"].dest-header-scrolled {
+  background: rgba(16, 34, 56, 0.94);
+  border-bottom-color: rgba(231, 173, 104, 0.36);
+}
+
+.dest-header[data-destination="phu-quoc"] .dest-header-dest-name,
+.dest-header[data-destination="phu-quoc"] .dest-nav-link,
+.dest-header[data-destination="phu-quoc"] .dest-header-trip,
+.dest-header[data-destination="phu-quoc"] .se-brand-logo__super,
+.dest-header[data-destination="phu-quoc"] .se-brand-logo__tour,
+.dest-header[data-destination="phu-quoc"] .se-account-trigger,
+.dest-header[data-destination="phu-quoc"] .dest-mobile-toggle {
+  color: #f5efe1;
+}
+
+.dest-header[data-destination="phu-quoc"] .dest-header-divider {
+  background: rgba(231, 173, 104, 0.35);
+}
+
+.dest-header[data-destination="phu-quoc"] .dest-nav-link:hover,
+.dest-header[data-destination="phu-quoc"] .dest-nav-link.is-active {
+  color: #e7ad68;
+}
+
+.dest-header[data-destination="phu-quoc"] .dest-header-trip {
+  border-color: rgba(245, 239, 225, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dest-header[data-destination="phu-quoc"] .dest-header-trip:hover {
+  border-color: rgba(231, 173, 104, 0.6);
+  background: rgba(231, 173, 104, 0.16);
+}
+
+.dest-header[data-destination="phu-quoc"] .se-account-trigger {
+  border-color: rgba(245, 239, 225, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dest-header[data-destination="phu-quoc"] .dest-header-nav {
+  gap: clamp(1.5rem, 2.5vw, 2.5rem);
+}
+
+.dest-header[data-destination="phu-quoc"] .dest-nav-link {
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+}
+
+.dest-header[data-destination="phu-quoc"] .dest-header-progress {
+  background: linear-gradient(90deg, #087f8c, #65c9c3, #e7ad68);
+}
+
+.dest-header[data-destination="phu-quoc"] .dest-header-btn-quote {
+  height: 38px;
+  padding: 0 1.2rem;
+  font-size: 0.86rem;
+}
+
+@media (min-width: 901px) and (max-width: 1040px) {
+  .dest-header[data-destination="phu-quoc"] .dest-header-nav {
+    display: flex;
+    gap: 1.25rem;
+  }
+
+  .dest-header[data-destination="phu-quoc"] .dest-mobile-toggle {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .dest-header[data-destination="phu-quoc"] .dest-header-nav {
+    display: none;
+  }
+
+  .dest-header[data-destination="phu-quoc"] .dest-mobile-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+}
+
+/* ==========================================================================
    HANOI V4.2.1 — CINEMATIC EDITORIAL LUXURY THEME (SCOPED TO ha-noi)
    Protects Da Nang & global destination header/drawer styling.
    ========================================================================== */

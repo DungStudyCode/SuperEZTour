@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ChevronDown, ArrowRight } from 'lucide-react';
 import { useLanguage } from '../../../../../context/LanguageContext';
 import { useConsultation } from '../../../../../context/ConsultationContext';
 import { getLenis } from '../../../../../utils/lenisManager';
+import { releaseResponsiveImageListeners } from '../../../../../core/performance';
 import { HANOI_HERO_ACTS, HANOI_HERO_UI } from './hanoiHeroManifest';
 import { buildHanoiHeroTimeline } from './buildHanoiHeroTimeline';
 import './HanoiAwakeningHero.css';
@@ -119,6 +120,13 @@ const HanoiAwakeningHero = ({ onExploreClick, onOpenConsultModal }) => {
     };
   }, [unlockAndPreloadLateActs]);
 
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    return () => {
+      releaseResponsiveImageListeners(el);
+    };
+  }, []);
+
   // =========================================================================
   // 2. MASTER GSAP SCROLLTRIGGER, 4-ACT TIMELINE & REDUCED-MOTION BRANCH
   // Single animation owner for all transform/opacity properties.
@@ -142,116 +150,115 @@ const HanoiAwakeningHero = ({ onExploreClick, onOpenConsultModal }) => {
       transitionFogRef
     };
 
-    const mm = gsap.matchMedia();
+    const mm = gsap.matchMedia(container);
 
-    const ctx = gsap.context(() => {
-      // DESKTOP & TABLET LANDSCAPE (min-width: 769px, normal motion)
-      mm.add('(min-width: 769px) and (prefers-reduced-motion: no-preference)', () => {
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            id: 'hanoiAwakeningHeroTrigger',
-            trigger: container,
-            start: 'top top',
-            end: '+=320%',
-            pin: true,
-            scrub: 1.15,
-            anticipatePin: 1
-          }
-        });
-
-        timelineRef.current = tl;
-        buildHanoiHeroTimeline(tl, refs, false);
+    // DESKTOP & TABLET LANDSCAPE (min-width: 769px, normal motion)
+    mm.add('(min-width: 769px) and (prefers-reduced-motion: no-preference)', () => {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          id: 'hanoiAwakeningHeroTrigger',
+          trigger: container,
+          start: 'top top',
+          end: '+=320%',
+          pin: true,
+          scrub: 1.15,
+          anticipatePin: 1
+        }
       });
 
-      // MOBILE PORTRAIT (max-width: 768px, normal motion — target pin +=150%)
-      mm.add('(max-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            id: 'hanoiAwakeningHeroTrigger',
-            trigger: container,
-            start: 'top top',
-            end: '+=150%',
-            pin: true,
-            scrub: 0.85,
-            anticipatePin: 1
-          }
-        });
+      timelineRef.current = tl;
+      buildHanoiHeroTimeline(tl, refs, false);
+    });
 
-        timelineRef.current = tl;
-        buildHanoiHeroTimeline(tl, refs, true);
+    // MOBILE PORTRAIT (max-width: 768px, normal motion — target pin +=150%)
+    mm.add('(max-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          id: 'hanoiAwakeningHeroTrigger',
+          trigger: container,
+          start: 'top top',
+          end: '+=150%',
+          pin: true,
+          scrub: 0.85,
+          anticipatePin: 1
+        }
       });
 
-      // REDUCED MOTION BRANCH (prefers-reduced-motion: reduce — unpinned static Hero)
-      mm.add('(prefers-reduced-motion: reduce)', () => {
-        timelineRef.current = null;
+      timelineRef.current = tl;
+      buildHanoiHeroTimeline(tl, refs, true);
+    });
 
-        if (apertureFrameRef.current) {
-          gsap.set(apertureFrameRef.current, { clipPath: 'none' });
+    // REDUCED MOTION BRANCH (prefers-reduced-motion: reduce — unpinned static Hero)
+    mm.add('(prefers-reduced-motion: reduce)', () => {
+      timelineRef.current = null;
+
+      if (apertureFrameRef.current) {
+        gsap.set(apertureFrameRef.current, { clipPath: 'none' });
+      }
+
+      (photoLayerRefs.current || []).forEach((layerEl, idx) => {
+        if (!layerEl) return;
+        gsap.set(layerEl, {
+          opacity: idx === 0 ? 1 : 0,
+          zIndex: idx + 1,
+          clipPath: 'none'
+        });
+      });
+
+      (photoInnerRefs.current || []).forEach((innerEl) => {
+        if (innerEl) {
+          gsap.set(innerEl, { scale: 1, x: 0, y: 0 });
+        }
+      });
+
+      if (willowFgRef.current) {
+        gsap.set(willowFgRef.current, { opacity: 0.65, x: 0, y: 0, scale: 1 });
+      }
+      if (mistMidRef.current) {
+        gsap.set(mistMidRef.current, { opacity: 0.32, x: 0, xPercent: 0, y: 0 });
+      }
+
+      (actBlockRefs.current || []).forEach((blockEl, idx) => {
+        if (!blockEl) return;
+        const isFirst = idx === 0;
+        gsap.set(blockEl, {
+          autoAlpha: isFirst ? 1 : 0,
+          y: 0,
+          pointerEvents: isFirst ? 'auto' : 'none'
+        });
+        blockEl.setAttribute('aria-hidden', isFirst ? 'false' : 'true');
+        if ('inert' in blockEl) {
+          blockEl.inert = !isFirst;
         }
 
-        (photoLayerRefs.current || []).forEach((layerEl, idx) => {
-          if (!layerEl) return;
-          gsap.set(layerEl, {
-            opacity: idx === 0 ? 1 : 0,
-            zIndex: idx + 1,
-            clipPath: 'none'
-          });
-        });
-
-        (photoInnerRefs.current || []).forEach((innerEl) => {
-          if (innerEl) {
-            gsap.set(innerEl, { scale: 1, x: 0, y: 0 });
+        const lines = actLineRefs.current[idx] || [];
+        lines.forEach((lineEl) => {
+          if (lineEl) {
+            gsap.set(lineEl, { y: 0, yPercent: 0, opacity: 1, visibility: 'visible' });
           }
         });
 
-        if (willowFgRef.current) {
-          gsap.set(willowFgRef.current, { opacity: 0.65, x: 0, y: 0, scale: 1 });
-        }
-        if (mistMidRef.current) {
-          gsap.set(mistMidRef.current, { opacity: 0.32, x: 0, xPercent: 0, y: 0 });
-        }
-
-        (actBlockRefs.current || []).forEach((blockEl, idx) => {
-          if (!blockEl) return;
-          const isFirst = idx === 0;
-          gsap.set(blockEl, {
+        if (actBodyRefs.current[idx]) {
+          gsap.set(actBodyRefs.current[idx], {
             autoAlpha: isFirst ? 1 : 0,
-            y: 0,
-            pointerEvents: isFirst ? 'auto' : 'none'
+            y: 0
           });
-          blockEl.setAttribute('aria-hidden', isFirst ? 'false' : 'true');
-          if ('inert' in blockEl) {
-            blockEl.inert = !isFirst;
-          }
-
-          const lines = actLineRefs.current[idx] || [];
-          lines.forEach((lineEl) => {
-            if (lineEl) {
-              gsap.set(lineEl, { y: 0, yPercent: 0, opacity: 1, visibility: 'visible' });
-            }
-          });
-
-          if (actBodyRefs.current[idx]) {
-            gsap.set(actBodyRefs.current[idx], {
-              autoAlpha: isFirst ? 1 : 0,
-              y: 0
-            });
-          }
-        });
-
-        (actRailItemRefs.current || []).forEach((itemEl, idx) => {
-          if (itemEl) gsap.set(itemEl, { opacity: idx === 0 ? 1 : 0.52 });
-        });
-        (actRailFillRefs.current || []).forEach((fillEl, idx) => {
-          if (fillEl) gsap.set(fillEl, { scaleX: idx === 0 ? 1 : 0, transformOrigin: 'left center' });
-        });
+        }
       });
-    }, container);
+
+      (actRailItemRefs.current || []).forEach((itemEl, idx) => {
+        if (itemEl) gsap.set(itemEl, { opacity: idx === 0 ? 1 : 0.52 });
+      });
+      (actRailFillRefs.current || []).forEach((fillEl, idx) => {
+        if (fillEl) gsap.set(fillEl, { scaleX: idx === 0 ? 1 : 0, transformOrigin: 'left center' });
+      });
+    });
 
     return () => {
+      releaseResponsiveImageListeners(container);
+      timelineRef.current?.kill?.();
       timelineRef.current = null;
       mm.revert();
-      ctx.revert();
     };
   }, []);
 
@@ -431,45 +438,34 @@ const HanoiAwakeningHero = ({ onExploreClick, onOpenConsultModal }) => {
                     photoInnerRefs.current[idx] = el;
                   }}
                 >
-                  <picture>
-                    {shouldLoadAsset && (
-                      <>
-                        <source
-                          media="(max-width: 768px)"
-                          srcSet={act.mobileSrc}
-                          type="image/webp"
-                        />
-                        <source
-                          media="(min-width: 769px)"
-                          srcSet={act.desktopSrc}
-                          type="image/webp"
-                        />
-                      </>
-                    )}
-                    <img
-                      src={shouldLoadAsset ? activeSrc : TRANSPARENT_PIXEL}
-                      alt={isKorean ? act.alt.ko : act.alt.vi}
-                      className="hero-photo-img"
-                      width="2560"
-                      height="1706"
-                      loading={idx === 0 ? 'eager' : 'lazy'}
-                      fetchpriority={idx === 0 ? 'high' : 'auto'}
-                      decoding={idx === 0 ? 'sync' : 'async'}
-                      style={{
-                        '--hero-focal-desktop': act.focalPointDesktop,
-                        '--hero-focal-mobile': act.focalPointMobile
-                      }}
-                      onError={(e) => {
-                        if (!shouldLoadAsset) return;
-                        const isSmall =
-                          typeof window !== 'undefined' && window.innerWidth <= 768;
-                        const fb = isSmall ? act.fallbackMobileSrc : act.fallbackDesktopSrc;
-                        if (fb && e.currentTarget.src !== fb) {
-                          e.currentTarget.src = fb;
-                        }
-                      }}
-                    />
-                  </picture>
+                  <img
+                    src={shouldLoadAsset ? activeSrc : TRANSPARENT_PIXEL}
+                    srcSet={
+                      shouldLoadAsset && isMobileViewport
+                        ? `${act.mobileSrc} 1x, ${act.desktopSrc} 2x`
+                        : undefined
+                    }
+                    alt={isKorean ? act.alt.ko : act.alt.vi}
+                    className="hero-photo-img"
+                    width="2560"
+                    height="1706"
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    fetchPriority={idx === 0 ? 'high' : undefined}
+                    decoding={idx === 0 ? 'sync' : 'async'}
+                    style={{
+                      '--hero-focal-desktop': act.focalPointDesktop,
+                      '--hero-focal-mobile': act.focalPointMobile
+                    }}
+                    onError={(e) => {
+                      if (!shouldLoadAsset) return;
+                      const isSmall =
+                        typeof window !== 'undefined' && window.innerWidth <= 768;
+                      const fb = isSmall ? act.fallbackMobileSrc : act.fallbackDesktopSrc;
+                      if (fb && e.currentTarget.src !== fb) {
+                        e.currentTarget.src = fb;
+                      }
+                    }}
+                  />
                 </div>
 
                 {/* Localized Directional Scrim — Shades Text Zone While Keeping Tháp Rùa Clear */}

@@ -2,15 +2,30 @@ import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 let pendingRefreshTimer = null;
+let pendingRefreshRaf = 0;
 
-export function scheduleScrollTriggerRefresh(delayMs = 140) {
+/**
+ * Coalesced ScrollTrigger refresh coordinator.
+ * Deduplicates bursts of progressive scene mounts into a single safe rAF pass
+ * without refreshing on every individual image decode.
+ */
+export function scheduleScrollTriggerRefresh(delayMs = 180) {
   if (typeof window === 'undefined') return;
   if (pendingRefreshTimer) clearTimeout(pendingRefreshTimer);
+  if (pendingRefreshRaf) {
+    window.cancelAnimationFrame(pendingRefreshRaf);
+    pendingRefreshRaf = 0;
+  }
   pendingRefreshTimer = setTimeout(() => {
     pendingRefreshTimer = null;
-    requestAnimationFrame(() => {
-      ScrollTrigger.sort();
-      ScrollTrigger.refresh();
+    pendingRefreshRaf = window.requestAnimationFrame(() => {
+      pendingRefreshRaf = 0;
+      try {
+        ScrollTrigger.sort();
+        ScrollTrigger.refresh();
+      } catch {
+        // Ignore refresh errors during rapid route teardown
+      }
     });
   }, delayMs);
 }
@@ -19,6 +34,10 @@ export function cancelScheduledScrollTriggerRefresh() {
   if (pendingRefreshTimer) {
     clearTimeout(pendingRefreshTimer);
     pendingRefreshTimer = null;
+  }
+  if (pendingRefreshRaf) {
+    window.cancelAnimationFrame(pendingRefreshRaf);
+    pendingRefreshRaf = 0;
   }
 }
 

@@ -31,6 +31,12 @@ export const DA_NANG_MEDIA_REGISTRY = createDestinationMediaRegistry({
        ========================================================================= */
     'city-arrival-panorama': {
       filename: 'da-nang-city-arrival-panorama.webp',
+      width: 1344,
+      height: 756,
+      variants: {
+        768: 'da-nang-city-arrival-panorama-768w.webp',
+        1280: 'da-nang-city-arrival-panorama-1280w.webp',
+      },
       category: 'city',
       defaultPosition: '50% 42%',
       alt: {
@@ -178,6 +184,12 @@ export const DA_NANG_MEDIA_REGISTRY = createDestinationMediaRegistry({
        ========================================================================= */
     'panorama-bay-mountains': {
       filename: 'da-nang-panorama-bay-mountains.webp',
+      width: 1600,
+      height: 1067,
+      variants: {
+        768: 'da-nang-panorama-bay-mountains-768w.webp',
+        1280: 'da-nang-panorama-bay-mountains-1280w.webp',
+      },
       category: 'panorama',
       defaultPosition: '50% 54%',
       alt: {
@@ -398,6 +410,12 @@ export const DA_NANG_MEDIA_REGISTRY = createDestinationMediaRegistry({
     },
     'mountain-hai-van-cloud': {
       filename: 'da-nang-mountain-hai-van-cloud.webp',
+      width: 1818,
+      height: 865,
+      variants: {
+        768: 'da-nang-mountain-hai-van-cloud-768w.webp',
+        1280: 'da-nang-mountain-hai-van-cloud-1280w.webp',
+      },
       category: 'mountain',
       aiReconstructed: true,
       defaultPosition: { desktop: '50% 50%', tablet: '53% 50%', mobile: '53% 50%' },
@@ -920,6 +938,12 @@ export const DA_NANG_MEDIA_REGISTRY = createDestinationMediaRegistry({
     },
     'attraction-golden-bridge-clouds': {
       filename: 'da-nang-attraction-golden-bridge-clouds.webp',
+      width: 1600,
+      height: 1067,
+      variants: {
+        768: 'da-nang-attraction-golden-bridge-clouds-768w.webp',
+        1280: 'da-nang-attraction-golden-bridge-clouds-1280w.webp',
+      },
       category: 'attraction',
       defaultPosition: '52% 48%',
       alt: {

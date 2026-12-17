@@ -2,8 +2,8 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/logo.png?v=2" />
-    <link rel="apple-touch-icon" href="/logo.png?v=2" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png?v=3" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Super EZ Tour - Tour Riêng 100% · Không Ghép Đoàn | Du Lịch Châu Á Đẳng Cấp</title>
     <meta name="description" content="Super EZ Tour - Nền tảng đặt tour riêng 100% không ghép đoàn hàng đầu Châu Á. Tự do tùy biến lịch trình, xe riêng đưa đón, hướng dẫn viên tận tâm, an tâm trọn hành trình." />
@@ -11,13 +11,27 @@
     <meta property="og:title" content="Super EZ Tour - Tour Riêng 100% · Không Ghép Đoàn" />
     <meta property="og:description" content="Trải nghiệm du lịch riêng tư đẳng cấp với Super EZ Tour. Tour riêng 100%, tự do thiết kế lịch trình, không ghép khách lạ." />
     <meta property="og:type" content="website" />
-    <!-- Global Typography: Times New Roman (system) + Noto Serif KR (Korean fallback) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Global Typography: Times New Roman (immediate system default); Noto Serif KR loaded non-blocking for KO via localeFontLoader -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <style>
+      html,body{margin:0;background:#061426;font-family:"Times New Roman",Times,Georgia,serif}
+      .se-boot-shell{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 38%,#112a4a 0%,#061426 70%);color:#f7f4ec;text-align:center;padding:24px}
+      .se-boot-brand{font-size:clamp(22px,3vw,30px);letter-spacing:.18em;font-weight:700;line-height:1.1}
+      .se-boot-ez{color:#e77936}
+      .se-boot-line{width:112px;height:2px;background:rgba(200,168,107,.24);overflow:hidden;border-radius:2px;position:relative}
+      .se-boot-line::after{content:"";position:absolute;inset:0;width:45%;background:#c8a86b;animation:seBootSweep 1.3s ease-in-out infinite}
+      @keyframes seBootSweep{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+      @media (prefers-reduced-motion:reduce){.se-boot-line::after{animation:none;width:100%;opacity:.55}}
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="se-boot-shell" data-boot-shell="html" role="status" aria-live="polite" aria-label="Super EZ Tour">
+        <div class="se-boot-brand">SUPER <span class="se-boot-ez">EZ</span> TOUR</div>
+        <div class="se-boot-line" aria-hidden="true"></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

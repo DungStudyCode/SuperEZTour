@@ -1,4 +1,10 @@
 import React, { useEffect, useRef } from 'react';
+import {
+  acquireWebGLSlot,
+  createManagedRafLoop,
+  releaseWebGLSlot,
+  useRenderingTier,
+} from '../../../../core/performance';
 
 /**
  * NatureOceanShaderCanvas — Custom WebGL GLSL Water Surface Shader
@@ -109,6 +115,7 @@ const FRAGMENT_SHADER = `
 `;
 
 const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMode = true }) => {
+  const renderingTier = useRenderingTier();
   const canvasRef = useRef(null);
   const splitRef = useRef(splitRatio);
   const isSplitRef = useRef(isSplitMode ? 1 : 0);
@@ -121,25 +128,32 @@ const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMo
     const canvas = canvasRef.current;
     if (!canvas || typeof window === 'undefined') return undefined;
 
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    if (reducedMotion || !isActive) return undefined;
-
-    let gl = null;
-    try {
-      gl = canvas.getContext('webgl', {
-        alpha: true,
-        antialias: false,
-        depth: false,
-        stencil: false,
-        powerPreference: 'low-power',
-        premultipliedAlpha: false,
-      });
-    } catch {
-      gl = null;
+    if (renderingTier.reducedMotion || !renderingTier.canUseAtmosphericCanvas || !isActive) {
+      return undefined;
     }
 
-    let rafId = 0;
-    let inView = true;
+    let gl = null;
+    let ownsWebGLSlot = false;
+    if (renderingTier.canUseWebGL && acquireWebGLSlot('danang-nature-ocean')) {
+      ownsWebGLSlot = true;
+      try {
+        gl = canvas.getContext('webgl', {
+          alpha: true,
+          antialias: false,
+          depth: false,
+          stencil: false,
+          powerPreference: 'low-power',
+          premultipliedAlpha: false,
+        });
+      } catch {
+        gl = null;
+      }
+      if (!gl) {
+        releaseWebGLSlot('danang-nature-ocean');
+        ownsWebGLSlot = false;
+      }
+    }
+
     const startTime = performance.now();
 
     const onPointerMove = (e) => {
@@ -155,27 +169,16 @@ const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMo
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
 
-    const io =
-      typeof IntersectionObserver !== 'undefined'
-        ? new IntersectionObserver(
-            (entries) => {
-              inView = entries.some((entry) => entry.isIntersecting);
-            },
-            { threshold: 0.02 }
-          )
-        : null;
-    io?.observe(canvas);
-
-    // Graceful 2D Canvas Fallback if WebGL context cannot be created
+    // Graceful 2D Canvas Fallback on BALANCED tier or when WebGL context cannot be created
     if (!gl) {
       const ctx = canvas.getContext('2d');
       if (!ctx) {
         window.removeEventListener('pointermove', onPointerMove);
-        io?.disconnect();
         return undefined;
       }
       let w = 1;
       let h = 1;
+      const glitterCount = Math.max(14, Math.round(36 * (renderingTier.particleDensity || 1)));
       const resize2d = () => {
         const rect = canvas.getBoundingClientRect();
         w = Math.max(1, Math.round(rect.width));
@@ -187,31 +190,33 @@ const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMo
       const ro2d = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize2d) : null;
       ro2d?.observe(canvas);
 
-      const render2d = (now) => {
-        rafId = window.requestAnimationFrame(render2d);
-        if (!inView || document.hidden) return;
-        const t = (now - startTime) * 0.001;
-        ctx.clearRect(0, 0, w, h);
-        const splitX = w * splitRef.current;
-        for (let i = 0; i < 36; i += 1) {
-          const px = ((i * 73.1 + Math.sin(t * 0.5 + i) * 26) % w + w) % w;
-          const py = h * (0.56 + ((i * 19.7) % 36) * 0.01);
-          const isLeft = isSplitRef.current > 0.5 && px < splitX;
-          const a = (0.12 + 0.16 * Math.sin(t * 1.9 + i * 1.3)) * 0.85;
-          ctx.fillStyle = isLeft
-            ? `rgba(255, 214, 134, ${Math.max(0, a).toFixed(3)})`
-            : `rgba(218, 250, 255, ${Math.max(0, a).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.ellipse(px, py, 14 + (i % 5) * 5, 1.5, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      };
-      rafId = window.requestAnimationFrame(render2d);
+      const loop2d = createManagedRafLoop({
+        targetEl: canvas,
+        enabled: true,
+        getFpsLimit: () => renderingTier.canvasTargetFps || 30,
+        onFrame: (now) => {
+          const t = (now - startTime) * 0.001;
+          ctx.clearRect(0, 0, w, h);
+          const splitX = w * splitRef.current;
+          for (let i = 0; i < glitterCount; i += 1) {
+            const px = ((i * 73.1 + Math.sin(t * 0.5 + i) * 26) % w + w) % w;
+            const py = h * (0.56 + ((i * 19.7) % 36) * 0.01);
+            const isLeft = isSplitRef.current > 0.5 && px < splitX;
+            const a = (0.12 + 0.16 * Math.sin(t * 1.9 + i * 1.3)) * 0.85;
+            ctx.fillStyle = isLeft
+              ? `rgba(255, 214, 134, ${Math.max(0, a).toFixed(3)})`
+              : `rgba(218, 250, 255, ${Math.max(0, a).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.ellipse(px, py, 14 + (i % 5) * 5, 1.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        },
+      });
       return () => {
-        if (rafId) window.cancelAnimationFrame(rafId);
+        loop2d.destroy();
         window.removeEventListener('pointermove', onPointerMove);
         ro2d?.disconnect();
-        io?.disconnect();
+        ctx.clearRect(0, 0, w, h);
       };
     }
 
@@ -231,7 +236,7 @@ const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMo
     const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
     if (!vs || !fs) {
       window.removeEventListener('pointermove', onPointerMove);
-      io?.disconnect();
+      if (ownsWebGLSlot) releaseWebGLSlot('danang-nature-ocean');
       return undefined;
     }
 
@@ -244,7 +249,7 @@ const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMo
       gl.deleteShader(fs);
       gl.deleteProgram(program);
       window.removeEventListener('pointermove', onPointerMove);
-      io?.disconnect();
+      if (ownsWebGLSlot) releaseWebGLSlot('danang-nature-ocean');
       return undefined;
     }
 
@@ -265,7 +270,7 @@ const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMo
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
+      const dpr = Math.min(window.devicePixelRatio || 1, Math.min(1.35, renderingTier.maxDpr || 1.35));
       const cw = Math.max(1, Math.round(rect.width * dpr));
       const ch = Math.max(1, Math.round(rect.height * dpr));
       if (canvas.width !== cw || canvas.height !== ch) {
@@ -285,28 +290,35 @@ const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMo
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-    const render = (now) => {
-      rafId = window.requestAnimationFrame(render);
-      if (!inView || document.hidden || canvas.width <= 1 || canvas.height <= 1) return;
+    const loop = createManagedRafLoop({
+      targetEl: canvas,
+      enabled: true,
+      getFpsLimit: () => renderingTier.canvasTargetFps || 60,
+      onFrame: (now) => {
+        if (canvas.width <= 1 || canvas.height <= 1) return;
+        const t = (now - startTime) * 0.001;
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.uniform1f(uTime, t);
+        gl.uniform2f(uRes, canvas.width, canvas.height);
+        gl.uniform1f(uSplit, splitRef.current);
+        gl.uniform1f(uIsSplit, isSplitRef.current);
+        gl.uniform2f(uPointer, pointerRef.current.x, pointerRef.current.y);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      },
+    });
 
-      const t = (now - startTime) * 0.001;
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform1f(uTime, t);
-      gl.uniform2f(uRes, canvas.width, canvas.height);
-      gl.uniform1f(uSplit, splitRef.current);
-      gl.uniform1f(uIsSplit, isSplitRef.current);
-      gl.uniform2f(uPointer, pointerRef.current.x, pointerRef.current.y);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    const onContextLost = (e) => {
+      e.preventDefault();
+      loop.pause();
     };
-
-    rafId = window.requestAnimationFrame(render);
+    canvas.addEventListener('webglcontextlost', onContextLost, false);
 
     return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
+      loop.destroy();
+      canvas.removeEventListener('webglcontextlost', onContextLost);
       window.removeEventListener('pointermove', onPointerMove);
       ro?.disconnect();
-      io?.disconnect();
       try {
         gl.deleteBuffer(buffer);
         gl.deleteProgram(program);
@@ -315,8 +327,17 @@ const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMo
       } catch {
         // Ignore GL cleanup on lost context
       }
+      if (ownsWebGLSlot) releaseWebGLSlot('danang-nature-ocean');
     };
-  }, [isActive]);
+  }, [
+    isActive,
+    renderingTier.reducedMotion,
+    renderingTier.canUseAtmosphericCanvas,
+    renderingTier.canUseWebGL,
+    renderingTier.canvasTargetFps,
+    renderingTier.maxDpr,
+    renderingTier.particleDensity,
+  ]);
 
   return (
     <canvas

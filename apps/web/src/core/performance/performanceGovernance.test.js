@@ -1,0 +1,146 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { getResponsiveImageProps } from './responsiveMedia.js';
+import {
+  moneyText,
+  getCurrencyStatus,
+  subscribeCurrencyLoaded,
+} from '../../features/commerce/displayCurrency.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const WEB_ROOT = path.resolve(__dirname, '../../..');
+const SRC_ROOT = path.join(WEB_ROOT, 'src');
+const PUBLIC_ROOT = path.join(WEB_ROOT, 'public');
+
+function readRel(relPath) {
+  return fs.readFileSync(path.join(WEB_ROOT, relPath), 'utf8');
+}
+
+function walkSourceFiles(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkSourceFiles(full, out);
+    } else if (/\.(js|jsx)$/.test(entry.name) && !entry.name.endsWith('.test.js')) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+test('GOV-01: Zero static Three.js imports in app shell or route entry modules', () => {
+  const protectedFiles = [
+    'src/main.jsx',
+    'src/App.jsx',
+    'src/pages/Home/HomeRoute.jsx',
+    'src/pages/Home/Home.jsx',
+    'src/pages/Home/sections/HeroBanner/HeroBanner.jsx',
+    'src/pages/Home/sections/SignatureJourneys/SignatureJourneys.jsx',
+    'src/features/destinations/DestinationPage.jsx',
+    'src/features/destinations/components/DaNang/DaNangDiscoveryPage.jsx',
+    'src/features/destinations/components/Hanoi/HanoiExperiencePage.jsx',
+    'src/features/destinations/components/PhuQuoc/PhuQuocDiscoveryPage.jsx',
+    'src/features/destinations/components/PhuQuoc/PhuQuocLivingIslandScene.jsx',
+    'src/features/destinations/components/PhuQuoc/SignatureIslandPostcards.jsx',
+  ];
+
+  for (const rel of protectedFiles) {
+    const code = readRel(rel);
+    assert.doesNotMatch(
+      code,
+      /import\s+[\s\S]*?from\s+['"]three['"]/,
+      `Static import of "three" is forbidden in ${rel}`
+    );
+  }
+});
+
+test('GOV-02: Da Nang & Hanoi Discovery mount downstream scenes via ViewportSceneController (zero eager mount)', () => {
+  const daNang = readRel('src/features/destinations/components/DaNang/DaNangDiscoveryPage.jsx');
+  const hanoi = readRel('src/features/destinations/components/Hanoi/HanoiExperiencePage.jsx');
+
+  const daNangControllers = (daNang.match(/<ViewportSceneController/g) || []).length;
+  const hanoiControllers = (hanoi.match(/<ViewportSceneController/g) || []).length;
+
+  assert.ok(daNangControllers >= 8, `Expected >= 8 ViewportSceneController wrappers in DaNangDiscoveryPage, got ${daNangControllers}`);
+  assert.ok(hanoiControllers >= 10, `Expected >= 10 ViewportSceneController wrappers in HanoiExperiencePage, got ${hanoiControllers}`);
+  assert.match(daNang, /lazyWithRetry/);
+  assert.match(hanoi, /lazyWithRetry/);
+});
+
+test('GOV-03: Single Lenis instance enforced (new Lenis allowed ONLY in lenisManager.js)', () => {
+  const files = walkSourceFiles(SRC_ROOT);
+  const offenders = [];
+  for (const file of files) {
+    const rel = path.relative(WEB_ROOT, file).replace(/\\/g, '/');
+    if (rel === 'src/utils/lenisManager.js') continue;
+    const code = fs.readFileSync(file, 'utf8');
+    if (/new\s+Lenis\s*\(/.test(code)) {
+      offenders.push(rel);
+    }
+  }
+  assert.deepEqual(offenders, [], `Duplicate Lenis instantiation detected in: ${offenders.join(', ')}`);
+});
+
+test('GOV-04: Atmospheric canvases use createManagedRafLoop (0/sec offscreen rAF guarantee)', () => {
+  const canvases = [
+    'src/features/destinations/components/ClimateExplorer/ClimateAtmosphereCanvas.jsx',
+    'src/features/destinations/components/NatureLandscapes/NatureOceanShaderCanvas.jsx',
+    'src/features/destinations/components/BrandEnding/SharedSignatureBrandEnding.jsx',
+    'src/features/destinations/components/PhuQuoc/PhuQuocLivingIslandScene.jsx',
+  ];
+  for (const rel of canvases) {
+    const code = readRel(rel);
+    assert.match(code, /createManagedRafLoop/, `${rel} must use createManagedRafLoop`);
+  }
+});
+
+test('GOV-05: Brand assets & index.html obey critical-path weight and non-blocking font rules', () => {
+  const faviconBytes = fs.statSync(path.join(PUBLIC_ROOT, 'favicon.png')).size;
+  const mascotBytes = fs.statSync(path.join(PUBLIC_ROOT, 'assets/brand/mascot-navbar.webp')).size;
+  assert.ok(faviconBytes < 10 * 1024, `favicon.png must be < 10 KB, got ${faviconBytes} bytes`);
+  assert.ok(mascotBytes < 15 * 1024, `mascot-navbar.webp must be < 15 KB, got ${mascotBytes} bytes`);
+
+  const html = readRel('index.html');
+  assert.doesNotMatch(html, /href=["']\/logo\.png/, 'index.html must not use 741 KB /logo.png as favicon');
+  assert.doesNotMatch(
+    html,
+    /<link[^>]+fonts\.googleapis\.com\/css2[^>]+rel=["']stylesheet["']/,
+    'index.html must not include render-blocking Google Fonts stylesheet'
+  );
+});
+
+test('GOV-06: Da Nang AirplanePortalScene uses local DA_NANG_MEDIA_REGISTRY assets (zero Unsplash URLs)', () => {
+  const portal = readRel('src/features/destinations/components/AirplanePortal/AirplanePortalScene.jsx');
+  assert.doesNotMatch(portal, /images\.unsplash\.com/, 'AirplanePortalScene must not hardcode external Unsplash URLs');
+});
+
+test('GOV-07: Responsive media props avoid Blink-leaking HTML sizes media queries while keeping density srcSet & dimensions', () => {
+  const heroProps = getResponsiveImageProps('/assets/brand/brand-banner.webp', {
+    preset: 'hero',
+    priority: true,
+  });
+  assert.equal(heroProps.sizes, undefined, 'Must not emit HTML sizes attribute that triggers Blink ViewportChangeListener leak');
+  assert.equal(heroProps.fetchPriority, 'high');
+  assert.ok(heroProps.width > 0 && heroProps.height > 0);
+
+  const cardProps = getResponsiveImageProps('/assets/home/product-collection/home-service-private-tour.webp', {
+    preset: 'thumbnail',
+    priority: false,
+  });
+  assert.equal(cardProps.sizes, undefined);
+  assert.match(cardProps.srcSet || '', /1x.*2x/);
+  assert.equal(cardProps.loading, 'lazy');
+});
+
+test('GOV-08: Non-blocking displayCurrency never fabricates exchange rates before policy loads', () => {
+  assert.ok(['idle', 'loading', 'ready', 'unavailable'].includes(getCurrencyStatus()));
+  // Before policy loads (policy === null), KRW price requested in VI retains canonical KRW denomination (zero fabricated rate)
+  const formatted = moneyText(390000, 'KRW', 'vi', 1);
+  assert.match(formatted, /390/);
+  const unsub = subscribeCurrencyLoaded(() => {});
+  assert.equal(typeof unsub, 'function');
+  unsub();
+});

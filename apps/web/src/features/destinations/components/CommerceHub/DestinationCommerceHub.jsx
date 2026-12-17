@@ -66,14 +66,15 @@ import {
   CommerceQuickPreviewDrawer,
   ItineraryReferenceModal,
 } from './CommerceQuickPreviewDrawer';
+import { lazyWithRetry, getResponsiveImageProps } from '../../../../core/performance';
 import './DestinationCommerceHub.css';
 
 gsap.registerPlugin(ScrollTrigger);
 
 // Lazy-load heavy category explorers only when that category or section is active
-const Accommodation3DScene = lazy(() => import('../Accommodation3D/Accommodation3DScene'));
-const TripBuilderMorph = lazy(() => import('../TripBuilderMorph/TripBuilderMorph'));
-const TravelStyleDiscovery = lazy(() => import('../../../commerce/TravelStyleDiscovery'));
+const Accommodation3DScene = lazyWithRetry(() => import('../Accommodation3D/Accommodation3DScene'));
+const TripBuilderMorph = lazyWithRetry(() => import('../TripBuilderMorph/TripBuilderMorph'));
+const TravelStyleDiscovery = lazyWithRetry(() => import('../../../commerce/TravelStyleDiscovery'));
 
 function isReducedMotionPreferred() {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -515,12 +516,10 @@ const DestinationCommerceHub = ({
         <section id="itinerary-hero" className="dch-hero" aria-labelledby="dch-hero-title">
           <div className="dch-hero__media" aria-hidden="true">
             <img
-              src={config.heroImage}
+              {...getResponsiveImageProps(config.heroImage, { preset: 'hero', priority: true })}
               alt=""
               className="dch-hero__img"
               style={{ objectPosition: config.heroImagePosition }}
-              loading="eager"
-              decoding="async"
             />
             <div className="dch-hero__scrim" />
           </div>
@@ -609,12 +608,10 @@ const DestinationCommerceHub = ({
                     data-hub-cat={cat.key}
                   >
                     <img
-                      src={cat.image}
+                      {...getResponsiveImageProps(cat.image, { preset: 'thumbnail', priority: false })}
                       alt=""
                       className="dch-cat-card__img"
                       style={{ objectPosition: cat.objectPosition }}
-                      loading="eager"
-                      decoding="async"
                     />
                     <div className="dch-cat-card__feather" aria-hidden="true" />
                     <div className="dch-cat-card__border" aria-hidden="true" />

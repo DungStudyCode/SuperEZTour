@@ -294,6 +294,45 @@ export const SeasonCultureIcon = ({ size = 34 }) => {
   );
 };
 
+export const SeasonSnorkelingIcon = ({ size = 34 }) => {
+  const c = PALETTES.light;
+  return (
+    <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <circle cx="18" cy="18" r="16" fill={c.softInk} />
+      <rect x="9.5" y="13.5" width="13.5" height="7.5" rx="3.4" fill={c.tint} stroke={c.ink} strokeWidth="1.4" />
+      <path d="M16.25 13.5V17.4C16.25 18.4 15.2 19.3 14.2 19.3" stroke={c.ink} strokeWidth="1.2" strokeLinecap="round" />
+      <path d="M23 17.2H25.2C26.2 17.2 26.8 16.5 26.8 15.4V10.4" stroke={c.gold} strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="11.5" cy="24.5" r="1.15" fill={c.gold} />
+      <circle cx="15.2" cy="25.6" r="0.9" fill={c.ink} />
+      <circle cx="19.5" cy="24.4" r="1.25" fill={c.gold} />
+    </svg>
+  );
+};
+
+export const SeasonResortIcon = ({ size = 34 }) => {
+  const c = PALETTES.light;
+  return (
+    <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <circle cx="18" cy="18" r="16" fill={c.softInk} />
+      <path d="M9.5 18.2L18 11.2L26.5 18.2H9.5Z" fill={c.tint} stroke={c.ink} strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M13 18.2V24.6M23 18.2V24.6" stroke={c.ink} strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M9.5 24.8C12 23.6 14.5 23.6 18 24.8C21.5 26 24 26 26.5 24.8" stroke={c.gold} strokeWidth="1.45" strokeLinecap="round" />
+    </svg>
+  );
+};
+
+export const SeasonNatureIcon = ({ size = 34 }) => {
+  const c = PALETTES.light;
+  return (
+    <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <circle cx="18" cy="18" r="16" fill={c.softInk} />
+      <path d="M18 26.2C18 20.5 19.6 15.2 24.2 11.4" stroke={c.gold} strokeWidth="1.45" strokeLinecap="round" />
+      <path d="M18.6 19.2C14.2 18.8 10.8 15.8 10 11.6C14.4 11.4 17.8 14.4 18.6 19.2Z" fill={c.tint} stroke={c.ink} strokeWidth="1.35" strokeLinejoin="round" />
+      <path d="M19.8 17.2C23.4 16.8 26.2 14.5 26.8 11.2C23.1 11.1 20.4 13.6 19.8 17.2Z" fill={c.tint} stroke={c.ink} strokeWidth="1.35" strokeLinejoin="round" />
+    </svg>
+  );
+};
+
 export const SEASON_THEME_ICONS = Object.freeze({
   beach: SeasonBeachIcon,
   family: SeasonFamilyIcon,
@@ -301,6 +340,11 @@ export const SEASON_THEME_ICONS = Object.freeze({
   couple: SeasonCoupleIcon,
   discovery: SeasonDiscoveryIcon,
   culture: SeasonCultureIcon,
+  islandSea: SeasonBeachIcon,
+  snorkeling: SeasonSnorkelingIcon,
+  honeymoon: SeasonCoupleIcon,
+  resort: SeasonResortIcon,
+  nature: SeasonNatureIcon,
 });
 
 /* ==========================================================================
@@ -397,11 +441,29 @@ export const TipSeniorCareIcon = ({ size = 38 }) => {
   );
 };
 
+export const TipSeaSafetyIcon = ({ size = 38 }) => {
+  const c = PALETTES.ivory;
+  return (
+    <svg width={size} height={size} viewBox="0 0 38 38" fill="none" aria-hidden="true">
+      <circle cx="19" cy="19" r="16.5" fill={c.softInk} />
+      <circle cx="19" cy="19" r="8.2" fill={c.seaTint} stroke={c.ink} strokeWidth="1.45" />
+      <circle cx="19" cy="19" r="3.8" fill="#ffffff" stroke={c.ink} strokeWidth="1.4" />
+      <path
+        d="M19 10.8V15.2M19 22.8V27.2M10.8 19H15.2M22.8 19H27.2"
+        stroke={c.gold}
+        strokeWidth="1.65"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+};
+
 export const TRAVEL_TIP_ICONS = Object.freeze({
   wardrobe: TipWardrobeIcon,
   sunCare: TipSunCareIcon,
   rainPrep: TipRainPrepIcon,
   indoorAlt: TipIndoorAltIcon,
+  seaSafety: TipSeaSafetyIcon,
   kidsCare: TipKidsCareIcon,
   seniorCare: TipSeniorCareIcon,
 });

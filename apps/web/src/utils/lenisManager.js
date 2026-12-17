@@ -1,6 +1,7 @@
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { getRenderingState, RENDERING_TIERS } from '../core/performance/AdaptiveRenderingEngine.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -10,12 +11,15 @@ let scrollHandler = null;
 
 /**
  * Initialize Lenis Smooth Scroll singleton and synchronize with GSAP ScrollTrigger.
+ * Respects AdaptiveRenderingEngine: disabled on LITE tier or prefers-reduced-motion;
+ * applies bounded lagSmoothing on BALANCED tier while preserving HIGH tier timelines.
  * @returns {Lenis|null}
  */
 export function initSmoothScroll() {
   if (typeof window === 'undefined') return null;
 
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const rendering = getRenderingState();
+  if (rendering.reducedMotion || !rendering.useSmoothScroll) {
     return null;
   }
 
@@ -45,7 +49,11 @@ export function initSmoothScroll() {
     }
   };
   gsap.ticker.add(tickerCallback);
-  gsap.ticker.lagSmoothing(0);
+  if (rendering.tier === RENDERING_TIERS.BALANCED) {
+    gsap.ticker.lagSmoothing(500, 33);
+  } else {
+    gsap.ticker.lagSmoothing(0);
+  }
 
   return lenisInstance;
 }

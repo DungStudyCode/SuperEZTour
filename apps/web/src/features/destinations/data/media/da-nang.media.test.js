@@ -31,13 +31,21 @@ test('Da Nang static asset directory is completely flat with semantic WebP filen
   }
 
   const registeredFiles = Object.values(DA_NANG_MEDIA_REGISTRY.entries)
-    .map((item) => item.src.replace(DA_NANG_MEDIA_BASE_PATH, ''))
+    .flatMap((item) => {
+      const files = [item.src.replace(DA_NANG_MEDIA_BASE_PATH, '')];
+      if (item.variants) {
+        for (const variantUrl of Object.values(item.variants)) {
+          files.push(variantUrl.replace(DA_NANG_MEDIA_BASE_PATH, ''));
+        }
+      }
+      return files;
+    })
     .sort();
 
   assert.deepEqual(
     filesOnDisk,
     registeredFiles,
-    'Disk files and DA_NANG_MEDIA_REGISTRY entries must match 1-to-1'
+    'Disk files and DA_NANG_MEDIA_REGISTRY canonical + variant entries must match 1-to-1'
   );
 });
 
@@ -51,6 +59,12 @@ test('every Da Nang media registry entry resolves to an existing file with KO/VI
     assert.ok(item.alt.vi.length > 0, `Missing VI alt text for ${item.id}`);
     const fullPath = path.join(PUBLIC_ROOT, item.src.replace(/^\//, ''));
     assert.ok(fs.existsSync(fullPath), `Registered asset missing on disk: ${item.src}`);
+    if (item.variants) {
+      for (const variantUrl of Object.values(item.variants)) {
+        const variantPath = path.join(PUBLIC_ROOT, variantUrl.replace(/^\//, ''));
+        assert.ok(fs.existsSync(variantPath), `Registered variant missing on disk: ${variantUrl}`);
+      }
+    }
   }
 });
 

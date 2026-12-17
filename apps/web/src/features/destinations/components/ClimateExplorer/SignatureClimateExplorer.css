@@ -1608,3 +1608,231 @@
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   PHU QUOC SC03 (WEB-PQ-03) — SIGNATURE TROPICAL CLIMATE THEME
+   Strictly scoped to `[data-climate-theme="phu-quoc"]` (Zero Da Nang impact)
+   Palette: Ocean Teal #087F8C · Lagoon Blue #65C9C3 · Pearl Sand #F5EFE1 ·
+            Tropical Green #28513D · Sunset Gold #E7AD68 · Deep Navy #102238
+   ========================================================================== */
+
+[data-climate-theme="phu-quoc"].sce-stage,
+[data-climate-theme="phu-quoc"].sce-flow {
+  background: #f5efe1;
+  color: #102238;
+}
+
+[data-climate-theme="phu-quoc"] .sce-scene--s2,
+[data-climate-theme="phu-quoc"] .sce-scene--s4,
+[data-climate-theme="phu-quoc"] .sce-flow-block--ivory {
+  background: linear-gradient(180deg, #faf6ec 0%, #f5efe1 100%);
+}
+
+[data-climate-theme="phu-quoc"] .sce-scene--s3,
+[data-climate-theme="phu-quoc"] .sce-flow-block--alabaster {
+  background: linear-gradient(180deg, #f5efe1 0%, #eef5f4 100%);
+}
+
+/* Tropical 3-Scene Masthead integrated above Scene 01 Explorer */
+[data-climate-theme="phu-quoc"] .sce-tropical-masthead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: clamp(14px, 2.2vw, 32px);
+  padding-bottom: clamp(6px, 0.9vh, 10px);
+  border-bottom: 1px solid rgba(8, 127, 140, 0.2);
+}
+
+[data-climate-theme="phu-quoc"] .sce-tropical-heading {
+  margin: 2px 0 0;
+  font-family: var(--font-primary);
+  font-size: clamp(1.42rem, 2.3vw, 2.05rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: #102238;
+}
+
+[data-climate-theme="phu-quoc"] .sce-tropical-sub {
+  margin: 0;
+  max-width: 460px;
+  font-size: clamp(0.8rem, 0.95vw, 0.9rem);
+  line-height: 1.5;
+  color: #28513d;
+  text-align: right;
+}
+
+[data-climate-theme="phu-quoc"] .sce-kicker {
+  color: #087f8c;
+}
+
+[data-climate-theme="phu-quoc"] .sce-heading,
+[data-climate-theme="phu-quoc"] .sce-metric-num,
+[data-climate-theme="phu-quoc"] .sce-acc-title,
+[data-climate-theme="phu-quoc"] .sce-picker-trigger,
+[data-climate-theme="phu-quoc"] .sce-picker-step {
+  color: #102238;
+}
+
+[data-climate-theme="phu-quoc"] .sce-lead,
+[data-climate-theme="phu-quoc"] .sce-acc-detail,
+[data-climate-theme="phu-quoc"] .sce-season-rationale {
+  color: #28513d;
+}
+
+/* Bright Sunlit Panorama — NO Full-Screen Dark Overlay */
+[data-climate-theme="phu-quoc"] .sce-panorama-pane {
+  border: 1px solid rgba(231, 173, 104, 0.42);
+  box-shadow: 0 18px 42px rgba(16, 34, 56, 0.12);
+}
+
+[data-climate-theme="phu-quoc"] .sce-panorama-scrim {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0) 58%,
+    rgba(16, 34, 56, 0.46) 100%
+  );
+}
+
+[data-climate-theme="phu-quoc"] .sce-panorama-season {
+  background: rgba(245, 239, 225, 0.9);
+  color: #087f8c;
+  border-color: rgba(231, 173, 104, 0.55);
+}
+
+[data-climate-theme="phu-quoc"] .sce-legend-swatch--temp,
+[data-climate-theme="phu-quoc"] .sce-rec-dot--rec {
+  background: #e7ad68;
+}
+
+[data-climate-theme="phu-quoc"] .sce-legend-swatch--rain,
+[data-climate-theme="phu-quoc"] .sce-rec-dot--current {
+  background: #087f8c;
+}
+
+[data-climate-theme="phu-quoc"] .sce-chart-card,
+[data-climate-theme="phu-quoc"] .sce-metrics-strip,
+[data-climate-theme="phu-quoc"] .sce-guidance-list,
+[data-climate-theme="phu-quoc"] .sce-timeline-bar,
+[data-climate-theme="phu-quoc"] .sce-season-editorial,
+[data-climate-theme="phu-quoc"] .sce-rec-timeline-block,
+[data-climate-theme="phu-quoc"] .sce-acc-item {
+  border-color: rgba(8, 127, 140, 0.16);
+}
+
+[data-climate-theme="phu-quoc"] .sce-month-btn.is-active {
+  background: #087f8c;
+  color: #ffffff;
+  border-color: #087f8c;
+  box-shadow: 0 8px 20px rgba(8, 127, 140, 0.24);
+}
+
+[data-climate-theme="phu-quoc"] .sce-month-btn.is-highlighted:not(.is-active) {
+  background: rgba(231, 173, 104, 0.2);
+  border-color: rgba(231, 173, 104, 0.65);
+}
+
+[data-climate-theme="phu-quoc"] .sce-conn-cell.is-match {
+  background: rgba(231, 173, 104, 0.28);
+  color: #102238;
+  border-color: rgba(231, 173, 104, 0.68);
+}
+
+[data-climate-theme="phu-quoc"] .sce-conn-cell.is-current {
+  background: #087f8c;
+  color: #ffffff;
+  border-color: #087f8c;
+}
+
+[data-climate-theme="phu-quoc"] .sce-photo-theme-card.is-selected {
+  border-color: #e7ad68;
+  box-shadow: 0 14px 32px rgba(8, 127, 140, 0.22), 0 0 0 2px #e7ad68;
+}
+
+[data-climate-theme="phu-quoc"] .sce-photo-theme-scrim {
+  background: linear-gradient(
+    180deg,
+    rgba(16, 34, 56, 0.04) 0%,
+    rgba(16, 34, 56, 0.14) 48%,
+    rgba(16, 34, 56, 0.64) 100%
+  );
+}
+
+[data-climate-theme="phu-quoc"] .sce-photo-theme-check {
+  background: #087f8c;
+  color: #ffffff;
+}
+
+[data-climate-theme="phu-quoc"] .sce-acc-item.is-open {
+  border-color: rgba(8, 127, 140, 0.36);
+  background: #ffffff;
+}
+
+[data-climate-theme="phu-quoc"] .sce-picker-cell.is-active {
+  background: #087f8c;
+  color: #ffffff;
+  border-color: #087f8c;
+}
+
+[data-climate-theme="phu-quoc"] .sce-picker-cell.is-highlighted:not(.is-active) {
+  background: rgba(231, 173, 104, 0.22);
+  border-color: rgba(231, 173, 104, 0.65);
+}
+
+[data-climate-theme="phu-quoc"] .sce-tips-masthead {
+  border-bottom-color: rgba(8, 127, 140, 0.24);
+}
+
+/* Ocean Wave Masking Transition Curtain (45–55% Scene 01 -> Scene 02) */
+.sce-wave-curtain {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 135%;
+  z-index: 25;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.sce-wave-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Phu Quoc 3-Scene Navigation Dock Accent */
+[data-climate-theme="phu-quoc"] .sce-dock-progress-fill {
+  background: linear-gradient(90deg, #087f8c 0%, #65c9c3 55%, #e7ad68 100%);
+}
+
+[data-climate-theme="phu-quoc"] .sce-nav-btn.is-active {
+  background: #087f8c;
+  color: #ffffff;
+}
+
+[data-climate-theme="phu-quoc"] .sce-s2-layout {
+  gap: clamp(8px, 1.15vh, 14px);
+}
+
+[data-climate-theme="phu-quoc"] .sce-flow .sce-tropical-masthead {
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+[data-climate-theme="phu-quoc"] .sce-flow .sce-tropical-sub {
+  text-align: left;
+  max-width: 100%;
+}
+
+@media (max-width: 1024px) {
+  [data-climate-theme="phu-quoc"] .sce-tropical-masthead {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  [data-climate-theme="phu-quoc"] .sce-tropical-sub {
+    text-align: left;
+  }
+}

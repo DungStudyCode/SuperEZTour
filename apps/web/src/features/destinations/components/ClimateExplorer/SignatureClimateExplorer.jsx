@@ -3,6 +3,11 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { getLenis } from '../../../../utils/lenisManager';
+import {
+  getResponsiveImageProps,
+  releaseResponsiveImageListeners,
+  useRenderingTier,
+} from '../../../../core/performance';
 import { DA_NANG_CLIMATE_DATA, getCurrentVietnamMonth } from '../../data/climate/da-nang.climate';
 import ClimateAtmosphereCanvas from './ClimateAtmosphereCanvas';
 import {
@@ -37,6 +42,22 @@ const CLIMATE_SCENE_BOUNDS = Object.freeze([
   { id: 'tips', start: 580, end: 760, hold: 672 },
 ]);
 
+/**
+ * Tropical 3-Scene Master Scroll Timeline for Phu Quoc SC03 (540vh desktop · 0–100% mapped):
+ *   Scene 01 — The Changing Island:     00–45% (0..243: 0–10% reveal, 10–35% explorer, 35–45% hold)
+ *   Wave Masking Transition:            45–55% (243..297)
+ *   Scene 02 — Find Your Island Season: 55–75% (297..405: staggered 6 cards + synced timeline)
+ *   Editorial Transition:               75–85% (405..459)
+ *   Scene 03 — Island Travel Guide:     85–100% (459..540: travel guide reading hold)
+ */
+const TOTAL_TROPICAL_VH = 540;
+
+const TROPICAL_SCENE_BOUNDS = Object.freeze([
+  { id: 'explorer', start: 0, end: 270, hold: 205 },
+  { id: 'seasons', start: 270, end: 432, hold: 365 },
+  { id: 'tips', start: 432, end: 540, hold: 498 },
+]);
+
 const FLOW_MEDIA_QUERY =
   '(max-width: 1024px), (max-height: 619px), (prefers-reduced-motion: reduce)';
 
@@ -47,9 +68,9 @@ const getInitialFlowMode = () => {
   return window.matchMedia(FLOW_MEDIA_QUERY).matches;
 };
 
-const resolveSceneIndex = (t) => {
-  for (let i = CLIMATE_SCENE_BOUNDS.length - 1; i >= 0; i -= 1) {
-    if (t >= CLIMATE_SCENE_BOUNDS[i].start) return i;
+const resolveSceneIndex = (t, boundsList = CLIMATE_SCENE_BOUNDS) => {
+  for (let i = boundsList.length - 1; i >= 0; i -= 1) {
+    if (t >= boundsList[i].start) return i;
   }
   return 0;
 };
@@ -99,6 +120,8 @@ const EditorialClimateChart = ({
   isKorean,
   copyExplorer,
   shortCitation,
+  chartConfig,
+  theme = 'da-nang',
 }) => {
   const [hoveredMonth, setHoveredMonth] = useState(null);
 
@@ -111,9 +134,14 @@ const EditorialClimateChart = ({
   const plotHeight = plotBottom - padTop;
   const stepX = (width - padLeft - padRight) / 11;
 
-  const maxRain = 700; // Clean meteorological scale above Da Nang Oct 658mm peak
-  const minTemp = 20;
-  const maxTemp = 33;
+  const maxRain = chartConfig?.maxRain ?? 700;
+  const minTemp = chartConfig?.minTemp ?? 20;
+  const maxTemp = chartConfig?.maxTemp ?? 33;
+  const tempHighLabel = chartConfig?.tempHighLabel ?? '32°';
+  const tempLowLabel = chartConfig?.tempLowLabel ?? '20°';
+  const rainMaxLabel = chartConfig?.rainMaxLabel ?? '650';
+  const isPhuQuoc = theme === 'phu-quoc';
+  const gradId = `sce-temp-area-${theme}`;
 
   const points = useMemo(
     () =>
@@ -186,9 +214,9 @@ const EditorialClimateChart = ({
           aria-label={copyExplorer.chartTitle}
         >
           <defs>
-            <linearGradient id="sce-temp-area" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#C49D52" stopOpacity="0.2" />
-              <stop offset="100%" stopColor="#C49D52" stopOpacity="0.01" />
+            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={isPhuQuoc ? '#E7AD68' : '#C49D52'} stopOpacity="0.22" />
+              <stop offset="100%" stopColor={isPhuQuoc ? '#E7AD68' : '#C49D52'} stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
@@ -215,26 +243,34 @@ const EditorialClimateChart = ({
             stroke="rgba(11, 30, 59, 0.16)"
           />
 
-          <text x={2} y={padTop + 6} className="sce-axis-unit">32°</text>
-          <text x={2} y={plotBottom - 4} className="sce-axis-unit">20°</text>
-          <text x={width - 2} y={padTop + 6} textAnchor="end" className="sce-axis-unit">650</text>
+          <text x={2} y={padTop + 6} className="sce-axis-unit">{tempHighLabel}</text>
+          <text x={2} y={plotBottom - 4} className="sce-axis-unit">{tempLowLabel}</text>
+          <text x={width - 2} y={padTop + 6} textAnchor="end" className="sce-axis-unit">{rainMaxLabel}</text>
           <text x={width - 2} y={plotBottom - 4} textAnchor="end" className="sce-axis-unit">mm</text>
 
           {/* Subtle temperature area wash */}
-          <path d={areaPath} fill="url(#sce-temp-area)" />
+          <path d={areaPath} fill={`url(#${gradId})`} />
 
           {/* Interactive 12-Month columns + Ocean Blue Rainfall Bars */}
           {points.map((p) => {
             const isSelected = p.month === selectedMonth;
             const isHovered = p.month === hoveredMonth;
             const isSeasonMatch = highlightedSet.has(p.month);
-            const barFill = isSelected
-              ? '#165A72'
-              : isHovered
-                ? '#2B7A9B'
-                : isSeasonMatch
-                  ? 'rgba(43, 122, 155, 0.52)'
-                  : 'rgba(43, 122, 155, 0.28)';
+            const barFill = isPhuQuoc
+              ? isSelected
+                ? '#087F8C'
+                : isHovered
+                  ? '#1A98A4'
+                  : isSeasonMatch
+                    ? 'rgba(8, 127, 140, 0.54)'
+                    : 'rgba(101, 201, 195, 0.42)'
+              : isSelected
+                ? '#165A72'
+                : isHovered
+                  ? '#2B7A9B'
+                  : isSeasonMatch
+                    ? 'rgba(43, 122, 155, 0.52)'
+                    : 'rgba(43, 122, 155, 0.28)';
 
             return (
               <g
@@ -559,11 +595,21 @@ const CustomMonthSelector = ({
 
 const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
   const { isKorean } = useLanguage();
+  const { isLite, reducedMotion } = useRenderingTier();
   const langKey = isKorean ? 'ko' : 'vi';
   const copy = climateData.copy[langKey];
   const sourceCopy = climateData.source[langKey];
+  const theme = climateData.theme || climateData.destinationId || 'da-nang';
+  const isTropical3Scene = climateData.layoutMode === 'tropical-3-scene';
+  const sectionId = climateData.sectionId || 'climate';
+  const nextSectionId = climateData.nextSectionId || 'attractions';
+  const scrollTriggerId = `${climateData.destinationId || 'da-nang'}-climate-explorer`;
+  const refreshPriority = climateData.refreshPriority ?? -2;
+  const totalVh = isTropical3Scene ? TOTAL_TROPICAL_VH : TOTAL_CLIMATE_VH;
+  const sceneBounds = isTropical3Scene ? TROPICAL_SCENE_BOUNDS : CLIMATE_SCENE_BOUNDS;
 
-  const [useFlowLayout, setUseFlowLayout] = useState(getInitialFlowMode);
+  const [useFlowMedia, setUseFlowMedia] = useState(getInitialFlowMode);
+  const useFlowLayout = useFlowMedia || isLite || reducedMotion;
   const [selectedMonth, setSelectedMonth] = useState(getCurrentVietnamMonth);
   const [selectedThemeId, setSelectedThemeId] = useState(null);
   const [expandedTipId, setExpandedTipId] = useState('wardrobe');
@@ -578,8 +624,10 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
   const s1BgRef = useRef(null);
   const s1CopyRef = useRef(null);
   const s2LayerRef = useRef(null);
+  const s2MastheadRef = useRef(null);
   const s2StageRef = useRef(null);
   const s2TimelineRef = useRef(null);
+  const waveCurtainRef = useRef(null);
   const s3LayerRef = useRef(null);
   const s3HeaderRef = useRef(null);
   const s3BodyRef = useRef(null);
@@ -623,7 +671,7 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
     }
 
     const mq = window.matchMedia(FLOW_MEDIA_QUERY);
-    const syncMode = () => setUseFlowLayout(mq.matches);
+    const syncMode = () => setUseFlowMedia(mq.matches);
     syncMode();
 
     if (typeof mq.addEventListener === 'function') {
@@ -635,24 +683,27 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
     return () => mq.removeListener(syncMode);
   }, []);
 
-  // Desktop pinned 4-scene master ScrollTrigger (760vh · refreshPriority: -2 after Screen 02)
+  // Desktop pinned master ScrollTrigger (Da Nang: 4-scene 760vh · Phu Quoc: 3-scene 540vh)
   // Intentionally excludes language/month/theme so interactive toggles preserve exact scroll position.
   useEffect(() => {
-    if (useFlowLayout || !sectionRef.current) {
+    const sectionEl = sectionRef.current;
+    if (useFlowLayout || !sectionEl) {
       scrollTriggerRef.current = null;
-      return undefined;
+      return () => {
+        releaseResponsiveImageListeners(sectionEl);
+      };
     }
 
     const syncProgressDerivedUI = (progress) => {
-      const t = progress * TOTAL_CLIMATE_VH;
-      const nextScene = resolveSceneIndex(t);
+      const t = progress * totalVh;
+      const nextScene = resolveSceneIndex(t, sceneBounds);
 
       if (nextScene !== lastSceneIdxRef.current) {
         lastSceneIdxRef.current = nextScene;
         setActiveSceneIdx(nextScene);
       }
 
-      const bounds = CLIMATE_SCENE_BOUNDS[nextScene];
+      const bounds = sceneBounds[nextScene];
       const localProgress = Math.max(
         0,
         Math.min(1, (t - bounds.start) / (bounds.end - bounds.start))
@@ -664,11 +715,88 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
       if (navDockRef.current) {
         const showNav = progress > 0.004 && progress < 0.994;
         navDockRef.current.dataset.visible = showNav ? 'true' : 'false';
-        navDockRef.current.dataset.theme = nextScene === 0 ? 'dark' : 'ivory';
+        navDockRef.current.dataset.theme = !isTropical3Scene && nextScene === 0 ? 'dark' : 'ivory';
       }
     };
 
     const ctx = gsap.context(() => {
+      if (isTropical3Scene) {
+        // PHU QUOC 3-SCENE TIMELINE (540vh · exact 00-10 / 10-35 / 35-45 / 45-55 / 55-75 / 75-85 / 85-100%)
+        const cardEls = s3BodyRef.current?.querySelectorAll('.sce-photo-theme-card') || [];
+
+        gsap.set(s2LayerRef.current, { autoAlpha: 1 });
+        gsap.set(s2MastheadRef.current, { autoAlpha: 0, y: 20 });
+        gsap.set(s2StageRef.current, { autoAlpha: 0.92, y: 12 });
+        gsap.set(s2TimelineRef.current, { autoAlpha: 0, y: 18 });
+        gsap.set(waveCurtainRef.current, { yPercent: 112, autoAlpha: 0 });
+
+        gsap.set(s3LayerRef.current, { autoAlpha: 0 });
+        gsap.set(s3HeaderRef.current, { autoAlpha: 0, y: 22 });
+        gsap.set(s3BodyRef.current, { autoAlpha: 0, y: 22 });
+        if (cardEls.length) {
+          gsap.set(cardEls, { autoAlpha: 0, y: 20, scale: 0.96 });
+        }
+
+        gsap.set(s4LayerRef.current, { autoAlpha: 0 });
+        gsap.set(s4HeaderRef.current, { autoAlpha: 0, y: 20 });
+        gsap.set(s4ContentRef.current, { autoAlpha: 0, y: 22 });
+
+        const tl = gsap.timeline({
+          defaults: { ease: 'none' },
+          scrollTrigger: {
+            id: scrollTriggerId,
+            trigger: sectionEl,
+            start: 'top top',
+            end: `+=${totalVh}%`,
+            pin: true,
+            pinSpacing: true,
+            scrub: 0.45,
+            refreshPriority,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => syncProgressDerivedUI(self.progress),
+            onRefresh: (self) => syncProgressDerivedUI(self.progress),
+          },
+        });
+
+        scrollTriggerRef.current = tl.scrollTrigger;
+        tl.to({}, { duration: totalVh }, 0);
+
+        // 00–10% (0..54): Panorama & typography reveal
+        tl.to(s2MastheadRef.current, { autoAlpha: 1, y: 0, duration: 42, ease: 'power2.out' }, 6)
+          // 10–35% (54..189): Climate Explorer reveal (metrics, chart, timeline)
+          .to(s2StageRef.current, { autoAlpha: 1, y: 0, duration: 54, ease: 'power2.out' }, 54)
+          .to(s2TimelineRef.current, { autoAlpha: 1, y: 0, duration: 48, ease: 'power2.out' }, 86)
+          // 35–45% (189..243): Pure Interaction Hold — explore 12 months freely
+          // 45–55% (243..297): Ocean Wave Masking Transition (Scene 01 -> Scene 02)
+          .to(waveCurtainRef.current, { autoAlpha: 1, duration: 8, ease: 'power1.out' }, 243)
+          .to(waveCurtainRef.current, { yPercent: -108, duration: 54, ease: 'power2.inOut' }, 243)
+          .to(s2LayerRef.current, { autoAlpha: 0, duration: 16, ease: 'power1.inOut' }, 262)
+          .to(s3LayerRef.current, { autoAlpha: 1, duration: 18, ease: 'power1.out' }, 268)
+          .to(waveCurtainRef.current, { autoAlpha: 0, duration: 10, ease: 'power1.in' }, 288)
+          // 55–75% (297..405): Experience cards stagger reveal + holding time
+          .to(s3HeaderRef.current, { autoAlpha: 1, y: 0, duration: 24, ease: 'power2.out' }, 294)
+          .to(s3BodyRef.current, { autoAlpha: 1, y: 0, duration: 20, ease: 'power2.out' }, 300);
+
+        if (cardEls.length) {
+          tl.to(
+            cardEls,
+            { autoAlpha: 1, y: 0, scale: 1, duration: 26, stagger: 5, ease: 'power2.out' },
+            302
+          );
+        }
+
+        // 75–85% (405..459): Editorial Transition (Scene 02 -> Scene 03)
+        tl.to(s3LayerRef.current, { autoAlpha: 0, y: -16, duration: 28, ease: 'power2.inOut' }, 405)
+          .to(s4LayerRef.current, { autoAlpha: 1, duration: 24, ease: 'power2.out' }, 428)
+          .to(s4HeaderRef.current, { autoAlpha: 1, y: 0, duration: 22, ease: 'power2.out' }, 434)
+          .to(s4ContentRef.current, { autoAlpha: 1, y: 0, duration: 22, ease: 'power2.out' }, 442)
+          // 85–100% (459..540): Travel Guide Reading Hold
+          .to(s4LayerRef.current, { opacity: 0.96, duration: 18, ease: 'none' }, 522);
+
+        syncProgressDerivedUI(tl.scrollTrigger ? tl.scrollTrigger.progress : 0);
+        return;
+      }
+
       gsap.set(s1LayerRef.current, { autoAlpha: 1 });
       gsap.set(s1BgRef.current, { scale: 1.07, yPercent: 0 });
       gsap.set(s1CopyRef.current, { autoAlpha: 0, y: 34 });
@@ -688,14 +816,14 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
       const tl = gsap.timeline({
         defaults: { ease: 'none' },
         scrollTrigger: {
-          id: 'da-nang-climate-explorer',
-          trigger: sectionRef.current,
+          id: scrollTriggerId,
+          trigger: sectionEl,
           start: 'top top',
-          end: `+=${TOTAL_CLIMATE_VH}%`,
+          end: `+=${totalVh}%`,
           pin: true,
           pinSpacing: true,
           scrub: 0.45,
-          refreshPriority: -2,
+          refreshPriority,
           invalidateOnRefresh: true,
           onUpdate: (self) => syncProgressDerivedUI(self.progress),
           onRefresh: (self) => syncProgressDerivedUI(self.progress),
@@ -703,7 +831,7 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
       });
 
       scrollTriggerRef.current = tl.scrollTrigger;
-      tl.to({}, { duration: TOTAL_CLIMATE_VH }, 0);
+      tl.to({}, { duration: totalVh }, 0);
 
       // 01 Opening (0..140vh)
       tl.to(s1BgRef.current, { scale: 1.045, duration: 16, ease: 'power1.out' }, 0)
@@ -740,9 +868,10 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
     return () => {
       window.cancelAnimationFrame(rafId);
       scrollTriggerRef.current = null;
+      releaseResponsiveImageListeners(sectionEl);
       ctx.revert();
     };
-  }, [useFlowLayout]);
+  }, [useFlowLayout, isTropical3Scene, totalVh, sceneBounds, scrollTriggerId, refreshPriority]);
 
   const smoothScrollToY = useCallback((targetY) => {
     const safeY = Math.max(0, Math.round(targetY));
@@ -756,7 +885,7 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
 
   const scrollToScene = useCallback(
     (sceneIdx) => {
-      const target = CLIMATE_SCENE_BOUNDS[sceneIdx];
+      const target = sceneBounds[sceneIdx];
       if (!target) return;
 
       if (useFlowLayout) {
@@ -770,18 +899,18 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
 
       const st = scrollTriggerRef.current;
       if (!st) return;
-      const y = st.start + (st.end - st.start) * (target.hold / TOTAL_CLIMATE_VH);
+      const y = st.start + (st.end - st.start) * (target.hold / totalVh);
       smoothScrollToY(y);
     },
-    [smoothScrollToY, useFlowLayout]
+    [smoothScrollToY, useFlowLayout, sceneBounds, totalVh]
   );
 
   const handleInspectRecommendedMonth = useCallback(
     (monthNum) => {
       setSelectedMonth(monthNum);
-      scrollToScene(1);
+      scrollToScene(isTropical3Scene ? 0 : 1);
     },
-    [scrollToScene]
+    [scrollToScene, isTropical3Scene]
   );
 
   const handleToggleTheme = useCallback((themeId) => {
@@ -790,7 +919,7 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
 
   const handleSkipSection = useCallback(() => {
     const nextScreen =
-      document.getElementById('attractions') ||
+      document.getElementById(nextSectionId) ||
       sectionRef.current?.parentElement?.nextElementSibling ||
       sectionRef.current?.nextElementSibling;
 
@@ -804,27 +933,36 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
     if (st) {
       smoothScrollToY(st.end + 24);
     }
-  }, [smoothScrollToY]);
+  }, [smoothScrollToY, nextSectionId]);
 
   const monthCopy = activeMonthData[langKey];
 
   /* =========================================================================
      SHARED SCENE 02 — EXPLORER BODY (58% Atmospheric Panorama / 42% Editorial)
   ========================================================================= */
+  const explorerPanoramaProps = useMemo(
+    () =>
+      getResponsiveImageProps(climateData.media.explorerPanorama, {
+        preset: 'card',
+        priority: false,
+      }),
+    [climateData.media.explorerPanorama]
+  );
+
   const renderExplorerBody = (isCanvasActive) => (
     <div className="sce-explorer-split">
       {/* Left 58% — Persistent Panorama + Natural Weather Atmosphere */}
       <div className="sce-panorama-pane">
         <img
-          src={climateData.media.explorerPanorama}
+          {...explorerPanoramaProps}
           alt={copy.opening.alt}
           className="sce-panorama-img"
           style={{ filter: activeMonthData.atmosphere.filter }}
-          decoding="async"
         />
         <ClimateAtmosphereCanvas
           atmosphere={activeMonthData.atmosphere}
           isActive={isCanvasActive}
+          theme={theme}
         />
 
         <div className="sce-panorama-scrim" aria-hidden="true" />
@@ -891,6 +1029,8 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
           isKorean={isKorean}
           copyExplorer={copy.explorer}
           shortCitation={sourceCopy.shortCitation}
+          chartConfig={climateData.chartConfig}
+          theme={theme}
         />
 
         {/* Visual Conditions & Recommended Activities */}
@@ -937,6 +1077,10 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
           const IconComp = SEASON_THEME_ICONS[theme.icon];
           const tCopy = theme[langKey];
           const cardMedia = climateData.media.seasonCards[theme.id];
+          const cardImgProps = getResponsiveImageProps(cardMedia?.src, {
+            preset: 'thumbnail',
+            priority: false,
+          });
           return (
             <button
               key={theme.id}
@@ -946,12 +1090,10 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
               onClick={() => handleToggleTheme(theme.id)}
             >
               <img
-                src={cardMedia?.src}
+                {...cardImgProps}
                 alt={tCopy.title}
                 className="sce-photo-theme-img"
                 style={{ objectPosition: cardMedia?.position || '50% 48%' }}
-                loading="lazy"
-                decoding="async"
               />
               <div className="sce-photo-theme-scrim" aria-hidden="true" />
 
@@ -1152,32 +1294,48 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
   if (useFlowLayout) {
     return (
       <section
-        id="climate"
+        id={sectionId}
         ref={sectionRef}
         className="sce-flow"
+        data-climate-theme={theme}
+        data-climate-mode="flow"
         aria-label={copy.ariaLabel}
       >
-        <div id="sce-flow-opening" className="sce-flow-opening">
-          <img
-            src={climateData.media.openingPanorama}
-            alt={copy.opening.alt}
-            className="sce-opening-img"
-            loading="lazy"
-            decoding="async"
-          />
-          <div className="sce-opening-scrim" aria-hidden="true" />
-          <div className="sce-flow-opening-copy">
-            <span className="sce-kicker sce-kicker--light">{copy.opening.kicker}</span>
-            <h2 className="sce-opening-heading">{renderMultiline(copy.opening.heading)}</h2>
-            <p className="sce-opening-desc">{copy.opening.description}</p>
-            <span className="sce-opening-meta">{copy.opening.scrollHint}</span>
+        {!isTropical3Scene ? (
+          <div id="sce-flow-opening" className="sce-flow-opening">
+            <img
+              src={climateData.media.openingPanorama}
+              alt={copy.opening.alt}
+              className="sce-opening-img"
+              loading="lazy"
+              decoding="async"
+            />
+            <div className="sce-opening-scrim" aria-hidden="true" />
+            <div className="sce-flow-opening-copy">
+              <span className="sce-kicker sce-kicker--light">{copy.opening.kicker}</span>
+              <h2 className="sce-opening-heading">{renderMultiline(copy.opening.heading)}</h2>
+              <p className="sce-opening-desc">{copy.opening.description}</p>
+              <span className="sce-opening-meta">{copy.opening.scrollHint}</span>
+            </div>
           </div>
-        </div>
+        ) : null}
 
         <div id="sce-flow-explorer" className="sce-flow-block sce-flow-block--ivory">
           <div className="sce-flow-inner">
-            <span className="sce-kicker">{copy.explorer.kicker}</span>
-            <h3 className="sce-heading">{copy.explorer.heading}</h3>
+            {isTropical3Scene ? (
+              <div className="sce-tropical-masthead">
+                <div>
+                  <span className="sce-kicker">{copy.opening.kicker}</span>
+                  <h2 className="sce-tropical-heading">{renderMultiline(copy.opening.heading)}</h2>
+                </div>
+                <p className="sce-tropical-sub">{copy.opening.description}</p>
+              </div>
+            ) : (
+              <>
+                <span className="sce-kicker">{copy.explorer.kicker}</span>
+                <h3 className="sce-heading">{copy.explorer.heading}</h3>
+              </>
+            )}
             {renderExplorerBody(true)}
             <InteractiveMonthTimeline
               months={climateData.months}
@@ -1224,50 +1382,67 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
   }
 
   /* =========================================================================
-     DESKTOP CINEMATIC MASTER TIMELINE (4 SCENES · 760vh)
+     DESKTOP CINEMATIC MASTER TIMELINE (Da Nang 4-Scene 760vh / Phu Quoc 3-Scene 540vh)
   ========================================================================= */
+  const explorerSceneIndex = isTropical3Scene ? 0 : 1;
+  const seasonsSceneIndex = isTropical3Scene ? 1 : 2;
+  const tipsSceneIndex = isTropical3Scene ? 2 : 3;
+
   return (
     <section
-      id="climate"
+      id={sectionId}
       ref={sectionRef}
       className="sce-stage"
+      data-climate-theme={theme}
+      data-climate-mode={isTropical3Scene ? 'tropical-3-scene' : 'classic-4-scene'}
       aria-label={copy.ariaLabel}
     >
-      {/* 01 — CINEMATIC OPENING */}
-      <div
-        ref={s1LayerRef}
-        className="sce-scene sce-scene--s1"
-        data-scene-active={activeSceneIdx === 0 ? 'true' : 'false'}
-        aria-hidden={activeSceneIdx !== 0}
-      >
-        <div ref={s1BgRef} className="sce-opening-bg">
-          <img
-            src={climateData.media.openingPanorama}
-            alt={copy.opening.alt}
-            className="sce-opening-img"
-            loading="lazy"
-            decoding="async"
-          />
+      {/* 01 — CINEMATIC OPENING (Classic 4-Scene Mode only, preserved 100% for Da Nang) */}
+      {!isTropical3Scene ? (
+        <div
+          ref={s1LayerRef}
+          className="sce-scene sce-scene--s1"
+          data-scene-active={activeSceneIdx === 0 ? 'true' : 'false'}
+          aria-hidden={activeSceneIdx !== 0}
+        >
+          <div ref={s1BgRef} className="sce-opening-bg">
+            <img
+              src={climateData.media.openingPanorama}
+              alt={copy.opening.alt}
+              className="sce-opening-img"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <div className="sce-opening-scrim" aria-hidden="true" />
+          <div ref={s1CopyRef} className="sce-opening-copy">
+            <span className="sce-kicker sce-kicker--light">{copy.opening.kicker}</span>
+            <h2 className="sce-opening-heading">{renderMultiline(copy.opening.heading)}</h2>
+            <p className="sce-opening-desc">{copy.opening.description}</p>
+            <span className="sce-opening-meta">{copy.opening.scrollHint}</span>
+          </div>
         </div>
-        <div className="sce-opening-scrim" aria-hidden="true" />
-        <div ref={s1CopyRef} className="sce-opening-copy">
-          <span className="sce-kicker sce-kicker--light">{copy.opening.kicker}</span>
-          <h2 className="sce-opening-heading">{renderMultiline(copy.opening.heading)}</h2>
-          <p className="sce-opening-desc">{copy.opening.description}</p>
-          <span className="sce-opening-meta">{copy.opening.scrollHint}</span>
-        </div>
-      </div>
+      ) : null}
 
-      {/* 02 — INTERACTIVE CLIMATE EXPLORER */}
+      {/* INTERACTIVE CLIMATE EXPLORER (Scene 01 on Phu Quoc / Scene 02 on Da Nang) */}
       <div
         ref={s2LayerRef}
         className="sce-scene sce-scene--s2"
-        data-scene-active={activeSceneIdx === 1 ? 'true' : 'false'}
-        aria-hidden={activeSceneIdx !== 1}
+        data-scene-active={activeSceneIdx === explorerSceneIndex ? 'true' : 'false'}
+        aria-hidden={activeSceneIdx !== explorerSceneIndex}
       >
         <div className="sce-container sce-s2-layout">
+          {isTropical3Scene ? (
+            <div ref={s2MastheadRef} className="sce-tropical-masthead">
+              <div>
+                <span className="sce-kicker">{copy.opening.kicker}</span>
+                <h2 className="sce-tropical-heading">{renderMultiline(copy.opening.heading)}</h2>
+              </div>
+              <p className="sce-tropical-sub">{copy.opening.description}</p>
+            </div>
+          ) : null}
           <div ref={s2StageRef} className="sce-s2-stage">
-            {renderExplorerBody(activeSceneIdx === 1)}
+            {renderExplorerBody(activeSceneIdx === explorerSceneIndex)}
           </div>
           <div ref={s2TimelineRef} className="sce-s2-timeline-host">
             <InteractiveMonthTimeline
@@ -1282,12 +1457,32 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
         </div>
       </div>
 
-      {/* 03 — FIND YOUR PERFECT SEASON */}
+      {/* OCEAN WAVE MASKING TRANSITION CURTAIN (45–55% on Phu Quoc 3-Scene Mode) */}
+      {isTropical3Scene ? (
+        <div ref={waveCurtainRef} className="sce-wave-curtain" aria-hidden="true">
+          <svg
+            className="sce-wave-svg"
+            viewBox="0 0 1440 900"
+            preserveAspectRatio="none"
+          >
+            <path
+              d="M0,120 C240,20 480,200 720,110 C960,20 1200,190 1440,95 L1440,900 L0,900 Z"
+              fill="rgba(101, 201, 195, 0.55)"
+            />
+            <path
+              d="M0,185 C280,95 540,255 820,160 C1080,75 1280,210 1440,145 L1440,900 L0,900 Z"
+              fill="#F5EFE1"
+            />
+          </svg>
+        </div>
+      ) : null}
+
+      {/* FIND YOUR PERFECT / ISLAND SEASON (Scene 02 on Phu Quoc / Scene 03 on Da Nang) */}
       <div
         ref={s3LayerRef}
         className="sce-scene sce-scene--s3"
-        data-scene-active={activeSceneIdx === 2 ? 'true' : 'false'}
-        aria-hidden={activeSceneIdx !== 2}
+        data-scene-active={activeSceneIdx === seasonsSceneIndex ? 'true' : 'false'}
+        aria-hidden={activeSceneIdx !== seasonsSceneIndex}
       >
         <div className="sce-container sce-s3-layout">
           <div ref={s3HeaderRef} className="sce-s3-header">
@@ -1301,12 +1496,12 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
         </div>
       </div>
 
-      {/* 04 — TRAVEL TIPS */}
+      {/* TRAVEL GUIDE / TIPS (Scene 03 on Phu Quoc / Scene 04 on Da Nang) */}
       <div
         ref={s4LayerRef}
         className="sce-scene sce-scene--s4"
-        data-scene-active={activeSceneIdx === 3 ? 'true' : 'false'}
-        aria-hidden={activeSceneIdx !== 3}
+        data-scene-active={activeSceneIdx === tipsSceneIndex ? 'true' : 'false'}
+        aria-hidden={activeSceneIdx !== tipsSceneIndex}
       >
         <div className="sce-container sce-s4-layout">
           <div ref={s4HeaderRef} className="sce-tips-masthead">
@@ -1331,13 +1526,13 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
         </div>
       </div>
 
-      {/* UNIFIED QUICK NAVIGATION DOCK + LIVE 2.5px CHAMPAGNE GOLD PROGRESS BAR */}
+      {/* UNIFIED QUICK NAVIGATION DOCK + LIVE PROGRESS BAR */}
       <nav
         ref={navDockRef}
         className="sce-nav-dock"
         aria-label={copy.navAria}
         data-visible="false"
-        data-theme="dark"
+        data-theme={isTropical3Scene ? 'ivory' : 'dark'}
       >
         <div className="sce-dock-progress-track" aria-hidden="true">
           <span ref={dockProgressFillRef} className="sce-dock-progress-fill" />
@@ -1346,7 +1541,7 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
           <div className="sce-nav-items">
             {copy.navLabels.map((label, idx) => (
               <button
-                key={CLIMATE_SCENE_BOUNDS[idx].id}
+                key={sceneBounds[idx]?.id || idx}
                 type="button"
                 className={`sce-nav-btn ${activeSceneIdx === idx ? 'is-active' : ''}`}
                 aria-current={activeSceneIdx === idx ? 'step' : undefined}

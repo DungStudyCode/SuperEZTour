@@ -48,6 +48,44 @@ export const DESTINATION_NAV_CONFIG = {
     },
   ],
 
+  'phu-quoc': [
+    {
+      id: 'discover',
+      type: 'route',
+      to: '/destinations/phu-quoc',
+      matchPaths: ['/destinations/phu-quoc', '/destinations/phuquoc', '/destinations/vietnam-phuquoc'],
+      labelKey: 'destinationNav.phuQuoc.discover',
+      labelVi: 'Khám phá',
+      labelKo: '푸꾸옥 탐방',
+    },
+    {
+      id: 'itinerary',
+      type: 'route',
+      to: '/destinations/phu-quoc/itinerary',
+      matchPaths: [
+        '/destinations/phu-quoc/itinerary',
+        '/destinations/phuquoc/itinerary',
+        '/destinations/vietnam-phuquoc/itinerary',
+      ],
+      labelKey: 'destinationNav.phuQuoc.itinerary',
+      labelVi: 'Khám phá dịch vụ',
+      labelKo: '여행 상품 둘러보기',
+    },
+    {
+      id: 'journal',
+      type: 'route',
+      to: '/destinations/phu-quoc/blog',
+      matchPaths: [
+        '/destinations/phu-quoc/blog',
+        '/destinations/phuquoc/blog',
+        '/destinations/vietnam-phuquoc/blog',
+      ],
+      labelKey: 'destinationNav.phuQuoc.journal',
+      labelVi: 'Blog',
+      labelKo: '트래블 저널',
+    },
+  ],
+
   'ha-noi': [
     {
       id: 'scene-old-quarter',
@@ -142,6 +180,9 @@ export function getDestinationNav(destinationId) {
   }
   if (normalized.includes('hanoi') || normalized.includes('ha-noi')) {
     return DESTINATION_NAV_CONFIG['ha-noi'];
+  }
+  if (normalized.includes('phuquoc') || normalized.includes('phu-quoc')) {
+    return DESTINATION_NAV_CONFIG['phu-quoc'];
   }
   return DESTINATION_NAV_CONFIG.default;
 }

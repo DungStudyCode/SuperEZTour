@@ -6,7 +6,7 @@
  * Currently activated for `da-nang` (PA1 — WEB-UX-09).
  */
 
-export const SPLIT_EXPERIENCE_DESTINATIONS = Object.freeze(['da-nang']);
+export const SPLIT_EXPERIENCE_DESTINATIONS = Object.freeze(['da-nang', 'phu-quoc']);
 
 const DESTINATION_SLUG_ALIASES = Object.freeze({
   'da-nang': 'da-nang',
@@ -15,6 +15,9 @@ const DESTINATION_SLUG_ALIASES = Object.freeze({
   'ha-noi': 'ha-noi',
   hanoi: 'ha-noi',
   'vietnam-hanoi': 'ha-noi',
+  'phu-quoc': 'phu-quoc',
+  phuquoc: 'phu-quoc',
+  'vietnam-phuquoc': 'phu-quoc',
 });
 
 // Legacy anchors that moved from `/destinations/da-nang#<hash>` to `/destinations/da-nang/itinerary#<hash>`

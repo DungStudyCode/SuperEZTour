@@ -7,6 +7,7 @@ import { useLanguage } from '../../../../context/LanguageContext';
 import { productCategories } from './productCategories';
 import { marketplaceCategoryPath, marketplaceEnabled, marketplacePath } from '../../../Marketplace/paths';
 import { useMagnetic } from '../HeroBanner/useMagnetic';
+import { getResponsiveImageProps, releaseResponsiveImageListeners } from '../../../../core/performance';
 import './ProductCollection.css';
 
 if (typeof window !== 'undefined' && gsap && ScrollTrigger) {
@@ -131,10 +132,10 @@ function CategoryTile({
       >
         {!imageFailed && (
           <img
-            src={image}
+            {...getResponsiveImageProps(image, {
+              preset: 'thumbnail',
+            })}
             alt=""
-            loading="lazy"
-            decoding="async"
             onError={() => setImageFailed(true)}
           />
         )}
@@ -346,7 +347,9 @@ export default function ProductCollection() {
       // Fail safely to static visibility
     }
 
+    const sectionEl = sectionRef.current;
     return () => {
+      releaseResponsiveImageListeners(sectionEl);
       if (ctx) ctx.revert();
     };
   }, [prefersReducedMotion]);

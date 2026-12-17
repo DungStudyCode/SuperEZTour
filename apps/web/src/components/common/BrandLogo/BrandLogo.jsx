@@ -10,7 +10,7 @@ const BrandLogo = ({
 }) => (
   <span className={`se-brand-logo se-brand-logo--${variant} se-brand-logo--${size} ${className}`.trim()}>
     <img
-      src={BRAND_CONFIG.mascot}
+      src={BRAND_CONFIG.mascotNavbar || BRAND_CONFIG.mascot}
       alt=""
       aria-hidden="true"
       className="se-brand-logo__mascot"

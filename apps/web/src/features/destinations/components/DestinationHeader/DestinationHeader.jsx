@@ -45,7 +45,9 @@ function getSectionAnchorElement(sectionId) {
     typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
       ? CSS.escape(sectionId)
       : sectionId.replace(/["\\]/g, '\\$&');
-  const lazyHost = document.querySelector(`[data-lazy-section="${escapedId}"]`);
+  const lazyHost =
+    document.querySelector(`[data-scene-controller="${escapedId}"]`) ||
+    document.querySelector(`[data-lazy-section="${escapedId}"]`);
   if (lazyHost) return lazyHost;
 
   const el = document.getElementById(sectionId);
@@ -80,6 +82,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
   const programmaticScrollRef = useRef({ targetId: '', until: 0 });
   const settleTimersRef = useRef([]);
   const settleObserverRef = useRef(null);
+  const settleSceneListenerRef = useRef(null);
   const langRestoreTimerRef = useRef(null);
   const userInteractedRef = useRef(false);
 
@@ -92,6 +95,10 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
       settleObserverRef.current.disconnect();
       settleObserverRef.current = null;
     }
+    if (settleSceneListenerRef.current && typeof window !== 'undefined') {
+      window.removeEventListener('superez:scene-mounted', settleSceneListenerRef.current);
+      settleSceneListenerRef.current = null;
+    }
   }, []);
 
   // Destination-specific navigation items from centralized registry
@@ -103,9 +110,11 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
   const destId = destination?.id || destination?.slug || 'da-nang';
   const isHanoi = destId === 'ha-noi';
   const isDaNang = destId === 'da-nang';
+  const isPhuQuoc = destId === 'phu-quoc';
+  const isEditorialSplitHeader = isDaNang || isPhuQuoc;
   const isSplitDestination = isSplitExperienceDestination(destId);
   const hasBrandDestIcon = Boolean(!isHanoi && SIGNATURE_DESTINATION_ICONS[destId]);
-  const showHotline = !isHanoi && !isDaNang;
+  const showHotline = !isHanoi && !isEditorialSplitHeader;
 
   // Destination dynamic localized name
   const destDisplayName = isKorean
@@ -114,7 +123,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
 
   const tripLabelDesktop = isKorean ? '내 여행' : 'Chuyến đi';
   const tripLabelMobile = isKorean ? '내 여행' : 'Chuyến đi của tôi';
-  const ctaLabel = isDaNang
+  const ctaLabel = isEditorialSplitHeader
     ? t('destinationNav.daNang.consultation', isKorean ? '맞춤 상담' : 'Tư vấn')
     : t('destinationNav.primaryCta', isKorean ? '나만의 여행 만들기' : 'Thiết kế chuyến đi');
 
@@ -346,7 +355,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
   // Close mobile drawer automatically when resizing to desktop breakpoint
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
-    const desktopMq = window.matchMedia(isDaNang ? '(min-width: 901px)' : '(min-width: 1041px)');
+    const desktopMq = window.matchMedia(isEditorialSplitHeader ? '(min-width: 901px)' : '(min-width: 1041px)');
     const handleViewportChange = (event) => {
       if (event.matches) {
         setIsMobileMenuOpen(false);
@@ -354,7 +363,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
     };
     desktopMq.addEventListener('change', handleViewportChange);
     return () => desktopMq.removeEventListener('change', handleViewportChange);
-  }, [isDaNang]);
+  }, [isEditorialSplitHeader]);
 
   // Lock background scroll (native + Lenis) & support Escape key when mobile drawer is open
   useEffect(() => {
@@ -406,7 +415,11 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
       userInteractedRef.current = false;
 
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('superez:reveal-destination-sections'));
+        window.dispatchEvent(
+          new CustomEvent('superez:reveal-destination-sections', {
+            detail: { targetId: id },
+          })
+        );
       }
 
       const reducedMotion = immediate || isReducedMotionPreferred();
@@ -446,7 +459,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
         }
       };
 
-      const checkAndCorrectDrift = (durationSec = 0.45) => {
+      const checkAndCorrectDrift = (durationSec = 0.45, forceImmediate = false) => {
         if (userInteractedRef.current) return;
         const anchorEl = getSectionAnchorElement(id);
         if (!anchorEl) return;
@@ -463,11 +476,27 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
             targetId: id,
             until: Date.now() + 1200,
           };
-          performScrollToAnchor(durationSec, false);
+          performScrollToAnchor(durationSec, forceImmediate);
         }
       };
 
-      performScrollToAnchor(0.95, false);
+      performScrollToAnchor(0.95, immediate);
+
+      // Re-align whenever an upstream lazy ViewportSceneController finishes resolving & pinning
+      let sceneDebounceId = null;
+      const onSceneMounted = () => {
+        if (userInteractedRef.current) return;
+        if (sceneDebounceId !== null) window.clearTimeout(sceneDebounceId);
+        sceneDebounceId = window.setTimeout(() => {
+          sceneDebounceId = null;
+          checkAndCorrectDrift(immediate ? 0 : 0.35, immediate);
+        }, 220);
+        settleTimersRef.current.push(sceneDebounceId);
+      };
+      if (typeof window !== 'undefined') {
+        window.addEventListener('superez:scene-mounted', onSceneMounted);
+        settleSceneListenerRef.current = onSceneMounted;
+      }
 
       // Watch document height mutations (lazy chunks & GSAP pin-spacers mounting above target)
       if (typeof ResizeObserver !== 'undefined' && document.documentElement) {
@@ -484,8 +513,8 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
           if (debounceId !== null) window.clearTimeout(debounceId);
           debounceId = window.setTimeout(() => {
             debounceId = null;
-            checkAndCorrectDrift(0.4);
-          }, 140);
+            checkAndCorrectDrift(immediate ? 0 : 0.4, immediate);
+          }, 160);
           settleTimersRef.current.push(debounceId);
         });
         ro.observe(document.documentElement);
@@ -494,19 +523,24 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
 
       // Scheduled verification passes + automatic cleanup once layout settles
       const scheduleSettleCheck = (delayMs) => {
-        const timerId = window.setTimeout(() => checkAndCorrectDrift(0.4), delayMs);
+        const timerId = window.setTimeout(() => checkAndCorrectDrift(immediate ? 0 : 0.4, immediate), delayMs);
         settleTimersRef.current.push(timerId);
       };
       scheduleSettleCheck(420);
       scheduleSettleCheck(1150);
-      scheduleSettleCheck(2000);
+      scheduleSettleCheck(2100);
+      if (immediate) scheduleSettleCheck(3200);
 
       const cleanupTimer = window.setTimeout(() => {
         if (settleObserverRef.current) {
           settleObserverRef.current.disconnect();
           settleObserverRef.current = null;
         }
-      }, 2800);
+        if (settleSceneListenerRef.current && typeof window !== 'undefined') {
+          window.removeEventListener('superez:scene-mounted', settleSceneListenerRef.current);
+          settleSceneListenerRef.current = null;
+        }
+      }, immediate ? 4200 : 3000);
       settleTimersRef.current.push(cleanupTimer);
 
       if (updateHistory && typeof window !== 'undefined') {
@@ -561,7 +595,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
     let initialTimer = null;
     if (initialHash) {
       initialTimer = window.setTimeout(() => {
-        const matched = scrollToSection(initialHash, { updateHistory: false });
+        const matched = scrollToSection(initialHash, { updateHistory: false, immediate: true });
         if (!matched) {
           window.history.replaceState(
             null,
@@ -569,7 +603,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
             `${window.location.pathname}${window.location.search}`
           );
         }
-      }, 280);
+      }, 180);
     }
 
     const handleFooterSync = (event) => {
@@ -758,7 +792,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
                   <span className="dest-header-flag" aria-hidden="true">🇻🇳</span>
                 )}
                 <span className="dest-header-dest-name">{destDisplayName}</span>
-                {!isDaNang && (
+                {!isEditorialSplitHeader && (
                   <span className="dest-header-tag">
                     {t('destinationNav.privateBadge', isKorean ? '100% 프라이빗 투어' : 'Tour Riêng 100%')}
                   </span>
@@ -864,7 +898,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
               className="dest-header-btn-quote"
             >
               <span>{ctaLabel}</span>
-              {!isDaNang && <ArrowUpRight size={16} aria-hidden="true" />}
+              {!isEditorialSplitHeader && <ArrowUpRight size={16} aria-hidden="true" />}
             </button>
 
             <button
@@ -933,7 +967,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
               {t('destinationNav.currentViewing', isKorean ? '현재 여행지' : 'Điểm đến đang xem')}
             </span>
             <h3 className="dest-mobile-dest-title">
-              {isHanoi || isDaNang
+              {isHanoi || isEditorialSplitHeader
                 ? destDisplayName
                 : `${destDisplayName} — ${t('destinationNav.privateBadge', isKorean ? '100% 프라이빗 투어' : 'Tour Riêng 100%')}`}
             </h3>
@@ -1024,7 +1058,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
               onClick={handleCtaClick}
             >
               <span>
-                {isDaNang
+                {isEditorialSplitHeader
                   ? ctaLabel
                   : t(
                       'destinationNav.mobileConsultCta',

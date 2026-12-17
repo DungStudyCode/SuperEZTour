@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { BRAND_CONFIG, companyInfo } from '../../../../constants/brand.config';
 import { useLanguage } from '../../../../context/LanguageContext';
+import { createManagedRafLoop, useRenderingTier } from '../../../../core/performance';
 import './SharedSignatureBrandEnding.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -82,6 +83,7 @@ function isReducedMotionPreferred() {
  */
 const SharedSignatureBrandEnding = ({ id = 'final-cta' }) => {
   const { isKorean } = useLanguage();
+  const renderingTier = useRenderingTier();
   const lang = isKorean ? 'ko' : 'vi';
   const copy = COPY[lang];
 
@@ -151,20 +153,28 @@ const SharedSignatureBrandEnding = ({ id = 'final-cta' }) => {
     return () => observer.disconnect();
   }, []);
 
-  // Ambient subtle starlight & champagne dust canvas (strictly paused offscreen & disabled on reduced motion)
+  // Ambient subtle starlight & champagne dust canvas (managed rAF: 0 offscreen/hidden wakeups, adaptive FPS & particle density)
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !isInView || isReducedMotionPreferred()) return undefined;
+    if (
+      !canvas ||
+      !isInView ||
+      renderingTier.reducedMotion ||
+      !renderingTier.canUseAtmosphericCanvas ||
+      isReducedMotionPreferred()
+    ) {
+      return undefined;
+    }
 
     const ctx2d = canvas.getContext('2d');
     if (!ctx2d) return undefined;
 
-    let rafId = 0;
     let width = 0;
     let height = 0;
+    const count = Math.max(12, Math.round(34 * (renderingTier.particleDensity || 1)));
 
-    const particles = Array.from({ length: 34 }, (_, i) => ({
-      angle: (i / 34) * Math.PI * 2 + (i % 5) * 0.27,
+    const particles = Array.from({ length: count }, (_, i) => ({
+      angle: (i / count) * Math.PI * 2 + (i % 5) * 0.27,
       radiusFactor: 0.16 + ((i * 37) % 100) / 145,
       size: 0.9 + (i % 3) * 0.55,
       speed: (0.00018 + (i % 4) * 0.00008) * (i % 2 === 0 ? 1 : -1),
@@ -174,7 +184,7 @@ const SharedSignatureBrandEnding = ({ id = 'final-cta' }) => {
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, renderingTier.maxDpr || 1.25);
       width = Math.max(1, Math.floor(rect.width));
       height = Math.max(1, Math.floor(rect.height));
       canvas.width = Math.floor(width * dpr);
@@ -186,42 +196,50 @@ const SharedSignatureBrandEnding = ({ id = 'final-cta' }) => {
     window.addEventListener('resize', resize, { passive: true });
 
     let startTs = 0;
-    const render = (ts) => {
-      if (!startTs) startTs = ts;
-      const elapsed = ts - startTs;
-      ctx2d.clearRect(0, 0, width, height);
+    const loop = createManagedRafLoop({
+      targetEl: canvas,
+      enabled: true,
+      getFpsLimit: () => renderingTier.canvasTargetFps || 60,
+      onFrame: (ts) => {
+        if (!startTs) startTs = ts;
+        const elapsed = ts - startTs;
+        ctx2d.clearRect(0, 0, width, height);
 
-      const cx = width * 0.5;
-      const cy = height * 0.44;
-      const maxR = Math.min(width, height) * 0.62;
+        const cx = width * 0.5;
+        const cy = height * 0.44;
+        const maxR = Math.min(width, height) * 0.62;
 
-      for (const p of particles) {
-        const theta = p.angle + elapsed * p.speed;
-        const rx = maxR * p.radiusFactor * 1.18;
-        const ry = maxR * p.radiusFactor * 0.78;
-        const x = cx + Math.cos(theta) * rx;
-        const y = cy + Math.sin(theta) * ry;
-        const pulse = 0.22 + 0.48 * (0.5 + 0.5 * Math.sin(elapsed * 0.0014 + p.phase));
+        for (const p of particles) {
+          const theta = p.angle + elapsed * p.speed;
+          const rx = maxR * p.radiusFactor * 1.18;
+          const ry = maxR * p.radiusFactor * 0.78;
+          const x = cx + Math.cos(theta) * rx;
+          const y = cy + Math.sin(theta) * ry;
+          const pulse = 0.22 + 0.48 * (0.5 + 0.5 * Math.sin(elapsed * 0.0014 + p.phase));
 
-        ctx2d.beginPath();
-        ctx2d.arc(x, y, p.size, 0, Math.PI * 2);
-        ctx2d.fillStyle = p.warm
-          ? `rgba(218, 186, 126, ${pulse.toFixed(3)})`
-          : `rgba(247, 245, 239, ${(pulse * 0.72).toFixed(3)})`;
-        ctx2d.fill();
-      }
-
-      rafId = window.requestAnimationFrame(render);
-    };
-
-    rafId = window.requestAnimationFrame(render);
+          ctx2d.beginPath();
+          ctx2d.arc(x, y, p.size, 0, Math.PI * 2);
+          ctx2d.fillStyle = p.warm
+            ? `rgba(218, 186, 126, ${pulse.toFixed(3)})`
+            : `rgba(247, 245, 239, ${(pulse * 0.72).toFixed(3)})`;
+          ctx2d.fill();
+        }
+      },
+    });
 
     return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
+      loop.destroy();
       window.removeEventListener('resize', resize);
       ctx2d.clearRect(0, 0, width, height);
     };
-  }, [isInView]);
+  }, [
+    isInView,
+    renderingTier.reducedMotion,
+    renderingTier.canUseAtmosphericCanvas,
+    renderingTier.canvasTargetFps,
+    renderingTier.maxDpr,
+    renderingTier.particleDensity,
+  ]);
 
   // Master GSAP ScrollTrigger Signature Brand Reveal (00%–100%, fully reversible on reverse scroll)
   useLayoutEffect(() => {

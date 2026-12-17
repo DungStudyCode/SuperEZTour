@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo, Suspense } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation, Autoplay, Keyboard, A11y } from 'swiper/modules';
 import { Link, useNavigate } from 'react-router-dom';
@@ -8,9 +8,17 @@ import { useLanguage } from '../../../../context/LanguageContext';
 import { BRAND_CONFIG } from '../../../../constants/brand.config';
 import { VIETNAM_DESTINATIONS } from '../../../../data/vietnamDestinations';
 import BrandLogo from '../../../../components/common/BrandLogo/BrandLogo';
-import HeroWebGLStage from './HeroWebGLStage';
+import {
+  lazyWithRetry,
+  useRenderingTier,
+  getResponsiveImageProps,
+  selectVariantForViewport,
+  releaseResponsiveImageListeners,
+} from '../../../../core/performance';
 import { useMagnetic } from './useMagnetic';
 import './HeroBanner.css';
+
+const HeroWebGLStage = lazyWithRetry(() => import('./HeroWebGLStage'));
 
 /**
  * Editorial KO/VI copy for the 10 Vietnam Destination hero slides.
@@ -292,6 +300,7 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
 
   const navigate = useNavigate();
   const { t, isKorean } = useLanguage();
+  const renderingTier = useRenderingTier();
 
   // Build 11 slides: 01 Brand Banner + 10 Vietnam Destinations
   const heroSlides = useMemo(() => {
@@ -350,15 +359,22 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
 
   const activeSlide = heroSlides[activeIndex] || heroSlides[0];
 
-  // B06: Selectively preload only the upcoming destination slide (zero bulk eager load)
+  // B06: Selectively preload only the upcoming destination slide (viewport-sized variant; skips saveData/slow nets)
   useEffect(() => {
-    if (typeof window === 'undefined' || !heroSlides.length) return;
+    if (typeof window === 'undefined' || !heroSlides.length || !renderingTier.allowLookaheadPreload) {
+      return;
+    }
     const nextSlide = heroSlides[(activeIndex + 1) % heroSlides.length];
     if (nextSlide?.type === 'destination' && nextSlide.image) {
       const preloader = new window.Image();
-      preloader.src = nextSlide.image;
+      preloader.decoding = 'async';
+      preloader.src = selectVariantForViewport(
+        nextSlide.image,
+        window.innerWidth,
+        window.devicePixelRatio || 1
+      );
     }
-  }, [activeIndex, heroSlides]);
+  }, [activeIndex, heroSlides, renderingTier.allowLookaheadPreload]);
 
   const pauseAutoplay = useCallback(() => {
     if (
@@ -649,6 +665,34 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
     }
   };
 
+  // Strict SPA unmount cleanup: destroy Swiper & release Blink responsive-image listeners
+  useEffect(() => {
+    const sectionEl = sectionRef.current;
+    return () => {
+      releaseResponsiveImageListeners(sectionEl);
+      const sw = swiperRef.current;
+      if (sw) {
+        try {
+          if (sw.resize && typeof sw.resize.removeObserver === 'function') {
+            sw.resize.removeObserver();
+          }
+          if (!sw.destroyed && typeof sw.destroy === 'function') {
+            sw.destroy(true, true);
+          }
+        } catch {
+          // Ignore Swiper teardown errors
+        }
+      }
+      swiperRef.current = null;
+      quickPillRefs.current = [];
+      typoTlRef.current?.kill?.();
+      typoTlRef.current = null;
+    };
+  }, []);
+
+  const shouldLoadHeroWebGL =
+    renderingTier.canUseWebGL && !prefersReducedMotion && activeIndex > 0;
+
   return (
     <section
       ref={sectionRef}
@@ -661,19 +705,26 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
         onPointerMove={handleCarouselPointerMove}
         onPointerLeave={handleCarouselPointerLeave}
       >
-        {/* H01 + H02 Single-Renderer WebGL Stage synced behind active slide editorial overlay */}
-        <HeroWebGLStage
-          slides={heroSlides}
-          activeIndex={activeIndex}
-          direction={direction}
-          mouseRef={mouseRef}
-          isHeroVisible={isHeroVisible}
-          prefersReducedMotion={prefersReducedMotion}
-          onReadyChange={setWebglActive}
-        />
+        {/* H01 + H02 Single-Renderer WebGL Stage (lazy-loaded on HIGH tier desktop destination slides only) */}
+        {shouldLoadHeroWebGL && (
+          <Suspense fallback={null}>
+            <HeroWebGLStage
+              slides={heroSlides}
+              activeIndex={activeIndex}
+              direction={direction}
+              mouseRef={mouseRef}
+              isHeroVisible={isHeroVisible}
+              prefersReducedMotion={prefersReducedMotion}
+              onReadyChange={setWebglActive}
+            />
+          </Suspense>
+        )}
 
         <Swiper
           modules={[Navigation, Autoplay, Keyboard, A11y]}
+          resizeObserver={false}
+          observer={false}
+          observeParents={false}
           centeredSlides={true}
           loop={true}
           loopAdditionalSlides={2}
@@ -765,17 +816,21 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
                     <div className="brand-slide-showcase">
                       <div className="brand-artwork-frame">
                         <img
-                          src={slide.image}
+                          {...getResponsiveImageProps(slide.image, {
+                            preset: 'hero',
+                            sizes: typeof window !== 'undefined' && window.innerWidth <= 767 ? '92vw' : '52vw',
+                            priority: true,
+                          })}
                           alt="Super EZ Tour Brand Identity"
                           className="brand-artwork-img"
-                          loading="eager"
                         />
                       </div>
                       <img
-                        src={slide.mascot}
+                        src={BRAND_CONFIG.mascotNavbar || slide.mascot}
                         alt={isKorean ? 'Super EZ Tour 마스코트' : 'Linh vật Super EZ Tour'}
                         className="brand-slide-mascot"
                         loading="eager"
+                        decoding="async"
                       />
                     </div>
                   </div>
@@ -787,6 +842,11 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
             const title = isKorean ? slide.titleKr : slide.titleVi;
             const desc = isKorean ? slide.descKr : slide.descVi;
             const ctaText = isKorean ? slide.ctaKr : slide.ctaVi;
+
+            const totalSlides = heroSlides.length;
+            const prevIdx = (activeIndex - 1 + totalSlides) % totalSlides;
+            const nextIdx = (activeIndex + 1) % totalSlides;
+            const shouldMountSlideImg = idx === activeIndex || idx === nextIdx || (activeIndex > 0 && idx === prevIdx);
 
             return (
               <SwiperSlide
@@ -806,13 +866,17 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
                     '--hero-saturation': slide.saturation,
                   }}
                 >
-                  <img
-                    src={slide.image}
-                    alt={`${isKorean ? slide.nameKr : slide.nameVi} - Super EZ Tour`}
-                    className="slide-img"
-                    loading={idx <= 1 ? 'eager' : 'lazy'}
-                    decoding="async"
-                  />
+                  {shouldMountSlideImg && (
+                    <img
+                      {...getResponsiveImageProps(slide.image, {
+                        preset: 'hero',
+                        priority: idx === activeIndex,
+                      })}
+                      loading="eager"
+                      alt={`${isKorean ? slide.nameKr : slide.nameVi} - Super EZ Tour`}
+                      className="slide-img"
+                    />
+                  )}
                   {/* Localized gradient only behind editorial text area */}
                   <div className="slide-text-scrim" aria-hidden="true" />
                 </div>
