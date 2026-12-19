@@ -25,7 +25,7 @@ test('Honeymoon isolated catalog, revisions, CRM and replay',async()=>{
  const pool=new pg.Pool({...connection,database:name}),runtime=new pg.Pool({...connection,database:name,user:role});
  let app:Awaited<ReturnType<typeof buildApp>>|undefined;
  try{
-  assert.equal((await migrate(pool)).at(-1),'045_distribution.sql');
+  assert.equal((await migrate(pool)).at(-1),'046_product_identity.sql');
   assert.deepEqual(await migrate(pool),[]);
   await transaction(pool,db=>grantCatalogDraftRuntime(db,role));
   const actor=await bootstrap(pool,'synthetic@example.test','Synthetic',randomUUID()+'Aa1!');
@@ -67,6 +67,7 @@ test('Honeymoon isolated catalog, revisions, CRM and replay',async()=>{
   const listing=await app.inject({url:'/api/v1/catalog/products?destination=phu-quoc'});
   assert.equal(listing.statusCode,200,listing.body);assert.doesNotMatch(listing.body,/SECRET/);
   const {rows:[lead]}=await pool.query('SELECT preferences FROM superez_leads.leads');
+  assert.match(lead.preferences.myTrip.items[0].productCode,/^HM-PQC-/);
   assert.equal(lead.preferences.myTrip.items[0].honeymoon.notes,'Flowers');
   configuration.adults=3;
   await assert.rejects(transaction(pool,db=>snapshotMyTrip(db,myTrip,d.destination,new Date())));

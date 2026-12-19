@@ -1,3 +1,4 @@
+import {useLocale} from '../../app/locale';
 import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {getCoreRowModel,useReactTable,flexRender,createColumnHelper} from '@tanstack/react-table';
@@ -15,6 +16,7 @@ import style from './leads.module.css';
 const helper=createColumnHelper<Lead>();
 const keys=['reference','status','destination','from','to','assignee','assigneeId','sort'] as const;
 export function LeadsPage(){
+ const {t}=useLocale();
  const {api,state}=useSession(),{leadId}=useParams(),navigate=useNavigate(),[search,setSearch]=useSearchParams();
  const [pages,setPages]=useState<string[]>([]);
  const [validation,setValidation]=useState('');
@@ -37,12 +39,12 @@ export function LeadsPage(){
  <Panel title="Danh sách lead"><form key={keys.map(k=>shape[k]).join('|')} className={style.filters} onSubmit={e=>{
   e.preventDefault();const data=new FormData(e.currentTarget);const params=new URLSearchParams();
   const ref=String(data.get('reference')??'').trim().toUpperCase();
-  if(ref&&!/^SEZ-[A-F0-9]{32}$/.test(ref)){setValidation('Nhập đầy đủ mã lead bắt đầu bằng SEZ-.');return;}
+  if(ref&&!/^[A-Z0-9][A-Z0-9._-]{1,39}$/.test(ref)){setValidation(t('Nhập mã lead hoặc mã sản phẩm.','상담 또는 상품 코드를 입력하세요.'));return;}
   if(Boolean(data.get('from'))!==Boolean(data.get('to'))){setValidation('Chọn cả ngày bắt đầu và ngày kết thúc.');return;}
   for(const k of keys){const value=k==='reference'?ref:String(data.get(k)??'');if(value)params.set(k,value);}
   setValidation('');setPages([]);setSearch(params);
  }}>
- <label>Mã lead chính xác<input name="reference" placeholder="SEZ-…" defaultValue={shape.reference}/></label>
+ <label>{t("Mã lead hoặc mã sản phẩm","상담 코드 또는 상품 코드")}<input name="reference" placeholder="SEZ-… / PT-PQC-0001" defaultValue={shape.reference}/></label>
  <label>Trạng thái<select name="status" defaultValue={shape.status}><option value="">Tất cả</option>{statuses.map(s=><option key={s} value={s}>{statusLabel[s]}</option>)}</select></label>
  <label>Điểm đến<select name="destination" defaultValue={shape.destination}><option value="">Tất cả</option>{Object.entries(destinations).map(([k,label])=><option key={k} value={k}>{label}</option>)}</select></label>
  <label>Từ ngày<input type="date" name="from" defaultValue={shape.from}/></label><label>Đến ngày<input type="date" name="to" defaultValue={shape.to}/></label>

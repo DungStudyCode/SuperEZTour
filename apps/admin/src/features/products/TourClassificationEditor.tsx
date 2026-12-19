@@ -838,7 +838,7 @@ export function TourClassificationEditor({
                   {t('Đường dẫn sản phẩm (Slug)', '상품 슬러그 (URL 경로)')}
                 </label>
                 <input
-                  id="cls-slug"
+                  id="cls-slug" readOnly
                   required
                   maxLength={80}
                   disabled={locked}
@@ -868,11 +868,8 @@ export function TourClassificationEditor({
                 </label>
                 <input
                   id="cls-product-code"
-                  maxLength={40}
-                  disabled={locked}
-                  value={fields.productCode}
-                  placeholder={t('Ví dụ: SEZ-PT-DAD-01', '예: SEZ-PT-DAD-01')}
-                  onChange={(event) => onFieldsChange({ productCode: event.target.value })}
+                  readOnly value={fields.productCode}
+                  placeholder={t('Tự động khi lưu', '저장 시 자동 생성')}
                 />
                 {!productCodeValidation.valid && (
                   <p className={css.fieldError}>{t(productCodeValidation.errorVi!, productCodeValidation.errorKo!)}</p>

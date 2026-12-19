@@ -55,7 +55,7 @@ export const draftSchema = {
   type: 'object', additionalProperties: false, required: Object.keys(basic), properties,
 };
 export const createSchema = {
-  ...draftSchema, required: [...draftSchema.required, 'category'],
+  ...draftSchema, required: [...draftSchema.required.filter(k=>k!=='slug'), 'category'],
   properties: { ...properties, category: { type: 'string', enum: ['private-tours', 'accommodation'] } },
 };
 export const createTourSchema={type:'object',additionalProperties:false,
@@ -181,7 +181,7 @@ export async function listInventory(db:Pick<PoolClient,'query'>,query:InventoryQ
       ARRAY(SELECT d.destination_id::text FROM superez_catalog.product_destinations d WHERE d.product_id=products.id AND d.destination_id<>products.primary_destination_id ORDER BY d.destination_id) AS additional_destinations
     FROM superez_catalog.products WHERE NOT illustrative AND ($1::text IS NULL OR category_id=$1)
   ), scoped AS (
-    SELECT * FROM base WHERE ($2::text IS NULL OR strpos(lower(slug), lower($2))>0
+    SELECT * FROM base WHERE ($2::text IS NULL OR id::text=lower($2) OR strpos(lower(slug), lower($2))>0
         OR strpos(lower(name_vi), lower($2))>0 OR strpos(lower(name_ko), lower($2))>0
         OR strpos(lower(coalesce(product_code,'')), lower($2))>0)
       AND ($6::text IS NULL OR primary_destination_id=$6 OR $6 = ANY(additional_destinations)) AND ($7::text IS NULL OR sales_status=$7)
@@ -368,7 +368,7 @@ export async function createDraft(db:PoolClient,actor:string,input:DraftInput&{c
   const {rows:[row]}=await db.query<Row>(`INSERT INTO superez_catalog.products
     (id,category_id,slug,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,overview_ko,overview_vi,service_format,duration_minutes)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING ${columns}`,
-    [id,input.category,...values(input),sanitizeRichText(input.overviewKo),sanitizeRichText(input.overviewVi),input.serviceFormat,input.durationMinutes]);
+    [id,input.category,...values({...input,slug:input.slug||input.category+"-"+id}),sanitizeRichText(input.overviewKo),sanitizeRichText(input.overviewVi),input.serviceFormat,input.durationMinutes]);
   if(input.placements)await db.query('UPDATE superez_catalog.products SET channels_configured=true WHERE id=$1',[id]);
   await setChannels(db,id,input.placements??['marketplace','destination'],row.category_id);
   if(input.accommodation)await saveAccommodation(db,id,input.accommodation,row.category_id,canonicalizeVideoUrl);
@@ -513,8 +513,7 @@ export async function updateDraft(db:PoolClient,actor:string,id:string,revision:
       overview_ko:input.overviewKo===undefined?undefined:sanitizeRichText(input.overviewKo),
       overview_vi:input.overviewVi===undefined?undefined:sanitizeRichText(input.overviewVi),
       service_format:input.serviceFormat,duration_minutes:input.durationMinutes,
-      duration_nights:input.durationNights,service_mode:input.serviceMode,
-      product_code:input.productCode===undefined?undefined:(input.productCode?.trim()||null)};
+      duration_nights:input.durationNights,service_mode:input.serviceMode};
     for(const [column,value] of Object.entries(extra)){
       if(value===undefined)continue;
       args.push(value);

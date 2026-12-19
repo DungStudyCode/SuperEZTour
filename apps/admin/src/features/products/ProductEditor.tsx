@@ -157,7 +157,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
   const [itineraryClientIssues,setItineraryClientIssues]=useState<AdminFieldIssue[]>([]);
   const [preview,setPreview]=useState(false);
   const [fields,setFields]=useState<ClassificationFieldsState>(()=>({
-    slug:existing?.slug??'',destination:existing?.destination??'',nameKo:existing?.nameKo??'',nameVi:existing?.nameVi??'',
+    slug:existing?.slug??('tour-'+crypto.randomUUID()),destination:existing?.destination??'',nameKo:existing?.nameKo??'',nameVi:existing?.nameVi??'',
     summaryKo:existing?.summaryKo??'',summaryVi:existing?.summaryVi??'',
     overviewKo:existing?.overviewKo??'',overviewVi:existing?.overviewVi??'',
     serviceFormat:existing?.serviceFormat??'',durationMinutes:existing?.durationMinutes?.toString()??'',
@@ -257,8 +257,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
       if(fields.invalidDayDuration){setSection('classification');return;}
       const slugCheck=validateSlug(fields.slug);
       if(!slugCheck.valid){setValidationMessage(t(slugCheck.errorVi!,slugCheck.errorKo!));setSection('classification');return;}
-      const codeCheck=validateProductCode(fields.productCode);
-      if(!codeCheck.valid){setValidationMessage(t(codeCheck.errorVi!,codeCheck.errorKo!));setSection('classification');return;}
+
       const durCheck=validateDurationInputs(fields.serviceFormat,fields.durationMinutes,fields.durationNights);
       if(!durCheck.valid){setValidationMessage(t(durCheck.errorVi!,durCheck.errorKo!));setSection('classification');return;}
       const guestCheck=validateGuestRange(pricing.minGuests,pricing.maxGuests);
@@ -280,8 +279,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
         nameVi:fields.nameVi.trim()||null,summaryKo:fields.summaryKo.trim()||null,summaryVi:fields.summaryVi.trim()||null,
         overviewKo:fields.overviewKo.trim()||null,overviewVi:fields.overviewVi.trim()||null,
         ...(category==='private-tours'?{serviceFormat:normalizedFormat,durationMinutes:normalizedMinutes,
-          durationNights:normalizedNights,serviceMode:fields.serviceMode||null,
-          productCode:fields.productCode.trim()||null}:{})};
+          durationNights:normalizedNights,serviceMode:fields.serviceMode||null}:{})};
       const result=archiving&&record
         ? await api.write<CatalogDraft>('/catalog/drafts/'+record.id+'/archive','catalog_draft',{revision:record.revision})
         : record
@@ -466,7 +464,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
           openProgram={()=>setSection('program')}
         />}
         {!tour&&<div className={css.fields}>
-          <label>Slug<input required maxLength={80} pattern="[a-z][a-z0-9-]*" value={fields.slug} disabled={locked} onChange={e=>setFields({...fields,slug:e.target.value})}/></label>
+          <label>Slug<input readOnly maxLength={80} pattern="[a-z][a-z0-9-]*" value={fields.slug} disabled={locked} onChange={e=>setFields({...fields,slug:e.target.value})}/></label>
           <label>{t('Điểm đến','여행지')}<select required value={fields.destination} disabled={locked} onChange={e=>setFields({...fields,destination:e.target.value})}>
             <option value="">{t('Chọn điểm đến','여행지 선택')}</option>{destinations.map((place,index)=><option key={placeIds[index]} value={placeIds[index]}>{place}</option>)}
           </select></label>

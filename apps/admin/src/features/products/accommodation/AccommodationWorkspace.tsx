@@ -245,7 +245,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
 
   async function save(archiving = false,publishNow=false) {
     if (pendingWrite.current) return;
-    if (!archiving && (!fields.slug.trim() || !fields.destination)) {
+    if (!archiving && !fields.destination) {
       setError(new AdminError(422, 'VALIDATION_FAILED'));
       setActiveModule('info');
       return;
@@ -256,7 +256,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
     setSavedNotice(false);
     try {
       const coreBody = {
-        slug: fields.slug.trim(),
+        ...(fields.slug.trim()?{slug:fields.slug.trim()}:{}),
         destination: fields.destination,
         nameKo: fields.nameKo.trim() || null,
         nameVi: fields.nameVi.trim() || null,
@@ -640,14 +640,14 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
                   />
                 </label>
                 <label className={css.field}>
-                  {t('Slug URL *', 'URL 슬러그 *')}
+                  {t('Đường dẫn tự động', '자동 생성 주소')}
                   <input
                     disabled={locked}
                     value={fields.slug}
-                    placeholder="da-nang-oceanfront-resort"
+                    readOnly placeholder={t("Tự động khi lưu","저장 시 자동 생성")}
                     onChange={e => setFields(prev => ({ ...prev, slug: e.target.value }))}
                   />
-                  <span className={css.fieldHint}>{t('Chỉ dùng chữ thường, số và dấu gạch ngang', '소문자, 숫자, 하이픈만 사용')}</span>
+
                 </label>
                 <label className={css.field}>
                   {t('Điểm đến *', '여행지 *')}

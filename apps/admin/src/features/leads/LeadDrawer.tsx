@@ -85,14 +85,14 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
  {lead.myTrip.destinationIds.map(id=><div key={id}>
    <h4>{destinations[id]??id}{id===lead.myTrip?.primaryDestinationId?' · Điểm đến chính':''}</h4>
    <ul>{lead.myTrip?.items.filter(item=>item.destinationId===id).map(item=><li key={item.itemId}>
-     <strong>{item.name.vi}</strong>{' · '}{item.honeymoon ? ['Honeymoon · 2',item.honeymoon.stay.vi,item.honeymoon.occasion.vi,item.honeymoon.notes].filter(Boolean).join(' · ') : item.golf ? [item.golf.title.vi,item.configuration.players+' golfer',({morning:'Sáng',afternoon:'Chiều',flexible:'Linh hoạt'} as Record<string,string>)[item.configuration.preferredTimeWindow||'']].join(' · ') : item.quantity}{' · '}
+     <strong>{item.productCode&&item.productCode+" · "}{item.name.vi}</strong>{' · '}{item.honeymoon ? ['Honeymoon · 2',item.honeymoon.stay.vi,item.honeymoon.occasion.vi,item.honeymoon.notes].filter(Boolean).join(' · ') : item.golf ? [item.golf.title.vi,item.configuration.players+' golfer',({morning:'Sáng',afternoon:'Chiều',flexible:'Linh hoạt'} as Record<string,string>)[item.configuration.preferredTimeWindow||'']].join(' · ') : item.quantity}{' · '}
      {[item.configuration.departureDate??item.configuration.serviceDate??item.configuration.checkIn,item.configuration.checkOut].filter(Boolean).join(' – ')||'Chưa chốt ngày'}{' · '}
      {item.estimate?new Intl.NumberFormat('vi-VN',{style:'currency',currency:item.estimate.currency}).format(item.estimate.amount):'Cần báo giá'}
    </li>)}</ul>
  </div>)}
  </section>}
  {tour&&<div className={style.summary}><section><h3>Tour riêng tại thời điểm gửi</h3><dl>
- <dt>Tour</dt><dd>{tour.name.vi} · {tour.name.ko}</dd>
+ <dt>Tour</dt><dd>{tour.productCode&&tour.productCode+" · "}{tour.name.vi} · {tour.name.ko}</dd>
  <dt>Ngày khởi hành</dt><dd>{tour.departureDate??'Chưa chốt'}</dd>
  <dt>Đoàn khách</dt><dd>{tour.adults} người lớn · {tour.childAges.length} trẻ em{tour.childAges.length>0&&` (tuổi ${tour.childAges.join(', ')})`}</dd>
  <dt>Gói dịch vụ</dt><dd>{tour.package?.name.vi??'Mặc định'}</dd>

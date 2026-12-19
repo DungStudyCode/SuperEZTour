@@ -1,4 +1,4 @@
-import {WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from './WebsiteControls';
+import {ProductIdentity,WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from './WebsiteControls';
 import {ActivityPhotos,ActivityActions,ActivityToggle,useActivityPanels} from './itinerary/ActivityControls';
 import {MediaScope} from './media/mediaQuery';
 import {MarketFields} from './MarketPricing';
@@ -38,13 +38,13 @@ export function HoneymoonList(){
  const {api}=useSession(),{t,locale}=useLocale(),choices:Data=useChoices();
  const [q,search]=useState(''),[dest,pick]=useState(''),[status,filter]=useState('');
  const result=useQuery({queryKey:['honeymoon'],queryFn:({signal})=>api.get<{items:Data[]}>(root,'honeymoon',signal)});
- const rows=(result.data?.items||[]).filter(x=>(!dest||x.primary_destination_id===dest)&&(!status||[x.publication,x.salesStatus].includes(status))&&[x.name_ko,x.name_vi,x.slug].join(' ').toLowerCase().includes(q.trim().toLowerCase()));
+ const rows=(result.data?.items||[]).filter(x=>(!dest||x.primary_destination_id===dest)&&(!status||[x.publication,x.salesStatus].includes(status))&&[x.id,x.productCode,x.name_ko,x.name_vi,x.slug].join(' ').toLowerCase().includes(q.trim().toLowerCase()));
  return <div className="daily-admin hm-admin"><header><h1>Honeymoon <em>{rows.length}</em></h1><Link className="da-primary" to={home+'/new'}>＋ {t('Thêm gói','패키지 추가')}</Link></header>
- <div className="da-filters"><input type="search" placeholder={t('Tìm theo tên hoặc liên kết','이름 또는 링크 검색')} value={q} onChange={e=>search(e.target.value)}/>
+ <div className="da-filters"><input type="search" placeholder={t('Tên, mã sản phẩm hoặc UUID','상품명, 상품 코드 또는 UUID')} value={q} onChange={e=>search(e.target.value)}/>
  <select value={dest} onChange={e=>pick(e.target.value)}><option value="">{t('Mọi điểm đến','전체 지역')}</option>{Object.entries(DESTINATION_LABELS).map(([k,v])=><option key={k} value={k}>{v[locale]}</option>)}</select>
  <select value={status} onChange={e=>filter(e.target.value)}><option value="">{t('Mọi trạng thái','모든 상태')}</option>{Object.entries({...choices.publication,...choices.salesStatus}).map(([k,v])=><option key={k} value={k}>{String(v)}</option>)}</select></div>
  {result.error?<ErrorMessage error={result.error}/>:result.isPending?'…':<div className="hm-table"><table><thead><tr>{[t('Gói','상품'),t('Điểm đến','지역'),t('Trạng thái','상태'),t('Thao tác','관리')].map(x=><th key={x}>{x}</th>)}</tr></thead>
- <tbody>{rows.map(x=><tr key={x.id}><td><Link className="da-title" to={home+'/'+x.id}>{x.cover_url&&<img src={x.cover_url.replace('/catalog/media/','/admin/catalog/media/')} alt=""/>}<span>{x.name_ko}<small>{x.name_vi}</small></span></Link></td>
+ <tbody>{rows.map(x=><tr key={x.id}><td><Link className="da-title" to={home+'/'+x.id}>{x.cover_url&&<img src={x.cover_url.replace('/catalog/media/','/admin/catalog/media/')} alt=""/>}<span>{x.name_ko}<small>{x.name_vi}</small></span></Link><ProductIdentity record={x}/></td>
  <td>{DESTINATION_LABELS[x.primary_destination_id]?.[locale]}<small>{x.duration_nights} {t('đêm','박')}</small></td><td>{choices.publication[x.publication]}<small>{choices.salesStatus[x.salesStatus]}</small></td>
  <td><ExtraActions id={x.id} published={x.publication==="published"}/>{x.managed&&<a href={preview(x.id,locale)} target="_blank" rel="noreferrer">{t('Xem trước','미리 보기')}</a>}</td></tr>)}</tbody></table></div>}</div>
 }

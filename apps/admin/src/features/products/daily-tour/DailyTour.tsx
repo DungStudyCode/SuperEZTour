@@ -1,4 +1,4 @@
-import {WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
+import {ProductIdentity,WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
 import {ActivityPhotos,ActivityActions,ActivityToggle,useActivityPanels} from '../itinerary/ActivityControls';
 import {nextStart,startsEarlier,syncTime,activityWindow,activityTimes} from '../itinerary/activityTime';
 import {MediaScope} from '../media/mediaQuery';
@@ -48,7 +48,7 @@ export function DailyTourList(){
   const result=useQuery({queryKey:['daily-tours'],queryFn:({signal})=>api.get<{items:Data[]}>(root,'daily_tour',signal)});
   const all=result.data?.items??[];
   const rows=all.filter(x=>(!dest||dest===x.destination)&&(!sales||sales===x.salesStatus)&&(!publication||publication===x.publication)
-    &&[x.name.ko,x.name.vi,locationName(x.destination,locale)].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+    &&[x.id,x.productCode,x.name.ko,x.name.vi,locationName(x.destination,locale)].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
   if(sort!=='recent')rows.sort((a,b)=>sort==='name'?(a.name[locale]||'').localeCompare(b.name[locale]||'',locale):
     sort==='duration'?a.durationMinutes-b.durationMinutes:(sort==='price'?1:-1)*((a.prices?.VND??0)-(b.prices?.VND??0)));
   async function toggle(x:Data){
@@ -67,7 +67,7 @@ export function DailyTourList(){
     <header><div><small>{t('Danh mục sản phẩm','상품 카탈로그')}</small><h1>Daily Tour <em>{rows.length}</em></h1></div>
       <Link className="da-primary" to={home+'/new'}><Plus size={16}/>{t('Thêm tour','투어 추가')}</Link></header>
     <div className="da-filters">
-      <input type="search" aria-label={t('Tìm tour','검색')} placeholder={t('Tìm tên tour KO / VI…','한국어 / 베트남어 검색…')} value={search} onChange={e=>setSearch(e.target.value)}/>
+      <input type="search" aria-label={t('Tìm tour','검색')} placeholder={t('Tên, mã tour hoặc UUID','투어명, 코드 또는 UUID')} value={search} onChange={e=>setSearch(e.target.value)}/>
       <select aria-label={t('Điểm đến','지역')} value={dest} onChange={e=>setDest(e.target.value)}><option value="">{t('Mọi điểm đến','전체 지역')}</option>{[...new Set(all.map(x=>x.destination))].map(k=><option key={k} value={k}>{locationName(k,locale)}</option>)}</select>
       <select aria-label={t('Xuất bản','공개')} value={publication} onChange={e=>setPub(e.target.value)}><option value="">{t('Xuất bản','공개 상태')}</option>{['published','draft','unpublished'].map(k=><option value={k} key={k}>{labels[k]}</option>)}</select>
       <select aria-label={t('Bán hàng','판매')} value={sales} onChange={e=>setSales(e.target.value)}><option value="">{t('Bán hàng','판매 상태')}</option>{['open','inquiry','closed'].map(k=><option value={k} key={k}>{labels[k]}</option>)}</select>
@@ -76,7 +76,7 @@ export function DailyTourList(){
     {!!(error||result.error)&&<ErrorMessage error={error||result.error}/>}
     {result.isPending?<p>{t('Đang tải…','불러오는 중…')}</p>:!rows.length?<p>{t('Không có tour phù hợp.','조건에 맞는 투어가 없습니다.')}</p>:
     <div className="da-table"><table><thead><tr><th>{t('Tên tour','상품')}</th><th>{t('Điểm đến','지역')}</th><th>{t('Giá từ','시작 요금')}</th><th>{t('Trạng thái','상태')}</th><th>{t('Thao tác','작업')}</th></tr></thead>
-    <tbody>{rows.map(x=><tr key={x.id}><td><Link className="da-title" to={home+'/'+x.id}>{x.coverId&&<img src={media(x.coverId)} alt="" loading="lazy"/>}<span>{x.name[locale]||x.name.ko||x.name.vi||labels.draft}<small>{x.name[locale==='ko'?'vi':'ko']}</small></span></Link></td>
+    <tbody>{rows.map(x=><tr key={x.id}><td><Link className="da-title" to={home+'/'+x.id}>{x.coverId&&<img src={media(x.coverId)} alt="" loading="lazy"/>}<span>{x.name[locale]||x.name.ko||x.name.vi||labels.draft}<small>{x.name[locale==='ko'?'vi':'ko']}</small></span></Link><ProductIdentity record={x}/></td>
       <td>{locationName(x.destination,locale)}<small>{x.durationMinutes?x.durationMinutes+t(' phút','분'):'—'}</small></td>
       <td><strong>{money(x.prices?.VND)}</strong><small>{money(x.prices?.KRW,'KRW')}</small></td>
       <td><span className={'da-pill '+x.publication}>{labels[x.publication]}</span><small>{labels[x.salesStatus]}</small></td>

@@ -17,3 +17,7 @@
 .sez-checks>div[data-error=true]{color:#ad321d}
 .sez-checks button{color:inherit;text-decoration:underline;background:none;border:0;padding:2px}
 .sez-checks p{font-size:13px;color:#506277}
+
+.sez-identity {display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;max-width:100%;vertical-align:middle}
+.sez-identity button,.sez-identity a {display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:4px 7px;font-weight:600;line-height:1.35;font-size:12px;overflow-wrap:anywhere;color:#175864;background:#eff7f7;border:1px solid #d1e6e7;border-radius:7px;cursor:pointer;text-decoration:none}
+.sez-identity button:hover,.sez-identity a:hover {background:#dcefee}

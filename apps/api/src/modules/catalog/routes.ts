@@ -51,7 +51,7 @@ interface Query {
 
 type Pair = { ko: string; vi: string };
 interface ProductRow {
-  id: string; slug: string; category_id: string; name_ko: string; name_vi: string;
+  id: string; product_code:string; slug: string; category_id: string; name_ko: string; name_vi: string;
   summary_ko: string; summary_vi: string; overview_ko: string; overview_vi: string;
   cover_url: string|null; cover_alt_ko: string|null; cover_alt_vi: string|null; destination_ids: string[]; styles: string[];
   price_currency: string; price_mode: string|null; price_amount: number | null; price_unit: string | null; price_group_size: number | null;
@@ -67,7 +67,7 @@ interface ProductRow {
   placements: Record<string, number>;
 }
 
-const cardColumns = `id,slug,category_id,name_ko,name_vi,summary_ko,summary_vi,cover_url,cover_alt_ko,cover_alt_vi,
+const cardColumns = `id,product_code,slug,category_id,name_ko,name_vi,summary_ko,summary_vi,cover_url,cover_alt_ko,cover_alt_vi,
   destination_ids,styles,price_mode,price_amount,price_unit,price_group_size,service_format,duration_minutes,duration_nights,service_mode,min_guests,max_guests,sales_status,illustrative,to_jsonb(catalog)->>'price_currency' AS price_currency,
   to_jsonb(catalog)->'demo_cover_credit' AS demo_cover_credit,
   CASE WHEN category_id='private-tours' AND price_mode='starting' AND price_group_size IS NOT NULL THEN (
@@ -83,7 +83,7 @@ const pair = (ko: string, vi: string): Pair => ({ ko, vi });
 
 function card(row: ProductRow) {
   return {
-    id: row.id, slug: row.slug, categoryId: row.category_id, destinationIds: row.destination_ids,
+    id: row.id, productCode:row.product_code, slug: row.slug, categoryId: row.category_id, destinationIds: row.destination_ids,
     name: pair(row.name_ko, row.name_vi), summary: pair(row.summary_ko, row.summary_vi),
     cover: { url: row.cover_url ?? '', alt: pair(row.cover_alt_ko ?? row.name_ko, row.cover_alt_vi ?? row.name_vi) },
     styles: row.styles, serviceFormat: row.service_format, durationMinutes: row.duration_minutes,
@@ -118,7 +118,7 @@ export function composeListing(query: Query) {
   if (query.format) conditions.push(`service_format=${bind(query.format)}`);
   if (query.q?.trim()) {
     const search = bind(query.q.trim().normalize('NFC'));
-    conditions.push(`(strpos(lower(name_ko),lower(${search}))>0 OR strpos(lower(name_vi),lower(${search}))>0)`);
+    conditions.push(`(lower(product_code)=lower(${search}) OR strpos(lower(name_ko),lower(${search}))>0 OR strpos(lower(name_vi),lower(${search}))>0)`);
   }
   if (query.unit) {
     conditions.push(`price_unit=${bind(query.unit)}`);

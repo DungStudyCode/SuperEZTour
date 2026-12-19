@@ -399,10 +399,10 @@ export default function Marketplace() {
                   type="search"
                   defaultValue={q}
                   maxLength={120}
-                  aria-label={text('상품명 검색', 'Tìm theo tên sản phẩm')}
+                  aria-label={text('상품명 또는 상품 코드 검색', 'Tìm theo tên hoặc mã sản phẩm')}
                   placeholder={text(
-                    '찾으시는 여행 상품이나 키워드를 입력해 보세요',
-                    'Tìm kiếm tour riêng, resort, xe đưa đón, trải nghiệm...'
+                    '상품명 또는 상품 코드를 입력하세요',
+                    'Tìm tên hoặc mã sản phẩm, ví dụ PT-PQC-0001'
                   )}
                 />
                 {q && (

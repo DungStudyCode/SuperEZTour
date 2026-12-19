@@ -19,7 +19,23 @@ test('Itinerary API round trip in disposable PostgreSQL',async()=>{
 
  let app:Awaited<ReturnType<typeof buildApp>>|undefined;
  try{
+  await migrate(pool,'045_distribution.sql');
+  const old=randomUUID(),legacy=randomUUID();
+  await pool.query(`INSERT INTO superez_catalog.products(id,category_id,slug,primary_destination_id,product_code)
+    VALUES ($1,'private-tours','missing-code','phu-quoc',null),($2,'private-tours','legacy-code','phu-quoc','pt-pqc-0001')`,[old,legacy]);
+  const business=async()=> (await pool.query("SELECT to_jsonb(p)-'product_code' AS data FROM superez_catalog.products p WHERE id=ANY($1::uuid[]) ORDER BY id",[[old,legacy]])).rows;
+  const original=await business();
   await migrate(pool);
+  assert.deepEqual(await business(),original);
+  const codes=await pool.query('SELECT product_code FROM superez_catalog.products WHERE id=ANY($1::uuid[]) ORDER BY slug',[[old,legacy]]);
+  assert.deepEqual(codes.rows.map(x=>x.product_code),['pt-pqc-0001','PT-PQC-0002']);
+  await assert.rejects(pool.query("UPDATE superez_catalog.products SET product_code='BAD' WHERE id=$1",[old]),{code:'23514'});
+  const generated=await Promise.all(Array.from({length:16},async()=>{
+    const id=randomUUID();
+    const r=await pool.query("INSERT INTO superez_catalog.products(id,category_id,slug,primary_destination_id) VALUES($1,'private-tours',$2,'phu-quoc') RETURNING product_code",[id,'parallel-'+id]);
+    return r.rows[0].product_code;
+  }));
+  assert.equal(new Set(generated).size,16);
   const origin='http://127.0.0.1:4302',email='synthetic@example.test',password=randomUUID()+'Aa1!';
   await bootstrap(pool,email,'Synthetic',password);
   const api=app=await buildApp({...testConfig(undefined,{ADMIN_ENABLED:'true',ADMIN_ORIGIN:origin,
@@ -36,6 +52,10 @@ test('Itinerary API round trip in disposable PostgreSQL',async()=>{
   const login=await request(auth+'login',{email,password});
   cookie='sez_admin_local='+login.cookies.find(c=>c.name==='sez_admin_local')!.value;
   csrf=(await request(auth+'csrf')).json().csrfToken;
+  const created=(await request(admin+'drafts',{category:'private-tours',destination:'phu-quoc',nameVi:'Auto',nameKo:'Auto',summaryVi:null,summaryKo:null})).json();
+  assert.match(created.productCode,/^PT-PQC-/);
+  assert.ok(created.slug);
+  assert.equal((await request('/api/v1/admin/leads?reference='+created.productCode)).json().items.length,0);
   const id=randomUUID();
   await pool.query("INSERT INTO superez_catalog.products(id,category_id,slug,primary_destination_id,name_vi,name_ko) VALUES($1,'private-tours','preview-qa','phu-quoc','QA','QA')",[id]);
   // Test the byte boundary before schema validation, without persisting other products.
@@ -91,6 +111,14 @@ test('Itinerary API round trip in disposable PostgreSQL',async()=>{
   const live=(await request(path,publishInput,'PATCH')).json();
   assert.equal(live.publication,'published');
   assert.equal(live.salesStatus,'open');
+  assert.match(live.productCode,/^PT-PQC-[0-9]{4}$/);
+  for(const term of [id,live.productCode.toLowerCase()]){
+    const results=(await request(admin+'inventory?q='+term)).json();
+    assert.deepEqual(results.items.map((p:{id:string})=>p.id),[id]);
+  }
+  const found=(await request('/api/v1/catalog/products?q='+live.productCode.toLowerCase())).json();
+  assert.deepEqual(found.items.map((p:{id:string})=>p.id),[id]);
+  assert.equal(found.items[0].productCode,live.productCode);
   const publicPath='/api/v1/catalog/products/'+slug;
   assert.equal((await request(publicPath)).json().salesStatus,'open');
   const transitions=admin+'products/'+id;
@@ -99,6 +127,7 @@ test('Itinerary API round trip in disposable PostgreSQL',async()=>{
   assert.equal((await request(publicPath)).json().salesStatus,'closed');
   const resumed=(await request(transitions+'/sales',{revision:pause.revision,active:true})).json();
   const changed=(await request(path,{...publishInput,revision:resumed.revision,publishNow:false,placements:['destination'],coverAssetId:undefined},'PATCH')).json();
+  assert.equal(changed.productCode,live.productCode);
   assert.equal(changed.publication,'published');
   assert.equal(changed.salesStatus,'open');
   const listing=async()=> (await request('/api/v1/catalog/products?privateTourPlacement=marketplace')).json().items;
@@ -150,6 +179,9 @@ test('Itinerary API round trip in disposable PostgreSQL',async()=>{
       await switches.first().click();
       await page.locator('.sez-publish button').first().click();
       await page.locator('.sez-publish button').nth(1).waitFor();
+      await page.locator('.sez-identity').getByText(live.productCode).first().waitFor();
+      assert.equal(await page.locator('.sez-identity a').first().getAttribute('href'),'/marketplace/products/'+slug);
+      assert.equal(await page.locator('.sez-identity a').first().getAttribute('target'),'_blank');
       assert.equal((await request(publicPath)).json().salesStatus,'open');
       assert.ok((await listing()).some((p:{id:string})=>p.id===id));
       await page.locator('.sez-publish button').first().click();
@@ -161,6 +193,7 @@ test('Itinerary API round trip in disposable PostgreSQL',async()=>{
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       await page.goto('https://qa.invalid/marketplace/products/'+slug);
       await page.getByText('QA',{exact:false}).first().waitFor();
+      await page.getByText(live.productCode,{exact:false}).first().waitFor();
       console.log('Admin -> API -> PostgreSQL -> Customer OK');
     }catch(e){console.log((await page.locator('body').innerText()).slice(-650));throw e}
     finally{await page.context().browser()?.close()}

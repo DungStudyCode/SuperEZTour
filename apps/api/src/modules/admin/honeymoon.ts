@@ -7,7 +7,7 @@ import {object,text,key} from '../catalog/daily-tour.ts';
 import {honeymoonDocument,fail} from '../catalog/honeymoon.ts';
 
 type DB=Pick<PoolClient,'query'>;
-const base=`SELECT p.id,p.slug,p.revision,p.publication,p.sales_status AS "salesStatus",p.category_id,p.name_vi,p.name_ko,p.summary_vi,p.summary_ko,p.overview_ko,p.overview_vi,p.primary_destination_id,p.cover_url,p.duration_nights,h.document
+const base=`SELECT p.id,p.product_code AS "productCode",p.slug,p.revision,p.publication,p.sales_status AS "salesStatus",p.category_id,p.name_vi,p.name_ko,p.summary_vi,p.summary_ko,p.overview_ko,p.overview_vi,p.primary_destination_id,p.cover_url,p.duration_nights,h.document
 FROM superez_catalog.products p LEFT JOIN superez_catalog.honeymoon_management h ON h.product_id=p.id
 WHERE p.category_id IN ('private-tours','experiences') AND p.slug ~ '(^|-)honeymoon(-|$)' AND NOT p.illustrative AND p.publication<>'archived'`;
 export async function packages(db:DB){
@@ -18,14 +18,14 @@ export async function packageRead(db:DB,id:string,preview=false){
   const {rows:[r]}=await db.query(base+' AND p.id=$1',[id]);
   if(!r)throw new ApiError(404,'NOT_FOUND');
   const {slug,revision,publication,salesStatus,document}=r;
-  if(!document&&!preview)return {id,slug,revision,publication,salesStatus,legacy:true,document:{destination:r.primary_destination_id,name:{ko:r.name_ko,vi:r.name_vi},summary:{ko:r.summary_ko,vi:r.summary_vi},overview:{ko:r.overview_ko,vi:r.overview_vi}}};
+  if(!document&&!preview)return {id,productCode:r.productCode,slug,revision,publication,salesStatus,legacy:true,document:{destination:r.primary_destination_id,name:{ko:r.name_ko,vi:r.name_vi},summary:{ko:r.summary_ko,vi:r.summary_vi},overview:{ko:r.overview_ko,vi:r.overview_vi}}};
   if(!document)throw new ApiError(409,'PRODUCT_CHANGED');
   if(!preview){
     const {rows}=await db.query('SELECT placement FROM superez_catalog.product_placements WHERE product_id=$1',[id]);
-    return {id,slug,revision,publication,salesStatus,document:{...document,placements:rows.map(r=>r.placement)}};
+    return {id,productCode:r.productCode,slug,revision,publication,salesStatus,document:{...document,placements:rows.map(r=>r.placement)}};
   }
   const honeymoon=honeymoonDocument(document,false);
-  return {id,slug,revision,salesStatus,categoryId:r.category_id,destinationIds:[honeymoon.destination],name:honeymoon.name,honeymoon};
+  return {id,productCode:r.productCode,slug,revision,salesStatus,categoryId:r.category_id,destinationIds:[honeymoon.destination],name:honeymoon.name,honeymoon};
 }
 export function decodePackage(raw:unknown){
   const body=object(raw);

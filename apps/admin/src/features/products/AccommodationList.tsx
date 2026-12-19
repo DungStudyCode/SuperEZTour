@@ -1,3 +1,4 @@
+import {ProductIdentity} from './WebsiteControls';
 import {DeleteProduct} from './Lifecycle';
 import { priceFallback } from '@superez/contracts/marketplace';
 import { useEffect, useRef, useState } from 'react';
@@ -265,7 +266,7 @@ export function AccommodationList() {
             value={searchInput}
             maxLength={120}
             aria-label={t('Tìm theo tên hoặc mã', '이름 또는 코드 검색')}
-            placeholder={t('Tìm theo tên hoặc mã…', '숙소명 또는 코드 검색…')}
+            placeholder={t('Tên, mã sản phẩm hoặc UUID', '숙소명, 상품 코드 또는 UUID')}
             onChange={event => {
               const value = event.target.value;
               setSearchInput(value);
@@ -406,7 +407,7 @@ export function AccommodationList() {
                             )}
                             {row.productCode && <>
                               <span className={css.metaDot} aria-hidden="true">·</span>
-                              <span>{row.productCode}</span>
+                              <ProductIdentity record={row}/>
                             </>}
                             {row.needsReview && <span className={css.reviewTag}>{t('Cần hoàn thiện', '검토 필요')}</span>}
                           </div>

@@ -1289,6 +1289,7 @@ export default function MyTrip() {
                                       className="mt-catalog-row__title"
                                     >
                                       {product.name[locale]}
+                                      {product.productCode && <small style={{display:"block"}}>{product.productCode}</small>}
                                     </Link>
                                     <div className="mt-catalog-row__sub">
                                       <span>{getCategoryName(product.categoryId, product)}</span>
@@ -1434,6 +1435,8 @@ export default function MyTrip() {
                                         )}
                                       </h3>
 
+                                      {(check?.result?.productCode || item.displaySnapshot?.productCode) &&
+                                        <small>{check?.result?.productCode || item.displaySnapshot.productCode}</small>}
                                       <p className="mt-hcard__config-summary">
                                         {check?.result?.stay && [check.result.stay[locale],check.result.occasion[locale],''].join(' · ')}
                                         {check?.result?.packageTitle && check.result.packageTitle[locale]+' · '}

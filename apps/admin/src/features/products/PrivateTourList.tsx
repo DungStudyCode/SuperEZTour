@@ -1,3 +1,4 @@
+import {ProductIdentity} from './WebsiteControls';
 import {DeleteProduct} from './Lifecycle';
 import { marketPrice } from '@superez/contracts/marketplace';
 import {readInventory,type InventoryPage} from './drafts';
@@ -180,7 +181,7 @@ export function PrivateTourList(){
       </div>
       <div className={css.tourToolbar}>
         <form onSubmit={event=>{event.preventDefault();change('q',search.trim());}}>
-          <label>{t('Tên tour','투어 이름')}<input type="search" value={search} maxLength={120} onChange={event=>setSearch(event.target.value)}/></label>
+          <label>{t('Tên, mã tour hoặc UUID','투어명, 코드 또는 UUID')}<input type="search" value={search} maxLength={120} onChange={event=>setSearch(event.target.value)}/></label>
           <button>{t('Tìm','검색')}</button>
         </form>
         {selector('destination',t('Điểm đến','여행지'),places)}
@@ -221,7 +222,7 @@ export function PrivateTourList(){
               {row.needsReview&&<small>{t('Cần hoàn thiện','검토 필요')}</small>}</span></>;
             return <tr key={row.id}><td><input type="checkbox" aria-label={t('Chọn ','선택 ')+name(row)}
               checked={selected.has(row.id)} onChange={event=>toggle([row],event.target.checked)}/></td>
-              <td>{row.editable?<Link className={css.tourProduct} to={edit} state={editorState}>{title}</Link>:<span className={css.tourProduct}>{title}</span>}</td>
+              <td>{row.editable?<Link className={css.tourProduct} to={edit} state={editorState}>{title}</Link>:<span className={css.tourProduct}>{title}</span>}<ProductIdentity record={row}/></td>
               <td>{label(places,row.destination)}{row.additionalDestinations?.length?` (+${row.additionalDestinations.length})`:''}</td><td>{duration(row)}</td><td>{price(row)}</td>
               <td><span className={css.status} data-value={row.publication}>{label(options.publication,row.publication)}</span></td>
               <td><span className={css.status} data-value={row.salesStatus}>{label(options.sales,row.salesStatus)}</span></td>

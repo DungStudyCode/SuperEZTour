@@ -245,6 +245,7 @@ export default function ProductDetailFoundation({
       </div>
       <div className="pd-title-mask">
         <h1>{activeProduct.name[locale]}</h1>
+        {activeProduct.productCode && <small>{tr("상품 코드","Mã sản phẩm")} · {activeProduct.productCode}</small>}
       </div>
       {metaItems.length > 0 && (
         <>

@@ -65,7 +65,7 @@
       },
       "reference": {
         "type": "string",
-        "pattern": "^SEZ-[A-F0-9]{32}$"
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{1,39}$"
       },
       "assigneeId": {
         "type": "string",
@@ -437,6 +437,7 @@
         "additionalProperties": false,
         "properties": {
           "productId": { "type": "string" },
+          "productCode": { "type": "string" },
           "slug": { "type": "string" },
           "revision": { "type": "integer" },
           "name": { "type": "object", "properties": { "ko": { "type": "string" }, "vi": { "type": "string" } } },

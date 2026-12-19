@@ -1,3 +1,4 @@
+import {ProductIdentity} from './WebsiteControls';
 import {Lifecycle,DeleteProduct} from './Lifecycle';
 import {GolfList} from './golf/Golf';
 import {HoneymoonList} from './Honeymoon';
@@ -73,7 +74,7 @@ function DraftList({category}:{category?:string}){
       <form className="actions pad" onSubmit={event=>{
         event.preventDefault();setSearch(String(new FormData(event.currentTarget).get('q')??'').trim());setPage(1);
       }}>
-        <label>{t('Tìm theo tên hoặc slug','상품명 또는 슬러그 검색')}<input name="q" type="search" maxLength={120}/></label><button>{t('Tìm','검색')}</button>
+        <label>{t('Tên, mã sản phẩm hoặc UUID','상품명, 상품 코드 또는 UUID')}<input name="q" type="search" maxLength={120}/></label><button>{t('Tìm','검색')}</button>
         <label>{t('Sắp xếp','정렬')}<select value={sort} onChange={event=>{setSort(event.target.value);setPage(1);}}>
           <option value="recent">{t('Mới cập nhật','최근 수정순')}</option><option value="oldest">{t('Cũ nhất','오래된 순')}</option><option value="slug">{t('Slug A–Z','슬러그 A–Z')}</option>
         </select></label>
@@ -96,7 +97,7 @@ function DraftList({category}:{category?:string}){
                 <span>{item.nameVi||item.nameKo||item.slug}</span>
               </Link>:<span>{item.coverUrl&&<img src={adminMediaUrl(item.coverUrl)} alt="" width="64" height="42" loading="lazy" style={{objectFit:'cover'}}/>}
                 {item.nameVi||item.nameKo||item.slug}</span>}
-              {item.needsReview&&<small>{t('Cần hoàn thiện','검토 필요')}</small>}
+              <ProductIdentity record={item}/>{item.needsReview&&<small>{t('Cần hoàn thiện','검토 필요')}</small>}
               </div>
             </td>
             <td>{titleFor(marketCategory(item))}</td><td>{item.destination}</td><td>{displayPrice(item)}</td>

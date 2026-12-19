@@ -36,6 +36,7 @@ export function createItem(product, destinationId, configuration = { kind: produ
     observedProductRevision: product.revision,
     displaySnapshot: {
       slug: product.slug,
+      productCode: product.productCode,
       name: product.name,
       coverUrl: extractCoverUrl(product),
     },
@@ -52,6 +53,15 @@ export async function refreshItem(item, signal, currency) {
       item.destinationId,
       signal
     );
+    const result = await evaluateItem(item, signal, currency, product);
+    return product.productCode ? {...result, productCode: product.productCode} : result;
+  } catch (error) {
+    if (error.name === 'AbortError') throw error;
+    return { state: [404, 422].includes(error.status) ? 'UNAVAILABLE' : 'UNVERIFIED' };
+  }
+}
+
+async function evaluateItem(item, signal, currency, product) {
     const coverUrl = extractCoverUrl(product);
     if (product.categoryId !== item.categoryId || product.revision !== item.observedProductRevision) {
       return {
@@ -147,8 +157,5 @@ export async function refreshItem(item, signal, currency) {
       pricingRevision: data.revision,
       coverUrl,
     };
-  } catch (error) {
-    if (error.name === 'AbortError') throw error;
-    return { state: [404, 422].includes(error.status) ? 'UNAVAILABLE' : 'UNVERIFIED' };
-  }
+
 }

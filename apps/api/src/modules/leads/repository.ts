@@ -40,8 +40,8 @@ export async function persistLead(pool: Pool, input: LeadRequest, attempt: strin
     if (input.privateTour) {
       const { productId, slug, childAges, packageId, surchargeIds } = input.privateTour;
       const { rows: [product] } = await db.query<{
-        name_ko:string; name_vi:string; revision:number; configuration:TourPricing;
-      }>(`SELECT p.name_ko,p.name_vi,q.revision,q.configuration
+        product_code:string; name_ko:string; name_vi:string; revision:number; configuration:TourPricing;
+      }>(`SELECT p.product_code,p.name_ko,p.name_vi,q.revision,q.configuration
         FROM superez_catalog.public_private_tour_pricing q
         JOIN superez_catalog.published_products p ON p.slug=q.slug AND p.revision=q.revision
         WHERE p.id=$1 AND p.slug=$2 AND $3=ANY(p.destination_ids)`,
@@ -53,7 +53,7 @@ export async function persistLead(pool: Pool, input: LeadRequest, attempt: strin
       try {
         const estimate=estimateTourPricing(marketPricing(configuration,input.privateTour.currency ?? (entry.locale==="ko"?"KRW":"VND"),await currencyPolicy(db)),{adults,childAges,departureDate,packageId,surchargeIds},true);
         tourSnapshot={
-          productId,slug,revision:product.revision,name:{ko:product.name_ko,vi:product.name_vi},
+          productId,productCode:product.product_code,slug,revision:product.revision,name:{ko:product.name_ko,vi:product.name_vi},
           adults,childAges,departureDate,packageId,surchargeIds,
           package: configuration.packages?.filter(item=>item.id===packageId)
             .map(item=>({id:item.id,name:{ko:item.nameKo,vi:item.nameVi}}))[0] ?? null,

@@ -1,11 +1,30 @@
 import {useEffect,useState,useId} from 'react';
 import {useQuery} from '@tanstack/react-query';
-import {CheckCircle2,AlertCircle,Home,MapPin,Store,EyeOff,Pause,Globe} from 'lucide-react';
+import {Copy,ExternalLink,CheckCircle2,AlertCircle,Home,MapPin,Store,EyeOff,Pause,Globe} from 'lucide-react';
 import {useSession} from '../../app/session';
 import {useLocale} from '../../app/locale';
 import './websiteControls.css';
 
-type RecordState={publication?:string;salesStatus?:string;id?:string;revision?:number};
+export function ProductIdentity({record,detail=false}:{record:RecordState;detail?:boolean}){
+  const {t}=useLocale();
+  const [result,setResult]=useState('');
+  useEffect(()=>{if(result){const timer=setTimeout(()=>setResult(''),2200);return ()=>clearTimeout(timer)}},[result]);
+  const href=detail&&record.publication==='published'&&record.slug?'/marketplace/products/'+encodeURIComponent(record.slug):null;
+  async function copy(text:string){
+    try{await navigator.clipboard.writeText(text);setResult(t('Đã sao chép','복사 완료'))}
+    catch{setResult(t('Không thể sao chép','복사 실패'))}
+  }
+  if(!record.productCode&&!href)return null;
+  return <span className="sez-identity">
+    {record.productCode&&<button type="button" title={t('Sao chép mã sản phẩm','상품 코드 복사')} onClick={()=>void copy(record.productCode!)}>
+      <Copy size={13}/>{record.productCode}</button>}
+    {href&&<><a href={href} target="_blank" rel="noopener noreferrer"><ExternalLink size={13}/>{t('Xem sản phẩm','상품 보기')}</a>
+      <button type="button" onClick={()=>void copy(new URL(href,location.origin).href)}><Copy size={13}/>{t('Sao chép liên kết','링크 복사')}</button></>}
+    {result&&<small role="status">{result}</small>}
+  </span>
+}
+
+type RecordState={productCode?:string|null;slug?:string;publication?:string;salesStatus?:string;id?:string;revision?:number};
 type Action='publish'|'resume'|'pause'|'hide';
 const labels:Record<string,[string,string]>={
   published:['Công khai','공개'],draft:['Nháp','초안'],unpublished:['Đã ẩn','비공개'],archived:['Lưu trữ','보관'],
@@ -31,13 +50,13 @@ export function WebsiteActions({record,inquiry,disabled,dirty,onAction,displayOn
   const {t}=useLocale();
   const published=record.publication==='published',active=published&&['open','inquiry'].includes(record.salesStatus||'');
   if(record.publication==='archived')return null;
-  return <div className="sez-publish">
+  return <><ProductIdentity record={record} detail/><div className="sez-publish">
     {!active&&!(displayOnly&&published)&&<button type="button" className="primary" disabled={disabled||(published&&dirty)}
       onClick={()=>onAction(published?'resume':'publish')}><Globe size={15}/>
       {published?(inquiry?t('Nhận tư vấn trở lại','상담 재개'):t('Mở bán lại','판매 재개')):displayOnly?t('Công khai','공개'):inquiry?t('Công khai & nhận tư vấn','공개 및 상담 접수'):t('Công khai & mở bán','공개 및 판매 시작')}</button>}
     {active&&<button type="button" disabled={disabled||dirty} onClick={()=>onAction('pause')}><Pause size={14}/>{record.salesStatus==='inquiry'?t('Tạm ngừng tư vấn','상담 일시 중지'):t('Tạm ngừng bán','판매 일시 중지')}</button>}
     {published&&<button type="button" disabled={disabled||dirty} onClick={()=>onAction('hide')}><EyeOff size={14}/>{t('Ẩn sản phẩm','상품 숨기기')}</button>}
-  </div>
+  </div></>
 }
 export function WebsiteChannels({value,change,locked,homepage=false}:{value:string[];change:(keys:string[])=>void;locked?:boolean;homepage?:boolean}){
   const {t}=useLocale();

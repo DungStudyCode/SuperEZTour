@@ -23,7 +23,7 @@ export function dailyManagement(raw:unknown,live:boolean){
   return {destination:key(x.destination,'destination'),name:pair(x.name,'name',live,180),summary:pair(x.summary,'summary',live,500),overview:pair(x.overview,'overview',live,5000),
     gallery,coverId,placements,dailyTour:daily,internalNotes:text(x.internalNotes,'internalNotes',2000)};
 }
-const base=`SELECT p.name_ko,p.name_vi,p.summary_ko,p.summary_vi,p.overview_ko,p.overview_vi,p.primary_destination_id,p.duration_minutes,p.cover_url,p.id,p.slug,p.category_id AS "categoryId",p.publication,p.sales_status AS "salesStatus",p.revision,d.document FROM superez_catalog.products p LEFT JOIN superez_catalog.daily_tour_management d ON d.product_id=p.id WHERE (d.product_id IS NOT NULL OR (p.category_id IN ('experiences','private-tours') AND p.service_format IN ('day','half-day'))) AND NOT p.illustrative AND p.publication<>'archived'`;
+const base=`SELECT p.name_ko,p.name_vi,p.summary_ko,p.summary_vi,p.overview_ko,p.overview_vi,p.primary_destination_id,p.duration_minutes,p.cover_url,p.id,p.product_code AS "productCode",p.slug,p.category_id AS "categoryId",p.publication,p.sales_status AS "salesStatus",p.revision,d.document FROM superez_catalog.products p LEFT JOIN superez_catalog.daily_tour_management d ON d.product_id=p.id WHERE (d.product_id IS NOT NULL OR (p.category_id IN ('experiences','private-tours') AND p.service_format IN ('day','half-day'))) AND NOT p.illustrative AND p.publication<>'archived'`;
 export async function dailyList(db:DB){
   const {rows}=await db.query(base+' ORDER BY p.updated_at DESC');
   const policy=await currencyPolicy(db);
@@ -31,7 +31,7 @@ export async function dailyList(db:DB){
     const tour=document?.dailyTour;
     const adult=tour?.tiers.filter((v:any)=>v.active&&v.role==='adult'&&v.price.amount!=null)
       .sort((a:any,b:any)=>a.price.amount-b.price.amount)[0];
-    return {id:r.id,slug:r.slug,publication:r.publication,salesStatus:r.salesStatus,revision:r.revision,
+    return {id:r.id,productCode:r.productCode,slug:r.slug,publication:r.publication,salesStatus:r.salesStatus,revision:r.revision,
       name:document?.name??{ko:r.name_ko,vi:r.name_vi},destination:document?.destination??r.primary_destination_id,
       durationMinutes:tour?.durationMinutes??r.duration_minutes,coverId:document?.coverId??r.cover_url?.match(/[a-f0-9]{64}$/)?.[0],
       prices:adult?publicDailyTour(tour,policy).marketPrices?.[adult.key]:null};
@@ -79,7 +79,7 @@ export async function dailyRead(db:DB,id:string,preview=false){
         faq:content.filter(c=>c.kind==='faq').map((c,i)=>({key:'faq-'+i,question:{ko:c.heading_ko,vi:c.heading_vi},answer:{ko:c.body_ko,vi:c.body_vi}})),highlights:lines('highlight'),includes:lines('included'),excludes:lines('excluded')}};
   }
   const d=dailyManagement(r.document,false);
-  if(!preview)return {id:r.id,slug:r.slug,categoryId:r.categoryId,publication:r.publication,salesStatus:r.salesStatus,revision:r.revision,document:{...d,dailyTour:{...d.dailyTour,tiers:d.dailyTour.tiers.map(t=>({...t,profit:t.cost!=null&&t.price.amount!=null?t.price.amount-t.cost:null})),pickupZones:d.dailyTour.pickupZones.map(z=>({...z,profit:z.cost!=null&&z.price.amount!=null?z.price.amount-z.cost:null}))}}};
+  if(!preview)return {id:r.id,productCode:r.productCode,slug:r.slug,categoryId:r.categoryId,publication:r.publication,salesStatus:r.salesStatus,revision:r.revision,document:{...d,dailyTour:{...d.dailyTour,tiers:d.dailyTour.tiers.map(t=>({...t,profit:t.cost!=null&&t.price.amount!=null?t.price.amount-t.cost:null})),pickupZones:d.dailyTour.pickupZones.map(z=>({...z,profit:z.cost!=null&&z.price.amount!=null?z.price.amount-z.cost:null}))}}};
   const media=d.gallery.map(a=>({id:a.id,kind:'image',url:'/api/v1/admin/catalog/media/'+a.id,alt:a.alt,caption:a.caption}));
   return {id,slug:r.slug,categoryId:r.categoryId,serviceFormat:'day',revision:r.revision,name:d.name,summary:d.summary,overview:d.overview,destinationIds:[d.destination],media,cover:media.find(a=>a.id===d.coverId),dailyTour:publicDailyTour(d.dailyTour,await currencyPolicy(db)),salesStatus:r.salesStatus};
 }

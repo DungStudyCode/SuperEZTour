@@ -23,7 +23,7 @@ const body=(r:FastifyRequest)=>r.body as Record<string,string|undefined>;
 const query=(r:FastifyRequest)=>r.query as Input;
 const scopeKey=(p:Principal,values:unknown)=>JSON.stringify([p.id,p.role,values]);
 
-export function registerManagedLeadRoutes(route:LeadRoute,pool:Pool,key:Buffer,customerPool?:Pool) {
+export function registerManagedLeadRoutes(route:LeadRoute,pool:Pool,key:Buffer,customerPool?:Pool,catalogPool:Pool=pool) {
   const buckets=new Map<string,{count:number,until:number}>();
   function disclosureLimit(actor:string,id:string) {
     const now=Date.now();
@@ -51,16 +51,22 @@ export function registerManagedLeadRoutes(route:LeadRoute,pool:Pool,key:Buffer,c
     const {start,end}=dateWindow(q.from,q.to);
     const scope=scopeKey(p,['list',q.status,q.destination,q.reference,q.from,q.to,assigned,q.assigneeId,direction]);
     const after=decodeCursor(key,scope,q.cursor);
+    // The CRM connection has no catalog grants. Resolve the exact code through the catalog pool.
+    const productId=q.reference?(await catalogPool.query('SELECT id FROM superez_catalog.products WHERE lower(product_code)=lower($1)',[q.reference])).rows[0]?.id:null;
     const {rows}=await pool.query(`${scopedCte}
       SELECT ${summaryColumns} FROM scoped l ${maskedJoin}
       WHERE ($5::text IS NULL OR l.status=$5) AND ($6::text IS NULL OR l.destination_id=$6)
-        AND ($7::text IS NULL OR l.public_reference=$7)
+        AND ($7::text IS NULL OR l.public_reference=$7 OR EXISTS (
+          SELECT 1 FROM jsonb_array_elements(
+            coalesce(l.preferences->'myTrip'->'items','[]'::jsonb) ||
+            jsonb_build_array(l.preferences->'privateTour')) item
+          WHERE item->>'productId'=$15::text OR lower(item->>'productCode')=lower($7)))
         AND ($8::timestamptz IS NULL OR (l.received_at >= $8 AND l.received_at < $9))
         AND ($10='all' OR ($10='mine' AND l.assignee_id=$1) OR ($10='unassigned' AND l.assignee_id IS NULL))
         AND ($11::timestamptz IS NULL OR (l.received_at,l.id) ${comparison} ($11,$12::uuid))
         AND ($14::uuid IS NULL OR l.assignee_id=$14)
       ORDER BY l.received_at ${direction},l.id ${direction} LIMIT $13`,
-    [...actorParams(p),q.status??null,q.destination??null,q.reference??null,start,end,assigned,after?.stamp??null,after?.id??null,size+1,q.assigneeId??null]);
+    [...actorParams(p),q.status??null,q.destination??null,q.reference??null,start,end,assigned,after?.stamp??null,after?.id??null,size+1,q.assigneeId??null,productId??null]);
     const last=rows[size-1];
     return {items:rows.slice(0,size).map(summary),nextCursor:rows.length>size?encodeCursor(key,scope,{stamp:last.received_at,id:last.id}):null};
   });
@@ -69,6 +75,12 @@ export function registerManagedLeadRoutes(route:LeadRoute,pool:Pool,key:Buffer,c
     const {rows:[l]}=await pool.query(`${scopedCte} SELECT ${detailColumns} FROM scoped l ${detailJoin} WHERE l.id=$5`,
       [...actorParams(p),leadId(r)]);
     if(!l)throw new ApiError(404,'LEAD_NOT_FOUND');
+    const products=[l.preferences?.privateTour,...(l.preferences?.myTrip?.items??[])].filter(item=>item?.productId&&!item.productCode);
+    if(products.length){
+      const {rows}=await catalogPool.query('SELECT id,product_code FROM superez_catalog.products WHERE id::text=ANY($1::text[])',[products.map(item=>item.productId)]);
+      const codes=new Map(rows.map(row=>[row.id,row.product_code]));
+      for(const item of products)if(codes.has(item.productId))item.productCode=codes.get(item.productId);
+    }
     if(customerPool&&p.role==='ADMIN') {
       const {rows:[relation]}=await customerPool.query('SELECT customer_id FROM superez_customer.consultations WHERE lead_id=$1',[leadId(r)]);
       if(relation)return {...detail(l,p),customerId:relation.customer_id};

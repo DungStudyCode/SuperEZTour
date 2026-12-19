@@ -483,7 +483,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
         sessionDigest:scopedDigest(identity!.token, requestOrigins.get(request)),restricted:identity!.restricted,
       }));
     };
-    registerManagedLeadRoutes(managedRoute,leads.pool,leads.key,customerPool);
+    registerManagedLeadRoutes(managedRoute,leads.pool,leads.key,customerPool,pool);
     if (leads.notificationsEnabled) registerNotifications(app,managedRoute,leads.pool,leads.key);
   }
 

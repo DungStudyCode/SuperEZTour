@@ -1,4 +1,4 @@
-import {WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
+import {ProductIdentity,WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
 import {MediaScope} from '../media/mediaQuery';
 import {ExtraActions} from '../Lifecycle';
 import {MarketFields,type Market} from '../MarketPricing';
@@ -25,8 +25,8 @@ type Doc={destination:string;name:Pair;summary:Pair;overview:Pair;gallery:Photo[
  location:{address:Pair;locationNote:Pair};facilities:Amenity[];packages:Deal[];
  commonExclusions:Pair[];servicePolicy:{title:Pair;description:Pair}[]}};
 type Status='draft'|'published'|'unpublished';
-type RecordData={salesStatus?:string;id?:string;slug?:string;publication:Status;revision?:number;document:Doc};
-type Row={id:string;revision:number;name:Pair;publication:Status;destination:string;coverId:string;holes:number;par:number;packages:number;minimum:number};
+type RecordData={productCode?:string;salesStatus?:string;id?:string;slug?:string;publication:Status;revision?:number;document:Doc};
+type Row={id:string;productCode?:string;revision:number;name:Pair;publication:Status;destination:string;coverId:string;holes:number;par:number;packages:number;minimum:number};
 const path='/catalog/golf',home='/products/golf',img=(id:string)=>'/api/v1/admin/catalog/media/'+id;
 const pair=(vi='',ko='')=>({vi,ko});
 const presets=[
@@ -52,7 +52,7 @@ export function GolfList(){
  const [q,query]=useState(''),[dest,filter]=useState(''),[status,set]=useState(''),[busy,lock]=useState(false),[error,report]=useState<unknown>();
  const data=useQuery({queryKey:['golf',l],queryFn:({signal})=>api.get<{items:Row[]}>(path,'golf',signal)});
  const items=data.data?.items.filter(x=>(!dest||x.destination===dest)&&(!status||status===x.publication)&&
-   (x.name.vi+' '+x.name.ko).toLowerCase().includes(q.trim().toLowerCase()))||[];
+   [x.name.vi,x.name.ko,x.id,x.productCode].join(' ').toLowerCase().includes(q.trim().toLowerCase()))||[];
  async function apply(row:Row,copy:boolean){
    if(!copy&&!confirm(t('Ẩn sân này khỏi website?','이 상품을 숨길까요?')))return;
    lock(true);report(null);
@@ -73,7 +73,7 @@ export function GolfList(){
  <Link to="/settings/currency">{t("Cài đặt tỷ giá","환율 설정")}</Link>
  <section>
  <div className="ag-toolbar">
- <div className="g3-search"><Search size={17}/><input type="search" aria-label={t('Tìm sân','골프장 검색')} placeholder={t('Tìm tên sân bằng tiếng Việt hoặc tiếng Hàn','골프장 이름 검색')} value={q} onChange={e=>query(e.target.value)}/></div>
+ <div className="g3-search"><Search size={17}/><input type="search" aria-label={t('Tìm sân','골프장 검색')} placeholder={t('Tên sân, mã sản phẩm hoặc UUID','골프장명, 상품 코드 또는 UUID')} value={q} onChange={e=>query(e.target.value)}/></div>
  <select value={dest} aria-label={t('Điểm đến','지역')} onChange={e=>filter(e.target.value)}><option value="">{t('Tất cả điểm đến','전체 지역')}</option><Destinations/></select>
  <button title={t('Làm mới','새로고침')} onClick={()=>void data.refetch()}><RefreshCw size={16}/></button></div>
  <div className="ag-filters">{['','published','draft','unpublished'].map(id=><button key={id} aria-pressed={status===id} onClick={()=>set(id)}>{id?statusNames[id as Status][l]:t('Tất cả','전체')} <span>{data.data?.items.filter(x=>!id||x.publication===id).length??0}</span></button>)}</div>
@@ -81,7 +81,7 @@ export function GolfList(){
  {data.isPending?<StateView kind="loading"/>:data.isError?<div className="ag-empty"><ErrorMessage error={data.error}/><button onClick={()=>void data.refetch()}>{t('Thử lại','다시 시도')}</button></div>:!items.length?
  <div className="ag-empty"><Flag size={32}/><h3>{t('Không tìm thấy sân Golf','검색 결과가 없습니다')}</h3><button onClick={()=>{set('');query('');filter('')}}>{t('Xóa bộ lọc','필터 초기화')}</button></div>:
  <div className="scroll-table"><table><thead><tr>{[t('Sân Golf','골프장'),t('Thông số','코스'),t('Gói dịch vụ','패키지'),t('Giá từ / golfer','1인 최저가'),t('Trạng thái','상태'),t('Thao tác','작업')].map(v=><th key={v}>{v}</th>)}</tr></thead>
- <tbody>{items.map(x=><tr key={x.id}><td><Link className="ag-course" to={home+'/'+x.id}>{x.coverId?<img src={img(x.coverId)} alt=""/>:<Flag/>}<div><b>{x.name[l]||x.name.vi||x.name.ko||t('Chưa đặt tên','제목 없음')}</b><small><MapPin size={13}/>{locationNames[x.destination]?.[l]||x.destination}</small></div></Link></td>
+ <tbody>{items.map(x=><tr key={x.id}><td><Link className="ag-course" to={home+'/'+x.id}>{x.coverId?<img src={img(x.coverId)} alt=""/>:<Flag/>}<div><b>{x.name[l]||x.name.vi||x.name.ko||t('Chưa đặt tên','제목 없음')}</b><small><MapPin size={13}/>{locationNames[x.destination]?.[l]||x.destination}</small></div></Link><ProductIdentity record={x}/></td>
  <td>{x.holes||'—'} {t('hố','홀')}<small>Par {x.par||'—'}</small></td><td>{x.packages}</td><td><strong>{currency(x.minimum)}</strong></td><td><span className={'ag-state '+x.publication}>{statusNames[x.publication][l]}</span></td>
  <td><div className="ag-tools"><ExtraActions id={x.id} published={x.publication==="published"}/><Link to={home+'/'+x.id}><Pencil size={15}/>{t('Chỉnh sửa','수정')}</Link><a href={preview(x.id,l)} title={t('Xem trước','미리보기')} target="_blank" rel="noreferrer"><Eye size={17}/></a>
  <button title={t('Nhân bản','복제')} disabled={busy} onClick={()=>apply(x,true)}><Copy size={16}/></button>{x.publication==='published'&&<button title={t('Ẩn sản phẩm','숨기기')} disabled={busy} onClick={()=>apply(x,false)}><EyeOff size={16}/></button>}</div></td></tr>)}</tbody></table></div>}

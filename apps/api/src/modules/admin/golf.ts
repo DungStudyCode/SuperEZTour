@@ -95,7 +95,7 @@ export function golfDocument(raw:unknown,live:boolean){
 }
 
 type DB=Pick<PoolClient,'query'>;
-const base="SELECT p.id,p.slug,p.publication,p.sales_status AS \"salesStatus\",p.revision,g.document FROM superez_catalog.products p JOIN superez_catalog.golf_management g ON p.id=g.product_id WHERE p.category_id='golf' AND NOT p.illustrative";
+const base="SELECT p.id,p.product_code AS \"productCode\",p.slug,p.publication,p.sales_status AS \"salesStatus\",p.revision,g.document FROM superez_catalog.products p JOIN superez_catalog.golf_management g ON p.id=g.product_id WHERE p.category_id='golf' AND NOT p.illustrative";
 export async function golfList(db:DB){
   const {rows}=await db.query(base+" ORDER BY p.updated_at DESC");
   return {items:rows.map(({document,...row})=>{

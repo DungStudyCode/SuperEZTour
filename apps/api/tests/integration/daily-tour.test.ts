@@ -27,7 +27,7 @@ test('Daily Tour isolated PostgreSQL: migration, edit, projection, revision, inq
   let runtime:pg.Pool|undefined;
   let app:Awaited<ReturnType<typeof buildApp>>|undefined;
   try{
-    const migrations=await migrate(pool);assert.equal(migrations.at(-1),'045_distribution.sql');assert.deepEqual(await migrate(pool),[]);
+    const migrations=await migrate(pool);assert.equal(migrations.at(-1),'046_product_identity.sql');assert.deepEqual(await migrate(pool),[]);
     const actor=await bootstrap(pool,'daily@example.test','Synthetic Daily',randomUUID()+'Aa1!');
     const d=dailyFixture();
     await pool.query("INSERT INTO superez_catalog.media_assets(id,mime,width,height,byte_size,filename,created_by) VALUES($1,'image/png',100,100,100,$2,$3)",[d.coverId,d.coverId+'.png',actor]);
