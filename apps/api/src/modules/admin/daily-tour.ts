@@ -84,7 +84,7 @@ export async function dailyRead(db:DB,id:string,preview=false){
   return {id,slug:r.slug,categoryId:r.categoryId,serviceFormat:'day',revision:r.revision,name:d.name,summary:d.summary,overview:d.overview,destinationIds:[d.destination],media,cover:media.find(a=>a.id===d.coverId),dailyTour:publicDailyTour(d.dailyTour,await currencyPolicy(db)),salesStatus:r.salesStatus};
 }
 export async function dailyPreviewEstimate(db:DB,id:string,raw:unknown){const r=await dailyRead(db,id),x=object(raw);if(x.revision!==r.revision)throw new ApiError(409,'STALE_REVISION');return estimateDaily(dailyManagement(r.document,false).dailyTour,x.configuration,r.revision,await currencyPolicy(db))}
-export async function saveDaily(db:PoolClient,actor:string,raw:unknown){
+export async function prepareDaily(db:PoolClient,raw:unknown){
   const x=object(raw),id=x.id?text(x.id,'id'):randomUUID(),publication=text(x.publication,'publication'),salesStatus=text(x.salesStatus,'salesStatus');
   if(!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))invalid('id');
   if(!['draft','published','unpublished'].includes(publication)||!['open','inquiry','closed'].includes(salesStatus))invalid('publication');
@@ -101,12 +101,16 @@ export async function saveDaily(db:PoolClient,actor:string,raw:unknown){
   const d=dailyManagement(document,publication==='published');
   if(!(await db.query('SELECT id FROM superez_catalog.destinations WHERE id=$1',[d.destination])).rowCount)invalid('destination');
   const ids=d.gallery.map(a=>a.id);if(ids.length&&(await db.query("SELECT id FROM superez_catalog.media_assets WHERE id=ANY($1::text[]) AND mime LIKE 'image/%'",[ids])).rowCount!==ids.length)invalid('gallery');
+  return {x,id,publication,salesStatus,d};
+}
+export async function saveDaily(db:PoolClient,actor:string,raw:unknown){
+  const {x,id,publication,salesStatus,d}=await prepareDaily(db,raw);
   if(x.id){const {rows:[old]}=await db.query(base+' AND p.id=$1 FOR UPDATE OF p',[id]);if(!old||old.revision!==x.revision)throw new ApiError(409,'STALE_REVISION')}
   else await db.query("INSERT INTO superez_catalog.products(id,category_id,slug,primary_destination_id) VALUES($1,'experiences',$2,$3)",[id,'daily-tour-'+id,d.destination]);
   const tiers=d.dailyTour.tiers.filter(t=>t.active&&t.role==='adult'&&t.price.amount!=null),minimum=tiers.length?Math.min(...tiers.map(t=>t.price.amount!)):null;
   const cover=d.gallery.find(a=>a.id===d.coverId),prefix='/api/v1/catalog/media/';
   const {rows:[saved]}=await db.query(`UPDATE superez_catalog.products SET name_ko=$2,name_vi=$3,summary_ko=$4,summary_vi=$5,overview_ko=$6,overview_vi=$7,
-    primary_destination_id=$8,publication=$9,sales_status=$10,first_published_at=coalesce(first_published_at,CASE WHEN $9='published' THEN now() END),
+    primary_destination_id=$8,publication=$9,channels_configured=true,sales_status=$10,first_published_at=coalesce(first_published_at,CASE WHEN $9='published' THEN now() END),
     verified_at=CASE WHEN $9='published' THEN now() ELSE verified_at END,price_currency='VND',price_amount=$11::integer,
     price_mode=CASE WHEN $11::integer IS NULL THEN 'quote-only' ELSE 'starting' END,price_unit=CASE WHEN $11::integer IS NULL THEN NULL ELSE 'person' END,
     price_group_size=NULL,cover_url=$12,cover_alt_ko=$13,cover_alt_vi=$14,service_format=$15,duration_minutes=$16 WHERE id=$1 RETURNING revision`,
@@ -120,8 +124,8 @@ export async function saveDaily(db:PoolClient,actor:string,raw:unknown){
   await db.query('DELETE FROM superez_catalog.product_media WHERE product_id=$1',[id]);
   for(const [i,a] of d.gallery.entries())await db.query(`INSERT INTO superez_catalog.product_media(id,product_id,kind,url,alt_ko,alt_vi,position,asset_id,caption_ko,caption_vi)
     VALUES($1,$2,'image',$3,$4,$5,$6,$7,$8,$9)`,[previous.rows.find(r=>r.asset_id===a.id)?.id??randomUUID(),id,prefix+a.id,a.alt.ko||d.name.ko,a.alt.vi||d.name.vi,i,a.id,a.caption.ko||null,a.caption.vi||null]);
-  await db.query("DELETE FROM superez_catalog.product_placements WHERE product_id=$1 AND placement IN ('marketplace','destination')",[id]);
-  for(const p of d.placements)await db.query('INSERT INTO superez_catalog.product_placements(product_id,placement,position) VALUES($1,$2,0)',[id,p]);
+  await db.query("DELETE FROM superez_catalog.product_placements WHERE product_id=$1 AND placement IN ('marketplace','destination') AND NOT (placement=ANY($2::text[]))",[id,d.placements]);
+  for(const p of d.placements)await db.query('INSERT INTO superez_catalog.product_placements(product_id,placement,position) VALUES($1,$2,0) ON CONFLICT DO NOTHING',[id,p]);
   await db.query('INSERT INTO superez_catalog.admin_product_audit(product_id,revision,actor_id,action) VALUES($1,$2,$3,$4)',[id,saved.revision,actor,!x.id?'created':publication==='published'?'published':'updated']);
   const starting=tiers.find(t=>t.price.amount===minimum);
   if(starting){

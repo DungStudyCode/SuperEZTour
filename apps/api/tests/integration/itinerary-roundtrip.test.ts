@@ -81,11 +81,101 @@ test('Itinerary API round trip in disposable PostgreSQL',async()=>{
   const invalid=await rejected({...fields,revision:saved.revision});
   assert.ok(invalid.json().error.fields.some((issue:{path:string;code:string})=>issue.path==='itinerary.days.2.activities.1.titleVi'&&issue.code==='TOO_LONG'));
   assert.equal((await request(path)).json().revision,saved.revision);
+  const status=(await request(path+'/website-status')).json();
+  assert.ok(status.issues.includes('cover'));
+  const rejectedPublish=await rejected({...fields,itinerary:read.itinerary,publishNow:true,revision:read.revision});
+  assert.equal(rejectedPublish.statusCode,422);
+  assert.equal((await request(path)).json().revision,read.revision);
+  const publishInput={...fields,itinerary:read.itinerary,overviewVi:'Test',overviewKo:'Test',summaryVi:'Test',summaryKo:'Test',
+    serviceFormat:'multi-day',durationMinutes:5760,durationNights:3,coverAssetId:ids[0],placements:['marketplace','destination'],publishNow:true,revision:read.revision};
+  const live=(await request(path,publishInput,'PATCH')).json();
+  assert.equal(live.publication,'published');
+  assert.equal(live.salesStatus,'open');
+  const publicPath='/api/v1/catalog/products/'+slug;
+  assert.equal((await request(publicPath)).json().salesStatus,'open');
+  const transitions=admin+'products/'+id;
+  const pause=(await request(transitions+'/sales',{revision:live.revision,active:false})).json();
+  assert.equal(pause.publication,'published');
+  assert.equal((await request(publicPath)).json().salesStatus,'closed');
+  const resumed=(await request(transitions+'/sales',{revision:pause.revision,active:true})).json();
+  const changed=(await request(path,{...publishInput,revision:resumed.revision,publishNow:false,placements:['destination'],coverAssetId:undefined},'PATCH')).json();
+  assert.equal(changed.publication,'published');
+  assert.equal(changed.salesStatus,'open');
+  const listing=async()=> (await request('/api/v1/catalog/products?privateTourPlacement=marketplace')).json().items;
+  assert.ok(!(await listing()).some((p:{id:string})=>p.id===id));
+  await request(transitions+'/unpublish',{revision:changed.revision});
+  assert.equal((await api.inject({url:publicPath})).statusCode,404);
+  if(process.env.WEBSITE_UI==='1'){
+    let browser:import('playwright').Browser|undefined;
+  const browserPage=async()=>{
+    const {chromium}=await import('playwright');
+    browser=await chromium.launch({channel:'chrome'});
+    const page=await browser.newPage();
+    page.setDefaultTimeout(4500);
+    await page.route('**/*',async route=>{
+      const req=route.request(),url=new URL(req.url()),path=url.pathname;
+      if(url.origin!=='https://qa.invalid')return route.abort();
+      if(path.startsWith('/api/')){
+
+        const result=await api.inject({url:path+url.search,method:req.method() as 'GET'|'POST'|'PATCH',
+          headers:{origin,...(path.includes('/admin/')?{cookie}:{}),
+            ...(req.headers()['x-csrf-token']?{'x-csrf-token':req.headers()['x-csrf-token']}:{}),
+            ...(req.postData()?{'content-type':'application/json'}:{})},payload:req.postData()??undefined});
+        if(path.endsWith('pricing-preview')&&result.statusCode!==200)console.log(result.body.slice(0,260));
+        return route.fulfill({status:result.statusCode,contentType:String(result.headers['content-type']||'application/json'),body:result.rawPayload});
+      }
+      const isAdmin=path.startsWith('/admin/');
+      const file=isAdmin?path.slice(6):path;
+      const root=new URL(isAdmin?'../../../admin/dist/':'../../../web/dist/',import.meta.url);
+      if(req.isNavigationRequest()||/^\/assets\/[a-zA-Z0-9_.-]+\.(css|js)$/.test(file)){
+        const {fileURLToPath}=await import('node:url');
+        return route.fulfill({path:fileURLToPath(new URL(req.isNavigationRequest()?'index.html':file.slice(1),root))});
+      }
+      return route.abort();
+    });
+    await page.addInitScript(()=>localStorage.setItem('superez_language','vi'));
+    page.on('pageerror',error=>console.log('UI error',error.message.slice(0,120)));
+    return page;
+  };
+
+
+    const page=await browserPage();
+    try{
+      await page.goto('https://qa.invalid/admin/products/private-tours/'+id);
+      await page.getByRole('button',{name:'Hiển thị website',exact:true}).first().click();
+      await page.locator('.sez-checks [data-error]').first().waitFor();
+      assert.equal(await page.locator('.sez-checks [data-error=true]').count(),0);
+      const switches=page.getByRole('switch');
+      assert.equal(await switches.count(),3);
+      await switches.first().click();
+      await page.locator('.sez-publish button').first().click();
+      await page.locator('.sez-publish button').nth(1).waitFor();
+      assert.equal((await request(publicPath)).json().salesStatus,'open');
+      assert.ok((await listing()).some((p:{id:string})=>p.id===id));
+      await page.locator('.sez-publish button').first().click();
+      await page.getByRole('button',{name:'Mở bán lại'}).waitFor();
+      assert.equal((await request(publicPath)).json().salesStatus,'closed');
+      await page.getByRole('button',{name:'Mở bán lại'}).click();
+      await page.getByRole('button',{name:'Tạm ngừng bán'}).waitFor();
+      await page.setViewportSize({width:390,height:844});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.goto('https://qa.invalid/marketplace/products/'+slug);
+      await page.getByText('QA',{exact:false}).first().waitFor();
+      console.log('Admin -> API -> PostgreSQL -> Customer OK');
+    }catch(e){console.log((await page.locator('body').innerText()).slice(-650));throw e}
+    finally{await page.context().browser()?.close()}
+  }
   const d=dailyFixture();
   d.gallery=ids.map(id=>({...d.gallery[0],id}));
   Object.assign(d.dailyTour.itinerary[0],{endTime:'10:00',extraAssetIds:ids.slice(1)});
   const result=(await request(admin+'daily-tours',{publication:'draft',salesStatus:'inquiry',document:d})).json();
   const daily=(await request(admin+'daily-tours/'+result.id)).json().document.dailyTour.itinerary[0];
+  const preflight=(await request(admin+'publication-check',{kind:'daily',document:d})).json();
+  assert.deepEqual(preflight.issues,[]);
+  const publishedDaily=(await request(admin+'daily-tours',{...result,publication:'published',salesStatus:'open'})).json();
+  assert.ok((await listing()).some((p:{id:string})=>p.id===publishedDaily.id));
+  await request(admin+'daily-tours',{...publishedDaily,document:{...publishedDaily.document,placements:['destination']}});
+  assert.ok(!(await listing()).some((p:{id:string})=>p.id===publishedDaily.id));
   assert.equal(daily.endTime,'10:00');
   assert.deepEqual([daily.assetId,...daily.extraAssetIds],ids);
  }finally{

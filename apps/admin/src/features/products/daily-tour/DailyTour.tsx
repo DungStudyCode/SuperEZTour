@@ -1,3 +1,4 @@
+import {WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
 import {ActivityPhotos,ActivityActions,ActivityToggle,useActivityPanels} from '../itinerary/ActivityControls';
 import {nextStart,startsEarlier,syncTime,activityWindow,activityTimes} from '../itinerary/activityTime';
 import {MediaScope} from '../media/mediaQuery';
@@ -278,7 +279,7 @@ export function DailyTourEditor({id}:{id?:string}){
     const amount=v.mode==='included'?0:v.mode==='quote-required'?null:v.price.amount;
     return <output>{t('Lợi nhuận đơn vị','단위 이익')} <b>{money(v.cost==null||amount==null?null:amount-v.cost)}</b></output>
   }
-  async function save(publication:string,partial=false){
+  async function save(publication:string,partial=false,salesStatus=record.salesStatus){
     if(busy)return;
     const next=partial&&id?mergeTab(baseline,record,tab):structuredClone(record);
     const d=next.document,dt=d.dailyTour,problems:string[]=[];
@@ -317,7 +318,7 @@ export function DailyTourEditor({id}:{id?:string}){
     if(problems.length){setError(null);setIssues(problems);setTab(issueTab(problems[0]));setNotice(t('Hoàn thiện các mục được đánh dấu.','표시된 항목을 확인하세요.'));return}
     setBusy(true);setError(null);setIssues([]);setNotice('');
     try{
-      const {data}=await api.write<Data>(root,'daily_tour',{...next,publication});
+      const {data}=await api.write<Data>(root,'daily_tour',{...next,publication,salesStatus});
       client.setQueryData(['daily-tour',data.id],data);
       void client.invalidateQueries({queryKey:['daily-tours']});
       setBaseline(data);
@@ -332,7 +333,7 @@ export function DailyTourEditor({id}:{id?:string}){
       }
     }finally{setBusy(false)}
   }
-  const tabs=[t('Thông tin chung','기본 정보'),t('Hình ảnh','사진'),t('Lịch trình','일정'),t('Nhóm khách & giá','요금'),t('Đưa đón','픽업'),t('Chính sách','이용 안내'),t('Nội bộ','내부 정보'),t('Xuất bản','공개')];
+  const tabs=[t('Thông tin chung','기본 정보'),t('Hình ảnh','사진'),t('Lịch trình','일정'),t('Nhóm khách & giá','요금'),t('Đưa đón','픽업'),t('Chính sách','이용 안내'),t('Nội bộ','내부 정보'),t('Hiển thị website','웹사이트 노출')];
   if(source&&(query.isPending||(!query.error&&!initialized.current)))return <p>{t('Đang tải…','불러오는 중…')}</p>;
   if(source&&query.error&&!query.data)return <ErrorMessage error={query.error}/>;
   const summary=<div className="da-summary">
@@ -346,9 +347,12 @@ export function DailyTourEditor({id}:{id?:string}){
       <h1>{doc.name[locale]||t('Daily Tour mới','새 데일리 투어')}</h1>
       <small role="status">{labels[record.publication]} · {labels[record.salesStatus]} · {dirty?t('Có thay đổi chưa lưu','저장되지 않은 변경사항'):t('Đã lưu','저장됨')}</small>
     </div><div className="daily-actions">
+      <WebsiteBadges record={record}/>
+      <WebsiteActions record={record} disabled={busy} dirty={dirty}
+        onAction={a=>void save(a==='hide'?'unpublished':'published',false,a==='hide'||a==='pause'?'closed':'open')}/>
       {id&&<a href={preview(id,locale)} target="_blank" rel="noreferrer"><Eye size={16}/>{dirty?t('Xem bản đã lưu','저장본 보기'):t('Xem trước','미리보기')}</a>}
       {id&&<button disabled={busy||!dirty} onClick={()=>void save(record.publication,true)}>{t('Lưu tab','탭 저장')}</button>}
-      <button className="da-primary" disabled={busy||(!dirty&&!!id)} onClick={()=>void save(record.publication)}><Save size={16}/>{busy?'…':t('Lưu tất cả','전체 저장')}</button>
+      <button className="da-primary" disabled={busy||(!dirty&&!!id)} onClick={()=>void save(record.publication)}><Save size={16}/>{busy?'…':t('Lưu thay đổi','변경 저장')}</button>
     </div></header>
     {!!error&&<ErrorMessage error={error}/>}
     {notice&&<p className="da-notice" role="status">{notice}</p>}
@@ -404,7 +408,10 @@ export function DailyTourEditor({id}:{id?:string}){
       {collection('document.dailyTour.pickupZones',t('Khu vực đón','픽업 지역'),()=>({key:uid(),title:pair(),note:pair(),mode:'included',unit:'booking',price:price(),cost:null}),(p)=><>{bilingual(p+'.title',t('Khu vực','지역'))}{bilingual(p+'.note',t('Ghi chú','안내'))}{field(p+'.mode',t('Phụ phí','추가 요금'),'text',[['included',t('Bao gồm','포함')],['fixed',t('Cố định','고정 요금')],['quote-required',t('Cần tư vấn','상담 필요')]])}{get(p+'.mode')==='fixed'&&<>{field(p+'.unit',t('Đơn vị','단위'),'text',[['booking',t('Mỗi lượt đặt','예약당')],['guest',t('Mỗi khách','인당')]])}{prices(p+'.price')}{field(p+'.cost',t('Giá vốn VND','원가 VND'),'number')}{profit(get(p))}</>}</>)}</>}
     {tab===5&&<>{pairList('includes',t('Bao gồm','포함'))}{pairList('excludes',t('Không bao gồm','불포함'))}{collection('document.dailyTour.policies',t('Chính sách','정책'),()=>({key:uid(),title:pair(),description:pair()}),p=><>{bilingual(p+'.title',t('Tiêu đề','제목'))}{bilingual(p+'.description',t('Nội dung','내용'),true)}</>)}{collection('document.dailyTour.faq','FAQ',()=>({key:uid(),question:pair(),answer:pair()}),p=><>{bilingual(p+'.question',t('Câu hỏi','질문'))}{bilingual(p+'.answer',t('Trả lời','답변'),true)}</>)}</>}
     {tab===6&&<>{tour.tiers.map((v:Data,i:number)=><fieldset key={v.key}><legend>{v.title[locale]}</legend>{field('document.dailyTour.tiers.'+i+'.supplier',t('Nhà cung cấp','공급업체'))}{field('document.dailyTour.tiers.'+i+'.cost',t('Giá vốn VND','원가 VND'),'number')}{profit(v)}</fieldset>)}{tour.pickupZones.map((v:Data,i:number)=><fieldset key={v.key}><legend>{v.title[locale]}</legend>{field('document.dailyTour.pickupZones.'+i+'.cost',t('Giá vốn phụ phí VND','픽업 원가 VND'),'number')}{profit(v)}</fieldset>)}{field('document.internalNotes',t('Ghi chú nội bộ','내부 메모'),'textarea')}</>}
-    {tab===7&&<>{summary}{field('salesStatus',t('Trạng thái bán hàng','판매 상태'),'text',[['open',t('Mở bán','판매 중')],['inquiry',t('Nhận tư vấn','상담 가능')],['closed',t('Đóng bán','판매 종료')]])}<fieldset><legend>{t('Vị trí hiển thị','노출 위치')}</legend>{['marketplace','destination'].map(p=><label key={p}><input type="checkbox" checked={doc.placements.includes(p)} onChange={e=>set('document.placements',e.target.checked?[...doc.placements,p]:doc.placements.filter((v:string)=>v!==p))}/>{p==='marketplace'?'Marketplace':t('Điểm đến','지역')}</label>)}</fieldset><div className="daily-actions"><button onClick={()=>void save('published')}>{t('Kiểm tra & xuất bản','검증 및 공개')}</button><button disabled={record.publication!=='published'} onClick={()=>{if(window.confirm(t('Ẩn tour khỏi Customer?','상품을 숨길까요?')))void save('unpublished')}}>{t('Ẩn sản phẩm','상품 숨기기')}</button></div></>}
+    {tab===7&&<>{summary}
+      <WebsiteChannels value={doc.placements} locked={busy} change={v=>set('document.placements',v)}/>
+      <WebsiteChecks kind="daily" record={record} document={doc} open={key=>setTab(issueTab(key))}/>
+    </>}
     </fieldset></div>
   </div></MediaScope.Provider>;
 }

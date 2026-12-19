@@ -20,7 +20,10 @@ export async function packageRead(db:DB,id:string,preview=false){
   const {slug,revision,publication,salesStatus,document}=r;
   if(!document&&!preview)return {id,slug,revision,publication,salesStatus,legacy:true,document:{destination:r.primary_destination_id,name:{ko:r.name_ko,vi:r.name_vi},summary:{ko:r.summary_ko,vi:r.summary_vi},overview:{ko:r.overview_ko,vi:r.overview_vi}}};
   if(!document)throw new ApiError(409,'PRODUCT_CHANGED');
-  if(!preview)return {id,slug,revision,publication,salesStatus,document};
+  if(!preview){
+    const {rows}=await db.query('SELECT placement FROM superez_catalog.product_placements WHERE product_id=$1',[id]);
+    return {id,slug,revision,publication,salesStatus,document:{...document,placements:rows.map(r=>r.placement)}};
+  }
   const honeymoon=honeymoonDocument(document,false);
   return {id,slug,revision,salesStatus,categoryId:r.category_id,destinationIds:[honeymoon.destination],name:honeymoon.name,honeymoon};
 }
@@ -33,17 +36,23 @@ export function decodePackage(raw:unknown){
     return object(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));
   }catch{fail('document')}
 }
-export async function savePackage(db:PoolClient,actor:string,raw:unknown){
+export async function preparePackage(db:PoolClient,raw:unknown){
   const x=decodePackage(raw),input=object(x.document),publication=text(x.publication,'publication'),sales=text(x.salesStatus,'salesStatus');
   if(!['published','unpublished','draft'].includes(publication)||!['open','inquiry','closed'].includes(sales))fail('publication');
   if(input.price)input.price=validateSale(input.price,await currencyPolicy(db),'price');
   const d=honeymoonDocument(input,publication==='published');
-  const document={...d,supplier:text(input.supplier,'supplier'),internal:text(input.internal,'internal',4000)};
+  const placements=input.placements??['marketplace','destination'];
+  if(!Array.isArray(placements)||placements.length>2||placements.some(p=>!['marketplace','destination'].includes(p))||new Set(placements).size!==placements.length)fail('placements');
+  const document={...d,placements,supplier:text(input.supplier,'supplier'),internal:text(input.internal,'internal',4000)};
   const id=x.id?text(x.id,'id'):randomUUID();
   if(!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))fail('id');
   if(!(await db.query('SELECT id FROM superez_catalog.destinations WHERE id=$1',[d.destination])).rowCount)fail('destination');
   const ids=d.gallery.map(a=>a.id);
   if((await db.query("SELECT id FROM superez_catalog.media_assets WHERE id=ANY($1::text[]) AND mime LIKE 'image/%'",[ids])).rowCount!==ids.length)fail('gallery');
+  return {x,id,input,publication,sales,d,document};
+}
+export async function savePackage(db:PoolClient,actor:string,raw:unknown){
+  const {x,id,input,publication,sales,d,document}=await preparePackage(db,raw);
   if(x.id){
     const {rows:[old]}=await db.query(base+' AND p.id=$1 FOR UPDATE OF p',[id]);
     if(old?.document?.price&&!Object.hasOwn(input,'price'))fail('price');
@@ -56,7 +65,7 @@ export async function savePackage(db:PoolClient,actor:string,raw:unknown){
   }
   const cover=d.gallery.find(a=>a.id===d.coverId),prefix='/api/v1/catalog/media/';
   const {rows:[saved]}=await db.query(`UPDATE superez_catalog.products SET name_ko=$2,name_vi=$3,summary_ko=$4,summary_vi=$5,overview_ko=$6,overview_vi=$7,
-    primary_destination_id=$8,publication=$9,sales_status=$10,first_published_at=coalesce(first_published_at,CASE WHEN $9='published' THEN now() END),
+    primary_destination_id=$8,publication=$9,channels_configured=true,sales_status=$10,first_published_at=coalesce(first_published_at,CASE WHEN $9='published' THEN now() END),
     verified_at=CASE WHEN $9='published' THEN now() ELSE verified_at END,price_currency=CASE WHEN $16::int IS NULL THEN price_currency ELSE 'VND' END,
     price_amount=CASE WHEN $17 THEN $16::int ELSE price_amount END,
     price_mode=CASE WHEN $16::int IS NOT NULL THEN 'fixed' WHEN $17 THEN 'quote-only' ELSE coalesce(price_mode,'quote-only') END,
@@ -70,7 +79,8 @@ export async function savePackage(db:PoolClient,actor:string,raw:unknown){
   await db.query('DELETE FROM superez_catalog.product_media WHERE product_id=$1',[id]);
   for(const [i,a] of d.gallery.entries())await db.query(`INSERT INTO superez_catalog.product_media(id,product_id,kind,url,alt_ko,alt_vi,position,asset_id,caption_ko,caption_vi)
     VALUES($1,$2,'image',$3,$4,$5,$6,$7,$8,$9)`,[previous.rows.find(r=>r.asset_id===a.id)?.id??randomUUID(),id,prefix+a.id,a.alt.ko||d.name.ko,a.alt.vi||d.name.vi,i,a.id,a.caption.ko||null,a.caption.vi||null]);
-  for(const place of ['marketplace','destination'])await db.query('INSERT INTO superez_catalog.product_placements(product_id,placement,position) SELECT $1,$2,0 WHERE NOT EXISTS (SELECT 1 FROM superez_catalog.product_placements WHERE product_id=$1 AND placement=$2)',[id,place]);
+  await db.query("DELETE FROM superez_catalog.product_placements WHERE product_id=$1 AND placement IN ('marketplace','destination') AND NOT (placement=ANY($2::text[]))",[id,document.placements]);
+  for(const place of document.placements)await db.query('INSERT INTO superez_catalog.product_placements(product_id,placement,position) SELECT $1,$2,0 WHERE NOT EXISTS (SELECT 1 FROM superez_catalog.product_placements WHERE product_id=$1 AND placement=$2)',[id,place]);
   await db.query('INSERT INTO superez_catalog.admin_product_audit(product_id,revision,actor_id,action) VALUES($1,$2,$3,$4)',[id,saved.revision,actor,!x.id?'created':publication==='published'?'published':'updated']);
   return packageRead(db,id);
 }

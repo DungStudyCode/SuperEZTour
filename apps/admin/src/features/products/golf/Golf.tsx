@@ -1,3 +1,4 @@
+import {WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
 import {MediaScope} from '../media/mediaQuery';
 import {ExtraActions} from '../Lifecycle';
 import {MarketFields,type Market} from '../MarketPricing';
@@ -24,7 +25,7 @@ type Doc={destination:string;name:Pair;summary:Pair;overview:Pair;gallery:Photo[
  location:{address:Pair;locationNote:Pair};facilities:Amenity[];packages:Deal[];
  commonExclusions:Pair[];servicePolicy:{title:Pair;description:Pair}[]}};
 type Status='draft'|'published'|'unpublished';
-type RecordData={id?:string;slug?:string;publication:Status;revision?:number;document:Doc};
+type RecordData={salesStatus?:string;id?:string;slug?:string;publication:Status;revision?:number;document:Doc};
 type Row={id:string;revision:number;name:Pair;publication:Status;destination:string;coverId:string;holes:number;par:number;packages:number;minimum:number};
 const path='/catalog/golf',home='/products/golf',img=(id:string)=>'/api/v1/admin/catalog/media/'+id;
 const pair=(vi='',ko='')=>({vi,ko});
@@ -109,7 +110,7 @@ function Editor({initial}:{initial:RecordData}){
  const [row,set]=useState(()=>structuredClone(initial)),[tab,step]=useState<number>(location.state?.tab??0),[busy,lock]=useState(false),[message,say]=useState(''),[error,report]=useState<unknown>();
  const [dirty,mark]=useState(false),[profits,calc]=useState<(number|null)[]>([]);
  const d=row.document,c=d.course,f=c.facts,loc=c.location;
- const tabs=[t('Thông tin chung','기본 정보'),t('Hình ảnh','사진'),t('Tiện ích','편의시설'),t('Gói dịch vụ & Giá','패키지·요금'),t('Chính sách','정책'),t('Xuất bản','게시')];
+ const tabs=[t('Thông tin chung','기본 정보'),t('Hình ảnh','사진'),t('Tiện ích','편의시설'),t('Gói dịch vụ & Giá','패키지·요금'),t('Chính sách','정책'),t('Hiển thị website','웹사이트 노출')];
  const note=()=>{set({...row});mark(true);say('');report(null)};
  const [term,search]=useState(''),[pic,show]=useState<Photo>(),[checked,check]=useState(false);
  const icons=[Info,Images,LayoutGrid,Tags,FileText,Globe];
@@ -155,14 +156,15 @@ function Editor({initial}:{initial:RecordData}){
  },[signature,tab,d.destination]);
  const baseline=useRef(structuredClone(initial));
  const changedHere=JSON.stringify(part(structuredClone(baseline.current),row,tab))!==JSON.stringify(baseline.current);
- async function save(single=false){
+ async function save(single=false,action?:'publish'|'resume'|'pause'|'hide'){
+   const publication=action?(action==='hide'?'unpublished':'published'):row.publication;
    check(true);
-   if(!single&&live&&issues.length){step(5);say(t('Bổ sung nội dung còn thiếu trước khi công khai.','필수 항목을 확인하세요.'));return}
+   if(!single&&publication==='published'&&issues.length){step(5);say(t('Bổ sung nội dung còn thiếu trước khi công khai.','필수 항목을 확인하세요.'));return}
    if((!single||tab===2)&&c.facilities.some(duplicate)){step(2);search('');say(t('Tiện ích bị trùng','중복된 시설'));return}
    lock(true);report(null);say('');
    try{
      const payload=single?part(structuredClone(baseline.current),row,tab):row;
-     const {data}=await api.write<RecordData>(path,'golf',payload);
+     const {data}=await api.write<RecordData>(path,'golf',{...payload,publication,...(action?{salesStatus:action==='pause'||action==='hide'?'closed':'open'}:{})});
      let next=structuredClone(data);
      if(single)for(let i=0;i<6;i++){
        if(i!==tab&&JSON.stringify(part(structuredClone(baseline.current),row,i))!==JSON.stringify(baseline.current))next=part(next,row,i);
@@ -218,7 +220,8 @@ function Editor({initial}:{initial:RecordData}){
  return <MediaScope.Provider value={{destination:d.destination,category:'golf',ids:d.gallery.map(x=>x.id)}}><div className="ag ag-editor">
  <div className="ag-head"><Link to={home} title={t('Danh sách Golf','목록')}><ArrowLeft size={19}/></Link>
  <h2>{d.name[l]||t('Thêm sân Golf','골프장 추가')}</h2>
- <span className={'ag-state '+row.publication}>{statusNames[row.publication][l]}</span>
+ <WebsiteBadges record={row}/>
+ <WebsiteActions record={row} disabled={busy} dirty={dirty} onAction={a=>void save(false,a)}/>
  {row.id&&<a href={preview(row.id,l)} target="_blank" rel="noreferrer"><Eye size={16}/>{dirty?t('Xem bản đã lưu','저장본 미리보기'):t('Xem trước','미리보기')}</a>}</div>
  <nav>{tabs.map((x,i)=>{const Icon=icons[i];return <button key={x} aria-current={tab===i?'step':undefined} onClick={()=>change(i)}><Icon size={17}/>{x}</button>})}</nav>
  <fieldset disabled={busy}>
@@ -294,9 +297,8 @@ function Editor({initial}:{initial:RecordData}){
  {c.packages.filter(p=>p.active).map(p=><div key={p.key} className="ag-summary">{p.title[l]}<b>{currency(p.price.amount)}</b></div>)}
  </section><section><h3><CheckCircle2/>{t('Kiểm tra trước khi xuất bản','게시 전 확인')}</h3>
  {issues.length?issues.map(([i,label])=><button className="ag-issue" key={label} onClick={()=>{check(true);change(i)}}>{label}<ChevronRight size={16}/></button>):<p className="ag-good">{t('Đã đủ thông tin bắt buộc','필수 정보 입력 완료')}</p>}
- <h4>{t('Kênh hiển thị','노출 위치')}</h4>
- <div className="ag-row">{['marketplace','destination'].map(k=><label key={k}><input type="checkbox" checked={d.placements.includes(k)} onChange={e=>{d.placements=e.target.checked?[...d.placements,k]:d.placements.filter(x=>x!==k);note()}}/>{k==='marketplace'?'Marketplace':t('Trang điểm đến','지역 페이지')}</label>)}</div>
- <label>{t('Trạng thái sản phẩm','상품 상태')}<select value={row.publication} onChange={e=>{row.publication=e.target.value as Status;note()}}><StatusOptions/></select></label>
+ <WebsiteChannels value={d.placements} locked={busy} change={values=>{d.placements=values;note()}}/>
+ <WebsiteChecks kind="golf" record={row} document={d}/>
  {dirty&&<small>{t('Lưu để cập nhật bản xem trước.','저장 후 미리보기에 반영됩니다.')}</small>}</section></div>}
  </fieldset>
  <footer>{!!error&&<div role="alert">{error instanceof AdminError&&error.status===409?t('Dữ liệu đã thay đổi. Tải lại trước khi lưu.','상품이 수정되었습니다. 새로고침하세요.'):error instanceof AdminError&&error.status===422?t('Kiểm tra tên, mô tả và địa chỉ song ngữ, thông số, ảnh bìa, tiện ích trùng và giá gói.','언어별 상품 정보, 주소, 코스 정보, 대표 사진, 중복 시설 및 금액을 확인하세요.'):<ErrorMessage error={error}/>}</div>}
@@ -304,5 +306,5 @@ function Editor({initial}:{initial:RecordData}){
  <span role="status">{busy?t('Đang xử lý…','처리 중…'):message|| (dirty?t('Chưa lưu','저장 필요'):'')}</span>
  {tab<5&&<button onClick={()=>change(tab+1)}>{t('Tiếp tục','다음')}<ArrowRight size={16}/></button>}
  {row.id&&tab!==5&&<button disabled={!changedHere||busy} onClick={()=>save(true)}>{t("Lưu mục này","이 항목 저장")}</button>}
- <button className="ag-save" disabled={busy||(!dirty&&!!row.id)} onClick={()=>save()}><Save size={16}/>{t('Lưu sản phẩm','상품 저장')}</button></div></footer></div></MediaScope.Provider>
+ <button className="ag-save" disabled={busy||(!dirty&&!!row.id)} onClick={()=>save()}><Save size={16}/>{t('Lưu thay đổi','변경 저장')}</button></div></footer></div></MediaScope.Provider>
 }

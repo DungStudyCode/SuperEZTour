@@ -1,3 +1,4 @@
+import {WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from './WebsiteControls';
 import {ActivityPhotos,ActivityActions,ActivityToggle,useActivityPanels} from './itinerary/ActivityControls';
 import {MediaScope} from './media/mediaQuery';
 import {MarketFields} from './MarketPricing';
@@ -17,20 +18,11 @@ import './daily-tour/dailyTourAdmin.css';
 import './honeymoonAdmin.css';
 
 type Data=Record<string,any>;
-// The shared Admin ingress accepts 16 KiB. Compress bilingual text and repeated media references together.
-async function packageBody(record:Data){
- const body=new Blob([JSON.stringify(record)]);
- if(body.size<=16384)return record;
- const gzip=body.stream().pipeThrough(new CompressionStream('gzip'));
- const bytes=new Uint8Array(await new Response(gzip).arrayBuffer());
- if(bytes.length>12270)throw new RangeError('package size');
- return {gzip:btoa(String.fromCharCode(...bytes))};
-}
 const root='/catalog/honeymoon',home='/products/honeymoon';
 const media=(id:string)=>'/api/v1/admin/catalog/media/'+id;
 const preview=(id:string,l:string)=>'/marketplace/admin-preview/catalog/'+id+'?category=honeymoon&lang='+l;
 const pair=(vi='',ko='')=>({ko,vi});
-const fresh=():Data=>({publication:'published',salesStatus:'open',document:{
+const fresh=():Data=>({publication:'draft',salesStatus:'closed',document:{placements:['marketplace','destination'],
   name:pair(),summary:pair(),subtitle:pair(),overview:pair(),destination:'',nights:0,highlights:[],gallery:[],coverId:'',
   experiences:[],days:[],includes:[],excludes:[],policies:[],faq:[],stays:[],occasions:[],maxLength:1000,
   labels:{date:pair('Ngày khởi hành','출발 예정일'),help:pair('Có thể để chưa xác định.','미정이어도 상담할 수 있습니다.'),
@@ -64,7 +56,7 @@ export function HoneymoonEditor({id}:{id?:string}){
  useEffect(()=>{if(query.data&&!dirty)setRecord(query.data.legacy?{...query.data,document:{...fresh().document,...query.data.document}}:query.data)},[query.data,dirty]);
  useEffect(()=>{const warn=(e:BeforeUnloadEvent)=>{if(dirty){e.preventDefault();e.returnValue=''}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[dirty]);
  const d=record.document;
- const tabs=[t('Thông tin chung','기본 정보'),t('Hình ảnh','사진'),t('Trải nghiệm','체험'),t('Lịch trình','일정'),t('Dịch vụ và chính sách','서비스 및 정책'),t('Cấu hình tư vấn','상담 설정'),t('Quản lý nội bộ','내부 관리'),t('Xuất bản','공개')];
+ const tabs=[t('Thông tin chung','기본 정보'),t('Hình ảnh','사진'),t('Trải nghiệm','체험'),t('Lịch trình','일정'),t('Dịch vụ và chính sách','서비스 및 정책'),t('Cấu hình tư vấn','상담 설정'),t('Quản lý nội bộ','내부 관리'),t('Hiển thị website','웹사이트 노출')];
  function update(p:string,v:any){
    setRecord(prev=>{const next=structuredClone(prev),keys=p.split('.'),last=keys.pop()!;
      const parent=keys.reduce((o,k)=>o[k],p==='publication'||p==='salesStatus'?next:next.document);
@@ -137,10 +129,10 @@ export function HoneymoonEditor({id}:{id?:string}){
    }
    update('gallery',gallery);if(!d.coverId)update('coverId',gallery[0]?.id||'');
  }
- async function save(){
+ async function save(publication=record.publication,salesStatus=record.salesStatus){
    lock(true);report(null);mark('');tell('');
    try{
-     const {data}=await api.write<Data>(root,'honeymoon',await packageBody(record));
+     const {data}=await api.write<Data>(root,'honeymoon',{...record,publication,salesStatus});
      client.setQueryData(['honeymoon',data.id],data);void client.invalidateQueries({queryKey:['honeymoon'],exact:true});
      setRecord(data);edit(false);tell(t('Đã lưu','저장됨'));if(!id)nav(home+'/'+data.id,{replace:true});
    }catch(e){
@@ -158,7 +150,10 @@ export function HoneymoonEditor({id}:{id?:string}){
  return <MediaScope.Provider value={{destination:d.destination,category:'honeymoon',ids:d.gallery.map((x:Data)=>x.id)}}><div className="daily-admin hm-admin"><header><div><Link to={home}>← Honeymoon</Link><h1>{d.name[locale]||t('Gói mới','새 패키지')}</h1>
  <small>{dirty?t('Có thay đổi chưa lưu','저장되지 않은 변경사항'):id?choices.publication[record.publication]:t('Chưa lưu','저장 전')}</small></div>
  <div className="daily-actions">{id&&!record.legacy&&<a href={preview(id,locale)} target="_blank" rel="noreferrer">{t('Xem bản đã lưu','저장본 보기')}</a>}
- <button className="da-primary" disabled={busy||!dirty} onClick={save}>{busy?'…':record.publication==='published'?t('Lưu và công khai','저장 및 공개'):t('Lưu','저장')}</button></div></header>
+ <WebsiteBadges record={record}/>
+ <WebsiteActions record={record} inquiry={!d.price?.amount} disabled={busy} dirty={dirty}
+  onAction={a=>void save(a==='hide'?'unpublished':'published',a==='hide'||a==='pause'?'closed':d.price?.amount?'open':'inquiry')}/>
+ <button className="da-primary" disabled={busy||!dirty} onClick={()=>void save()}>{busy?'…':record.publication==='published'?t('Lưu thay đổi','변경 저장'):t('Lưu','저장')}</button></div></header>
  {record.legacy&&<p className="da-notice">{t('Gói hiện có. Lưu để thay nội dung và album bằng gói Honeymoon mới trên cùng đường dẫn.','기존 상품입니다. 저장하면 같은 주소의 상품 내용과 앨범이 교체됩니다.')}</p>}{!!error&&<ErrorMessage error={error}/>}{notice&&<p role="status" className="da-notice">{notice}</p>}
  <div className="da-workspace"><nav>{tabs.map((title,i)=><button key={i} aria-pressed={tab===i} onClick={()=>{change(i);window.scrollTo(0,0)}}>{i+1}. {title}</button>)}</nav>
  <fieldset className="daily-panel" disabled={busy}><h2>{tabs[tab]}</h2>
@@ -188,7 +183,8 @@ export function HoneymoonEditor({id}:{id?:string}){
  {Object.keys(fresh().document.labels).map(k=>bi('labels.'+k,fresh().document.labels[k][locale]))}</>}
  {tab===6&&<>{field('supplier',t('Nhà cung cấp','공급업체'))}{field('internal',t('Ghi chú điều hành','운영 메모'),'textarea')}</>}
  {tab===7&&<><div className="da-summary">{d.coverId&&<img src={media(d.coverId)} alt=""/>}<div><strong>{d.name.ko}</strong><p>{d.name.vi}</p>{d.days.length} {t('ngày','일')} · {d.gallery.length} {t('ảnh','사진')} · {d.experiences.length} {t('trải nghiệm','체험')}</div></div>
- {field('publication',t('Hiển thị','공개 상태'),'select',choices.publication)}{field('salesStatus',t('Trạng thái bán','판매 상태'),'select',choices.salesStatus)}
+ <WebsiteChannels value={d.placements||[]} change={p=>update('placements',p)} locked={busy}/>
+ <WebsiteChecks kind="honeymoon" record={record} document={d}/>
  <p>{t('Gói riêng cho 2 người · Chỉ tư vấn báo giá.','성인 2인 전용 · 상담 후 견적 안내')}</p>
  {id&&record.publication==='published'&&<a href={'/marketplace/products/'+record.slug} target="_blank" rel="noreferrer">{t('Mở trang khách','상품 페이지')}</a>}</>}
  </fieldset></div></div></MediaScope.Provider>

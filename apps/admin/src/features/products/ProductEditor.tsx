@@ -1,3 +1,4 @@
+import {WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from './WebsiteControls';
 import {MediaScope} from './media/mediaQuery';
 import {Lifecycle} from './Lifecycle';
 import {GolfEditor} from './golf/Golf';
@@ -41,14 +42,25 @@ export function ProductEditor(){return <Lifecycle><ProductEditorContent/></Lifec
 function BasicEditor({item}:{item:CatalogDraft}){
  const {api}=useSession(),cache=useQueryClient(),{t}=useLocale();
  const [error,fail]=useState<unknown>(),[busy,setBusy]=useState(false);
+ const [placements,setPlacements]=useState(item.placements||[]);
+ const [edited,setEdited]=useState(false);
+ const formRef=useRef<HTMLFormElement>(null);
+ async function changeVisibility(hide:boolean,active:boolean){
+   setBusy(true);fail(undefined);
+   try{
+     await api.write('/catalog/products/'+item.id+'/'+(hide?'unpublish':'sales'),'catalog_draft',{revision:item.revision,...(hide?{}:{active})});
+     await cache.invalidateQueries();
+   }catch(e){fail(e)}finally{setBusy(false)}
+ }
  const fields={nameVi:'Tên tiếng Việt',nameKo:'한국어 상품명',summaryVi:'Mô tả tiếng Việt',summaryKo:'한국어 설명'};
- return <form className="pad" onSubmit={async event=>{
+ return <form ref={formRef} className="pad" onChange={()=>setEdited(true)} onSubmit={async event=>{
    event.preventDefault();
    const form=new FormData(event.currentTarget);
+   const publishNow=(event.nativeEvent as SubmitEvent).submitter?.getAttribute("data-publish")==="true";
    const copy=Object.fromEntries(Object.keys(fields).map(k=>[k,String(form.get(k)).trim()||null]));
    setBusy(true);
    try{
-     await api.write('/catalog/drafts/'+item.id,'catalog_draft',{...copy,revision:item.revision,
+     await api.write('/catalog/drafts/'+item.id,'catalog_draft',{...copy,placements,publishNow,revision:item.revision,
        slug:item.slug,destination:item.destination},{method:'PATCH'});
      await cache.invalidateQueries();
    }catch(e){fail(e)}finally{setBusy(false)}
@@ -56,8 +68,15 @@ function BasicEditor({item}:{item:CatalogDraft}){
  <h1>{t('Chỉnh sửa','수정')} · {item.slug}</h1>
  {Object.entries(fields).map(([key,label])=><label key={key} style={{display:'grid',marginBlock:12}}>{label}
  <textarea name={key} required={item.publication==='published'} defaultValue={item[key as keyof typeof fields]??''}/></label>)}
+ <WebsiteBadges record={item}/>
+ <WebsiteChannels value={placements} change={p=>{setPlacements(p);setEdited(true)}} locked={busy||item.publication==='archived'}/>
+ <WebsiteChecks record={item} dirty={edited}/>
+
+ <WebsiteActions record={item} dirty={edited} disabled={busy} inquiry={item.priceMode==='quote-only'||['spa-wellness','local-guides','private-transport'].includes(item.category)}
+  onAction={a=>a==='publish'?formRef.current?.requestSubmit(formRef.current.querySelector<HTMLButtonElement>('[data-publish]')!):void changeVisibility(a==='hide',a==='resume')}/>
  {Boolean(error)&&<ErrorMessage error={error}/>}
  <button disabled={busy||item.publication==='archived'}>{t('Lưu','저장')}</button>
+ <button type="submit" data-publish="true" hidden disabled={busy||item.publication==='archived'}/>
  </form>
 }
 function ProductEditorContent(){
@@ -215,7 +234,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     window.addEventListener('beforeunload',unload);
     return ()=>window.removeEventListener('beforeunload',unload);
   },[dirty]);
-  async function persist(archiving=false){
+  async function persist(archiving=false,publishNow=false){
     if(saveBlocked||pendingWrite.current)return;
     setValidationMessage(null);
     setIntroIssues(undefined);
@@ -267,7 +286,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
         ? await api.write<CatalogDraft>('/catalog/drafts/'+record.id+'/archive','catalog_draft',{revision:record.revision})
         : record
           ? await api.write<CatalogDraft>('/catalog/drafts/'+record.id,'catalog_draft',
-            {...body,revision:record.revision,...(contentDirty?{content}:{}),...(itineraryDirty?{itinerary}:{}),...(pricingDirty?{pricing}:{}),
+            {...body,revision:record.revision,...(publishNow?{publishNow:true}:{}),...(contentDirty?{content}:{}),...(itineraryDirty?{itinerary}:{}),...(pricingDirty?{pricing}:{}),
               ...(coverChoice?.mediaId?{coverMediaId:coverChoice.mediaId}:{}),
               ...(coverChoice?.assetId&&!coverChoice.mediaId?{coverAssetId:coverChoice.assetId}:{}),
               ...(coverChoice===null?{clearCover:true}:{}),
@@ -325,7 +344,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     }
     finally{finishWrite();}
   }
-  async function togglePublication(action:'publish'|'unpublish'){
+  async function togglePublication(action:'publish'|'unpublish'|'pause'|'resume'){
     if(!record||saveBlocked||dirty)return;
     if(action==='publish'&&tour&&itineraryExceedsDuration){
       setPublishAction(null);setSection('program');
@@ -334,8 +353,9 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     }
     if(!startWrite())return;
     try{
-      const endpoint=action==='publish'?'/catalog/products/'+record.id+'/publish':'/catalog/products/'+record.id+'/unpublish';
-      const result=await api.write<CatalogDraft>(endpoint,'catalog_draft',{revision:record.revision});
+      const sales=action==='resume'||action==='pause';
+      const endpoint='/catalog/products/'+record.id+'/'+(sales?'sales':action);
+      const result=await api.write<CatalogDraft>(endpoint,'catalog_draft',{revision:record.revision,...(sales?{active:action==='resume'}:{})});
       setRecord(result.data);setPublishAction(null);setSaved(true);
       cache.setQueryData(['catalog-draft',state.kind==='ready'?state.identity.id:null,result.data.id],result.data);
       void cache.invalidateQueries({queryKey:['catalog-drafts']});
@@ -349,12 +369,15 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     {record&&<button type="button" onClick={()=>setPreview(true)}>{t('Xem trước','미리 보기')}</button>}
     <button form="product-editor-form" className="primary" disabled={saveBlocked}>{busy?t('Đang lưu…','저장 중…'):
       record?.publication==='draft'?t('Lưu nháp','초안 저장'):t('Lưu thay đổi','변경 저장')}</button>
+    {record&&<WebsiteActions record={record} disabled={saveBlocked} dirty={dirty} inquiry={pricing.mode==='quote-only'}
+      onAction={action=>{
+        if(action==='hide')setPublishAction('unpublish');
+        else if(action==='publish'&&dirty)void persist(false,true);
+        else void togglePublication(action);
+      }}/>}
     {record&&record.publication!=='archived'&&<div className={css.editorActionMenu}>
       <button type="button" aria-label={t('Thao tác sản phẩm','상품 작업')} aria-expanded={actionMenu} onClick={()=>setActionMenu(!actionMenu)}><Ellipsis size={18}/></button>
       {actionMenu&&<div className={css.editorActions} onKeyDown={e=>{if(e.key==='Escape')setActionMenu(false);}}>
-        <button type="button" disabled={saveBlocked||dirty} onClick={()=>{setActionMenu(false);setPublishAction(record.publication==='published'?'unpublish':'publish');}}>
-          {record.publication==='published'?t('Ngừng hiển thị','비공개 전환'):t('Công khai','공개')}
-        </button>
         {category==='private-tours'&&<button type="button" disabled={busy||dirty}
           onClick={()=>{setActionMenu(false);setDuplicating(true);}}>{t('Nhân bản tour','투어 복제')}</button>}
         {record.publication==='draft'&&<button type="button" disabled={busy||dirty} onClick={()=>{setActionMenu(false);setArchive(true);}}>{t('Lưu trữ sản phẩm','상품 보관')}</button>}
@@ -404,6 +427,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     <Heading action={tour?<div className="actions">{actions}</div>:record&&<button type="button" onClick={()=>setPreview(true)}>{t('Xem nội dung đã lưu','저장된 콘텐츠 미리 보기')}</button>}
       title={record?.nameVi||record?.nameKo||'Hồ sơ '+categoryName(category).toLowerCase()}
       subtitle={status}/>
+    {tour&&record&&<WebsiteBadges record={record}/>}
     {tour&&dirty&&<p className="muted">{t('Thay đổi chưa lưu','저장하지 않은 변경 사항')}</p>}
     {error instanceof AdminError&&error.status===429&&<p role="alert" className={css.error}>
       {retrySeconds>0?t(`Bạn có thể thử lưu lại sau ${retrySeconds} giây. Dữ liệu đang nhập được giữ nguyên.`,

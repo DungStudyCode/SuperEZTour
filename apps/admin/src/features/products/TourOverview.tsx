@@ -62,40 +62,6 @@ type OverviewFields = {
   serviceMode?: string;
 };
 
-type TourPlacementsProps = {
-  placements: string[];
-  onPlacements: (value: string[]) => void;
-  locked: boolean;
-};
-
-export function TourPlacements({ placements, onPlacements, locked }: TourPlacementsProps) {
-  const { t } = useLocale();
-  return (
-    <fieldset className={baseCss.placementOptions} disabled={locked}>
-      {(
-        [
-          ['marketplace', 'Marketplace', '마켓플레이스'],
-          ['homepage', 'Homepage – Signature Journeys', '홈 – 시그니처 투어'],
-          ['destination', 'Trang điểm đến', '여행지 페이지'],
-        ] as const
-      ).map(([key, vi, ko]) => (
-        <label key={key}>
-          <input
-            type="checkbox"
-            checked={placements.includes(key)}
-            onChange={(event) =>
-              onPlacements(
-                event.target.checked ? [...placements, key] : placements.filter((value) => value !== key)
-              )
-            }
-          />
-          {t(vi, ko)}
-        </label>
-      ))}
-    </fieldset>
-  );
-}
-
 type OverviewProps = {
   cover?: string | null;
   gallery: MediaImageItem[];

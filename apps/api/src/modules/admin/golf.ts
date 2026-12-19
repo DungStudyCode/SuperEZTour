@@ -95,7 +95,7 @@ export function golfDocument(raw:unknown,live:boolean){
 }
 
 type DB=Pick<PoolClient,'query'>;
-const base="SELECT p.id,p.slug,p.publication,p.revision,g.document FROM superez_catalog.products p JOIN superez_catalog.golf_management g ON p.id=g.product_id WHERE p.category_id='golf' AND NOT p.illustrative";
+const base="SELECT p.id,p.slug,p.publication,p.sales_status AS \"salesStatus\",p.revision,g.document FROM superez_catalog.products p JOIN superez_catalog.golf_management g ON p.id=g.product_id WHERE p.category_id='golf' AND NOT p.illustrative";
 export async function golfList(db:DB){
   const {rows}=await db.query(base+" ORDER BY p.updated_at DESC");
   return {items:rows.map(({document,...row})=>{
@@ -121,12 +121,13 @@ export async function golfRead(db:DB,id:string,preview=false){
     destinationIds:[d.destination],media,cover:media.find(a=>a.id===d.coverId),golf,
     price:{mode:'starting',amount:minimum,currency:'VND',unit:'person-round'},salesStatus:'closed'};
 }
-export async function saveGolf(db:PoolClient,actor:string,body:unknown){
+export async function prepareGolf(db:PoolClient,body:unknown){
   const input=obj(body),id=input.id?str(input.id):randomUUID();
   if(!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))fail('id');
   const publication=str(input.publication);
   if(!['published','draft','unpublished'].includes(publication))fail('publication');
   const live=publication==='published';
+  if(input.salesStatus!=null&&!['open','closed','inquiry'].includes(String(input.salesStatus)))fail('salesStatus');
   const policy=await currencyPolicy(db);
   for(const raw of list(obj(obj(input.document).course).packages,25)){
     const pkg=obj(raw),price=obj(pkg.price??{});
@@ -142,6 +143,10 @@ export async function saveGolf(db:PoolClient,actor:string,body:unknown){
   if(!(await db.query('SELECT id FROM superez_catalog.destinations WHERE id=$1',[d.destination])).rowCount)fail('destination');
   const ids=d.gallery.map(a=>a.id);
   if(ids.length && (await db.query("SELECT id FROM superez_catalog.media_assets WHERE id=ANY($1::text[]) AND mime LIKE 'image/%'",[ids])).rowCount!==ids.length)fail('gallery');
+  return {input,id,publication,live,d,golf,cover,minimum};
+}
+export async function saveGolf(db:PoolClient,actor:string,body:unknown){
+  const {input,id,publication,live,d,golf,cover,minimum}=await prepareGolf(db,body);
   if(input.id){
     const {rows:[existing]}=await db.query(base+' AND p.id=$1 FOR UPDATE OF p',[id]);
     if(!existing||existing.revision!==input.revision)throw new ApiError(409,'STALE_REVISION');
@@ -156,7 +161,7 @@ export async function saveGolf(db:PoolClient,actor:string,body:unknown){
   const prefix='/api/v1/catalog/media/';
   const {rows:[saved]}=await db.query(`UPDATE superez_catalog.products SET
     name_ko=$2,name_vi=$3,summary_ko=$4,summary_vi=$5,overview_ko=$6,overview_vi=$7,
-    primary_destination_id=$8,publication=$9,sales_status=CASE WHEN publication=$9 THEN sales_status WHEN $9='published' THEN 'open' ELSE 'closed' END,
+    primary_destination_id=$8,publication=$9,sales_status=CASE WHEN $9<>'published' THEN 'closed' WHEN $14::text IS NOT NULL THEN $14 WHEN publication=$9 THEN sales_status ELSE 'open' END,
     first_published_at=coalesce(first_published_at,CASE WHEN $9='published' THEN now() END),
     verified_at=CASE WHEN $9='published' THEN now() ELSE verified_at END,
     price_currency='VND',price_amount=$10::integer,price_mode=CASE WHEN $10::integer IS NULL THEN 'quote-only' ELSE 'starting' END,
@@ -165,7 +170,7 @@ export async function saveGolf(db:PoolClient,actor:string,body:unknown){
     WHERE id=$1 AND category_id='golf' RETURNING revision`,
     [id,d.name.ko||null,d.name.vi||null,d.summary.ko||d.name.ko||null,d.summary.vi||d.name.vi||null,
      d.overview.ko||null,d.overview.vi||null,d.destination,publication,minimum,cover?prefix+cover.id:null,
-     cover?.alt.ko||d.name.ko||null,cover?.alt.vi||d.name.vi||null]);
+     cover?.alt.ko||d.name.ko||null,cover?.alt.vi||d.name.vi||null,input.salesStatus??null]);
   await db.query('INSERT INTO superez_catalog.golf_management VALUES($1,$2) ON CONFLICT(product_id) DO UPDATE SET document=excluded.document',[id,d]);
   await db.query("DELETE FROM superez_catalog.product_content WHERE product_id=$1 AND heading_vi='golf-travel-v1'",[id]);
   if(golf.packages.length)await db.query("INSERT INTO superez_catalog.product_content(id,product_id,kind,heading_ko,heading_vi,body_ko,body_vi,position) VALUES(gen_random_uuid(),$1,'section','golf-travel-v1','golf-travel-v1',$2,$2,0)",[id,JSON.stringify(golf)]);
@@ -175,8 +180,8 @@ export async function saveGolf(db:PoolClient,actor:string,body:unknown){
     await db.query("INSERT INTO superez_catalog.product_media(id,product_id,kind,url,alt_ko,alt_vi,position,asset_id) VALUES($7,$1,'image',$2,$3,$4,$5,$6)",
       [id,prefix+a.id,a.alt.ko||d.name.ko||'Golf',a.alt.vi||d.name.vi||'Golf',i,a.id,previous.rows.find(m=>m.asset_id===a.id)?.id??randomUUID()]);
   }
-  await db.query("DELETE FROM superez_catalog.product_placements WHERE product_id=$1 AND placement IN ('marketplace','destination')",[id]);
-  for(const placement of d.placements)await db.query('INSERT INTO superez_catalog.product_placements(product_id,placement,position) VALUES($1,$2,0)',[id,placement]);
+  await db.query("DELETE FROM superez_catalog.product_placements WHERE product_id=$1 AND placement IN ('marketplace','destination') AND NOT (placement=ANY($2::text[]))",[id,d.placements]);
+  for(const placement of d.placements)await db.query('INSERT INTO superez_catalog.product_placements(product_id,placement,position) VALUES($1,$2,0) ON CONFLICT DO NOTHING',[id,placement]);
   await db.query('INSERT INTO superez_catalog.admin_product_audit(product_id,revision,actor_id,action) VALUES($1,$2,$3,$4)',
     [id,saved.revision,actor,!input.id?'created':live?'published':publication==='unpublished'?'unpublished':'updated']);
   const previousPrices=await golfPrices(db,id);

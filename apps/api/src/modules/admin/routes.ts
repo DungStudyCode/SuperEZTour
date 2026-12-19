@@ -1,3 +1,6 @@
+import {prepareGolf} from './golf.ts';
+import {prepareDaily} from './daily-tour.ts';
+import {preparePackage} from './honeymoon.ts';
 import {listMedia,mediaQuery,metadataSchema,mediaDetails,editMedia,placements,setPlacement,placementSchema} from './media-library.ts';
 import {marketAdmin,updateMarket} from '../catalog/market-prices.ts';
 import {currencyPolicy,setCurrency} from '../catalog/currency.ts';
@@ -25,7 +28,7 @@ import { audit, csrfFor, digest, displayName, employeeDto, findIdentity, identit
 import type { Employee, Identity } from './store.ts';
 import type { InventoryQuery } from './catalog-drafts.ts';
 import { lifecycleSchema, archiveTours, bulkArchiveResult, bulkArchiveSchema, checkSlugAvailability, createDraft, createSchema, createTourSchema, destinationsSchema, startPrivateTour, inventoryParams, inventorySchema, listCatalogDestinations, listInventory, listDrafts, listSchema, pageSchema, productParams, publishProduct, publishSchema, readDraft, recordSchema, revisionSchema, slugAvailabilityParams, slugAvailabilityResult, unpublishProduct, updateDraft, updateSchema } from './catalog-drafts.ts';
-import { duplicatePrivateTour, setAccommodationSales, setPrivateTourSales, tourSalesSchema } from './catalog-drafts.ts';
+import { setProductSales, duplicatePrivateTour, setAccommodationSales, setPrivateTourSales, tourSalesSchema } from './catalog-drafts.ts';
 import { readAccommodationPreview, readTourPreview, readTourWebsiteStatus, websiteStatusSchema } from './catalog-drafts.ts';
 import type { DraftInput } from './catalog-drafts.ts';
 import {maxUploadBytes,mediaKey,prepareMedia,readDisplay,readThumbnail,saveMedia} from '../catalog/media-storage.ts';
@@ -256,6 +259,25 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
   }
 
   if (catalogDrafts) {
+    route('POST','/catalog/publication-check','admin',{body:{type:'object',required:['kind','document'],additionalProperties:false,
+      properties:{kind:{type:'string',enum:['golf','daily','honeymoon']},document:{type:'object'}}}},{},
+      (request,_reply,actor)=>inside(request,actor!,true,async db=>{
+        const {kind,document}=request.body as {kind:'golf'|'daily'|'honeymoon';document:object};
+        const validate={golf:prepareGolf,daily:prepareDaily,honeymoon:preparePackage}[kind];
+        try{
+          await validate(db,{document,publication:'published',salesStatus:'open'});
+          return {revision:0,links:{},issues:[],checks:['document','destination','gallery']};
+        }catch(error){
+          if(!(error instanceof ApiError)||error.status!==422)throw error;
+          const issues=error.fields.map(field=>field.path);
+          return {revision:0,links:{},issues:issues.length?issues:['document'],checks:[]};
+        }
+      }),productBytes.itinerary);
+    route('POST','/catalog/products/:productId/sales','admin',{params:productParams,body:tourSalesSchema},{200:recordSchema},
+      (request,_reply,actor)=>inside(request,actor!,true,(db,current)=>{
+        const {revision,active}=request.body as {revision:number;active:boolean};
+        return setProductSales(db,current.id,id(request),revision,active);
+      }));
     route('GET','/catalog/honeymoon','admin',{},{},()=>packages(pool));
     route('GET','/catalog/honeymoon/:productId','admin',{params:productParams},{},request=>packageRead(pool,id(request)));
     route('GET','/catalog/honeymoon/:productId/preview','admin',{params:productParams},{},request=>packageRead(pool,id(request),true));
@@ -394,14 +416,19 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       return reply.code(201).send(result);
     },productBytes.copy);
     route('PATCH','/catalog/drafts/:productId','admin',{params:productParams,body:updateSchema},{200:recordSchema},
-      (request,_reply,actor)=>inside(request,actor!,true,(db,current)=>{
+      (request,_reply,actor)=>inside(request,actor!,true,async(db,current)=>{
         const input=request.body as DraftInput&{revision:number};
-        return updateDraft(db,current.id,id(request),input.revision,input);
+        const {publishNow,...fields}=input as typeof input&{publishNow?:boolean};
+        const saved=await updateDraft(db,current.id,id(request),input.revision,fields);
+        return publishNow?publishProduct(db,current.id,saved.id,saved.revision):saved;
       }),productBytes.itinerary);
     route('POST','/catalog/accommodation/drafts','admin',{body:accommodationCreateSchema},{201:recordSchema},
       async(request,reply,actor)=>{
-        const result=await inside(request,actor!,true,(db,current)=>
-          createDraft(db,current.id,request.body as DraftInput&{category:'accommodation'}));
+        const result=await inside(request,actor!,true,async(db,current)=>{
+          const {publishNow,...input}=request.body as DraftInput&{category:'accommodation';publishNow?:boolean};
+          const saved=await createDraft(db,current.id,input);
+          return publishNow?publishProduct(db,current.id,saved.id,saved.revision):saved;
+        });
         return reply.code(201).send(result);
       },productBytes.accommodation);
     route('PATCH','/catalog/accommodation/drafts/:productId','admin',
@@ -411,7 +438,9 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
             'SELECT category_id FROM superez_catalog.products WHERE id=$1 AND NOT illustrative',[id(request)]);
           if(row?.category_id!=='accommodation')throw new ApiError(404,'NOT_FOUND');
           const input=request.body as DraftInput&{revision:number};
-          return updateDraft(db,current.id,id(request),input.revision,input);
+          const {publishNow,...fields}=input as typeof input&{publishNow?:boolean};
+        const saved=await updateDraft(db,current.id,id(request),input.revision,fields);
+        return publishNow?publishProduct(db,current.id,saved.id,saved.revision):saved;
         }),productBytes.accommodation);
     route('POST','/catalog/drafts/:productId/archive','admin',{params:productParams,body:revisionSchema},{200:recordSchema},
       (request,_reply,actor)=>inside(request,actor!,true,(db,current)=>

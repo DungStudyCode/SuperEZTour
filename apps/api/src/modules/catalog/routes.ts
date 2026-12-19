@@ -134,7 +134,10 @@ export function composeListing(query: Query) {
   }
   if (query.privateTourPlacement) {
     const placement = bind(query.privateTourPlacement);
-    conditions.push(`(category_id<>'private-tours' AND (category_id<>'golf' OR illustrative) OR placements ? ${placement})`);
+    conditions.push(`(placements ? ${placement} OR (
+      category_id<>'private-tours' AND (category_id<>'golf' OR illustrative)
+      AND NOT EXISTS (SELECT 1 FROM superez_catalog.products configured
+        WHERE configured.id=catalog.id AND configured.channels_configured)))`);
     if (!query.placement) rank = `CASE WHEN category_id='private-tours' THEN (placements->>${placement})::int END,`;
   }
   const order = query.sort === 'name-ko' ? 'name_ko,' : query.sort === 'name-vi' ? 'name_vi,'

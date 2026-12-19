@@ -2,6 +2,8 @@ import type { PoolClient } from 'pg';
 
 export async function grantCatalogDraftRuntime(db:PoolClient,role:string) {
   if(!/^superez_dev_runtime$|^sez_it_[a-f0-9]{16}_runtime$/.test(role))throw new Error('Expected a local Catalog runtime role');
+  if((await db.query("SELECT 1 FROM information_schema.columns WHERE table_schema='superez_catalog' AND table_name='products' AND column_name='channels_configured'")).rowCount)
+    await db.query(`GRANT SELECT(channels_configured),UPDATE(channels_configured) ON superez_catalog.products TO ${role}`);
   if((await db.query("SELECT to_regclass('superez_catalog.media_metadata') AS metadata")).rows[0].metadata)
     await db.query(`GRANT SELECT ON superez_catalog.media_usage TO ${role};
       GRANT SELECT,INSERT,UPDATE ON superez_catalog.media_metadata,superez_catalog.media_placements TO ${role}`);

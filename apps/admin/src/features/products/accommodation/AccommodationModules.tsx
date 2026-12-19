@@ -1,3 +1,4 @@
+import {WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
 import {TimePicker} from '../../../../../../packages/ui/TimePicker';
 import {
   AlertCircle,
@@ -17,7 +18,7 @@ import {useLocale} from '../../../app/locale';
 import type {CatalogContent,CatalogDraft} from '../drafts';
 import type {PropertyAmenity} from './amenities/amenitiesModel';
 import {TourContentGroups} from '../TourContentGroups';
-import {TourPlacements} from '../TourOverview';
+
 import sharedCss from '../products.module.css';
 import css from './AccommodationWorkspace.module.css';
 
@@ -532,22 +533,6 @@ export function WebsiteModule({
 }){
   const {t}=useLocale();
   const isMediaRightsBlocked=mediaRightsStatus==='unverified'&&hasAttachedMedia;
-  const coverOptional=record?.salesStatus!=='open';
-  const checks=[
-    {label:t('Tên hiển thị VI & KO','VI/KO 표시명'),ok:Boolean(fields.nameVi.trim()&&fields.nameKo.trim())},
-    {label:t('Slug & Điểm đến','슬러그 및 여행지'),ok:Boolean(fields.slug.trim()&&fields.destination)},
-    {label:t('Mô tả ngắn VI & KO','VI/KO 짧은 설명'),ok:Boolean(fields.summaryVi.trim()&&fields.summaryKo.trim())},
-    {label:t('Mô tả chi tiết VI & KO','VI/KO 상세 설명'),ok:Boolean(fields.overviewVi.trim()&&fields.overviewKo.trim())},
-    {label:t('Ảnh đại diện cơ sở lưu trú','숙소 대표 이미지'),ok:Boolean(coverUrl)||coverOptional},
-    {label:t('Vị trí hiển thị trên website','웹사이트 노출 위치'),ok:placements.length>0},
-    {
-      label:t('Quyền sử dụng media công khai','공개 미디어 저작권 상태'),
-      ok:!isMediaRightsBlocked,
-      blockedLabel:t('Chưa xác minh quyền media','미디어 저작권 미검증'),
-    },
-  ];
-  const readyCount=checks.filter(c=>c.ok).length;
-
   return <>
     <section className={css.moduleCard} aria-label={t('Hiển thị website','웹사이트 노출')}>
       <div className={css.moduleHead}>
@@ -572,32 +557,9 @@ export function WebsiteModule({
         )}
       </div>
 
+      <WebsiteChannels value={placements} locked={locked} change={onPlacementsChange}/>
+      <WebsiteChecks record={record||{}} dirty={dirty}/>
       <div>
-        <h3 className={css.sectionTitle} style={{marginBottom:8}}>{t('Vị trí hiển thị','노출 위치')}</h3>
-        <TourPlacements placements={placements} locked={locked} onPlacements={onPlacementsChange}/>
-      </div>
-
-      <hr className={css.divider}/>
-
-      <div>
-        <h3 className={css.sectionTitle} style={{marginBottom:8}}>
-          {t('Kiểm tra điều kiện xuất bản','공개 조건 확인')} ({readyCount}/{checks.length})
-        </h3>
-        <div className={css.checklist}>
-          {checks.map(item=>(
-            <div key={item.label} className={css.checkRow}>
-              <span className={css.checkLabel}>
-                {item.ok
-                  ? <CheckCircle2 size={16} className={css.checkOk}/>
-                  : <AlertCircle size={16} className={css.checkWarn}/>}
-                <span>{item.label}</span>
-              </span>
-              <span className={sharedCss.status} data-value={item.ok?'published':'draft'}>
-                {item.ok?t('Đạt','완료'):('blockedLabel' in item&&item.blockedLabel?item.blockedLabel:t('Cần bổ sung','보완 필요'))}
-              </span>
-            </div>
-          ))}
-        </div>
         {onMediaRightsChange&&(
           <div style={{marginTop:14}}>
             <label className={css.field} style={{maxWidth:420}}>
@@ -656,26 +618,6 @@ export function WebsiteModule({
         <>
           <hr className={css.divider}/>
           <div className={css.actionRow}>
-            {(record.publication==='draft'||record.publication==='unpublished')&&(
-              <button
-                type="button"
-                className={css.primarySaveBtn}
-                disabled={locked||dirty}
-                onClick={onPublish}
-                title={dirty?t('Hãy lưu thay đổi trước khi công khai','공개하기 전에 변경사항을 저장하세요'):undefined}
-              >
-                <Globe size={15}/> {t('Công khai sản phẩm','상품 공개')}
-              </button>
-            )}
-            {record.publication==='published'&&(
-              <button
-                type="button"
-                disabled={locked||dirty}
-                onClick={onUnpublish}
-              >
-                <EyeOff size={15}/> {t('Gỡ công khai','비공개 전환')}
-              </button>
-            )}
             {record.publication==='draft'&&(
               <button
                 type="button"
@@ -685,11 +627,6 @@ export function WebsiteModule({
               >
                 <Archive size={15}/> {t('Lưu trữ nháp','초안 보관')}
               </button>
-            )}
-            {dirty&&(
-              <span className={css.fieldHint}>
-                {t('Lưu thay đổi trước khi thay đổi trạng thái công khai.','공개 상태를 변경하려면 먼저 저장하세요.')}
-              </span>
             )}
           </div>
         </>

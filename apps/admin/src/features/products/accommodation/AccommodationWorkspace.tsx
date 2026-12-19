@@ -1,3 +1,4 @@
+import {WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
 import {MediaScope} from '../media/mediaQuery';
 import { MixedMediaOrder, mixedMediaItems, replaceKindOrder } from '../media/MixedMediaOrder';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -164,8 +165,8 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
   const [mediaUploads, setMediaUploads] = useState(0);
 
   // Website placements (persisted via Catalog API)
-  const [placements, setPlacements] = useState<string[]>(() => existing?.placements ?? []);
-  const [placementsBaseline, setPlacementsBaseline] = useState<string[]>(() => existing?.placements ?? []);
+  const [placements, setPlacements] = useState<string[]>(() => existing?.placements ?? ['marketplace','destination']);
+  const [placementsBaseline, setPlacementsBaseline] = useState<string[]>(() => existing?.placements ?? ['marketplace','destination']);
 
   // UI state
   const [busy, setBusy] = useState(false);
@@ -242,7 +243,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
       ? t('Đóng bán', '판매 종료')
       : t('Liên hệ báo giá', '견적 문의');
 
-  async function save(archiving = false) {
+  async function save(archiving = false,publishNow=false) {
     if (pendingWrite.current) return;
     if (!archiving && (!fields.slug.trim() || !fields.destination)) {
       setError(new AdminError(422, 'VALIDATION_FAILED'));
@@ -307,7 +308,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
         ? await api.write<CatalogDraft>('/catalog/drafts/' + record.id + '/archive', 'catalog_draft', { revision: record.revision })
         : record
           ? await api.write<CatalogDraft>('/catalog/accommodation/drafts/' + record.id, 'catalog_draft', {
-            ...coreBody,
+            ...coreBody,publishNow,
             revision: record.revision,
             ...(accommodationDirty ? { accommodation } : {}),
             ...(contentDirty ? { content } : {}),
@@ -336,7 +337,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
             } : {}),
             ...(placementDirty ? { placements } : {}),
           }, { method: 'PATCH' })
-          : await api.write<CatalogDraft>('/catalog/accommodation/drafts', 'catalog_draft', { ...coreBody, category: 'accommodation', accommodation, content });
+          : await api.write<CatalogDraft>('/catalog/accommodation/drafts', 'catalog_draft', { ...coreBody, category: 'accommodation', accommodation, content,placements,publishNow });
 
       const nextFields = {
         slug: result.data.slug,
@@ -519,17 +520,8 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
             </div>
             <div className={css.identityText}>
               <div className={css.titleRow}>
-                {record?.publication==='published' && extended.mediaRightsStatus!=='demo-licensed' && (
-                  <button type="button" className={sharedCss.ghost} disabled={dirty || busy || mediaUploads>0}
-                    onClick={()=>void changeSales()}>
-                    {record.salesStatus==='closed'?t('Mở nhận báo giá','견적 접수 시작'):t('Ngừng bán','판매 중지')}
-                  </button>
-                )}
                 <h1>{displayTitle}</h1>
-                <span className={sharedCss.status} data-value={record?.publication ?? 'draft'}>{pubLabel}</span>
-                {record?.salesStatus && (
-                  <span className={sharedCss.status} data-value={record.salesStatus}>{salesLabel}</span>
-                )}
+                <WebsiteBadges record={record||{}}/>
               </div>
               <div className={css.metaRow}>
                 {extended.propertyType && (
@@ -571,6 +563,14 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
                 <Eye size={15} /> {t('Xem trước', '미리보기')}
               </a>
             )}
+            <WebsiteActions record={record||{}} inquiry displayOnly={extended.mediaRightsStatus==='demo-licensed'} dirty={dirty}
+              disabled={locked||mediaUploads>0} onAction={a=>{
+                if(a==='hide')setPublishConfirm('unpublish');
+                else if(a==='publish'){
+                  if(dirty||!record)void save(false,true);
+                  else void runPublication('publish');
+                }else void changeSales();
+              }}/>
             <button
               type="button"
               className={css.primarySaveBtn}

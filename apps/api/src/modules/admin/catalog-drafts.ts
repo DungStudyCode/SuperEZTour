@@ -82,7 +82,7 @@ export const bulkArchiveSchema={type:'object',additionalProperties:false,require
 export const bulkArchiveResult={type:'object',additionalProperties:false,required:['archived'],properties:{archived:{type:'integer'}}};
 export const updateSchema = {
   ...draftSchema, required: [...draftSchema.required, 'revision'],
-  properties: { ...properties, ...revisionSchema.properties,content:contentSchema,finance:financeInput,
+  properties: { ...properties, publishNow:{type:'boolean'}, ...revisionSchema.properties,content:contentSchema,finance:financeInput,
     coverMediaId:guid,coverAssetId:assetHash,clearCover:{type:'boolean'},galleryEdit:galleryEditSchema,
     galleryOrder:{type:'array',uniqueItems:true,maxItems:150,items:{anyOf:[guid,assetHash]}},
     mediaOrder:{type:'array',uniqueItems:true,maxItems:150,items:{anyOf:[guid,assetHash,{type:'string',pattern:'^video:https://',maxLength:307}]}},
@@ -91,7 +91,7 @@ export const updateSchema = {
     attachAssetIds:{type:'array',uniqueItems:true,maxItems:150,items:assetHash} },
 };
 export const accommodationCreateSchema={...createSchema,properties:{
-  ...createSchema.properties,category:{type:'string',const:'accommodation'},accommodation:accommodationSchema,content:contentSchema,
+  ...createSchema.properties,publishNow:{type:'boolean'},placements:placementsSchema,category:{type:'string',const:'accommodation'},accommodation:accommodationSchema,content:contentSchema,
 }};
 export const accommodationUpdateSchema={...updateSchema,properties:{...updateSchema.properties,accommodation:accommodationSchema}};
 export const productParams = { type: 'object', additionalProperties: false, required: ['productId'],
@@ -262,7 +262,15 @@ export async function listDrafts(db:Pick<PoolClient,'query'>, page:number, categ
 export async function readDraft(db:Pick<PoolClient,'query'>,id:string) {
   const {rows:[row]}=await db.query<Row>(`SELECT ${columns} FROM superez_catalog.products WHERE id=$1 AND illustrative = false`,[id]);
   if(!row)throw new ApiError(404,'NOT_FOUND');
-  if(!['private-tours','accommodation'].includes(row.category_id))return dto(row);
+  if(!['private-tours','accommodation'].includes(row.category_id)){
+    const {rows:[meta]}=await db.query(`SELECT channels_configured,sales_status AS "salesStatus",price_mode AS "priceMode",
+      ARRAY(SELECT placement FROM superez_catalog.product_placements WHERE product_id=$1) AS placements
+      FROM superez_catalog.products WHERE id=$1`,[id]);
+    const {channels_configured,...business}=meta;
+    if(!channels_configured&&row.category_id!=='golf'&&!business.placements.includes('marketplace'))
+      business.placements.push('marketplace');
+    return {...dto(row),...business};
+  }
   const media=await readProductMedia(db,id);
   return {...dto(row),content:await readContent(db,id),...media,
     ...(row.category_id==='private-tours'?await readTourExtras(db,id):await readAccommodation(db,id))};
@@ -361,6 +369,8 @@ export async function createDraft(db:PoolClient,actor:string,input:DraftInput&{c
     (id,category_id,slug,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,overview_ko,overview_vi,service_format,duration_minutes)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING ${columns}`,
     [id,input.category,...values(input),sanitizeRichText(input.overviewKo),sanitizeRichText(input.overviewVi),input.serviceFormat,input.durationMinutes]);
+  if(input.placements)await db.query('UPDATE superez_catalog.products SET channels_configured=true WHERE id=$1',[id]);
+  await setChannels(db,id,input.placements??['marketplace','destination'],row.category_id);
   if(input.accommodation)await saveAccommodation(db,id,input.accommodation,row.category_id,canonicalizeVideoUrl);
   if(input.category==='accommodation'&&input.content)await replaceContent(db,id,input.content);
   await writeAudit(db,row,actor,'created');
@@ -420,7 +430,7 @@ function validateTourDuration(format:string|null,minutes:number|null,nights:numb
   if(format==='multi-day'&&nights!==null&&minutes!==null&&nights>=minutes/1440)
     throw new ApiError(422,'INVALID_TOUR_DURATION',[{path:'durationNights',code:'NIGHTS_EXCEED_DURATION'}]);
 }
-async function requirePublishableMediaRights(db:PoolClient,id:string){
+async function requirePublishableMediaRights(db:Pick<PoolClient,'query'>,id:string){
   const {rows:[state]}=await db.query<{rights:string|null;present:boolean}>(`SELECT
     a.profile->>'mediaRightsStatus' AS rights,
     (p.cover_url IS NOT NULL
@@ -441,6 +451,13 @@ async function requirePublishableMediaRights(db:PoolClient,id:string){
   }
 }
 
+async function setChannels(db:PoolClient,id:string,values:string[],category:string){
+  const supported=category==='private-tours'?['marketplace','destination','homepage']:['marketplace','destination'];
+  await db.query('DELETE FROM superez_catalog.product_placements WHERE product_id=$1 AND placement=ANY($3::text[]) AND NOT (placement=ANY($2::text[]))',[id,values,supported]);
+  await db.query(`INSERT INTO superez_catalog.product_placements(product_id,placement,position)
+    SELECT $1,placement,0 FROM unnest($2::text[]) AS slots(placement) ON CONFLICT DO NOTHING`,[id,values.filter(k=>supported.includes(k))]);
+}
+
 export async function updateDraft(db:PoolClient,actor:string,id:string,revision:number,input?:DraftInput){
   const args:unknown[]=[id,revision];
   const assignments:string[]=[];
@@ -455,14 +472,17 @@ export async function updateDraft(db:PoolClient,actor:string,id:string,revision:
       throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
     if(!['private-tours','accommodation'].includes(current.category_id)){
       // Generic categories only expose bilingual copy, never pricing or specialist documents.
-      if(Object.keys(input).some(k=>!(k in basic)&&k!=='revision'))throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
+      if(Object.keys(input).some(k=>!(k in basic)&&k!=='revision'&&k!=='placements'))throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
       const {rows:[saved]}=await db.query<Row>(`UPDATE superez_catalog.products
-        SET name_ko=$5,name_vi=$6,summary_ko=$7,summary_vi=$8
+        SET name_ko=$5,name_vi=$6,summary_ko=$7,summary_vi=$8,channels_configured=channels_configured OR $9
         WHERE id=$1 AND revision=$2 AND slug=$3 AND primary_destination_id=$4
-        AND publication<>'archived' AND NOT illustrative RETURNING ${columns}`,[id,revision,...values(input)]);
+        AND publication<>'archived' AND NOT illustrative RETURNING ${columns}`,[id,revision,...values(input),!!input.placements]);
       if(!saved)throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
-      return writeAudit(db,saved,actor,'updated');
+      if(input.placements)await setChannels(db,id,input.placements,current.category_id);
+      await writeAudit(db,saved,actor,'updated');
+      return readDraft(db,id);
     }
+    if(input.placements)assignments.push('channels_configured=true');
     const coverRequired=current.publication==='published'
       && !(current.category_id==='accommodation'&&current.sales_status!=='open');
     if(input.clearCover&&(coverRequired||input.coverMediaId||input.coverAssetId))
@@ -701,11 +721,7 @@ export async function updateDraft(db:PoolClient,actor:string,id:string,revision:
       FROM unnest($2::uuid[]) WITH ORDINALITY AS incoming(id,ordinal) JOIN slots USING (ordinal)
       WHERE m.product_id=$1 AND m.id=incoming.id AND m.kind='image'`,[id,ordered]);
   }
-  if(input?.placements){
-    await db.query('DELETE FROM superez_catalog.product_placements WHERE product_id=$1 AND NOT (placement=ANY($2::text[]))',[id,input.placements]);
-    await db.query(`INSERT INTO superez_catalog.product_placements(product_id,placement,position)
-      SELECT $1,placement,0 FROM unnest($2::text[]) AS slots(placement) ON CONFLICT DO NOTHING`,[id,input.placements]);
-  }
+  if(input?.placements)await setChannels(db,id,input.placements,row.category_id);
   if(validatedItinerary)await saveItinerary(db,id,validatedItinerary);
   if(input?.styles){
     if(row.category_id!=='private-tours')throw new ApiError(422,'INVALID_CATALOG_STYLES');
@@ -756,6 +772,7 @@ async function publicationIssues(db:Pick<PoolClient,'query'>, current:PublishChe
     const {rowCount}=await db.query('SELECT product_id FROM superez_catalog.product_source_review WHERE product_id=$1',[current.id]);
     require('review',!rowCount||Boolean(current.verified_at),'TOUR_SOURCE_REVIEW_REQUIRED');
     const days=(await readItinerary(db,current.id))?.days??[];
+    if(days.length)check('itinerary',()=>{validateItinerary({days},false)});
     const expectedDays=current.service_format==='multi-day'&&current.duration_minutes?current.duration_minutes/1440:
       ['day','half-day'].includes(current.service_format??'')?1:null;
     if(expectedDays!==null&&days.length>expectedDays)issues.push({key:'itinerary-duration',
@@ -775,36 +792,67 @@ async function publicationIssues(db:Pick<PoolClient,'query'>, current:PublishChe
     require('pricing',current.price_mode==='quote-only'||(
       ['fixed','starting'].includes(current.price_mode??'')&&Number.isInteger(current.price_amount)&&(current.price_amount??0)>0&&nonEmpty(current.price_unit)));
   }
+  try{await requirePublishableMediaRights(db,current.id)}catch(e){
+    if(!(e instanceof ApiError))throw e;
+    issues.push({key:'media',error:e});
+  }
+  if(current.category_id==='accommodation'&&salesStatus==='inquiry'){
+    try{await requireInquiryProfile(db,current.id)}catch(e){
+      if(!(e instanceof ApiError))throw e;
+      issues.push({key:'inquiry',error:e});
+    }
+  }
   return issues;
+}
+
+function targetSales(row:{category_id:string;price_mode:string|null}){
+  return ['accommodation','private-transport','spa-wellness','local-guides'].includes(row.category_id)||row.price_mode==='quote-only'?'inquiry':'open';
+}
+
+async function publicationSales(db:Pick<PoolClient,'query'>,row:PublishCheckRow){
+  if(row.category_id==='accommodation'){
+    const demo=await db.query(`SELECT 1 FROM superez_catalog.accommodation_profiles
+      WHERE product_id=$1 AND profile->>'mediaRightsStatus'='demo-licensed'`,[row.id]);
+    if(demo.rowCount)return 'closed';
+  }
+  return targetSales(row);
 }
 
 export async function readTourWebsiteStatus(db:Pick<PoolClient,'query'>,id:string){
   const {rows:[row]}=await db.query<PublishCheckRow>(`SELECT ${columns},sales_status,illustrative,verified_at,cover_alt_ko,cover_alt_vi,price_mode,price_amount,price_unit
-    FROM superez_catalog.products WHERE id=$1 AND NOT illustrative AND category_id='private-tours'`,[id]);
+    FROM superez_catalog.products WHERE id=$1 AND NOT illustrative`,[id]);
   if(!row)throw new ApiError(404,'NOT_FOUND');
   const {rows:[published]}=await db.query<{placements:Record<string,number>;destination_ids:string[]}>(
     'SELECT placements,destination_ids FROM superez_catalog.published_products WHERE id=$1',[id]);
   const links:Record<string,string>={};
   async function visible(query:Parameters<typeof composeListing>[0]){
     const {sql,args,limit}=composeListing(query);
-    const {rows}=await db.query<{id:string}>(`SELECT id FROM superez_catalog.published_products ${sql}`,args);
+    const {rows}=await db.query<{id:string}>(`SELECT id FROM superez_catalog.published_products catalog ${sql}`,args);
     return rows.slice(0,limit).some(item=>item.id===id);
   }
-  if(published){
+  if(published&&row.category_id==='private-tours'){
     if('homepage' in published.placements&&await visible({placement:'homepage',category:'private-tours',limit:'4'}))
       links.homepage='/#signature-journeys';
     const search=(row.name_vi??row.name_ko??'').slice(0,120);
     if('marketplace' in published.placements&&await visible({privateTourPlacement:'marketplace',category:'private-tours',q:search}))
       links.marketplace='/marketplace?category=tours&q='+encodeURIComponent(search);
+    if('destination' in published.placements&&published.destination_ids.includes('phu-quoc')&&
+      await visible({placement:'destination',destination:'phu-quoc',limit:'50'}))
+      links.destination='/destinations/phu-quoc';
     if('destination' in published.placements&&published.destination_ids.includes('da-nang')&&
       await visible({privateTourPlacement:'destination',destination:'da-nang',limit:'50'}))
       links.destination='/destinations/da-nang#private-packages';
   }
-  return {revision:row.revision,issues:[...new Set((await publicationIssues(db,row)).map(item=>item.key))],links};
+  const checks=['name','summary','overview','media'];
+  if(row.category_id==='private-tours')checks.push('duration','pricing','itinerary','review');
+  const sales=await publicationSales(db,row);
+  if(row.category_id==='accommodation'){if(sales==='inquiry')checks.push('inquiry');}
+  else checks.push('cover','cover-alt','pricing');
+  return {revision:row.revision,checks:[...new Set(checks)],issues:[...new Set((await publicationIssues(db,row,sales)).map(item=>item.key))],links};
 }
 
 export const websiteStatusSchema={type:'object',additionalProperties:false,required:['revision','issues','links'],properties:{
-  revision:{type:'integer'},issues:{type:'array',items:{type:'string'}},
+  revision:{type:'integer'},checks:{type:'array',items:{type:'string'}},issues:{type:'array',items:{type:'string'}},
   links:{type:'object',additionalProperties:false,properties:{
     homepage:{type:'string'},marketplace:{type:'string'},destination:{type:'string'},
   }},
@@ -1023,15 +1071,14 @@ export async function publishProduct(db: PoolClient, actor: string, id: string, 
   if (!['draft', 'unpublished'].includes(current.publication)) {
     throw new ApiError(409, 'INVALID_PUBLICATION_TRANSITION');
   }
-  const nextSalesStatus = requestedSalesStatus ?? (current.category_id==='accommodation'
-    ? 'inquiry' : current.price_mode === 'quote-only' ? 'inquiry' : 'open');
+  const nextSalesStatus = requestedSalesStatus ?? await publicationSales(db,current);
+  if(nextSalesStatus==='open'&&targetSales(current)==='inquiry')throw new ApiError(422,'INVALID_PUBLICATION_TRANSITION');
   if(current.category_id==='accommodation' && nextSalesStatus==='open')throw new ApiError(422,'INVALID_PUBLICATION_TRANSITION');
-  if(current.category_id==='accommodation' && nextSalesStatus==='inquiry')await requireInquiryProfile(db,id);
+
   const issues=await publicationIssues(db,current,nextSalesStatus);
   if(issues[0])throw issues[0].error;
   if(current.category_id==='private-tours'&&current.price_mode==='quote-only'&&requestedSalesStatus==='open')
     throw new ApiError(422,'INVALID_PUBLICATION_TRANSITION');
-  await requirePublishableMediaRights(db,id);
 
   const { rows: [updated] } = await db.query<Row & { sales_status: string }>(
     `UPDATE superez_catalog.products
@@ -1078,7 +1125,7 @@ export async function unpublishProduct(db: PoolClient, actor: string, id: string
 export const tourSalesSchema={...revisionSchema,required:['revision','active'],
   properties:{...revisionSchema.properties,active:{type:'boolean'}}};
 
-async function requireInquiryProfile(db:PoolClient,id:string){
+async function requireInquiryProfile(db:Pick<PoolClient,'query'>,id:string){
   const result=await db.query(`SELECT 1 FROM superez_catalog.accommodation_profiles
     WHERE product_id=$1 AND profile->>'mediaRightsStatus' IS DISTINCT FROM 'demo-licensed'`,[id]);
   if(!result.rowCount)throw new ApiError(422,'INQUIRY_UNAVAILABLE');
@@ -1096,6 +1143,25 @@ export async function setAccommodationSales(db:PoolClient,actor:string,id:string
     price_mode=CASE WHEN $2='inquiry' THEN 'quote-only' ELSE price_mode END
     WHERE id=$1 AND sales_status<>$2 RETURNING ${columns}`,[id,active?'inquiry':'closed']);
   if(updated)await writeAudit(db,updated,actor,'updated');
+  return readDraft(db,id);
+}
+
+export async function setProductSales(db:PoolClient,actor:string,id:string,revision:number,active:boolean){
+  const {rows:[current]}=await db.query<PublishCheckRow>(`SELECT ${columns},sales_status,illustrative,verified_at,cover_alt_ko,cover_alt_vi,price_mode,price_amount,price_unit
+    FROM superez_catalog.products WHERE id=$1 AND NOT illustrative FOR UPDATE`,[id]);
+  if(!current)throw new ApiError(404,'NOT_FOUND');
+  if(current.revision!==revision)throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
+  if(current.publication!=='published')throw new ApiError(409,'INVALID_PUBLICATION_TRANSITION');
+  if(current.category_id==='accommodation')return setAccommodationSales(db,actor,id,revision,active);
+  const next=active?targetSales(current):'closed';
+  if(active){
+    const issues=await publicationIssues(db,current,next);
+    if(issues.length)throw issues[0].error;
+  }
+  if(current.sales_status!==next){
+    const {rows:[updated]}=await db.query<Row>(`UPDATE superez_catalog.products SET sales_status=$2 WHERE id=$1 RETURNING ${columns}`,[id,next]);
+    await writeAudit(db,updated,actor,'updated');
+  }
   return readDraft(db,id);
 }
 
