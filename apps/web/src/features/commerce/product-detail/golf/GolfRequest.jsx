@@ -1,5 +1,5 @@
 import StayQuote from '../accommodation/StayQuote';
-import {estimateContext} from '../../displayCurrency.js';
+import {displayCurrency,formattedMoney,estimateContext} from '../../displayCurrency.js';
 import { catalogPaths,useCatalog } from '../../../../pages/Marketplace/catalogClient';
 import { normalizeConfiguration } from '@superez/contracts/my-trip';
 import {seoulToday} from '@superez/contracts';
@@ -24,7 +24,7 @@ export default function GolfRequest({product, locale, tr, openNewConsultation, s
   const max = product.maxGuests || 999;
   const players = Math.max(min, Math.min(count,max));
   const today = seoulToday();
-  const lookup = useCatalog(selected ? catalogPaths.golfEstimate(product.slug,selected.key,players) : null);
+  const lookup = useCatalog(selected ? catalogPaths.golfEstimate(product.slug,selected.key,players,displayCurrency(locale)) : null);
   const estimate = lookup.data?.pricingRevision===product.revision ? lookup.data : null;
   const golf = product.golf;
   const periods = [['morning',tr('오전','Sáng'),Sunrise],['afternoon',tr('오후','Chiều'),Sun],['flexible',tr('시간 무관','Linh hoạt'),Clock3]];
@@ -44,7 +44,7 @@ export default function GolfRequest({product, locale, tr, openNewConsultation, s
     if (event.nativeEvent.submitter?.value !== 'trip') {
       const specialRequests = [
         product.name[locale],
-        ...(selected ? [selected.title[locale],golf.pricing.totalPriceLabel[locale]+' · '+money(estimate.amount,players)] : []),
+        ...(selected ? [selected.title[locale],golf.pricing.totalPriceLabel[locale]+' · '+formattedMoney(estimate.amount,estimate.currency,locale)] : []),
         tr('희망일','Ngày chơi')+' · '+(serviceDate ? new Intl.DateTimeFormat(locale==='ko'?'ko-KR':'vi-VN',{dateStyle:'long'}).format(new Date(serviceDate+'T12:00:00')) : tr('미정','Chưa chọn')),
         tr('인원','Người chơi')+' · '+players+tr('명',' khách')+' · '+period[1],
         ...requested.map(([,label]) => label),
@@ -106,7 +106,7 @@ export default function GolfRequest({product, locale, tr, openNewConsultation, s
       <label>{tr('상담 메모','Ghi chú cho tư vấn')}<textarea name="notes" maxLength={selected?500:600} rows={2}
         placeholder={tr('숙소, 동행, 여행 일정 등','Khách sạn, lịch trình, nhu cầu khác…')}/></label>
       {selected && <div className="gc-est" aria-live="polite">
-        <div>{golf.pricing.totalPriceLabel[locale]}<strong>{estimate ? money(estimate.amount,players) : lookup.loading ? '…' : tr('확인 필요','Cần kiểm tra')}</strong></div>
+        <div>{golf.pricing.totalPriceLabel[locale]}<strong>{estimate ? formattedMoney(estimate.amount,estimate.currency,locale) : lookup.loading ? '…' : tr('확인 필요','Cần kiểm tra')}</strong></div>
         {!estimate && !lookup.loading && <button type="button" onClick={lookup.retry}>{tr('다시 시도','Thử lại')}</button>}
         <p>{tr('Super EZ Tour 참고가입니다. 상담 후 최종 금액과 시간을 확정합니다.','Giá tham khảo của Super EZ Tour. Xác nhận giá cuối và giờ chơi qua tư vấn.')}</p>
       </div>}

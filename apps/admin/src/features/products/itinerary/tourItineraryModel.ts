@@ -1,3 +1,4 @@
+import {activityWindow} from './activityTime.ts';
 import type { AdminFieldIssue } from '../../../api/client';
 import type {
   CatalogContent,
@@ -230,7 +231,11 @@ export function validateItineraryClient(days: ItineraryDay[]): AdminFieldIssue[]
           (act.location ?? '').trim() ||
           act.image
       );
-      if (act.startTime && act.endTime && act.endTime < act.startTime) {
+      const window=activityWindow(day.activities,actIndex);
+      if (window.startError) {
+        issues.push({ path: `itinerary.days.${dayIndex}.activities.${actIndex}.startTime`, code: 'INVALID_TIME_RANGE' });
+      }
+      if (window.endError) {
         issues.push({ path: `itinerary.days.${dayIndex}.activities.${actIndex}.endTime`, code: 'INVALID_TIME_RANGE' });
       }
       if (hasAct) {

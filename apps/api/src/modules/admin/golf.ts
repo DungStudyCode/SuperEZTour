@@ -1,3 +1,4 @@
+import {currencyPolicy,validateSale} from '../catalog/currency.ts';
 import {golfPrices,saveMarket} from '../catalog/market-prices.ts';
 import type {PoolClient} from 'pg';
 import {randomUUID} from 'node:crypto';
@@ -109,7 +110,7 @@ export async function golfRead(db:DB,id:string,preview=false){
   const prices=await golfPrices(db,id);
   if(!preview)return {...row,document:{...d,course:{...d.course,packages:d.course.packages.map(p=>{
     const market=prices.get(p.key);
-    return {...p,market:market?{method:market.method,manualKrw:market.manualKrw,version:market.version}:{method:'automatic',manualKrw:null,version:0}};
+    return {...p,market:market?{source:market.source??'VND',method:market.method,manualKrw:market.manualKrw,version:market.version}:{method:'automatic',manualKrw:null,version:0}};
   })}}};
   for(const p of golf.packages){
     const market=prices.get(p.key);
@@ -126,6 +127,17 @@ export async function saveGolf(db:PoolClient,actor:string,body:unknown){
   const publication=str(input.publication);
   if(!['published','draft','unpublished'].includes(publication))fail('publication');
   const live=publication==='published';
+  const policy=await currencyPolicy(db);
+  for(const raw of list(obj(obj(input.document).course).packages,25)){
+    const pkg=obj(raw),price=obj(pkg.price??{});
+    if(!pkg.market)continue;
+    const market=obj(pkg.market);
+    if(price.amount==null&&market.source!=='KRW')continue;
+    if(market.source!=null&&market.source!=='VND'&&market.source!=='KRW')fail('price');
+    if(!live&&!market.manualKrw&&market.method==='manual')continue;
+    const validated=validateSale({...market,amount:price.amount},policy,'price');
+    price.amount=validated.amount;
+  }
   const {document:d,golf,cover,minimum}=golfDocument(input.document,live);
   if(!(await db.query('SELECT id FROM superez_catalog.destinations WHERE id=$1',[d.destination])).rowCount)fail('destination');
   const ids=d.gallery.map(a=>a.id);
@@ -144,7 +156,7 @@ export async function saveGolf(db:PoolClient,actor:string,body:unknown){
   const prefix='/api/v1/catalog/media/';
   const {rows:[saved]}=await db.query(`UPDATE superez_catalog.products SET
     name_ko=$2,name_vi=$3,summary_ko=$4,summary_vi=$5,overview_ko=$6,overview_vi=$7,
-    primary_destination_id=$8,publication=$9,sales_status=CASE WHEN $9='published' THEN 'open' ELSE 'closed' END,
+    primary_destination_id=$8,publication=$9,sales_status=CASE WHEN publication=$9 THEN sales_status WHEN $9='published' THEN 'open' ELSE 'closed' END,
     first_published_at=coalesce(first_published_at,CASE WHEN $9='published' THEN now() END),
     verified_at=CASE WHEN $9='published' THEN now() ELSE verified_at END,
     price_currency='VND',price_amount=$10::integer,price_mode=CASE WHEN $10::integer IS NULL THEN 'quote-only' ELSE 'starting' END,
@@ -173,8 +185,8 @@ export async function saveGolf(db:PoolClient,actor:string,body:unknown){
     if(!p.market)continue;
     const market=obj(p.market),packageKey=key(p.key),existing=previousPrices.get(packageKey);
     if(!existing&&!market.manualKrw&&market.method==='manual'&&(!live||p.active===false))continue;
-    if(existing?.method===market.method&&(market.method==='automatic'||existing.manualKrw===market.manualKrw))continue;
-    await saveMarket(db,actor,{id,packageKey,method:market.method as 'manual'|'automatic',manualKrw:market.manualKrw as number|null,cost:null,version:market.version as number});
+    if(existing?.method===market.method&&(existing?.source??'VND')===(market.source??'VND')&&((market.method==='automatic'&&market.source!=='KRW')||existing?.manualKrw===market.manualKrw))continue;
+    await saveMarket(db,actor,{id,packageKey,source:market.source==='KRW'?'KRW':'VND',method:market.method as 'manual'|'automatic',manualKrw:market.manualKrw as number|null,cost:null,version:market.version as number});
   }
   return golfRead(db,id);
 }

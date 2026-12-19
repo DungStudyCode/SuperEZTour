@@ -1,3 +1,4 @@
+import {activityWindow} from '../catalog/activity-time.ts';
 import type { PoolClient } from 'pg';
 import { ApiError } from '../../shared/errors.ts';
 
@@ -191,7 +192,11 @@ export function validateItinerary(input: TourItinerary, requireComplete: boolean
       const descriptionKo = sanitizePlain(act.descriptionKo);
       const location = act.location ? sanitizePlain(act.location) : null;
 
-      if (startTime && endTime && endTime < startTime) {
+      const window=activityWindow(day.activities,actIndex);
+      if (window.startError) {
+        issues.push({ path: `itinerary.days.${dayIndex}.activities.${actIndex}.startTime`, code: 'INVALID_TIME_RANGE' });
+      }
+      if (window.endError) {
         issues.push({ path: `itinerary.days.${dayIndex}.activities.${actIndex}.endTime`, code: 'INVALID_TIME_RANGE' });
       }
       const hasAnyActivityField = Boolean(

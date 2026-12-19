@@ -3,7 +3,7 @@ import {readItinerary} from './tour-itinerary.ts';
 import type {PoolClient} from 'pg';
 import {ApiError} from '../../shared/errors.ts';
 import {dailyDocument,publicDailyTour,object,text,pair,list,key,invalid,estimateDaily} from '../catalog/daily-tour.ts';
-import {currencyPolicy} from '../catalog/currency.ts';
+import {currencyPolicy,validateSale} from '../catalog/currency.ts';
 import {saveMarket} from '../catalog/market-prices.ts';
 type DB=Pick<PoolClient,'query'>;
 export function dailyManagement(raw:unknown,live:boolean){
@@ -88,7 +88,17 @@ export async function saveDaily(db:PoolClient,actor:string,raw:unknown){
   const x=object(raw),id=x.id?text(x.id,'id'):randomUUID(),publication=text(x.publication,'publication'),salesStatus=text(x.salesStatus,'salesStatus');
   if(!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))invalid('id');
   if(!['draft','published','unpublished'].includes(publication)||!['open','inquiry','closed'].includes(salesStatus))invalid('publication');
-  const d=dailyManagement(x.document,publication==='published');
+  const policy=await currencyPolicy(db);
+  const document=object(x.document),tour=object(document.dailyTour);
+  for(const section of ['tiers','pickupZones']){
+    const rows=tour[section];
+    if(Array.isArray(rows))for(const [index,row] of rows.entries()){
+      const p=object(row).price as any;
+      if(p?.amount!=null||p?.source==='KRW')
+        row.price=validateSale(p,policy,'document.dailyTour.'+section+'.'+index+'.price',section==='tiers'&&row.role!=='adult');
+    }
+  }
+  const d=dailyManagement(document,publication==='published');
   if(!(await db.query('SELECT id FROM superez_catalog.destinations WHERE id=$1',[d.destination])).rowCount)invalid('destination');
   const ids=d.gallery.map(a=>a.id);if(ids.length&&(await db.query("SELECT id FROM superez_catalog.media_assets WHERE id=ANY($1::text[]) AND mime LIKE 'image/%'",[ids])).rowCount!==ids.length)invalid('gallery');
   if(x.id){const {rows:[old]}=await db.query(base+' AND p.id=$1 FOR UPDATE OF p',[id]);if(!old||old.revision!==x.revision)throw new ApiError(409,'STALE_REVISION')}
@@ -115,9 +125,9 @@ export async function saveDaily(db:PoolClient,actor:string,raw:unknown){
   await db.query('INSERT INTO superez_catalog.admin_product_audit(product_id,revision,actor_id,action) VALUES($1,$2,$3,$4)',[id,saved.revision,actor,!x.id?'created':publication==='published'?'published':'updated']);
   const starting=tiers.find(t=>t.price.amount===minimum);
   if(starting){
-    const {rows:[prior]}=await db.query("SELECT version,method,manual_krw,cost_vnd FROM superez_catalog.market_prices WHERE product_id=$1 AND package_key='' FOR UPDATE",[id]);
-    if(prior?.method!==starting.price.method||(starting.price.method==='manual'&&prior.manual_krw!==starting.price.manualKrw))
-      await saveMarket(db,actor,{id,packageKey:'',method:starting.price.method,manualKrw:starting.price.manualKrw,cost:prior?.cost_vnd??null,version:prior?.version??0});
+    const {rows:[prior]}=await db.query("SELECT version,method,manual_krw,source_currency,cost_vnd FROM superez_catalog.market_prices WHERE product_id=$1 AND package_key='' FOR UPDATE",[id]);
+    if(prior?.method!==starting.price.method||prior?.source_currency!==starting.price.source||prior?.manual_krw!==starting.price.manualKrw)
+      await saveMarket(db,actor,{id,packageKey:'',method:starting.price.method,source:starting.price.source,manualKrw:starting.price.manualKrw,cost:prior?.cost_vnd??null,version:prior?.version??0});
   }
   return dailyRead(db,id);
 }

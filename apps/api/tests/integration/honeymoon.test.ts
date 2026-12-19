@@ -25,7 +25,7 @@ test('Honeymoon isolated catalog, revisions, CRM and replay',async()=>{
  const pool=new pg.Pool({...connection,database:name}),runtime=new pg.Pool({...connection,database:name,user:role});
  let app:Awaited<ReturnType<typeof buildApp>>|undefined;
  try{
-  assert.equal((await migrate(pool)).at(-1),'040_honeymoon.sql');
+  assert.equal((await migrate(pool)).at(-1),'044_media_library.sql');
   assert.deepEqual(await migrate(pool),[]);
   await transaction(pool,db=>grantCatalogDraftRuntime(db,role));
   const actor=await bootstrap(pool,'synthetic@example.test','Synthetic',randomUUID()+'Aa1!');

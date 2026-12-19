@@ -1,4 +1,4 @@
-import { tripMoney, marketPrice } from '@superez/contracts/marketplace';
+import { tripMoney, tripUnits, marketPrice } from '@superez/contracts/marketplace';
 import { catalogPaths, readCatalog } from '../../pages/Marketplace/catalogClient';
 import { mediaUrl } from '../../pages/Marketplace/marketplaceData';
 import { normalizeConfiguration } from '@superez/contracts/my-trip';
@@ -44,7 +44,7 @@ export function createItem(product, destinationId, configuration = { kind: produ
   };
 }
 
-export async function refreshItem(item, signal) {
+export async function refreshItem(item, signal, currency) {
   try {
     const product = await checkProduct(
       item.displaySnapshot.slug,
@@ -66,12 +66,15 @@ export async function refreshItem(item, signal) {
       const h=product.honeymoon;
       const stay=h.stays.find(x=>x.key===normalized.stayId),occasion=h.occasions.find(x=>x.key===normalized.occasionId);
       if(!stay||!occasion||normalized.adults!==2||normalized.childAges.length||normalized.coupleNotes?.length>h.maxLength)return {state:'NEEDS_REVIEW',coverUrl};
-      return {state:'QUOTE_REQUIRED',coverUrl,stay:stay.label,occasion:occasion.label};
+      const amount=h.marketPrices?.[currency];
+      return {state:amount?'VALID':'QUOTE_REQUIRED',coverUrl,stay:stay.label,occasion:occasion.label,
+        ...(amount&&{money:{amount,currency},pricingRevision:product.revision})};
     }
     if(product.dailyTour){
       if(!normalized.serviceDate||!normalized.tierCounts)return {state:'INCOMPLETE',coverUrl};
-      const result=await dailyEstimate(product,normalized,signal);
-      if(normalized.estimateToken&&result.token!==normalized.estimateToken)return {state:'NEEDS_REVIEW',coverUrl};
+      const switched=currency&&currency!==normalized.currency;
+      const result=await dailyEstimate(product,switched?{...normalized,currency}:normalized,signal);
+      if(!switched&&normalized.estimateToken&&result.token!==normalized.estimateToken)return {state:'NEEDS_REVIEW',coverUrl};
       return {state:result.total==null?'QUOTE_REQUIRED':'VALID',money:result.total==null?null:{amount:result.total,currency:result.currency},
         dailyEstimate:result,pricingRevision:product.revision,coverUrl};
     }
@@ -80,12 +83,17 @@ export async function refreshItem(item, signal) {
       if(!serviceDate||!preferredTimeWindow||!players||!packageId)return {state:'INCOMPLETE',coverUrl};
       const selected=product.golf.packages.find(p=>p.key===packageId);
       if(!selected)return {state:'NEEDS_REVIEW',coverUrl};
-      const result=await readCatalog(catalogPaths.golfEstimate(product.slug,packageId,players),signal);
+      const result=await readCatalog(catalogPaths.golfEstimate(product.slug,packageId,players,currency),signal);
       if(result.pricingRevision!==product.revision)return {state:'NEEDS_REVIEW',coverUrl};
       return {state:'VALID',money:{amount:result.amount,currency:result.currency},pricingRevision:product.revision,packageTitle:selected.title,coverUrl};
     }
     if (item.categoryId !== 'private-tours') {
-      const money = tripMoney(product, item);
+      let money = tripMoney(product, item);
+      if(money&&currency&&['cruises','attraction-tickets'].includes(item.categoryId)){
+        const result=await readCatalog(catalogPaths.detail(product.slug)+'/estimate?'+new URLSearchParams({currency,units:tripUnits(item)}),signal);
+        if(result.pricingRevision!==product.revision)return {state:'NEEDS_REVIEW',coverUrl};
+        money={amount:result.amount,currency:result.currency};
+      }
       return money ? {state:'VALID',money,pricingRevision:product.revision,coverUrl}
         : {state:'QUOTE_REQUIRED',reference:marketPrice(product),coverUrl};
     }
@@ -96,7 +104,7 @@ export async function refreshItem(item, signal) {
       return { state: 'INCOMPLETE', coverUrl };
     }
     const response = await fetch(
-      '/api/v1/catalog/products/' + encodeURIComponent(product.slug) + '/pricing/estimate',
+      '/api/v1/catalog/products/' + encodeURIComponent(product.slug) + '/pricing/estimate' + (currency ? '?currency='+currency : ''),
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

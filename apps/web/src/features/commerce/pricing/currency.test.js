@@ -16,3 +16,21 @@ test('missing policy and unsupported currencies never relabel a price',()=>{
  assert.deepEqual(displayMoney(5,'VND','ko',null),{amount:5,currency:'VND'});
  assert.deepEqual(displayMoney(400,'USD','vi',{rate:18.88,step:1}),{amount:400,currency:'USD'});
 });
+
+test('private tour cards follow locale and explicit currency without converting manual prices twice',async()=>{
+ const {displayCurrency,selectCurrency,loadCurrency,moneyText,formattedMoney,comparablePrice}=await import('../displayCurrency.js');
+ const original=globalThis.fetch;
+ try {
+  globalThis.fetch=async()=>({ok:true,json:async()=>({policy:{rate:20,step:100,revision:1},
+   prices:[{id:'tour',packageKey:'',krw:31000,vnd:500000,amount:500000}]})});
+  await loadCurrency();
+  selectCurrency(null);
+  assert.equal(displayCurrency('ko'),'KRW');
+  assert.equal(displayCurrency('vi'),'VND');
+  assert.equal(moneyText(500000,'VND','ko',1,'tour'),formattedMoney(31000,'KRW','ko'));
+  selectCurrency('VND');
+  assert.equal(moneyText(31000,'KRW','ko',1,'tour'),formattedMoney(500000,'VND','ko'));
+  selectCurrency('KRW');
+  assert.equal(comparablePrice({id:'tour'},{amount:500000,currency:'VND'},displayCurrency('vi')),31000);
+ } finally {globalThis.fetch=original;selectCurrency(null)}
+});

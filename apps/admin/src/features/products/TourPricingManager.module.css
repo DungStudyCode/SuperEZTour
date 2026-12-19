@@ -98,25 +98,21 @@
   flex-wrap: wrap;
 }
 
-.pricingAmount {
-  display: flex;
-  align-items: center;
-  position: relative;
-  min-width: 145px;
-}
-
-.pricingAmount input {
-  padding-inline-end: 30px;
+.dual {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 224px;
+  font-size: .78rem;
   font-variant-numeric: tabular-nums;
-  min-height: 38px;
 }
-
-.pricingAmount span {
-  position: absolute;
-  inset-inline-end: 11px;
-  color: var(--muted, #52606d);
-  pointer-events: none;
+.dual input {
+  width: 100%;
+  min-width: 0;
+  text-align: right;
+  margin-top: 4px;
 }
+.dual input::placeholder { color: #63748a; font-style: italic; }
 
 .pricingGuestRange {
   margin: 12px 0 0;

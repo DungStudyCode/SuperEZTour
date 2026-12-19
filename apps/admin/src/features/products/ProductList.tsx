@@ -1,3 +1,4 @@
+import {Lifecycle,DeleteProduct} from './Lifecycle';
 import {GolfList} from './golf/Golf';
 import {HoneymoonList} from './Honeymoon';
 import {DailyTourList} from './daily-tour/DailyTour';
@@ -18,7 +19,8 @@ import {AccommodationList} from './AccommodationList';
 import {dateTime} from '../../ui/format';
 import css from './products.module.css';
 
-export function ProductList(){
+export function ProductList(){return <Lifecycle><ProductListContent/></Lifecycle>}
+function ProductListContent(){
   const {t}=useLocale();
   const {category}=useParams();
   if(category==='golf')return <GolfList/>;
@@ -89,7 +91,7 @@ function DraftList({category}:{category?:string}){
           <thead><tr><th>{t('Sản phẩm','상품')}</th><th>{t('Ngành hàng','카테고리')}</th><th>{t('Điểm đến','여행지')}</th><th>{t('Giá','요금')}</th><th>{t('Công khai','공개 상태')}</th><th>{t('Kinh doanh','판매 상태')}</th><th>{t('Cập nhật','수정일')}</th><th>{t('Thao tác','작업')}</th></tr></thead>
           <tbody>{records.map(item=><tr key={item.id}>
             <td><div style={{display:'flex',alignItems:'center',gap:8}}>
-              {item.editable?<Link to={'/products/'+item.category+'/'+item.id} style={{display:'inline-flex',alignItems:'center',gap:8}}>
+              {item.editable?<Link to={'/products/'+marketCategory(item)+'/'+item.id} style={{display:'inline-flex',alignItems:'center',gap:8}}>
                 {item.coverUrl&&<img src={adminMediaUrl(item.coverUrl)} alt="" width="64" height="42" loading="lazy" style={{objectFit:'cover'}}/>}
                 <span>{item.nameVi||item.nameKo||item.slug}</span>
               </Link>:<span>{item.coverUrl&&<img src={adminMediaUrl(item.coverUrl)} alt="" width="64" height="42" loading="lazy" style={{objectFit:'cover'}}/>}
@@ -101,12 +103,12 @@ function DraftList({category}:{category?:string}){
             <td><span className={css.status} data-value={item.publication}>{labels[item.publication]}</span></td>
             <td><span className={css.status} data-value={item.salesStatus}>{item.category==='accommodation'&&item.salesStatus==='inquiry'?t('Liên hệ báo giá','견적 문의'):selling[item.salesStatus]}</span></td><td>{dateTime(item.updatedAt)}</td>
             <td><details><summary aria-label={t('Thao tác','작업')}>⋯</summary>
-              {item.editable&&<Link to={'/products/'+item.category+'/'+item.id}>{t('Chỉnh sửa','수정')}</Link>}
+              {item.publication!=="archived"&&<Link to={'/products/'+marketCategory(item)+'/'+item.id}>{t('Chỉnh sửa','수정')}</Link>}
               {(item.publication==='draft'||item.publication==='unpublished')&&
                 <button type="button" disabled={busy} onClick={()=>void togglePublish(item,'publish')}>{t('Công khai','공개')}</button>}
               {item.publication==='published'&&
-                <button type="button" disabled={busy} onClick={()=>void togglePublish(item,'unpublish')}>{t('Gỡ công khai','비공개 전환')}</button>}
-            </details></td>
+                <button type="button" disabled={busy} onClick={()=>void togglePublish(item,'unpublish')}>{t('Ngừng hiển thị','비공개 전환')}</button>}
+            <DeleteProduct id={item.id}/></details></td>
           </tr>)}</tbody>
         </table></div>}
       <Pager previous={page>1?()=>setPage(page-1):undefined} next={(result.data?.total??0)>page*50?()=>setPage(page+1):undefined}/>

@@ -199,6 +199,29 @@ export default function PremiumProductCard({
 
   const targetTo = to ?? productDetailPath(product.slug);
 
+  // EF-47 — Universal Touch/Pointer/Keyboard Tilt & Tactile Feedback (direct DOM, 0 React re-renders)
+  const applyCardPointerFeedback = (e) => {
+    const el = cardRef.current;
+    if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    const nx = (px - 0.5) * 2;
+    const ny = (py - 0.5) * 2;
+    el.style.setProperty('--ppc-rx', `${(-ny * 2.4).toFixed(2)}deg`);
+    el.style.setProperty('--ppc-ry', `${(nx * 2.4).toFixed(2)}deg`);
+    el.dataset.inputActive = 'true';
+  };
+
+  const resetCardPointerFeedback = () => {
+    const el = cardRef.current;
+    if (!el) return;
+    el.style.setProperty('--ppc-rx', '0deg');
+    el.style.setProperty('--ppc-ry', '0deg');
+    delete el.dataset.inputActive;
+  };
+
   return (
     <Link
       ref={cardRef}
@@ -209,8 +232,25 @@ export default function PremiumProductCard({
       style={typeof revealIndex === 'number' ? { '--ppc-i': revealIndex } : undefined}
       data-flip-id={dataFlipId}
       aria-label={title}
-      onPointerMove={onPointerMove}
-      onPointerLeave={onPointerLeave}
+      onPointerDown={(e) => {
+        if (e.pointerType === 'touch') applyCardPointerFeedback(e);
+      }}
+      onPointerMove={(e) => {
+        applyCardPointerFeedback(e);
+        onPointerMove?.(e);
+      }}
+      onPointerUp={resetCardPointerFeedback}
+      onPointerCancel={resetCardPointerFeedback}
+      onPointerLeave={(e) => {
+        resetCardPointerFeedback();
+        onPointerLeave?.(e);
+      }}
+      onFocus={(e) => {
+        if (typeof e.currentTarget.matches === 'function' && e.currentTarget.matches(':focus-visible')) {
+          cardRef.current?.setAttribute('data-input-active', 'true');
+        }
+      }}
+      onBlur={resetCardPointerFeedback}
     >
       {/* PC03: Clean 4:3 Product Image (no dark overlay) */}
       <div className="ppc-media">

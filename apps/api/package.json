@@ -21,7 +21,9 @@
     "@fastify/rate-limit": "^10",
     "@superez/contracts": "*",
     "fastify": "^5",
-    "pg": "^8"
+    "mediabunny": "^1.66.8",
+    "pg": "^8",
+    "sharp": "^0.34.5"
   },
   "devDependencies": {
     "@fastify/swagger": "^9",

@@ -273,7 +273,7 @@ export function RichTextEditor({
                 .updateAttributes('image', {
                   src,
                   'data-asset-id': asset.id,
-                  alt: selectedImgAttrs?.alt || asset.filename,
+                  alt: selectedImgAttrs?.alt || t(asset.altVi||asset.filename,asset.altKo||asset.filename),
                 })
                 .run();
             } else {
@@ -282,7 +282,7 @@ export function RichTextEditor({
                 .focus()
                 .setImage({
                   src,
-                  alt: asset.filename,
+                  alt: t(asset.altVi||asset.filename,asset.altKo||asset.filename),
                   ...({ 'data-asset-id': asset.id, 'data-align': 'center' } as Record<string, string>),
                 })
                 .run();

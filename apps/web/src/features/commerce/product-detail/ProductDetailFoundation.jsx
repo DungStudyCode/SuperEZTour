@@ -1,4 +1,5 @@
-import {moneyText} from '../displayCurrency.js';
+import {TimePicker} from '../../../../../../packages/ui/TimePicker';
+import {formatCatalogPriceAmount} from '../../../pages/Marketplace/marketplaceData';
 import { marketPrice, priceFallback } from '@superez/contracts/marketplace';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -26,7 +27,7 @@ import SignatureItineraryViewer from './SignatureItineraryViewer';
 import TravelStyleLinks from '../TravelStyleLinks';
 import PremiumProductCard from '../components/PremiumProductCard';
 
-const amountText = (amount,locale,currency,id)=>moneyText(amount,currency,locale,1,id);
+
 
 function formatProductDurationMeta(product, locale) {
   if (!product) return null;
@@ -79,16 +80,17 @@ function ConfigurationPanel({ product, tr, locale, selection, onSelection, actio
   const hasVerifiedPrice = Boolean(marketPrice(product));
   return <aside className="pd-config" id="product-config">
     <p className="pd-price-label">{!hasVerifiedPrice ? priceFallback(product, locale) : caption}</p>
-    {hasVerifiedPrice && <div className="pd-main-price"><strong>{amountText(price.amount, locale, price.currency,product.id)}</strong><small> / {formatPriceBasis(price, locale)}</small></div>}
+    {hasVerifiedPrice && <div className="pd-main-price"><strong>{formatCatalogPriceAmount(price,locale,product.id)}</strong><small> / {formatPriceBasis(price, locale)}</small></div>}
     <h2>{tr('일정 및 옵션 선택','Chọn lịch và tùy chọn')}</h2>
     <div className="pd-fields">
       <label>{categoryId === 'accommodation' ? tr('체크인','Ngày nhận phòng') : tr('이용 날짜','Ngày sử dụng')}
         <input type="date" value={selection.requestedDate} onChange={e => onSelection('requestedDate',e.target.value)} /></label>
       <label>{quantityLabel}<input type="number" min="1" value={selection.quantity} onChange={e => onSelection('quantity',e.target.value)} /></label>
       {extraFields.map(key => <label key={key}>{fields[key][locale]}
-        <input type={key === 'time' ? 'time' : key === 'checkout' ? 'date' : key === 'guests' ? 'number' : 'text'}
+        {key==='time'?<TimePicker locale={locale} value={selection[key]??''} onValueChange={v=>onSelection(key,v)}/>:
+        <input type={key === 'checkout' ? 'date' : key === 'guests' ? 'number' : 'text'}
           min={key === 'guests' ? 1 : key === 'checkout' ? selection.requestedDate : undefined}
-          value={selection[key] ?? ''} onChange={e => onSelection(key,e.target.value)} /></label>)}
+          value={selection[key] ?? ''} onChange={e => onSelection(key,e.target.value)} />}</label>)}
     </div>
     <div className="pd-cost"><p>{tr('카탈로그 가격입니다. 옵션과 총액 계산은 준비 중입니다.','Giá lấy từ Catalog. Tùy chọn và tính tổng đang chuẩn bị.')}</p></div>
     <button type="button" className="pd-primary" onClick={() => action('trip')}>{tr('여행에 추가','Thêm vào chuyến đi')}</button>
@@ -351,7 +353,7 @@ export default function ProductDetailFoundation({
           <a className="pd-primary" href="#product-config">{tr('투어 요금 보기', 'Xem giá tour')}</a>
         ) : <>
           <span>{!marketPrice(product) ? priceFallback(product, locale)
-            : amountText(product.price.amount, locale, product.price.currency,product.id)}</span>
+            : formatCatalogPriceAmount(product.price,locale,product.id)}</span>
           <a className="pd-primary" href="#product-config">{tr('옵션 선택', 'Chọn cấu hình')}</a>
         </>}
       </div>}

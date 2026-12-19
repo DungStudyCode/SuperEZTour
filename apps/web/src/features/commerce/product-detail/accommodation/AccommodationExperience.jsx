@@ -1,3 +1,4 @@
+import {formatClock} from '../../../../../../../packages/ui/clock';
 import StayQuote from './StayQuote';
 import { useMemo, useRef, useState } from 'react';
 import {
@@ -1973,7 +1974,7 @@ function SignaturePoliciesAndConsultationSection({ product, locale, preview = fa
                     {isKo ? '체크인 · CHECK-IN' : 'NHẬN PHÒNG · CHECK-IN'}
                   </span>
                   <div className="sig-s06-time-value-row">
-                    <strong className="sig-s06-time-value">{property?.checkInTime || '—'}</strong>
+                    <strong className="sig-s06-time-value">{formatClock(property?.checkInTime || '—')}</strong>
                     <span className="sig-s06-time-note">{isKo ? '이후' : 'trở đi'}</span>
                   </div>
                 </div>
@@ -1990,7 +1991,7 @@ function SignaturePoliciesAndConsultationSection({ product, locale, preview = fa
                     {isKo ? '체크아웃 · CHECK-OUT' : 'TRẢ PHÒNG · CHECK-OUT'}
                   </span>
                   <div className="sig-s06-time-value-row">
-                    <strong className="sig-s06-time-value">{property?.checkOutTime || '—'}</strong>
+                    <strong className="sig-s06-time-value">{formatClock(property?.checkOutTime || '—')}</strong>
                     <span className="sig-s06-time-note">{isKo ? '이전' : 'trở về trước'}</span>
                   </div>
                 </div>

@@ -1,3 +1,4 @@
+import {TimePicker} from '../../../../../../../packages/ui/TimePicker';
 import {moneyText} from '../../displayCurrency.js';
 import { marketPrice } from '@superez/contracts/marketplace';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -605,12 +606,11 @@ function ConfigurationPanel({ product, locale, tr, formatPriceBasis, selection, 
         {catCopy.hasTime && (
           <div className="pa3-block">
             <label className="pa3-sub-label" htmlFor="pt-time-input">{tr('희망 시간', 'Khung giờ mong muốn')}</label>
-            <input
+            <TimePicker locale={locale}
               id="pt-time-input"
-              type="time"
               className="pt-config-input"
               value={selection.time ?? ''}
-              onChange={event => onSelection('time', event.target.value)}
+              onValueChange={time => onSelection('time',time)}
             />
           </div>
         )}

@@ -1,3 +1,5 @@
+import {MediaScope} from '../products/media/mediaQuery';
+import {LibraryButton} from '../products/media/MediaLibraryPicker';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -357,7 +359,7 @@ export function BlogEditorPage() {
     author: form.author.trim() || 'Super EZ Tour Editorial',
     featuredOrder: form.featuredOrder ? Number(form.featuredOrder) : null,
     coverMediaId: form.coverMediaId || null,
-    inlineMediaIds: form.coverMediaId ? [form.coverMediaId] : [],
+    inlineMediaIds: form.inlineMediaIds,
     relatedServiceCategory: form.relatedServiceCategory || null,
     destinationSlugs: form.destinationSlugs,
     categoryIds: form.categoryIds,
@@ -655,7 +657,14 @@ export function BlogEditorPage() {
               />
             </div>
             <div className="ab-field">
-              <label>Cover Media ID (Thư viện / Image Registry)</label>
+              <MediaScope.Provider value={{destination:form.destinationSlugs[0],category:'blog',ids:form.inlineMediaIds}}><label>Ảnh trong bài</label>
+              <LibraryButton choose={items=>setForm(p=>({...p,inlineMediaIds:[...new Set([...p.inlineMediaIds,...items.map(x=>x.id)])]}))}/>
+              {form.inlineMediaIds.map((id,i)=><div key={id}>
+                {/^[a-f0-9]{64}$/.test(id)?<img width={72} alt="" src={'/api/v1/admin/catalog/media/'+id+'/thumbnail'}/>:id}
+                <button type="button" onClick={()=>setForm(p=>({...p,inlineMediaIds:p.inlineMediaIds.filter((_,j)=>i!==j)}))}>Gỡ khỏi bài</button>
+              </div>)}
+              <label>Ảnh bìa</label>
+              <LibraryButton mode="single" choose={items=>setForm(p=>({...p,coverMediaId:items[0].id}))}/>
               <input
                 list="ab-cover-presets"
                 value={form.coverMediaId ?? ''}
@@ -665,7 +674,7 @@ export function BlogEditorPage() {
                 {COVER_PRESETS.map((id) => (
                   <option key={id} value={id} />
                 ))}
-              </datalist>
+              </datalist></MediaScope.Provider>
             </div>
             <div className="ab-field">
               <label>Nhóm dịch vụ liên quan (Shared Catalog)</label>

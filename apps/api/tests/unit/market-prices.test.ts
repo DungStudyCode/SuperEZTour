@@ -1,8 +1,9 @@
+import {validateSale} from '../../src/modules/catalog/currency.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {snapshotMyTrip} from '../../src/modules/leads/my-trip.ts';
 import {marketRows} from '../../src/modules/catalog/market-prices.ts';
-import {priceForMarket} from '@superez/contracts/marketplace';
+import {salePrices,priceForMarket} from '@superez/contracts/marketplace';
 
 const policy={revision:2,rate:18.88,step:100};
 const row={id:'round',categoryId:'golf',packageKey:'course',amount:3450000,currency:'VND',method:'manual',manualKrw:198000,version:3,cost:1};
@@ -28,4 +29,22 @@ test('snapshot selection is independent of language and rejects stale manual pri
  assert.equal(snapshot?.marketVersion,3);
  item.estimate.marketVersion=1;await assert.rejects(run());
  item.estimate.marketVersion=3;item.estimate.amount=1;await assert.rejects(run());
+});
+test('manual markets, one-sided rates, zero fees and invalid prices',()=>{
+ const manual={method:'manual' as const,amount:1000000,manualKrw:55500};
+ for(const rate of [17,21]){
+   assert.deepEqual(salePrices(manual,{...policy,rate}),{VND:1000000,KRW:55500});
+ }
+ const reverse=validateSale({...manual,method:'automatic',source:'KRW',amount:1},policy,'price');
+ assert.equal(reverse.amount,1047840);
+ assert.equal(salePrices(reverse,{...policy,rate:20}).VND,1110000);
+ const forward=validateSale({...manual,method:'automatic',source:'VND'},policy,'price');
+ assert.equal(salePrices(forward,policy).KRW,53000);
+ assert.equal(forward.manualKrw,null);
+ assert.deepEqual(salePrices({...manual,amount:0,manualKrw:0},null),{KRW:0,VND:0});
+ for(const input of [{...manual,amount:-1},{...manual,manualKrw:2.5},{...manual,source:'USD'},
+    {...manual,manualKrw:2147483648},{...manual,amount:null}]){
+   assert.throws(()=>validateSale(input,policy,'price'));
+ }
+ assert.throws(()=>validateSale({...manual,method:'automatic'},null,'price'));
 });

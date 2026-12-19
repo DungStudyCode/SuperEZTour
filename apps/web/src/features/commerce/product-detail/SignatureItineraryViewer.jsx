@@ -1,3 +1,4 @@
+import {formatClock} from '../../../../../../packages/ui/clock';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import {
@@ -427,7 +428,7 @@ export default function SignatureItineraryViewer({
                           <div className="siv-act-copy">
                             {(act.time || act.location) && (
                               <div className="siv-act-meta">
-                                {act.time && <span className="siv-act-time">{act.time}</span>}
+                                {act.time && <span className="siv-act-time">{formatClock(act.time)}</span>}
                                 {act.location && (
                                   <>
                                     {act.time && <span className="siv-meta-dot" aria-hidden="true">·</span>}

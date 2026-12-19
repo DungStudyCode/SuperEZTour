@@ -1,3 +1,7 @@
+import {ActivityActions,ActivityToggle,useActivityPanels} from './ActivityControls';
+import {nextStart,startsEarlier,activityWindow} from './activityTime';
+import {formatClock} from '../../../../../../packages/ui/clock';
+import {TimePicker} from '../../../../../../packages/ui/TimePicker';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -80,6 +84,8 @@ export function TourItineraryBuilder({
 
   const safeDayIndex = Math.min(selectedDayIndex, Math.max(0, days.length - 1));
   const activeDay = days[safeDayIndex];
+  const panels=useActivityPanels();
+  const activityKeys=activeDay.activities.map(a=>a.id);
 
   // Auto-expand empty day slots when multi-day duration increases (never auto-deletes populated days!)
   useEffect(() => {
@@ -97,6 +103,7 @@ export function TourItineraryBuilder({
   useEffect(() => {
     const first = issues[0];
     if (!first || locked) return;
+    if(first.path.includes('.activities.'))panels.expand();
     const match = /^itinerary\.days\.(\d+)/.exec(first.path);
     if (match) {
       const targetDay = Number(match[1]);
@@ -143,8 +150,11 @@ export function TourItineraryBuilder({
 
   const issueAt = (path: string) => issues.find((i) => i.path === path);
   const issueMessage = (code: string) => {
+    if(code==='TOO_LONG')return t('Nội dung vượt quá độ dài cho phép.','입력 길이를 초과했습니다.');
+    if(code==='SCHEMA_MISMATCH')return t('Kiểm tra định dạng dữ liệu.','입력 형식을 확인하세요.');
+    if(code==='DUPLICATE_ID')return t('Mã bị trùng.','중복된 ID입니다.');
     if (code === 'INVALID_TIME_RANGE') {
-      return t('Giờ kết thúc phải sau hoặc bằng giờ bắt đầu.', '종료 시간은 시작 시간보다 빠를 수 없습니다.');
+      return t('Kiểm tra thứ tự và thời lượng hoạt động.', '활동 시간과 순서를 확인하세요.');
     }
     return t('Vui lòng nhập thông tin này.', '필수 입력 항목입니다.');
   };
@@ -195,10 +205,12 @@ export function TourItineraryBuilder({
 
   const handleAddActivity = () => {
     if (locked || activeDay.activities.length >= 30) return;
-    updateActiveDay((day) => ({
-      ...day,
-      activities: [...day.activities, createEmptyActivity()],
-    }));
+    const last=activeDay.activities.at(-1);
+    const activity=createEmptyActivity({startTime:nextStart(activeDay.activities)||null});
+    const complete=last?.titleVi.trim()&&last.titleKo.trim()&&(!last.startTime||!last.endTime||last.startTime<last.endTime)
+      &&!startsEarlier(activeDay.activities,activeDay.activities.length-1);
+    panels.added(activity.id,complete?last?.id:undefined);
+    updateActiveDay(day=>({...day,activities:[...day.activities,activity]}));
   };
 
   const handleDuplicateActivity = (actIndex: number) => {
@@ -239,7 +251,7 @@ export function TourItineraryBuilder({
         toItineraryImage({
           assetId: asset.id,
           url: `/api/v1/catalog/media/${asset.id}`,
-          filename: asset.filename,
+          filename: asset.filename, altVi: asset.altVi, altKo: asset.altKo,
         })
       );
       updateDays(
@@ -254,7 +266,7 @@ export function TourItineraryBuilder({
       const mapped = toItineraryImage({
         assetId: asset.id,
         url: `/api/v1/catalog/media/${asset.id}`,
-        filename: asset.filename,
+        filename: asset.filename, altVi: asset.altVi, altKo: asset.altKo,
       });
       updateDays(
         days.map((day, idx) =>
@@ -320,6 +332,23 @@ export function TourItineraryBuilder({
 
   return (
     <div className={css.builder} ref={rootRef}>
+      {issues.length>0&&<ul role="alert" className={css.fieldError}>
+        {issues.map(({path,code},i)=>{
+          const match=/^itinerary\.days\.(\d+)(?:\.activities\.(\d+))?(?:\.(.+))?$/.exec(path);
+          const field=match?.[3]||path;
+          const labels:Record<string,string>={
+            startTime:t('Giờ bắt đầu','시작 시간'),endTime:t('Giờ kết thúc','종료 시간'),
+            titleVi:t('Tên VI','베트남어 제목'),titleKo:t('Tên KO','한국어 제목'),
+            descriptionVi:t('Mô tả VI','베트남어 설명'),descriptionKo:t('Mô tả KO','한국어 설명'),
+            location:t('Địa điểm','장소'),image:t('Ảnh','사진'),overviewVi:t('Tổng quan VI','베트남어 개요'),overviewKo:t('Tổng quan KO','한국어 개요')
+          };
+          return <li key={i}>
+            {match&&t('Ngày ','일차 ')}{match&&Number(match[1])+1}
+            {match?.[2]!=null&&t(' · Hoạt động ',' · 활동 ')}{match?.[2]!=null&&Number(match[2])+1}
+            {match&&' · '}{labels[field]||field} — {issueMessage(code)}
+          </li>;
+        })}
+      </ul>}
       {/* Thanh tổng quan trên cùng: loại tour, thời lượng & tiến độ */}
       <div className={css.topBar}>
         <div className={css.topMeta}>
@@ -448,7 +477,7 @@ export function TourItineraryBuilder({
             <div className={css.timeSlotList}>
               {activeDay.activities.map((act, idx) => (
                 <div key={act.id} className={css.timeSlotChip}>
-                  <strong>{act.startTime || `#${idx + 1}`}</strong>
+                  <strong>{formatClock(act.startTime||'') || `#${idx + 1}`}</strong>
                   <span>
                     {(lang === 'ko' ? act.titleKo || act.titleVi : act.titleVi || act.titleKo) ||
                       t('Hoạt động chưa đặt tên', '제목 없는 활동')}
@@ -566,7 +595,7 @@ export function TourItineraryBuilder({
                   maxLength={4000}
                   disabled={locked}
                   placeholder={t('Tóm tắt điểm nhấn và nhịp độ di chuyển trong ngày…', '하루 일정의 핵심 포인트를 입력해 주세요…')}
-                  value={activeDay.overviewVi}
+                  data-itinerary-field={`${dayPath}.overviewVi`} aria-invalid={Boolean(issueAt(`${dayPath}.overviewVi`))} value={activeDay.overviewVi}
                   onChange={(e) => updateActiveDay((day) => ({ ...day, overviewVi: e.target.value }))}
                 />
               </label>
@@ -578,7 +607,7 @@ export function TourItineraryBuilder({
                   maxLength={4000}
                   disabled={locked}
                   placeholder={t('하루 일정 요약 (한국어)…', '하루 일정 요약을 입력해 주세요…')}
-                  value={activeDay.overviewKo}
+                  data-itinerary-field={`${dayPath}.overviewKo`} aria-invalid={Boolean(issueAt(`${dayPath}.overviewKo`))} value={activeDay.overviewKo}
                   onChange={(e) => updateActiveDay((day) => ({ ...day, overviewKo: e.target.value }))}
                 />
               </label>
@@ -593,15 +622,7 @@ export function TourItineraryBuilder({
                   ? t(`Hoạt động theo khung giờ (${activeDay.activities.length})`, `시간대별 활동 (${activeDay.activities.length})`)
                   : t(`Danh sách hoạt động (${activeDay.activities.length})`, `활동 목록 (${activeDay.activities.length})`)}
               </h3>
-              <button
-                type="button"
-                className={css.smallBtn}
-                disabled={locked || activeDay.activities.length >= 30}
-                onClick={handleAddActivity}
-              >
-                <Plus size={14} aria-hidden="true" />
-                {t('Thêm hoạt động', '활동 추가')}
-              </button>
+              <ActivityActions panels={panels} keys={activityKeys} add={handleAddActivity} disabled={locked||activeDay.activities.length>=30}/>
             </div>
 
             {activeDay.activities.length === 0 ? (
@@ -614,6 +635,8 @@ export function TourItineraryBuilder({
             ) : (
               <div className={css.activityList}>
                 {activeDay.activities.map((act, actIdx) => {
+                  const limits=activityWindow(activeDay.activities,actIdx);
+                  const {startError:outOfOrder,endError:reversed}=limits;
                   const actPath = `${dayPath}.activities.${actIdx}`;
                   return (
                     <article
@@ -647,10 +670,10 @@ export function TourItineraryBuilder({
                           <span className={css.dragHandle} title={t('Kéo để sắp xếp', '드래그하여 순서 변경')} aria-hidden="true">
                             <GripVertical size={15} />
                           </span>
-                          <span className={css.activityBadge}>
-                            {t(`Hoạt động ${actIdx + 1}`, `활동 ${actIdx + 1}`)}
-                            {act.startTime ? ` · ${act.startTime}${act.endTime ? `–${act.endTime}` : ''}` : ''}
-                          </span>
+                          <ActivityToggle panels={panels} itemKey={act.id} index={actIdx} timeError={outOfOrder||reversed}
+                            title={(lang==='ko'?act.titleKo:act.titleVi)||act.titleVi||act.titleKo}
+                            time={[act.startTime,act.endTime].filter(Boolean).map(x=>formatClock(x!)).join(' – ')}
+                            image={act.image?.url?adminMediaUrl(act.image.url):undefined}/>
                         </div>
                         <div className={css.activityActions}>
                           <button
@@ -692,28 +715,29 @@ export function TourItineraryBuilder({
                         </div>
                       </div>
 
+                      <div {...panels.body(act.id)}>
                       <div className={css.activityTimeRow}>
                         <label className={css.field}>
                           {t('Giờ bắt đầu', '시작 시간')}
-                          <input
-                            type="time"
+                          <TimePicker locale={locale}
                             disabled={locked}
                             data-itinerary-field={`${actPath}.startTime`}
+                            allowed={limits.startAllowed} aria-invalid={outOfOrder}
                             value={act.startTime ?? ''}
-                            onChange={(e) => updateActivity(actIdx, { startTime: e.target.value || null })}
+                            onValueChange={time => updateActivity(actIdx, { startTime: time || null })}
                           />
+                          {outOfOrder&&<small role="alert">{t('Giờ bắt đầu phải trước giờ kết thúc và đúng thứ tự lịch trình.','시작 시간은 종료 전이며 일정 순서에 맞아야 합니다.')}</small>}
                         </label>
                         <label className={css.field}>
                           {t('Giờ kết thúc', '종료 시간')}
-                          <input
-                            type="time"
+                          <TimePicker locale={locale}
                             disabled={locked}
                             data-itinerary-field={`${actPath}.endTime`}
-                            aria-invalid={Boolean(issueAt(`${actPath}.endTime`))}
+                            allowed={limits.endAllowed} aria-invalid={reversed||Boolean(issueAt(`${actPath}.endTime`))}
                             value={act.endTime ?? ''}
-                            onChange={(e) => updateActivity(actIdx, { endTime: e.target.value || null })}
+                            onValueChange={time => updateActivity(actIdx, { endTime: time || null })}
                           />
-                          {fieldError(`${actPath}.endTime`)}
+                          {reversed?<small role="alert">{t('Giờ kết thúc phải sau giờ bắt đầu và không vượt quá giờ bắt đầu tiếp theo.','종료 시간은 시작 후부터 다음 활동 시작까지입니다.')}</small>:fieldError(`${actPath}.endTime`)}
                         </label>
                         <label className={css.field}>
                           {t('Địa điểm', '장소')}
@@ -721,7 +745,7 @@ export function TourItineraryBuilder({
                             maxLength={240}
                             disabled={locked}
                             placeholder={t('Ví dụ: Cầu Vàng — Bà Nà Hills', '예: 바나힐 골든브릿지')}
-                            value={act.location ?? ''}
+                            data-itinerary-field={`${actPath}.location`} aria-invalid={Boolean(issueAt(`${actPath}.location`))} value={act.location ?? ''}
                             onChange={(e) => updateActivity(actIdx, { location: e.target.value })}
                           />
                         </label>
@@ -764,7 +788,7 @@ export function TourItineraryBuilder({
                             rows={2}
                             maxLength={4000}
                             disabled={locked}
-                            value={act.descriptionVi}
+                            data-itinerary-field={`${actPath}.descriptionVi`} aria-invalid={Boolean(issueAt(`${actPath}.descriptionVi`))} value={act.descriptionVi}
                             onChange={(e) => updateActivity(actIdx, { descriptionVi: e.target.value })}
                           />
                         </label>
@@ -774,7 +798,7 @@ export function TourItineraryBuilder({
                             rows={2}
                             maxLength={4000}
                             disabled={locked}
-                            value={act.descriptionKo}
+                            data-itinerary-field={`${actPath}.descriptionKo`} aria-invalid={Boolean(issueAt(`${actPath}.descriptionKo`))} value={act.descriptionKo}
                             onChange={(e) => updateActivity(actIdx, { descriptionKo: e.target.value })}
                           />
                         </label>
@@ -809,11 +833,13 @@ export function TourItineraryBuilder({
                           </button>
                         )}
                       </div>
+                      </div>
                     </article>
                   );
                 })}
               </div>
             )}
+            <ActivityActions bottom panels={panels} keys={activityKeys} add={handleAddActivity} disabled={locked||activeDay.activities.length>=30}/>
           </section>
 
           {/* Nhóm 3: Bữa ăn, Lưu trú & Phương tiện di chuyển */}

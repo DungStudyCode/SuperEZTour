@@ -8,7 +8,7 @@ export function privateTourConsultation(product, selection, config, source) {
     source,
     destinationId,
     privateTour: {
-      productId: product.id, slug: product.slug, childAges: selection.childAges,
+      currency: config.currency, productId: product.id, slug: product.slug, childAges: selection.childAges,
       packageId: selection.packageId ?? null, surchargeIds: selection.surchargeIds,
     },
     tourDisplay: {

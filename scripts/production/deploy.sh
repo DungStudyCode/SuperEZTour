@@ -48,11 +48,12 @@ case "$action" in
             api) target=API ;;
         esac
         args=(-NoProfile -File scripts/deployment/deploy.ps1 -Target "$target")
-        export VITE_MARKETPLACE_ENABLED=false
+        export VITE_MARKETPLACE_ENABLED=true
         while [[ $# -gt 0 ]]; do
             case "$1" in
                 --dry-run) args+=(-DryRun) ;;
                 --marketplace) export VITE_MARKETPLACE_ENABLED=true ;;
+                --no-marketplace) export VITE_MARKETPLACE_ENABLED=false ;;
                 --web-revision=*) args+=(-WebRevision "${1#*=}") ;;
                 *) echo "Unknown deployment option: $1" >&2; exit 2 ;;
             esac
@@ -75,11 +76,16 @@ case "$action" in
         [[ $# -le 3 ]] || exit 2
         ;;
     *)
-        echo 'Usage: deploy.sh [all|web|api|admin] [--marketplace] [--dry-run] | rollback web|api|admin [--dry-run] | admin-origin canonical|rollback | database backup | database migrate <backup-id>' >&2
+        echo 'Usage: deploy.sh [all|web|api|admin] [--marketplace|--no-marketplace] [--dry-run] | rollback web|api|admin [--dry-run] | admin-origin canonical|rollback | database backup | database migrate <backup-id>' >&2
         exit 2
         ;;
 esac
 
+# GNU tar treats Windows drive letters as remote hosts. Prefer native release tools.
+if [[ -n ${SYSTEMROOT:-} ]] && command -v cygpath >/dev/null; then
+    system32="$(cygpath -u "$SYSTEMROOT")/System32"
+    export PATH="$system32:$system32/OpenSSH:$PATH"
+fi
 command -v powershell.exe >/dev/null || {
     echo 'Run this entry point from Git Bash on the Windows release workstation.' >&2
     exit 1

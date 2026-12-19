@@ -5,7 +5,8 @@ import type { PoolClient } from 'pg';
 import { ApiError } from '../../shared/errors.ts';
 import {financeInput,financeOutput,readTourFinance,saveTourFinance} from './tour-finance.ts';
 import type {TourFinance} from './tour-finance.ts';
-import {projectPricing,readPricing,savePricing,tourPricingSchema} from './tour-pricing.ts';
+import {currencyPolicy} from '../catalog/currency.ts';
+import {marketPricing,projectPricing,readPricing,savePricing,tourPricingSchema} from './tour-pricing.ts';
 import type {TourPricing} from './tour-pricing.ts';
 import {readItinerary,saveItinerary,tourItinerarySchema,validateItinerary} from './tour-itinerary.ts';
 import type {TourItinerary} from './tour-itinerary.ts';
@@ -123,6 +124,13 @@ export const recordSchema = {
     salesStatus: { type: 'string', enum: ['closed','inquiry','open'] },
     revision: { type: 'integer' }, updatedAt: { type: 'string' },
   },
+};
+export const lifecycleSchema = {
+ type:'array',items:{type:'object',additionalProperties:false,
+ required:['id','name','code','cover','category','publication','actor','deletedAt','revision','canPurge'],
+ properties:{id:guid,slug:{type:'string'},serviceFormat:{type:['string','null']},name:{type:'string'},code:{type:'string'},cover:{type:['string','null']},
+ category:{type:'string'},publication:{type:'string'},actor:{type:['string','null']},
+ deletedAt:{type:['string','null']},revision:{type:'integer'},canPurge:{type:'boolean'}}}
 };
 export const pageSchema = {
   type: 'object', additionalProperties: false, required: ['items','hasMore'],
@@ -252,8 +260,9 @@ export async function listDrafts(db:Pick<PoolClient,'query'>, page:number, categ
   return {items:rows.slice(0,50).map(dto),hasMore:rows.length>50};
 }
 export async function readDraft(db:Pick<PoolClient,'query'>,id:string) {
-  const {rows:[row]}=await db.query<Row>(`SELECT ${columns} FROM superez_catalog.products WHERE id=$1 AND ${editable}`,[id]);
+  const {rows:[row]}=await db.query<Row>(`SELECT ${columns} FROM superez_catalog.products WHERE id=$1 AND illustrative = false`,[id]);
   if(!row)throw new ApiError(404,'NOT_FOUND');
+  if(!['private-tours','accommodation'].includes(row.category_id))return dto(row);
   const media=await readProductMedia(db,id);
   return {...dto(row),content:await readContent(db,id),...media,
     ...(row.category_id==='private-tours'?await readTourExtras(db,id):await readAccommodation(db,id))};
@@ -444,6 +453,16 @@ export async function updateDraft(db:PoolClient,actor:string,id:string,revision:
     if(!current)throw new ApiError(404,'NOT_FOUND');
     if(((input.pricing||input.itinerary)&&current.category_id!=='private-tours')||current.revision!==revision)
       throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
+    if(!['private-tours','accommodation'].includes(current.category_id)){
+      // Generic categories only expose bilingual copy, never pricing or specialist documents.
+      if(Object.keys(input).some(k=>!(k in basic)&&k!=='revision'))throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
+      const {rows:[saved]}=await db.query<Row>(`UPDATE superez_catalog.products
+        SET name_ko=$5,name_vi=$6,summary_ko=$7,summary_vi=$8
+        WHERE id=$1 AND revision=$2 AND slug=$3 AND primary_destination_id=$4
+        AND publication<>'archived' AND NOT illustrative RETURNING ${columns}`,[id,revision,...values(input)]);
+      if(!saved)throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
+      return writeAudit(db,saved,actor,'updated');
+    }
     const coverRequired=current.publication==='published'
       && !(current.category_id==='accommodation'&&current.sales_status!=='open');
     if(input.clearCover&&(coverRequired||input.coverMediaId||input.coverAssetId))
@@ -453,7 +472,12 @@ export async function updateDraft(db:PoolClient,actor:string,id:string,revision:
       input.durationMinutes===undefined?current.duration_minutes:input.durationMinutes,
       input.durationNights===undefined?current.duration_nights:input.durationNights
     );
-    if(input.pricing)pricing=projectPricing(input.pricing,current.publication==='published');
+    if(input.pricing){
+      const resolved=marketPricing(input.pricing,input.pricing.currency,await currencyPolicy(db));
+      pricing=projectPricing(resolved,current.publication==='published');
+      if(pricing.mode==='quote-only' && current.sales_status==='open')
+        throw new ApiError(422,'INCOMPLETE_TOUR_PRICE',[{path:'pricing.mode',code:'INCOMPLETE_TOUR_PRICE'}]);
+    }
     if(input.itinerary)validatedItinerary=validateItinerary(input.itinerary,false);
     if(input.additionalDestinations?.includes('hoi-an')&&(current.category_id!=='private-tours'||input.destination!=='da-nang'))
       throw new ApiError(422,'VALIDATION_FAILED',[{path:'additionalDestinations',code:'HOI_AN_REQUIRES_DA_NANG'}]);
@@ -482,7 +506,6 @@ export async function updateDraft(db:PoolClient,actor:string,id:string,revision:
       for(const [column,value] of Object.entries(projected)){
         args.push(value);assignments.push(column+'=$'+args.length);
       }
-      if(pricing.mode==='quote-only')assignments.push("sales_status=CASE WHEN sales_status='open' THEN 'inquiry' ELSE sales_status END");
     }
     if(input.clearCover){
       assignments.push('cover_url=NULL','cover_alt_ko=NULL','cover_alt_vi=NULL');

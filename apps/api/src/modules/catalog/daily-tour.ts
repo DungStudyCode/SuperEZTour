@@ -1,10 +1,11 @@
+import {activityWindow} from './activity-time.ts';
 import {createHash} from 'node:crypto';
 import {isValidCalendarDate} from '@superez/contracts';
-import {displayMoney,type CurrencyPolicy} from '@superez/contracts/marketplace';
+import {salePrices,type SalePrice,type CurrencyPolicy} from '@superez/contracts/marketplace';
 import {ApiError} from '../../shared/errors.ts';
 
 export type Pair={ko:string;vi:string};
-export type Price={amount:number|null;method:'automatic'|'manual';manualKrw:number|null};
+export type Price=SalePrice;
 export type Tier={key:string;role:'adult'|'child'|'infant';title:Pair;policy:Pair;min:number;max:number;active:boolean;price:Price;cost:number|null;supplier:string};
 export type Zone={key:string;title:Pair;note:Pair;mode:'included'|'fixed'|'quote-required';unit:'booking'|'guest';price:Price;cost:number|null};
 export type DailyTour={durationMinutes:number|null;startTime:string;endTime:string;meal:Pair;transferNote:Pair;
@@ -21,7 +22,13 @@ export function key(raw:unknown,path:string){const value=text(raw,path,80);if(!/
 function time(raw:unknown,path:string){const value=text(raw,path,5);if(value&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(value))invalid(path);return value}
 function day(raw:unknown,path:string){const value=text(raw,path,10);if(value&&!isValidCalendarDate(value))invalid(path);return value}
 function cost(raw:unknown,path:string){return raw==null?null:number(raw,path)}
-function price(raw:unknown,path:string,required:boolean,allowZero=false):Price{const x=object(raw??{}),method=x.method??'automatic';if(!['automatic','manual'].includes(String(method)))invalid(path+'.method');return {amount:x.amount==null&&!required?null:number(x.amount,path+'.amount',allowZero?0:1),method:method as Price['method'],manualKrw:method==='manual'?number(x.manualKrw,path+'.manualKrw',allowZero?0:1):null}}
+function price(raw:unknown,path:string,required:boolean,allowZero=false):Price{
+ const x=object(raw??{}),method=x.method??'automatic',source=x.source??'VND';
+ if(method!=='manual'&&method!=='automatic')invalid(path+'.method');
+ if(source!=='VND'&&source!=='KRW')invalid(path+'.source');
+ return {amount:x.amount==null&&!required?null:number(x.amount,path+'.amount',allowZero?0:1),
+   method,source,manualKrw:method==='manual'||source==='KRW'?number(x.manualKrw,path+'.manualKrw',allowZero?0:1):null};
+}
 function unique<T extends {key:string}>(items:T[],path:string){if(new Set(items.map(x=>x.key)).size!==items.length)invalid(path);return items}
 
 export function dailyDocument(raw:unknown,live:boolean):DailyTour {
@@ -41,12 +48,9 @@ export function dailyDocument(raw:unknown,live:boolean):DailyTour {
     if(!['included','fixed','quote-required'].includes(String(a.mode))||!['booking','guest'].includes(String(a.unit)))invalid(p);
     return {key:key(a.key,p+'.key'),title:pair(a.title,p+'.title',live),note:pair(a.note,p+'.note'),mode:a.mode as Zone['mode'],unit:a.unit as Zone['unit'],price:price(a.price,p+'.price',live&&a.mode==='fixed'),cost:cost(a.cost,p+'.cost')};
   }),'pickupZones');
-  let previous='';
+
   const itinerary=unique(array('itinerary').map((raw,i)=>{
     const a=object(raw),p='itinerary.'+i,start=time(a.time,p+'.time'),end=time(a.endTime,p+'.endTime');
-    if(start&&start<previous)invalid(p+'.time');
-    if(end&&(!start||end<=start))invalid(p+'.endTime');
-    previous=start||previous;
     const assetId=text(a.assetId,p+'.assetId',64);
     const extra=list(a.extraAssetIds,p+'.extraAssetIds',39).map(v=>text(v,p+'.extraAssetIds',64));
     if(extra.length&&(!assetId||extra.includes(assetId)||new Set(extra).size!==extra.length))invalid(p+'.extraAssetIds');
@@ -55,6 +59,11 @@ export function dailyDocument(raw:unknown,live:boolean):DailyTour {
       ...((location.vi||location.ko)&&{location:pair(location,p+'.location',live)}),
       title:pair(a.title,p+'.title',live),description:pair(a.description,p+'.description',live,2500),assetId,...(extra.length&&{extraAssetIds:extra})};
   }),'itinerary');
+  itinerary.forEach((_,i)=>{
+    const window=activityWindow(itinerary,i);
+    if(window.startError)invalid('itinerary.'+i+'.time');
+    if(window.endError)invalid('itinerary.'+i+'.endTime');
+  });
   const policies=unique(array('policies').map((raw,i)=>{const a=object(raw),p='policies.'+i;return {key:key(a.key,p+'.key'),title:pair(a.title,p+'.title',live),description:pair(a.description,p+'.description',live,2500)}}),'policies');
   const faq=unique(array('faq').map((raw,i)=>{const a=object(raw),p='faq.'+i;return {key:key(a.key,p+'.key'),question:pair(a.question,p+'.question',live),answer:pair(a.answer,p+'.answer',live,2500)}}),'faq');
   const validFrom=day(x.validFrom,'validFrom'),validUntil=day(x.validUntil,'validUntil');if(validFrom&&validUntil&&validUntil<validFrom)invalid('validUntil');
@@ -66,8 +75,7 @@ export function dailyDocument(raw:unknown,live:boolean):DailyTour {
 }
 export function publicDailyTour(t:DailyTour,policy?:CurrencyPolicy|null){
   const marketPrices=policy===undefined?undefined:Object.fromEntries([...t.tiers.filter(t=>t.active!==false),...t.pickupZones].map(v=>{
-    const converted=v.price.amount?displayMoney(v.price.amount,'VND','ko',policy):null;
-    return [v.key,{VND:v.price.amount,KRW:v.price.method==='manual'?v.price.manualKrw:v.price.amount===0?0:converted?.currency==='KRW'?converted.amount:null}];
+    return [v.key,salePrices(v.price,policy)];
   }));
   return {...t,...(marketPrices?{marketPrices}:{}),tiers:t.tiers.filter(t=>t.active!==false).map(({cost,supplier,active,...p})=>p),pickupZones:t.pickupZones.map(({cost,...p})=>p)};
 }
@@ -86,7 +94,11 @@ export function estimateDaily(t:DailyTour,raw:unknown,revision:number,policy:Cur
   const counts=object(x.tierCounts),tiers=t.tiers.filter(v=>v.active!==false);
   if(Object.keys(counts).some(k=>!tiers.some(t=>t.key===k)))invalid('tierCounts');
   let guests=0,unknown=false;
-  const unitPrice=(p:Price)=>{if(p.amount==null)return null;if(currency==='VND')return p.amount;if(p.method==='manual')return p.manualKrw;if(p.amount===0)return 0;const converted=displayMoney(p.amount,'VND','ko',policy);if(converted.currency!=='KRW')throw new ApiError(503,'CURRENCY_UNAVAILABLE');return converted.amount};
+  const unitPrice=(p:Price)=>{
+    const amount=salePrices(p,policy)[currency==='KRW'?'KRW':'VND'];
+    if(amount===null&&p.amount!=null)throw new ApiError(503,'CURRENCY_UNAVAILABLE');
+    return amount;
+  };
   const lines:{key:string;title:Pair;quantity:number;unitAmount:number;amount:number}[]=[];
   for(const tier of tiers){const quantity=number(counts[tier.key]??0,'tierCounts.'+tier.key,tier.min,tier.max);guests+=quantity;if(!quantity)continue;const amount=unitPrice(tier.price);if(amount===null){unknown=true;continue}lines.push({key:tier.key,title:tier.title,quantity,unitAmount:amount,amount:amount*quantity})}
   if(!guests||guests>t.maxGuests)invalid('tierCounts');

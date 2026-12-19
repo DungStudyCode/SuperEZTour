@@ -1,3 +1,4 @@
+import {validateSale,currencyPolicy} from '../catalog/currency.ts';
 import {randomUUID} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import type {PoolClient} from 'pg';
@@ -35,6 +36,7 @@ export function decodePackage(raw:unknown){
 export async function savePackage(db:PoolClient,actor:string,raw:unknown){
   const x=decodePackage(raw),input=object(x.document),publication=text(x.publication,'publication'),sales=text(x.salesStatus,'salesStatus');
   if(!['published','unpublished','draft'].includes(publication)||!['open','inquiry','closed'].includes(sales))fail('publication');
+  if(input.price)input.price=validateSale(input.price,await currencyPolicy(db),'price');
   const d=honeymoonDocument(input,publication==='published');
   const document={...d,supplier:text(input.supplier,'supplier'),internal:text(input.internal,'internal',4000)};
   const id=x.id?text(x.id,'id'):randomUUID();
@@ -44,6 +46,7 @@ export async function savePackage(db:PoolClient,actor:string,raw:unknown){
   if((await db.query("SELECT id FROM superez_catalog.media_assets WHERE id=ANY($1::text[]) AND mime LIKE 'image/%'",[ids])).rowCount!==ids.length)fail('gallery');
   if(x.id){
     const {rows:[old]}=await db.query(base+' AND p.id=$1 FOR UPDATE OF p',[id]);
+    if(old?.document?.price&&!Object.hasOwn(input,'price'))fail('price');
     if(!old||(!old.document&&(!x.legacy||publication!=='published'))||old.revision!==x.revision)throw new ApiError(409,'STALE_REVISION');
   }else{
     const slug=x.slug?key(x.slug,'slug'):'honeymoon-'+id;
@@ -54,10 +57,14 @@ export async function savePackage(db:PoolClient,actor:string,raw:unknown){
   const cover=d.gallery.find(a=>a.id===d.coverId),prefix='/api/v1/catalog/media/';
   const {rows:[saved]}=await db.query(`UPDATE superez_catalog.products SET name_ko=$2,name_vi=$3,summary_ko=$4,summary_vi=$5,overview_ko=$6,overview_vi=$7,
     primary_destination_id=$8,publication=$9,sales_status=$10,first_published_at=coalesce(first_published_at,CASE WHEN $9='published' THEN now() END),
-    verified_at=CASE WHEN $9='published' THEN now() ELSE verified_at END,price_currency='VND',price_amount=NULL,price_mode='quote-only',price_unit=NULL,price_group_size=NULL,
+    verified_at=CASE WHEN $9='published' THEN now() ELSE verified_at END,price_currency=CASE WHEN $16::int IS NULL THEN price_currency ELSE 'VND' END,
+    price_amount=CASE WHEN $17 THEN $16::int ELSE price_amount END,
+    price_mode=CASE WHEN $16::int IS NOT NULL THEN 'fixed' WHEN $17 THEN 'quote-only' ELSE coalesce(price_mode,'quote-only') END,
+    price_unit=CASE WHEN $16::int IS NOT NULL THEN 'group' WHEN $17 THEN NULL ELSE price_unit END,
+    price_group_size=CASE WHEN $17 THEN NULL ELSE price_group_size END,
     cover_url=$11,cover_alt_ko=$12,cover_alt_vi=$13,service_format='multi-day',duration_minutes=$14,duration_nights=$15,service_mode='package' WHERE id=$1 RETURNING revision`,
     [id,d.name.ko||null,d.name.vi||null,d.summary.ko||null,d.summary.vi||null,d.overview.ko||null,d.overview.vi||null,d.destination,publication,sales,
-      cover?prefix+cover.id:null,cover?.alt.ko||null,cover?.alt.vi||null,d.days.length*1440||null,d.nights]);
+      cover?prefix+cover.id:null,cover?.alt.ko||null,cover?.alt.vi||null,d.days.length*1440||null,d.nights,d.price?.amount??null,Object.hasOwn(input,'price')]);
   const previous=await db.query('SELECT id,asset_id,url,position,kind,alt_ko,alt_vi,caption_ko,caption_vi FROM superez_catalog.product_media WHERE product_id=$1 ORDER BY position',[id]);
   await db.query('INSERT INTO superez_catalog.honeymoon_management(product_id,document,original_gallery) VALUES($1,$2,$3) ON CONFLICT(product_id) DO UPDATE SET document=excluded.document',[id,document,JSON.stringify(previous.rows)]);
   await db.query('DELETE FROM superez_catalog.product_media WHERE product_id=$1',[id]);

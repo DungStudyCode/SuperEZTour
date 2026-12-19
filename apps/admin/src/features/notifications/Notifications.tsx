@@ -20,7 +20,7 @@ type Filter='all'|'unread';
 const base='/notifications';
 const cacheKey=['notifications'];
 const context=createContext({reconnecting:true});
-const time=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short'});
+const time=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',hourCycle:'h23',numberingSystem:'latn'});
 
 function usePage(filter:Filter,cursor:string|null=null) {
  const {api}=useSession();

@@ -2,6 +2,14 @@ import type { PoolClient } from 'pg';
 
 export async function grantCatalogDraftRuntime(db:PoolClient,role:string) {
   if(!/^superez_dev_runtime$|^sez_it_[a-f0-9]{16}_runtime$/.test(role))throw new Error('Expected a local Catalog runtime role');
+  if((await db.query("SELECT to_regclass('superez_catalog.media_metadata') AS metadata")).rows[0].metadata)
+    await db.query(`GRANT SELECT ON superez_catalog.media_usage TO ${role};
+      GRANT SELECT,INSERT,UPDATE ON superez_catalog.media_metadata,superez_catalog.media_placements TO ${role}`);
+  if((await db.query("SELECT to_regclass('superez_catalog.market_prices') AS prices")).rows[0].prices)
+    await db.query(`GRANT SELECT,INSERT,UPDATE ON superez_catalog.market_prices TO ${role};
+      GRANT SELECT(revision,rate,step),INSERT ON superez_catalog.currency_policy TO ${role}`);
+  if((await db.query("SELECT to_regproc('superez_catalog.product_lifecycle') AS fn")).rows[0].fn)
+    await db.query(`GRANT EXECUTE ON FUNCTION superez_catalog.product_lifecycle TO ${role}`);
   if((await db.query("SELECT to_regclass('superez_catalog.honeymoon_management') AS h")).rows[0].h)
     await db.query(`GRANT SELECT,INSERT,UPDATE ON superez_catalog.honeymoon_management TO ${role}`);
   if((await db.query("SELECT to_regclass('superez_catalog.daily_tour_management') AS daily")).rows[0].daily)

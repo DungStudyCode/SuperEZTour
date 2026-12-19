@@ -1,4 +1,10 @@
-import {displayMoney,type CurrencyPolicy} from '@superez/contracts/marketplace';
+import {ActivityPhotos,ActivityActions,ActivityToggle,useActivityPanels} from '../itinerary/ActivityControls';
+import {nextStart,startsEarlier,syncTime,activityWindow,activityTimes} from '../itinerary/activityTime';
+import {MediaScope} from '../media/mediaQuery';
+import {formatClock} from '../../../../../../packages/ui/clock';
+import {TimePicker} from '../../../../../../packages/ui/TimePicker';
+import {ExtraActions} from '../Lifecycle';
+import {MarketFields} from '../MarketPricing';
 import {useRef} from 'react';
 import {useSearchParams} from 'react-router-dom';
 import {useQueryClient} from '@tanstack/react-query';
@@ -10,7 +16,8 @@ import {useQuery} from '@tanstack/react-query';
 import {useSession} from '../../../app/session';
 import {useLocale} from '../../../app/locale';
 import {useCatalogDestinations} from '../drafts';
-import {uploadMediaFile} from '../media/uploadService';
+import {LibraryButton} from '../media/MediaLibraryPicker';
+import type {MediaAsset} from '../media/types';
 import {ErrorMessage} from '../../../ui/components';
 import {AdminError} from '../../../api/client';
 import './dailyTourAdmin.css';
@@ -72,7 +79,7 @@ export function DailyTourList(){
       <td>{locationName(x.destination,locale)}<small>{x.durationMinutes?x.durationMinutes+t(' phút','분'):'—'}</small></td>
       <td><strong>{money(x.prices?.VND)}</strong><small>{money(x.prices?.KRW,'KRW')}</small></td>
       <td><span className={'da-pill '+x.publication}>{labels[x.publication]}</span><small>{labels[x.salesStatus]}</small></td>
-      <td><div className="daily-actions">
+      <td><div className="daily-actions"><ExtraActions id={x.id} published={x.publication==="published"}/>
         <Link title={t('Chỉnh sửa','수정')} to={home+'/'+x.id}><Pencil size={16}/></Link>
         <Link title={t('Nhân bản','복제')} to={home+'/new?copy='+x.id}><Copy size={16}/></Link>
         <a href={preview(x.id,locale)} target="_blank" rel="noreferrer" title={t('Xem trước','미리보기')}><Eye size={16}/></a>
@@ -112,14 +119,6 @@ function issueTab(path:string){
  return tab<0?0:tab;
 }
 function refs(item:Data):string[]{return [item.assetId,...item.extraAssetIds??[]].filter(Boolean)}
-function syncTime(tour:Data){
- const steps=tour.itinerary.filter((x:Data)=>x.time);
- const start=steps[0]?.time||tour.startTime;
- const last=steps.at(-1);
- const end=last?.endTime||last?.timeLabel?.ko?.match(/(\d\d:\d\d)$/)?.[1]||(tour.endTime>last?.time?tour.endTime:last?.time);
- const minutes=(v:string)=>Number(v.slice(0,2))*60+Number(v.slice(3));
- if(start&&end&&end>start)Object.assign(tour,{startTime:start,endTime:end,durationMinutes:minutes(end)-minutes(start)});
-}
 function Calculator({tour}:{tour:Data}){
  const {api}=useSession(),{locale,t}=useLocale();
  const [date,setDate]=useState(()=>new Date(Date.now()+86400000).toISOString().slice(0,10));
@@ -152,6 +151,8 @@ export function DailyTourEditor({id}:{id?:string}){
   const [params]=useSearchParams(),copy=!id?params.get('copy'):null,source=id||copy;
   const [record,setRecord]=useState<Data>(fresh),[baseline,setBaseline]=useState<Data>(fresh),[tab,setTab]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState<unknown>(),[issues,setIssues]=useState<string[]>([]);
   const [notice,setNotice]=useState('');
+  const panels=useActivityPanels();
+  useEffect(()=>{if(issues.some(path=>path.includes('itinerary')))panels.expand()},[issues]);
   const initialized=useRef('');
   const query=useQuery({queryKey:['daily-tour',source],enabled:!!source,refetchOnWindowFocus:false,queryFn:({signal})=>api.get<Data>(root+'/'+source,'daily_tour',signal)});
   useEffect(()=>{
@@ -164,7 +165,7 @@ export function DailyTourEditor({id}:{id?:string}){
       setRecord({...fresh(),document:d});
     }else{setRecord(next);setBaseline(next)}
   },[source,query.data,copy]);
-  const policy=useQuery({queryKey:['catalog-currency'],queryFn:({signal})=>api.get<{policy:CurrencyPolicy|null}>('/catalog/currency','golf',signal)});
+
   const dirty=JSON.stringify(record)!==JSON.stringify(baseline);
   useEffect(()=>{const handler=(e:BeforeUnloadEvent)=>{if(dirty){e.preventDefault();e.returnValue=''}};window.addEventListener('beforeunload',handler);return ()=>window.removeEventListener('beforeunload',handler)},[dirty]);
   const doc=record.document,tour=doc.dailyTour;
@@ -177,12 +178,12 @@ export function DailyTourEditor({id}:{id?:string}){
       for(const p of parts.slice(0,-1))cursor=cursor[p]??={};
       cursor[parts.at(-1)!]=value;
       if(path==='document.gallery'&&!d.gallery.some((a:Data)=>a.id===d.coverId))d.coverId=d.gallery[0]?.id||'';
-      if(path==='document.dailyTour.itinerary')syncTime(dt);
+      if(path==='document.dailyTour.itinerary'&&dt.itinerary.length<=old.document.dailyTour.itinerary.length)syncTime(dt,old.document.dailyTour);
       if(/itinerary\.\d+\.(time|endTime)$/.test(path)){
         if(/^\d\d:\d\d\s*[–-]/.test(cursor.timeLabel?.ko||'')){
           cursor.endTime??=cursor.timeLabel.ko.slice(-5);cursor.timeLabel=pair();
         }
-        syncTime(dt);
+        syncTime(dt,old.document.dailyTour);
       }
       if(/dailyTour\.(startTime|endTime)$/.test(path)&&dt.startTime&&dt.endTime>dt.startTime){
         const mins=(s:string)=>Number(s.slice(0,2))*60+Number(s.slice(3));
@@ -191,35 +192,33 @@ export function DailyTourEditor({id}:{id?:string}){
       return next;
     });
   }
-  async function upload(files:File[]){
-    if(!files.length||busy)return;
-    const gallery=[...doc.gallery];let failed=0;
-    setBusy(true);
-    try{
-      for(const file of files){
-        try{
-          const asset=await uploadMediaFile(api,file,'image');
-          if(!gallery.some(a=>a.id===asset.id))gallery.push({id:asset.id,alt:pair(),caption:pair(),rightsProof:''});
-        }catch{failed++}
-      }
-      set('document.gallery',gallery);
-      setNotice(t('Đã thêm','추가')+' '+(gallery.length-doc.gallery.length)+' · '+t('Lỗi','실패')+' '+failed);
-    }finally{setBusy(false)}
-  }
-  function get(path:string):any{return path.split('.').reduce((v,p)=>v?.[p],record)}
+  function choosePhotos(items:MediaAsset[]){
+   const gallery=[...doc.gallery];
+   for(const asset of items){
+    if(!gallery.some(x=>x.id===asset.id))gallery.push({id:asset.id,alt:{vi:asset.altVi||'',ko:asset.altKo||''},caption:pair(),rightsProof:[asset.author,asset.source,asset.license].filter(Boolean).join(' · ')});
+   }
+   set('document.gallery',gallery);
+ }
+ function get(path:string):any{return path.split('.').reduce((v,p)=>v?.[p],record)}
   const fieldError=(path:string)=>issues.some(p=>{
     const name=path.replace(/^document\.(dailyTour\.)?/,'');
     return p===name||p===name.replace(/\.(ko|vi)$/,'')&&!get(path);
   });
   function field(path:string,label:string,type='text',options?:[string,string][]){
     const raw=get(path);
-    const value=path.endsWith('.endTime')&&raw==null?get(path.slice(0,-8)+'.timeLabel.ko')?.match(/(\d\d:\d\d)$/)?.[1]:raw;
-    const invalid=fieldError(path)||(type==='number'&&value!=null&&(value<0||!Number.isInteger(value)));
+    const row=path.match(/itinerary\.(\d+)\.(time|endTime)$/);
+    const limits=row?activityWindow(tour.itinerary,Number(row[1])):undefined;
+    const times=row?activityTimes(tour.itinerary[Number(row[1])]):null;
+    const value=times?(row?.[2]==='time'?times.start:times.end):raw;
+    const earlier=row?.[2]==='time'&&!!limits?.startError;
+    const reversed=row?row[2]==='endTime'&&!!limits?.endError:type==='time'&&path.endsWith('.endTime')&&!!value&&!!tour.startTime&&value<=tour.startTime;
+    const invalid=earlier||reversed||fieldError(path)||(type==='number'&&value!=null&&(value<0||!Number.isInteger(value)));
     return <label className={invalid?'invalid':''} key={path}>{label}{options?<select aria-invalid={invalid} value={value??''} onChange={e=>set(path,e.target.value)}>{options.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>:
+      type==='time'?<TimePicker locale={locale} allowed={row?.[2]==="time"?limits?.startAllowed:limits?.endAllowed} aria-invalid={invalid} value={value??''} onValueChange={time=>set(path,time)}/>:
       type==='checkbox'?<input type="checkbox" checked={!!value} onChange={e=>set(path,e.target.checked)}/>:
       type==='textarea'?<textarea aria-invalid={invalid} value={value??''} onChange={e=>set(path,e.target.value)} rows={3}/>:
       <input type={type} aria-invalid={invalid} value={value??''} min={type==='number'?0:undefined} onChange={e=>set(path,type==='number'?(e.target.value===''?null:Number(e.target.value)):e.target.value)}/>}
-      {invalid&&<small role="alert">{t('Kiểm tra nội dung trường này.','이 항목을 확인하세요.')}</small>}</label>;
+      {invalid&&<small role="alert">{earlier?t('Giờ bắt đầu phải trước giờ kết thúc và đúng thứ tự lịch trình.','시작 시간은 종료 전이며 일정 순서에 맞아야 합니다.'):reversed?t('Giờ kết thúc phải sau giờ bắt đầu và không vượt quá giờ bắt đầu tiếp theo.','종료 시간은 시작 후부터 다음 활동 시작까지입니다.'):t('Kiểm tra nội dung trường này.','이 항목을 확인하세요.')}</small>}</label>;
   }
   function bilingual(path:string,label:string,long=false){return <fieldset><legend>{label}</legend><div className="daily-pair">{field(path+'.ko','한국어',long?'textarea':'text')}{field(path+'.vi','Tiếng Việt',long?'textarea':'text')}</div></fieldset>}
   function collection(path:string,title:string,create:()=>Data,render:(path:string,item:Data)=>React.ReactNode){
@@ -234,9 +233,20 @@ export function DailyTourEditor({id}:{id?:string}){
       }
       set(path,items.filter((_,n)=>n!==i));
     }
-    const add=()=>set(path,[...items,create()]);
+    const keys=timeline?items.map(row=>row.key):[];
+    const add=()=>{
+      const item=create();
+      if(timeline){
+        if(!item.time)item.time=nextStart(items);
+        const last=items.at(-1);
+        const complete=last?.title?.vi?.trim()&&last.title.ko?.trim()&&last.description?.vi?.trim()&&last.description?.ko?.trim()
+          &&(!last.endTime||last.time&&last.endTime>last.time)&&!startsEarlier(items,items.length-1);
+        panels.added(item.key,complete?last?.key:undefined);
+      }
+      set(path,[...items,item]);
+    };
     return <section className={'daily-collection'+(timeline?' da-timeline':'')+(gallery?' da-gallery':'')}>
-      <div className="da-section"><h2>{title} <em>{items.length}</em></h2>{!gallery&&<button type="button" onClick={add}><Plus size={15}/>{t('Thêm','추가')}</button>}</div>
+      <div className="da-section"><h2>{title} <em>{items.length}</em></h2>{timeline?<ActivityActions panels={panels} keys={keys} add={add} disabled={busy}/>:!gallery&&<button type="button" onClick={add}><Plus size={15}/>{t('Thêm','추가')}</button>}</div>
       {items.map((item,i)=><div className="daily-row" key={item.key||item.id||i}
         onDragOver={e=>{if(!busy&&e.dataTransfer.types.includes('application/x-daily'))e.preventDefault()}}
         onDrop={e=>{
@@ -245,23 +255,25 @@ export function DailyTourEditor({id}:{id?:string}){
         }}>
         <div className="daily-order">
           <button className="da-handle" type="button" draggable={!busy} onDragStart={e=>e.dataTransfer.setData('application/x-daily',path+':'+i)} title={t('Kéo để sắp xếp','드래그하여 정렬')}><GripVertical size={16}/>{i+1}</button>
-          <strong>{timeline?item.time+' '+(item.title[locale]||''):item.title?.[locale]||''}</strong>
+          {timeline?<ActivityToggle panels={panels} itemKey={item.key} index={i} timeError={activityWindow(items,i).startError||activityWindow(items,i).endError}
+            title={item.title?.[locale]||item.title?.vi||item.title?.ko}
+            time={formatClock([item.time,item.endTime??nextStart([item])].filter(Boolean).join(' – ')||item.timeLabel?.[locale]||'')}
+            image={refs(item)[0]?media(refs(item)[0]):undefined}/>:<strong>{item.title?.[locale]||''}</strong>}
           <button type="button" disabled={i===0} onClick={()=>move(i,i-1)} aria-label={t('Lên','위로')}>↑</button>
           <button type="button" disabled={i===items.length-1} onClick={()=>move(i,i+1)} aria-label={t('Xuống','아래로')}>↓</button>
           {item.key&&<button type="button" title={t('Nhân bản','복제')} onClick={()=>{
             const values=[...items];values.splice(i+1,0,{...structuredClone(item),key:uid()});set(path,values);
           }}><Copy size={15}/>{t('Nhân bản','복제')}</button>}
           <button type="button" className="da-danger" onClick={()=>remove(item,i)} aria-label={t('Xóa','삭제')}><Trash2 size={15}/></button>
-        </div>{render(path+'.'+i,item)}
+        </div>{timeline?<div {...panels.body(item.key)}>{render(path+'.'+i,item)}</div>:render(path+'.'+i,item)}
       </div>)}
-      {!gallery&&items.length>1&&<button type="button" onClick={add}>+ {t('Thêm','추가')}</button>}
+      {timeline?<ActivityActions bottom panels={panels} keys={keys} add={add} disabled={busy}/>:!gallery&&items.length>1&&<button type="button" onClick={add}>+ {t('Thêm','추가')}</button>}
     </section>;
   }
   const pairList=(name:string,title:string)=>collection('document.dailyTour.'+name,title,pair,p=>bilingual(p,title,true));
   function prices(path:string){
-    const amount=get(path+'.amount');
-    const converted=amount?displayMoney(amount,'VND','ko',policy.data?.policy??null):null;
-    return <div className="daily-pair">{field(path+'.amount',t('Giá bán VND','판매가 VND'),'number')}{field(path+'.method',t('Giá thị trường Hàn Quốc','한국 시장 요금'),'text',[['automatic',t('Theo tỷ giá chung','공통 환율')],['manual',t('Nhập giá KRW','KRW 직접 입력')]])}{get(path+'.method')==='manual'?field(path+'.manualKrw','KRW','number'):<label>KRW<output>{money(amount===0?0:converted?.currency==='KRW'?converted.amount:null,'KRW')}</output></label>}</div>}
+    return <MarketFields value={get(path)} change={price=>set(path,price)}/>;
+  }
   function profit(v:Data){
     const amount=v.mode==='included'?0:v.mode==='quote-required'?null:v.price.amount;
     return <output>{t('Lợi nhuận đơn vị','단위 이익')} <b>{money(v.cost==null||amount==null?null:amount-v.cost)}</b></output>
@@ -276,11 +288,10 @@ export function DailyTourEditor({id}:{id?:string}){
     }
     if(dt.startTime&&dt.endTime&&dt.endTime<=dt.startTime)problems.push('endTime');
     if(dt.validFrom&&dt.validUntil&&dt.validUntil<dt.validFrom)problems.push('validUntil');
-    let last='';
-    dt.itinerary.forEach((x:Data,i:number)=>{
-      if(x.time&&last>x.time)problems.push('itinerary.'+i+'.time');
-      if(x.endTime&&(!x.time||x.endTime<=x.time))problems.push('itinerary.'+i+'.endTime');
-      if(x.time)last=x.time;
+    dt.itinerary.forEach((_:Data,i:number)=>{
+      const limits=activityWindow(dt.itinerary,i);
+      if(limits.startError)problems.push('itinerary.'+i+'.time');
+      if(limits.endError)problems.push('itinerary.'+i+'.endTime');
     });
     dt.tiers.forEach((x:Data,i:number)=>{if(x.max<x.min||x.max<1)problems.push('tiers.'+i+'.max')});
     const required=(v:Data,k:string)=>{for(const lang of ['ko','vi'])if(!v?.[lang]?.trim())problems.push(k+'.'+lang)};
@@ -330,7 +341,7 @@ export function DailyTourEditor({id}:{id?:string}){
       <small>{locationName(doc.destination,locale)} · {tour.durationMinutes||'—'} {t('phút','분')} · {doc.gallery.length} {t('ảnh','사진')} · {tour.itinerary.length} {t('hoạt động','일정')}</small>
     </div><span className={'da-pill '+record.publication}>{labels[record.publication]}</span>
   </div>;
-  return <div className="daily-admin">
+  return <MediaScope.Provider value={{destination:doc.destination,category:'daily-tours',ids:doc.gallery.map((x:Data)=>x.id)}}><div className="daily-admin">
     <header><div><Link to={home}>← Daily Tour</Link>
       <h1>{doc.name[locale]||t('Daily Tour mới','새 데일리 투어')}</h1>
       <small role="status">{labels[record.publication]} · {labels[record.salesStatus]} · {dirty?t('Có thay đổi chưa lưu','저장되지 않은 변경사항'):t('Đã lưu','저장됨')}</small>
@@ -353,16 +364,13 @@ export function DailyTourEditor({id}:{id?:string}){
     {tab===0&&<>{bilingual('document.name',t('Tên sản phẩm','상품명'))}{field('document.destination',t('Điểm đến','지역'),'text',[['',t('Chọn điểm đến','지역 선택')],...(destinations.data?.items.map(x=>[x.id,locationName(x.id,locale)] as [string,string])??[])])}
       {bilingual('document.summary',t('Tóm tắt','요약'),true)}{bilingual('document.overview',t('Giới thiệu','소개'),true)}<div className="daily-pair">{field('document.dailyTour.durationMinutes',t('Thời lượng (phút)','소요 시간 (분)'),'number')}{field('document.dailyTour.startTime',t('Bắt đầu','시작'),'time')}{field('document.dailyTour.endTime',t('Kết thúc','종료'),'time')}</div>{pairList('highlights',t('Điểm nổi bật','주요 특징'))}{bilingual('document.dailyTour.format',t('Loại tour','투어 유형'))}{bilingual('document.dailyTour.meal',t('Bữa ăn','식사'))}</>}
     {tab===1&&<>
-      <label className="da-drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void upload(Array.from(e.dataTransfer.files))}}>
-        <Images size={25}/>{t('Thả ảnh vào đây hoặc chọn nhiều ảnh','여기에 사진을 놓거나 여러 장을 선택하세요')}
-        <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e=>{void upload(Array.from(e.target.files||[]));e.target.value=''}}/>
-      </label>
+      <LibraryButton disabled={busy} choose={items=>choosePhotos(items)}/>
       {collection('document.gallery',t('Album ảnh','사진 앨범'),pair,(p,a)=><div className="da-media">
         <div><img src={media(a.id)} alt={a.alt[locale]}/><button type="button" aria-pressed={a.id===doc.coverId} onClick={()=>set('document.coverId',a.id)}>{a.id===doc.coverId?t('✓ Ảnh bìa','✓ 대표 사진'):t('Đặt làm ảnh bìa','대표 사진 설정')}</button></div>
         <div>{bilingual(p+'.alt',t('Mô tả ảnh','대체 텍스트'))}{bilingual(p+'.caption',t('Chú thích','캡션'))}{field(p+'.rightsProof',t('Bằng chứng quyền sử dụng','사용 권한 근거'),'textarea')}</div>
       </div>)}</>}
     {tab===2&&<>
-      <div className="da-section"><strong>{tour.startTime} – {tour.endTime} · {tour.durationMinutes||'—'} {t('phút','분')}</strong>
+      <div className="da-section"><strong>{formatClock(tour.startTime||'')} – {formatClock(tour.endTime||'')} · {tour.durationMinutes||'—'} {t('phút','분')}</strong>
         <button type="button" onClick={()=>{const next=structuredClone(tour);syncTime(next);set('document.dailyTour',next)}}>{t('Tính lại thời lượng','소요 시간 계산')}</button>
       </div>
       {collection('document.dailyTour.itinerary',t('Hoạt động','활동'),()=>({key:uid(),time:'',endTime:'',timeLabel:pair(),location:pair(),title:pair(),description:pair(),assetId:''}),(p,item)=>{
@@ -373,8 +381,13 @@ export function DailyTourEditor({id}:{id?:string}){
           {bilingual(p+'.title',t('Tên hoạt động','활동 이름'))}
           {bilingual(p+'.location',t('Địa điểm','장소'))}
           {bilingual(p+'.description',t('Mô tả','설명'),true)}
+          <ActivityPhotos ids={selected} src={media} disabled={busy} onChange={values=>set(p,{...item,assetId:values[0]||'',extraAssetIds:values.slice(1)})}/>
           <strong>{t('Chọn ảnh theo thứ tự hiển thị','표시 순서대로 사진 선택')}</strong>
-          <div className="da-picker">{doc.gallery.map((a:Data,i:number)=>{
+          <div className="da-picker"><LibraryButton disabled={busy} choose={items=>{
+            choosePhotos(items);
+            const values=[...new Set([...selected,...items.map(x=>x.id)])];
+            set(p,{...item,assetId:values[0]||'',extraAssetIds:values.slice(1)});
+          }}/>{doc.gallery.map((a:Data,i:number)=>{
             const index=selected.indexOf(a.id);
             return <button type="button" key={a.id} aria-pressed={index>=0} onClick={()=>{
               const values=index>=0?selected.filter(v=>v!==a.id):[...selected,a.id];
@@ -393,5 +406,5 @@ export function DailyTourEditor({id}:{id?:string}){
     {tab===6&&<>{tour.tiers.map((v:Data,i:number)=><fieldset key={v.key}><legend>{v.title[locale]}</legend>{field('document.dailyTour.tiers.'+i+'.supplier',t('Nhà cung cấp','공급업체'))}{field('document.dailyTour.tiers.'+i+'.cost',t('Giá vốn VND','원가 VND'),'number')}{profit(v)}</fieldset>)}{tour.pickupZones.map((v:Data,i:number)=><fieldset key={v.key}><legend>{v.title[locale]}</legend>{field('document.dailyTour.pickupZones.'+i+'.cost',t('Giá vốn phụ phí VND','픽업 원가 VND'),'number')}{profit(v)}</fieldset>)}{field('document.internalNotes',t('Ghi chú nội bộ','내부 메모'),'textarea')}</>}
     {tab===7&&<>{summary}{field('salesStatus',t('Trạng thái bán hàng','판매 상태'),'text',[['open',t('Mở bán','판매 중')],['inquiry',t('Nhận tư vấn','상담 가능')],['closed',t('Đóng bán','판매 종료')]])}<fieldset><legend>{t('Vị trí hiển thị','노출 위치')}</legend>{['marketplace','destination'].map(p=><label key={p}><input type="checkbox" checked={doc.placements.includes(p)} onChange={e=>set('document.placements',e.target.checked?[...doc.placements,p]:doc.placements.filter((v:string)=>v!==p))}/>{p==='marketplace'?'Marketplace':t('Điểm đến','지역')}</label>)}</fieldset><div className="daily-actions"><button onClick={()=>void save('published')}>{t('Kiểm tra & xuất bản','검증 및 공개')}</button><button disabled={record.publication!=='published'} onClick={()=>{if(window.confirm(t('Ẩn tour khỏi Customer?','상품을 숨길까요?')))void save('unpublished')}}>{t('Ẩn sản phẩm','상품 숨기기')}</button></div></>}
     </fieldset></div>
-  </div>;
+  </div></MediaScope.Provider>;
 }

@@ -32,7 +32,6 @@ export const LanguageProvider = ({ children }) => {
   const setCurrency=value=>{selectCurrency(value);refreshCurrency(n=>n+1)};
   const setLanguage = (newLang) => {
     const validLang = newLang === 'vi' ? 'vi' : 'ko';
-    setCurrency(null);
     setLanguageState(validLang);
     try {
       localStorage.setItem('superez_language', validLang);
@@ -71,7 +70,25 @@ export const LanguageProvider = ({ children }) => {
     return typeof cur === 'string' ? cur : fallback || keyPath;
   };
 
+  const [siteMedia,setSiteMedia]=useState({});
+  useEffect(()=>{
+    const controller=new AbortController();
+    fetch('/api/v1/catalog/site-media',{signal:controller.signal,cache:'no-store'})
+      .then(response=>response.ok?response.json():{}).then(media=>{
+        if(controller.signal.aborted)return;
+        setSiteMedia(media);
+        if(media.website) for(const [attr,key] of [['property','og:image'],['name','twitter:image']]){
+          if(document.querySelector('meta['+attr+'="'+key+'"]'))continue;
+          const tag=document.createElement('meta');
+          tag.setAttribute(attr,key);
+          tag.content=new URL(media.website,location.origin).href;
+          document.head.appendChild(tag);
+        }
+      }).catch(()=>{});
+    return ()=>controller.abort();
+  },[]);
   const value = {
+    siteMedia,
     currency:displayCurrency(language),currencyRevision,setCurrency,
     language,
     setLanguage,

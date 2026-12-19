@@ -1,3 +1,4 @@
+import {LibraryButton} from './MediaLibraryPicker';
 import { useRef, useState } from 'react';
 import { Link2, Upload, Video } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -43,16 +44,16 @@ export function VideoManager({ videos, locked, onVideosChange, onAddVideo, onUpl
   const [uploadProgress, setUploadProgress] = useState(0);
   const limitReached = videos.length >= 10;
 
-  async function handleVideoUpload(file: File, replaceId?: string) {
+  async function handleVideoUpload(file: File | import('./types').MediaAsset, replaceId?: string) {
     if (locked || uploading) return;
     setUploading(true);
     onUploadingChange(true);
     setUploadError(null);
     setUploadProgress(0);
     try {
-      const asset = await uploadMediaFile(api, file, 'video', undefined, setUploadProgress);
+      const asset = file instanceof File ? await uploadMediaFile(api, file, 'video', undefined, setUploadProgress) : file;
       void cache.invalidateQueries({ queryKey: ['media-library'] });
-      const stem = file.name.replace(/\.(mp4|webm)$/i, '').trim().slice(0,180) || 'Video';
+      const stem = asset.filename.replace(/\.(mp4|webm)$/i, '').trim().slice(0,180) || 'Video';
       if (videos.some(video => video.assetId === asset.id && video.id !== replaceId)) {
         setUploadError(t('Video này đã có trong sản phẩm.', '이미 상품에 추가된 영상입니다.'));
         return;
@@ -77,8 +78,8 @@ export function VideoManager({ videos, locked, onVideosChange, onAddVideo, onUpl
         onAddVideo({
           assetId: asset.id,
           url: '/api/v1/catalog/media/' + asset.id,
-          titleVi: stem,
-          titleKo: stem,
+          titleVi: asset.altVi||stem,
+          titleKo: asset.altKo||stem,
           filename: asset.filename,
           mime: asset.mime,
         });
@@ -180,6 +181,7 @@ export function VideoManager({ videos, locked, onVideosChange, onAddVideo, onUpl
         )}
       </div>
 
+      <LibraryButton kind="video" mode="single" disabled={locked||uploading||limitReached} choose={items=>void handleVideoUpload(items[0])}/>
       <input
         ref={fileRef}
         type="file"

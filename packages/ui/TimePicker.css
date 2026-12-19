@@ -1,0 +1,15 @@
+.sez-clock{position:relative;display:grid;grid-template-columns:minmax(0,1fr);min-width:0;width:100%;text-align:start;font-variant-numeric:tabular-nums}
+.sez-clock>input[type=text]{width:100%;min-width:0;box-sizing:border-box;padding-inline-end:38px;grid-area:1/1;letter-spacing:.04em}
+.sez-clock>button.sez-clock-trigger{grid-area:1/1;align-self:center;justify-self:end;position:relative;display:grid;place-items:center;width:34px;height:32px;min-height:0;padding:0;margin:0 3px;border:0;border-radius:6px;background:transparent;color:inherit;box-shadow:none;cursor:pointer}
+.sez-clock>button.sez-clock-trigger:hover{background:#08766218}
+.sez-clock>button:disabled{opacity:.45;cursor:default}
+.sez-clock>small{color:#ac3925;font-size:12px}
+.sez-clock-panel[hidden]{display:none}
+.sez-clock-panel:not([hidden]){position:fixed;inset:auto;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;width:212px;max-height:calc(100dvh - 12px);overflow:auto;padding:12px;box-sizing:border-box;z-index:10000;border:1px solid #d0dfda;border-radius:12px;background:white;color:#153c35;box-shadow:0 10px 34px #0e332932;font:600 13px/1.45 system-ui;text-align:center}
+.sez-clock .sez-clock-panel select{display:block;appearance:auto;width:100%;max-width:none;height:148px;padding:0;margin:4px 0 0;background:white;border:1px solid #d2dfdb;border-radius:6px;color:#183c35;font:500 15px/1.5 system-ui;font-variant-numeric:tabular-nums}
+.sez-clock-panel option{text-align:center;border-radius:4px;padding:4px;cursor:pointer}
+.sez-clock-panel option:checked{background:#d5f3eb;color:#075948;font-weight:bold}
+.sez-clock .sez-clock-panel button{grid-column:1/-1;min-height:36px;padding:6px;background:#086654;color:white;border:0;border-radius:7px;cursor:pointer;font:inherit}
+.sez-clock-quick{display:grid;grid-column:1/-1;grid-template-columns:repeat(4,1fr);gap:4px}
+.sez-clock .sez-clock-quick button{grid-column:auto;min-width:0;padding:4px;border:1px solid #bed8d0;background:white;color:#075948;font-variant-numeric:tabular-nums}
+.sez-clock .sez-clock-quick button:is(:hover,:focus-visible,[aria-pressed=true]){background:#d5f3eb;border-color:#086654}

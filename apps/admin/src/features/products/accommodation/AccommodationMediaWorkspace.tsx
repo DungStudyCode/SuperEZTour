@@ -37,6 +37,7 @@ import css from './AccommodationMediaWorkspace.module.css';
 type FilterTab='all'|'image'|'video';
 type PickerState=
   | {kind:'add-gallery'}
+  | {kind:'add-video'}
   | {kind:'select-cover';remove?:MediaImageItem}
   | {kind:'replace-image';target:MediaImageItem};
 
@@ -148,15 +149,15 @@ export function AccommodationMediaWorkspace({
     }
   }
 
-  async function handleVideoFile(file:File,replaceId?:string|null){
+  async function handleVideoFile(file:File|MediaAsset,replaceId?:string|null){
     if(locked)return;
     setErrorText(null);
     setUploadingText(t('Đang tải video…','동영상 업로드 중…'));
     onUploadingChange(true);
     try{
-      const asset=await uploadMediaFile(api,file,'video');
+      const asset=file instanceof File?await uploadMediaFile(api,file,'video'):file;
       void cache.invalidateQueries({queryKey:['media-library']});
-      const stem=file.name.replace(/\.(mp4|webm)$/i,'').trim().slice(0,180)||'Video';
+      const stem=asset.filename.replace(/\.(mp4|webm)$/i,'').trim().slice(0,180)||'Video';
       if(videos.some(v=>v.assetId===asset.id&&v.id!==replaceId)){
         setErrorText(t('Video này đã có trong cơ sở lưu trú.','이미 추가된 동영상입니다.'));
         return;
@@ -174,8 +175,8 @@ export function AccommodationMediaWorkspace({
         onAddVideo({
           assetId:asset.id,
           url:'/api/v1/catalog/media/'+asset.id,
-          titleVi:stem,
-          titleKo:stem,
+          titleVi:asset.altVi||stem,
+          titleKo:asset.altKo||stem,
           filename:asset.filename,
           mime:asset.mime,
         });
@@ -365,6 +366,9 @@ export function AccommodationMediaWorkspace({
               </button>
               <button type="button" role="menuitem" onClick={()=>{setAddMenuOpen(false);replaceVideoIdRef.current=null;videoInputRef.current?.click();}}>
                 <Film size={14}/> {t('Tải video lên','동영상 업로드')}
+              </button>
+              <button type="button" role="menuitem" onClick={()=>{setAddMenuOpen(false);setPicker({kind:'add-video'});}}>
+                <Film size={14}/> {t('Chọn video từ thư viện','라이브러리에서 동영상 선택')}
               </button>
               <button type="button" role="menuitem" onClick={()=>{setAddMenuOpen(false);setPicker({kind:'add-gallery'});}}>
                 <FolderOpen size={14}/> {t('Chọn từ Thư viện Media','미디어 라이브러리에서 선택')}
@@ -606,21 +610,22 @@ export function AccommodationMediaWorkspace({
       {/* Reused MediaLibraryPicker */}
       {picker&&(
         <MediaLibraryPicker
-          title={
+          title={picker.kind==='add-video'?t('Chọn video','동영상 선택'):
             picker.kind==='select-cover'
               ? t('Chọn ảnh đại diện cơ sở lưu trú','숙소 대표 이미지 선택')
               : picker.kind==='replace-image'
                 ? t('Thay thế hình ảnh','이미지 교체')
                 : t('Chọn ảnh từ Thư viện Media','미디어 라이브러리에서 선택')
           }
-          description={t('Chọn ảnh đã tải lên hoặc tải mới trực tiếp vào thư viện dùng chung.','업로드된 이미지를 선택하거나 새 이미지를 올리세요.')}
+          description={t('Chọn tệp trong thư viện hoặc tải tệp mới.','업로드된 이미지를 선택하거나 새 이미지를 올리세요.')}
           mode={picker.kind==='add-gallery'?'multi':'single'}
-          kind="image"
+          kind={picker.kind==='add-video'?'video':'image'}
           galleryItems={picker.kind==='select-cover'?gallery:undefined}
           onUploadingChange={onUploadingChange}
           onChooseGalleryItem={picker.kind==='select-cover'?item=>{setCoverFromGallery(item);setPicker(null);}:undefined}
           onChooseAssets={assets=>{
             if(!assets.length){setPicker(null);return;}
+            if(picker.kind==='add-video'){setPicker(null);void handleVideoFile(assets[0]);return}
             if(picker.kind==='select-cover'){
               const first=assets[0];
               if(coverInGallery)onAttachAssets([first]);

@@ -1,3 +1,4 @@
+import {useLanguage} from '../../../../context/LanguageContext';
 import {CalendarDays,ChevronDown,Plus,Minus,MessageCircle,BookmarkPlus,ArrowLeftRight,NotebookPen} from 'lucide-react';
 import StayQuote from '../accommodation/StayQuote';
 import {useEffect,useState,useRef} from 'react';
@@ -8,8 +9,8 @@ import {saveItemToActiveTrip} from '../../../my-trip/store';
 
 export default function DailyTourRequest({product,tour,locale,tr,openNewConsultation,preview,onPriceLabel,onCurrency}) {
   const [inquiry,setInquiry]=useState(null);
-  const [currency,setCurrency]=useState(locale==='ko'?'KRW':'VND'),[date,setDate]=useState('');
-  useEffect(()=>setCurrency(locale==='ko'?'KRW':'VND'),[locale]);
+  const {currency,setCurrency}=useLanguage();
+  const [date,setDate]=useState('');
   const [counts,setCounts]=useState(()=>Object.fromEntries(tour.tiers.map(t=>[t.key,t.min??0])));
   const [zone,setZone]=useState(''),[hotel,setHotel]=useState(''),[notes,setNotes]=useState('');
   const [result,setResult]=useState(null),[error,setError]=useState(''),[state,setState]=useState('');

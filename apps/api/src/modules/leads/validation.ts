@@ -18,7 +18,7 @@ export { normalizeKoreanMobile };
 
 // Request shape is enforced by the versioned route JSON Schema before domain validation.
 export interface LeadRequest {
-  privateTour?: { productId:string; slug:string; childAges:number[]; packageId:string|null; surchargeIds:string[] };
+  privateTour?: { currency?:"KRW"|"VND"; productId:string; slug:string; childAges:number[]; packageId:string|null; surchargeIds:string[] };
   schemaVersion: 1 | 2;
   myTrip?: MyTripRequest;
   requestId: string;

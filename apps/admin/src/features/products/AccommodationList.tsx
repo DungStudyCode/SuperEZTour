@@ -1,3 +1,4 @@
+import {DeleteProduct} from './Lifecycle';
 import { priceFallback } from '@superez/contracts/marketplace';
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -502,7 +503,7 @@ export function AccommodationList() {
                                 disabled={busy}
                                 onClick={() => void togglePublish(row, 'unpublish')}
                               >
-                                <EyeOff size={14} /> {t('Gỡ công khai', '비공개 전환')}
+                                <EyeOff size={14} /> {t('Ngừng hiển thị', '비공개 전환')}
                               </button>
                             )}
                             <button
@@ -513,7 +514,7 @@ export function AccommodationList() {
                             >
                               <Copy size={14} /> {t('Nhân bản', '복제')}
                             </button>
-                            {row.editable && row.publication === 'draft' && (
+                            <DeleteProduct id={row.id}/>{row.editable && row.publication === 'draft' && (
                               <button
                                 type="button"
                                 role="menuitem"

@@ -102,3 +102,19 @@ export function priceForMarket(money,target,policy,offer,units=1){
  }
  return displayMoney(amount,currency,target==='KRW'?'ko':'vi',policy,units);
 }
+
+// An automatic price has one authoritative input. A manual pair has two.
+export function salePrices(price,policy){
+ const {amount,manualKrw,method,source='VND'}=price;
+ const vnd=Number.isSafeInteger(amount)&&amount>=0?amount:null;
+ const krw=Number.isSafeInteger(manualKrw)&&manualKrw>=0?manualKrw:null;
+ if(method==='manual')return {KRW:krw,VND:vnd};
+ const convert=(value,from,to)=>{
+   if(value==null||value===0)return value;
+   const result=priceForMarket({amount:value,currency:from},to,policy);
+   return result.currency===to&&result.amount<=2147483647?result.amount:null;
+ };
+ if(source==='KRW')return {KRW:krw,VND:convert(krw,'KRW','VND')};
+ if(source==='VND')return {VND:vnd,KRW:convert(vnd,'VND','KRW')};
+ return {VND:null,KRW:null};
+}

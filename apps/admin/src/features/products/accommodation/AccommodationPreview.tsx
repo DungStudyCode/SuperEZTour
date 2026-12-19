@@ -1,3 +1,4 @@
+import {formatClock} from '../../../../../../packages/ui/clock';
 ﻿import {useEffect,useState} from 'react';
 import {Link,useParams,useSearchParams} from 'react-router-dom';
 import {useLocale} from '../../../app/locale';
@@ -129,7 +130,7 @@ export default function AccommodationPreview(){
     </section>
     <section className={css.moduleCard}>
       <h2>{t('Chính sách & FAQ','정책 및 자주 묻는 질문')}</h2>
-      <p>{t('Nhận phòng','체크인')} {data.property.checkInTime} · {t('Trả phòng','체크아웃')} {data.property.checkOutTime}</p>
+      <p>{t('Nhận phòng','체크인')} {formatClock(data.property.checkInTime||'')} · {t('Trả phòng','체크아웃')} {formatClock(data.property.checkOutTime||'')}</p>
       {[data.property.childPolicy,data.property.extraBedPolicy,data.property.cancellationNote].map((item,index)=>
         label(item)&&<p key={index}>{label(item)}</p>)}
       {data.content.filter(item=>item.kind==='policy'||item.kind==='faq').map(item=>

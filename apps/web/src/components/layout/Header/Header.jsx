@@ -148,6 +148,8 @@ export default function Header({ onOpenQuoteModal, hideScrollProgress = false })
                         </li>
                       ))}
                       <li style={{borderTop:'1px solid #dce3e6',padding:'8px 10px 3px',fontSize:12}}>{tr('표시 통화','Tiền tệ')}</li>
+                      <li><button type="button" onClick={()=>{setCurrency(null);setActiveMenu(null)}}>
+                        {tr('언어에 따라 자동 설정','Tự động theo ngôn ngữ')}</button></li>
                       {['KRW','VND'].map(code=><li key={code}><button type="button" aria-pressed={currency===code}
                         onClick={e=>{e.currentTarget.closest('[data-nav-disclosure]').querySelector('button[aria-expanded]').focus();setCurrency(code);setActiveMenu(null)}}>
                         <span>{code}</span><small>{currency===code?'✓':code==='KRW'?'₩':'₫'}</small>

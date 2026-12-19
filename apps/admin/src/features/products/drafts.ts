@@ -1,3 +1,4 @@
+type Prices = Partial<Record<'KRW' | 'VND', number>>;
 import { marketCategory } from '@superez/contracts/marketplace';
 import {useQuery} from '@tanstack/react-query';
 import {useSession} from '../../app/session';
@@ -8,17 +9,21 @@ export type CatalogContent={
 };
 export type Publication='draft'|'published'|'unpublished'|'archived';
 export type ChildPricingRule={
+  prices?: Prices;
   id:string;labelVi:string;labelKo:string;ageFrom:number;ageTo:number;pricingType:'free'|'fixed'|'percent';value:number;
 };
 export type PricingSurcharge={
+  prices?: Prices;
   id:string;kind:'holiday'|'weekend'|'addon';nameVi:string;nameKo:string;chargeBasis:'per-person'|'per-group';
   amount:number;dateFrom?:string|null;dateTo?:string|null;optional?:boolean;
 };
 export type ServicePackageTier={
+  prices?: Prices;
   id:string;tier:'standard'|'premium'|'custom';nameVi:string;nameKo:string;
   adjustmentType:'included'|'fixed-per-person'|'fixed-per-group'|'percent';adjustmentValue:number;
 };
 export type SeasonalPriceRule={
+  prices?: Prices;
   id:string;nameVi:string;nameKo:string;dateFrom:string;dateTo:string;
   adjustmentType:'fixed-per-person'|'fixed-per-group'|'percent';adjustmentValue:number;
 };
@@ -26,11 +31,34 @@ export type PricingNotes={
   taxIncluded:boolean;conditionsVi:string;conditionsKo:string;notesVi:string;notesKo:string;
 };
 export type TourPricing={
+  fixedPrices?: Prices; groupPrices?: Prices;
   mode:'fixed'|'tiered'|'group'|'quote-only';currency:'KRW'|'VND';minGuests:number|null;maxGuests:number|null;
-  fixed:number|null;groupAmount?:number|null;tiers:{from:number;to:number;amount:number}[];
+  fixed:number|null;groupAmount?:number|null;tiers:{ prices?: Prices;from:number;to:number;amount:number}[];
   childRules?:ChildPricingRule[];surcharges?:PricingSurcharge[];packages?:ServicePackageTier[];
   seasons?:SeasonalPriceRule[];notes?:PricingNotes;
 };
+// Both Admin previews read the current editor state. Never mutate the save payload.
+export function liveTourPricing(value:TourPricing):TourPricing {
+  const {mode,currency,minGuests,maxGuests}=value;
+  const dated=/^\d{4}-\d{2}-\d{2}$/;
+  const tiers=mode==='tiered'?value.tiers.flatMap(({from,to,amount,prices})=>{
+    const base=prices?.[currency]??amount;
+    if(!base&&!prices&&from===to)return [];
+    return [{from,to,amount:base,prices}];
+  }):[];
+  return {
+    mode,currency,minGuests,maxGuests,tiers,
+    fixed:mode==='fixed'?(value.fixedPrices?.[currency]??value.fixed):null,
+    ...(mode==='fixed'?{fixedPrices:value.fixedPrices}:{}),
+    ...(mode==='group'?{groupAmount:value.groupPrices?.[currency]??value.groupAmount,groupPrices:value.groupPrices}:{}),
+    childRules:value.childRules?.filter(r=>r.labelVi.trim()&&r.labelKo.trim()),
+    surcharges:value.surcharges?.filter(r=>r.nameVi.trim()&&r.nameKo.trim()&&r.amount>0)
+      .map(r=>({...r,dateFrom:r.dateFrom||null,dateTo:r.dateTo||null})),
+    packages:value.packages?.filter(r=>r.nameVi.trim()&&r.nameKo.trim()),
+    seasons:value.seasons?.filter(r=>r.nameVi.trim()&&r.nameKo.trim()&&dated.test(r.dateFrom)&&dated.test(r.dateTo)),
+  };
+}
+
 export type ItineraryImage={
   id:string;assetId?:string|null;url:string;altKo:string;altVi:string;
 };

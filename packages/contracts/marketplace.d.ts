@@ -11,3 +11,6 @@ export function tripUnits(item:object):number;
 
 
 export function priceForMarket(money:{currency:string;amount:number},target:string,policy:CurrencyPolicy|null,offer?:{amount:number;krw:number|null},units?:number):{amount:number;currency:string};
+
+export type SalePrice={amount:number|null;manualKrw:number|null;method:'automatic'|'manual';source?:'KRW'|'VND'};
+export function salePrices(price:SalePrice,policy:CurrencyPolicy|null):Record<'KRW'|'VND',number|null>;

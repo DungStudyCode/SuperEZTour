@@ -1,8 +1,11 @@
+import {liveTourPricing} from './drafts';
+import {useQuery} from '@tanstack/react-query';
+import {priceForMarket, type CurrencyPolicy} from '@superez/contracts/marketplace';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { useLocale } from '../../app/locale';
 import { useSession } from '../../app/session';
-import type { AdminFieldIssue } from '../../api/client';
+import { AdminError, type AdminFieldIssue } from '../../api/client';
 import type {
   ChildPricingRule,
   PricingNotes,
@@ -41,7 +44,6 @@ type Props = {
   issues: AdminFieldIssue[];
 };
 
-const numeric = (value: string) => (value === '' ? null : Number(value));
 const makeId = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
 const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -105,10 +107,16 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
   const [departureDate, setDepartureDate] = useState<string>('');
   const [selectedPackageId, setSelectedPackageId] = useState<string>('');
   const [selectedSurcharges, setSelectedSurcharges] = useState<string[]>([]);
+  const [previewCurrency,setPreviewCurrency] = useState(value.currency);
   const [preview, setPreview] = useState<PreviewResult>();
-  const [invalid, setInvalid] = useState(false);
+  const [failure, setFailure] = useState<AdminError>();
   const [pending, setPending] = useState(false);
-  const [confirmCurrency, setConfirmCurrency] = useState<TourPricing['currency']>();
+  const {data: settings} = useQuery({
+    queryKey: ['catalog-currency'],
+    queryFn: ({signal}) => api.get<{policy: CurrencyPolicy | null}>('/catalog/currency','golf',signal),
+  });
+  const policy = settings?.policy ?? null;
+
 
   const min = Math.trunc(Math.min(1000, Math.max(1, value.minGuests ?? 1)));
   const max = Math.trunc(Math.min(1000, Math.max(min, value.maxGuests ?? 1000)));
@@ -129,39 +137,60 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
   const money = (amount: number) =>
     new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN', {
       style: 'currency',
-      currency: value.currency,
+      currency: previewCurrency,
     }).format(amount);
   const numberFmt = new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN');
 
-  const amountInput = (
-    label: string,
-    amount: number | null | undefined,
-    onAmount: (next: number | null) => void,
-    isInvalid = false,
-    allowZero = false,
-    field?: string
-  ) => (
-    <>
-    <span className={css.pricingAmount}>
-      <input
-        {...(field ? fieldProps(field) : {})}
-        aria-label={label}
-        inputMode="numeric"
-        disabled={locked}
-        aria-invalid={isInvalid || (field ? Boolean(issueAt(field)) : undefined)}
-        value={amount == null || (!allowZero && amount === 0) ? '' : numberFmt.format(amount)}
-        onChange={(event) => {
-          const text = event.target.value;
-          if (!/^[0-9.,\s]*$/.test(text)) return;
-          const digits = text.replace(/[^0-9]/g, '');
-          if (!digits || Number(digits) <= 2147483647) onAmount(numeric(digits));
-        }}
-      />
-      <span aria-hidden="true">{value.currency === 'KRW' ? '₩' : '₫'}</span>
-    </span>
-    {field && fieldError(field)}
-    </>
-  );
+  const [minusField,setMinusField] = useState('');
+  type Currency = TourPricing['currency'];
+  type Pair = Partial<Record<Currency, number>>;
+  function amountInput(label: string, amount: number | null | undefined, field: string, isInvalid=false, allowZero=false) {
+    const [section,index,key] = field.split('.');
+    const group = section as 'tiers'|'surcharges'|'childRules'|'packages'|'seasons';
+    const row = key ? value[group]?.[Number(index)] : undefined;
+    const saved = row ? row.prices : section==='fixed' ? value.fixedPrices : value.groupPrices;
+    const prices: Pair = saved ?? (amount || (amount===0 && allowZero) ? {[value.currency]:amount} : {});
+    function resolve(pair: Pair, currency: Currency) {
+      if (pair[currency] != null) return pair[currency];
+      const other = currency==='KRW' ? 'VND' : 'KRW';
+      const source = pair[other];
+      if (!source) return source;
+      const result = priceForMarket({amount:source,currency:other},currency,policy);
+      return result.currency===currency ? result.amount : undefined;
+    }
+    function update(currency: Currency, text: string) {
+      const raw = text.replace(/[.,\s]/g,'');
+      if (!(allowZero ? /^-?\d*$/ : /^\d*$/).test(raw) || Math.abs(Number(raw))>2147483647) return;
+      setMinusField(raw==='-' ? field+currency : '');
+      if(raw==='-') return;
+      const pair = {...prices};
+      if (raw && raw!=='-' && (allowZero || Number(raw)>0)) pair[currency]=Number(raw);
+      else delete pair[currency];
+      const manual = Object.keys(pair).length ? pair : undefined;
+      const scalar = resolve(pair,value.currency);
+      const next = structuredClone(value);
+      if (key) Object.assign(next[group]![Number(index)],{prices:manual,[key]:scalar ?? 0});
+      else if (section==='fixed') { next.fixedPrices=manual; next.fixed=scalar ?? null; }
+      else { next.groupPrices=manual; next.groupAmount=scalar ?? null; }
+      change(next);
+    }
+    return <>
+      <span className={css.dual}>
+        {(['KRW','VND'] as const).map(currency=>{
+          const auto = resolve(prices,currency);
+          return <span key={currency}>{currency} · {prices[currency]!=null?t('Nhập tay','직접 입력'):t('Tự động','자동')}
+            <input {...fieldProps(field)} aria-label={label+' '+currency} disabled={locked}
+              inputMode={allowZero?'text':'numeric'} aria-invalid={isInvalid || !!issueAt(field)}
+              onBlur={()=>setMinusField('')}
+              value={minusField===field+currency?'-':prices[currency]==null?'':numberFmt.format(prices[currency]!)}
+              placeholder={auto==null?'—':numberFmt.format(auto)}
+              onChange={event=>update(currency,event.target.value)}/>
+          </span>;
+        })}
+      </span>
+      {fieldError(field)}
+    </>;
+  }
 
   // Local overlap/validation checks so admin gets immediate feedback before saving
   const tierConflict = (index: number) => {
@@ -209,28 +238,11 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
   );
 
   // Build schema-clean payload for Pricing Engine preview
-  const previewPayload = useMemo<TourPricing>(() => {
-    return {
-      mode: value.mode,
-      currency: value.currency,
-      minGuests: value.minGuests,
-      maxGuests: value.maxGuests,
-      fixed: value.fixed,
-      groupAmount: value.groupAmount ?? null,
-      tiers: value.tiers,
-      childRules: childRules.filter((r) => r.labelVi.trim() && r.labelKo.trim()),
-      surcharges: surcharges.filter((s) => s.nameVi.trim() && s.nameKo.trim() && s.amount > 0),
-      packages: packages.filter((p) => p.nameVi.trim() && p.nameKo.trim()),
-      seasons: seasons.filter(
-        (s) => s.nameVi.trim() && s.nameKo.trim() && isoDateRegex.test(s.dateFrom) && isoDateRegex.test(s.dateTo)
-      ),
-      ...(value.notes ? { notes: value.notes } : {}),
-    };
-  }, [value, childRules, surcharges, packages, seasons]);
+  const previewPayload = useMemo(()=>liveTourPricing(value),[value]);
 
   useEffect(() => {
     setPreview(undefined);
-    setInvalid(false);
+    setFailure(undefined);
     if (previewPayload.mode === 'quote-only') {
       setPending(false);
       return;
@@ -243,7 +255,7 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
         .filter((entry) => entry.count > 0);
       void api
         .write<PreviewResult>('/catalog/tours/pricing-preview', 'tour_pricing_preview', {
-          pricing: previewPayload,
+          pricing: previewPayload, currency:previewCurrency,
           guests: testAdults,
           ...(childrenArg.length ? { children: childrenArg } : {}),
           ...(isoDateRegex.test(departureDate) ? { departureDate } : {}),
@@ -253,8 +265,8 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
         .then((result) => {
           if (active) setPreview(result.data);
         })
-        .catch(() => {
-          if (active) setInvalid(true);
+        .catch((error:AdminError) => {
+          if (active) setFailure(error);
         })
         .finally(() => {
           if (active) setPending(false);
@@ -264,7 +276,7 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
       active = false;
       clearTimeout(timer);
     };
-  }, [api, previewPayload, testAdults, childCounts, departureDate, selectedPackageId, selectedSurcharges, childRules]);
+  }, [api, previewCurrency, policy, previewPayload, testAdults, childCounts, departureDate, selectedPackageId, selectedSurcharges, childRules]);
 
   const updateChildRules = (next: ChildPricingRule[]) => change({ ...value, childRules: next });
   const updateSurcharges = (next: PricingSurcharge[]) => change({ ...value, surcharges: next });
@@ -343,31 +355,14 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
           ) : (
             <>
               <div className={css.saleInputs}>
-                <label>
-                  {t('Tiền tệ', '통화')}
-                  <select
-                    disabled={locked}
-                    value={value.currency}
-                    onChange={(event) => {
-                      const currency = event.target.value === 'VND' ? 'VND' : 'KRW';
-                      const hasEnteredMoney =
-                        value.fixed !== null ||
-                        (value.groupAmount ?? null) !== null ||
-                        value.tiers.some((row) => row.amount > 0);
-                      if (hasEnteredMoney) setConfirmCurrency(currency);
-                      else change({ ...value, currency });
-                    }}
-                  >
-                    <option value="KRW">{t('KRW — Won Hàn Quốc', 'KRW — 대한민국 원')}</option>
-                    <option value="VND">{t('VND — Việt Nam đồng', 'VND — 베트남 동')}</option>
-                  </select>
-                </label>
-
+                <small>{policy ? `1 KRW = ${policy.rate} VND · ` : ''}
+                  {policy ? t('Ô trống tự quy đổi. Nhập cả hai để đặt giá riêng.', '빈칸은 자동 환산됩니다. 두 금액을 입력하면 각각 적용됩니다.')
+                    : t('Chưa có tỷ giá. Nhập cả hai loại tiền.', '환율이 없습니다. 두 금액을 입력하세요.')}
+                </small>
                 {value.mode === 'fixed' && (
                   <label>
                     {t('Giá bán trên mỗi khách', '1인 판매가')}
-                    {amountInput(t('Giá bán trên mỗi khách', '1인 판매가'), value.fixed,
-                      (fixed) => change({ ...value, fixed }), false, false, 'fixed')}
+                    {amountInput(t('Giá bán trên mỗi khách', '1인 판매가'), value.fixed, 'fixed')}
                   </label>
                 )}
 
@@ -376,35 +371,11 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
                     {t('Giá trọn đoàn (toàn hành trình)', '단체 총 요금 (전체 일정)')}
                     {amountInput(
                       t('Giá trọn đoàn', '단체 총 요금'),
-                      value.groupAmount ?? null,
-                      (groupAmount) => change({ ...value, groupAmount }), false, false, 'groupAmount'
+                      value.groupAmount ?? null, 'groupAmount'
                     )}
                   </label>
                 )}
               </div>
-
-              {confirmCurrency && (
-                <div role="alert" className="actions" style={{ marginTop: 10 }}>
-                  <span>
-                    {t(
-                      'Đổi tiền tệ và giữ nguyên các số tiền đã nhập?',
-                      '입력한 금액은 유지하고 통화만 변경할까요?'
-                    )}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      change({ ...value, currency: confirmCurrency });
-                      setConfirmCurrency(undefined);
-                    }}
-                  >
-                    {t('Xác nhận', '확인')}
-                  </button>
-                  <button type="button" onClick={() => setConfirmCurrency(undefined)}>
-                    {t('Hủy', '취소')}
-                  </button>
-                </div>
-              )}
 
               {value.mode === 'tiered' && (
                 <div className="scroll-table" style={{ marginTop: 12 }}>
@@ -450,15 +421,7 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
                           <td>
                             {amountInput(
                               t('Giá mỗi khách', '1인 요금') + ' ' + (index + 1),
-                              row.amount,
-                              (amount) =>
-                                change({
-                                  ...value,
-                                  tiers: value.tiers.map((item, i) =>
-                                    index === i ? { ...item, amount: amount ?? 0 } : item
-                                  ),
-                                }),
-                              tierConflict(index), false, `tiers.${index}.amount`
+                              row.amount, `tiers.${index}.amount`, tierConflict(index)
                             )}
                           </td>
                           <td>
@@ -621,7 +584,7 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
                             r.id === rule.id
                               ? {
                                   ...r,
-                                  pricingType,
+                                  prices: undefined, pricingType,
                                   value: pricingType === 'free' ? 0 : pricingType === 'percent' ? Math.min(100, r.value || 75) : r.value || 100000,
                                 }
                               : r
@@ -660,10 +623,7 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
                   ) : rule.pricingType === 'fixed' ? (
                     <label style={{ maxWidth: 220 }}>
                       {t('Giá mỗi trẻ', '아동 1인 금액')}
-                      {amountInput(t('Giá mỗi trẻ', '아동 1인 금액'), rule.value, (val) =>
-                        updateChildRules(
-                          childRules.map((r) => (r.id === rule.id ? { ...r, value: val ?? 0 } : r))
-                        ), false, false, `childRules.${index}.value`
+                      {amountInput(t('Giá mỗi trẻ', '아동 1인 금액'), rule.value, `childRules.${index}.value`
                       )}
                     </label>
                   ) : (
@@ -776,10 +736,7 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
                   </label>
                   <label>
                     {t('Số tiền phụ thu', '할증 금액')}
-                    {amountInput(t('Số tiền phụ thu', '할증 금액'), s.amount, (val) =>
-                      updateSurcharges(
-                        surcharges.map((item) => (item.id === s.id ? { ...item, amount: val ?? 0 } : item))
-                      ), false, false, `surcharges.${index}.amount`
+                    {amountInput(t('Số tiền phụ thu', '할증 금액'), s.amount, `surcharges.${index}.amount`
                     )}
                   </label>
                 </div>
@@ -982,7 +939,7 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
                               p.id === pkg.id
                                 ? {
                                     ...p,
-                                    adjustmentType: e.target.value as ServicePackageTier['adjustmentType'],
+                                    prices: undefined, adjustmentType: e.target.value as ServicePackageTier['adjustmentType'],
                                     adjustmentValue: e.target.value === 'included' ? 0 : p.adjustmentValue,
                                   }
                                 : p
@@ -1020,18 +977,11 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
                         {fieldError(`packages.${index}.adjustmentValue`)}
                       </label>
                     ) : pkg.adjustmentType !== 'included' ? (
-                      <label style={{ maxWidth: 190 }}>
+                      <label style={{ maxWidth: 340 }}>
                         {t('Mức cộng thêm', '추가 금액')}
                         {amountInput(
                           t('Mức cộng thêm', '추가 금액'),
-                          pkg.adjustmentValue,
-                          (val) =>
-                            updatePackages(
-                              packages.map((p) => (p.id === pkg.id ? { ...p, adjustmentValue: val ?? 0 } : p))
-                            ),
-                          false,
-                          true,
-                          `packages.${index}.adjustmentValue`
+                          pkg.adjustmentValue, `packages.${index}.adjustmentValue`, false, true
                         )}
                       </label>
                     ) : null}
@@ -1175,7 +1125,7 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
                           updateSeasons(
                             seasons.map((s) =>
                               s.id === season.id
-                                ? { ...s, adjustmentType: e.target.value as SeasonalPriceRule['adjustmentType'] }
+                                ? { ...s, prices: undefined, adjustmentType: e.target.value as SeasonalPriceRule['adjustmentType'] }
                                 : s
                             )
                           )
@@ -1210,18 +1160,11 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
                         {fieldError(`seasons.${index}.adjustmentValue`)}
                       </label>
                     ) : (
-                      <label style={{ maxWidth: 190 }}>
+                      <label style={{ maxWidth: 340 }}>
                         {t('Mức điều chỉnh', '조정 금액')}
                         {amountInput(
                           t('Mức điều chỉnh', '조정 금액'),
-                          season.adjustmentValue,
-                          (val) =>
-                            updateSeasons(
-                              seasons.map((s) => (s.id === season.id ? { ...s, adjustmentValue: val ?? 0 } : s))
-                            ),
-                          false,
-                          true,
-                          `seasons.${index}.adjustmentValue`
+                          season.adjustmentValue, `seasons.${index}.adjustmentValue`, false, true
                         )}
                       </label>
                     )}
@@ -1350,6 +1293,11 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
           <section className={css.pricingPanel}>
             <h3>{t('Tính thử giá tour', '투어 요금 계산')}</h3>
 
+            <label>{t('Tiền tệ tính thử','계산 통화')}
+              <select value={previewCurrency} onChange={e=>setPreviewCurrency(e.target.value==='KRW'?'KRW':'VND')}>
+                <option>KRW</option><option>VND</option>
+              </select>
+            </label>
             <div className={css.simControls}>
               <div className={css.simRow2}>
                 <div className={css.simControlGroup}>
@@ -1442,7 +1390,7 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
                             )
                           }
                         />
-                        {t(s.nameVi, s.nameKo)} (+{money(s.amount)})
+                        {t(s.nameVi, s.nameKo)}
                       </label>
                     ))}
                   </div>
@@ -1460,8 +1408,16 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
                 </p>
               ) : pending ? (
                 t('Đang tính…', '계산 중…')
-              ) : invalid || preview?.total == null ? (
-                t('Chưa có giá hợp lệ cho cấu hình hoặc số khách này.', '해당 조건의 유효한 요금이 없습니다.')
+              ) : failure ? (
+                <span role="alert">{failure.status===422
+                  ? failure.code==='TOUR_PRICE_UNAVAILABLE'
+                    ? t('Thiếu giá hoặc tỷ giá cho tiền tệ đã chọn.', '선택한 통화의 가격이나 환율이 없습니다.')
+                    : t('Kiểm tra khoảng khách và các trường giá.', '인원 구간과 요금을 확인하세요.')
+                  : t('Không thể kết nối dịch vụ tính giá. Vui lòng thử lại.', '계산 서비스에 연결할 수 없습니다. 다시 시도하세요.')}
+                  {failure.fields?.[0]&&' · '+failure.fields[0].path}
+                </span>
+              ) : preview?.total == null ? (
+                t('Chưa có giá cho số khách đã chọn.', '선택한 인원에 해당하는 가격이 없습니다.')
               ) : (
                 <dl className={css.breakdownList}>
                   {preview.breakdown.baseTotal !== null && (
@@ -1522,6 +1478,8 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
           <h3>{t('Giá hiển thị trên website', '웹사이트 표시 가격')}</h3>
           {value.mode === 'quote-only' ? (
             <p className={css.pricingWebsite}>{t('Liên hệ báo giá', '요금 문의')}</p>
+          ) : pending ? (
+            <p className="muted">{t('Đang tính…','계산 중…')}</p>
           ) : preview?.reference == null ? (
             <p className="muted">{t('Chưa thiết lập giá', '가격 미설정')}</p>
           ) : (
@@ -1535,10 +1493,32 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
             {notes.taxIncluded
               ? t('Đã bao gồm thuế · ', '세금 포함 · ')
               : t('Chưa gồm thuế · ', '세금 별도 · ')}
-            {t('Hiển thị đồng bộ Homepage, Marketplace, PDP & Điểm đến.', '홈·마켓플레이스·상세·여행지에 동일하게 노출됩니다.')}
+            {t('Xem trước theo giá đang nhập. Website chỉ cập nhật sau khi lưu và công khai.', '입력 중인 가격입니다. 저장 및 공개 후 웹사이트에 반영됩니다.')}
           </p>
         </section>
       </div>
     </div>
   );
+}
+
+
+// Mounted only while the product preview is open. Each market has its own starting tier.
+export function TourWebsitePrice({pricing,currency}:{pricing:TourPricing;currency:TourPricing['currency']}) {
+  const {api}=useSession();
+  const {t}=useLocale();
+  const payload=liveTourPricing(pricing);
+  const result=useQuery({
+    queryKey:['tour-website-preview',currency,payload],
+    queryFn:async({signal})=>(await api.write<PreviewResult>('/catalog/tours/pricing-preview','tour_pricing_preview',{
+      pricing:payload,currency,guests:payload.minGuests??1,
+    },{signal})).data,
+    retry:false,gcTime:0,
+  });
+  const amount=result.data?.reference;
+  return <p>{currency} · {result.isPending?t('Đang tính…','계산 중…'):result.isError?t('Không thể tính giá','계산 실패'):
+    amount==null?t('Chưa thiết lập giá','가격 미설정'):<>
+      {result.data?.mode==='starting'&&t('Từ ','최저 ')}
+      <strong>{new Intl.NumberFormat(currency==='VND'?'vi-VN':'ko-KR',{style:'currency',currency}).format(amount)}</strong>
+      {result.data?.unit==='group'?t(' / đoàn',' / 단체'):t(' / khách',' / 인')}
+    </>}</p>;
 }

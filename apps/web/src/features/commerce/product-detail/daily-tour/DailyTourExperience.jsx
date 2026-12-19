@@ -1,3 +1,4 @@
+import {formatClock} from '../../../../../../../packages/ui/clock';
 import {Clock3,UsersRound,CarFront,Utensils,Images,MapPin,Check,ChevronRight,Maximize2} from 'lucide-react';
 import {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
@@ -36,7 +37,7 @@ export default function DailyTourExperience({product,locale:l,tr,returnTo,place,
     {!!images.length&&<div className={'hero count-'+heroCount}>{images.slice(0,heroCount).map((x,i)=><div key={x.url} className={i===0?'main-image':i===heroCount-1?'last-image':'secondary-image'}>{photo(x,i,'photo')}</div>)}</div>}
     <section className="heading"><div><h1>{product.name[l]}</h1><p>{product.summary?.[l]}</p></div>{priceLabel&&<div className="heading-price"><small>{tr('성인 1인 기준','Giá từ / người lớn')}</small><b>{priceLabel}</b></div>}</section>
     <div className="factbar">{[
-      [Clock3,tour.durationMinutes&&(tour.durationMinutes%60===0?tr(tour.durationMinutes/60+'시간',tour.durationMinutes/60+' giờ'):tr(tour.durationMinutes+'분',tour.durationMinutes+' phút')),[tour.startTime,tour.endTime].filter(Boolean).join(' – ')],
+      [Clock3,tour.durationMinutes&&(tour.durationMinutes%60===0?tr(tour.durationMinutes/60+'시간',tour.durationMinutes/60+' giờ'):tr(tour.durationMinutes+'분',tour.durationMinutes+' phút')),[tour.startTime,tour.endTime].filter(Boolean).map(formatClock).join(' – ')],
       [UsersRound,tour.format?.[l]||tr('조인 투어','Tour ghép'),tr('상담 후 확정','Xác nhận khi tư vấn')],
       [CarFront,tour.transferEnabled&&tr('호텔 픽업','Đón tại khách sạn'),tour.transferNote?.[l]],
       [Utensils,tour.meal?.[l],tr('식사','Bữa ăn')],
@@ -56,7 +57,7 @@ export default function DailyTourExperience({product,locale:l,tr,returnTo,place,
             <span className="step-index">{String(i+1).padStart(2,'0')}</span>
             <div className="step-row">
               <div className="step-info">
-                <time className="time" dateTime={x.time||undefined}>{x.timeLabel?.[l]||[x.time,x.endTime].filter(Boolean).join(' – ')}</time>
+                <time className="time" dateTime={x.time||undefined}>{formatClock(x.timeLabel?.[l]||[x.time,x.endTime].filter(Boolean).join(' – '))}</time>
                 <h3>{x.title?.[l]}</h3>
                 {location&&<div className="step-place"><MapPin size={14}/>{location}</div>}
                 <p className="step-copy">{lines.join('\n')}</p>

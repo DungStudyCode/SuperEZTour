@@ -19,7 +19,8 @@ test('private tour pricing reports field errors and persists optional pricing ru
   await expect(page).toHaveURL(/\/products\/private-tours\/[0-9a-f-]{36}$/);
   await pricingTab.click();
   await page.getByRole('radio', {name:'Giá cố định trên mỗi khách'}).check();
-  await page.getByLabel('Giá bán trên mỗi khách', {exact:true}).fill('500000');
+  await page.getByLabel('Giá bán trên mỗi khách KRW', {exact:true}).fill('31000');
+  await page.getByLabel('Giá bán trên mỗi khách VND', {exact:true}).fill('500000');
   const saved = page.getByText('Đã lưu thay đổi.', {exact:true});
   await button('Lưu nháp').click();
   await expect(saved).toBeVisible();
@@ -68,6 +69,7 @@ test('private tour pricing reports field errors and persists optional pricing ru
   expect(success.status()).toBe(200);
   const {id, pricing} = await success.json();
   expect(pricing).toMatchObject({
+    fixedPrices:{KRW:31000,VND:500000},
     childRules:[{ageFrom:0,ageTo:0,pricingType:'free',value:0}],
     surcharges:[{kind:'weekend',dateFrom:null,dateTo:null}],
     packages:[{nameVi:'Gói kiểm thử',adjustmentType:'included',adjustmentValue:0}],

@@ -1,3 +1,4 @@
+import {displayCurrency} from '../../displayCurrency.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 async function readPricing(url, signal, body) {
@@ -19,16 +20,17 @@ async function readPricing(url, signal, body) {
   });
 }
 
-export function usePublicTourPricing(slug, enabled, createSelection) {
+export function usePublicTourPricing(slug, enabled, createSelection, locale) {
   const [reload, setReload] = useState(0);
   const [configuration, setConfiguration] = useState(null);
   const [estimate, setEstimate] = useState(null);
   const [retryAt, setRetryAt] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const refreshingRevision = useRef(false);
+  const query = "?currency="+displayCurrency(locale);
   const url = '/api/v1/catalog/products/' + encodeURIComponent(slug) + '/pricing';
-  const configurationKey = JSON.stringify([url, reload]);
-  const config = enabled && configuration?.url === url ? configuration.data : null;
+  const configurationKey = JSON.stringify([url, query, reload]);
+  const config = enabled && configuration?.url === url+query ? configuration.data : null;
   const configIsCurrent = configuration?.key === configurationKey;
   const body = config && configIsCurrent && !configuration.error && createSelection(config);
   const estimateKey = body && JSON.stringify([configurationKey, config.revision, body]);
@@ -63,26 +65,26 @@ export function usePublicTourPricing(slug, enabled, createSelection) {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const data = await readPricing(url, controller.signal);
-        if (!controller.signal.aborted) setConfiguration({ key: configurationKey, url, data });
+        const data = await readPricing(url+query, controller.signal);
+        if (!controller.signal.aborted) setConfiguration({ key: configurationKey, url:url+query, data });
       } catch (error) {
         if (controller.signal.aborted) return;
         if (error.status === 429) setRetryAt(error.retryAt);
-        setConfiguration(previous => ({ key: configurationKey, url, error, data: previous?.url === url ? previous.data : null }));
+        setConfiguration(previous => ({ key: configurationKey, url:url+query, error, data: previous?.url === url+query ? previous.data : null }));
       }
     }, 0);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [enabled, url, configurationKey, retryAt]);
+  }, [enabled, query, url, configurationKey, retryAt]);
 
   useEffect(() => {
     if (!estimateKey || retryAt) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const data = await readPricing(url + '/estimate', controller.signal, body);
+        const data = await readPricing(url + '/estimate'+query, controller.signal, body);
         if (controller.signal.aborted) return;
         if (data.revision !== config.revision) {
           if (refreshingRevision.current) {
@@ -105,7 +107,7 @@ export function usePublicTourPricing(slug, enabled, createSelection) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [url, body, config, estimateKey, retryAt]);
+  }, [query, url, body, config, estimateKey, retryAt]);
 
   const current = estimate?.key === estimateKey && !retryAt ? estimate : null;
   const configError = configIsCurrent ? configuration?.error : null;

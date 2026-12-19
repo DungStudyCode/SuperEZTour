@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Web', 'API', 'Admin', 'All')][string]$Target = 'Web',
+    [ValidateSet('Web', 'API', 'Admin', 'All')][string]$Target = 'All',
     [Alias('PreflightOnly')][switch]$DryRun,
     [string]$WebRevision,
     [string]$HostName = '103.75.187.40',
@@ -16,6 +16,7 @@ if ($commit -notmatch '^[a-f0-9]{40}$') { throw 'Unexpected Git object ID.' }
 $apps = if ($Target -eq 'All') { @('API', 'Web', 'Admin') } else { @($Target) }
 Write-Host "Source Git HEAD: $commit (archived independently of the working tree)."
 if ($apps -contains 'Web') {
+    if (!$env:VITE_MARKETPLACE_ENABLED) { $env:VITE_MARKETPLACE_ENABLED = 'true' }
     $marketplaceEnabled = $env:VITE_MARKETPLACE_ENABLED -ceq 'true'
     Write-Host "Web Marketplace release flag: $marketplaceEnabled"
 }

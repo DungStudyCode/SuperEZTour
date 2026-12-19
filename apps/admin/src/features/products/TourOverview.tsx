@@ -1,3 +1,4 @@
+import {liveTourPricing} from './drafts';
 import { useEffect, useMemo, useState } from 'react';
 import {
   CalendarDays,
@@ -174,7 +175,7 @@ export function TourOverview({
       .write<{ reference: number | null; each: number | null; total: number | null }>(
         '/catalog/tours/pricing-preview',
         'tour_pricing_preview',
-        { pricing, guests: minGuest }
+        { pricing:liveTourPricing(pricing), currency:pricing.currency, guests: minGuest }
       )
       .then((res) => {
         if (active) {

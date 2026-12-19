@@ -13,7 +13,7 @@ import styles from './customers.module.css';
 function useCustomerCopy() {
   const { t, locale } = useLocale();
   const date = (value?:string) => value && Number.isFinite(Date.parse(value))
-    ? new Intl.DateTimeFormat(locale==='ko'?'ko-KR':'vi-VN',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value)) : '—';
+    ? new Intl.DateTimeFormat(locale==='ko'?'ko-KR':'vi-VN',{dateStyle:'medium',timeStyle:'short',hourCycle:'h23',numberingSystem:'latn'}).format(new Date(value)) : '—';
   return {t,date};
 }
 

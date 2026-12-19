@@ -1,3 +1,4 @@
+import {DeleteProduct} from './Lifecycle';
 import { marketPrice } from '@superez/contracts/marketplace';
 import {readInventory,type InventoryPage} from './drafts';
 import {TRAVEL_STYLES} from '@superez/contracts';
@@ -203,7 +204,7 @@ export function PrivateTourList(){
         {[...selected.values()].some(row=>row.publication==='draft'||row.publication==='unpublished')&&
           <button disabled={busy} onClick={()=>confirmPublication([...selected.values()].filter(row=>row.publication==='draft'||row.publication==='unpublished'),'publish')}>{t('Công khai đã chọn','선택 항목 공개')}</button>}
         {[...selected.values()].some(row=>row.publication==='published')&&
-          <button disabled={busy} onClick={()=>confirmPublication([...selected.values()].filter(row=>row.publication==='published'),'unpublish')}>{t('Gỡ công khai đã chọn','선택 항목 비공개')}</button>}
+          <button disabled={busy} onClick={()=>confirmPublication([...selected.values()].filter(row=>row.publication==='published'),'unpublish')}>{t('Ngừng hiển thị đã chọn','선택 항목 비공개')}</button>}
         {[...selected.values()].every(row=>row.editable&&row.publication==='draft')&&selected.size<=100&&
           <button disabled={busy} onClick={()=>{setError(undefined);setArchive([...selected.values()]);}}>{t('Lưu trữ đã chọn','선택 항목 보관')}</button>}
         <button onClick={()=>setSelected(new Map())}>{t('Bỏ chọn','선택 해제')}</button></div>}
@@ -241,7 +242,7 @@ export function PrivateTourList(){
                   </button>}
                   <button onClick={()=>{setPreview(row);setMenu(null);}}>{t('Xem thông tin','정보 보기')}</button>
                   <button disabled={busy} onClick={()=>{setDuplicateSource(row);setMenu(null);}}>{t('Nhân bản tour','투어 복제')}</button>
-                  {row.editable&&row.publication==='draft'&&<button onClick={()=>{setArchive([row]);setMenu(null);setError(undefined);}}>{t('Lưu trữ','보관')}</button>}
+                  <DeleteProduct id={row.id}/>{row.editable&&row.publication==='draft'&&<button onClick={()=>{setArchive([row]);setMenu(null);setError(undefined);}}>{t('Lưu trữ','보관')}</button>}
                 </div>}
               </div></td></tr>;
           })}</tbody>

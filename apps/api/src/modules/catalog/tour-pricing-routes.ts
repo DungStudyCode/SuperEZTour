@@ -1,8 +1,9 @@
+import {currencyPolicy} from './currency.ts';
 import type {FastifyInstance} from 'fastify';
 import type {Pool} from 'pg';
 import {ApiError} from '../../shared/errors.ts';
 import {
-  isSelectableSurcharge, isValidIsoDate, isWeekendIsoDate, previewPricing, projectPricing,
+  isSelectableSurcharge, isValidIsoDate, isWeekendIsoDate, marketPricing, previewPricing, projectPricing,
 } from '../admin/tour-pricing.ts';
 import type {TourPricing} from '../admin/tour-pricing.ts';
 
@@ -13,7 +14,8 @@ type Selection={adults:number; childAges?:number[]; departureDate?:string|null;
 const id={type:'string',pattern:'^[A-Za-z0-9_-]{1,64}$'};
 const params={type:'object',additionalProperties:false,required:['slug'],
   properties:{slug:{type:'string',pattern:'^[a-z][a-z0-9-]{0,79}$'}}};
-const querystring={type:'object',additionalProperties:false,properties:{}};
+type Query = {currency?:TourPricing['currency']};
+const querystring={type:'object',additionalProperties:false,properties:{currency:{type:'string',enum:['KRW','VND']}}};
 const body={type:'object',additionalProperties:false,required:['adults'],properties:{
   adults:{type:'integer',minimum:0,maximum:1000},
   childAges:{type:'array',maxItems:1000,items:{type:'integer',minimum:0,maximum:17}},
@@ -102,18 +104,19 @@ export function estimateTourPricing(pricing:TourPricing, selection:Selection, al
 export function registerPublicTourPricingRoutes(app:FastifyInstance,pool:Pool){
   const path='/api/v1/catalog/products/:slug/pricing';
   const config={rateLimit:{max:30,timeWindow:60000}};
-  async function lookup(slug:string){
+  async function lookup(slug:string,target:Query['currency']){
     const {rows:[row]}=await pool.query<{revision:number;configuration:TourPricing}>(
       'SELECT revision,configuration FROM superez_catalog.public_private_tour_pricing WHERE slug=$1',[slug]);
     if(!row)throw new ApiError(404,'NOT_FOUND');
+    row.configuration=marketPricing(row.configuration,target??row.configuration.currency,await currencyPolicy(pool));
     return row;
   }
-  app.get<{Params:Params}>(path,{schema:{params,querystring},config},async request=>{
-    const {revision,configuration}=await lookup(request.params.slug);
+  app.get<{Params:Params;Querystring:Query}>(path,{schema:{params,querystring},config},async request=>{
+    const {revision,configuration}=await lookup(request.params.slug,request.query.currency);
     return {revision,...publicConfiguration(configuration)};
   });
-  app.post<{Params:Params;Body:Selection}>(path+'/estimate',{schema:{params,querystring,body},bodyLimit:8192,config},async request=>{
-    const {revision,configuration}=await lookup(request.params.slug);
+  app.post<{Params:Params;Querystring:Query;Body:Selection}>(path+'/estimate',{schema:{params,querystring,body},bodyLimit:8192,config},async request=>{
+    const {revision,configuration}=await lookup(request.params.slug,request.query.currency);
     return {revision,...estimateTourPricing(configuration,request.body)};
   });
 }

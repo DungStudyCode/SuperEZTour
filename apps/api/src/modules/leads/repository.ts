@@ -4,6 +4,8 @@ import { transaction } from '../../database/pool.ts';
 import { publicReference, validDeparture } from './validation.ts';
 import type { LeadRequest } from './validation.ts';
 import { ApiError } from '../../shared/errors.ts';
+import {currencyPolicy} from '../catalog/currency.ts';
+import {marketPricing} from '../admin/tour-pricing.ts';
 import { estimateTourPricing } from '../catalog/tour-pricing-routes.ts';
 import type { TourPricing } from '../admin/tour-pricing.ts';
 import { snapshotMyTrip } from './my-trip.ts';
@@ -49,7 +51,7 @@ export async function persistLead(pool: Pool, input: LeadRequest, attempt: strin
       const departureDate=trip.departure.date;
       const { adults }=trip.guests;
       try {
-        const estimate=estimateTourPricing(configuration,{adults,childAges,departureDate,packageId,surchargeIds},true);
+        const estimate=estimateTourPricing(marketPricing(configuration,input.privateTour.currency ?? (entry.locale==="ko"?"KRW":"VND"),await currencyPolicy(db)),{adults,childAges,departureDate,packageId,surchargeIds},true);
         tourSnapshot={
           productId,slug,revision:product.revision,name:{ko:product.name_ko,vi:product.name_vi},
           adults,childAges,departureDate,packageId,surchargeIds,

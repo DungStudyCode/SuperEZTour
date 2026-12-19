@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { previewPricing, projectPricing, type TourPricing } from '../../src/modules/admin/tour-pricing.ts';
+import { marketPricing, previewPricing, projectPricing, type TourPricing } from '../../src/modules/admin/tour-pricing.ts';
 
 test('projectPricing supports all 4 pricing modes and whole-itinerary group pricing', () => {
   const fixed = projectPricing(
@@ -167,4 +167,39 @@ test('previewPricing computes adults, child ages, weekend/holiday/addon surcharg
   assert.equal(result.breakdown.matchedSeasonId, 'summer');
   assert.deepEqual(result.breakdown.appliedSurchargeIds, ['wknd', 'gala']);
   assert.equal(result.total, 1708000);
+});
+
+const policy = {revision:1,rate:20,step:100};
+const legacy: TourPricing = {mode:'fixed',fixed:501000,currency:'VND',minGuests:1,maxGuests:9,tiers:[]};
+
+test('legacy and one-sided prices round per unit, without mutating manual values',()=>{
+  assert.equal(previewPricing(marketPricing(legacy,'KRW',policy),3).total,75300);
+  assert.equal(legacy.fixed,501000);
+  assert.throws(()=>marketPricing(legacy,'KRW',null));
+  const single = {...legacy,fixedPrices:{KRW:30000}};
+  assert.equal(marketPricing(single,'VND',policy).fixed,600000);
+  assert.equal(marketPricing(single,'VND',{...policy,rate:19}).fixed,570000);
+  const dual = {...single,fixedPrices:{KRW:30000,VND:501000}};
+  assert.equal(marketPricing(dual,'VND',null).fixed,501000);
+  assert.equal(marketPricing(dual,'KRW',null).fixed,30000);
+  assert.equal(marketPricing({...legacy,referenceBase:501000,referenceKrw:28000},'KRW',policy).fixed,28000);
+});
+
+test('tier, group, child, per-person fee, package and seasonal discount use selected market',()=>{
+  const names={nameVi:'QA',nameKo:'QA'};
+  const input:TourPricing = {
+    ...legacy,mode:'tiered',fixed:null,
+    tiers:[{from:1,to:2,amount:500000,prices:{KRW:31000,VND:500000}},
+           {from:3,to:9,amount:400000,prices:{KRW:22000,VND:400000}}],
+    childRules:[{id:'kid',labelVi:'QA',labelKo:'QA',ageFrom:0,ageTo:9,pricingType:'fixed',value:100000,prices:{KRW:4000,VND:100000}}],
+    surcharges:[{...names,id:'fee',kind:'addon',chargeBasis:'per-person',amount:20000,prices:{KRW:1200,VND:20000}}],
+    packages:[{...names,id:'vip',tier:'premium',adjustmentType:'fixed-per-group',adjustmentValue:50000,prices:{KRW:3000,VND:50000}}],
+    seasons:[{...names,id:'low',dateFrom:'2027-01-01',dateTo:'2027-01-30',adjustmentType:'fixed-per-group',adjustmentValue:-20000,prices:{KRW:-800,VND:-20000}}],
+  };
+  const options={children:[{ruleId:'kid',count:1}],departureDate:'2027-01-20',packageId:'vip',surchargeIds:['fee']};
+  assert.equal(previewPricing(marketPricing(input,'KRW',policy),2,options).total,53800);
+  assert.equal(previewPricing(marketPricing(input,'VND',policy),2,options).total,990000);
+  const group:TourPricing={...legacy,mode:'group',groupAmount:2000000,groupPrices:{VND:2000000,KRW:110000}};
+  assert.equal(previewPricing(marketPricing(group,'KRW',policy),5).total,110000);
+  assert.equal(previewPricing(marketPricing(group,'VND',policy),5).total,2000000);
 });

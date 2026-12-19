@@ -1,3 +1,4 @@
+import {MediaScope} from '../media/mediaQuery';
 import { MixedMediaOrder, mixedMediaItems, replaceKindOrder } from '../media/MixedMediaOrder';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -433,8 +434,8 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
       next.push({
         id: 'pending-' + asset.id,
         url: '/api/v1/catalog/media/' + asset.id,
-        altKo: asset.filename,
-        altVi: asset.filename,
+        altKo: asset.altKo||asset.filename,
+        altVi: asset.altVi||asset.filename,
         assetId: asset.id,
         filename: asset.filename,
         mime: asset.mime,
@@ -487,7 +488,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
   };
 
   return (
-    <div className={css.workspace}>
+    <MediaScope.Provider value={{destination:fields.destination,category:'accommodation',ids:[...gallery,...videos].map(x=>x.assetId||x.url.match(/[a-f0-9]{64}/)?.[0]||'')}}><div className={css.workspace}>
       <header ref={headerRef} className={css.stickyHeader}>
         <div className={css.headerTopBar}>
           <button type="button" className={css.backBtn} onClick={handleBack}>
@@ -1063,6 +1064,6 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
           </div>
         </Modal>
       )}
-    </div>
+    </div></MediaScope.Provider>
   );
 }

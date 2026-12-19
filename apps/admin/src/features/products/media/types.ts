@@ -8,6 +8,8 @@ export interface MediaAsset {
   height: number;
   bytes: number;
   createdAt?: string;
+  altVi?:string|null;altKo?:string|null;author?:string|null;license?:string|null;source?:string|null;
+  destination?:string|null;category?:string|null;tags?:string|null;revision?:number;removedAt?:string|null;
 }
 
 export interface MediaImageItem {

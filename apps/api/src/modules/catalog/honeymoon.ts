@@ -1,3 +1,5 @@
+import {salePrices,type SalePrice} from '@superez/contracts/marketplace';
+import {currencyPolicy} from './currency.ts';
 import {ApiError} from '../../shared/errors.ts';
 import {key,list,number,object,pair,text} from './daily-tour.ts';
 import type {PoolClient} from 'pg';
@@ -56,6 +58,7 @@ export function honeymoonDocument(raw:unknown,live=true){
   }
   const stays=options('stays'),occasions=options('occasions');
   return {
+    ...(d.price?{price:((p)=>({amount:p.amount,manualKrw:p.manualKrw,source:p.source,method:p.method}))(d.price as SalePrice)}:{}),
     destination:key(d.destination,'destination'),name:pair(d.name,'name',live,180),summary:pair(d.summary,'summary',live),
     overview:pair(d.overview,'overview',live,5000),subtitle:pair(d.subtitle,'subtitle',live),
     highlights:copy('highlights'),gallery,coverId:image(d.coverId,'coverId',true),days,
@@ -76,7 +79,8 @@ export async function readHoneymoon(db:Pick<PoolClient,'query'>,id:string,revisi
     JOIN superez_catalog.products p ON p.id=h.product_id WHERE h.product_id=$1 AND p.publication='published'`,[id]);
   if(!r)return;
   if(revision!==r.revision)throw new ApiError(409,'STALE_REVISION');
-  return honeymoonDocument(r.document);
+  const document=honeymoonDocument(r.document);
+  return {...document,...(document.price?{marketPrices:salePrices(document.price,await currencyPolicy(db))}:{})};
 }
 export function coupleSelection(h:ReturnType<typeof honeymoonDocument>,c:Record<string,unknown>){
   const stay=h.stays.find(v=>v.key===c.stayId),occasion=h.occasions.find(v=>v.key===c.occasionId);

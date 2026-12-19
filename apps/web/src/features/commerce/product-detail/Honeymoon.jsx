@@ -1,3 +1,4 @@
+import {displayCurrency,estimateContext,formattedMoney} from '../displayCurrency.js';
 import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Bookmark,Images,ChevronDown,ChevronLeft,ChevronRight,X} from 'lucide-react';
@@ -34,6 +35,7 @@ export function CoupleEditor({item,save,tr,onClose}){
 }
 export default function Honeymoon({product,locale:l,tr,place,openNewConsultation,preview=false}){
   const h=product.honeymoon,dialog=useRef(),[index,setIndex]=useState(0),[expanded,expand]=useState(false),[state,set]=useState(''),[active,activate]=useState(0);
+  const currency=displayCurrency(l),amount=h.marketPrices?.[currency];
   const photos=[...h.gallery].sort((a,b)=>Number(b.id===h.coverId)-Number(a.id===h.coverId)),current=photos[index];
   const destinationId=product.destinationIds[0],label=k=>h.labels[k][l];
   const src=id=>'/api/v1/'+(preview?'admin/':'')+'catalog/media/'+id;
@@ -65,7 +67,7 @@ export default function Honeymoon({product,locale:l,tr,place,openNewConsultation
         openNewConsultation({source:'honeymoon-pdp',destinationId,travelers:'2',departureDate:c.serviceDate,
           tripSnapshot:{destinationId,guests:{adults:2,children:0},duration:{days:h.days.length},departureDate:c.serviceDate},
           honeymoonDisplay:display,honeymoonSnapshot:{tripId:crypto.randomUUID(),destinationIds:[destinationId],requestKind:'SERVICES',items:[{
-            itemId:item.id,productId:item.productId,categoryId:item.categoryId,destinationId,configuration:item.configuration,quantity:1,estimate:null,observedProductRevision:product.revision
+            itemId:item.id,productId:item.productId,categoryId:item.categoryId,destinationId,configuration:item.configuration,quantity:1,estimate:amount?{amount,currency,pricingRevision:product.revision,...estimateContext(l,product.id)}:null,observedProductRevision:product.revision
           }]}});
         set('');
       }else{
@@ -98,7 +100,7 @@ export default function Honeymoon({product,locale:l,tr,place,openNewConsultation
         {rows.map((x,j)=><details className="hm-detail" key={j}><summary>{(x.title||x.question)[l]}</summary><p>{(x.body||x.answer)[l]}</p></details>)}</div>)}</section>
     </article>
     <form className="hm-fields" id="hm-form" onSubmit={submit}><h2>{tr('두 분만의 여행을 설계해 보세요','Thiết kế kỳ nghỉ của hai bạn')}</h2>
-      <p className="hm-sub">{label('quote')}</p><Preferences h={h} l={l}/>
+      <p className="hm-sub">{amount?formattedMoney(amount,currency,l)+' · '+tr('2인','2 khách'):label('quote')}</p><Preferences h={h} l={l}/>
       <button value="consult" disabled={locked}>{label('cta')}</button>
       <button value="trip" disabled={locked}><Bookmark size={18}/>{label('trip')}</button>
       <div role="status">{state==='changed'?<button type="button" onClick={()=>location.reload()}>{tr('상품이 변경되었습니다. 다시 확인해 주세요.','Gói đã thay đổi. Tải lại để chọn lại.')}</button>:state==='error'?tr('다시 시도해 주세요.','Vui lòng thử lại.'):['saved','duplicate'].includes(state)?<Link to="/my-trip">{state==='saved'?tr('저장됨','Đã lưu'):tr('이미 저장됨','Đã có trong chuyến đi')} · My Trip</Link>:null}</div>

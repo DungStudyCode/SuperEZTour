@@ -1,3 +1,4 @@
+import {TimePicker} from '../../../../../../packages/ui/TimePicker';
 import {
   AlertCircle,
   Archive,
@@ -355,7 +356,7 @@ export function PoliciesFaqModule({
   onContentChange:(next:CatalogContent[])=>void;
   locked:boolean;
 }){
-  const {t}=useLocale();
+  const {t,locale}=useLocale();
   return <>
     <section className={css.moduleCard} aria-label={t('Quy định lưu trú','숙소 이용 규정')}>
       <div className={css.moduleHead}>
@@ -383,11 +384,11 @@ export function PoliciesFaqModule({
       <div className={css.formGrid}>
         <label className={css.field}>
           {t('Giờ nhận phòng (Check-in)','체크인 시간')}
-          <input type="time" disabled={locked} value={extended.checkInTime} onChange={e=>onExtendedChange({checkInTime:e.target.value})}/>
+          <TimePicker locale={locale} disabled={locked} value={extended.checkInTime} onValueChange={time=>onExtendedChange({checkInTime:time})}/>
         </label>
         <label className={css.field}>
           {t('Giờ trả phòng (Check-out)','체크아웃 시간')}
-          <input type="time" disabled={locked} value={extended.checkOutTime} onChange={e=>onExtendedChange({checkOutTime:e.target.value})}/>
+          <TimePicker locale={locale} disabled={locked} value={extended.checkOutTime} onValueChange={time=>onExtendedChange({checkOutTime:time})}/>
         </label>
         <label className={css.field}>
           {t('Chính sách trẻ em','아동 정책')}

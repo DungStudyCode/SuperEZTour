@@ -1,7 +1,7 @@
 import { AdminError } from '../api/client';
 import type { Status } from '../api/types';
 export const statusLabel:Record<Status,string>={NEW:'Mới',CONTACTED:'Đã liên hệ',CONSULTING:'Đang tư vấn',QUOTED:'Đã báo giá',CONFIRMED:'Đã xác nhận',CLOSED:'Đã đóng'};
-export const dateTime=(value:string)=>new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Seoul'}).format(new Date(value));
+export const dateTime=(value:string)=>new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',hourCycle:'h23',numberingSystem:'latn',timeZone:'Asia/Seoul'}).format(new Date(value));
 export const roleLabel=(value:string)=>value==='ADMIN'?'Quản trị viên':'Chuyên viên tư vấn';
 export const number=(value:number)=>new Intl.NumberFormat('vi-VN').format(value);
 export const destinations:Record<string,string>={'ha-noi':'Hà Nội','da-nang':'Đà Nẵng'};
@@ -22,6 +22,7 @@ const publishFieldLabels:Record<string,string>={
 
 export function errorText(error:unknown){
   if(!(error instanceof AdminError))return 'Đã xảy ra lỗi. Vui lòng thử lại.';
+  if(error.status===413)return 'Dữ liệu vượt giới hạn dung lượng của máy chủ. Thay đổi chưa được lưu. Giữ nguyên tab và kiểm tra nội dung hoặc tệp đính kèm trước khi thử lại.';
   if(error.code==='INVALID_CREDENTIALS')return 'Email hoặc mật khẩu chưa đúng.';
   if(error.code==='CATALOG_MEDIA_RIGHTS_UNVERIFIED'||error.fields.some(f=>f.code==='MEDIA_RIGHTS_UNVERIFIED'||f.code==='PO_D08_HOLD'))
     return 'Không thể công khai vì quyền sử dụng media đang ở trạng thái Chưa xác minh. Hãy thay bằng media đã xác minh / media demo được phép sử dụng và cập nhật trạng thái quyền media trong tab Hiển thị website.';

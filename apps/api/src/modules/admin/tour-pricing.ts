@@ -1,3 +1,5 @@
+import { priceForMarket, type CurrencyPolicy } from '@superez/contracts/marketplace';
+type Prices = Partial<Record<'KRW' | 'VND', number>>;
 import type { PoolClient } from 'pg';
 import { ApiError } from '../../shared/errors.ts';
 
@@ -6,6 +8,10 @@ const nonNegativeCount = { type: 'integer', minimum: 0, maximum: 1000 };
 const amount = { type: 'integer', minimum: 1, maximum: 2147483647 };
 const nonNegativeAmount = { type: 'integer', minimum: 0, maximum: 2147483647 };
 const signedAmount = { type: 'integer', minimum: -2147483647, maximum: 2147483647 };
+const pair = (limit: typeof amount) => ({
+  type: 'object', additionalProperties: false, minProperties: 1,
+  properties: { KRW: limit, VND: limit },
+});
 const shortId = { type: 'string', minLength: 1, maxLength: 64, pattern: '^[A-Za-z0-9_-]+$' };
 const shortCopy = { type: 'string', minLength: 1, maxLength: 160 };
 const noteText = { type: 'string', maxLength: 2000 };
@@ -17,6 +23,7 @@ export const childRuleSchema = {
   additionalProperties: false,
   required: ['id', 'labelVi', 'labelKo', 'ageFrom', 'ageTo', 'pricingType', 'value'],
   properties: {
+    prices: pair(amount),
     id: shortId,
     labelVi: shortCopy,
     labelKo: shortCopy,
@@ -32,6 +39,7 @@ export const surchargeSchema = {
   additionalProperties: false,
   required: ['id', 'kind', 'nameVi', 'nameKo', 'chargeBasis', 'amount'],
   properties: {
+    prices: pair(amount),
     id: shortId,
     kind: { type: 'string', enum: ['holiday', 'weekend', 'addon'] },
     nameVi: shortCopy,
@@ -49,6 +57,7 @@ export const packageSchema = {
   additionalProperties: false,
   required: ['id', 'tier', 'nameVi', 'nameKo', 'adjustmentType', 'adjustmentValue'],
   properties: {
+    prices: pair(signedAmount),
     id: shortId,
     tier: { type: 'string', enum: ['standard', 'premium', 'custom'] },
     nameVi: shortCopy,
@@ -63,6 +72,7 @@ export const seasonSchema = {
   additionalProperties: false,
   required: ['id', 'nameVi', 'nameKo', 'dateFrom', 'dateTo', 'adjustmentType', 'adjustmentValue'],
   properties: {
+    prices: pair(signedAmount),
     id: shortId,
     nameVi: shortCopy,
     nameKo: shortCopy,
@@ -95,6 +105,7 @@ export const tourPricingSchema = {
     currency: { type: 'string', enum: ['KRW', 'VND'] },
     minGuests: { ...count, type: ['integer', 'null'] },
     maxGuests: { ...count, type: ['integer', 'null'] },
+    fixedPrices: pair(amount), groupPrices: pair(amount),
     fixed: { ...amount, type: ['integer', 'null'] },
     groupAmount: { ...amount, type: ['integer', 'null'] },
     tiers: {
@@ -104,7 +115,7 @@ export const tourPricingSchema = {
         type: 'object',
         additionalProperties: false,
         required: ['from', 'to', 'amount'],
-        properties: { from: count, to: count, amount },
+        properties: { from: count, to: count, amount, prices: pair(amount) },
       },
     },
     childRules: { type: 'array', maxItems: 10, items: childRuleSchema },
@@ -116,6 +127,7 @@ export const tourPricingSchema = {
 };
 
 export type ChildPricingRule = {
+  prices?: Prices;
   id: string;
   labelVi: string;
   labelKo: string;
@@ -126,6 +138,7 @@ export type ChildPricingRule = {
 };
 
 export type PricingSurcharge = {
+  prices?: Prices;
   id: string;
   kind: 'holiday' | 'weekend' | 'addon';
   nameVi: string;
@@ -138,6 +151,7 @@ export type PricingSurcharge = {
 };
 
 export type ServicePackageTier = {
+  prices?: Prices;
   id: string;
   tier: 'standard' | 'premium' | 'custom';
   nameVi: string;
@@ -147,6 +161,7 @@ export type ServicePackageTier = {
 };
 
 export type SeasonalPriceRule = {
+  prices?: Prices;
   id: string;
   nameVi: string;
   nameKo: string;
@@ -165,13 +180,17 @@ export type PricingNotes = {
 };
 
 export type TourPricing = {
+  // Populated only by the public view for existing market settings.
+  referenceKrw?: number | null;
+  referenceBase?: number | null;
+  fixedPrices?: Prices; groupPrices?: Prices;
   mode: 'fixed' | 'tiered' | 'group' | 'quote-only';
   currency: 'KRW' | 'VND';
   minGuests: number | null;
   maxGuests: number | null;
   fixed: number | null;
   groupAmount?: number | null;
-  tiers: { from: number; to: number; amount: number }[];
+  tiers: { prices?: Prices; from: number; to: number; amount: number }[];
   childRules?: ChildPricingRule[];
   surcharges?: PricingSurcharge[];
   packages?: ServicePackageTier[];
@@ -204,15 +223,58 @@ export function isSelectableSurcharge(rule:PricingSurcharge):boolean{
 }
 
 export async function readPricing(db: Pick<PoolClient, 'query'>, id: string) {
-  const { rows: [row] } = await db.query<{ configuration: TourPricing }>(
-    'SELECT configuration FROM superez_catalog.private_tour_pricing WHERE product_id=$1',
-    [id]
-  );
-  return row?.configuration;
+  const {rows:[row]}=await db.query<{configuration:TourPricing;amount:number|null;krw:number|null}>(`
+    SELECT c.configuration,p.price_amount AS amount,m.manual_krw AS krw
+      FROM superez_catalog.private_tour_pricing c JOIN superez_catalog.products p ON p.id=c.product_id
+      LEFT JOIN superez_catalog.market_prices m ON m.product_id=p.id AND m.package_key='' AND m.method='manual'
+      WHERE c.product_id=$1`,[id]);
+  const pricing=row?.configuration;
+  // Expose a legacy market override only on the matching reference unit.
+  if(pricing?.currency==='VND'&&row.amount&&row.krw){
+    const prices={VND:row.amount,KRW:row.krw};
+    if(pricing.mode==='fixed'&&pricing.fixed===row.amount)pricing.fixedPrices??=prices;
+    if(pricing.mode==='group'&&pricing.groupAmount===row.amount)pricing.groupPrices??=prices;
+    if(pricing.mode==='tiered')for(const tier of pricing.tiers){
+      if(tier.amount===row.amount)tier.prices??=prices;
+    }
+  }
+  return pricing;
 }
 
 function invalidPricing(code: string, field: string, reason = code): never {
   throw new ApiError(422, code, [{ path: `pricing.${field}`, code: reason }]);
+}
+
+
+// Scalars keep legacy readers compatible. Only explicitly entered amounts belong in a pair.
+export function marketPricing(input: TourPricing, target: TourPricing['currency'], policy: CurrencyPolicy | null): TourPricing {
+  const source = input.currency;
+  function resolve(value: number, prices: Prices | undefined, field: string) {
+    const other = target === 'KRW' ? 'VND' : 'KRW';
+    const manual = prices ? prices[target] : source === target ? value : undefined;
+    if (manual !== undefined) return manual;
+    if (!prices && target==='KRW' && input.referenceKrw && value===input.referenceBase &&
+        (field==='fixed' || field==='groupAmount' || field.startsWith('tiers.'))) return input.referenceKrw;
+    const original = prices?.[other] ?? value;
+    if (!original) return 0;
+    const result = priceForMarket({amount:original,currency:other},target,policy);
+    if (result.currency !== target || Math.abs(result.amount)>2147483647)
+      invalidPricing('TOUR_PRICE_UNAVAILABLE',field);
+    return result.amount;
+  }
+  return {
+    ...input, currency:target,
+    fixed: input.fixed == null && !input.fixedPrices ? null : resolve(input.fixed ?? 0,input.fixedPrices,'fixed'),
+    ...(input.groupAmount != null || input.groupPrices ? {groupAmount:resolve(input.groupAmount ?? 0,input.groupPrices,'groupAmount')} : {}),
+    tiers: input.tiers.map((r,i)=>({...r,amount:resolve(r.amount,r.prices,`tiers.${i}.amount`)})),
+    childRules: input.childRules?.map((r,i)=>r.pricingType==='fixed'
+      ? {...r,value:resolve(r.value,r.prices,`childRules.${i}.value`)} : r),
+    surcharges: input.surcharges?.map((r,i)=>({...r,amount:resolve(r.amount,r.prices,`surcharges.${i}.amount`)})),
+    packages: input.packages?.map((r,i)=>r.adjustmentType.startsWith('fixed')
+      ? {...r,adjustmentValue:resolve(r.adjustmentValue,r.prices,`packages.${i}.adjustmentValue`)} : r),
+    seasons: input.seasons?.map((r,i)=>r.adjustmentType.startsWith('fixed')
+      ? {...r,adjustmentValue:resolve(r.adjustmentValue,r.prices,`seasons.${i}.adjustmentValue`)} : r),
+  };
 }
 
 export function projectPricing(input: TourPricing, requireComplete: boolean) {
@@ -350,7 +412,26 @@ export const pricingPreviewSchema = {
   additionalProperties: false,
   required: ['pricing', 'guests'],
   properties: {
-    pricing: tourPricingSchema,
+    currency: {type:'string',enum:['KRW','VND']},
+    // Draft previews may carry manual prices before a legacy scalar has been materialized.
+    pricing: {
+      ...tourPricingSchema,
+      properties:{
+        ...tourPricingSchema.properties,
+        tiers:{
+          ...tourPricingSchema.properties.tiers,
+          items:{
+            ...tourPricingSchema.properties.tiers.items,
+            required:['from','to'],
+            anyOf:[
+              {required:['amount'],properties:{amount}},
+              {required:['prices'],properties:{prices:pair(amount)}},
+            ],
+            properties:{...tourPricingSchema.properties.tiers.items.properties,amount:nonNegativeAmount},
+          },
+        },
+      },
+    },
     guests: nonNegativeCount,
     children: {
       type: 'array',

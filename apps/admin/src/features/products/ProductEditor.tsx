@@ -1,3 +1,5 @@
+import {MediaScope} from './media/mediaQuery';
+import {Lifecycle} from './Lifecycle';
 import {GolfEditor} from './golf/Golf';
 import {HoneymoonEditor} from './Honeymoon';
 import {DailyTourEditor} from './daily-tour/DailyTour';
@@ -24,7 +26,7 @@ import {ProductContentEditor} from './content/ProductContentEditor';
 import {validateIntroSave} from './content/ContentValidation';
 import {ProductMediaManager} from './media/ProductMediaManager';
 import type {MediaAsset,MediaImageItem,MediaVideoItem,VideoInputFields} from './media/types';
-import {TourPricingManager} from './TourPricingManager';
+import {TourPricingManager,TourWebsitePrice} from './TourPricingManager';
 import {TourItineraryBuilder} from './itinerary/TourItineraryBuilder';
 import {hydrateItinerary,resolveExpectedDayCount,validateItineraryClient} from './itinerary/tourItineraryModel';
 import {PrivateTourStart} from './PrivateTourStart';
@@ -35,18 +37,42 @@ import css from './products.module.css';
 
 const placeIds=['ha-noi','da-nang','sa-pa','ha-long','ninh-binh','hue','nha-trang','da-lat','ho-chi-minh','phu-quoc'];
 
-export function ProductEditor(){
+export function ProductEditor(){return <Lifecycle><ProductEditorContent/></Lifecycle>}
+function BasicEditor({item}:{item:CatalogDraft}){
+ const {api}=useSession(),cache=useQueryClient(),{t}=useLocale();
+ const [error,fail]=useState<unknown>(),[busy,setBusy]=useState(false);
+ const fields={nameVi:'Tên tiếng Việt',nameKo:'한국어 상품명',summaryVi:'Mô tả tiếng Việt',summaryKo:'한국어 설명'};
+ return <form className="pad" onSubmit={async event=>{
+   event.preventDefault();
+   const form=new FormData(event.currentTarget);
+   const copy=Object.fromEntries(Object.keys(fields).map(k=>[k,String(form.get(k)).trim()||null]));
+   setBusy(true);
+   try{
+     await api.write('/catalog/drafts/'+item.id,'catalog_draft',{...copy,revision:item.revision,
+       slug:item.slug,destination:item.destination},{method:'PATCH'});
+     await cache.invalidateQueries();
+   }catch(e){fail(e)}finally{setBusy(false)}
+ }}>
+ <h1>{t('Chỉnh sửa','수정')} · {item.slug}</h1>
+ {Object.entries(fields).map(([key,label])=><label key={key} style={{display:'grid',marginBlock:12}}>{label}
+ <textarea name={key} required={item.publication==='published'} defaultValue={item[key as keyof typeof fields]??''}/></label>)}
+ {Boolean(error)&&<ErrorMessage error={error}/>}
+ <button disabled={busy||item.publication==='archived'}>{t('Lưu','저장')}</button>
+ </form>
+}
+function ProductEditorContent(){
   const {category,productId}=useParams(),{api,state}=useSession();
   const query=useQuery({queryKey:['catalog-draft',state.kind==='ready'?state.identity.id:null,productId],enabled:category!=='golf'&&category!=='honeymoon'&&category!=='daily-tours'&&Boolean(productId),
     queryFn:({signal})=>api.get<CatalogDraft>('/catalog/drafts/'+productId,'catalog_draft',signal)});
   if(category==='golf')return <GolfEditor key={productId||'new'} id={productId}/>;
   if(category==='honeymoon')return <HoneymoonEditor key={productId||'new'} id={productId}/>;
   if(category==='daily-tours')return <DailyTourEditor key={productId||'new'} id={productId}/>;
-  if(!category||!isEditorKind(category))return <Navigate to="/products" replace/>;
+  if(!category||(!productId&&!isEditorKind(category)))return <Navigate to="/products" replace/>;
   if(category==='private-tours'&&!productId)return <PrivateTourStart/>;
   if(productId&&query.isPending)return <StateView kind="loading"/>;
   if(query.isError)return <div className="pad"><ErrorMessage error={query.error}/><button onClick={()=>void query.refetch()}>Thử lại</button></div>;
   if(query.data&&query.data.category!==category)return <Navigate to={'/products/'+query.data.category+'/'+query.data.id} replace/>;
+  if(!isEditorKind(category))return query.data?<BasicEditor key={query.data.revision} item={query.data}/>:<Navigate to="/products" replace/>;
   if(category==='accommodation')return <AccommodationWorkspace key={productId??'accommodation'} existing={query.data}/>;
   return <Editor key={productId??category} category={category} existing={query.data}/>;
 }
@@ -327,7 +353,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
       <button type="button" aria-label={t('Thao tác sản phẩm','상품 작업')} aria-expanded={actionMenu} onClick={()=>setActionMenu(!actionMenu)}><Ellipsis size={18}/></button>
       {actionMenu&&<div className={css.editorActions} onKeyDown={e=>{if(e.key==='Escape')setActionMenu(false);}}>
         <button type="button" disabled={saveBlocked||dirty} onClick={()=>{setActionMenu(false);setPublishAction(record.publication==='published'?'unpublish':'publish');}}>
-          {record.publication==='published'?t('Gỡ công khai','비공개 전환'):t('Công khai','공개')}
+          {record.publication==='published'?t('Ngừng hiển thị','비공개 전환'):t('Công khai','공개')}
         </button>
         {category==='private-tours'&&<button type="button" disabled={busy||dirty}
           onClick={()=>{setActionMenu(false);setDuplicating(true);}}>{t('Nhân bản tour','투어 복제')}</button>}
@@ -342,7 +368,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
       for(const asset of assets){
         const url='/api/v1/catalog/media/'+asset.id;
         if(next.some(image=>image.assetId===asset.id||image.url===url))continue;
-        next.push({...asset,id:'pending-asset-'+asset.id,url,altKo:asset.filename,altVi:asset.filename,assetId:asset.id,isPendingAttach:true});
+        next.push({...asset,id:'pending-asset-'+asset.id,url,altKo:asset.altKo||asset.filename,altVi:asset.altVi||asset.filename,assetId:asset.id,isPendingAttach:true});
       }
       return next;
     });
@@ -370,7 +396,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     ['policy','Chính sách & FAQ','정책 및 FAQ'],['website','Hiển thị website','웹사이트 표시'],
   ] as const;
   const activeSection=sections.find(([id])=>id===section);
-  return <div className={tour?css.tourWorkspace:undefined}>
+  return <MediaScope.Provider value={{destination:fields.destination,category:category,ids:[...gallery,...videos].map(x=>x.assetId||x.url.match(/[a-f0-9]{64}/)?.[0]||'')}}><div className={tour?css.tourWorkspace:undefined}>
     <div className={tour?css.tourHeader:undefined}>
     <Link className={css.back} to={'/products/'+category} state={tour?location.state:undefined} onClick={event=>{
       if(dirty&&!window.confirm(t('Rời trình chỉnh sửa và bỏ thay đổi chưa lưu?','저장하지 않은 변경 사항을 취소할까요?')))event.preventDefault();
@@ -490,6 +516,13 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     {duplicating&&record&&<DuplicateTourDialog source={record} listContext={location.state} close={()=>setDuplicating(false)}/>}
     {preview&&record&&<Modal title={t('Xem nội dung đã lưu','저장된 콘텐츠 미리 보기')}
       description={t('Bản đọc nội bộ tiếng Hàn.','내부 한국어 콘텐츠 보기.')} close={()=>setPreview(false)}>
+      {tour&&<section aria-label={t('Giá xem trước','미리보기 요금')}>
+        <h3>{t('Giá hiển thị trên website · Cấu hình hiện tại','웹사이트 표시 가격 · 현재 설정')}</h3>
+        {pricing.mode==='quote-only'?t('Liên hệ báo giá','요금 문의'):<>
+          <TourWebsitePrice pricing={pricing} currency="KRW"/>
+          <TourWebsitePrice pricing={pricing} currency="VND"/>
+        </>}
+      </section>}
       <article lang="ko">
         {record.coverUrl&&<img src={adminMediaUrl(record.coverUrl)} alt="" width="240"/>}
         <h3>{record.nameKo}</h3><p>{record.summaryKo}</p><p>{record.overviewKo}</p>
@@ -514,5 +547,5 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
         </button>
       </div>
     </Modal>}
-  </div>;
+  </div></MediaScope.Provider>;
 }

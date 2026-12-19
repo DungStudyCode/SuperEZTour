@@ -1,10 +1,11 @@
+import {listMedia,mediaQuery,metadataSchema,mediaDetails,editMedia,placements,setPlacement,placementSchema} from './media-library.ts';
 import {marketAdmin,updateMarket} from '../catalog/market-prices.ts';
 import {currencyPolicy,setCurrency} from '../catalog/currency.ts';
 import {golfList,golfRead,saveGolf,golfDocument} from './golf.ts';
 import {packages,packageRead,savePackage} from './honeymoon.ts';
 import {dailyList,dailyRead,saveDaily,dailyPreviewEstimate,calculateDaily} from './daily-tour.ts';
 import { registerCustomerAdmin } from '../customer/admin.ts';
-import {previewPricing,pricingPreviewResult,pricingPreviewSchema} from './tour-pricing.ts';
+import {marketPricing,previewPricing,pricingPreviewResult,pricingPreviewSchema} from './tour-pricing.ts';
 import {listApprovedCatalogPreview,previewCopySchema,readApprovedCatalogPreview,updateApprovedCatalogPreview} from './catalog-preview.ts';
 import type {TourPricing} from './tour-pricing.ts';
 import type {TourStart} from './catalog-drafts.ts';
@@ -23,11 +24,11 @@ import { audit, csrfFor, digest, displayName, employeeDto, findIdentity, identit
   normalizeEmail, opaque, revoke, scopedDigest, session, touch, validToken } from './store.ts';
 import type { Employee, Identity } from './store.ts';
 import type { InventoryQuery } from './catalog-drafts.ts';
-import { archiveTours, bulkArchiveResult, bulkArchiveSchema, checkSlugAvailability, createDraft, createSchema, createTourSchema, destinationsSchema, startPrivateTour, inventoryParams, inventorySchema, listCatalogDestinations, listInventory, listDrafts, listSchema, pageSchema, productParams, publishProduct, publishSchema, readDraft, recordSchema, revisionSchema, slugAvailabilityParams, slugAvailabilityResult, unpublishProduct, updateDraft, updateSchema } from './catalog-drafts.ts';
+import { lifecycleSchema, archiveTours, bulkArchiveResult, bulkArchiveSchema, checkSlugAvailability, createDraft, createSchema, createTourSchema, destinationsSchema, startPrivateTour, inventoryParams, inventorySchema, listCatalogDestinations, listInventory, listDrafts, listSchema, pageSchema, productParams, publishProduct, publishSchema, readDraft, recordSchema, revisionSchema, slugAvailabilityParams, slugAvailabilityResult, unpublishProduct, updateDraft, updateSchema } from './catalog-drafts.ts';
 import { duplicatePrivateTour, setAccommodationSales, setPrivateTourSales, tourSalesSchema } from './catalog-drafts.ts';
 import { readAccommodationPreview, readTourPreview, readTourWebsiteStatus, websiteStatusSchema } from './catalog-drafts.ts';
 import type { DraftInput } from './catalog-drafts.ts';
-import {maxUploadBytes,mediaKey,prepareMedia,readDisplay,saveMedia} from '../catalog/media-storage.ts';
+import {maxUploadBytes,mediaKey,prepareMedia,readDisplay,readThumbnail,saveMedia} from '../catalog/media-storage.ts';
 import {accommodationCreateSchema,accommodationUpdateSchema} from './catalog-drafts.ts';
 import type {SupportedMediaMime} from '../catalog/media-storage.ts';
 
@@ -184,7 +185,8 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
     if (request.routeOptions.url === '/api/v1/admin/catalog/products/:productId/publish' && error instanceof ApiError) {
       fields = error.fields;
     }
-    if (request.method === 'PATCH' && request.routeOptions.url === '/api/v1/admin/catalog/drafts/:productId') {
+    if ((request.method === 'PATCH' && request.routeOptions.url === '/api/v1/admin/catalog/drafts/:productId')
+      || request.routeOptions.url === '/api/v1/admin/catalog/tours/pricing-preview') {
       if (error instanceof ApiError) fields = error.fields;
       else if (error.validationContext === 'body') {
         fields = (error.validation ?? []).flatMap(issue => {
@@ -194,7 +196,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
             || /^content\.\d+\.(body|heading)(Ko|Vi)$/.test(path.join('.'));
           if (!['pricing','durationMinutes','durationNights','itinerary'].includes(path[0]) && !contentField) return [];
           return [{ path: path.join('.'), code: issue.keyword === 'required' || issue.keyword === 'minLength'
-            ? 'REQUIRED' : contentField && issue.keyword === 'maxLength' ? 'TOO_LONG' : 'SCHEMA_MISMATCH' }];
+            ? 'REQUIRED' : (contentField || path[0] === 'itinerary') && issue.keyword === 'maxLength' ? 'TOO_LONG' : 'SCHEMA_MISMATCH' }];
         });
       }
     }
@@ -230,6 +232,9 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
   }
 
   type Handler = (request: FastifyRequest, reply: FastifyReply, identity?: Identity) => Promise<unknown>;
+  // JSON byte ceilings for long bilingual documents. Keep the lead limit for small actions.
+  const productBytes={copy:256*1024,pricing:256*1024,golf:512*1024,
+    accommodation:1024*1024,itinerary:1024*1024};
   function route(method: RouteOptions['method'], url: string, access: Access,
     input: Record<string, unknown>, response: Record<number, unknown>, handler: Handler, bodyLimit?:number) {
     app.route({
@@ -254,18 +259,18 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
     route('GET','/catalog/honeymoon','admin',{},{},()=>packages(pool));
     route('GET','/catalog/honeymoon/:productId','admin',{params:productParams},{},request=>packageRead(pool,id(request)));
     route('GET','/catalog/honeymoon/:productId/preview','admin',{params:productParams},{},request=>packageRead(pool,id(request),true));
-    route('POST','/catalog/honeymoon','admin',{body:{type:'object'}},{},(request,_reply,actor)=>inside(request,actor!,true,(db,current)=>savePackage(db,current.id,request.body)),512*1024);
+    route('POST','/catalog/honeymoon','admin',{body:{type:'object'}},{},(request,_reply,actor)=>inside(request,actor!,true,(db,current)=>savePackage(db,current.id,request.body)),productBytes.itinerary);
     route('GET','/catalog/daily-tours','admin',{},{},()=>dailyList(pool));
-    route('POST','/catalog/daily-tours/calculate','admin',{body:{type:'object'}},{},request=>calculateDaily(pool,request.body));
+    route('POST','/catalog/daily-tours/calculate','admin',{body:{type:'object'}},{},request=>calculateDaily(pool,request.body),productBytes.itinerary);
     route('GET','/catalog/daily-tours/:productId','admin',{params:productParams},{},request=>dailyRead(pool,id(request)));
     route('GET','/catalog/daily-tours/:productId/preview','admin',{params:productParams},{},request=>dailyRead(pool,id(request),true));
     route('POST','/catalog/daily-tours/:productId/estimate','admin',{params:productParams,body:{type:'object'}},{},request=>dailyPreviewEstimate(pool,id(request),request.body));
-    route('POST','/catalog/daily-tours','admin',{body:{type:'object'}},{},(request,_reply,actor)=>inside(request,actor!,true,(db,current)=>saveDaily(db,current.id,request.body)));
+    route('POST','/catalog/daily-tours','admin',{body:{type:'object'}},{},(request,_reply,actor)=>inside(request,actor!,true,(db,current)=>saveDaily(db,current.id,request.body)),productBytes.itinerary);
     route('GET','/catalog/market-prices','admin',{},{},()=>marketAdmin(pool));
     route('POST','/catalog/market-prices','admin',{body:{type:'object',additionalProperties:false,
       required:['id','packageKey','method','manualKrw','version','cost'],properties:{
         id:{type:'string',pattern:'^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$'},packageKey:{const:''},method:{enum:['manual','automatic']},
-        manualKrw:{type:['integer','null']},version:{type:'integer'},cost:{type:['integer','null']}
+        amount:{type:['integer','null']},source:{enum:['VND','KRW']},manualKrw:{type:['integer','null']},version:{type:'integer'},cost:{type:['integer','null']}
       }}},{},(request,_reply,actor)=>inside(request,actor!,true,(db,current)=>updateMarket(db,current.id,request.body as Parameters<typeof updateMarket>[2])));
     route('GET','/catalog/currency','admin',{},{},async()=>({policy:await currencyPolicy(pool)}));
     route('POST','/catalog/currency','admin',{body:{type:'object',additionalProperties:false,required:['rate','revision','step'],properties:{
@@ -275,9 +280,9 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
     route('GET','/catalog/golf/:productId','admin',{params:productParams},{},request=>golfRead(pool,id(request)));
     route('GET','/catalog/golf/:productId/preview','admin',{params:productParams},{},request=>golfRead(pool,id(request),true));
     route('POST','/catalog/golf','admin',{body:{type:'object'}},{},(request,_reply,actor)=>
-      inside(request,actor!,true,(db,current)=>saveGolf(db,current.id,request.body)));
+      inside(request,actor!,true,(db,current)=>saveGolf(db,current.id,request.body)),productBytes.golf);
     route('POST','/catalog/golf/calculate','admin',{body:{type:'object'}},{},(request,_reply,actor)=>
-      inside(request,actor!,true,async()=>({profits:golfDocument(request.body,false).document.course.packages.map(p=>p.profit)})));
+      inside(request,actor!,true,async()=>({profits:golfDocument(request.body,false).document.course.packages.map(p=>p.profit)})),productBytes.golf);
     const mediaParams={type:'object',required:['key'],additionalProperties:false,properties:{key:mediaKey}};
     route('POST','/catalog/media','admin',{body:{type:'object',additionalProperties:false,required:['filename','data'],properties:{
       filename:{type:'string',minLength:1,maxLength:180},data:{type:'string',maxLength:Math.ceil(maxUploadBytes/3)*4+4},
@@ -290,15 +295,20 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       const saved=await inside(request,actor!,true,(db,current)=>saveMedia(db,current.id,upload));
       return reply.code(201).send(saved);
     },Math.ceil(maxUploadBytes/3)*4+4096);
-    route('GET','/catalog/media','admin',{querystring:{type:'object',additionalProperties:false,properties:{
-      q:{type:'string',maxLength:100},page:{type:'string',pattern:'^[1-9][0-9]{0,3}$'},kind:{type:'string',enum:['image','video']}}}},{},async request=>{
-      const {q='',page='1',kind}=request.query as {q?:string;page?:string;kind?:string};
-      const kindClause=kind==='image'?"AND mime LIKE 'image/%'":kind==='video'?"AND mime LIKE 'video/%'":'';
-      const {rows}=await pool.query(`SELECT id,filename,mime,width,height,byte_size AS "bytes",created_at AS "createdAt"
-        FROM superez_catalog.media_assets WHERE strpos(lower(filename),lower($1))>0 ${kindClause} ORDER BY created_at DESC,id LIMIT 31 OFFSET $2`,
-        [q,(Number(page)-1)*30]);
-      const {rows:[totals]}=await pool.query(`SELECT count(*)::int AS count,coalesce(sum(byte_size),0)::text AS bytes FROM superez_catalog.media_assets WHERE 1=1 ${kindClause}`);
-      return {items:rows.slice(0,30),hasMore:rows.length>30,totals};
+    const assetKey=(request:{params:unknown})=>(request.params as {key:string}).key;
+    route('GET','/catalog/media','admin',{querystring:mediaQuery},{},request=>listMedia(pool,request.query as Record<string,string>));
+    route('GET','/catalog/media/:key/details','admin',{params:mediaParams},{},request=>mediaDetails(pool,assetKey(request)));
+    route('POST','/catalog/media/:key/details','admin',{params:mediaParams,body:metadataSchema},{},(request,_reply,actor)=>
+      inside(request,actor!,true,(db,current)=>editMedia(db,current.id,assetKey(request),request.body as Parameters<typeof editMedia>[3])));
+    route('GET','/catalog/site-media','admin',{},{},()=>placements(pool));
+    route('POST','/catalog/site-media','admin',{body:placementSchema},{},(request,_reply,actor)=>
+      inside(request,actor!,true,(db,current)=>setPlacement(db,current.id,request.body as Parameters<typeof setPlacement>[2])));
+    route('GET','/catalog/media/:key/thumbnail','admin',{params:mediaParams},{},async(request,reply)=>{
+      const key=assetKey(request);
+      const {rows:[asset]}=await pool.query("SELECT mime FROM superez_catalog.media_assets WHERE id=$1 AND mime LIKE 'image/%'",[key]);
+      if(!asset)throw new ApiError(404,'NOT_FOUND');
+      const thumb=await readThumbnail(key,asset.mime).catch(()=>{throw new ApiError(404,'NOT_FOUND')});
+      return reply.header('Cache-Control','private,max-age=86400').type('image/webp').send(thumb);
     });
     route('GET','/catalog/media/:key','admin',{params:mediaParams},{},async(request,reply)=>{
       const {key}=request.params as {key:string};
@@ -308,12 +318,12 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       return reply.header('Cache-Control','no-store').header('X-Content-Type-Options','nosniff').header('Accept-Ranges','bytes').type(asset.mime).send(file);
     });
     route('POST','/catalog/tours/pricing-preview','admin',{body:pricingPreviewSchema},{200:pricingPreviewResult},async request=>{
-      const {pricing,guests,children,departureDate,packageId,surchargeIds}=request.body as {
-        pricing:TourPricing;guests:number;children?:{ruleId:string;count:number}[];
+      const {pricing,currency,guests,children,departureDate,packageId,surchargeIds}=request.body as {
+        pricing:TourPricing;currency?:TourPricing['currency'];guests:number;children?:{ruleId:string;count:number}[];
         departureDate?:string|null;packageId?:string|null;surchargeIds?:string[];
       };
-      return previewPricing(pricing,guests,{children,departureDate,packageId,surchargeIds});
-    });
+      return previewPricing(marketPricing(pricing,currency??pricing.currency,await currencyPolicy(pool)),guests,{children,departureDate,packageId,surchargeIds});
+    },productBytes.pricing);
     route('POST','/catalog/tours','admin',{body:createTourSchema},{201:recordSchema},async(request,reply,actor)=>{
       const result=await inside(request,actor!,true,(db,current)=>startPrivateTour(db,current.id,request.body as TourStart));
       return reply.code(201).send(result);
@@ -348,7 +358,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
         requireLocalPreview(request);
         return inside(request,actor!,true,(db,current)=>
           updateApprovedCatalogPreview(db,id(request),current.id,request.body));
-      });
+      },productBytes.copy);
     route('POST','/catalog/tours/:productId/duplicate','admin',{params:productParams,body:revisionSchema},{201:recordSchema},
       async(request,reply,actor)=>{
         const {revision}=request.body as {revision:number};
@@ -382,18 +392,18 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
     route('POST','/catalog/drafts','admin',{body:createSchema},{201:recordSchema},async(request,reply,actor)=>{
       const result=await inside(request,actor!,true,(db,current)=>createDraft(db,current.id,request.body as DraftInput&{category:string}));
       return reply.code(201).send(result);
-    });
+    },productBytes.copy);
     route('PATCH','/catalog/drafts/:productId','admin',{params:productParams,body:updateSchema},{200:recordSchema},
       (request,_reply,actor)=>inside(request,actor!,true,(db,current)=>{
         const input=request.body as DraftInput&{revision:number};
         return updateDraft(db,current.id,id(request),input.revision,input);
-      }));
+      }),productBytes.itinerary);
     route('POST','/catalog/accommodation/drafts','admin',{body:accommodationCreateSchema},{201:recordSchema},
       async(request,reply,actor)=>{
         const result=await inside(request,actor!,true,(db,current)=>
           createDraft(db,current.id,request.body as DraftInput&{category:'accommodation'}));
         return reply.code(201).send(result);
-      },256*1024);
+      },productBytes.accommodation);
     route('PATCH','/catalog/accommodation/drafts/:productId','admin',
       {params:productParams,body:accommodationUpdateSchema},{200:recordSchema},(request,_reply,actor)=>
         inside(request,actor!,true,async(db,current)=>{
@@ -402,10 +412,29 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
           if(row?.category_id!=='accommodation')throw new ApiError(404,'NOT_FOUND');
           const input=request.body as DraftInput&{revision:number};
           return updateDraft(db,current.id,id(request),input.revision,input);
-        }),256*1024);
+        }),productBytes.accommodation);
     route('POST','/catalog/drafts/:productId/archive','admin',{params:productParams,body:revisionSchema},{200:recordSchema},
       (request,_reply,actor)=>inside(request,actor!,true,(db,current)=>
         updateDraft(db,current.id,id(request),(request.body as {revision:number}).revision)));
+    const lifecycleSql='SELECT superez_catalog.product_lifecycle($1,$2,$3,$4) AS result';
+    for(const op of ['trash','info']){
+      route('GET',op==='trash'?'/catalog/trash':'/catalog/products/:productId/info','admin',
+        op==='trash'?{}:{params:productParams},{200:lifecycleSchema},async(request,reply,actor)=>{
+          reply.header('Cache-Control','no-store');
+          return (await pool.query(lifecycleSql,[actor!.id,op,op==='trash'?null:id(request),null])).rows[0].result;
+        });
+    }
+    for(const [verb,op] of Object.entries({delete:'deleted',restore:'restored',purge:'purged'})){
+      route('POST','/catalog/products/:productId/'+verb,'admin',{params:productParams,body:revisionSchema},{},
+        async(request,reply,actor)=>{
+          await inside(request,actor!,true,async(db,current)=>{
+            const revision=(request.body as {revision:number}).revision;
+            const {rows}=await db.query(lifecycleSql,[current.id,op,id(request),revision]);
+            if(!rows[0].result)throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
+          });
+          return reply.code(204).send();
+        });
+    }
     route('POST','/catalog/products/:productId/publish','admin',{params:productParams,body:publishSchema},{200:recordSchema},
       (request,_reply,actor)=>inside(request,actor!,true,(db,current)=>{
         const input=request.body as {revision:number;salesStatus?:string};

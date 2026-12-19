@@ -1,4 +1,6 @@
-import {convertedItem,formattedMoney} from '../commerce/displayCurrency.js';
+import {formatClock} from '../../../../../packages/ui/clock';
+import {TimePicker} from '../../../../../packages/ui/TimePicker';
+import {displayCurrency,convertedItem,formattedMoney} from '../commerce/displayCurrency.js';
 import { marketCategory, priceFallback } from '@superez/contracts/marketplace';
 import { marketSummary } from '../../pages/Marketplace/marketplaceData';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -142,7 +144,7 @@ function summarizeItemConfig(item, tr) {
   }
 
   if (cfg.pickupTime || cfg.teeTime || cfg.seatingTime || cfg.startTime) {
-    parts.push(cfg.pickupTime || cfg.teeTime || cfg.seatingTime || cfg.startTime);
+    parts.push(formatClock(cfg.pickupTime || cfg.teeTime || cfg.seatingTime || cfg.startTime));
   }
 
   if (Number.isInteger(cfg.adults) && cfg.adults > 0) {
@@ -293,13 +295,12 @@ function LegacyConfigurationForm({ item, save, tr, onClose }) {
         {(configurationFields[item.categoryId] ?? []).map((field) => (
           <label key={field} className="mt-field">
             <span>{tr(...labels[field])}</span>
+            {/Time$/.test(field)?<TimePicker locale={tr('ko','vi')} name={field} defaultValue={item.configuration[field]??''}/>:
             <input
               name={field}
               type={
                 /Date|checkIn|checkOut/.test(field)
                   ? 'date'
-                  : /Time/.test(field)
-                  ? 'time'
                   : field === 'childAges'
                   ? 'text'
                   : 'number'
@@ -313,7 +314,7 @@ function LegacyConfigurationForm({ item, save, tr, onClose }) {
                   ? (item.configuration[field] ?? []).join(',')
                   : item.configuration[field] ?? ''
               }
-            />
+            />}
           </label>
         ))}
 
@@ -524,18 +525,19 @@ export default function MyTrip() {
     return () => document.removeEventListener('mousedown', onOutside);
   }, [manageMenuOpen]);
 
+  const targetCurrency = displayCurrency(locale);
   // Live revalidation & Price Drift detection (preserved 100%)
   useEffect(() => {
     const controller = new AbortController();
     if (!trip) return () => controller.abort();
-    Promise.all(trip.items.map(async (item) => [item.id, await refreshItem(item, controller.signal)]))
+    Promise.all(trip.items.map(async (item) => [item.id, await refreshItem(item, controller.signal, targetCurrency)]))
       .then((results) => {
         if (controller.signal.aborted) return;
         setChecks((previous) =>
           Object.fromEntries(
             results.map(([id, result]) => {
               const item = trip.items.find((entry) => entry.id === id);
-              const selection = JSON.stringify([item.configuration, item.quantity]);
+              const selection = JSON.stringify([item.configuration, item.quantity, targetCurrency]);
               const last = previous[id]?.selection === selection ? previous[id] : null;
               const usable = ['VALID', 'QUOTE_REQUIRED'].includes(result.state);
               const old = last?.lastUsable;
@@ -549,7 +551,7 @@ export default function MyTrip() {
                   old.money?.currency !== result.money?.currency);
               return [
                 id,
-                { result, changed, trip, refresh, selection, lastUsable: usable ? result : old },
+                { result, changed, trip, refresh, targetCurrency, selection, lastUsable: usable ? result : old },
               ];
             })
           )
@@ -557,7 +559,7 @@ export default function MyTrip() {
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [trip, refresh]);
+  }, [trip, refresh, targetCurrency]);
 
   async function commit(update) {
     try {
@@ -665,7 +667,7 @@ export default function MyTrip() {
   let unavailableCount = 0;
   for (const item of trip?.items ?? []) {
     const check = checks[item.id];
-    if (check?.trip !== trip || check?.refresh !== refresh) continue;
+    if (check?.trip !== trip || check?.refresh !== refresh || check?.targetCurrency !== targetCurrency) continue;
     if (check.changed) {
       driftCount += 1;
       continue;
@@ -688,7 +690,7 @@ export default function MyTrip() {
         const check = checks[item.id];
         return (
           check?.trip === trip &&
-          check.refresh === refresh &&
+          check.refresh === refresh && check.targetCurrency === targetCurrency &&
           !check.changed &&
           ['VALID', 'QUOTE_REQUIRED'].includes(check.result.state)
         );
@@ -783,7 +785,7 @@ export default function MyTrip() {
         <div className="mt-price-lines">
           {trip.items.map((item) => {
             const check = checks[item.id];
-            const isChecking = check?.trip !== trip || check?.refresh !== refresh;
+            const isChecking = check?.trip !== trip || check?.refresh !== refresh || check?.targetCurrency !== targetCurrency;
             return (
               <div key={item.id} className="mt-price-line">
                 <span className="mt-price-line__name">
@@ -887,7 +889,7 @@ export default function MyTrip() {
             source:'my-trip',destinationId:trip.items[0].destinationId,
             tripSnapshot:{destinationId:trip.items[0].destinationId,departureDate:trip.items[0].configuration.serviceDate,guests:{adults:2,children:0}},
             honeymoonDisplay:[trip.items[0].displaySnapshot.name[locale],checks[trip.items[0].id].result.stay[locale],checks[trip.items[0].id].result.occasion[locale],trip.items[0].configuration.serviceDate,trip.items[0].configuration.coupleNotes].filter(Boolean),
-            honeymoonSnapshot:{tripId:trip.id,destinationIds:[trip.items[0].destinationId],requestKind:'SERVICES',items:trip.items.map(({id,productId,categoryId,destinationId,configuration,observedProductRevision})=>({itemId:id,productId,categoryId,destinationId,configuration,observedProductRevision,quantity:1,estimate:null}))}
+            honeymoonSnapshot:{tripId:trip.id,destinationIds:[trip.items[0].destinationId],requestKind:'SERVICES',items:trip.items.map(({id,productId,categoryId,destinationId,configuration,observedProductRevision})=>({itemId:id,productId,categoryId,destinationId,configuration,observedProductRevision,quantity:1,estimate:checks[id].result.money?{...checks[id].result.money,displayCurrency:targetCurrency,pricingRevision:checks[id].result.pricingRevision}:null}))}
           }):openNewConsultation({
             source: 'my-trip',
             destinationId: trip.primaryDestinationId || 'da-nang',
@@ -1390,7 +1392,7 @@ export default function MyTrip() {
                             <div className="mt-card-stack">
                               {items.map((item) => {
                                 const check = checks[item.id];
-                                const isChecking = check?.trip !== trip || check?.refresh !== refresh;
+                                const isChecking = check?.trip !== trip || check?.refresh !== refresh || check?.targetCurrency !== targetCurrency;
                                 const isChanged = !isChecking && check?.changed;
                                 const state = !isChecking ? check?.result?.state : 'PENDING';
                                 const cover = mediaUrl(
@@ -1462,7 +1464,7 @@ export default function MyTrip() {
                                           setDailyInquiry({product:{id:item.productId,slug:item.displaySnapshot.slug,name:item.displaySnapshot.name},daily:{
                                             summary:[item.displaySnapshot.name[locale],summarizeItemConfig(item,tr),item.configuration.notes].filter(Boolean).join('\n'),
                                             trip:{tripId:trip.id,destinationIds:[item.destinationId],requestKind:'SERVICES',items:[{
-                                              itemId:item.id,productId:item.productId,categoryId:item.categoryId,destinationId:item.destinationId,configuration:item.configuration,quantity:1,observedProductRevision:item.observedProductRevision,
+                                              itemId:item.id,productId:item.productId,categoryId:item.categoryId,destinationId:item.destinationId,configuration:{...item.configuration,currency:estimate.currency,estimateToken:estimate.token},quantity:1,observedProductRevision:item.observedProductRevision,
                                               estimate:estimate.total==null?null:{amount:estimate.total,currency:estimate.currency,pricingRevision:estimate.pricingRevision,rateRevision:estimate.rateRevision}
                                             }]}
                                           }});

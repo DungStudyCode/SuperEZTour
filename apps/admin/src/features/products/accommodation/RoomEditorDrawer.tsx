@@ -196,8 +196,8 @@ export function RoomEditorDrawer({initialRoom,isNew,onSave,onClose}:RoomEditorDr
         next.push({
           id:'room-img-'+a.id,
           url:'/api/v1/catalog/media/'+a.id,
-          altVi:a.filename,
-          altKo:a.filename,
+          altVi:a.altVi||a.filename,
+          altKo:a.altKo||a.filename,
           assetId:a.id,
           filename:a.filename,
           mime:a.mime,

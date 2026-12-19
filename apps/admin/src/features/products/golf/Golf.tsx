@@ -1,5 +1,7 @@
+import {MediaScope} from '../media/mediaQuery';
+import {ExtraActions} from '../Lifecycle';
 import {MarketFields,type Market} from '../MarketPricing';
-import {ArrowLeft,ArrowRight,Car,ChevronDown,ChevronRight,CheckCircle2,Club,CloudUpload,Copy,Eye,EyeOff,FileText,Flag,Footprints,Globe,House,Images,Info,LayoutGrid,LockKeyhole,MapPin,Maximize2,Moon,Pencil,Plus,RefreshCw,Save,Search,Shirt,ShoppingBag,ShowerHead,Star,Tags,Trash2,Utensils,X} from 'lucide-react';
+import {ArrowLeft,ArrowRight,Car,ChevronDown,ChevronRight,CheckCircle2,Club,Copy,Eye,EyeOff,FileText,Flag,Footprints,Globe,House,Images,Info,LayoutGrid,LockKeyhole,MapPin,Maximize2,Moon,Pencil,Plus,RefreshCw,Save,Search,Shirt,ShoppingBag,ShowerHead,Star,Tags,Trash2,Utensils,X} from 'lucide-react';
 import {useEffect,useState,useRef} from 'react';
 import {Link,useNavigate,useLocation} from 'react-router-dom';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
@@ -7,7 +9,8 @@ import {useLocale} from '../../../app/locale';
 import {useSession} from '../../../app/session';
 import {ErrorMessage,Heading,StateView} from '../../../ui/components';
 import {useCatalogDestinations} from '../drafts';
-import {uploadMediaFile} from '../media/uploadService';
+import {LibraryButton} from '../media/MediaLibraryPicker';
+import type {MediaAsset} from '../media/types';
 import {AdminError} from '../../../api/client';
 import './golf.css';
 
@@ -79,7 +82,7 @@ export function GolfList(){
  <div className="scroll-table"><table><thead><tr>{[t('Sân Golf','골프장'),t('Thông số','코스'),t('Gói dịch vụ','패키지'),t('Giá từ / golfer','1인 최저가'),t('Trạng thái','상태'),t('Thao tác','작업')].map(v=><th key={v}>{v}</th>)}</tr></thead>
  <tbody>{items.map(x=><tr key={x.id}><td><Link className="ag-course" to={home+'/'+x.id}>{x.coverId?<img src={img(x.coverId)} alt=""/>:<Flag/>}<div><b>{x.name[l]||x.name.vi||x.name.ko||t('Chưa đặt tên','제목 없음')}</b><small><MapPin size={13}/>{locationNames[x.destination]?.[l]||x.destination}</small></div></Link></td>
  <td>{x.holes||'—'} {t('hố','홀')}<small>Par {x.par||'—'}</small></td><td>{x.packages}</td><td><strong>{currency(x.minimum)}</strong></td><td><span className={'ag-state '+x.publication}>{statusNames[x.publication][l]}</span></td>
- <td><div className="ag-tools"><Link to={home+'/'+x.id}><Pencil size={15}/>{t('Chỉnh sửa','수정')}</Link><a href={preview(x.id,l)} title={t('Xem trước','미리보기')} target="_blank" rel="noreferrer"><Eye size={17}/></a>
+ <td><div className="ag-tools"><ExtraActions id={x.id} published={x.publication==="published"}/><Link to={home+'/'+x.id}><Pencil size={15}/>{t('Chỉnh sửa','수정')}</Link><a href={preview(x.id,l)} title={t('Xem trước','미리보기')} target="_blank" rel="noreferrer"><Eye size={17}/></a>
  <button title={t('Nhân bản','복제')} disabled={busy} onClick={()=>apply(x,true)}><Copy size={16}/></button>{x.publication==='published'&&<button title={t('Ẩn sản phẩm','숨기기')} disabled={busy} onClick={()=>apply(x,false)}><EyeOff size={16}/></button>}</div></td></tr>)}</tbody></table></div>}
  </section></div>
 }
@@ -108,7 +111,7 @@ function Editor({initial}:{initial:RecordData}){
  const d=row.document,c=d.course,f=c.facts,loc=c.location;
  const tabs=[t('Thông tin chung','기본 정보'),t('Hình ảnh','사진'),t('Tiện ích','편의시설'),t('Gói dịch vụ & Giá','패키지·요금'),t('Chính sách','정책'),t('Xuất bản','게시')];
  const note=()=>{set({...row});mark(true);say('');report(null)};
- const [term,search]=useState(''),[pic,show]=useState<Photo>(),[drag,setDrag]=useState(false),[checked,check]=useState(false);
+ const [term,search]=useState(''),[pic,show]=useState<Photo>(),[checked,check]=useState(false);
  const icons=[Info,Images,LayoutGrid,Tags,FileText,Globe];
  const amenityIcons=[House,Utensils,Shirt,Flag,ShoppingBag,ShowerHead,Moon,Club,Footprints,Car];
  const dialog=useRef<HTMLDialogElement>(null);
@@ -171,19 +174,18 @@ function Editor({initial}:{initial:RecordData}){
      if(!row.id)go(home+'/'+data.id,{replace:true,state:{tab}});
    }catch(e){report(e)}finally{lock(false)}
  }
- async function upload(files:FileList|null,index?:number){
-   if(!files?.length||busy)return;
-   lock(true);report(null);
-   try{for(const file of Array.from(files)){
+ function choosePhotos(items:MediaAsset[],index?:number){
+   for(const asset of items){
+     const {id}=asset;
      if(index===undefined&&d.gallery.length>=30){say(t("Đã đủ 30 ảnh","사진은 최대 30장입니다"));break}
-     const {id}=await uploadMediaFile(api,file,'image');
+
      if(d.gallery.some(a=>a.id===id))continue;
      const old=index===undefined?undefined:d.gallery[index];
-     const photo={id,key:old?.key||uid(),alt:old?.alt||pair()};
+     const photo={id,key:old?.key||uid(),alt:{vi:asset.altVi||'',ko:asset.altKo||''}};
      if(index===undefined)d.gallery.push(photo);else d.gallery[index]=photo;
      if(!d.coverId||d.coverId===old?.id)d.coverId=id;
      note();
-   }}catch(e){report(e)}finally{lock(false)}
+   }
  }
  function bi(label:string,value:Pair,long=false,required=false){
    const Field=long?'textarea':'input';
@@ -213,7 +215,7 @@ function Editor({initial}:{initial:RecordData}){
  }
  const min=Math.min(...c.packages.filter(p=>p.active&&p.price.amount).map(p=>p.price.amount!));
  const info=t('Thông tin chung','기본 정보'),policy=t('Nội dung','내용');
- return <div className="ag ag-editor">
+ return <MediaScope.Provider value={{destination:d.destination,category:'golf',ids:d.gallery.map(x=>x.id)}}><div className="ag ag-editor">
  <div className="ag-head"><Link to={home} title={t('Danh sách Golf','목록')}><ArrowLeft size={19}/></Link>
  <h2>{d.name[l]||t('Thêm sân Golf','골프장 추가')}</h2>
  <span className={'ag-state '+row.publication}>{statusNames[row.publication][l]}</span>
@@ -234,9 +236,7 @@ function Editor({initial}:{initial:RecordData}){
  {bi(t('Thông tin di chuyển','교통 안내'),loc.locationNote,true)}
  </section></div>}
  {tab===1&&<section><h3><Images/>{tabs[1]} · {d.gallery.length}/30</h3>
- <label className={'ag-drop '+(drag?'over':'')} onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);void upload(e.dataTransfer.files)}}>
- <CloudUpload size={27}/><b>{t('Kéo ảnh vào đây hoặc chọn từ máy','이미지를 끌어 놓거나 파일 선택')}</b><small>JPG · PNG · WebP</small>
- <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e=>{void upload(e.target.files);e.target.value=''}}/></label>
+ <LibraryButton disabled={busy} choose={items=>choosePhotos(items)}/>
  <div className="ag-gallery">{d.gallery.map((a,i)=><article className={d.coverId===a.id?'cover':''} key={a.id} draggable={!busy}
  onDragStart={e=>{e.dataTransfer.setData('application/x-golf-photo',a.id);e.dataTransfer.effectAllowed='move'}}
  onDragOver={e=>{if(!busy&&e.dataTransfer.types.includes('application/x-golf-photo'))e.preventDefault()}}
@@ -249,7 +249,7 @@ function Editor({initial}:{initial:RecordData}){
  <div className="ag-row"><button aria-pressed={d.coverId===a.id} onClick={()=>{d.coverId=a.id;note()}}><Star size={14}/>{t('Ảnh bìa','대표')}</button>
  {order(d.gallery,i,()=>{if(d.coverId===a.id)d.coverId=d.gallery[0]?.id||'';for(const v of c.facilities)v.assetIds=v.assetIds.filter(k=>k!==a.key)})}</div>
  <details><summary>{t('Mô tả & thay ảnh','설명 및 교체')}</summary>{bi(t('Mô tả ảnh','사진 설명'),a.alt)}
- <label>{t('Thay ảnh','사진 교체')}<input type="file" accept="image/*" onChange={e=>void upload(e.target.files,i)}/></label></details></article>)}</div>
+ <LibraryButton mode="single" label={t('Thay ảnh','사진 교체')} choose={items=>choosePhotos(items,i)}/></details></article>)}</div>
  <dialog ref={dialog} aria-label={t('Xem ảnh','사진 보기')} onClick={()=>dialog.current?.close()}><button aria-label={t('Đóng','닫기')}><X/></button>{pic&&<img src={img(pic.id)} alt={pic.alt[l]}/>}</dialog></section>}
  {tab===2&&<section><h3><LayoutGrid/>{tabs[2]} · {c.facilities.length}</h3><div className="ag-toolbar">
  <div className="g3-search"><Search size={16}/><input type="search" placeholder={t('Tìm tiện ích','시설 검색')} value={term} onChange={e=>search(e.target.value)}/></div>
@@ -274,14 +274,15 @@ function Editor({initial}:{initial:RecordData}){
  <button onClick={()=>{const clone=structuredClone(p);clone.key=uid();if(clone.market)clone.market.version=0;clone.active=false;clone.title=pair(p.title.vi+' (bản sao)',p.title.ko+' (복사본)');c.packages.splice(i+1,0,clone);note()}}><Copy size={15}/>{t('Nhân bản','복제')}</button>{order(c.packages,i)}</div>
  {bi(t('Tên gói','패키지명'),p.title,false,p.active)}{bi(t('Mô tả','설명'),p.description)}
  <div className="ag-finance"><b><LockKeyhole size={15}/>{t('Tài chính theo golfer · Chỉ nội bộ xem giá vốn và lợi nhuận','1인 요금 · 원가 및 이익은 내부 전용')}</b>
- <div className="ag-grid">{priceField(t('Giá bán VNĐ','판매가 VND'),p.price.amount,n=>p.price.amount=n,p.active)}
+ <div className="ag-grid">
  {priceField(t('Giá vốn VNĐ','원가 VND'),p.cost,n=>p.cost=n)}
  <label>{t('Nhà cung cấp nội bộ','공급사')}<input value={p.supplier} onChange={e=>{p.supplier=e.target.value;note()}}/></label>
  <label>{t('Lợi nhuận gộp','매출 총이익')}<output className={(profits[i]??0)<0?'loss':''}>{currency(profits[i])}</output></label></div>
- <MarketFields amount={p.price.amount} cost={p.cost} value={p.market??{method:"manual",manualKrw:null,version:0}} change={v=>{p.market=v;note()}}/></div>
+ <MarketFields cost={p.cost} value={{method:'automatic',manualKrw:null,...p.market,amount:p.price.amount}}
+ change={({amount,...market})=>{p.price.amount=amount;p.market={...market,version:p.market?.version??0};note()}}/></div>
  {lines(t('Bao gồm','포함'),p.includes)}{lines(t('Không bao gồm','불포함'),p.excludes)}
  {bi(t('Điều kiện riêng','개별 조건'),p.conditions,true)}</article></details>)}
- <button onClick={()=>{c.packages.push({market:{method:"manual",manualKrw:null,version:0},key:uid(),active:true,hotelTransfer:false,title:pair(),description:pair(),price:{amount:null},cost:null,supplier:'',includes:[],excludes:[],conditions:pair()});note()}}><Plus size={16}/>{t('Thêm gói','패키지 추가')}</button></section>}
+ <button onClick={()=>{c.packages.push({market:{method:"automatic",manualKrw:null,version:0},key:uid(),active:true,hotelTransfer:false,title:pair(),description:pair(),price:{amount:null},cost:null,supplier:'',includes:[],excludes:[],conditions:pair()});note()}}><Plus size={16}/>{t('Thêm gói','패키지 추가')}</button></section>}
  {tab===4&&<section><h3><FileText/>{tabs[4]}</h3>{lines(t('Không bao gồm chung','공통 불포함'),c.commonExclusions)}
  {c.servicePolicy.map((p,i)=><article key={i}><div className="ag-row"><b>{i+1}. {p.title[l]}</b>{order(c.servicePolicy,i)}</div>{bi(t('Tiêu đề','제목'),p.title,false,true)}{bi(policy,p.description,true,true)}</article>)}
  <div className="ag-row">{[pair('Điều kiện sử dụng','이용 조건'),pair('Đổi lịch và hủy','변경 및 취소'),pair('Lưu ý','유의사항')].map(label=>
@@ -303,5 +304,5 @@ function Editor({initial}:{initial:RecordData}){
  <span role="status">{busy?t('Đang xử lý…','처리 중…'):message|| (dirty?t('Chưa lưu','저장 필요'):'')}</span>
  {tab<5&&<button onClick={()=>change(tab+1)}>{t('Tiếp tục','다음')}<ArrowRight size={16}/></button>}
  {row.id&&tab!==5&&<button disabled={!changedHere||busy} onClick={()=>save(true)}>{t("Lưu mục này","이 항목 저장")}</button>}
- <button className="ag-save" disabled={busy||(!dirty&&!!row.id)} onClick={()=>save()}><Save size={16}/>{t('Lưu sản phẩm','상품 저장')}</button></div></footer></div>
+ <button className="ag-save" disabled={busy||(!dirty&&!!row.id)} onClick={()=>save()}><Save size={16}/>{t('Lưu sản phẩm','상품 저장')}</button></div></footer></div></MediaScope.Provider>
 }

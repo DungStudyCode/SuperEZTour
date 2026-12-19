@@ -1,0 +1,29 @@
+[data-activity-body]:not([hidden]){display:contents}
+[data-activity-body][hidden]{display:none!important}
+.act-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.act-controls.act-bottom{padding-top:8px}
+.act-controls button,.daily-admin .act-controls button,button.act-toggle,.daily-admin .daily-order button.act-toggle{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line,#d6dedb);border-radius:7px;
+ background:var(--surface,white);color:inherit;font:inherit;font-size:.84rem;font-weight:600;min-height:34px;padding:6px 10px;cursor:pointer
+}
+.act-controls button:disabled{opacity:.48;cursor:default}
+.act-controls button.act-add,.daily-admin .act-controls button.act-add{color:#fff;background:#116454;border-color:#116454}
+.act-bottom .act-add{width:100%;min-height:40px}
+button.act-toggle,.daily-admin .daily-order button.act-toggle{flex:1;min-width:0;justify-content:flex-start;text-align:left;gap:9px;border:0;background:transparent;padding:4px}
+.act-toggle img{width:58px;height:42px;object-fit:cover;border-radius:6px}
+.act-toggle svg,.act-toggle img{flex:none}
+.act-toggle[aria-expanded=false] svg{transform:rotate(-90deg)}
+.act-toggle span{display:block;min-width:0;overflow-wrap:anywhere}
+.act-toggle b{font-size:.79rem;color:#30615a;font-variant-numeric:tabular-nums}
+.act-toggle span span{margin-top:3px;font-size:.94rem}
+.act-toggle:hover,.daily-admin .daily-order button.act-toggle:hover{background:#11735a0c}
+.daily-order:has(.act-toggle[aria-expanded=false]){border:0;padding-bottom:0}
+@media(max-width:680px){.daily-admin .daily-order button.act-toggle{flex-basis:72%}.act-controls .act-add{flex:1 0 100%}}
+ .da-section:has(.act-controls){flex-wrap:wrap}
+.daily-order:has(.act-toggle)>strong{flex:0 0 auto}
+
+.act-toggle small{color:#ac2727;display:block}
+.act-photos{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
+.act-photos>div{display:grid;grid-template-columns:repeat(3,36px);gap:2px}
+.act-photos img{grid-column:1/-1;width:100%;height:78px;object-fit:cover;border-radius:7px}
+.daily-admin .act-photos button{padding:4px;min-height:32px}

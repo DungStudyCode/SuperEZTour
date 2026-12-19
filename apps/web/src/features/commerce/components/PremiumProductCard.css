@@ -38,7 +38,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .ppc-card:hover {
-    transform: translateY(-5px);
+    transform: perspective(900px) translateY(-5px) rotateX(var(--ppc-rx, 0deg)) rotateY(var(--ppc-ry, 0deg));
     border-color: rgba(20, 39, 62, 0.16);
     box-shadow: 0 14px 32px rgba(20, 39, 62, 0.09);
   }
@@ -50,6 +50,23 @@
   .ppc-card:hover .ppc-cta-arrow {
     transform: translateX(5px);
   }
+}
+
+.ppc-card[data-input-active='true'],
+.ppc-card:focus-visible {
+  transform: perspective(900px) translateY(-4px) rotateX(var(--ppc-rx, 0deg)) rotateY(var(--ppc-ry, 0deg));
+  border-color: rgba(20, 39, 62, 0.18);
+  box-shadow: 0 14px 30px rgba(20, 39, 62, 0.1);
+}
+
+.ppc-card[data-input-active='true'] .ppc-img,
+.ppc-card:focus-visible .ppc-img {
+  transform: scale(1.05);
+}
+
+.ppc-card[data-input-active='true'] .ppc-cta-arrow,
+.ppc-card:focus-visible .ppc-cta-arrow {
+  transform: translateX(5px);
 }
 
 .ppc-card:focus-visible {

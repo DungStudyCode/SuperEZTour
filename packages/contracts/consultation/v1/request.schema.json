@@ -20,6 +20,7 @@
         "slug": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,79}$" },
         "childAges": { "type": "array", "maxItems": 999, "items": { "type": "integer", "minimum": 0, "maximum": 17 } },
         "packageId": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+        "currency": { "type": "string", "enum": ["KRW", "VND"] },
         "surchargeIds": { "type": "array", "maxItems": 20, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" } }
       }
     },

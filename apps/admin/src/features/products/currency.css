@@ -3,3 +3,8 @@
 .ag .market-fields output{display:block;line-height:1.5;font-variant-numeric:tabular-nums;color:var(--forest)}
 .ag .market-card{border-top:1px solid var(--edge);margin-top:20px;padding:20px 0}
 .ag .market-fields a{align-self:center;text-align:center}
+
+.sale-fields{display:grid;gap:10px;margin:12px 0;min-width:0}
+.sale-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sale-pair input{display:block;width:100%;min-width:0;text-align:right;font-variant-numeric:tabular-nums}
+.sale-pair input::placeholder{color:#59706c;font-style:italic}

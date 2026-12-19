@@ -1,4 +1,4 @@
-import {moneyText} from '../../features/commerce/displayCurrency.js';
+import {formattedMoney,displayCurrency,moneyText} from '../../features/commerce/displayCurrency.js';
 import { pricedCategory, marketPrice, priceFallback } from '@superez/contracts/marketplace';
 import { TRAVEL_STYLES, TRAVEL_STYLE_LABELS } from '@superez/contracts';
 import { VIETNAM_DESTINATIONS } from '../../data/vietnamDestinations.js';
@@ -63,6 +63,9 @@ export function basisLabel(price, locale) {
 
 export function formatCatalogPriceAmount(price, locale,id) {
   if (!price || !Number.isSafeInteger(price.amount) || price.amount <= 0) return null;
+  const target=displayCurrency(locale);
+  const sale=price.marketPrices?.[target];
+  if(sale!=null)return formattedMoney(sale,target,locale);
   return moneyText(price.amount,price.currency,locale,1,id);
 }
 

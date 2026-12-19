@@ -146,11 +146,37 @@ export default function SignatureConciergeCta({ product, locale, action }) {
     return () => ctx.revert();
   }, []);
 
-  // Subtle CTA Magnetic Hover (capped ±4px, respects reduced motion)
+  // EF-49 — Universal Concierge Spotlight & CTA Tactile Feedback (Mouse, Touch, Pen, Keyboard Focus)
+  const applySpotlightCoords = (clientX, clientY, opacity = 1) => {
+    const root = rootRef.current;
+    if (!root || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const r = root.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const xPct = Math.max(0, Math.min(100, ((clientX - r.left) / r.width) * 100));
+    const yPct = Math.max(0, Math.min(100, ((clientY - r.top) / r.height) * 100));
+    root.style.setProperty('--scc-spot-x', `${xPct.toFixed(1)}%`);
+    root.style.setProperty('--scc-spot-y', `${yPct.toFixed(1)}%`);
+    root.style.setProperty('--scc-spot-op', String(opacity));
+  };
+
+  const handleRootPointerMove = (event) => {
+    applySpotlightCoords(event.clientX, event.clientY, 1);
+  };
+
+  const handleRootPointerLeave = () => {
+    if (rootRef.current) {
+      rootRef.current.style.setProperty('--scc-spot-op', '0');
+    }
+  };
+
   const handleCtaMove = (event) => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const el = ctaRef.current;
     if (!el) return;
+    if (event.pointerType === 'touch') {
+      el.style.transform = 'scale(0.97)';
+      return;
+    }
     const r = el.getBoundingClientRect();
     const rx = ((event.clientX - r.left) / r.width - 0.5) * 8;
     const ry = ((event.clientY - r.top) / r.height - 0.5) * 6;
@@ -161,8 +187,31 @@ export default function SignatureConciergeCta({ product, locale, action }) {
     if (ctaRef.current) ctaRef.current.style.transform = '';
   };
 
+  const handleCtaFocus = () => {
+    const root = rootRef.current;
+    if (root && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      root.style.setProperty('--scc-spot-x', '32%');
+      root.style.setProperty('--scc-spot-y', '74%');
+      root.style.setProperty('--scc-spot-op', '0.9');
+    }
+  };
+
+  const handleCtaBlur = () => {
+    handleCtaLeave();
+    handleRootPointerLeave();
+  };
+
   return (
-    <div className="scc-root" ref={rootRef}>
+    <div
+      className="scc-root"
+      ref={rootRef}
+      onPointerDown={handleRootPointerMove}
+      onPointerMove={handleRootPointerMove}
+      onPointerUp={handleRootPointerLeave}
+      onPointerCancel={handleRootPointerLeave}
+      onPointerLeave={handleRootPointerLeave}
+    >
+      <span className="scc-spotlight" aria-hidden="true" />
       {/* Layered Soft Sky Clouds Background */}
       <svg className="scc-sky-clouds" viewBox="0 0 800 320" fill="none" preserveAspectRatio="none" aria-hidden="true">
         <g className="scc-cloud-back" opacity="0.65">
@@ -202,8 +251,13 @@ export default function SignatureConciergeCta({ product, locale, action }) {
             ref={ctaRef}
             className="scc-cta-primary"
             href="#product-config"
-            onMouseMove={handleCtaMove}
-            onMouseLeave={handleCtaLeave}
+            onPointerDown={handleCtaMove}
+            onPointerMove={handleCtaMove}
+            onPointerUp={handleCtaLeave}
+            onPointerCancel={handleCtaLeave}
+            onPointerLeave={handleCtaLeave}
+            onFocus={handleCtaFocus}
+            onBlur={handleCtaBlur}
           >
             <span>{locale === 'ko' ? '일정 맞춤 구성하기' : 'Tùy chỉnh lịch trình'}</span>
             <ArrowRight size={17} className="scc-cta-arrow" aria-hidden="true" />

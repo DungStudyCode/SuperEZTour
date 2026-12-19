@@ -1,3 +1,5 @@
+import sharp from 'sharp';
+import {Input,BufferSource,MP4,WEBM} from 'mediabunny';
 import { createHash, randomUUID } from 'node:crypto';
 import { link, mkdir, readFile, statfs, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -166,7 +168,7 @@ function storagePath(key: string, variant: string, mime: SupportedMediaMime = 'i
   return join(base(), variant, key + (MIME_EXT[mime] ?? '.png'));
 }
 
-async function putFile(key: string, variant: 'original' | 'display', mime: SupportedMediaMime, data: Buffer) {
+async function putFile(key: string, variant: 'original' | 'display' | 'thumbnail', mime: SupportedMediaMime, data: Buffer) {
   const directory = join(base(), variant);
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const temporary = join(directory, randomUUID() + '.tmp');
@@ -204,8 +206,21 @@ export async function prepareMedia(filename: string, encoded: string) {
     } else {
       throw invalid();
     }
+    let thumbnail:Buffer|undefined;
+    if(decoded.mime.startsWith('video/')){
+      const input=new Input({formats:[decoded.mime==='video/mp4'?MP4:WEBM],source:new BufferSource(Uint8Array.from(bytes))});
+      try{
+        const track=await input.getPrimaryVideoTrack();
+        if(!track)throw invalidVideo();
+        decoded.width=await track.getDisplayWidth();
+        decoded.height=await track.getDisplayHeight();
+        if(!(decoded.width>0&&decoded.height>0&&decoded.width*decoded.height<=33554432))throw invalidVideo();
+      }catch{throw invalidVideo()}finally{input.dispose()}
+    }else{
+      try{thumbnail=await makeThumbnail(decoded.safe)}catch{throw invalid()}
+    }
     return {
-      ...decoded,
+      ...decoded,thumbnail,
       bytes,
       filename: cleanName,
       id: createHash('sha256').update(bytes).digest('hex'),
@@ -220,6 +235,7 @@ export async function saveMedia(
   actor: string,
   upload: Awaited<ReturnType<typeof prepareMedia>>
 ) {
+  await db.query("SELECT pg_advisory_xact_lock(hashtextextended('catalog.media.upload',0))");
   const existing = await db.query<{ id: string; filename: string; mime: SupportedMediaMime; width: number; height: number; byte_size: number }>(
     'SELECT id, filename, mime, width, height, byte_size FROM superez_catalog.media_assets WHERE id=$1',
     [upload.id]
@@ -240,11 +256,14 @@ export async function saveMedia(
   }
   await putFile(upload.id, 'original', upload.mime, upload.bytes);
   await putFile(upload.id, 'display', upload.mime, upload.safe);
+  if(!duplicate&&upload.thumbnail)await putFile(upload.id,'thumbnail','image/webp',upload.thumbnail);
   await db.query(
     `INSERT INTO superez_catalog.media_assets(id,filename,mime,byte_size,width,height,created_by)
      VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(id) DO NOTHING`,
     [upload.id, upload.filename, upload.mime, upload.bytes.length, upload.width, upload.height, actor]
   );
+  if(duplicate)await db.query(`UPDATE superez_catalog.media_metadata SET removed_at=NULL,revision=revision+1,
+    updated_by=$2,updated_at=now() WHERE asset_id=$1 AND removed_at IS NOT NULL`,[upload.id,actor]);
   const row = existing.rows[0];
   return {
     id: upload.id,
@@ -277,4 +296,19 @@ export async function saveCustomerAvatar(customerId: string, upload: Awaited<Ret
   const key = createHash('sha256').update('customer-avatar:' + customerId + ':').update(upload.bytes).digest('hex');
   await putFile(key,'display',upload.mime,upload.safe);
   return {key,mime:upload.mime};
+}
+
+function makeThumbnail(bytes:Buffer){
+  return sharp(bytes,{limitInputPixels:40000000,failOn:'error'}).rotate()
+    .resize(480,360,{fit:'inside',withoutEnlargement:true}).webp({quality:78}).toBuffer();
+}
+
+export async function readThumbnail(key:string,mime:SupportedMediaMime){
+  if(!mime.startsWith('image/'))throw invalid();
+  const file=storagePath(key,'thumbnail','image/webp');
+  try{return await readFile(file)}catch{
+    const thumb=await makeThumbnail(await readDisplay(key,mime));
+    await putFile(key,'thumbnail','image/webp',thumb);
+    return thumb;
+  }
 }

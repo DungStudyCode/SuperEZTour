@@ -67,7 +67,8 @@ export default function TripConsultation({
                 productId: item.productId,
                 categoryId: item.categoryId,
                 destinationId: item.destinationId,
-                configuration: item.configuration,
+                configuration: result.dailyEstimate?{...item.configuration,currency:result.dailyEstimate.currency,
+                  estimateToken:result.dailyEstimate.token}:item.configuration,
                 quantity: item.quantity,
                 observedProductRevision: item.observedProductRevision,
                 estimate: result.money

@@ -12,6 +12,24 @@
   background: linear-gradient(135deg, #e7f3fc 0%, #f3f9fe 54%, #ffffff 100%);
   color: #173c62;
   overflow: hidden;
+  --scc-spot-x: 50%;
+  --scc-spot-y: 50%;
+  --scc-spot-op: 0;
+}
+
+.scc-spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: var(--scc-spot-op);
+  background: radial-gradient(
+    380px circle at var(--scc-spot-x) var(--scc-spot-y),
+    rgba(231, 121, 54, 0.14) 0%,
+    rgba(200, 168, 107, 0.12) 38%,
+    rgba(255, 255, 255, 0) 74%
+  );
+  transition: opacity 280ms ease;
 }
 
 .scc-sky-clouds {
@@ -165,7 +183,9 @@
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.scc-root:hover .scc-mascot-wrap {
+.scc-root:hover .scc-mascot-wrap,
+.scc-root:focus-within .scc-mascot-wrap,
+.scc-root:active .scc-mascot-wrap {
   transform: translateY(-4px) rotate(-3.5deg);
 }
 
@@ -200,6 +220,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .scc-spotlight {
+    display: none !important;
+  }
+
   .scc-cta-primary,
   .scc-cta-arrow,
   .scc-mascot-wrap {

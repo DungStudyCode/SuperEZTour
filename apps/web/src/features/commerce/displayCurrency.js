@@ -43,10 +43,11 @@ export function loadCurrency(){
  })();
  return currencyLoadPromise;
 }
-function offer(id,key){
+function offer(id,key,target="KRW"){
  const rows=prices.filter(x=>x.id===id);
  if(key)return rows.find(x=>x.packageKey===key);
- return rows.sort((a,b)=>(a.krw??Infinity)-(b.krw??Infinity))[0];
+ const field=target==='KRW'?'krw':'vnd';
+ return rows.sort((a,b)=>(a[field]??Infinity)-(b[field]??Infinity))[0];
 }
 export function estimateContext(locale,id,key){
  return {displayCurrency:displayCurrency(locale),rateRevision:policy?.revision??0,marketVersion:offer(id,key)?.version??0};
@@ -63,17 +64,22 @@ export function formattedMoney(amount,currency,locale){
 }
 export function moneyText(amount,currency,locale,units=1,id,key,previewKrw){
  const target=displayCurrency(locale);
- const rule=offer(id,key);
- const base={currency:currency||'KRW',amount};
+ const rule=offer(id,key,target);
+ const base={currency,amount};
+ if(rule?.vnd && target==='VND')return formattedMoney(rule.vnd*units,'VND',locale);
+ if(rule?.vnd && target==='KRW' && rule.krw)return formattedMoney(rule.krw*units,'KRW',locale);
  if(target==='KRW'&&previewKrw)return formattedMoney(previewKrw*units,'KRW',locale);
  if(target==='KRW'&&!key&&rule?.packageKey&&rule.krw)return formattedMoney(rule.krw*units,'KRW',locale);
+ if(!currency)return '—';
  const result=priceForMarket(base,target,policy,rule,units);
  return formattedMoney(result.amount,result.currency,locale);
 }
 
 export function comparablePrice(product,price,target){
  if(!price)return null;
- const rule=offer(product.id);
+ if(price.marketPrices?.[target]!=null)return price.marketPrices[target];
+ const rule=offer(product.id,undefined,target);
+ if(target==='VND'&&rule?.vnd)return rule.vnd;
  if(target==='KRW'&&rule?.krw)return rule.krw;
  const result=priceForMarket(price,target,policy,rule);
  return result.currency===target?result.amount:null;

@@ -1,4 +1,4 @@
-import {marketRows} from '../catalog/market-prices.ts';
+import {marketRows,saleTotal} from '../catalog/market-prices.ts';
 import {currencyPolicy} from '../catalog/currency.ts';
 import {priceForMarket,tripMoney,tripUnits} from '@superez/contracts/marketplace';
 import {readCourse,estimateGolf} from '../catalog/golf.ts';
@@ -8,6 +8,7 @@ import {readDailyTour,estimateDaily} from '../catalog/daily-tour.ts';
 import { normalizeConfiguration, tripFields } from '@superez/contracts/my-trip';
 import type { PoolClient } from 'pg';
 import { ApiError } from '../../shared/errors.ts';
+import {marketPricing} from '../admin/tour-pricing.ts';
 import { estimateTourPricing } from '../catalog/tour-pricing-routes.ts';
 import type { TourPricing } from '../admin/tour-pricing.ts';
 import { validDeparture } from './validation.ts';
@@ -55,7 +56,7 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
     || new Set(input.items.map(item => item.itemId)).size !== input.items.length) reject('myTrip', 'INVALID_TRIP');
   const items = [];
   if(input.items.some(i=>i.configuration.tierCounts))await db.query("SELECT pg_advisory_xact_lock_shared(hashtextextended('catalog.currency',0))");
-  const policy=input.items.some(i=>i.estimate||i.configuration.tierCounts)?await currencyPolicy(db):null;
+  const policy=input.items.some(i=>i.estimate||i.configuration.tierCounts||i.categoryId==='private-tours')?await currencyPolicy(db):null;
   for (const item of input.items) {
     const path = 'myTrip.items.' + item.itemId;
     const configuration = normalizeConfiguration(item.categoryId, item.configuration);
@@ -84,7 +85,13 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
     let honeymoon;
     const h=/(^|-)honeymoon(-|$)/.test(product.slug)?await readHoneymoon(db,item.productId,product.revision):undefined;
     if(h){
-      if(item.estimate||item.quantity!==1)reject(path,'INVALID_CONFIGURATION');
+      if(item.quantity!==1)reject(path,'INVALID_CONFIGURATION');
+      if(h.price){
+        const currency=item.estimate?.displayCurrency??(locale==='ko'?'KRW':'VND');
+        const amount=h.marketPrices?.[currency];
+        if(!amount)reject(path,'ESTIMATE_CHANGED');
+        estimate={amount,currency,pricingRevision:product.revision};
+      }
       honeymoon=coupleSelection(h,configuration);
     }else if(configuration.stayId||configuration.occasionId||configuration.coupleNotes){
       reject(path,'INVALID_CONFIGURATION');
@@ -99,7 +106,11 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
       const { adults, childAges, departureDate, packageId, surchargeIds } = configuration;
       if (!product.configuration || !product.pricing_revision || !adults || !departureDate) reject(path, 'INVALID_CONFIGURATION');
       let price;
-      try { price = estimateTourPricing(product.configuration, { adults, childAges, departureDate, packageId, surchargeIds }, true); }
+      const currency = item.estimate?.displayCurrency ?? (locale==='ko'?'KRW':'VND');
+      try {
+        const pricing = marketPricing(product.configuration,currency,policy);
+        price = estimateTourPricing(pricing,{adults,childAges,departureDate,packageId,surchargeIds},true);
+      }
       catch (error) { if (!(error instanceof ApiError)) throw error; reject(path, error.code); }
       units=price.unit==='person'?adults:1;
       if (price.total !== null) estimate = { amount: price.total, currency: price.currency, pricingRevision: product.pricing_revision };
@@ -123,10 +134,14 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
     const offer=estimate&&!daily?(await marketRows(db,policy,false,item.productId)).find(row=>row.packageKey===(item.categoryId==='golf'?configuration.packageId??'':'')):undefined;
     if(item.estimate?.marketVersion!==undefined&&item.estimate.marketVersion!==(offer?.version??0))reject(path,'ESTIMATE_CHANGED');
     const target=daily?String(configuration.currency):item.estimate?.displayCurrency??(locale==='ko'?'KRW':'VND');
-    const priceSnapshot=estimate?{...priceForMarket(estimate,target,policy,offer,units),
+    const simple=estimate&&offer&&!daily&&!h&&['golf','attraction-tickets','cruises'].includes(item.categoryId);
+    const selected=simple?saleTotal(offer,target,units):estimate?priceForMarket(estimate,target,policy,offer,units):null;
+    const priceSnapshot=estimate?{...selected,
       method:offer?.method??'automatic',marketVersion:offer?.version??0,units,unitKrw:offer?.krw??null,
       baseAmount:estimate.amount,baseCurrency:estimate.currency,pricingRevision:estimate.pricingRevision,
       rate:policy?.rate??null,rateRevision:policy?.revision??null,roundingStep:policy?.step??null}:null;
+    if(simple&&selected&&estimate&&item.estimate?.currency===target)
+      estimate={...estimate,...selected};
     if (item.estimate?.amount !== estimate?.amount || item.estimate?.currency !== estimate?.currency
       || item.estimate?.pricingRevision !== estimate?.pricingRevision) reject(path, 'ESTIMATE_CHANGED');
     items.push({ ...(honeymoon&&{honeymoon}), ...(priceSnapshot && {priceSnapshot}), ...(dailyResult&&{dailyTour:dailyResult}), ...(golf && {golf}), itemId: item.itemId, productId: item.productId, categoryId: item.categoryId,
