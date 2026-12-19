@@ -1,3 +1,4 @@
+import {useLocation as useGridLocation} from 'react-router-dom';
 import {WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
 import {MediaScope} from '../media/mediaQuery';
 import { MixedMediaOrder, mixedMediaItems, replaceKindOrder } from '../media/MixedMediaOrder';
@@ -102,7 +103,8 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
   const navigate = useNavigate();
   const cache = useQueryClient();
 
-  const [activeModule, setActiveModule] = useState<ModuleId>('info');
+ const gridLocation=useGridLocation();
+  const [activeModule, setActiveModule] = useState<ModuleId>(gridLocation.state?.module??'info');
   const [record, setRecord] = useState<CatalogDraft | undefined>(existing);
 
   // Core persisted Catalog fields

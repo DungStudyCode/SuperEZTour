@@ -1,4 +1,5 @@
-import {ProductIdentity,WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
+import {useLocation as useGridLocation} from 'react-router-dom';
+import {WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
 import {ActivityPhotos,ActivityActions,ActivityToggle,useActivityPanels} from '../itinerary/ActivityControls';
 import {nextStart,startsEarlier,syncTime,activityWindow,activityTimes} from '../itinerary/activityTime';
 import {MediaScope} from '../media/mediaQuery';
@@ -39,54 +40,6 @@ function useLabels(){
   const {t}=useLocale();
   return {published:t('Công khai','공개'),draft:t('Bản nháp','초안'),unpublished:t('Đã ẩn','비공개'),
     open:t('Mở bán','판매 중'),inquiry:t('Nhận tư vấn','상담 가능'),closed:t('Đóng bán','판매 종료') } as Record<string,string>;
-}
-
-export function DailyTourList(){
-  const {api}=useSession(),{locale,t}=useLocale(),labels=useLabels(),client=useQueryClient();
-  const [search,setSearch]=useState(''),[dest,setDest]=useState(''),[sales,setSales]=useState(''),[publication,setPub]=useState(''),[sort,setSort]=useState('recent');
-  const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>();
-  const result=useQuery({queryKey:['daily-tours'],queryFn:({signal})=>api.get<{items:Data[]}>(root,'daily_tour',signal)});
-  const all=result.data?.items??[];
-  const rows=all.filter(x=>(!dest||dest===x.destination)&&(!sales||sales===x.salesStatus)&&(!publication||publication===x.publication)
-    &&[x.id,x.productCode,x.name.ko,x.name.vi,locationName(x.destination,locale)].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
-  if(sort!=='recent')rows.sort((a,b)=>sort==='name'?(a.name[locale]||'').localeCompare(b.name[locale]||'',locale):
-    sort==='duration'?a.durationMinutes-b.durationMinutes:(sort==='price'?1:-1)*((a.prices?.VND??0)-(b.prices?.VND??0)));
-  async function toggle(x:Data){
-    const next=x.publication==='published'?'unpublished':'published';
-    if(!window.confirm(labels[next]+' · '+(x.name[locale]||x.name.ko)+'?'))return;
-    setBusy(true);setError(null);
-    try{
-      const current=await api.get<Data>(root+'/'+x.id,'daily_tour');
-      if(current.revision!==x.revision)throw new AdminError(409,'STALE_REVISION');
-      await api.write(root,'daily_tour',{...current,publication:next});
-      client.removeQueries({queryKey:['daily-tour',x.id]});
-      await result.refetch();
-    }catch(e){setError(e)}finally{setBusy(false)}
-  }
-  return <div className="daily-admin">
-    <header><div><small>{t('Danh mục sản phẩm','상품 카탈로그')}</small><h1>Daily Tour <em>{rows.length}</em></h1></div>
-      <Link className="da-primary" to={home+'/new'}><Plus size={16}/>{t('Thêm tour','투어 추가')}</Link></header>
-    <div className="da-filters">
-      <input type="search" aria-label={t('Tìm tour','검색')} placeholder={t('Tên, mã tour hoặc UUID','투어명, 코드 또는 UUID')} value={search} onChange={e=>setSearch(e.target.value)}/>
-      <select aria-label={t('Điểm đến','지역')} value={dest} onChange={e=>setDest(e.target.value)}><option value="">{t('Mọi điểm đến','전체 지역')}</option>{[...new Set(all.map(x=>x.destination))].map(k=><option key={k} value={k}>{locationName(k,locale)}</option>)}</select>
-      <select aria-label={t('Xuất bản','공개')} value={publication} onChange={e=>setPub(e.target.value)}><option value="">{t('Xuất bản','공개 상태')}</option>{['published','draft','unpublished'].map(k=><option value={k} key={k}>{labels[k]}</option>)}</select>
-      <select aria-label={t('Bán hàng','판매')} value={sales} onChange={e=>setSales(e.target.value)}><option value="">{t('Bán hàng','판매 상태')}</option>{['open','inquiry','closed'].map(k=><option value={k} key={k}>{labels[k]}</option>)}</select>
-      <select aria-label={t('Sắp xếp','정렬')} value={sort} onChange={e=>setSort(e.target.value)}><option value="recent">{t('Mới cập nhật','최근 수정순')}</option><option value="name">{t('Tên tour','이름순')}</option><option value="price">{t('Giá tăng','낮은 가격순')}</option><option value="high">{t('Giá giảm','높은 가격순')}</option><option value="duration">{t('Thời lượng','소요 시간순')}</option></select>
-    </div>
-    {!!(error||result.error)&&<ErrorMessage error={error||result.error}/>}
-    {result.isPending?<p>{t('Đang tải…','불러오는 중…')}</p>:!rows.length?<p>{t('Không có tour phù hợp.','조건에 맞는 투어가 없습니다.')}</p>:
-    <div className="da-table"><table><thead><tr><th>{t('Tên tour','상품')}</th><th>{t('Điểm đến','지역')}</th><th>{t('Giá từ','시작 요금')}</th><th>{t('Trạng thái','상태')}</th><th>{t('Thao tác','작업')}</th></tr></thead>
-    <tbody>{rows.map(x=><tr key={x.id}><td><Link className="da-title" to={home+'/'+x.id}>{x.coverId&&<img src={media(x.coverId)} alt="" loading="lazy"/>}<span>{x.name[locale]||x.name.ko||x.name.vi||labels.draft}<small>{x.name[locale==='ko'?'vi':'ko']}</small></span></Link><ProductIdentity record={x}/></td>
-      <td>{locationName(x.destination,locale)}<small>{x.durationMinutes?x.durationMinutes+t(' phút','분'):'—'}</small></td>
-      <td><strong>{money(x.prices?.VND)}</strong><small>{money(x.prices?.KRW,'KRW')}</small></td>
-      <td><span className={'da-pill '+x.publication}>{labels[x.publication]}</span><small>{labels[x.salesStatus]}</small></td>
-      <td><div className="daily-actions"><ExtraActions id={x.id} published={x.publication==="published"}/>
-        <Link title={t('Chỉnh sửa','수정')} to={home+'/'+x.id}><Pencil size={16}/></Link>
-        <Link title={t('Nhân bản','복제')} to={home+'/new?copy='+x.id}><Copy size={16}/></Link>
-        <a href={preview(x.id,locale)} target="_blank" rel="noreferrer" title={t('Xem trước','미리보기')}><Eye size={16}/></a>
-        <button disabled={busy} onClick={()=>void toggle(x)}>{x.publication==='published'?t('Ẩn','숨기기'):t('Công khai','공개')}</button>
-      </div></td></tr>)}</tbody></table></div>}
-  </div>;
 }
 
 const groups=[
@@ -150,7 +103,8 @@ function Calculator({tour}:{tour:Data}){
 export function DailyTourEditor({id}:{id?:string}){
   const {api}=useSession(),{locale,t}=useLocale(),navigate=useNavigate(),destinations=useCatalogDestinations(),client=useQueryClient(),labels=useLabels();
   const [params]=useSearchParams(),copy=!id?params.get('copy'):null,source=id||copy;
-  const [record,setRecord]=useState<Data>(fresh),[baseline,setBaseline]=useState<Data>(fresh),[tab,setTab]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState<unknown>(),[issues,setIssues]=useState<string[]>([]);
+ const gridLocation=useGridLocation();
+  const [record,setRecord]=useState<Data>(fresh),[baseline,setBaseline]=useState<Data>(fresh),[tab,setTab]=useState<number>(gridLocation.state?.tab??0),[busy,setBusy]=useState(false),[error,setError]=useState<unknown>(),[issues,setIssues]=useState<string[]>([]);
   const [notice,setNotice]=useState('');
   const panels=useActivityPanels();
   useEffect(()=>{if(issues.some(path=>path.includes('itinerary')))panels.expand()},[issues]);

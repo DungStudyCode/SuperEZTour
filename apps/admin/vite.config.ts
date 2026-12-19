@@ -6,7 +6,7 @@ import type {AnySchema} from 'ajv';
 import standalone from 'ajv/dist/standalone/index.js';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
-import { bulkArchiveResult, destinationsSchema, pageSchema, inventorySchema, lifecycleSchema, recordSchema, slugAvailabilityResult, websiteStatusSchema } from '../api/src/modules/admin/catalog-drafts.ts';
+import { bulkArchiveResult, gridResultSchema, destinationsSchema, pageSchema, inventorySchema, lifecycleSchema, recordSchema, slugAvailabilityResult, websiteStatusSchema } from '../api/src/modules/admin/catalog-drafts.ts';
 const resolvePackage=createRequire(import.meta.url).resolve;
 const schemaFile=(name:string)=>JSON.parse(readFileSync(resolvePackage('@superez/contracts/admin/v1/'+name),'utf8')) as Record<string,AnySchema>;
 
@@ -49,12 +49,16 @@ function schemas(): Plugin {
         ]},
         blog:{type:'object',additionalProperties:true},
         catalog_lifecycle:lifecycleSchema as AnySchema,
+        catalog_grid_result:gridResultSchema as AnySchema,
         catalog_inventory:inventorySchema as AnySchema,
         catalog_bulk_archive:bulkArchiveResult as AnySchema,
         catalog_destinations:destinationsSchema as AnySchema,
         catalog_slug_availability:slugAvailabilityResult as AnySchema,
       });
-      for (const [name,schema] of entries) ajv.addSchema(schema,name);
+      for (const [name,schema] of entries) {
+        if(schema===undefined)throw new Error('Missing Admin response schema '+name);
+        ajv.addSchema(schema,name);
+      }
       const imports:string[]=[];
       const source=standalone(ajv,Object.fromEntries(entries.map(([name])=>[name,name])))
         .replace(/require\("([^"]+)"\)(\.default)?/g,(_match,path:string,defaultExport:string|undefined)=>{

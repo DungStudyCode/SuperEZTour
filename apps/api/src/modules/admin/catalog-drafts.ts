@@ -1,3 +1,4 @@
+import {inventoryGrid} from './inventory-grid.ts';
 import type {AccommodationProtectedPreview} from '@superez/contracts';
 import {TRAVEL_STYLE_IDS} from '@superez/contracts';
 import { createHash,randomUUID } from 'node:crypto';
@@ -142,23 +143,26 @@ export const inventoryParams = {type:'object',additionalProperties:false,propert
   page:listSchema.properties.page, category:key, publication, q:{type:'string',maxLength:120},
   limit:{type:'string',enum:['10','20','50','100']},destination:key,sales:salesStatus,
   format:{type:'string',enum:['multi-day','day','half-day','single-use','flexible']},
-  review:{type:'string',enum:['needed','verified']},closedPublished:{type:'string',enum:['true']},
+  review:{type:'string',enum:['needed','verified']},closedPublished:{type:'string',enum:['true','false']},
   nonPublic:{type:'string',enum:['true']},
   style:{type:'string',enum:[...TRAVEL_STYLE_IDS]},
   minMinutes:{type:'string',pattern:'^[0-9]{1,5}$'},maxMinutes:{type:'string',pattern:'^[0-9]{1,5}$'},
   minPrice:{type:'string',pattern:'^[0-9]{1,9}$'},maxPrice:{type:'string',pattern:'^[0-9]{1,9}$'},
   sort:{type:'string',enum:['recent','oldest','slug','title']},
+  grid:{type:'string',enum:['1']},lang:{type:'string',enum:['ko','vi']},money:{type:'string',enum:['KRW','VND']},
+  direction:{type:'string',enum:['asc','desc']},channel:placementsSchema.items,
+  column:{type:'string',enum:['code','name','destination','duration','KRW','VND','completion','publication','sales','updated','images','videos','rooms','stars']},
 }};
 export const inventorySchema = {type:'object',additionalProperties:false,required:['items','total','counts'],properties:{
   items:{type:'array',items:{...recordSchema,required:[...recordSchema.required,'salesStatus','editable','needsReview'],properties:{
-    ...recordSchema.properties,publication,salesStatus,editable:{type:'boolean'},needsReview:{type:'boolean'},
+    ...recordSchema.properties,grid:{type:'object',additionalProperties:true},publication,salesStatus,editable:{type:'boolean'},needsReview:{type:'boolean'},
     priceMode:{type:['string','null']},priceAmount:{type:['integer','null']},priceUnit:{type:['string','null']},
     priceCurrency:{type:'string',enum:['KRW','VND']},
     propertyType:{type:['string','null']},starRating:{type:['integer','null']},district:{type:['string','null']},roomTypeCount:{type:['integer','null']},
   }}},
   total:{type:'integer'},
   metrics:{type:'object',required:['all','needsReview','open','closedPublished'],additionalProperties:false,
-    properties:Object.fromEntries(['all','needsReview','open','closedPublished'].map(k=>[k,{type:'integer'}]))},
+    properties:Object.fromEntries(['all','needsReview','open','closedPublished','closed'].map(k=>[k,{type:'integer'}]))},
   counts:{type:'object',required:publication.enum,additionalProperties:false,
     properties:Object.fromEntries(publication.enum.map(status=>[status,{type:'integer'}]))},
 }};
@@ -173,6 +177,7 @@ export async function listInventory(db:Pick<PoolClient,'query'>,query:InventoryQ
     query.minPrice,query.maxPrice,query.style,query.nonPublic];
   if((query.minMinutes&&query.maxMinutes&&Number(query.minMinutes)>Number(query.maxMinutes))||
     (query.minPrice&&query.maxPrice&&Number(query.minPrice)>Number(query.maxPrice)))throw new ApiError(422,'INVALID_CATALOG_RANGE');
+  if(query.grid)return inventoryGrid(db,query);
   const {rows:[result]}=await db.query<{
     items:InventoryRow[]; counts:Record<string,number>; total:number;metrics:Record<string,number>;
   }>(`WITH base AS (
@@ -449,6 +454,55 @@ async function requirePublishableMediaRights(db:Pick<PoolClient,'query'>,id:stri
   if(state?.rights==='unverified'&&state.present){
     throw new ApiError(422,'CATALOG_MEDIA_RIGHTS_UNVERIFIED',[{path:'media',code:'MEDIA_RIGHTS_UNVERIFIED'}]);
   }
+}
+
+export const gridActionSchema={type:'object',additionalProperties:false,required:['items','action'],properties:{
+  items:{type:'array',minItems:1,maxItems:100,items:{type:'object',additionalProperties:false,required:['id','revision'],properties:{id:guid,...revisionSchema.properties}}},
+  action:{type:'string',enum:['publish','resume','pause','hide','archive','channels']},placements:placementsSchema
+}};
+export const gridResultSchema={type:'object',additionalProperties:false,required:['results'],properties:{
+  results:{type:'array',items:{type:'object',additionalProperties:false,required:['id','status'],properties:{id:guid,status:{type:'string'},field:{type:'string'}}}}
+}};
+export async function changeInventory(db:PoolClient,actor:string,id:string,revision:number,action:string,placements?:string[]){
+  const {rows:[item]}=await db.query(`SELECT p.category_id,p.publication,p.revision,p.sales_status,p.price_mode,p.slug,
+    g.document AS golf,d.document AS daily,h.document AS honeymoon FROM superez_catalog.products p
+    LEFT JOIN superez_catalog.golf_management g ON g.product_id=p.id
+    LEFT JOIN superez_catalog.daily_tour_management d ON d.product_id=p.id
+    LEFT JOIN superez_catalog.honeymoon_management h ON h.product_id=p.id
+    WHERE p.id=$1 AND NOT p.illustrative FOR UPDATE OF p`,[id]);
+  if(!item)throw new ApiError(404,'NOT_FOUND');
+  if(item.revision!==revision)throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
+  const invalid=()=>new ApiError(409,'INVALID_PUBLICATION_TRANSITION');
+  if(item.publication==='archived')throw invalid();
+  if(action==='channels'||action==='archive'){
+    if(action==='archive'&&item.publication!=='draft')throw invalid();
+    if(action==='channels'){
+      if(!placements||placements.includes('homepage')&&(item.category_id!=='private-tours'||item.daily||item.honeymoon))throw invalid();
+      await setChannels(db,id,placements,item.category_id);
+      // These editors reload the saved document on the next edit.
+      if(item.daily)await db.query("UPDATE superez_catalog.daily_tour_management SET document=jsonb_set(document,'{placements}',to_jsonb($2::text[])) WHERE product_id=$1",[id,placements]);
+      if(item.golf)await db.query("UPDATE superez_catalog.golf_management SET document=jsonb_set(document,'{placements}',to_jsonb($2::text[])) WHERE product_id=$1",[id,placements]);
+    }
+    const {rows:[changed]}=await db.query<Row>(`UPDATE superez_catalog.products SET ${action==='archive'?"publication='archived',sales_status='closed'":"channels_configured=true"}
+      WHERE id=$1 AND revision=$2 RETURNING ${columns}`,[id,revision]);
+    await writeAudit(db,changed,actor,action==='archive'?'archived':'updated');
+    return;
+  }
+  if(action==='hide')return unpublishProduct(db,actor,id,revision);
+  if(action==='pause'){
+    if(item.sales_status==='closed')throw invalid();
+    return setProductSales(db,actor,id,revision,false);
+  }
+  if(action==='resume'&&(item.sales_status!=='closed'||item.publication!=='published'))throw invalid();
+  if(action==='publish'&&item.publication==='published')throw invalid();
+  const document=item.daily||item.honeymoon||item.golf;
+  if(document){
+    const target={id,revision,publication:'published',salesStatus:targetSales(item),document};
+    if(item.daily)await (await import('./daily-tour.ts')).prepareDaily(db,target);
+    else if(item.golf)await (await import('./golf.ts')).prepareGolf(db,target);
+    else await (await import('./honeymoon.ts')).preparePackage(db,target);
+  }
+  return action==='publish'?publishProduct(db,actor,id,revision):setProductSales(db,actor,id,revision,true);
 }
 
 async function setChannels(db:PoolClient,id:string,values:string[],category:string){

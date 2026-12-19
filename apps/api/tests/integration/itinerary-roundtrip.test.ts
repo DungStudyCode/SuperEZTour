@@ -30,12 +30,12 @@ test('Itinerary API round trip in disposable PostgreSQL',async()=>{
   const codes=await pool.query('SELECT product_code FROM superez_catalog.products WHERE id=ANY($1::uuid[]) ORDER BY slug',[[old,legacy]]);
   assert.deepEqual(codes.rows.map(x=>x.product_code),['pt-pqc-0001','PT-PQC-0002']);
   await assert.rejects(pool.query("UPDATE superez_catalog.products SET product_code='BAD' WHERE id=$1",[old]),{code:'23514'});
-  const generated=await Promise.all(Array.from({length:16},async()=>{
+  const generated=await Promise.all(Array.from({length:24},async()=>{
     const id=randomUUID();
     const r=await pool.query("INSERT INTO superez_catalog.products(id,category_id,slug,primary_destination_id) VALUES($1,'private-tours',$2,'phu-quoc') RETURNING product_code",[id,'parallel-'+id]);
     return r.rows[0].product_code;
   }));
-  assert.equal(new Set(generated).size,16);
+  assert.equal(new Set(generated).size,24);
   const origin='http://127.0.0.1:4302',email='synthetic@example.test',password=randomUUID()+'Aa1!';
   await bootstrap(pool,email,'Synthetic',password);
   const api=app=await buildApp({...testConfig(undefined,{ADMIN_ENABLED:'true',ADMIN_ORIGIN:origin,
@@ -119,6 +119,19 @@ test('Itinerary API round trip in disposable PostgreSQL',async()=>{
   const found=(await request('/api/v1/catalog/products?q='+live.productCode.toLowerCase())).json();
   assert.deepEqual(found.items.map((p:{id:string})=>p.id),[id]);
   assert.equal(found.items[0].productCode,live.productCode);
+  const grid=(await request(admin+'inventory?grid=1&column=KRW&direction=asc&limit=20&q='+live.productCode)).json();
+  assert.equal(grid.total,1);
+  assert.ok(grid.metrics.all>grid.total);
+  assert.equal(grid.items[0].grid.price.KRW,prices.KRW);
+  assert.equal(grid.items[0].grid.price.VND,prices.VND);
+  const batch=admin+'inventory/actions';
+  const archived=(await request(batch,{items:[{id:created.id,revision:created.revision},{id,revision:1}],action:'archive'})).json();
+  assert.deepEqual(archived.results.map((x:{status:string})=>x.status),['OK','CATALOG_REVISION_CONFLICT']);
+  assert.equal((await request(path)).json().revision,live.revision);
+  assert.equal((await api.inject({url:batch,method:'POST',headers:{origin},payload:{items:[{id,revision:live.revision}],action:'hide'}})).statusCode,401);
+  const channels=(await request(batch,{items:[{id:old,revision:1}],action:'channels',placements:['destination']})).json();
+  assert.equal(channels.results[0].status,'OK');
+  assert.deepEqual((await request(admin+'drafts/'+old)).json().placements,['destination']);
   const publicPath='/api/v1/catalog/products/'+slug;
   assert.equal((await request(publicPath)).json().salesStatus,'open');
   const transitions=admin+'products/'+id;
@@ -139,11 +152,13 @@ test('Itinerary API round trip in disposable PostgreSQL',async()=>{
   const browserPage=async()=>{
     const {chromium}=await import('playwright');
     browser=await chromium.launch({channel:'chrome'});
-    const page=await browser.newPage();
-    page.setDefaultTimeout(4500);
+    const page=await browser.newPage({ignoreHTTPSErrors:false});
+    page.setDefaultTimeout(process.env.GRID_LOCAL==='1'?20000:7000);
     await page.route('**/*',async route=>{
       const req=route.request(),url=new URL(req.url()),path=url.pathname;
-      if(url.origin!=='https://qa.invalid')return route.abort();
+      const local=process.env.GRID_LOCAL==='1'&&url.origin==='https://localhost:3443';
+      if(!local&&url.origin!=='https://qa.invalid')return route.abort();
+      if(local&&!path.startsWith('/api/')&&req.method()==='GET')return route.continue();
       if(path.startsWith('/api/')){
 
         const result=await api.inject({url:path+url.search,method:req.method() as 'GET'|'POST'|'PATCH',
@@ -170,7 +185,42 @@ test('Itinerary API round trip in disposable PostgreSQL',async()=>{
 
     const page=await browserPage();
     try{
-      await page.goto('https://qa.invalid/admin/products/private-tours/'+id);
+      const host=process.env.GRID_LOCAL==='1'?'https://localhost:3443':'https://qa.invalid';
+      await page.goto(host+'/admin/products/private-tours');
+      await page.locator('.pg tbody tr[data-selected]').first().waitFor();
+      await page.locator('.pg footer button').last().click();
+      await page.waitForFunction(()=>document.querySelector('.pg footer')?.textContent?.includes('2 / 2'));
+      await page.locator('.pg footer select').selectOption('50');
+      await page.waitForFunction(()=>document.querySelectorAll('.pg tbody tr[data-selected]').length>=20);
+      await page.locator('.pg [data-col=select] input').first().check();
+      assert.equal(await page.locator('.pg-bulk').count(),1);
+      await page.locator('.pg [data-col=select] input').first().uncheck();
+      await page.getByTitle('Tùy chỉnh cột').click();
+      await page.getByLabel('Số video',{exact:true}).check();
+      await page.getByRole('button',{name:'Xong',exact:true}).click();
+      await page.locator('.pg-search input').fill(live.productCode);
+      await page.waitForFunction(()=>document.querySelectorAll('.pg tbody tr[data-selected]').length===1);
+      await page.locator('.pg td[data-col=code]').getByText(live.productCode).waitFor();
+      for(const width of [1366,1440,1920,820,390]){
+        await page.setViewportSize({width,height:850});
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+        const pinned=await page.locator('.pg-scroll').evaluate(el=>{
+          el.scrollLeft=600;
+          return el.scrollLeft>0 && getComputedStyle(el.querySelector('[data-col=actions]')!).position==='sticky' &&
+            getComputedStyle(el.querySelector('[data-col=name]')!).position==='sticky';
+        });
+        assert.ok(pinned);
+      }
+      await page.setViewportSize({width:1440,height:900});
+      await page.locator('.pg-line button').last().click();
+      await page.reload();
+      await page.locator('.pg[data-compact=false] td[data-col=code]').getByText(live.productCode).waitFor();
+      await page.locator('.pg th[data-col=videos]').waitFor();
+      await page.locator('td[data-col=KRW] .pg-tier').click();
+      await page.locator('.pg-tiers').getByText('6–8').waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('.pg td[data-col=name] a').first().click();
+      await page.waitForURL(host+'/admin/products/private-tours/'+id);
       await page.getByRole('button',{name:'Hiển thị website',exact:true}).first().click();
       await page.locator('.sez-checks [data-error]').first().waitFor();
       assert.equal(await page.locator('.sez-checks [data-error=true]').count(),0);
@@ -191,7 +241,7 @@ test('Itinerary API round trip in disposable PostgreSQL',async()=>{
       await page.getByRole('button',{name:'Tạm ngừng bán'}).waitFor();
       await page.setViewportSize({width:390,height:844});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-      await page.goto('https://qa.invalid/marketplace/products/'+slug);
+      await page.goto(host+'/marketplace/products/'+slug);
       await page.getByText('QA',{exact:false}).first().waitFor();
       await page.getByText(live.productCode,{exact:false}).first().waitFor();
       console.log('Admin -> API -> PostgreSQL -> Customer OK');

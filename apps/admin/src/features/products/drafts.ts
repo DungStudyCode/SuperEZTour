@@ -1,5 +1,4 @@
 type Prices = Partial<Record<'KRW' | 'VND', number>>;
-import { marketCategory } from '@superez/contracts/marketplace';
 import {useQuery} from '@tanstack/react-query';
 import {useSession} from '../../app/session';
 
@@ -119,29 +118,7 @@ export type InventoryPage={items:InventoryItem[];total:number;counts:Record<Publ
   metrics?:{all:number;needsReview:number;open:number;closedPublished:number}};
 export async function readInventory(api:ReturnType<typeof useSession>['api'],params:URLSearchParams,signal?:AbortSignal){
   const read=(query:URLSearchParams)=>api.get<InventoryPage>('/catalog/inventory?'+query,'catalog_inventory',signal);
-  const category=params.get('category');
-  if(!category || !['private-tours','daily-tours','honeymoon'].includes(category))return read(params);
-  const query=new URLSearchParams(params);
-  if(category!=='private-tours')query.delete('category');
-  const publication=query.get('publication');
-  query.delete('publication');
-  query.set('limit','100');
-  const rows:InventoryItem[]=[];
-  for(let page=1;page<=9999;page++){
-    query.set('page',String(page));
-    const data=await read(query);
-    rows.push(...data.items.filter(row=>marketCategory(row)===category));
-    if(page*100>=data.total||!data.items.length)break;
-  }
-  const counts={draft:0,published:0,unpublished:0,archived:0};
-  for(const row of rows)counts[row.publication]++;
-  const filtered=rows.filter(row=>!publication||row.publication===publication);
-  const limit=Number(params.get('limit')||50);
-  const start=(Number(params.get('page')||1)-1)*limit;
-  const metrics={all:rows.length,needsReview:rows.filter(r=>r.needsReview).length,
-    open:rows.filter(r=>r.salesStatus==='open').length,
-    closedPublished:rows.filter(r=>r.salesStatus==='closed'&&r.publication==='published').length};
-  return {items:filtered.slice(start,start+limit),total:filtered.length,counts,metrics};
+  return read(params);
 }
 export function useInventory(filters:Record<string,string>){
   const {api,state}=useSession();

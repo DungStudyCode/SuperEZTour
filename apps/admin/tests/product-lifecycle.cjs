@@ -5,7 +5,7 @@ try{for(const width of [1440,768,390]){
  page.setDefaultTimeout(4000);
  let deleted=false,writes=0;
  const id='12345678-1234-4321-8123-123456789abc';
- const row={id,category:'private-tours',slug:'qa-tour',destination:'da-nang',nameVi:'QA Tour',nameKo:'QA',summaryVi:null,summaryKo:null,publication:'draft',revision:1,updatedAt:new Date().toISOString(),salesStatus:'closed',editable:true,needsReview:false};
+ const row={id,productCode:'PT-DAD-0001',grid:{kind:'private-tours',placements:[],completion:100,checks:{},price:{automatic:[],child:{}}},category:'private-tours',slug:'qa-tour',destination:'da-nang',nameVi:'QA Tour',nameKo:'QA',summaryVi:null,summaryKo:null,publication:'draft',revision:1,updatedAt:new Date().toISOString(),salesStatus:'closed',editable:true,needsReview:false};
  const info={id,name:'QA Tour',code:'QA01',category:row.category,revision:1,publication:'draft',cover:'/assets/test.jpg',deletedAt:null,actor:null,canPurge:false};
  await page.route('**/*',async r=>{
  const p=new URL(r.request().url()).pathname;
@@ -13,7 +13,7 @@ try{for(const width of [1440,768,390]){
  let json={items:[]};
  if(p.endsWith('/auth/me'))json={id,displayName:'QA',role:'ADMIN',passwordChangeRequired:false};
  if(p.endsWith('/csrf'))json={csrfToken:'x'.repeat(43)};
- if(p.endsWith('/inventory'))json={items:deleted?[]:[row],total:deleted?0:1,counts:{draft:1,published:0,unpublished:0,archived:0}};
+ if(p.endsWith('/inventory'))json={metrics:{all:1,open:0,needsReview:0,closedPublished:0,closed:1},items:deleted?[]:[row],total:deleted?0:1,counts:{draft:1,published:0,unpublished:0,archived:0}};
  if(p.endsWith('/info'))json=[info];
  if(p.endsWith('/trash'))json=deleted?[{...info,deletedAt:new Date().toISOString(),actor:'QA',revision:2,canPurge:true}]:[];
  if(/\/(delete|restore|purge)$/.test(p)){writes++;deleted=p.endsWith('/delete');return r.fulfill({status:204})}
@@ -25,16 +25,16 @@ try{for(const width of [1440,768,390]){
  try{
  await page.goto('https://qa.invalid/admin/products',{waitUntil:'domcontentloaded'});
  const click=label=>page.getByRole('button',{name:label,exact:true}).last().click();
- const open=async()=>{await page.locator('tbody summary').first().click();await click('Xóa sản phẩm');await page.getByText('QA01').waitFor()};
+ const open=async()=>{await page.locator('tbody .pg-tools button').first().click();await click('Xóa sản phẩm');await page.getByText('QA01').waitFor()};
  await open();assert.equal(writes,0);await click('Hủy');assert.equal(writes,0);
- await click('Xóa sản phẩm');await page.getByText('QA01').waitFor();await click('Xóa sản phẩm');
- await page.locator('tbody summary').waitFor({state:'detached'});
- await page.getByText('Thùng rác',{exact:true}).first().click();
+ await open();await click('Xóa sản phẩm');
+ await page.locator('tbody .pg-tools button').waitFor({state:'detached'});
+ await page.getByTitle('Thùng rác',{exact:true}).first().click();
  await click('Khôi phục');await page.getByText('QA01').waitFor();await click('Khôi phục');
  await page.locator('article').waitFor({state:'detached'});assert.equal(writes,2);
  await page.goto('https://qa.invalid/admin/products',{waitUntil:'domcontentloaded'});
- await open();await click('Xóa sản phẩm');await page.locator('tbody summary').waitFor({state:'detached'});
- await page.getByText('Thùng rác',{exact:true}).first().click();
+ await open();await click('Xóa sản phẩm');await page.locator('tbody .pg-tools button').waitFor({state:'detached'});
+ await page.getByTitle('Thùng rác',{exact:true}).first().click();
  await click('Xóa vĩnh viễn');await page.getByText('QA01').waitFor();assert.equal(writes,3);
  await click('Xóa vĩnh viễn');await page.locator('article').waitFor({state:'detached'});assert.equal(writes,4);
  console.log('PASS',width)

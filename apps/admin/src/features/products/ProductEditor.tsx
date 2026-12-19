@@ -101,7 +101,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
   const {api,state}=useSession(),navigate=useNavigate(),cache=useQueryClient();
   const location=useLocation();
   const tour=category==='private-tours';
-  const [section,setSection]=useState<string>(location.state?.editorSection==='intro'?'intro':'general');
+  const [section,setSection]=useState<string>(location.state?.editorSection||'general');
   const [record,setRecord]=useState(existing);
   const websiteStatus=useQuery({
     queryKey:['tour-website-status',record?.id,record?.revision],

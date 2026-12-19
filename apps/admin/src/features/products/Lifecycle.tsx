@@ -49,10 +49,10 @@ export function Lifecycle({children}:{children:ReactNode}){
    }catch(e){fail(e)}finally{lock(false)}
  }
  return <Select.Provider value={set}>
- <div className="actions pad">
+ {(trash||productId)&&<div className="actions pad">
  <Link to={trash?'/products':'/products/trash'}>{trash?t('Danh sách sản phẩm','상품 목록'):t('Thùng rác','휴지통')}</Link>
  {productId&&item&&<ExtraActions id={productId} published={item.publication==='published'}/>}
- </div>
+ </div>}
  {trash?<section className="pad"><h1>{t('Thùng rác','휴지통')}</h1>
  {query.isPending?<StateView kind="loading"/>:query.isError?<ErrorMessage error={query.error}/>:!query.data.length?<StateView kind="empty"/>:
  query.data.map(row=><article key={row.id} className="pad" style={{borderBottom:'1px solid #ddd',overflowWrap:'anywhere'}}>

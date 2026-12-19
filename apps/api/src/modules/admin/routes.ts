@@ -1,3 +1,4 @@
+import {gridActionSchema,gridResultSchema,changeInventory} from './catalog-drafts.ts';
 import {prepareGolf} from './golf.ts';
 import {prepareDaily} from './daily-tour.ts';
 import {preparePackage} from './honeymoon.ts';
@@ -358,6 +359,21 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
     route('GET','/catalog/slug-availability','admin',{querystring:slugAvailabilityParams},{200:slugAvailabilityResult},request=>{
       const {slug,excludeId}=request.query as {slug:string;excludeId?:string};
       return checkSlugAvailability(pool,slug,excludeId);
+    });
+    route('POST','/catalog/inventory/actions','admin',{body:gridActionSchema},{200:gridResultSchema},async(request,_reply,actor)=>{
+      const {items,action,placements}=request.body as {items:{id:string;revision:number}[];action:string;placements?:string[]};
+      if(new Set(items.map(x=>x.id)).size!==items.length)throw new ApiError(422,'VALIDATION_FAILED');
+      const results=[];
+      for(const item of items){
+        try{
+          await inside(request,actor!,true,async(db,current)=>{await changeInventory(db,current.id,item.id,item.revision,action,placements)});
+          results.push({id:item.id,status:'OK'});
+        }catch(e){
+          if(!(e instanceof ApiError)||![404,409,422].includes(e.status))throw e;
+          results.push({id:item.id,status:e.code,field:e.fields[0]?.path});
+        }
+      }
+      return {results};
     });
     route('GET','/catalog/inventory','admin',{querystring:inventoryParams},{200:inventorySchema},request=>
       listInventory(pool,request.query as InventoryQuery));
