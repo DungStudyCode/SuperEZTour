@@ -1,3 +1,4 @@
+import ProductCode from '../ProductCode';
 import {formatClock} from '../../../../../../../packages/ui/clock';
 import StayQuote from './StayQuote';
 import { useMemo, useRef, useState } from 'react';
@@ -2268,7 +2269,7 @@ function SignatureAccommodationHeader({ product, locale, place, eyebrowBrand, ac
         </span>
       </div>
 
-      <h1 className="sig-s01-title">{product.name[locale]}</h1>
+      <h1 className="sig-s01-title">{product.name[locale]}</h1><ProductCode product={product} locale={locale} />
       {acceptsStayQuotes(product, preview) && <StayQuote product={product} locale={locale} />}
 
       {(starNum > 0 || typeLabel || locationLabel) && (

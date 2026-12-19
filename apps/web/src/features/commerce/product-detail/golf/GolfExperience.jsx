@@ -1,3 +1,4 @@
+import ProductCode from '../ProductCode';
 import {moneyText} from '../../displayCurrency.js';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -63,7 +64,7 @@ function Course(props) {
       <section className="gf-hero">
         {images.length>0 && <img fetchPriority="high" src={images[0].url} alt={images[0].alt}/>}
         <div className="gf-caption"><div className="gf-kicker"><Flag size={17}/> {tr('골프 여행','Du lịch Golf')}</div>
-          <h1>{product.name[l]}</h1><div className="gf-place"><MapPin size={17}/>{[place,product.summary[l]].filter(Boolean).join(' · ')}</div>
+          <h1>{product.name[l]}</h1><ProductCode product={product} locale={l} /><div className="gf-place"><MapPin size={17}/>{[place,product.summary[l]].filter(Boolean).join(' · ')}</div>
         </div>
         {images.length ? <button onClick={()=>show(0)}><Images size={17}/>{tr('전체 사진','Album ảnh')} · {images.length}</button>
           : <small>{tr('일러스트','Tranh minh họa')}</small>}
@@ -139,7 +140,7 @@ function RegionalGolf(props) {
       {own.length > 0 && <img fetchPriority="high" src={own[0].url} alt={own[0].alt}/>}
       <div className="gf-caption">
         <div className="gf-kicker"><Flag size={17}/> {tr('골프 여행','Du lịch Golf')}</div>
-        <h1>{title}</h1>
+        <h1>{title}</h1><ProductCode product={product} locale={locale} />
         {place && <div className="gf-place"><MapPin size={17}/>{place} · {tr('베트남','Việt Nam')}</div>}
       </div>
       {own.length > 0 && <button onClick={() => show(0)}><Images size={18}/>{tr('사진 보기','Xem ảnh')} · {images.length}</button>}

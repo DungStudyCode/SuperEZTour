@@ -1,3 +1,4 @@
+import ProductCode from './ProductCode';
 import {TimePicker} from '../../../../../../packages/ui/TimePicker';
 import {formatCatalogPriceAmount} from '../../../pages/Marketplace/marketplaceData';
 import { marketPrice, priceFallback } from '@superez/contracts/marketplace';
@@ -245,7 +246,7 @@ export default function ProductDetailFoundation({
       </div>
       <div className="pd-title-mask">
         <h1>{activeProduct.name[locale]}</h1>
-        {activeProduct.productCode && <small>{tr("상품 코드","Mã sản phẩm")} · {activeProduct.productCode}</small>}
+        <ProductCode product={activeProduct} locale={locale} />
       </div>
       {metaItems.length > 0 && (
         <>

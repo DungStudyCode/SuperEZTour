@@ -1,3 +1,4 @@
+import ProductCode from './ProductCode';
 import {displayCurrency,estimateContext,formattedMoney} from '../displayCurrency.js';
 import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
@@ -78,7 +79,7 @@ export default function Honeymoon({product,locale:l,tr,place,openNewConsultation
   }
   return <main className="hm">
     <div className="hm-crumb"><Link to="/marketplace">Marketplace</Link> / <Link to="/marketplace?category=honeymoon">{tr('허니문','Honeymoon')}</Link> / <span>{place}</span></div>
-    <h1>{h.name[l]}</h1><p className="hm-sub">{h.subtitle[l]}</p>
+    <h1>{h.name[l]}</h1><ProductCode product={product} locale={l} /><p className="hm-sub">{h.subtitle[l]}</p>
     <p>{tr(h.nights+'박 '+h.days.length+'일',h.days.length+' ngày '+h.nights+' đêm')}　·　{tr('성인 2명','2 người lớn')}　·　{tr('프라이빗 투어','Tour riêng')}</p>
     <div className="hm-grid"><article>
       <div className="hm-gallery" id="hm-0">{photos.slice(0,3).map((a,i)=>photo(a.id,i===Math.min(2,photos.length-1)))}</div>
