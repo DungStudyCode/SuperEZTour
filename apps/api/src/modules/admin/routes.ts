@@ -1,7 +1,7 @@
 import {gridActionSchema,gridResultSchema,changeInventory} from './catalog-drafts.ts';
 import {prepareGolf} from './golf.ts';
 import {prepareDaily} from './daily-tour.ts';
-import {preparePackage} from './honeymoon.ts';
+import {preparePackage,simulatePackage} from './honeymoon.ts';
 import {listMedia,mediaQuery,metadataSchema,mediaDetails,editMedia,placements,setPlacement,placementSchema} from './media-library.ts';
 import {marketAdmin,updateMarket} from '../catalog/market-prices.ts';
 import {currencyPolicy,setCurrency} from '../catalog/currency.ts';
@@ -279,6 +279,8 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
         const {revision,active}=request.body as {revision:number;active:boolean};
         return setProductSales(db,current.id,id(request),revision,active);
       }));
+    route('GET','/catalog/honeymoon/capabilities','admin',{},{},async()=>({commerceVersion:2}));
+    route('POST','/catalog/honeymoon/estimate','admin',{body:{type:'object'}},{},request=>simulatePackage(pool,request.body),productBytes.itinerary);
     route('GET','/catalog/honeymoon','admin',{},{},()=>packages(pool));
     route('GET','/catalog/honeymoon/:productId','admin',{params:productParams},{},request=>packageRead(pool,id(request)));
     route('GET','/catalog/honeymoon/:productId/preview','admin',{params:productParams},{},request=>packageRead(pool,id(request),true));

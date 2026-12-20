@@ -8,7 +8,7 @@ export type Lead={id:string;reference:string;status:Status;destination:string;re
 export type Detail=Lead&{privateTour?:PrivateTourSnapshot;myTrip?:MyTripSnapshot;updatedAt:string;closureReason:string|null;closedAt:string|null;departureDate:string|null;durationDays:number|null;locale:'ko'|'vi';itineraryId:string|null;hasSpecialRequests:boolean;consent:{policyVersion:string;acceptedAt:string;locale:string}|null;preferences:{attractionIds:string[];culinaryIds:string[]};permissions:{assign:boolean;changeStatus:boolean;addNote:boolean;reopen:boolean;reveal:boolean}};
 export type MyTripSnapshot={destinationIds:string[];primaryDestinationId:string;requestKind:'GENERAL'|'SERVICES';capturedAt:string;
  items:{productCode?:string;itemId:string;destinationId:string;name:{ko:string;vi:string};quantity:number;
- honeymoon?:{stay:{vi:string;ko:string};occasion:{vi:string;ko:string};notes:string}; golf?:{title:{ko:string;vi:string}}; configuration:{players?:number;preferredTimeWindow?:string;serviceDate?:string;departureDate?:string;checkIn?:string;checkOut?:string};
+ honeymoon?:{lodging?:{vi:string;ko:string};room?:{vi:string;ko:string};packageRequest?:boolean;breakdown?:{currency:string;baseAmount:number;seasonAmount:number;total:number;upgrades:{title:{vi:string;ko:string};amount:number}[]};stay:{vi:string;ko:string};occasion:{vi:string;ko:string};notes:string}; golf?:{title:{ko:string;vi:string}}; configuration:{players?:number;preferredTimeWindow?:string;serviceDate?:string;departureDate?:string;checkIn?:string;checkOut?:string};
  estimate:{amount:number;currency:string}|null}[]};
 export type Page<T>={items:T[];nextCursor:string|null};
 export type EmployeePage={employees:Employee[];nextCursor:string|null};

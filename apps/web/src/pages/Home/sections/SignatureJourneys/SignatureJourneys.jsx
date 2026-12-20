@@ -145,13 +145,12 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
 
   const catalogRequest = useCatalog(marketplaceEnabled ? catalogPaths.featured({
     placement: 'homepage',
-    category: 'private-tours',
     limit: '4',
     ...(activeStyle === 'all' ? {} : { style: activeStyle }),
   }) : null);
   const filteredTours = useMemo(
     () => (catalogRequest.data?.items ?? []).filter(item =>
-      item.categoryId === 'private-tours' && (activeStyle === 'all' || item.styles?.includes(activeStyle))
+      (item.categoryId === 'private-tours'||/(^|-)honeymoon(-|$)/.test(item.slug)) && (activeStyle === 'all' || item.styles?.includes(activeStyle))
     ),
     [catalogRequest.data, activeStyle]
   );
@@ -861,7 +860,7 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
                     key={item.id}
                     product={item}
                     locale={locale}
-                    categoryName={isKorean ? '프라이빗 투어' : 'Tour riêng'}
+                    categoryName={/(^|-)honeymoon(-|$)/.test(item.slug)?(isKorean?'허니문 패키지':'Honeymoon theo gói'):isKorean ? '프라이빗 투어' : 'Tour riêng'}
                     to={productDetailPath(item.slug)}
                     className="sig-tour-card"
                     dataFlipId={item.id}

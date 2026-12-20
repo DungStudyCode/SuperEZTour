@@ -1,4 +1,4 @@
-import {WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from './WebsiteControls';
+import {WebsiteChannels,WebsiteChecks} from './WebsiteControls';
 ﻿import {Globe,Home,MapPin,Store} from 'lucide-react';
 import {useLocale} from '../../app/locale';
 import type {WebsiteVisibilitySummary,ProductCompletenessSummary} from './tourOverviewModel';
@@ -32,7 +32,7 @@ export function TourWebsiteDistribution({visibility,completeness,destination,slu
   const warnings=completeness.items.filter(item=>
     ['services','policy'].includes(item.id)&&item.status!=='complete');
   return <div className="stack">
-    <WebsiteBadges record={visibility}/>
+
     <WebsiteChannels homepage value={visibility.placements.filter(p=>p.configured).map(p=>p.key)}
       locked={locked} change={keys=>{const item=visibility.placements.find(p=>p.configured!==keys.includes(p.key));if(item)onToggle(item.key)}}/>
     {statusError?<button type="button" onClick={retry}>{t('Kiểm tra lại','다시 확인')}</button>:status?

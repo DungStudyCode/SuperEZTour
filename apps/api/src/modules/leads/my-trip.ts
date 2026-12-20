@@ -2,7 +2,7 @@ import {marketRows,saleTotal} from '../catalog/market-prices.ts';
 import {currencyPolicy} from '../catalog/currency.ts';
 import {priceForMarket,tripMoney,tripUnits} from '@superez/contracts/marketplace';
 import {readCourse,estimateGolf} from '../catalog/golf.ts';
-import {readHoneymoon,coupleSelection} from '../catalog/honeymoon.ts';
+import {readHoneymoon,coupleSelection,packageEstimate} from '../catalog/honeymoon.ts';
 import {readDailyTour,estimateDaily} from '../catalog/daily-tour.ts';
 ﻿import { KNOWN_DESTINATIONS } from '@superez/contracts';
 import { normalizeConfiguration, tripFields } from '@superez/contracts/my-trip';
@@ -66,8 +66,8 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
       if (day && !validDeparture(day, now)) reject(path, 'INVALID_DEPARTURE');
     }
     const { rows: [product] } = await db.query<{
-      product_code:string;priceAmount:number;priceUnit:string;priceMode:string;priceCurrency:string;content:Parameters<typeof readCourse>[0]; slug:string; name_ko: string; name_vi: string; revision: number; pricing_revision: number | null; configuration: TourPricing | null;
-    }>(`SELECT p.product_code,p.price_amount AS "priceAmount",p.price_unit AS "priceUnit",p.price_mode AS "priceMode",p.price_currency AS "priceCurrency",p.content,p.slug,p.name_ko,p.name_vi,p.revision,q.revision AS pricing_revision,q.configuration
+      sales_status:string;product_code:string;priceAmount:number;priceUnit:string;priceMode:string;priceCurrency:string;content:Parameters<typeof readCourse>[0]; slug:string; name_ko: string; name_vi: string; revision: number; pricing_revision: number | null; configuration: TourPricing | null;
+    }>(`SELECT p.sales_status,p.product_code,p.price_amount AS "priceAmount",p.price_unit AS "priceUnit",p.price_mode AS "priceMode",p.price_currency AS "priceCurrency",p.content,p.slug,p.name_ko,p.name_vi,p.revision,q.revision AS pricing_revision,q.configuration
       FROM superez_catalog.published_products p
       LEFT JOIN superez_catalog.public_private_tour_pricing q ON p.slug=q.slug AND p.revision=q.revision
       WHERE p.id=$1 AND p.category_id=$2 AND $3=ANY(p.destination_ids)
@@ -86,13 +86,12 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
     const h=/(^|-)honeymoon(-|$)/.test(product.slug)?await readHoneymoon(db,item.productId,product.revision):undefined;
     if(h){
       if(item.quantity!==1)reject(path,'INVALID_CONFIGURATION');
-      if(h.price){
-        const currency=item.estimate?.displayCurrency??(locale==='ko'?'KRW':'VND');
-        const amount=h.marketPrices?.[currency];
-        if(!amount)reject(path,'ESTIMATE_CHANGED');
-        estimate={amount,currency,pricingRevision:product.revision};
-      }
-      honeymoon=coupleSelection(h,configuration);
+      const currency=item.estimate?.displayCurrency??(locale==='ko'?'KRW':'VND');
+      const breakdown=h.price?packageEstimate(h,{...configuration,currency}):undefined;
+      if(breakdown)estimate={amount:breakdown.total,currency,pricingRevision:product.revision};
+      if(configuration.packageRequest&&(!breakdown||!configuration.serviceDate||product.sales_status!=='open')||
+        !breakdown&&Array.isArray(configuration.upgradeIds)&&configuration.upgradeIds.length)reject(path,'INVALID_CONFIGURATION');
+      honeymoon={...coupleSelection(h,configuration),breakdown,packageRequest:configuration.packageRequest===true};
     }else if(configuration.stayId||configuration.occasionId||configuration.coupleNotes){
       reject(path,'INVALID_CONFIGURATION');
     }else if(daily){
@@ -135,7 +134,7 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
     if(item.estimate?.marketVersion!==undefined&&item.estimate.marketVersion!==(offer?.version??0))reject(path,'ESTIMATE_CHANGED');
     const target=daily?String(configuration.currency):item.estimate?.displayCurrency??(locale==='ko'?'KRW':'VND');
     const simple=estimate&&offer&&!daily&&!h&&['golf','attraction-tickets','cruises'].includes(item.categoryId);
-    const selected=simple?saleTotal(offer,target,units):estimate?priceForMarket(estimate,target,policy,offer,units):null;
+    const selected=h&&estimate?{amount:estimate.amount,currency:estimate.currency}:simple?saleTotal(offer,target,units):estimate?priceForMarket(estimate,target,policy,offer,units):null;
     const priceSnapshot=estimate?{...selected,
       method:offer?.method??'automatic',marketVersion:offer?.version??0,units,unitKrw:offer?.krw??null,
       baseAmount:estimate.amount,baseCurrency:estimate.currency,pricingRevision:estimate.pricingRevision,

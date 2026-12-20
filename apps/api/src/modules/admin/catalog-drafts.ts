@@ -1,3 +1,4 @@
+import {canonicalizeVideoUrl} from '../catalog/video-url.ts';
 import {inventoryGrid} from './inventory-grid.ts';
 import type {AccommodationProtectedPreview} from '@superez/contracts';
 import {TRAVEL_STYLE_IDS} from '@superez/contracts';
@@ -306,27 +307,6 @@ async function readTourExtras(db:Pick<PoolClient,'query'>,id:string){
     FROM superez_catalog.products p WHERE p.id=$1`,[id]);
   return {finance,...business,pricing:await readPricing(db,id),itinerary:await readItinerary(db,id)};
 }
-function canonicalizeVideoUrl(raw:string){
-  const url=URL.parse(raw.trim());
-  if(!url||url.protocol!=='https:'||url.username||url.password||url.port)throw new ApiError(422,'INVALID_CATALOG_VIDEO');
-  if(url.hostname==='youtu.be'){
-    const vid=url.pathname.slice(1);
-    if(/^[A-Za-z0-9_-]{11}$/.test(vid))return 'https://www.youtube.com/watch?v='+vid;
-  }
-  if(url.hostname==='www.youtube.com'||url.hostname==='youtube.com'||url.hostname==='m.youtube.com'){
-    if(url.pathname==='/watch'){
-      const vid=url.searchParams.get('v');
-      if(vid&&/^[A-Za-z0-9_-]{11}$/.test(vid))return 'https://www.youtube.com/watch?v='+vid;
-    }
-    const shorts=url.pathname.match(/^\/shorts\/([A-Za-z0-9_-]{11})$/);
-    if(shorts)return 'https://www.youtube.com/watch?v='+shorts[1];
-  }
-  if(url.hostname==='vimeo.com'||url.hostname==='www.vimeo.com'||url.hostname==='player.vimeo.com'){
-    const match=url.pathname.match(/^\/(?:video\/)?([0-9]{6,12})$/);
-    if(match)return 'https://vimeo.com/'+match[1];
-  }
-  throw new ApiError(422,'INVALID_CATALOG_VIDEO');
-}
 export async function archiveTours(db:PoolClient,actor:string,items:{id:string;revision:number}[]){
   const ids=items.map(item=>item.id.toLowerCase());
   if(new Set(ids).size!==items.length)throw new ApiError(422,'INVALID_CATALOG_SELECTION');
@@ -477,8 +457,8 @@ export async function changeInventory(db:PoolClient,actor:string,id:string,revis
   if(action==='channels'||action==='archive'){
     if(action==='archive'&&item.publication!=='draft')throw invalid();
     if(action==='channels'){
-      if(!placements||placements.includes('homepage')&&(item.category_id!=='private-tours'||item.daily||item.honeymoon))throw invalid();
-      await setChannels(db,id,placements,item.category_id);
+      if(!placements||placements.includes('homepage')&&(!item.honeymoon&&(item.category_id!=='private-tours'||item.daily)))throw invalid();
+      await setChannels(db,id,placements,item.honeymoon?'honeymoon':item.category_id);
       // These editors reload the saved document on the next edit.
       if(item.daily)await db.query("UPDATE superez_catalog.daily_tour_management SET document=jsonb_set(document,'{placements}',to_jsonb($2::text[])) WHERE product_id=$1",[id,placements]);
       if(item.golf)await db.query("UPDATE superez_catalog.golf_management SET document=jsonb_set(document,'{placements}',to_jsonb($2::text[])) WHERE product_id=$1",[id,placements]);
@@ -506,7 +486,7 @@ export async function changeInventory(db:PoolClient,actor:string,id:string,revis
 }
 
 async function setChannels(db:PoolClient,id:string,values:string[],category:string){
-  const supported=category==='private-tours'?['marketplace','destination','homepage']:['marketplace','destination'];
+  const supported=['private-tours','honeymoon'].includes(category)?['marketplace','destination','homepage']:['marketplace','destination'];
   await db.query('DELETE FROM superez_catalog.product_placements WHERE product_id=$1 AND placement=ANY($3::text[]) AND NOT (placement=ANY($2::text[]))',[id,values,supported]);
   await db.query(`INSERT INTO superez_catalog.product_placements(product_id,placement,position)
     SELECT $1,placement,0 FROM unnest($2::text[]) AS slots(placement) ON CONFLICT DO NOTHING`,[id,values.filter(k=>supported.includes(k))]);
@@ -884,7 +864,7 @@ export async function readTourWebsiteStatus(db:Pick<PoolClient,'query'>,id:strin
     return rows.slice(0,limit).some(item=>item.id===id);
   }
   if(published&&row.category_id==='private-tours'){
-    if('homepage' in published.placements&&await visible({placement:'homepage',category:'private-tours',limit:'4'}))
+    if('homepage' in published.placements&&await visible({placement:'homepage',limit:'4'}))
       links.homepage='/#signature-journeys';
     const search=(row.name_vi??row.name_ko??'').slice(0,120);
     if('marketplace' in published.placements&&await visible({privateTourPlacement:'marketplace',category:'private-tours',q:search}))

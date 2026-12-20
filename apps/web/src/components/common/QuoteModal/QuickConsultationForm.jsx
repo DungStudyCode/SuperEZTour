@@ -116,6 +116,8 @@ function QuickConsultationEditor({ onClose }) {
   const { quickDraft: draft, editQuick, discardQuick, resolveQuickConflict, quickPolicy, submission, submitQuick, retryQuick, newQuickInquiry } = useConsultation();
   const l = copy[language];
   const feedback = submissionCopy[language];
+  const bookingTitle=draft.honeymoonSnapshot?.items?.[0]?.configuration?.packageRequest
+    ? (language==='ko'?'패키지 예약 요청':'Gửi yêu cầu đặt gói') : '';
   const methods = quickPolicy ? ['phone', 'email'].filter((method) => quickPolicy.verified[method]) : ['phone', 'email'];
   const destination = VIETNAM_DESTINATIONS.find(({ id }) => id === draft.destinationId);
   const destinationName = language === 'ko' ? destination?.nameKr : destination?.nameVi;
@@ -209,7 +211,7 @@ function QuickConsultationEditor({ onClose }) {
   return (
     <QuickConsultationDialog onClose={onClose} language={language} dirty={locked || !!Object.keys(draft.edited).length}>
           <div className="hqc-scroll" data-lenis-prevent>
-            <h2 id="hqc-title" ref={heading} tabIndex={-1} data-initial-focus>{l.title}</h2>
+            <h2 id="hqc-title" ref={heading} tabIndex={-1} data-initial-focus>{bookingTitle||l.title}</h2>
             <p id="hqc-intro" className="hqc-intro">{l.intro}</p>
             <p className="hqc-destination"><MapPin size={16} aria-hidden="true" /><span>{l.destinationLabel}</span><strong>{destinationName}, {l.country}</strong></p>
             <p className="hqc-availability" role="status">{quickPolicy ? feedback.testing : l.availability}</p>
@@ -343,7 +345,7 @@ function QuickConsultationEditor({ onClose }) {
               </fieldset>
               <div className="hqc-actions">
                 <button className="hqc-submit" type="submit" disabled={production || locked || !!draft.pending || Boolean(draft.honeymoonSnapshot&&!quickPolicy)}>
-                  {state === 'submitting' ? feedback.submitting : l.submit}<ArrowRight size={18} aria-hidden="true" />
+                  {state === 'submitting' ? feedback.submitting : bookingTitle||l.submit}<ArrowRight size={18} aria-hidden="true" />
                 </button>
                 {state && <div className="hqc-notice" ref={statusPanel} tabIndex={-1} role={state === 'submitting' ? 'status' : 'alert'}>
                   {feedback[state]}

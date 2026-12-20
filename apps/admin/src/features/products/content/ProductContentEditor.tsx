@@ -15,7 +15,7 @@ import css from './contentEditor.module.css';
 
 export interface ProductContentEditorProps {
   productId?: string;
-  category: Category;
+  category: Category|'honeymoon';
   fields: ContentFieldsSlice;
   highlights: CatalogContent[];
   issues?: Record<string,string>;
@@ -38,12 +38,15 @@ export function ProductContentEditor({
   onHighlightsChange,
 }: ProductContentEditorProps) {
   const { t } = useLocale();
-  const [activeLang, setActiveLang] = useState<'Vi' | 'Ko'>('Vi');
+  const [activeLang, setActiveLang] = useState<'Vi' | 'Ko'>(category==='honeymoon'?'Ko':'Vi');
   useEffect(()=>{
     const first=Object.keys(issues??{})[0];
     if(first)setActiveLang(first.endsWith('Ko')?'Ko':'Vi');
   },[issues]);
-  const config = getCategoryContentConfig(category);
+  const config = category==='honeymoon'?{
+    ...getCategoryContentConfig('experiences'), labelVi:'Honeymoon',labelKo:'허니문',overviewMax:5000,
+    namePlaceholderVi:'Tên gói nghỉ dưỡng',namePlaceholderKo:'허니문 상품명',
+  }:getCategoryContentConfig(category);
 
   const completeness = useMemo(
     () =>

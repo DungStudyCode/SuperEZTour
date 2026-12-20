@@ -42,6 +42,10 @@ function schemas(): Plugin {
         golf:{type:'object',additionalProperties:true},
         daily_tour:{type:'object',additionalProperties:true},
         honeymoon:{type:'object',oneOf:[
+          {required:['currency','baseAmount','seasonAmount','upgrades','total'],properties:{
+            currency:{enum:['VND','KRW']},baseAmount:{type:'integer',minimum:1},seasonAmount:{type:'integer',minimum:0},
+            upgrades:{type:'array'},total:{type:'integer',minimum:1}
+          }},
           {required:['items'],properties:{items:{type:'array',items:{type:'object',required:['id','slug','revision','publication','salesStatus','managed']}}}},
           {required:['id','slug','revision','publication','salesStatus','document'],properties:{
             id:{type:'string'},revision:{type:'integer'},document:{type:'object',required:['name','destination']}

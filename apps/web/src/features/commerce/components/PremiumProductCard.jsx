@@ -155,8 +155,9 @@ export default function PremiumProductCard({
     product.categoryId === 'private-tours' || isPaused
     ? privateTourSalesLabel(product.salesStatus, locale) : '';
   const priceText = hidePrice ? null : formatCatalogPriceAmount(price, locale,product.id);
-  const unitText = price?.unit ? basisLabel(price, locale) : '';
-  const isStarting = price?.mode === 'starting';
+  const honeymoon=/(^|-)honeymoon(-|$)/.test(product.slug);
+  const unitText = honeymoon?(isKo?'2인 패키지':'Gói 2 người'):price?.unit ? basisLabel(price, locale) : '';
+  const isStarting = honeymoon||price?.mode === 'starting';
 
   // PC08: One-shot IntersectionObserver stagger reveal (when not controlled by GSAP Flip)
   useEffect(() => {

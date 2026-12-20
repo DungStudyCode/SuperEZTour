@@ -1,11 +1,12 @@
+import {BilingualFields,ProductEditorHeader,ProductEditorNavigation} from '../ProductEditorLayout';
 import {useLocation as useGridLocation} from 'react-router-dom';
-import {WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
+import {WebsiteChannels,PublicationChecklist,usePublicationCheck} from '../WebsiteControls';
 import {ActivityPhotos,ActivityActions,ActivityToggle,useActivityPanels} from '../itinerary/ActivityControls';
 import {nextStart,startsEarlier,syncTime,activityWindow,activityTimes} from '../itinerary/activityTime';
 import {MediaScope} from '../media/mediaQuery';
 import {formatClock} from '../../../../../../packages/ui/clock';
 import {TimePicker} from '../../../../../../packages/ui/TimePicker';
-import {ExtraActions} from '../Lifecycle';
+
 import {MarketFields} from '../MarketPricing';
 import {useRef} from 'react';
 import {useSearchParams} from 'react-router-dom';
@@ -124,6 +125,8 @@ export function DailyTourEditor({id}:{id?:string}){
   const dirty=JSON.stringify(record)!==JSON.stringify(baseline);
   useEffect(()=>{const handler=(e:BeforeUnloadEvent)=>{if(dirty){e.preventDefault();e.returnValue=''}};window.addEventListener('beforeunload',handler);return ()=>window.removeEventListener('beforeunload',handler)},[dirty]);
   const doc=record.document,tour=doc.dailyTour;
+ const checkPublication=usePublicationCheck(record,'daily',doc,undefined,!source||!!initialized.current);
+ const invalid=checkPublication.result?.issues??[];
   function set(path:string,value:unknown){
     setNotice('');
     setIssues(old=>old.filter(k=>!path.endsWith(k)&&!path.includes('.'+k+'.')));
@@ -155,7 +158,8 @@ export function DailyTourEditor({id}:{id?:string}){
    set('document.gallery',gallery);
  }
  function get(path:string):any{return path.split('.').reduce((v,p)=>v?.[p],record)}
-  const fieldError=(path:string)=>issues.some(p=>{
+  const fieldError=(path:string)=>[...issues,...(checkPublication.loading?[]:invalid)].some(issue=>{
+    const p=issue.replace(/^document[.](dailyTour[.])?/,'');
     const name=path.replace(/^document\.(dailyTour\.)?/,'');
     return p===name||p===name.replace(/\.(ko|vi)$/,'')&&!get(path);
   });
@@ -175,7 +179,9 @@ export function DailyTourEditor({id}:{id?:string}){
       <input type={type} aria-invalid={invalid} value={value??''} min={type==='number'?0:undefined} onChange={e=>set(path,type==='number'?(e.target.value===''?null:Number(e.target.value)):e.target.value)}/>}
       {invalid&&<small role="alert">{earlier?t('Giờ bắt đầu phải trước giờ kết thúc và đúng thứ tự lịch trình.','시작 시간은 종료 전이며 일정 순서에 맞아야 합니다.'):reversed?t('Giờ kết thúc phải sau giờ bắt đầu và không vượt quá giờ bắt đầu tiếp theo.','종료 시간은 시작 후부터 다음 활동 시작까지입니다.'):t('Kiểm tra nội dung trường này.','이 항목을 확인하세요.')}</small>}</label>;
   }
-  function bilingual(path:string,label:string,long=false){return <fieldset><legend>{label}</legend><div className="daily-pair">{field(path+'.ko','한국어',long?'textarea':'text')}{field(path+'.vi','Tiếng Việt',long?'textarea':'text')}</div></fieldset>}
+  function bilingual(path:string,label:string,long=false){
+    return <BilingualFields path={path} label={label} long={long} field={field}/>;
+  }
   function collection(path:string,title:string,create:()=>Data,render:(path:string,item:Data)=>React.ReactNode){
     const items=get(path) as Data[],gallery=path==='document.gallery',timeline=path.endsWith('.itinerary');
     function move(i:number,target:number){
@@ -297,24 +303,18 @@ export function DailyTourEditor({id}:{id?:string}){
     </div><span className={'da-pill '+record.publication}>{labels[record.publication]}</span>
   </div>;
   return <MediaScope.Provider value={{destination:doc.destination,category:'daily-tours',ids:doc.gallery.map((x:Data)=>x.id)}}><div className="daily-admin">
-    <header><div><Link to={home}>← Daily Tour</Link>
-      <h1>{doc.name[locale]||t('Daily Tour mới','새 데일리 투어')}</h1>
-      <small role="status">{labels[record.publication]} · {labels[record.salesStatus]} · {dirty?t('Có thay đổi chưa lưu','저장되지 않은 변경사항'):t('Đã lưu','저장됨')}</small>
-    </div><div className="daily-actions">
-      <WebsiteBadges record={record}/>
-      <WebsiteActions record={record} disabled={busy} dirty={dirty}
-        onAction={a=>void save(a==='hide'?'unpublished':'published',false,a==='hide'||a==='pause'?'closed':'open')}/>
-      {id&&<a href={preview(id,locale)} target="_blank" rel="noreferrer"><Eye size={16}/>{dirty?t('Xem bản đã lưu','저장본 보기'):t('Xem trước','미리보기')}</a>}
-      {id&&<button disabled={busy||!dirty} onClick={()=>void save(record.publication,true)}>{t('Lưu tab','탭 저장')}</button>}
-      <button className="da-primary" disabled={busy||(!dirty&&!!id)} onClick={()=>void save(record.publication)}><Save size={16}/>{busy?'…':t('Lưu thay đổi','변경 저장')}</button>
-    </div></header>
+    <ProductEditorHeader home={home} title={doc.name[locale]||doc.name.vi||doc.name.ko||t('Daily Tour mới','새 데일리 투어')}
+      publishDisabled={checkPublication.loading||checkPublication.error||!!invalid.length} duplicate={id?home+'/new?copy='+id:undefined}
+      record={record} disabled={busy} dirty={dirty} preview={id?preview(id,locale):undefined}
+      saveDisabled={!dirty&&!!id} save={()=>void save(record.publication)}
+      extra={id&&<button type="button" disabled={busy||!dirty} onClick={()=>void save(record.publication,true)}>{t('Lưu tab','탭 저장')}</button>}
+      onAction={a=>void save(a==='hide'?'unpublished':'published',false,a==='hide'||a==='pause'?'closed':'open')}/>
     {!!error&&<ErrorMessage error={error}/>}
     {notice&&<p className="da-notice" role="status">{notice}</p>}
-    <div className="da-workspace">
-      <nav aria-label={t('Nhóm quản trị','관리 항목')}>{tabs.map((label,i)=>{
-        const Icon=[FileText,Images,Route,Wallet,CarFront,ListChecks,Lock,Globe][i];
-        return <button key={i} aria-pressed={tab===i} onClick={()=>{setTab(i);setNotice('');requestAnimationFrame(()=>window.document.querySelector('.daily-panel')?.scrollIntoView({block:'start'}))}}><Icon size={17}/>{label}{issues.some(k=>issueTab(k)===i)&&<em>!</em>}</button>
-      })}</nav>
+    <div className="pe-layout">
+      <ProductEditorNavigation labels={tabs} active={tab} warnings={[...issues,...invalid].map(issueTab)}
+        icons={[FileText,Images,Route,Wallet,CarFront,ListChecks,Lock,Globe].map(Icon=><Icon size={16}/>)}
+        select={i=>{setTab(i);setNotice('')}}/>
       <fieldset disabled={busy} className="daily-panel"><h2>{tabs[tab]}</h2>
       {issues.includes('coverId')&&tab===1&&<p role="alert">{t('Hãy chọn ảnh bìa.','대표 사진을 선택하세요.')}</p>}
       {issues.includes('tiers')&&tab===3&&<p role="alert">{t('Cần nhóm người lớn đang sử dụng với tối thiểu 1 khách.','성인 최소 1명인 활성 요금이 필요합니다.')}</p>}
@@ -364,7 +364,7 @@ export function DailyTourEditor({id}:{id?:string}){
     {tab===6&&<>{tour.tiers.map((v:Data,i:number)=><fieldset key={v.key}><legend>{v.title[locale]}</legend>{field('document.dailyTour.tiers.'+i+'.supplier',t('Nhà cung cấp','공급업체'))}{field('document.dailyTour.tiers.'+i+'.cost',t('Giá vốn VND','원가 VND'),'number')}{profit(v)}</fieldset>)}{tour.pickupZones.map((v:Data,i:number)=><fieldset key={v.key}><legend>{v.title[locale]}</legend>{field('document.dailyTour.pickupZones.'+i+'.cost',t('Giá vốn phụ phí VND','픽업 원가 VND'),'number')}{profit(v)}</fieldset>)}{field('document.internalNotes',t('Ghi chú nội bộ','내부 메모'),'textarea')}</>}
     {tab===7&&<>{summary}
       <WebsiteChannels value={doc.placements} locked={busy} change={v=>set('document.placements',v)}/>
-      <WebsiteChecks kind="daily" record={record} document={doc} open={key=>setTab(issueTab(key))}/>
+      <PublicationChecklist check={checkPublication} open={key=>setTab(issueTab(key))}/>
     </>}
     </fieldset></div>
   </div></MediaScope.Provider>;

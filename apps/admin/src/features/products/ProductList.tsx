@@ -44,7 +44,8 @@ function editorState(r:GridRow,key:string){
  const section=({ko:'intro',vi:'intro',duration:'classification',review:'classification',included:'services',excluded:'services',faq:'policy',groups:'finance',packages:'finance',stays:'finance'} as Dict)[key]||key;
  const kind=r.grid.kind;
  return {editorSection:section,module:section==='media'?'media':section==='rooms'?'rooms':'info',
- tab:section==='media'?1:section==='program'?(kind==='honeymoon'?3:2):section==='finance'?(kind==='honeymoon'?5:3):['services','policy'].includes(section)?(kind==='honeymoon'?4:5):0};
+ tab:kind==='honeymoon'?({general:8,classification:0,media:1,intro:9,program:3,finance:11,services:4,policy:10,website:7} as Record<string,number>)[section]??0:
+ section==='media'?1:section==='program'?2:section==='finance'?3:['services','policy'].includes(section)?5:0};
 }
 function preview(r:GridRow,lang:string){
  const k=r.grid.kind;
@@ -52,7 +53,7 @@ function preview(r:GridRow,lang:string){
 }
 export function ProductList(){
  const {category=''}=useParams(),{state}=useSession();
- return <Lifecycle>{state.kind==='ready'&&state.identity.role==='ADMIN'&&<ProductGrid key={state.identity.id+category} account={state.identity.id} category={category}/>}</Lifecycle>
+ return <Lifecycle list>{state.kind==='ready'&&state.identity.role==='ADMIN'&&<ProductGrid key={state.identity.id+category} account={state.identity.id} category={category}/>}</Lifecycle>
 }
 function ProductGrid({account,category}:{account:string;category:string}){
  const {locale,t}=useLocale(),{api}=useSession(),cache=useQueryClient();
@@ -191,7 +192,7 @@ function ProductGrid({account,category}:{account:string;category:string}){
      return p.tiers?.length?<button className="pg-tier" title={t('Xem các khoảng giá','인원별 요금 보기')} onClick={()=>{pick(r);show('tiers')}}>{price}</button>:price;
    }
    if(k==='channels')return <div className="pg-icons">{Object.entries(icons).map(([id,Icon])=>{
-     if(id==='homepage'&&g.kind!=='private-tours')return null;
+     if(id==='homepage'&&!['private-tours','honeymoon'].includes(g.kind))return null;
      const enabled=g.placements.includes(id);
      const label=labels[id]+' · '+(!enabled?t('Chưa bật','꺼짐'):published?t('Đã bật, tùy điều kiện hiển thị','설정됨, 노출 조건 적용'):t('Đã bật, chưa công khai','설정됨, 비공개'));
      return <span key={id} aria-label={label} title={label} data-on={enabled}><Icon size={16}/></span>
@@ -285,7 +286,7 @@ function ProductGrid({account,category}:{account:string;category:string}){
  <p>{t('Xác nhận thao tác trên','선택한 상품')} {targets.length} {t('sản phẩm. Chỉ các bản ghi đúng trạng thái và phiên bản mới được cập nhật.','개를 처리합니다. 상태와 버전이 유효한 상품만 변경됩니다.')}</p>
  {action==='publish'&&<p>{t('Sản phẩm đủ điều kiện sẽ mở bán hoặc nhận tư vấn theo cấu hình.','조건을 충족하면 설정에 따라 판매 또는 상담을 시작합니다.')}</p>}
  {action==='channels'&&<><p>{t('Thay thế các vị trí đang bật bằng lựa chọn dưới đây.','기존 노출 위치를 다음 선택으로 교체합니다.')}</p>
- {channels.filter(c=>c!=='homepage'||targets.every(r=>r.grid.kind==='private-tours')).map(c=><label key={c}><input type="checkbox" checked={slots.includes(c)} onChange={e=>setSlots(e.target.checked?[...slots,c]:slots.filter(s=>s!==c))}/>{labels[c]}</label>)}</>}
+ {channels.filter(c=>c!=='homepage'||targets.every(r=>['private-tours','honeymoon'].includes(r.grid.kind))).map(c=><label key={c}><input type="checkbox" checked={slots.includes(c)} onChange={e=>setSlots(e.target.checked?[...slots,c]:slots.filter(s=>s!==c))}/>{labels[c]}</label>)}</>}
  <p>{targets.map(r=>r.productCode).join(', ')}</p>
  {error!=null&&<ErrorMessage error={error}/>}
  <button disabled={busy} onClick={close}>{t('Hủy','취소')}</button><button className="primary" disabled={busy} onClick={()=>void execute()}>{busy?'…':t('Xác nhận','확인')}</button></>}

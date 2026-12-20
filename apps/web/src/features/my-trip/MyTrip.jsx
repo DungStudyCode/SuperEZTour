@@ -888,7 +888,7 @@ export default function MyTrip() {
           openNewConsultation({
             source:'my-trip',destinationId:trip.items[0].destinationId,
             tripSnapshot:{destinationId:trip.items[0].destinationId,departureDate:trip.items[0].configuration.serviceDate,guests:{adults:2,children:0}},
-            honeymoonDisplay:[trip.items[0].displaySnapshot.name[locale],checks[trip.items[0].id].result.stay[locale],checks[trip.items[0].id].result.occasion[locale],trip.items[0].configuration.serviceDate,trip.items[0].configuration.coupleNotes].filter(Boolean),
+            honeymoonDisplay:[trip.items[0].displaySnapshot.name[locale],checks[trip.items[0].id].result.stay[locale],...(checks[trip.items[0].id].result.breakdown?.upgrades.map(u=>u.title[locale])||[]),checks[trip.items[0].id].result.occasion[locale],trip.items[0].configuration.serviceDate,trip.items[0].configuration.coupleNotes].filter(Boolean),
             honeymoonSnapshot:{tripId:trip.id,destinationIds:[trip.items[0].destinationId],requestKind:'SERVICES',items:trip.items.map(({id,productId,categoryId,destinationId,configuration,observedProductRevision})=>({itemId:id,productId,categoryId,destinationId,configuration,observedProductRevision,quantity:1,estimate:checks[id].result.money?{...checks[id].result.money,displayCurrency:targetCurrency,pricingRevision:checks[id].result.pricingRevision}:null}))}
           }):openNewConsultation({
             source: 'my-trip',
@@ -1438,7 +1438,7 @@ export default function MyTrip() {
                                       {(check?.result?.productCode || item.displaySnapshot?.productCode) &&
                                         <small>{check?.result?.productCode || item.displaySnapshot.productCode}</small>}
                                       <p className="mt-hcard__config-summary">
-                                        {check?.result?.stay && [check.result.stay[locale],check.result.occasion[locale],''].join(' · ')}
+                                        {check?.result?.stay && [check.result.stay[locale],check.result.occasion[locale],...(check.result.breakdown?.upgrades.map(u=>u.title[locale])||[]),''].join(' · ')}
                                         {check?.result?.packageTitle && check.result.packageTitle[locale]+' · '}
                                         {summarizeItemConfig(item, tr)}
                                       </p>

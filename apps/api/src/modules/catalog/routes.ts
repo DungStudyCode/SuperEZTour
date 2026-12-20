@@ -4,7 +4,7 @@ import { registerStayQuotes } from '../leads/stay-quotes.ts';
 import {marketRows,saleTotal} from './market-prices.ts';
 import {currencyPolicy} from './currency.ts';
 import {readCourse,isCourse,estimateGolf} from './golf.ts';
-import {readHoneymoon} from './honeymoon.ts';
+import {readHoneymoon,packageEstimate} from './honeymoon.ts';
 import {readDailyTour,dailySection,estimateDaily,publicDailyTour,object} from './daily-tour.ts';
 import {mediaKey,readDisplay} from './media-storage.ts';
 import type {SupportedMediaMime} from './media-storage.ts';
@@ -266,6 +266,16 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
          (row.category_id==='cruises'&&row.price_unit==='person-cruise')))throw new ApiError(404,'NOT_FOUND');
     const [offer]=await marketRows(pool,await currencyPolicy(pool),false,row.id);
     return {...saleTotal(offer,currency,Number(units)),pricingRevision:row.revision};
+  });
+  app.post<{Params:{slug:string}}>(prefix+'/products/:slug/honeymoon-estimate',{
+    schema:{params:slugParams,body:{type:'object',additionalProperties:false,required:['configuration','revision'],properties:{configuration:{type:'object',maxProperties:15},revision:{type:'integer',minimum:1}}}},config:rate,
+  },async request=>{
+    const row=await lookup(request.params.slug),input=object(request.body);
+    if(row.illustrative||!['open','inquiry'].includes(row.sales_status))throw new ApiError(404,'NOT_FOUND');
+    if(input.revision!==row.revision)throw new ApiError(409,'STALE_REVISION');
+    const h=await readHoneymoon(pool,row.id,row.revision);
+    if(!h)throw new ApiError(404,'NOT_FOUND');
+    return packageEstimate(h,object(input.configuration));
   });
   app.post<{Params:{slug:string}}>(prefix+'/products/:slug/daily-estimate',{
     schema:{params:slugParams,body:{type:'object',additionalProperties:false,required:['configuration','revision'],properties:{configuration:{type:'object',maxProperties:15},revision:{type:'integer',minimum:1}}}},config:rate,

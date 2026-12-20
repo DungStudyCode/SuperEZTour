@@ -7,7 +7,7 @@ import {moveByStep,reorderById} from './media/MediaSortController';
 import css from './TourEditorSections.module.css';
 
 type Kind='included'|'excluded'|'policy'|'faq';
-type Props={items:CatalogContent[];onChange:(items:CatalogContent[])=>void;locked:boolean;mode:'services'|'policy';revealInvalid?:boolean};
+type Props={items:CatalogContent[];onChange:(items:CatalogContent[])=>void;locked:boolean;mode:'services'|'policy';duplicatePolicy?:boolean;revealInvalid?:boolean};
 const services=[
   ['Xe riêng','전용 차량'],['Hướng dẫn viên','가이드'],['Khách sạn','호텔'],['Vé tham quan','입장권'],
   ['Bữa ăn','식사'],['Vé máy bay','항공권'],['Chi phí cá nhân','개인 경비'],['Bảo hiểm','보험'],
@@ -27,7 +27,7 @@ export function hasInvalidEditorContent(items:CatalogContent[]){
         (plainInvalid(item.headingVi)||plainInvalid(item.headingKo)))));
 }
 
-export function TourContentGroups({items,onChange,locked,mode,revealInvalid}:Props){
+export function TourContentGroups({items,onChange,locked,mode,revealInvalid,duplicatePolicy=false}:Props){
   const {t}=useLocale();
   const [expanded,setExpanded]=useState<string|null>();
   const [drag,setDrag]=useState<string>();
@@ -112,7 +112,7 @@ export function TourContentGroups({items,onChange,locked,mode,revealInvalid}:Pro
                 <button type="button" aria-label={t('Đưa xuống','아래로')} disabled={locked||index===group.length-1} onClick={()=>reorder(group,moveByStep(group,item.id,1))}><ArrowDown size={15}/></button>
                 {compact&&<button type="button" aria-label={t('Chuyển sang nhóm còn lại','다른 그룹으로 이동')} disabled={locked}
                   onClick={()=>move(item,kind==='included'?'excluded':'included')}><ArrowLeftRight size={15}/></button>}
-                {kind==='faq'&&<button type="button" aria-label={t('Sao chép','복제')} disabled={locked||items.length>=120}
+                {(kind==='faq'||duplicatePolicy&&kind==='policy')&&<button type="button" aria-label={t('Sao chép','복제')} disabled={locked||items.length>=120}
                   onClick={()=>insert(kind,undefined,item)}><Copy size={15}/></button>}
                 <button type="button" aria-label={t('Xóa mục','항목 삭제')} disabled={locked} onClick={()=>setRemove(item)}><Trash2 size={15}/></button>
               </div>

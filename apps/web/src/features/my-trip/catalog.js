@@ -76,8 +76,9 @@ async function evaluateItem(item, signal, currency, product) {
       const h=product.honeymoon;
       const stay=h.stays.find(x=>x.key===normalized.stayId),occasion=h.occasions.find(x=>x.key===normalized.occasionId);
       if(!stay||!occasion||normalized.adults!==2||normalized.childAges.length||normalized.coupleNotes?.length>h.maxLength)return {state:'NEEDS_REVIEW',coverUrl};
-      const amount=h.marketPrices?.[currency];
-      return {state:amount?'VALID':'QUOTE_REQUIRED',coverUrl,stay:stay.label,occasion:occasion.label,
+      const breakdown=h.marketPrices?.[currency]?await honeymoonEstimate(product,normalized,currency,signal):null;
+      const amount=breakdown?.total;
+      return {state:amount?'VALID':'QUOTE_REQUIRED',coverUrl,breakdown,stay:stay.label,occasion:occasion.label,
         ...(amount&&{money:{amount,currency},pricingRevision:product.revision})};
     }
     if(product.dailyTour){
@@ -158,4 +159,14 @@ async function evaluateItem(item, signal, currency, product) {
       coverUrl,
     };
 
+}
+
+export async function honeymoonEstimate(product,selection,currency,signal){
+  const {stayId,serviceDate,upgradeIds}=selection;
+  const response=await fetch('/api/v1/catalog/products/'+encodeURIComponent(product.slug)+'/honeymoon-estimate',{
+    method:'POST',headers:{'Content-Type':'application/json'},signal,
+    body:JSON.stringify({revision:product.revision,configuration:{stayId,serviceDate,upgradeIds,currency}})
+  });
+  if(!response.ok)throw new Error('Estimate unavailable');
+  return response.json();
 }

@@ -1,4 +1,5 @@
-import {WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from './WebsiteControls';
+import {ProductEditorHeader,ProductEditorNavigation} from './ProductEditorLayout';
+import {WebsiteChannels,WebsiteChecks} from './WebsiteControls';
 import {MediaScope} from './media/mediaQuery';
 import {Lifecycle} from './Lifecycle';
 import {GolfEditor} from './golf/Golf';
@@ -7,7 +8,7 @@ import {DailyTourEditor} from './daily-tour/DailyTour';
 import {MixedMediaOrder,mixedMediaItems,replaceKindOrder} from './media/MixedMediaOrder';
 import {adminMediaUrl} from './MediaLibrary';
 import {useEffect,useRef,useState} from 'react';
-import {Ellipsis} from 'lucide-react';
+
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {Link,Navigate,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {useSession} from '../../app/session';
@@ -52,6 +53,7 @@ function BasicEditor({item}:{item:CatalogDraft}){
      await cache.invalidateQueries();
    }catch(e){fail(e)}finally{setBusy(false)}
  }
+ const [tab,setTab]=useState(0);
  const fields={nameVi:'Tên tiếng Việt',nameKo:'한국어 상품명',summaryVi:'Mô tả tiếng Việt',summaryKo:'한국어 설명'};
  return <form ref={formRef} className="pad" onChange={()=>setEdited(true)} onSubmit={async event=>{
    event.preventDefault();
@@ -65,17 +67,21 @@ function BasicEditor({item}:{item:CatalogDraft}){
      await cache.invalidateQueries();
    }catch(e){fail(e)}finally{setBusy(false)}
  }}>
- <h1>{t('Chỉnh sửa','수정')} · {item.slug}</h1>
+ <ProductEditorHeader title={t(item.nameVi||item.nameKo||item.slug,item.nameKo||item.nameVi||item.slug)}
+   home={'/products/'+item.category} record={item} dirty={edited} disabled={busy}
+   save={()=>formRef.current?.requestSubmit()} inquiry={item.priceMode==='quote-only'||['spa-wellness','local-guides','private-transport'].includes(item.category)}
+   onAction={a=>a==='publish'?formRef.current?.requestSubmit(formRef.current.querySelector<HTMLButtonElement>('[data-publish]')!):void changeVisibility(a==='hide',a==='resume')}/>
+ <div className="pe-layout"><ProductEditorNavigation labels={[t('Thông tin sản phẩm','상품 정보'),t('Hiển thị website','웹사이트 노출')]} active={tab} select={setTab}
+   warnings={!item.nameVi||!item.nameKo?[0]:[]}/>
+ <div><div hidden={tab!==0} onInvalidCapture={()=>setTab(0)}>
  {Object.entries(fields).map(([key,label])=><label key={key} style={{display:'grid',marginBlock:12}}>{label}
  <textarea name={key} required={item.publication==='published'} defaultValue={item[key as keyof typeof fields]??''}/></label>)}
- <WebsiteBadges record={item}/>
+ </div><div hidden={tab!==1}>
  <WebsiteChannels value={placements} change={p=>{setPlacements(p);setEdited(true)}} locked={busy||item.publication==='archived'}/>
  <WebsiteChecks record={item} dirty={edited}/>
 
- <WebsiteActions record={item} dirty={edited} disabled={busy} inquiry={item.priceMode==='quote-only'||['spa-wellness','local-guides','private-transport'].includes(item.category)}
-  onAction={a=>a==='publish'?formRef.current?.requestSubmit(formRef.current.querySelector<HTMLButtonElement>('[data-publish]')!):void changeVisibility(a==='hide',a==='resume')}/>
+ </div></div></div>
  {Boolean(error)&&<ErrorMessage error={error}/>}
- <button disabled={busy||item.publication==='archived'}>{t('Lưu','저장')}</button>
  <button type="submit" data-publish="true" hidden disabled={busy||item.publication==='archived'}/>
  </form>
 }
@@ -176,7 +182,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
   const itineraryIssues=itineraryClientIssues.length?itineraryClientIssues:(error instanceof AdminError?error.fields.filter(field=>field.path==='itinerary'||field.path.startsWith('itinerary.')):[]);
   const [duplicating,setDuplicating]=useState(false);
   const [publishAction,setPublishAction]=useState<'publish'|'unpublish'|null>(null);
-  const [actionMenu,setActionMenu]=useState(false);
+
   const contentDirty=contentBaseline!==JSON.stringify(content);
   const itineraryDirty=itineraryBaseline!==JSON.stringify(itinerary);
   const dirty=baseline!==JSON.stringify(fields)||contentDirty||itineraryDirty||pricingDirty||coverChoice!==undefined||albumChanged||galleryDirty||videosDirty||placementDirty||stylesDirty||additionalDestinationsDirty;
@@ -361,27 +367,6 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     }catch(e){handleWriteError(e);setPublishAction(null);}
     finally{finishWrite();}
   }
-  const status=record?.publication==='archived'?t('Đã lưu trữ','보관됨'):record?.publication==='published'?t('Đã công khai','공개됨'):
-    record?.publication==='unpublished'?t('Đã gỡ công khai','비공개'):t('Nháp','초안');
-  const actions=<>
-    {record&&<button type="button" onClick={()=>setPreview(true)}>{t('Xem trước','미리 보기')}</button>}
-    <button form="product-editor-form" className="primary" disabled={saveBlocked}>{busy?t('Đang lưu…','저장 중…'):
-      record?.publication==='draft'?t('Lưu nháp','초안 저장'):t('Lưu thay đổi','변경 저장')}</button>
-    {record&&<WebsiteActions record={record} disabled={saveBlocked} dirty={dirty} inquiry={pricing.mode==='quote-only'}
-      onAction={action=>{
-        if(action==='hide')setPublishAction('unpublish');
-        else if(action==='publish'&&dirty)void persist(false,true);
-        else void togglePublication(action);
-      }}/>}
-    {record&&record.publication!=='archived'&&<div className={css.editorActionMenu}>
-      <button type="button" aria-label={t('Thao tác sản phẩm','상품 작업')} aria-expanded={actionMenu} onClick={()=>setActionMenu(!actionMenu)}><Ellipsis size={18}/></button>
-      {actionMenu&&<div className={css.editorActions} onKeyDown={e=>{if(e.key==='Escape')setActionMenu(false);}}>
-        {category==='private-tours'&&<button type="button" disabled={busy||dirty}
-          onClick={()=>{setActionMenu(false);setDuplicating(true);}}>{t('Nhân bản tour','투어 복제')}</button>}
-        {record.publication==='draft'&&<button type="button" disabled={busy||dirty} onClick={()=>{setActionMenu(false);setArchive(true);}}>{t('Lưu trữ sản phẩm','상품 보관')}</button>}
-      </div>}
-    </div>}
-  </>;
   const overviewCover=coverChoice===null?null:coverChoice?.url??record?.coverUrl;
   const handleAttachAssets=(assets:MediaAsset[])=>{
     setGallery(prev=>{
@@ -410,6 +395,8 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     pricing,pricingDirty,hasSavedPricing:Boolean(record?.pricing),savedPriceMode:record?.priceMode,
     savedPriceAmount:record?.priceAmount,contentItems:content,
   };
+  const visibility=record&&evaluateWebsiteVisibility({...readinessInput,publication:record.publication,salesStatus:record.salesStatus,placements,itineraryExceedsDuration,
+            hasStructuredItinerary:itinerary.days.some(day=>Boolean(day.titleVi.trim()&&day.titleKo.trim()))});
   const sections=[
     ['general','Tổng quan','개요'],['classification','Thông tin & phân loại','정보 및 분류'],
     ['finance','Quản lý giá','가격 관리'],['media','Hình ảnh & Video','이미지 및 영상'],['intro','Nội dung giới thiệu','소개 콘텐츠'],
@@ -418,26 +405,29 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
   ] as const;
   const activeSection=sections.find(([id])=>id===section);
   return <MediaScope.Provider value={{destination:fields.destination,category:category,ids:[...gallery,...videos].map(x=>x.assetId||x.url.match(/[a-f0-9]{64}/)?.[0]||'')}}><div className={tour?css.tourWorkspace:undefined}>
-    <div className={tour?css.tourHeader:undefined}>
-    <Link className={css.back} to={'/products/'+category} state={tour?location.state:undefined} onClick={event=>{
-      if(dirty&&!window.confirm(t('Rời trình chỉnh sửa và bỏ thay đổi chưa lưu?','저장하지 않은 변경 사항을 취소할까요?')))event.preventDefault();
-    }}>{tour?t('Về danh sách tour','투어 목록으로'):'Về danh sách '+categoryName(category).toLowerCase()}</Link>
-    <Heading action={tour?<div className="actions">{actions}</div>:record&&<button type="button" onClick={()=>setPreview(true)}>{t('Xem nội dung đã lưu','저장된 콘텐츠 미리 보기')}</button>}
-      title={record?.nameVi||record?.nameKo||'Hồ sơ '+categoryName(category).toLowerCase()}
-      subtitle={status}/>
-    {tour&&record&&<WebsiteBadges record={record}/>}
-    {tour&&dirty&&<p className="muted">{t('Thay đổi chưa lưu','저장하지 않은 변경 사항')}</p>}
+    <ProductEditorHeader home={'/products/'+category} listState={location.state}
+      title={t(fields.nameVi||fields.nameKo,fields.nameKo||fields.nameVi)||categoryName(category)}
+      archive={()=>setArchive(true)} publishDisabled={!visibility?.isEligibleToPublish}
+      record={record||{}} dirty={dirty} disabled={saveBlocked} inquiry={pricing.mode==='quote-only'}
+      preview={record?()=>setPreview(true):undefined}
+      save={()=>document.querySelector<HTMLFormElement>('#product-editor-form')?.requestSubmit()}
+      extra={record&&record.publication!=='archived'&&<button type="button" disabled={busy||dirty}
+        onClick={()=>setDuplicating(true)}>{t('Nhân bản sản phẩm','상품 복제')}</button>}
+      onAction={record?action=>{
+        if(action==='hide')setPublishAction('unpublish');
+        else if(action==='publish'&&dirty)void persist(false,true);
+        else void togglePublication(action);
+      }:undefined}/>
     {error instanceof AdminError&&error.status===429&&<p role="alert" className={css.error}>
       {retrySeconds>0?t(`Bạn có thể thử lưu lại sau ${retrySeconds} giây. Dữ liệu đang nhập được giữ nguyên.`,
         `${retrySeconds}초 후 다시 저장할 수 있습니다. 입력한 내용은 유지됩니다.`):
         t('Bạn có thể thử lưu lại. Dữ liệu đang nhập được giữ nguyên.','다시 저장할 수 있습니다. 입력한 내용은 유지됩니다.')}
     </p>}
-    </div>
-    <div className={tour?css.editorColumns:undefined}>
-    {tour&&<nav className={css.editorNav} aria-label={t('Các nhóm chỉnh sửa','편집 항목')}>
-      {sections.map(([key,vi,ko])=>
-        <button key={key} type="button" aria-pressed={section===key} onClick={()=>setSection(key)}>{t(vi,ko)}</button>)}
-    </nav>}
+    <div className="pe-layout">
+    <ProductEditorNavigation labels={sections.map(([,vi,ko])=>t(vi,ko))}
+      active={sections.findIndex(([key])=>key===section)} select={i=>setSection(sections[i][0])}
+      warnings={[!fields.nameVi||!fields.nameKo||validationMessage?1:-1,pricingIssues.length?2:-1,
+        !overviewCover?3:-1,introIssues&&Object.keys(introIssues).length?4:-1,itineraryIssues.length?5:-1]}/>
     <div className={tour?css.editorMain:undefined}>
     <Panel title={tour&&activeSection?t(activeSection[1],activeSection[2]):t('Thông tin sản phẩm','상품 정보')}>
       {record?.coverUrl&&!tour&&
@@ -471,8 +461,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
         </div>}
         {tour&&section==='general'&&overview}
         {tour&&section==='website'&&record&&<TourWebsiteDistribution
-          visibility={evaluateWebsiteVisibility({...readinessInput,publication:record.publication,salesStatus:record.salesStatus,placements,itineraryExceedsDuration,
-            hasStructuredItinerary:itinerary.days.some(day=>Boolean(day.titleVi.trim()&&day.titleKo.trim()))})}
+          visibility={visibility!}
           completeness={evaluateProductCompleteness({...readinessInput,destination:fields.destination,styles:tourStyles,videos})}
           destination={getDestinationLabel(fields.destination,locale)} slug={record.slug} dirty={dirty}
           productId={record.id} status={websiteStatus.data} statusError={websiteStatus.isError} retry={()=>void websiteStatus.refetch()}
@@ -551,9 +540,9 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
         {record.content?.map(item=><section key={item.id}>{item.headingKo&&<h4>{item.headingKo}</h4>}<p>{item.bodyKo}</p></section>)}
       </article>
     </Modal>}
-    {archive&&<Modal title="Lưu trữ nháp" description="Hồ sơ vẫn được giữ trong Catalog." close={()=>setArchive(false)}>
-      <div className="actions"><button onClick={()=>setArchive(false)}>Hủy</button>
-        <button className="danger" disabled={busy} onClick={()=>void persist(true)}>Xác nhận</button></div>
+    {archive&&<Modal title={t('Lưu trữ nháp','초안 보관')} description={t('Hồ sơ vẫn được giữ trong Catalog.','상품은 카탈로그에 보관됩니다.')} close={()=>setArchive(false)}>
+      <div className="actions"><button onClick={()=>setArchive(false)}>{t('Hủy','취소')}</button>
+        <button className="danger" disabled={busy} onClick={()=>void persist(true)}>{t('Xác nhận','확인')}</button></div>
     </Modal>}
     {publishAction&&record&&<Modal
       title={publishAction==='publish'?t('Công khai sản phẩm','상품 공개'):t('Gỡ công khai sản phẩm','상품 비공개 전환')}

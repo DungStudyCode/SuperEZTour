@@ -1,5 +1,6 @@
+import {ProductEditorHeader,ProductEditorNavigation} from '../ProductEditorLayout';
 import {useLocation as useGridLocation} from 'react-router-dom';
-import {WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
+import {WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
 import {MediaScope} from '../media/mediaQuery';
 import { MixedMediaOrder, mixedMediaItems, replaceKindOrder } from '../media/MixedMediaOrder';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -177,22 +178,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
   const [leaveConfirm, setLeaveConfirm] = useState(false);
   const [archiveConfirm, setArchiveConfirm] = useState(false);
   const [publishConfirm, setPublishConfirm] = useState<'publish' | 'unpublish' | null>(null);
-  const headerRef = useRef<HTMLElement>(null);
   const pendingWrite = useRef(false);
-
-  useLayoutEffect(() => {
-    const header = headerRef.current;
-    const workspace = header?.parentElement;
-    if (!header || !workspace) return;
-
-    const updateNavOffset = () => {
-      workspace.style.setProperty('--accommodation-header-height', `${header.getBoundingClientRect().height}px`);
-    };
-    updateNavOffset();
-    const observer = new ResizeObserver(updateNavOffset);
-    observer.observe(header, { box: 'border-box' });
-    return () => observer.disconnect();
-  }, []);
 
   const contentDirty = contentBaseline !== JSON.stringify(content);
   const galleryDirty = JSON.stringify(gallery) !== JSON.stringify(galleryBaseline);
@@ -217,33 +203,16 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
   }, [dirty]);
 
   const effectiveCover = coverChoice === undefined ? (record?.coverUrl ?? null) : (coverChoice?.url ?? null);
-  const destinationLabel = (slug: string) => {
-    const found = DESTINATIONS.find(([id]) => id === slug);
-    return found ? t(found[1], found[2]) : slug;
-  };
-  const propertyTypeLabel = (code: string) => {
-    const found = PROPERTY_TYPES.find(([id]) => id === code);
-    return found ? t(found[1], found[2]) : '';
-  };
-
+  const hasAttachedMedia = Boolean(
+                effectiveCover ||
+                gallery.length > 0 ||
+                videos.length > 0 ||
+                rooms.some(r => Boolean(r.coverUrl) || r.gallery.length > 0 || r.videos.length > 0),
+              );
   const displayTitle = t(
     fields.nameVi.trim() || fields.nameKo.trim() || fields.slug.trim() || 'Cơ sở lưu trú mới',
     fields.nameKo.trim() || fields.nameVi.trim() || fields.slug.trim() || '새 숙소',
   );
-
-  const pubLabel = record?.publication === 'published'
-    ? t('Công khai', '공개')
-    : record?.publication === 'unpublished'
-      ? t('Đã gỡ', '비공개')
-      : record?.publication === 'archived'
-        ? t('Lưu trữ', '보관')
-        : t('Nháp', '초안');
-
-  const salesLabel = record?.salesStatus === 'open'
-    ? t('Mở bán', '판매 중')
-    : record?.salesStatus === 'closed'
-      ? t('Đóng bán', '판매 종료')
-      : t('Liên hệ báo giá', '견적 문의');
 
   async function save(archiving = false,publishNow=false) {
     if (pendingWrite.current) return;
@@ -492,80 +461,12 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
 
   return (
     <MediaScope.Provider value={{destination:fields.destination,category:'accommodation',ids:[...gallery,...videos].map(x=>x.assetId||x.url.match(/[a-f0-9]{64}/)?.[0]||'')}}><div className={css.workspace}>
-      <header ref={headerRef} className={css.stickyHeader}>
-        <div className={css.headerTopBar}>
-          <button type="button" className={css.backBtn} onClick={handleBack}>
-            <ArrowLeft size={15} /> {t('Quay lại danh sách lưu trú', '숙소 목록으로 돌아가기')}
-          </button>
-          <div className={css.saveState}>
-            {dirty && (
-              <span className={css.dirtyBadge}>
-                {t('Có thay đổi chưa lưu', '저장되지 않은 변경사항 있음')}
-              </span>
-            )}
-            {!dirty && savedNotice && (
-              <span className={css.savedBadge}>
-                {t('Đã lưu thay đổi', '변경사항이 저장되었습니다')}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className={css.headerMain}>
-          <div className={css.identity}>
-            <div className={css.headerThumb}>
-              {effectiveCover ? (
-                <img src={adminMediaUrl(effectiveCover)} alt="" />
-              ) : (
-                <Building2 size={22} aria-hidden="true" />
-              )}
-            </div>
-            <div className={css.identityText}>
-              <div className={css.titleRow}>
-                <h1>{displayTitle}</h1>
-                <WebsiteBadges record={record||{}}/>
-              </div>
-              <div className={css.metaRow}>
-                {extended.propertyType && (
-                  <span className={css.metaChip}>
-                    <Building2 size={13} /> {propertyTypeLabel(extended.propertyType)}
-                  </span>
-                )}
-                {extended.starRating && (
-                  <span className={css.starChip}>
-                    <Star size={13} fill="currentColor" /> {extended.starRating}{t(' sao', '성')}
-                  </span>
-                )}
-                {fields.destination && (
-                  <span className={css.metaChip}>
-                    <MapPin size={13} /> {destinationLabel(fields.destination)}
-                    {extended.district ? ` · ${extended.district}` : ''}
-                  </span>
-                )}
-                {fields.slug && <span className={css.metaChip}>/{fields.slug}</span>}
-              </div>
-            </div>
-          </div>
-
-          <div className={css.headerActions}>
-            {record?.publication === 'published' ? (
-              <a
-                className="link-button"
-                href={'/marketplace/products/' + encodeURIComponent(record.slug)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <ExternalLink size={15} /> {t('Xem trước Customer Website', '고객 웹사이트 보기')}
-              </a>
-            ) : (
-              <a className="link-button" aria-disabled={!record || dirty}
-                href={record && !dirty ? '/admin/products/accommodation/' + record.id + '/preview?lang=' + locale : undefined}
-                title={dirty ? t('Lưu thay đổi trước khi xem dữ liệu đã lưu', '저장 후 미리 볼 수 있습니다.') : undefined}
-                target="_blank" rel="noopener noreferrer">
-                <Eye size={15} /> {t('Xem trước', '미리보기')}
-              </a>
-            )}
-            <WebsiteActions record={record||{}} inquiry displayOnly={extended.mediaRightsStatus==='demo-licensed'} dirty={dirty}
+      <ProductEditorHeader home="/products/accommodation" back={handleBack} title={displayTitle}
+        record={record||{}} inquiry displayOnly={extended.mediaRightsStatus==='demo-licensed'} dirty={dirty}
+        notice={savedNotice?t('Đã lưu thay đổi','변경사항이 저장되었습니다'):undefined}
+        preview={record&&!dirty?'/admin/products/accommodation/'+record.id+'/preview?lang='+locale:undefined}
+        publishDisabled={!fields.destination||(hasAttachedMedia&&extended.mediaRightsStatus==='unverified')} archive={()=>setArchiveConfirm(true)}
+        saveDisabled={saveDisabled} save={()=>void save(false)}
               disabled={locked||mediaUploads>0} onAction={a=>{
                 if(a==='hide')setPublishConfirm('unpublish');
                 else if(a==='publish'){
@@ -573,47 +474,14 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
                   else void runPublication('publish');
                 }else void changeSales();
               }}/>
-            <button
-              type="button"
-              className={css.primarySaveBtn}
-              disabled={saveDisabled}
-              onClick={() => void save(false)}
-            >
-              <Save size={15} />
-              {busy
-                ? t('Đang lưu…', '저장 중…')
-                : record
-                  ? t('Lưu thay đổi', '변경사항 저장')
-                  : t('Tạo cơ sở lưu trú', '숙소 생성')}
-            </button>
-          </div>
-        </div>
-      </header>
-
       {Boolean(error) && <div style={{ marginBottom: 14 }}><ErrorMessage error={error} /></div>}
 
       {/* Two-Column Workspace */}
-      <div className={css.columns}>
-        <nav className={css.sideNav} aria-label={t('Danh mục quản lý lưu trú', '숙소 관리 메뉴')}>
-          {navItems.map(item => {
-            const Icon = item.icon;
-            const active = activeModule === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={css.navButton}
-                aria-current={active ? 'page' : undefined}
-                onClick={() => setActiveModule(item.id)}
-              >
-                <span className={css.navLabel}>
-                  <Icon size={16} aria-hidden="true" />
-                  <span>{item.label}</span>
-                </span>
-              </button>
-            );
-          })}
-        </nav>
+      <div className="pe-layout">
+        <ProductEditorNavigation labels={navItems.map(x=>x.label)} active={navItems.findIndex(x=>x.id===activeModule)}
+          icons={navItems.map(({icon:Icon})=><Icon size={16}/>)} select={i=>setActiveModule(navItems[i].id)}
+          warnings={navItems.flatMap((x,i)=>x.id==='media'&&!effectiveCover||i===0&&(!fields.nameVi||!fields.nameKo||!fields.destination)?[i]:[])}/>
+
 
         <div className={css.mainArea}>
           {/* Module 1: Thông tin & phân loại */}
@@ -633,13 +501,23 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
 
               <div className={css.formGrid}>
                 <label className={css.field}>
+                  {t('Tên khách sạn / resort (KO) *','호텔 / 리조트명 (KO) *')}
+                  <input disabled={locked}
+                    aria-invalid={!fields.nameKo.trim()}
+                    value={fields.nameKo}
+                    onChange={e=>setFields(prev=>({...prev,nameKo:e.target.value}))}/>
+                  {!fields.nameKo.trim()&&<small role="alert">{t('Cần bổ sung để công khai.','공개에 필요한 항목입니다.')}</small>}
+                </label>
+                <label className={css.field}>
                   {t('Tên khách sạn / resort (VI) *', '호텔 / 리조트명 (VI) *')}
                   <input
                     disabled={locked}
+                    aria-invalid={!fields.nameVi.trim()}
                     value={fields.nameVi}
                     placeholder={t('VD: InterContinental Danang Sun Peninsula Resort', '예: 인터컨티넨탈 다낭 리조트')}
                     onChange={e => setFields(prev => ({ ...prev, nameVi: e.target.value }))}
                   />
+                  {!fields.nameVi.trim()&&<small role="alert">{t('Cần bổ sung để công khai.','공개에 필요한 항목입니다.')}</small>}
                 </label>
                 <label className={css.field}>
                   {t('Đường dẫn tự động', '자동 생성 주소')}
@@ -655,6 +533,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
                   {t('Điểm đến *', '여행지 *')}
                   <select
                     disabled={locked}
+                    aria-invalid={!fields.destination.trim()}
                     value={fields.destination}
                     onChange={e => setFields(prev => ({ ...prev, destination: e.target.value }))}
                   >
@@ -663,6 +542,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
                       <option key={id} value={id}>{t(vi, ko)}</option>
                     ))}
                   </select>
+                  {!fields.destination.trim()&&<small role="alert">{t('Cần bổ sung để công khai.','공개에 필요한 항목입니다.')}</small>}
                 </label>
                 <label className={css.field}>
                   {t('Loại hình lưu trú', '숙소 유형')}
@@ -991,21 +871,13 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
               record={record}
               fields={fields}
               coverUrl={effectiveCover}
-              hasAttachedMedia={Boolean(
-                effectiveCover ||
-                gallery.length > 0 ||
-                videos.length > 0 ||
-                rooms.some(r => Boolean(r.coverUrl) || r.gallery.length > 0 || r.videos.length > 0),
-              )}
+              hasAttachedMedia={hasAttachedMedia}
               mediaRightsStatus={extended.mediaRightsStatus ?? 'verified'}
               onMediaRightsChange={mediaRightsStatus => setExtended(prev => ({ ...prev, mediaRightsStatus }))}
               placements={placements}
               onPlacementsChange={setPlacements}
               dirty={dirty}
               locked={locked}
-              onPublish={() => setPublishConfirm('publish')}
-              onUnpublish={() => setPublishConfirm('unpublish')}
-              onArchive={() => setArchiveConfirm(true)}
             />
           )}
         </div>

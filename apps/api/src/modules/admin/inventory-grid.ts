@@ -39,7 +39,7 @@ function prices(r:Data,kind:string,policy:CurrencyPolicy|null){
       continue;
     }
     const candidates:Data[]=daily?daily.tiers.filter((t:Data)=>t.active!==false&&t.role==='adult').map((t:Data)=>t.price):
-      couple?[couple]:(course?offers:[{}]).map((pkg:Data)=>{
+      couple?(r.stays??[]).filter((s:Data)=>s.active!==false).map((s:Data)=>s.price??couple):(course?offers:[{}]).map((pkg:Data)=>{
         const m=r.markets?.[pkg.key??''];
         const value=course?pkg.price?.amount:r.price_amount;
         return {amount:m?.vnd??(r.price_currency==='VND'?value:null),manualKrw:m?.krw??(r.price_currency==='KRW'?value:null),
@@ -110,7 +110,7 @@ export async function inventoryGrid(db:Pick<PoolClient,'query'>,q:InventoryQuery
     a.profile->>'propertyType' property_type,nullif(a.profile->>'starRating','')::int stars,
     CASE WHEN jsonb_typeof(a.profile->'propertyAmenities')='array' THEN jsonb_array_length(a.profile->'propertyAmenities') END amenities,
     t.configuration,jsonb_array_length(i.days) days,
-    d.document->'dailyTour' daily,g.document->'course' course,h.document->'price' couple,
+    d.document->'dailyTour' daily,g.document->'course' course,h.document->'price' couple,h.document->'stays' stays,
     CASE WHEN h.product_id IS NOT NULL THEN jsonb_build_object('days',h.document->'days','stays',h.document->'stays','includes',h.document->'includes','excludes',h.document->'excludes','policies',h.document->'policies','faq',h.document->'faq') END honey,
     coalesce(d.product_id,g.product_id,h.product_id) IS NOT NULL managed,
     (SELECT jsonb_object_agg(package_key,jsonb_build_object('vnd',sale_vnd,'krw',manual_krw,'method',method,'source',source_currency))

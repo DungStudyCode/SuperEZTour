@@ -1,4 +1,4 @@
-import {WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
+import {WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
 import {TimePicker} from '../../../../../../packages/ui/TimePicker';
 import {
   AlertCircle,
@@ -513,9 +513,6 @@ export function WebsiteModule({
   onPlacementsChange,
   dirty,
   locked,
-  onPublish,
-  onUnpublish,
-  onArchive,
 }:{
   record?:CatalogDraft;
   fields:{slug:string;destination:string;nameVi:string;nameKo:string;summaryVi:string;summaryKo:string;overviewVi:string;overviewKo:string};
@@ -527,9 +524,6 @@ export function WebsiteModule({
   onPlacementsChange:(next:string[])=>void;
   dirty:boolean;
   locked:boolean;
-  onPublish:()=>void;
-  onUnpublish:()=>void;
-  onArchive:()=>void;
 }){
   const {t}=useLocale();
   const isMediaRightsBlocked=mediaRightsStatus==='unverified'&&hasAttachedMedia;
@@ -614,23 +608,6 @@ export function WebsiteModule({
         </div>
       )}
 
-      {record&&(
-        <>
-          <hr className={css.divider}/>
-          <div className={css.actionRow}>
-            {record.publication==='draft'&&(
-              <button
-                type="button"
-                className={css.dangerBtn}
-                disabled={locked}
-                onClick={onArchive}
-              >
-                <Archive size={15}/> {t('Lưu trữ nháp','초안 보관')}
-              </button>
-            )}
-          </div>
-        </>
-      )}
     </section>
   </>;
 }

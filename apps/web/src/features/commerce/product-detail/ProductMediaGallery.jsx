@@ -9,7 +9,7 @@ export function DemoDialog({ dialogRef, label, closeLabel, wide, onClose, childr
   </dialog>;
 }
 
-function ProductMedia({ media, alt, Image, resolveMedia, lazy, tr }) {
+export function ProductMedia({ media, alt, Image, resolveMedia, lazy, tr }) {
   const [failed, setFailed] = useState(false);
   if (media.kind === 'video') {
     const url = resolveMedia(media.url);

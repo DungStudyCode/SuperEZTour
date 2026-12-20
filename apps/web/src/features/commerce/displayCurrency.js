@@ -53,7 +53,7 @@ export function estimateContext(locale,id,key){
  return {displayCurrency:displayCurrency(locale),rateRevision:policy?.revision??0,marketVersion:offer(id,key)?.version??0};
 }
 export function convertedItem(item,money,locale){
- if(item.configuration?.tierCounts)return money;
+ if(item.configuration?.tierCounts||item.configuration?.stayId)return money;
  const units=item.categoryId==='private-tours'?money.units??1:tripUnits(item);
  return priceForMarket(money,displayCurrency(locale),policy,offer(item.productId,item.categoryId==='golf'?item.configuration.packageId:''),units);
 }

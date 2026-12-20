@@ -1,6 +1,7 @@
-import {WebsiteActions,WebsiteBadges,WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
+import {ProductEditorHeader,ProductEditorNavigation,copyDocument,useCopySource} from '../ProductEditorLayout';
+import {WebsiteChannels,PublicationChecklist,usePublicationCheck} from '../WebsiteControls';
 import {MediaScope} from '../media/mediaQuery';
-import {ExtraActions} from '../Lifecycle';
+
 import {MarketFields,type Market} from '../MarketPricing';
 import {ArrowLeft,ArrowRight,Car,ChevronDown,ChevronRight,CheckCircle2,Club,Copy,Eye,EyeOff,FileText,Flag,Footprints,Globe,House,Images,Info,LayoutGrid,LockKeyhole,MapPin,Maximize2,Moon,Pencil,Plus,RefreshCw,Save,Search,Shirt,ShoppingBag,ShowerHead,Star,Tags,Trash2,Utensils,X} from 'lucide-react';
 import {useEffect,useState,useRef} from 'react';
@@ -49,10 +50,20 @@ function StatusOptions(){const {locale}=useLocale();return <>{Object.entries(sta
 
 export function GolfEditor({id}:{id?:string}){
  const {api}=useSession();
- const data=useQuery({queryKey:['golf',id],enabled:!!id,queryFn:({signal})=>api.get<RecordData>(path+'/'+id,'golf',signal),refetchOnWindowFocus:false});
- if(id&&data.isPending)return <StateView kind="loading"/>;
+ const copy=useCopySource(id),source=id||copy;
+ const data=useQuery({queryKey:['golf',source],enabled:!!source,queryFn:({signal})=>api.get<RecordData>(path+'/'+source,'golf',signal),refetchOnWindowFocus:false});
+ if(source&&data.isPending)return <StateView kind="loading"/>;
  if(data.isError)return <ErrorMessage error={data.error}/>;
+ if(copy&&data.data)return <GolfCopy key={copy} source={data.data}/>;
  return <Editor initial={data.data??fresh()}/>
+}
+function GolfCopy({source}:{source:RecordData}){
+ const [initial]=useState(()=>{
+   const document=copyDocument(source.document);
+   for(const deal of document.course.packages){deal.key=uid();if(deal.market)deal.market.version=0}
+   return {...fresh(),document};
+ });
+ return <Editor initial={initial} copied/>
 }
 function part(target:RecordData,source:RecordData,tab:number){
  const d=target.document,s=source.document;
@@ -64,12 +75,14 @@ function part(target:RecordData,source:RecordData,tab:number){
  if(tab===5){target.publication=source.publication;d.placements=s.placements}
  return structuredClone(target);
 }
-function Editor({initial}:{initial:RecordData}){
+function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
  const {api}=useSession(),{locale:l,t}=useLocale(),go=useNavigate(),cache=useQueryClient();
  const location=useLocation();
  const [row,set]=useState(()=>structuredClone(initial)),[tab,step]=useState<number>(location.state?.tab??0),[busy,lock]=useState(false),[message,say]=useState(''),[error,report]=useState<unknown>();
- const [dirty,mark]=useState(false),[profits,calc]=useState<(number|null)[]>([]);
+ const [dirty,mark]=useState(copied),[profits,calc]=useState<(number|null)[]>([]);
  const d=row.document,c=d.course,f=c.facts,loc=c.location;
+ const checkPublication=usePublicationCheck(row,'golf',d,undefined,true);
+ const invalid=checkPublication.result?.issues??[];
  const tabs=[t('Thông tin chung','기본 정보'),t('Hình ảnh','사진'),t('Tiện ích','편의시설'),t('Gói dịch vụ & Giá','패키지·요금'),t('Chính sách','정책'),t('Hiển thị website','웹사이트 노출')];
  const note=()=>{set({...row});mark(true);say('');report(null)};
  const [term,search]=useState(''),[pic,show]=useState<Photo>(),[checked,check]=useState(false);
@@ -178,12 +191,14 @@ function Editor({initial}:{initial:RecordData}){
  const min=Math.min(...c.packages.filter(p=>p.active&&p.price.amount).map(p=>p.price.amount!));
  const info=t('Thông tin chung','기본 정보'),policy=t('Nội dung','내용');
  return <MediaScope.Provider value={{destination:d.destination,category:'golf',ids:d.gallery.map(x=>x.id)}}><div className="ag ag-editor">
- <div className="ag-head"><Link to={home} title={t('Danh sách Golf','목록')}><ArrowLeft size={19}/></Link>
- <h2>{d.name[l]||t('Thêm sân Golf','골프장 추가')}</h2>
- <WebsiteBadges record={row}/>
- <WebsiteActions record={row} disabled={busy} dirty={dirty} onAction={a=>void save(false,a)}/>
- {row.id&&<a href={preview(row.id,l)} target="_blank" rel="noreferrer"><Eye size={16}/>{dirty?t('Xem bản đã lưu','저장본 미리보기'):t('Xem trước','미리보기')}</a>}</div>
- <nav>{tabs.map((x,i)=>{const Icon=icons[i];return <button key={x} aria-current={tab===i?'step':undefined} onClick={()=>change(i)}><Icon size={17}/>{x}</button>})}</nav>
+ <ProductEditorHeader home={home} title={d.name[l]||d.name.vi||d.name.ko||t('Thêm sân Golf','골프장 추가')}
+    duplicate={row.id?home+'/new?copy='+row.id:undefined}
+    record={row} disabled={busy} dirty={dirty} preview={row.id?preview(row.id,l):undefined}
+    saveDisabled={!dirty&&!!row.id} save={()=>void save()} publishDisabled={checkPublication.loading||checkPublication.error||!!issues.length||!!invalid.length}
+    onAction={a=>void save(false,a)}/>
+ <div className="pe-layout">
+ <ProductEditorNavigation labels={tabs} active={tab} select={step} warnings={issues.map(([i])=>i)}
+   icons={icons.map(Icon=><Icon size={16}/>)}/>
  <fieldset disabled={busy}>
  {tab===0&&<div className="ag-overview">
  <div><section><h3><Flag/>{t('Hồ sơ sân Golf','골프장 정보')}</h3>{bi(t('Tên sân','골프장명'),d.name,false,true)}
@@ -258,13 +273,13 @@ function Editor({initial}:{initial:RecordData}){
  </section><section><h3><CheckCircle2/>{t('Kiểm tra trước khi xuất bản','게시 전 확인')}</h3>
  {issues.length?issues.map(([i,label])=><button className="ag-issue" key={label} onClick={()=>{check(true);change(i)}}>{label}<ChevronRight size={16}/></button>):<p className="ag-good">{t('Đã đủ thông tin bắt buộc','필수 정보 입력 완료')}</p>}
  <WebsiteChannels value={d.placements} locked={busy} change={values=>{d.placements=values;note()}}/>
- <WebsiteChecks kind="golf" record={row} document={d}/>
+ <PublicationChecklist check={checkPublication}/>
  {dirty&&<small>{t('Lưu để cập nhật bản xem trước.','저장 후 미리보기에 반영됩니다.')}</small>}</section></div>}
- </fieldset>
+ </fieldset></div>
  <footer>{!!error&&<div role="alert">{error instanceof AdminError&&error.status===409?t('Dữ liệu đã thay đổi. Tải lại trước khi lưu.','상품이 수정되었습니다. 새로고침하세요.'):error instanceof AdminError&&error.status===422?t('Kiểm tra tên, mô tả và địa chỉ song ngữ, thông số, ảnh bìa, tiện ích trùng và giá gói.','언어별 상품 정보, 주소, 코스 정보, 대표 사진, 중복 시설 및 금액을 확인하세요.'):<ErrorMessage error={error}/>}</div>}
  <div className="ag-row"><button onClick={()=>tab?change(tab-1):(!dirty||confirm(warn))&&go(home)}><ArrowLeft size={16}/>{t('Quay lại','이전')}</button>
  <span role="status">{busy?t('Đang xử lý…','처리 중…'):message|| (dirty?t('Chưa lưu','저장 필요'):'')}</span>
  {tab<5&&<button onClick={()=>change(tab+1)}>{t('Tiếp tục','다음')}<ArrowRight size={16}/></button>}
  {row.id&&tab!==5&&<button disabled={!changedHere||busy} onClick={()=>save(true)}>{t("Lưu mục này","이 항목 저장")}</button>}
- <button className="ag-save" disabled={busy||(!dirty&&!!row.id)} onClick={()=>save()}><Save size={16}/>{t('Lưu thay đổi','변경 저장')}</button></div></footer></div></MediaScope.Provider>
+</div></footer></div></MediaScope.Provider>
 }

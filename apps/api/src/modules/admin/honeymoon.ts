@@ -1,9 +1,10 @@
-import {validateSale,currencyPolicy} from '../catalog/currency.ts';
+import {currencyPolicy} from '../catalog/currency.ts';
+import {publicPackage,validatePackagePrices,packageEstimate} from '../catalog/honeymoon.ts';
 import {randomUUID} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import type {PoolClient} from 'pg';
 import {ApiError} from '../../shared/errors.ts';
-import {object,text,key} from '../catalog/daily-tour.ts';
+import {object,text,key,number} from '../catalog/daily-tour.ts';
 import {honeymoonDocument,fail} from '../catalog/honeymoon.ts';
 
 type DB=Pick<PoolClient,'query'>;
@@ -22,9 +23,9 @@ export async function packageRead(db:DB,id:string,preview=false){
   if(!document)throw new ApiError(409,'PRODUCT_CHANGED');
   if(!preview){
     const {rows}=await db.query('SELECT placement FROM superez_catalog.product_placements WHERE product_id=$1',[id]);
-    return {id,productCode:r.productCode,slug,revision,publication,salesStatus,document:{...document,placements:rows.map(r=>r.placement)}};
+    return {id,productCode:r.productCode,slug,revision,publication,salesStatus,document:{...document,...(document.derivedPrice?{price:null}:{}),placements:rows.map(r=>r.placement)}};
   }
-  const honeymoon=honeymoonDocument(document,false);
+  const honeymoon=publicPackage(honeymoonDocument(document,false),await currencyPolicy(db));
   return {id,productCode:r.productCode,slug,revision,salesStatus,categoryId:r.category_id,destinationIds:[honeymoon.destination],name:honeymoon.name,honeymoon};
 }
 export function decodePackage(raw:unknown){
@@ -39,11 +40,13 @@ export function decodePackage(raw:unknown){
 export async function preparePackage(db:PoolClient,raw:unknown){
   const x=decodePackage(raw),input=object(x.document),publication=text(x.publication,'publication'),sales=text(x.salesStatus,'salesStatus');
   if(!['published','unpublished','draft'].includes(publication)||!['open','inquiry','closed'].includes(sales))fail('publication');
-  if(input.price)input.price=validateSale(input.price,await currencyPolicy(db),'price');
+  const policy=await currencyPolicy(db);
   const d=honeymoonDocument(input,publication==='published');
+  validatePackagePrices(d,policy);
+  if(publication==='published'&&!d.price&&!d.quoteOnly&&(!x.id||Object.hasOwn(input,'quoteOnly')))fail('price');
   const placements=input.placements??['marketplace','destination'];
-  if(!Array.isArray(placements)||placements.length>2||placements.some(p=>!['marketplace','destination'].includes(p))||new Set(placements).size!==placements.length)fail('placements');
-  const document={...d,placements,supplier:text(input.supplier,'supplier'),internal:text(input.internal,'internal',4000)};
+  if(!Array.isArray(placements)||placements.length>3||placements.some(p=>!['marketplace','destination','homepage'].includes(p))||new Set(placements).size!==placements.length)fail('placements');
+  const document={...d,derivedPrice:!input.price&&!!d.price,placements,costVnd:input.costVnd==null?null:number(input.costVnd,'costVnd'),supplier:text(input.supplier,'supplier'),internal:text(input.internal,'internal',4000)};
   const id=x.id?text(x.id,'id'):randomUUID();
   if(!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))fail('id');
   if(!(await db.query('SELECT id FROM superez_catalog.destinations WHERE id=$1',[d.destination])).rowCount)fail('destination');
@@ -55,7 +58,8 @@ export async function savePackage(db:PoolClient,actor:string,raw:unknown){
   const {x,id,input,publication,sales,d,document}=await preparePackage(db,raw);
   if(x.id){
     const {rows:[old]}=await db.query(base+' AND p.id=$1 FOR UPDATE OF p',[id]);
-    if(old?.document?.price&&!Object.hasOwn(input,'price'))fail('price');
+    if(old?.document?.price&&(!Object.hasOwn(input,'price')&&!d.price||publication==='published'&&!d.price&&!d.quoteOnly))fail('price');
+    if(publication==='published'&&!d.price&&!d.quoteOnly&&old?.publication!=='published')fail('price');
     if(!old||(!old.document&&(!x.legacy||publication!=='published'))||old.revision!==x.revision)throw new ApiError(409,'STALE_REVISION');
   }else{
     const slug=x.slug?key(x.slug,'slug'):'honeymoon-'+id;
@@ -73,14 +77,25 @@ export async function savePackage(db:PoolClient,actor:string,raw:unknown){
     price_group_size=CASE WHEN $17 THEN NULL ELSE price_group_size END,
     cover_url=$11,cover_alt_ko=$12,cover_alt_vi=$13,service_format='multi-day',duration_minutes=$14,duration_nights=$15,service_mode='package' WHERE id=$1 RETURNING revision`,
     [id,d.name.ko||null,d.name.vi||null,d.summary.ko||null,d.summary.vi||null,d.overview.ko||null,d.overview.vi||null,d.destination,publication,sales,
-      cover?prefix+cover.id:null,cover?.alt.ko||null,cover?.alt.vi||null,d.days.length*1440||null,d.nights,d.price?.amount??null,Object.hasOwn(input,'price')]);
+      cover?prefix+cover.id:null,cover?.alt.ko||null,cover?.alt.vi||null,d.days.length*1440||null,d.nights,publicPackage(d,await currencyPolicy(db)).marketPrices?.VND??d.price?.amount??null,!!d.price||Object.hasOwn(input,'price')]);
   const previous=await db.query('SELECT id,asset_id,url,position,kind,alt_ko,alt_vi,caption_ko,caption_vi FROM superez_catalog.product_media WHERE product_id=$1 ORDER BY position',[id]);
   await db.query('INSERT INTO superez_catalog.honeymoon_management(product_id,document,original_gallery) VALUES($1,$2,$3) ON CONFLICT(product_id) DO UPDATE SET document=excluded.document',[id,document,JSON.stringify(previous.rows)]);
   await db.query('DELETE FROM superez_catalog.product_media WHERE product_id=$1',[id]);
   for(const [i,a] of d.gallery.entries())await db.query(`INSERT INTO superez_catalog.product_media(id,product_id,kind,url,alt_ko,alt_vi,position,asset_id,caption_ko,caption_vi)
     VALUES($1,$2,'image',$3,$4,$5,$6,$7,$8,$9)`,[previous.rows.find(r=>r.asset_id===a.id)?.id??randomUUID(),id,prefix+a.id,a.alt.ko||d.name.ko,a.alt.vi||d.name.vi,i,a.id,a.caption.ko||null,a.caption.vi||null]);
-  await db.query("DELETE FROM superez_catalog.product_placements WHERE product_id=$1 AND placement IN ('marketplace','destination') AND NOT (placement=ANY($2::text[]))",[id,document.placements]);
+  await db.query("DELETE FROM superez_catalog.product_placements WHERE product_id=$1 AND placement IN ('marketplace','destination','homepage') AND NOT (placement=ANY($2::text[]))",[id,document.placements]);
   for(const place of document.placements)await db.query('INSERT INTO superez_catalog.product_placements(product_id,placement,position) SELECT $1,$2,0 WHERE NOT EXISTS (SELECT 1 FROM superez_catalog.product_placements WHERE product_id=$1 AND placement=$2)',[id,place]);
   await db.query('INSERT INTO superez_catalog.admin_product_audit(product_id,revision,actor_id,action) VALUES($1,$2,$3,$4)',[id,saved.revision,actor,!x.id?'created':publication==='published'?'published':'updated']);
   return packageRead(db,id);
+}
+
+export async function simulatePackage(db:DB,body:unknown){
+  const input=object(body),d=object(input.document);
+  const h=honeymoonDocument({
+    destination:'estimate',nights:0,maxLength:1000,labels:{},price:d.price,seasons:d.seasons,
+    stays:Array.isArray(d.stays)?d.stays.map(s=>({...object(s),image:''})):d.stays,
+    experiences:Array.isArray(d.experiences)?d.experiences.map(x=>({...object(x),image:''})):d.experiences
+  },false),policy=await currencyPolicy(db);
+  validatePackagePrices(h,policy);
+  return packageEstimate(publicPackage(h,policy),object(input.configuration));
 }

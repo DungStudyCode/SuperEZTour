@@ -131,7 +131,7 @@ export function RichTextEditor({
 
   // Sync editable state
   useEffect(() => {
-    if (editor) editor.setEditable(!locked);
+    if (editor) editor.setEditable(!locked, false);
   }, [editor, locked]);
 
   // Sync external value changes (e.g., switching VI <-> KO tabs cleanly without losing state)

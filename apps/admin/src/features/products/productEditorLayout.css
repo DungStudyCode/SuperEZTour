@@ -1,0 +1,59 @@
+/* Common editor geometry. Header height changes with locale and available width. */
+:where(.daily-admin,.ag-editor):has(>.pe-header){min-width:0}
+.daily-admin:has(>.pe-header),.ag-editor:has(>.pe-header){max-width:none}
+header.pe-header.pe-header{
+ position:sticky;top:49px;z-index:8;display:flex;align-items:center;justify-content:space-between;
+ flex-wrap:wrap;gap:8px 18px;background:var(--bg,#f6f7f9);border-bottom:1px solid var(--line,#dde3ea);
+ padding:8px 0 10px;margin:0 0 14px;min-width:0;max-width:100%;
+}
+.pe-title{flex:1 1 265px;min-width:0}
+.pe-header .pe-title h1{font-family:inherit;font-size:20px;line-height:1.35;font-weight:700;
+ letter-spacing:-.02em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%;margin:3px 0;color:var(--ink,#172337)}
+.pe-title>div,.pe-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.pe-header .pe-title>div:first-child :is(a,button){display:inline-flex;align-items:center;gap:5px;background:none;border:none;
+ padding:0;height:auto;min-height:0;color:var(--muted,#546179);font:inherit;font-size:13px;text-decoration:none}
+.pe-title small{color:var(--muted,#546179);font-size:12px}
+.pe-header .pe-actions :is(a,button,summary),.pe-layout .pe-nav button{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 11px;min-height:35px;height:auto;
+ border:1px solid var(--line,#dae1ea);border-radius:7px;background:white;color:#273850;cursor:pointer;
+ font-family:inherit;font-size:13px;font-weight:600;line-height:1.4;text-decoration:none;
+ max-width:100%;white-space:normal;overflow-wrap:anywhere
+}
+.pe-header .pe-actions :is(button,a,summary):hover,.pe-layout .pe-nav button:hover{background:#f3f6fa}
+.pe-header .pe-actions button:disabled{opacity:.52;cursor:not-allowed}
+.pe-header .pe-actions button.pe-primary{background:#bd4719;color:white;border-color:#bd4719}
+.pe-menu{position:relative;margin-left:auto}
+.pe-menu summary::-webkit-details-marker{display:none}
+.pe-menu>div{position:absolute;right:0;top:calc(100% + 5px);width:min(248px,80vw);padding:5px;border-radius:10px;
+ background:white;box-shadow:0 8px 30px #17233724;border:1px solid #dde3ea;max-height:55vh;overflow:auto}
+.pe-header .pe-menu>div :is(button,a){width:100%;justify-content:flex-start;border:0;text-align:left}
+.pe-layout{display:grid;grid-template-columns:clamp(195px,16vw,236px) minmax(0,1fr);gap:18px;align-items:start}
+.pe-layout>.pe-nav{display:grid;position:sticky;top:calc(var(--pe-height,100px) + 60px);gap:3px;padding:7px;
+ background:white;border:1px solid var(--line,#dde3ea);border-radius:8px;max-height:calc(100dvh - var(--pe-height,100px) - 76px);overflow:auto;box-shadow:none}
+.pe-layout .pe-nav button{width:100%;justify-content:flex-start;text-align:left;border-color:transparent;font-size:14px;font-weight:500;min-height:38px;padding:8px}
+.pe-layout .pe-nav button[aria-pressed=true]{background:#fff0e8;color:#903616;border-color:#f4d7c7;font-weight:700}
+.pe-nav svg{flex:none}
+.pe-nav svg[aria-label]{margin-left:auto;color:#b45309}
+.pe-layout>:nth-child(2){min-width:0}
+.pe-layout>:nth-child(2),.pe-layout :is(input,select,textarea,button,[contenteditable],[tabindex]){
+ scroll-margin-top:calc(var(--pe-height,100px) + 68px)}
+.pe-layout .daily-panel,.pe-layout>div:has(>[hidden]){background:white;border:1px solid var(--line,#dde3ea);border-radius:8px;padding:18px;margin:0}
+.pe-layout :is(input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color]),textarea,select){
+ font-family:inherit;font-size:14px;border-radius:6px;min-width:0;max-width:100%}
+.pe-layout [aria-invalid=true]{border-color:#b42318}
+.pe-layout small[role=alert],.pe-layout .pe-warning{color:#b42318}
+@media(max-width:850px){
+ .pe-layout{grid-template-columns:1fr;gap:10px}
+ .pe-layout>.pe-nav{position:static;grid-template-columns:repeat(2,minmax(0,1fr));max-height:none}
+ .pe-actions{width:100%}
+}
+@media(max-width:600px),(max-height:510px){
+ header.pe-header.pe-header{position:static}
+ .pe-layout>.pe-nav{position:static;max-height:none}
+}
+
+.pe-layout .daily-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pe-layout .daily-pair label{min-width:0}
+.pe-layout .daily-pair :is(input,textarea){width:100%;padding:9px 11px}
+.pe-layout .daily-pair textarea{min-height:104px;line-height:1.55;resize:vertical}
+@media(max-width:900px){.pe-layout .daily-pair{grid-template-columns:1fr}}

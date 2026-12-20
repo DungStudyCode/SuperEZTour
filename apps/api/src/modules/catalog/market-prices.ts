@@ -25,7 +25,7 @@ export async function golfPrices(db:DB,id:string){
  return new Map(rows.map(r=>[r.key,r]));
 }
 export async function marketRows(db:DB,policy:CurrencyPolicy|null,admin=false,id?:string|string[]){
- const {rows}=await db.query(`SELECT q.configuration,h.document->'price' AS couple,d.document->'dailyTour'->'tiers' AS daily,
+ const {rows}=await db.query(`SELECT q.configuration,h.document->'price' AS couple,h.document->'stays' AS stays,d.document->'dailyTour'->'tiers' AS daily,
  m.sale_vnd,m.source_currency,p.id,p.slug,p.category_id AS "categoryId",p.name_vi AS name,p.name_ko AS ko,
  p.service_format AS "serviceFormat",p.styles,p.price_unit AS unit,p.price_currency AS currency,
  CASE WHEN pkg IS NULL THEN p.price_amount ELSE (pkg->'price'->>'amount')::int END AS amount,
@@ -59,6 +59,13 @@ export async function marketRows(db:DB,policy:CurrencyPolicy|null,admin=false,id
   const price=r.couple??{source,method,amount:r.sale_vnd??(r.currency==='VND'?r.amount:null),
     manualKrw:r.manualKrw??(r.currency==='KRW'?r.amount:null)};
   const prices=salePrices(price,policy);
+  if(r.couple){
+    const offers=(r.stays??[]).filter((s:any)=>s.active!==false).map((s:any)=>salePrices(s.price??price,policy));
+    for(const code of ['KRW','VND'] as const){
+      const amounts=offers.map((p:any)=>p[code]).filter(valid);
+      if(amounts.length)prices[code]=Math.min(...amounts);
+    }
+  }
   if(r.daily){
     const adults=r.daily.filter((t:any)=>t.active!==false&&t.role==='adult').map((t:any)=>salePrices(t.price,policy));
     for(const code of ['VND','KRW'] as const){

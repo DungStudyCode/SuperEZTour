@@ -1,0 +1,19 @@
+.product-trash-action {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line, #e3e7ed);
+  margin-top: 4px;
+  padding-top: 6px;
+}
+.pg-options .product-trash-action button,
+.pe-header .pe-menu .product-trash-action button {
+  width: 100%;
+  justify-content: flex-start;
+  color: #b42318;
+  background: white;
+  border: 0;
+}
+.pg-options .product-trash-action button:hover,
+.pe-header .pe-menu .product-trash-action button:not(:disabled):hover {
+  background: #fef3f2;
+  color: #912018;
+}
