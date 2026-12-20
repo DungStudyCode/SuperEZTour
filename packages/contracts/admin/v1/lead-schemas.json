@@ -16,6 +16,7 @@
     "type": "object",
     "additionalProperties": false,
     "properties": {
+      "tier": {"enum":["COMFORT","PREMIUM","SIGNATURE","ADVICE"]},
       "cursor": {
         "type": "string",
         "minLength": 1,
@@ -436,6 +437,7 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+      "actualTier": {"enum":["COMFORT","PREMIUM","SIGNATURE",null]},
           "productId": { "type": "string" },
           "productCode": { "type": "string" },
           "slug": { "type": "string" },
@@ -502,6 +504,7 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+      "desiredTier": {"enum":["COMFORT","PREMIUM","SIGNATURE","ADVICE"]},
           "attractionIds": {
             "type": "array",
             "maxItems": 16,

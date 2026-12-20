@@ -1,3 +1,4 @@
+import {packageTier} from './product-tiers.ts';
 import {canonicalizeVideoUrl} from './video-url.ts';
 import {sanitizeRichText} from '../admin/rich-text-sanitizer.ts';
 import {salePrices,type SalePrice} from '@superez/contracts/marketplace';
@@ -86,7 +87,7 @@ export function honeymoonDocument(raw:unknown,live=true){
   }
   function options(name:string){
     const opts=rows(d[name],name,(x,p)=>({key:key(x.key,p+'.key'),label:translated(x,p,'label'),
-      ...(name==='stays'?{active:x.active!==false,image:image(x.image,p+'.image'),description:pair(x.description,p+'.description'),
+      ...(name==='stays'?{...packageTier(x),active:x.active!==false,image:image(x.image,p+'.image'),description:pair(x.description,p+'.description'),
         lodging:pair(x.lodging,p+'.lodging'),room:pair(x.room,p+'.room'),meals:pair(x.meals,p+'.meals'),
         amenities:pair(x.amenities,p+'.amenities'),included:pair(x.included,p+'.included'),conditions:pair(x.conditions,p+'.conditions'),
         nights:x.nights==null?null:number(x.nights,p+'.nights',0,30),

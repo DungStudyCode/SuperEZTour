@@ -1,3 +1,4 @@
+import {effectiveTiers} from '@superez/contracts/marketplace';
 import type {PoolClient} from 'pg';
 import {marketCategory,pricedCategory,salePrices,type CurrencyPolicy} from '@superez/contracts/marketplace';
 import {currencyPolicy} from '../catalog/currency.ts';
@@ -80,10 +81,10 @@ function project(r:Data,policy:CurrencyPolicy|null){
   const placements:string[]=r.placements;
   if(!r.channels_configured&&!['private-tours','golf'].includes(r.category_id)&&!placements.includes('marketplace'))placements.push('marketplace');
   const grid={kind,price,ko:r.ko,vi:r.vi,checks,completion,placements,managed:r.managed,images:r.images,videos:r.videos,
-    holes:r.course?.facts?.holes,packages:r.course?.packages?.length,groups:r.daily?.tiers?.length,zones:r.daily?.pickupZones?.length,
+    tiers:effectiveTiers(r.product_tier,r.stays??r.course?.packages??r.configuration?.packages),holes:r.course?.facts?.holes,packages:r.course?.packages?.length,groups:r.daily?.tiers?.length,zones:r.daily?.pickupZones?.length,
     stays:r.honey?.stays?.length,days:r.honey?.days?.length,nights:r.duration_nights,amenities:r.amenities,
     paused:r.publication==='published'&&r.sales_status==='closed'};
-  return {id:r.id as string,slug:r.slug,productCode:r.product_code,category:r.category_id,destination:r.primary_destination_id,
+  return {id:r.id as string,slug:r.slug,productCode:r.product_code,productTier:r.product_tier,category:r.category_id,destination:r.primary_destination_id,
     nameVi:r.name_vi,nameKo:r.name_ko,summaryVi:r.summary_vi,summaryKo:r.summary_ko,coverUrl:r.cover_url,
     serviceMode:r.service_mode,serviceFormat:r.service_format,durationMinutes:r.duration_minutes,updatedAt:r.updated_at.toISOString(),
     publication:r.publication,salesStatus:r.sales_status,revision:r.revision,needsReview:!!missing.length,editable:r.publication!=='archived',
@@ -93,7 +94,7 @@ function project(r:Data,policy:CurrencyPolicy|null){
 // Only projected fields leave the server. Evaluate market prices before sorting/paging.
 export async function inventoryGrid(db:Pick<PoolClient,'query'>,q:InventoryQuery){
   const policy=await currencyPolicy(db);
-  const {rows}=await db.query(`SELECT p.id,p.slug,p.product_code,p.primary_destination_id,p.category_id,
+  const {rows}=await db.query(`SELECT p.id,p.slug,p.product_code,p.product_tier,p.primary_destination_id,p.category_id,
     p.name_vi,p.name_ko,p.summary_vi,p.summary_ko,p.cover_url,p.service_mode,p.service_format,p.duration_minutes,p.duration_nights,
     p.updated_at,p.publication,p.sales_status,p.revision,p.price_mode,p.price_amount,p.price_currency,p.price_unit,p.channels_configured,p.verified_at,
     coalesce(btrim(p.cover_alt_vi)<>'' AND btrim(p.cover_alt_ko)<>'',false) alt_ok,
@@ -128,7 +129,7 @@ export async function inventoryGrid(db:Pick<PoolClient,'query'>,q:InventoryQuery
   const counts=Object.fromEntries(['draft','published','unpublished','archived'].map(k=>[k,count(x=>x.publication===k)]));
   const metrics={all:scope.length,open:count(x=>x.salesStatus==='open'),closed:count(x=>x.salesStatus==='closed'&&!x.grid.paused),closedPublished:count(x=>x.grid.paused),needsReview:count(x=>x.needsReview)};
   const term=q.q?.trim().toLowerCase()||'';
-  const filtered=scope.filter(x=>(!term||[x.id,x.nameVi,x.nameKo,x.slug,x.productCode].some(s=>s?.toLowerCase().includes(term)))&&
+  const filtered=scope.filter(x=>(!q.tiers||q.tiers.split(',').some(t=>t==='NONE'?!x.grid.tiers.length:x.grid.tiers.some(k=>k===t)))&&(!term||[x.id,x.nameVi,x.nameKo,x.slug,x.productCode].some(s=>s?.toLowerCase().includes(term)))&&
     (!q.destination||x.destination===q.destination||x.destinations.includes(q.destination))&&
     (!q.publication||x.publication===q.publication)&&(!q.sales||x.salesStatus===q.sales)&&
     (!q.closedPublished||x.grid.paused=== (q.closedPublished==='true'))&&(!q.review||x.needsReview===(q.review==='needed'))&&

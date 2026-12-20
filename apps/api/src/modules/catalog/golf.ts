@@ -1,6 +1,6 @@
 import {ApiError} from '../../shared/errors.ts';
 
-type Package = {key:string; title:{ko:string;vi:string}; price:{amount:number;currency:string;unit:string;status:string}};
+type Package = {packageTier?:import('@superez/contracts/marketplace').ProductTier|null;key:string; title:{ko:string;vi:string}; price:{amount:number;currency:string;unit:string;status:string}};
 type Course = {location?:Record<string,unknown>;packages:Package[]; facts:{holes:number}};
 type Section = {heading?:{vi:string}|null; body:{vi:string}};
 export const isCourse = (s:Section) => s.heading?.vi === 'golf-travel-v1';

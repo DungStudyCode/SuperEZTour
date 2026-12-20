@@ -1,16 +1,41 @@
 // Display groups only. Catalog IDs remain authoritative for configuration and storage.
-export const marketCategories = [
-  ['private-tours', 'Tour riêng', '프라이빗 투어', true],
-  ['golf', 'Golf', '골프', true],
-  ['daily-tours', 'Daily Tour', '데이 투어', true],
-  ['honeymoon', 'Honeymoon theo gói', '허니문 패키지', true],
-  ['attraction-tickets', 'Vé tham quan', '관광지 입장권', true],
-  ['cruises', 'Du thuyền', '크루즈', true],
-  ['accommodation', 'Lưu trú', '숙소', false],
-  ['private-transport', 'Xe', '차량', false],
-  ['spa-wellness', 'Spa', '스파', false],
-  ['local-guides', 'Hướng dẫn viên', '가이드', false],
-].map(([id, vi, ko, priced], index) => ({id, name:{vi, ko}, priced, order:(index+1)*10}));
+const definitions = [
+  ['private-tours', 'Tour riêng', '프라이빗 투어', true, 'tour', 'clock', true],
+  ['golf', 'Golf', '골프', true, 'golf', 'none', true],
+  ['daily-tours', 'Daily Tour', '데이 투어', true, 'daily', 'clock', false],
+  ['honeymoon', 'Honeymoon theo gói', '허니문 패키지', true, 'couple', 'period', true],
+  ['attraction-tickets', 'Vé tham quan', '관광지 입장권', true, 'catalog', 'none', false],
+  ['cruises', 'Du thuyền', '크루즈', true, 'catalog', 'clock', false],
+  ['accommodation', 'Lưu trú', '숙소', false, 'stay', 'none', false],
+  ['private-transport', 'Xe', '차량', false, 'catalog', 'none', false],
+  ['spa-wellness', 'Spa', '스파', false, 'catalog', 'none', false],
+  ['local-guides', 'Hướng dẫn viên', '가이드', false, 'catalog', 'none', false],
+  ['dining', 'Ẩm thực', '다이닝', false, 'catalog', 'none', false],
+  ['experiences', 'Trải nghiệm', '체험', false, 'catalog', 'none', false],
+];
+
+export const requiredProductCapabilities = Object.freeze([
+  'identity','productTier','list','search','filter','sort','pagination','editor','header','actions',
+  'media','validation','publication','sales','placements','trash','restore','completion','revision',
+  'localization','card','detail','myTrip','consultation','responsive','accessibility','tokens'
+]);
+const shared = Object.fromEntries(requiredProductCapabilities.map(key=>[key,'REQUIRED']));
+export const marketCategories = definitions.map(([id, vi, ko, priced, editor, schedule, packages], index) => ({
+  id, name:{vi, ko}, priced, order:(index+1)*10, editor, schedule,
+  capabilities:Object.freeze({...shared, create:'REQUIRED',
+    pricing:priced?'REQUIRED':'NOT_APPLICABLE', packageTier:packages?'REQUIRED':'NOT_APPLICABLE',
+    itinerary:schedule==='none'?'NOT_APPLICABLE':'REQUIRED',
+    timeValidation:schedule==='clock'?'REQUIRED':'NOT_APPLICABLE',
+    homepage:['tour','couple'].includes(editor)?'OPTIONAL':'NOT_APPLICABLE', quickPreview:'OPTIONAL'}),
+  exceptions:{
+    ...(!priced&&{pricing:'Inquiry only'}),
+    ...(!packages&&{packageTier:'No independent service package model'}),
+    ...(schedule==='none'&&{itinerary:'No structured itinerary in the current contract'}),
+    ...(schedule!=='clock'&&{timeValidation:schedule==='period'?'Day periods only':'No timed activity list'}),
+    ...(!['tour','couple'].includes(editor)&&{homepage:'No supported homepage placement'})
+  }
+}));
+export const productRegistry = Object.freeze(Object.assign(Object.create(null),Object.fromEntries(marketCategories.map(row=>[row.id,row]))));
 
 export function marketCategory(product) {
   const id = product?.categoryId ?? product?.category;
@@ -117,4 +142,18 @@ export function salePrices(price,policy){
  if(source==='KRW')return {KRW:krw,VND:convert(krw,'KRW','VND')};
  if(source==='VND')return {VND:vnd,KRW:convert(vnd,'VND','KRW')};
  return {VND:null,KRW:null};
+}
+
+export const productTiers = Object.freeze({
+  COMFORT:{vi:'Tiện nghi trong tầm tay.',ko:'합리적인 가격으로 즐기는 알찬 여행',background:'#E8F7EF',color:'#16734B'},
+  PREMIUM:{vi:'Dịch vụ cao cấp và trải nghiệm chọn lọc.',ko:'엄선된 경험과 한층 더 품격 있는 서비스',background:'#E8F3FF',color:'#1764A6'},
+  SIGNATURE:{vi:'Trải nghiệm đặc quyền và cá nhân hóa.',ko:'오직 당신을 위한 특별한 맞춤 여행',background:'#F1EBFA',color:'#7042A1'},
+});
+export const tierKeys=Object.freeze(Object.keys(productTiers));
+export const tierSchema={type:['string','null'],enum:[...tierKeys,null]};
+export const isProductTier=value=>tierKeys.includes(value);
+export function effectiveTiers(productTier,packages=[]){
+  const visible=packages.filter(x=>x.active!==false);
+  const values=visible.length?visible.map(x=>x.packageTier??productTier):[productTier];
+  return tierKeys.filter(t=>values.includes(t));
 }

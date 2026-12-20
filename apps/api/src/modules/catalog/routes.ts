@@ -1,3 +1,7 @@
+import {marketCategory,pricedCategory} from '@superez/contracts/marketplace';
+import {effectiveTiers,salePrices,type ProductTier} from '@superez/contracts/marketplace';
+import {marketPricing} from '../admin/tour-pricing.ts';
+import {estimateTourPricing} from './tour-pricing-routes.ts';
 import { registerIslandGolfInquiries } from '../leads/island-golf.ts';
 import { registerDailyInquiries } from '../leads/daily-tour-inquiries.ts';
 import { registerStayQuotes } from '../leads/stay-quotes.ts';
@@ -27,6 +31,7 @@ const boundedDigits = (max: number) => ({ type: 'string', pattern: '^[1-9][0-9]*
 const emptyQuery = { type: 'object', additionalProperties: false, properties: {} };
 const productQuery = {
   ...emptyQuery, properties: {
+    tiers:{type:'string',pattern:'^(COMFORT|PREMIUM|SIGNATURE)(,(COMFORT|PREMIUM|SIGNATURE)){0,2}$'},
     category: choice(categories), destination: choice(KNOWN_DESTINATIONS), style: choice(TRAVEL_STYLE_IDS), format: choice(formats),
     q: { type: 'string', minLength: 1, maxLength: 120 }, unit: choice(units), groupSize: boundedDigits(4),
     minPrice: boundedDigits(10), maxPrice: boundedDigits(10),
@@ -44,7 +49,7 @@ const slugParams = {
 };
 
 interface Query {
-  category?: string; destination?: string; style?: string; format?: string; q?: string;
+  tiers?: string; category?: string; destination?: string; style?: string; format?: string; q?: string;
   unit?: string; groupSize?: string; minPrice?: string; maxPrice?: string; sort?: string;
   page?: string; limit?: string; placement?: string; privateTourPlacement?: string;
 }
@@ -83,13 +88,13 @@ const pair = (ko: string, vi: string): Pair => ({ ko, vi });
 
 function card(row: ProductRow) {
   return {
-    id: row.id, productCode:row.product_code, slug: row.slug, categoryId: row.category_id, destinationIds: row.destination_ids,
+    productTier:null as ProductTier|null,tiers:[] as ProductTier[],id: row.id, productCode:row.product_code, slug: row.slug, categoryId: row.category_id, destinationIds: row.destination_ids,
     name: pair(row.name_ko, row.name_vi), summary: pair(row.summary_ko, row.summary_vi),
     cover: { url: row.cover_url ?? '', alt: pair(row.cover_alt_ko ?? row.name_ko, row.cover_alt_vi ?? row.name_vi) },
     styles: row.styles, serviceFormat: row.service_format, durationMinutes: row.duration_minutes,
     durationNights: row.duration_nights, serviceMode: row.service_mode,
     minGuests: row.min_guests, maxGuests: row.max_guests,
-    price: ['accommodation','private-transport','spa-wellness','local-guides'].includes(row.category_id) ? {mode:'quote-only',amount:null,currency:row.price_currency,unit:null,groupSize:null} : { mode: row.price_mode, currency: row.price_currency, amount: row.price_amount, unit: row.price_unit, groupSize: row.price_group_size,
+    price: !pricedCategory(marketCategory({categoryId:row.category_id,serviceFormat:row.service_format,styles:row.styles,slug:row.slug})) ? {mode:'quote-only',amount:null,currency:row.price_currency,unit:null,groupSize:null} : { mode: row.price_mode, currency: row.price_currency, amount: row.price_amount, unit: row.price_unit, groupSize: row.price_group_size,
       ...(row.price_group_size_to != null ? { groupSizeTo: row.price_group_size_to } : {}) },
     salesStatus: row.sales_status, illustrative: row.illustrative,
     ...(row.demo_cover_credit ? { demoCoverCredit: row.demo_cover_credit } : {}),
@@ -124,8 +129,8 @@ export function composeListing(query: Query) {
     conditions.push(`price_unit=${bind(query.unit)}`);
     conditions.push(`price_group_size IS NOT DISTINCT FROM ${bind(group)}::int`);
   }
-  if (low !== null) conditions.push(`price_amount>=${bind(low)}`);
-  if (high !== null) conditions.push(`price_amount<=${bind(high)}`);
+  if (!query.tiers && low !== null) conditions.push(`price_amount>=${bind(low)}`);
+  if (!query.tiers && high !== null) conditions.push(`price_amount<=${bind(high)}`);
   let rank = '';
   if (query.placement) {
     const placement = bind(query.placement);
@@ -143,6 +148,7 @@ export function composeListing(query: Query) {
   const order = query.sort === 'name-ko' ? 'name_ko,' : query.sort === 'name-vi' ? 'name_vi,'
     : priceOrder ? (query.sort === 'price-asc' ? 'price_amount ASC,' : 'price_amount DESC,') : rank;
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+  if(query.tiers)return {sql:`${where} ORDER BY ${order}display_order,id`,args,page,limit};
   return { sql: `${where} ORDER BY ${order}display_order,id LIMIT ${bind(limit + 1)} OFFSET ${bind((page - 1) * limit)}`, args, page, limit };
 }
 
@@ -195,14 +201,54 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
       coverUrl: row.cover_url, displayOrder: row.display_order, salesOpen: row.sales_open,
     })) };
   });
-  async function pricedCards(rows:ProductRow[]){
+  async function pricedCards(rows:ProductRow[],filter?:string){
     const items=rows.map(card);
     const ids=items.filter(item=>!item.illustrative&&item.price.amount!=null).map(item=>item.id);
-    if(!ids.length)return items;
+    if(!items.length)return items;
+    const {rows:meta}=await pool.query(`SELECT p.id,p.product_tier,h.document->'stays' stays,h.document->'price' base,
+      g.document->'course'->'packages' golf,q.configuration pricing
+      FROM superez_catalog.products p
+      LEFT JOIN superez_catalog.honeymoon_management h ON h.product_id=p.id
+      LEFT JOIN superez_catalog.golf_management g ON g.product_id=p.id
+      LEFT JOIN superez_catalog.public_private_tour_pricing q ON q.slug=p.slug
+      WHERE p.id=ANY($1::uuid[])`,[items.map(x=>x.id)]);
+    const requested=filter?.split(',');
     const policy=await currencyPolicy(pool);
-    const offers=await marketRows(pool,policy,false,ids);
+    const offers=ids.length?await marketRows(pool,policy,false,ids):[];
     for(const item of items){
-      const choices=offers.filter(o=>o.id===item.id);
+      const data=meta.find(m=>m.id===item.id);
+      if(!data)continue;
+      const packages:{key?:string;id?:string;packageTier?:ProductTier|null;active?:boolean;price?:Parameters<typeof salePrices>[0]}[]=
+        (data.stays??data.golf??data.pricing?.packages??[]).filter((p:{active?:boolean})=>p.active!==false);
+      item.productTier=data.product_tier;
+      if(packages.length)Object.assign(item,{packageTiers:packages.map(x=>({key:x.key??x.id,tier:x.packageTier??item.productTier}))});
+      item.tiers=effectiveTiers(item.productTier,packages);
+      if(!packages.some(x=>x.packageTier)&&!item.productTier&&requested)continue;
+      const matching=packages.filter(x=>!requested||requested.includes(x.packageTier??item.productTier??''));
+      if(requested&&packages.length)item.tiers=matching.length?effectiveTiers(item.productTier,matching):[];
+      let choices=offers.filter(o=>o.id===item.id);
+      if(packages.length&&item.tiers.length&&item.price.amount!=null){
+        if(!choices.length){if(requested)item.price.amount=null;continue;}
+        if(data.golf)choices=choices.filter(o=>matching.some(x=>x.key===o.packageKey));
+        else {
+          const min=(code:'KRW'|'VND')=>{
+            const values=matching.map(pkg=>{
+              if(data.stays)return salePrices(pkg.price??data.base,policy)[code];
+              try{
+                const config=marketPricing(data.pricing,code,policy);
+                const adults=item.price.groupSize??config.minGuests??1;
+                const estimate=estimateTourPricing(config,{adults,packageId:pkg.id});
+                return item.price.unit==='person'?estimate.each:estimate.total;
+              }catch(error){if(error instanceof ApiError)return null;throw error}
+            }).filter((x):x is number=>x!=null&&x>0);
+            return values.length?Math.min(...values):null;
+          };
+          choices=[{...choices[0],krw:min('KRW'),vnd:min('VND')}];
+        }
+        if(!choices.some(o=>o.vnd||o.krw)){
+          item.price.amount=null;continue;
+        }
+      }
       if(!choices.length)continue;
       const minimum=(key:'krw'|'vnd')=>{
         const values=choices.map(row=>row[key]).filter((n):n is number=>n!=null&&n>0);
@@ -211,16 +257,24 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
       const prices={KRW:minimum('krw'),VND:minimum('vnd')};
       const currency=item.price.currency;
       if(currency==='VND'||currency==='KRW'){
-        item.price.amount=prices[currency]??item.price.amount;
+        item.price.amount=prices[currency]??(requested&&packages.length?null:item.price.amount);
         Object.assign(item.price,{marketPrices:prices,rateRevision:policy?.revision??0});
       }
     }
-    return items;
+    return requested?items.filter(x=>x.tiers.some(t=>requested.includes(t))):items;
   }
   const listing = async (query: Query) => {
     const { sql, args, page, limit } = composeListing(query);
     const { rows } = await pool.query<ProductRow>(`SELECT ${cardColumns} FROM ${source} ${sql}`, args);
-    const items=await pricedCards(rows.slice(0,limit));
+    let items=await pricedCards(query.tiers?rows:rows.slice(0,limit),query.tiers);
+    let hasMore=rows.length>limit;
+    if(query.tiers){
+      items=items.filter(({price})=>(!query.minPrice||price.amount!=null&&price.amount>=Number(query.minPrice))&&
+        (!query.maxPrice||price.amount!=null&&price.amount<=Number(query.maxPrice)));
+      if(query.sort?.startsWith('price-'))items.sort((a,b)=>((a.price.amount??0)-(b.price.amount??0))*(query.sort==='price-asc'?1:-1));
+      hasMore=items.length>page*limit;
+      items=items.slice((page-1)*limit,page*limit);
+    }
     const couples=items.filter(x=>/(^|-)honeymoon(-|$)/.test(x.slug)&&!x.illustrative);
     if(couples.length){
       const result=await pool.query(`SELECT h.product_id,h.document->'highlights' AS highlights
@@ -231,7 +285,7 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
         if(product&&Array.isArray(highlights))Object.assign(product,{highlights:{ko:highlights.map(x=>x.ko),vi:highlights.map(x=>x.vi)}});
       }
     }
-    return {items,page,limit,hasMore:rows.length>limit};
+    return {items,page,limit,hasMore};
   };
   app.get<{ Querystring: Query }>(prefix + '/products', { schema: { querystring: productQuery }, config: rate },
     async request => listing(request.query));

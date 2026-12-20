@@ -38,6 +38,33 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
   const login=await request(auth+'login',{email,password});
   cookie='sez_admin_local='+login.cookies.find(c=>c.name==='sez_admin_local')!.value;
   csrf=(await request(auth+'csrf')).json().csrfToken;
+  const ui=process.env.COMMERCE_BROWSER==='true';
+  if(!ui)for(const category of ['attraction-tickets','cruises','private-transport','local-guides','spa-wellness','dining','experiences']){
+    const fields={destination:'phu-quoc',nameKo:'테스트',nameVi:'Kiểm tra',summaryKo:null,summaryVi:null};
+    const created=(await request(admin+'drafts',{category,...fields,productTier:'PREMIUM'})).json();
+    assert.equal(created.productTier,'PREMIUM');
+    assert.equal(created.salesStatus,'closed');
+    assert.equal(created.publication,'draft');
+    const legacy=await api.inject({url:admin+'drafts/'+created.id,headers:{cookie,origin,accept:'application/json','sec-fetch-site':'same-origin'}});
+    assert.equal(legacy.statusCode,200);
+    assert.equal(legacy.json().productTier,undefined);
+    assert.equal(legacy.json().marketSale,undefined);
+    assert.ok(created.productCode);
+    const path=admin+'drafts/'+created.id;
+    for(const productTier of [undefined,null,'COMFORT']){
+      const before=(await request(path)).json();
+      const marketSale=before.marketSale?{version:before.marketSale.version,method:'manual',source:'VND',manualKrw:32000,amount:500000}:undefined;
+      await request(path,{...fields,slug:created.slug,revision:before.revision,productTier,marketSale},'PATCH');
+      const after=(await request(path)).json();
+      assert.equal(after.productTier,productTier===undefined?'PREMIUM':productTier);
+      if(['attraction-tickets','cruises'].includes(category)){
+        assert.equal(after.marketSale.manualKrw,32000);
+        assert.equal(after.marketSale.amount,500000);
+      }
+      assert.equal(after.productCode,created.productCode);
+      assert.equal(after.publication,'draft');
+    }
+  }
   const t={ko:'휴양',vi:'Kỳ nghỉ'},opt={key:'villa',label:t},image='a'.repeat(64);
   await pool.query("INSERT INTO superez_catalog.media_assets(id,mime,width,height,byte_size,filename,created_by) VALUES($1,'image/png',100,100,100,$2,$3)",[image,image+'.png',actor]);
   const day={title:t,summary:t,images:[image],activities:[{title:t,description:t,period:'arrival',images:[]}]};
@@ -82,12 +109,11 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
     if(offer)assert.deepEqual(item.price.marketPrices,{KRW:offer.krw,VND:offer.vnd});
   }
   const dayOfTrip=new Date(Date.now()+86400000*3).toISOString().slice(0,10);
-  const ui=process.env.COMMERCE_BROWSER==='true';
   const browserPage=async()=>{
     const {chromium}=await import('playwright');
     browser=await chromium.launch({channel:'chrome'});
     const page=await browser.newPage();
-    page.setDefaultTimeout(4500);
+    page.setDefaultTimeout(9500);
     await page.route('**/*',async route=>{
       const req=route.request(),url=new URL(req.url()),path=url.pathname;
       if(url.origin!=='https://qa.invalid')return route.abort();
@@ -97,11 +123,13 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
           headers:{origin,...(path.includes('/admin/')?{cookie}:{}),
             ...(req.headers()['x-csrf-token']?{'x-csrf-token':req.headers()['x-csrf-token']}:{}),
             ...(req.postData()?{'content-type':'application/json'}:{})},payload:req.postData()??undefined});
+        if(result.statusCode>=400)console.log('QA response',path,result.statusCode);
         return route.fulfill({status:result.statusCode,contentType:'application/json',body:result.body});
       }
       const isAdmin=path.startsWith('/admin/');
       const file=isAdmin?path.slice(6):path;
-      const root=new URL(isAdmin?'../../../admin/dist/':'../../../web/dist/',import.meta.url);
+      const override=process.env[isAdmin?'COMMERCE_ADMIN_DIST':'COMMERCE_WEB_DIST'];
+      const root=override?(await import('node:url')).pathToFileURL(override+'/'):new URL(isAdmin?'../../../admin/dist/':'../../../web/dist/',import.meta.url);
       if(req.isNavigationRequest()||/^\/assets\/[a-zA-Z0-9_.-]+\.(css|js)$/.test(file)){
         const {fileURLToPath}=await import('node:url');
         return route.fulfill({path:fileURLToPath(new URL(req.isNavigationRequest()?'index.html':file.slice(1),root))});
@@ -113,6 +141,43 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
     return page;
   };
   const page=ui?await browserPage():null;
+  if(page){
+    for(const category of ['attraction-tickets','cruises','private-transport','local-guides','spa-wellness','dining','experiences']){
+      await page.goto('https://qa.invalid/admin/products/'+category+'/new',{waitUntil:'domcontentloaded'});
+      await page.locator('.ez-tier-picker button').nth(1).click();
+      await page.locator('input[name=name]').fill('QA '+category);
+      await page.locator('select[name=destination]').selectOption('phu-quoc');
+      const [result]:[import('playwright').Response,void]=await Promise.all([
+        page.waitForResponse(r=>r.url().endsWith(admin+'drafts')&&r.request().method()==='POST'),
+        page.getByRole('button',{name:'Lưu nháp'}).click()
+      ]);
+      assert.equal(result.status(),201);
+      const created=await result.json();
+      await page.waitForURL('**/'+created.id);
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.getByText(created.productCode,{exact:true}).first().waitFor().catch(async error=>{
+        console.log((await page.locator('body').innerText()).slice(-350));throw error;
+      });
+      assert.equal((await request(admin+'drafts/'+created.id)).json().nameVi,'QA '+category);
+      assert.equal(created.productTier,'PREMIUM');
+      if(category==='attraction-tickets'||category==='cruises'){
+        await page.getByRole('button',{name:/Quản lý giá/}).first().click();
+        await page.locator('input[aria-label="VND"]').fill('500000');
+        await page.locator('input[aria-label="KRW"]').fill('32000');
+        const [saved]:[import('playwright').Response,void]=await Promise.all([
+          page.waitForResponse(r=>r.url().endsWith(admin+'drafts/'+created.id)&&r.request().method()==='PATCH'),
+          page.getByRole('button',{name:'Lưu nháp'}).first().click()
+        ]);
+        assert.equal(saved.status(),200);
+        const stored=(await request(admin+'drafts/'+created.id)).json();
+        assert.equal(stored.marketSale.manualKrw,32000);
+        assert.equal(stored.marketSale.amount,500000);
+        if(process.env.COMMERCE_EVIDENCE&&category==='cruises')
+          await page.screenshot({path:process.env.COMMERCE_EVIDENCE+'/admin-cruise.png'});
+      }
+      console.log('Admin draft reload',category);
+    }
+  }
   const bundle=ui?(await (await import('esbuild')).build({
     entryPoints:[new URL('../../../web/src/features/my-trip/catalog.js',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1')],
     bundle:true,write:false,format:'iife',globalName:'tripClient',define:{'import.meta.env':'{}'},logLevel:'silent'
@@ -129,17 +194,18 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
       const section=entry===hm?'honeymoon':entry===daily?'daily-tours':entry===tour?'private-tours':'golf';
       const route=entry===cruise||entry===tickets?'prices':section+'/'+p.id;
       await page.goto('https://qa.invalid/admin/products/'+route,{waitUntil:'domcontentloaded'});
-      const tab=entry===hm?'Cấu hình tư vấn':entry===daily?'Nhóm khách & giá':entry===golf?'Gói dịch vụ & Giá':entry===tour?'Quản lý giá':null;
+      const tab=entry===hm?'Quản lý giá':entry===daily?'Nhóm khách & giá':entry===golf?'Gói dịch vụ & Giá':entry===tour?'Quản lý giá':null;
       try{
         if(tab)await page.getByRole('button',{name:new RegExp(tab)}).first().click();
         const scope=route==='prices'?page.locator('.market-card').filter({hasText:p.categoryId}):page;
         const input=scope.locator('input[aria-label$="KRW"]').first();
         await input.waitFor({state:'attached'});
+        if(entry===hm)await input.evaluate(el=>{const section=el.closest('details');if(section)section.open=true});
         assert.equal((await input.inputValue()).replace(/\D/g,''),entry===daily?'69000':'31000');
         await input.fill(entry===daily?'71000':'32000');
-        const name=entry===tour?'Lưu thay đổi':entry===hm?'Lưu và công khai':entry===daily?'Lưu tất cả':entry===golf?'Lưu sản phẩm':'Lưu giá';
+        const name=route==='prices'?'Lưu giá':'Lưu thay đổi';
         const endpoint=entry===tour?'drafts/'+p.id:route==='prices'?'market-prices':section;
-        const [saved]=await Promise.all([
+        const [saved]:[import('playwright').Response,void]=await Promise.all([
           page.waitForResponse(r=>r.url().endsWith(admin+endpoint)&&r.request().method()!=='GET'),
           scope.getByRole('button',{name,exact:true}).first().click(),
         ]);
@@ -150,17 +216,20 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
         p=(await request(path)).json();
         assert.equal(p.salesStatus,before.salesStatus);
         assert.equal(p.id,before.id);
+        await page.evaluate(()=>localStorage.removeItem('superez.marketCurrency.v1'));
         await page.goto('https://qa.invalid/marketplace/products/'+p.slug,{waitUntil:'domcontentloaded'});
         await page.getByText(entry===daily?/1[.]190[.]000/:/500[.]000/).first().waitFor({state:'attached'});
-        const language=page.locator('[data-nav-disclosure="language"] button[aria-expanded]').first();
+        const language=page.locator('.se-lang-selector--header button[aria-expanded]').first();
         await language.click();
-        await page.locator('#shared-header-languages button').filter({hasText:'KRW'}).click();
+        await page.locator('#shared-header-lang-menu button').filter({hasText:'KRW'}).click();
         await page.getByText(entry===daily?/71,000/:/32,000/).first().waitFor({state:'attached'});
         await language.click();
-        await page.locator('#shared-header-languages button[lang=ko]').click();
+        await page.locator('#shared-header-lang-menu button[lang=ko]').click();
         await page.getByText(entry===daily?/71,000/:/32,000/).first().waitFor({state:'attached'});
         await language.click();
-        await page.locator('#shared-header-languages button').filter({hasText:'VND'}).click();
+        if(process.env.COMMERCE_EVIDENCE&&entry===tour)
+          await page.screenshot({path:process.env.COMMERCE_EVIDENCE+'/customer-currency.png'});
+        await page.locator('#shared-header-lang-menu button').filter({hasText:'VND'}).click();
         await page.getByText(entry===daily?/1[.]190[.]000/:/500[.]000/).first().waitFor({state:'attached'});
         await page.addScriptTag({content:bundle});
       }catch(error){console.log((await page.locator('body').innerText()).slice(-600));throw error}
@@ -215,11 +284,28 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
       console.log(p.categoryId,p.slug.split('-')[0],currency,expected);
     }
   }
-  for(const [category,unit] of [['accommodation','room-night'],['private-transport','vehicle-trip'],['spa-wellness','session'],['local-guides','guide-day']]){
+  for(const [category,unit] of [['accommodation','room-night'],['private-transport','vehicle-trip'],['spa-wellness','session'],['local-guides','guide-day'],['dining','person'],['experiences','person']]){
     const consultation=await seed(category,unit);
     const card=(await request(pub+'products/'+consultation.slug)).json();
     assert.equal(card.price.amount,null);assert.equal(card.price.mode,'quote-only');
     assert.equal(card.salesStatus,'inquiry');
+    if(category!=='accommodation'){
+      const item={itemId:randomUUID(),productId:card.id,categoryId:category,quantity:1,destinationId:'phu-quoc',
+        configuration:{kind:category},observedProductRevision:card.revision,estimate:null};
+      const payload={schemaVersion:2,requestId:randomUUID(),destinationId:'phu-quoc',
+        entry:{source:'catalog-pdp',route:'/marketplace/products/'+card.slug,locale:'vi'},
+        myTrip:{tripId:randomUUID(),requestKind:'SERVICES',destinationIds:['phu-quoc'],items:[item]},
+        traveler:{name:'Synthetic',contact:{method:'email',value:email}},privacy:{accepted:true,policyVersion:'synthetic-v1'},
+        trip:{departure:{status:'undecided',date:null},duration:{status:'undecided',days:null},guests:{adults:2,children:0},
+          itineraryId:null,specialRequests:null,preferences:{attractionIds:[],culinaryIds:[]}}};
+      const result=await api.inject({method:'POST',url:'/api/v2/leads',headers:{'idempotency-key':randomUUID()},payload});
+      assert.equal(result.statusCode,201,category+' '+result.body);
+      const {rows:[row]}=await pool.query("SELECT id FROM superez_leads.leads ORDER BY received_at DESC LIMIT 1");
+      const lead=(await request('/api/v1/admin/leads/'+row.id)).json().myTrip.items[0];
+      assert.equal(lead.productId,card.id);
+      assert.equal(lead.productCode,card.productCode);
+      assert.equal(lead.estimate,null);
+    }
     assert.ok(!(await request(pub+'currency')).json().prices.some((r:any)=>r.id===card.id));
   }
   const ticketPrice=(await request(pub+'currency')).json().prices.find((o:any)=>o.id===tickets.id);

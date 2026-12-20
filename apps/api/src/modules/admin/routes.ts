@@ -127,6 +127,21 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
     reply.header('Set-Cookie', cookie(auth, sessionName(request), token, token ? auth.sessionAbsoluteSeconds : 0));
   }
 
+  // Previously released Admin bundles use strict, closed response schemas.
+  // Negotiate presentation only. Authentication, authorization and writes stay unchanged.
+  app.addHook('preSerialization',async(request,_reply,payload)=>{
+    if(request.headers['x-superez-catalog']==='2'||request.headers.accept!=='application/json'||
+       !request.headers['sec-fetch-site']||!/^\/api\/v1\/admin\/(catalog|leads)\b/.test(request.url))return payload;
+    const legacy=(value:unknown):unknown=>{
+      if(Array.isArray(value))return value.map(legacy);
+      if(!value||typeof value!=='object'||Object.getPrototypeOf(value)!==Object.prototype)return value;
+      return Object.fromEntries(Object.entries(value)
+        .filter(([key])=>!['productTier','packageTier','marketSale','actualTier','desiredTier'].includes(key))
+        .map(([key,child])=>[key,legacy(child)]));
+    };
+    return legacy(payload);
+  });
+
   app.addHook('onRequest', async (request, reply) => {
     reply.header('Cache-Control', 'no-store').header('Pragma', 'no-cache')
       .header('X-Content-Type-Options', 'nosniff').header('Referrer-Policy', 'no-referrer')
@@ -363,12 +378,12 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       return checkSlugAvailability(pool,slug,excludeId);
     });
     route('POST','/catalog/inventory/actions','admin',{body:gridActionSchema},{200:gridResultSchema},async(request,_reply,actor)=>{
-      const {items,action,placements}=request.body as {items:{id:string;revision:number}[];action:string;placements?:string[]};
+      const {items,action,placements,productTier}=request.body as {productTier?:import('@superez/contracts/marketplace').ProductTier|null;items:{id:string;revision:number}[];action:string;placements?:string[]};
       if(new Set(items.map(x=>x.id)).size!==items.length)throw new ApiError(422,'VALIDATION_FAILED');
       const results=[];
       for(const item of items){
         try{
-          await inside(request,actor!,true,async(db,current)=>{await changeInventory(db,current.id,item.id,item.revision,action,placements)});
+          await inside(request,actor!,true,async(db,current)=>{await changeInventory(db,current.id,item.id,item.revision,action,placements,productTier)});
           results.push({id:item.id,status:'OK'});
         }catch(e){
           if(!(e instanceof ApiError)||![404,409,422].includes(e.status))throw e;

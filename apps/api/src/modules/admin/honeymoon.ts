@@ -1,3 +1,4 @@
+import {tierPatch,retainPackageTiers} from '../catalog/product-tiers.ts';
 import {currencyPolicy} from '../catalog/currency.ts';
 import {publicPackage,validatePackagePrices,packageEstimate} from '../catalog/honeymoon.ts';
 import {randomUUID} from 'node:crypto';
@@ -8,7 +9,7 @@ import {object,text,key,number} from '../catalog/daily-tour.ts';
 import {honeymoonDocument,fail} from '../catalog/honeymoon.ts';
 
 type DB=Pick<PoolClient,'query'>;
-const base=`SELECT p.id,p.product_code AS "productCode",p.slug,p.revision,p.publication,p.sales_status AS "salesStatus",p.category_id,p.name_vi,p.name_ko,p.summary_vi,p.summary_ko,p.overview_ko,p.overview_vi,p.primary_destination_id,p.cover_url,p.duration_nights,h.document
+const base=`SELECT p.id,p.product_tier AS "productTier",p.product_code AS "productCode",p.slug,p.revision,p.publication,p.sales_status AS "salesStatus",p.category_id,p.name_vi,p.name_ko,p.summary_vi,p.summary_ko,p.overview_ko,p.overview_vi,p.primary_destination_id,p.cover_url,p.duration_nights,h.document
 FROM superez_catalog.products p LEFT JOIN superez_catalog.honeymoon_management h ON h.product_id=p.id
 WHERE p.category_id IN ('private-tours','experiences') AND p.slug ~ '(^|-)honeymoon(-|$)' AND NOT p.illustrative AND p.publication<>'archived'`;
 export async function packages(db:DB){
@@ -19,14 +20,14 @@ export async function packageRead(db:DB,id:string,preview=false){
   const {rows:[r]}=await db.query(base+' AND p.id=$1',[id]);
   if(!r)throw new ApiError(404,'NOT_FOUND');
   const {slug,revision,publication,salesStatus,document}=r;
-  if(!document&&!preview)return {id,productCode:r.productCode,slug,revision,publication,salesStatus,legacy:true,document:{destination:r.primary_destination_id,name:{ko:r.name_ko,vi:r.name_vi},summary:{ko:r.summary_ko,vi:r.summary_vi},overview:{ko:r.overview_ko,vi:r.overview_vi}}};
+  if(!document&&!preview)return {id,productCode:r.productCode,productTier:r.productTier,slug,revision,publication,salesStatus,legacy:true,document:{destination:r.primary_destination_id,name:{ko:r.name_ko,vi:r.name_vi},summary:{ko:r.summary_ko,vi:r.summary_vi},overview:{ko:r.overview_ko,vi:r.overview_vi}}};
   if(!document)throw new ApiError(409,'PRODUCT_CHANGED');
   if(!preview){
     const {rows}=await db.query('SELECT placement FROM superez_catalog.product_placements WHERE product_id=$1',[id]);
-    return {id,productCode:r.productCode,slug,revision,publication,salesStatus,document:{...document,...(document.derivedPrice?{price:null}:{}),placements:rows.map(r=>r.placement)}};
+    return {id,productCode:r.productCode,productTier:r.productTier,slug,revision,publication,salesStatus,document:{...document,...(document.derivedPrice?{price:null}:{}),placements:rows.map(r=>r.placement)}};
   }
   const honeymoon=publicPackage(honeymoonDocument(document,false),await currencyPolicy(db));
-  return {id,productCode:r.productCode,slug,revision,salesStatus,categoryId:r.category_id,destinationIds:[honeymoon.destination],name:honeymoon.name,honeymoon};
+  return {id,productCode:r.productCode,productTier:r.productTier,slug,revision,salesStatus,categoryId:r.category_id,destinationIds:[honeymoon.destination],name:honeymoon.name,honeymoon};
 }
 export function decodePackage(raw:unknown){
   const body=object(raw);
@@ -58,6 +59,7 @@ export async function savePackage(db:PoolClient,actor:string,raw:unknown){
   const {x,id,input,publication,sales,d,document}=await preparePackage(db,raw);
   if(x.id){
     const {rows:[old]}=await db.query(base+' AND p.id=$1 FOR UPDATE OF p',[id]);
+    retainPackageTiers(d.stays,old?.document?.stays);
     if(old?.document?.price&&(!Object.hasOwn(input,'price')&&!d.price||publication==='published'&&!d.price&&!d.quoteOnly))fail('price');
     if(publication==='published'&&!d.price&&!d.quoteOnly&&old?.publication!=='published')fail('price');
     if(!old||(!old.document&&(!x.legacy||publication!=='published'))||old.revision!==x.revision)throw new ApiError(409,'STALE_REVISION');
@@ -68,7 +70,7 @@ export async function savePackage(db:PoolClient,actor:string,raw:unknown){
     await db.query("INSERT INTO superez_catalog.products(id,category_id,slug,primary_destination_id) VALUES($1,'experiences',$2,$3)",[id,slug,d.destination]);
   }
   const cover=d.gallery.find(a=>a.id===d.coverId),prefix='/api/v1/catalog/media/';
-  const {rows:[saved]}=await db.query(`UPDATE superez_catalog.products SET name_ko=$2,name_vi=$3,summary_ko=$4,summary_vi=$5,overview_ko=$6,overview_vi=$7,
+  const {rows:[saved]}=await db.query(`UPDATE superez_catalog.products SET product_tier=CASE WHEN $18::jsonb ? 'productTier' THEN $18::jsonb->>'productTier' ELSE product_tier END, name_ko=$2,name_vi=$3,summary_ko=$4,summary_vi=$5,overview_ko=$6,overview_vi=$7,
     primary_destination_id=$8,publication=$9,channels_configured=true,sales_status=$10,first_published_at=coalesce(first_published_at,CASE WHEN $9='published' THEN now() END),
     verified_at=CASE WHEN $9='published' THEN now() ELSE verified_at END,price_currency=CASE WHEN $16::int IS NULL THEN price_currency ELSE 'VND' END,
     price_amount=CASE WHEN $17 THEN $16::int ELSE price_amount END,
@@ -77,7 +79,7 @@ export async function savePackage(db:PoolClient,actor:string,raw:unknown){
     price_group_size=CASE WHEN $17 THEN NULL ELSE price_group_size END,
     cover_url=$11,cover_alt_ko=$12,cover_alt_vi=$13,service_format='multi-day',duration_minutes=$14,duration_nights=$15,service_mode='package' WHERE id=$1 RETURNING revision`,
     [id,d.name.ko||null,d.name.vi||null,d.summary.ko||null,d.summary.vi||null,d.overview.ko||null,d.overview.vi||null,d.destination,publication,sales,
-      cover?prefix+cover.id:null,cover?.alt.ko||null,cover?.alt.vi||null,d.days.length*1440||null,d.nights,publicPackage(d,await currencyPolicy(db)).marketPrices?.VND??d.price?.amount??null,!!d.price||Object.hasOwn(input,'price')]);
+      cover?prefix+cover.id:null,cover?.alt.ko||null,cover?.alt.vi||null,d.days.length*1440||null,d.nights,publicPackage(d,await currencyPolicy(db)).marketPrices?.VND??d.price?.amount??null,!!d.price||Object.hasOwn(input,'price'),tierPatch(x)]);
   const previous=await db.query('SELECT id,asset_id,url,position,kind,alt_ko,alt_vi,caption_ko,caption_vi FROM superez_catalog.product_media WHERE product_id=$1 ORDER BY position',[id]);
   await db.query('INSERT INTO superez_catalog.honeymoon_management(product_id,document,original_gallery) VALUES($1,$2,$3) ON CONFLICT(product_id) DO UPDATE SET document=excluded.document',[id,document,JSON.stringify(previous.rows)]);
   await db.query('DELETE FROM superez_catalog.product_media WHERE product_id=$1',[id]);

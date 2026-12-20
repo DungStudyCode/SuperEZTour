@@ -1,3 +1,4 @@
+import {productRegistry} from '@superez/contracts/marketplace';
 import { createHmac, randomBytes } from 'node:crypto';
 import {
   ENTRY_SOURCES,
@@ -30,7 +31,7 @@ export interface LeadRequest {
     duration: { status: 'undecided' | 'fixed'; days: number | null };
     guests: { adults: number; children: number };
     itineraryId: string | null;
-    preferences: { attractionIds: string[]; culinaryIds: string[] };
+    preferences: { desiredTier?:import('@superez/contracts/marketplace').ProductTier|'ADVICE'; attractionIds: string[]; culinaryIds: string[] };
     specialRequests: string | null;
   };
   privacy: { policyVersion: string; accepted: true };
@@ -56,7 +57,12 @@ export function canonicalize(input: LeadRequest, policy: Pick<Config, 'policy' |
   const add = (path: string, code: string) => fields.push({ path, code });
   if (input.schemaVersion === 2) {
     if (!input.myTrip || !knownDestinations.has(input.destinationId)) add('destinationId', 'UNKNOWN_DESTINATION');
-    if(input.entry.source==='honeymoon-pdp'){
+    if(input.entry.source==='catalog-pdp'){
+      const item=input.myTrip?.items[0];
+      if(!item||input.myTrip?.items.length!==1||productRegistry[item.categoryId]?.editor!=='catalog'||
+        item.destinationId!==input.destinationId||input.myTrip.requestKind!=='SERVICES'||
+        !/^\/marketplace\/products\/[a-z][a-z0-9-]{0,79}$/.test(input.entry.route))add('entry','INVALID_ENTRY_ROUTE');
+    }else if(input.entry.source==='honeymoon-pdp'){
       const item=input.myTrip?.items[0];
       if(input.myTrip?.items.length!==1||!item||!['experiences','private-tours'].includes(item.categoryId)||!item.configuration.stayId||!item.configuration.occasionId||
         item.destinationId!==input.destinationId||item.configuration.serviceDate!==input.trip.departure.date||
@@ -112,6 +118,7 @@ export function canonicalize(input: LeadRequest, policy: Pick<Config, 'policy' |
     trip: {
       ...input.trip,
       preferences: {
+        ...(preferences.desiredTier&&{desiredTier:preferences.desiredTier}),
         attractionIds: [...new Set(preferences.attractionIds)].sort(),
         culinaryIds: [...new Set(preferences.culinaryIds)].sort(),
       },

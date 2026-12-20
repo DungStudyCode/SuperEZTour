@@ -1,3 +1,4 @@
+import {tierPatch} from '../catalog/product-tiers.ts';
 import {randomUUID} from 'node:crypto';
 import {readItinerary} from './tour-itinerary.ts';
 import type {PoolClient} from 'pg';
@@ -23,7 +24,7 @@ export function dailyManagement(raw:unknown,live:boolean){
   return {destination:key(x.destination,'destination'),name:pair(x.name,'name',live,180),summary:pair(x.summary,'summary',live,500),overview:pair(x.overview,'overview',live,5000),
     gallery,coverId,placements,dailyTour:daily,internalNotes:text(x.internalNotes,'internalNotes',2000)};
 }
-const base=`SELECT p.name_ko,p.name_vi,p.summary_ko,p.summary_vi,p.overview_ko,p.overview_vi,p.primary_destination_id,p.duration_minutes,p.cover_url,p.id,p.product_code AS "productCode",p.slug,p.category_id AS "categoryId",p.publication,p.sales_status AS "salesStatus",p.revision,d.document FROM superez_catalog.products p LEFT JOIN superez_catalog.daily_tour_management d ON d.product_id=p.id WHERE (d.product_id IS NOT NULL OR (p.category_id IN ('experiences','private-tours') AND p.service_format IN ('day','half-day'))) AND NOT p.illustrative AND p.publication<>'archived'`;
+const base=`SELECT p.name_ko,p.name_vi,p.summary_ko,p.summary_vi,p.overview_ko,p.overview_vi,p.primary_destination_id,p.duration_minutes,p.cover_url,p.id,p.product_tier AS "productTier",p.product_code AS "productCode",p.slug,p.category_id AS "categoryId",p.publication,p.sales_status AS "salesStatus",p.revision,d.document FROM superez_catalog.products p LEFT JOIN superez_catalog.daily_tour_management d ON d.product_id=p.id WHERE (d.product_id IS NOT NULL OR (p.category_id IN ('experiences','private-tours') AND p.service_format IN ('day','half-day'))) AND NOT p.illustrative AND p.publication<>'archived'`;
 export async function dailyList(db:DB){
   const {rows}=await db.query(base+' ORDER BY p.updated_at DESC');
   const policy=await currencyPolicy(db);
@@ -31,7 +32,7 @@ export async function dailyList(db:DB){
     const tour=document?.dailyTour;
     const adult=tour?.tiers.filter((v:any)=>v.active&&v.role==='adult'&&v.price.amount!=null)
       .sort((a:any,b:any)=>a.price.amount-b.price.amount)[0];
-    return {id:r.id,productCode:r.productCode,slug:r.slug,publication:r.publication,salesStatus:r.salesStatus,revision:r.revision,
+    return {id:r.id,productCode:r.productCode,productTier:r.productTier,slug:r.slug,publication:r.publication,salesStatus:r.salesStatus,revision:r.revision,
       name:document?.name??{ko:r.name_ko,vi:r.name_vi},destination:document?.destination??r.primary_destination_id,
       durationMinutes:tour?.durationMinutes??r.duration_minutes,coverId:document?.coverId??r.cover_url?.match(/[a-f0-9]{64}$/)?.[0],
       prices:adult?publicDailyTour(tour,policy).marketPrices?.[adult.key]:null};
@@ -79,7 +80,7 @@ export async function dailyRead(db:DB,id:string,preview=false){
         faq:content.filter(c=>c.kind==='faq').map((c,i)=>({key:'faq-'+i,question:{ko:c.heading_ko,vi:c.heading_vi},answer:{ko:c.body_ko,vi:c.body_vi}})),highlights:lines('highlight'),includes:lines('included'),excludes:lines('excluded')}};
   }
   const d=dailyManagement(r.document,false);
-  if(!preview)return {id:r.id,productCode:r.productCode,slug:r.slug,categoryId:r.categoryId,publication:r.publication,salesStatus:r.salesStatus,revision:r.revision,document:{...d,dailyTour:{...d.dailyTour,tiers:d.dailyTour.tiers.map(t=>({...t,profit:t.cost!=null&&t.price.amount!=null?t.price.amount-t.cost:null})),pickupZones:d.dailyTour.pickupZones.map(z=>({...z,profit:z.cost!=null&&z.price.amount!=null?z.price.amount-z.cost:null}))}}};
+  if(!preview)return {id:r.id,productCode:r.productCode,productTier:r.productTier,slug:r.slug,categoryId:r.categoryId,publication:r.publication,salesStatus:r.salesStatus,revision:r.revision,document:{...d,dailyTour:{...d.dailyTour,tiers:d.dailyTour.tiers.map(t=>({...t,profit:t.cost!=null&&t.price.amount!=null?t.price.amount-t.cost:null})),pickupZones:d.dailyTour.pickupZones.map(z=>({...z,profit:z.cost!=null&&z.price.amount!=null?z.price.amount-z.cost:null}))}}};
   const media=d.gallery.map(a=>({id:a.id,kind:'image',url:'/api/v1/admin/catalog/media/'+a.id,alt:a.alt,caption:a.caption}));
   return {id,slug:r.slug,categoryId:r.categoryId,serviceFormat:'day',revision:r.revision,name:d.name,summary:d.summary,overview:d.overview,destinationIds:[d.destination],media,cover:media.find(a=>a.id===d.coverId),dailyTour:publicDailyTour(d.dailyTour,await currencyPolicy(db)),salesStatus:r.salesStatus};
 }
@@ -109,13 +110,13 @@ export async function saveDaily(db:PoolClient,actor:string,raw:unknown){
   else await db.query("INSERT INTO superez_catalog.products(id,category_id,slug,primary_destination_id) VALUES($1,'experiences',$2,$3)",[id,'daily-tour-'+id,d.destination]);
   const tiers=d.dailyTour.tiers.filter(t=>t.active&&t.role==='adult'&&t.price.amount!=null),minimum=tiers.length?Math.min(...tiers.map(t=>t.price.amount!)):null;
   const cover=d.gallery.find(a=>a.id===d.coverId),prefix='/api/v1/catalog/media/';
-  const {rows:[saved]}=await db.query(`UPDATE superez_catalog.products SET name_ko=$2,name_vi=$3,summary_ko=$4,summary_vi=$5,overview_ko=$6,overview_vi=$7,
+  const {rows:[saved]}=await db.query(`UPDATE superez_catalog.products SET product_tier=CASE WHEN $17::jsonb ? 'productTier' THEN $17::jsonb->>'productTier' ELSE product_tier END, name_ko=$2,name_vi=$3,summary_ko=$4,summary_vi=$5,overview_ko=$6,overview_vi=$7,
     primary_destination_id=$8,publication=$9,channels_configured=true,sales_status=$10,first_published_at=coalesce(first_published_at,CASE WHEN $9='published' THEN now() END),
     verified_at=CASE WHEN $9='published' THEN now() ELSE verified_at END,price_currency='VND',price_amount=$11::integer,
     price_mode=CASE WHEN $11::integer IS NULL THEN 'quote-only' ELSE 'starting' END,price_unit=CASE WHEN $11::integer IS NULL THEN NULL ELSE 'person' END,
     price_group_size=NULL,cover_url=$12,cover_alt_ko=$13,cover_alt_vi=$14,service_format=$15,duration_minutes=$16 WHERE id=$1 RETURNING revision`,
     [id,d.name.ko||null,d.name.vi||null,d.summary.ko||null,d.summary.vi||null,d.overview.ko||null,d.overview.vi||null,d.destination,publication,salesStatus,minimum,
-      cover?prefix+cover.id:null,cover?.alt.ko||null,cover?.alt.vi||null,(d.dailyTour.durationMinutes??480)<=300?'half-day':'day',d.dailyTour.durationMinutes]);
+      cover?prefix+cover.id:null,cover?.alt.ko||null,cover?.alt.vi||null,(d.dailyTour.durationMinutes??480)<=300?'half-day':'day',d.dailyTour.durationMinutes,tierPatch(x)]);
   await db.query('INSERT INTO superez_catalog.daily_tour_management(product_id,document) VALUES($1,$2) ON CONFLICT(product_id) DO UPDATE SET document=excluded.document',[id,d]);
   await db.query("DELETE FROM superez_catalog.product_content WHERE product_id=$1 AND heading_vi='daily-tour-v1'",[id]);
   const projection=JSON.stringify(publicDailyTour(d.dailyTour));if(projection.length>12000)invalid('contentLength');

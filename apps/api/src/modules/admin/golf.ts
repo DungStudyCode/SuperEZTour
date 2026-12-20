@@ -1,3 +1,4 @@
+import {tierPatch,packageTier,retainPackageTiers} from '../catalog/product-tiers.ts';
 import {currencyPolicy,validateSale} from '../catalog/currency.ts';
 import {golfPrices,saveMarket} from '../catalog/market-prices.ts';
 import type {PoolClient} from 'pg';
@@ -65,7 +66,7 @@ export function golfDocument(raw:unknown,live:boolean){
   const packages=list(course.packages,25).map(v=>{
     const a=obj(v),active=a.active!==false,amount=num(obj(a.price??{}).amount),cost=num(a.cost);
     if(live&&active&&!amount)fail('price');
-    return {key:key(a.key),title:pair(a.title,live&&active,180),description:pair(a.description),active,
+    return {...packageTier(a),key:key(a.key),title:pair(a.title,live&&active,180),description:pair(a.description),active,
       hotelTransfer:a.hotelTransfer===true,conditions:pair(a.conditions,false,1200),
       includes:list(a.includes).map(b=>pair(b,live&&active)),excludes:list(a.excludes).map(b=>pair(b,live&&active)),
       price:{amount,currency:'VND',unit:'PER_GOLFER',status:'REFERENCE_QUOTE'},cost,supplier:str(a.supplier,200),
@@ -95,7 +96,7 @@ export function golfDocument(raw:unknown,live:boolean){
 }
 
 type DB=Pick<PoolClient,'query'>;
-const base="SELECT p.id,p.product_code AS \"productCode\",p.slug,p.publication,p.sales_status AS \"salesStatus\",p.revision,g.document FROM superez_catalog.products p JOIN superez_catalog.golf_management g ON p.id=g.product_id WHERE p.category_id='golf' AND NOT p.illustrative";
+const base="SELECT p.id,p.product_tier AS \"productTier\",p.product_code AS \"productCode\",p.slug,p.publication,p.sales_status AS \"salesStatus\",p.revision,g.document FROM superez_catalog.products p JOIN superez_catalog.golf_management g ON p.id=g.product_id WHERE p.category_id='golf' AND NOT p.illustrative";
 export async function golfList(db:DB){
   const {rows}=await db.query(base+" ORDER BY p.updated_at DESC");
   return {items:rows.map(({document,...row})=>{
@@ -151,6 +152,8 @@ export async function saveGolf(db:PoolClient,actor:string,body:unknown){
     const {rows:[existing]}=await db.query(base+' AND p.id=$1 FOR UPDATE OF p',[id]);
     if(!existing||existing.revision!==input.revision)throw new ApiError(409,'STALE_REVISION');
     // Retain legacy metadata from the locked record only, never from an editor submission.
+    retainPackageTiers(d.course.packages,existing.document?.course?.packages);
+    retainPackageTiers(golf.packages,existing.document?.course?.packages);
     const previousLocation=existing.document?.course?.location;
     for(const key of ['pin','mapsQuery']){
       if(previousLocation && Object.hasOwn(previousLocation,key))Object.assign(d.course.location,{[key]:previousLocation[key]});
@@ -159,7 +162,7 @@ export async function saveGolf(db:PoolClient,actor:string,body:unknown){
     await db.query("INSERT INTO superez_catalog.products(id,category_id,slug,primary_destination_id) VALUES($1,'golf',$2,$3)",[id,'golf-'+id,d.destination]);
   }
   const prefix='/api/v1/catalog/media/';
-  const {rows:[saved]}=await db.query(`UPDATE superez_catalog.products SET
+  const {rows:[saved]}=await db.query(`UPDATE superez_catalog.products SET product_tier=CASE WHEN $15::jsonb ? 'productTier' THEN $15::jsonb->>'productTier' ELSE product_tier END,
     name_ko=$2,name_vi=$3,summary_ko=$4,summary_vi=$5,overview_ko=$6,overview_vi=$7,
     primary_destination_id=$8,publication=$9,sales_status=CASE WHEN $9<>'published' THEN 'closed' WHEN $14::text IS NOT NULL THEN $14 WHEN publication=$9 THEN sales_status ELSE 'open' END,
     first_published_at=coalesce(first_published_at,CASE WHEN $9='published' THEN now() END),
@@ -170,7 +173,7 @@ export async function saveGolf(db:PoolClient,actor:string,body:unknown){
     WHERE id=$1 AND category_id='golf' RETURNING revision`,
     [id,d.name.ko||null,d.name.vi||null,d.summary.ko||d.name.ko||null,d.summary.vi||d.name.vi||null,
      d.overview.ko||null,d.overview.vi||null,d.destination,publication,minimum,cover?prefix+cover.id:null,
-     cover?.alt.ko||d.name.ko||null,cover?.alt.vi||d.name.vi||null,input.salesStatus??null]);
+     cover?.alt.ko||d.name.ko||null,cover?.alt.vi||d.name.vi||null,input.salesStatus??null,tierPatch(input)]);
   await db.query('INSERT INTO superez_catalog.golf_management VALUES($1,$2) ON CONFLICT(product_id) DO UPDATE SET document=excluded.document',[id,d]);
   await db.query("DELETE FROM superez_catalog.product_content WHERE product_id=$1 AND heading_vi='golf-travel-v1'",[id]);
   if(golf.packages.length)await db.query("INSERT INTO superez_catalog.product_content(id,product_id,kind,heading_ko,heading_vi,body_ko,body_vi,position) VALUES(gen_random_uuid(),$1,'section','golf-travel-v1','golf-travel-v1',$2,$2,0)",[id,JSON.stringify(golf)]);

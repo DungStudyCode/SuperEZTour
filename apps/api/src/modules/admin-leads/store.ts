@@ -34,7 +34,7 @@ export function detail(l:Row,p:Principal) {
     ? l.preferences[key].filter((item:unknown)=>typeof item==='string'&&/^[a-z0-9-]{1,80}$/.test(item)).slice(0,16):[];
   return {...summary(l),mutationTag:etag(l.record_version),updatedAt:l.updated_at,closureReason:l.closure_reason,closedAt:l.closed_at,
     departureDate:l.departure_date,durationDays:l.duration_days,adults:l.adults,children:l.children,locale:l.locale,itineraryId:l.itinerary_id,
-    preferences:{attractionIds:choices('attractionIds'),culinaryIds:choices('culinaryIds')},
+    preferences:{...(l.preferences?.desiredTier&&{desiredTier:l.preferences.desiredTier}),attractionIds:choices('attractionIds'),culinaryIds:choices('culinaryIds')},
     ...(l.preferences?.privateTour ? { privateTour:l.preferences.privateTour } : {}),
     ...(l.preferences?.myTrip ? { myTrip:l.preferences.myTrip } : {}),
     permissions:{assign:p.role==='ADMIN'&&l.status!=='CLOSED',changeStatus:l.status!=='CLOSED',addNote:l.status!=='CLOSED',

@@ -1,4 +1,4 @@
-export const marketCategories: ReadonlyArray<{id:string; name:{vi:string;ko:string}; priced:boolean; order:number}>;
+export const marketCategories: ReadonlyArray<{id:string; name:{vi:string;ko:string}; priced:boolean; order:number;editor:string;schedule:string;capabilities:Readonly<Record<string,"REQUIRED"|"OPTIONAL"|"NOT_APPLICABLE"|"LOCKED">>;exceptions:Record<string,string>}>;
 export function marketCategory(product:object):string;
 export function pricedCategory(id:string):boolean;
 export function marketPrice(product:object):{amount:number;currency:string;mode:string;unit?:string}|null;
@@ -14,3 +14,13 @@ export function priceForMarket(money:{currency:string;amount:number},target:stri
 
 export type SalePrice={amount:number|null;manualKrw:number|null;method:'automatic'|'manual';source?:'KRW'|'VND'};
 export function salePrices(price:SalePrice,policy:CurrencyPolicy|null):Record<'KRW'|'VND',number|null>;
+
+export type ProductTier='COMFORT'|'PREMIUM'|'SIGNATURE';
+export const productTiers:Record<ProductTier,{vi:string;ko:string;background:string;color:string}>;
+export const tierKeys:readonly ProductTier[];
+export const tierSchema:{type:string[];enum:(ProductTier|null)[]};
+export function isProductTier(value:unknown):value is ProductTier;
+export function effectiveTiers(productTier?:ProductTier|null,packages?:{active?:boolean;packageTier?:ProductTier|null}[]):ProductTier[];
+
+export const productRegistry:Readonly<Record<string,typeof marketCategories[number]>>;
+export const requiredProductCapabilities:readonly string[];

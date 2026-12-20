@@ -213,6 +213,7 @@
             "culinaryIds"
           ],
           "properties": {
+            "desiredTier": {"enum":["COMFORT","PREMIUM","SIGNATURE","ADVICE"]},
             "attractionIds": {
               "type": "array",
               "maxItems": 16,

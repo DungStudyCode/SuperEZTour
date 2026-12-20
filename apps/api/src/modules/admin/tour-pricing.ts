@@ -1,3 +1,4 @@
+import {tierSchema,type ProductTier} from '@superez/contracts/marketplace';
 import { priceForMarket, type CurrencyPolicy } from '@superez/contracts/marketplace';
 type Prices = Partial<Record<'KRW' | 'VND', number>>;
 import type { PoolClient } from 'pg';
@@ -59,6 +60,7 @@ export const packageSchema = {
   properties: {
     prices: pair(signedAmount),
     id: shortId,
+    packageTier:tierSchema,
     tier: { type: 'string', enum: ['standard', 'premium', 'custom'] },
     nameVi: shortCopy,
     nameKo: shortCopy,
@@ -151,6 +153,7 @@ export type PricingSurcharge = {
 };
 
 export type ServicePackageTier = {
+  packageTier?:ProductTier|null;
   prices?: Prices;
   id: string;
   tier: 'standard' | 'premium' | 'custom';

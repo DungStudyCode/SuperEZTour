@@ -40,8 +40,8 @@ export async function persistLead(pool: Pool, input: LeadRequest, attempt: strin
     if (input.privateTour) {
       const { productId, slug, childAges, packageId, surchargeIds } = input.privateTour;
       const { rows: [product] } = await db.query<{
-        product_code:string; name_ko:string; name_vi:string; revision:number; configuration:TourPricing;
-      }>(`SELECT p.product_code,p.name_ko,p.name_vi,q.revision,q.configuration
+        product_tier:string|null;product_code:string; name_ko:string; name_vi:string; revision:number; configuration:TourPricing;
+      }>(`SELECT (SELECT product_tier FROM superez_catalog.products WHERE id=p.id) product_tier,p.product_code,p.name_ko,p.name_vi,q.revision,q.configuration
         FROM superez_catalog.public_private_tour_pricing q
         JOIN superez_catalog.published_products p ON p.slug=q.slug AND p.revision=q.revision
         WHERE p.id=$1 AND p.slug=$2 AND $3=ANY(p.destination_ids)`,
@@ -53,7 +53,7 @@ export async function persistLead(pool: Pool, input: LeadRequest, attempt: strin
       try {
         const estimate=estimateTourPricing(marketPricing(configuration,input.privateTour.currency ?? (entry.locale==="ko"?"KRW":"VND"),await currencyPolicy(db)),{adults,childAges,departureDate,packageId,surchargeIds},true);
         tourSnapshot={
-          productId,productCode:product.product_code,slug,revision:product.revision,name:{ko:product.name_ko,vi:product.name_vi},
+          productId,actualTier:configuration.packages?.find(p=>p.id===packageId)?.packageTier??product.product_tier,productCode:product.product_code,slug,revision:product.revision,name:{ko:product.name_ko,vi:product.name_vi},
           adults,childAges,departureDate,packageId,surchargeIds,
           package: configuration.packages?.filter(item=>item.id===packageId)
             .map(item=>({id:item.id,name:{ko:item.nameKo,vi:item.nameVi}}))[0] ?? null,
@@ -69,7 +69,7 @@ export async function persistLead(pool: Pool, input: LeadRequest, attempt: strin
         throw new ApiError(422,'VALIDATION_FAILED',[{path:'privateTour',code:error.code}]);
       }
     }
-    const tripSnapshot = input.myTrip ? await snapshotMyTrip(db, input.myTrip, input.destinationId, now, ['golf-pdp','daily-tour-pdp','honeymoon-pdp'].includes(entry.source)?entry.route:undefined,entry.locale) : null;
+    const tripSnapshot = input.myTrip ? await snapshotMyTrip(db, input.myTrip, input.destinationId, now, ['catalog-pdp','golf-pdp','daily-tour-pdp','honeymoon-pdp'].includes(entry.source)?entry.route:undefined,entry.locale) : null;
     let row: ReceiptRow | undefined;
     for (let i = 0; i < 3 && !row; i += 1) {
       const result = await db.query<ReceiptRow>(`

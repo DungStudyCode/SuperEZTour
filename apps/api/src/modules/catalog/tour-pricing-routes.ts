@@ -46,8 +46,8 @@ function publicConfiguration(pricing:TourPricing){
     childRules:(pricing.childRules??[]).map(({id,labelVi,labelKo,ageFrom,ageTo,pricingType,value})=>({
       id,label:{vi:labelVi,ko:labelKo},ageFrom,ageTo,pricingType,value,
     })),
-    packages:(pricing.packages??[]).map(({id,tier,nameVi,nameKo,adjustmentType,adjustmentValue})=>({
-      id,tier,name:{vi:nameVi,ko:nameKo},adjustmentType,adjustmentValue,
+    packages:(pricing.packages??[]).map(({id,tier,packageTier,nameVi,nameKo,adjustmentType,adjustmentValue})=>({
+      id,tier,packageTier,name:{vi:nameVi,ko:nameKo},adjustmentType,adjustmentValue,
     })),
     seasons:(pricing.seasons??[]).map(({id,nameVi,nameKo,dateFrom,dateTo,adjustmentType,adjustmentValue})=>({
       id,name:{vi:nameVi,ko:nameKo},dateFrom,dateTo,adjustmentType,adjustmentValue,

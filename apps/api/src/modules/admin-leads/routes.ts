@@ -49,7 +49,7 @@ export function registerManagedLeadRoutes(route:LeadRoute,pool:Pool,key:Buffer,c
     if(p.role!=='ADMIN'&&(assigned==='unassigned'||(q.assigneeId&&q.assigneeId!==p.id)))throw new ApiError(403,'PERMISSION_DENIED');
     if(q.assigneeId&&assigned==='unassigned')throw new ApiError(422,'INVALID_ASSIGNMENT_FILTER');
     const {start,end}=dateWindow(q.from,q.to);
-    const scope=scopeKey(p,['list',q.status,q.destination,q.reference,q.from,q.to,assigned,q.assigneeId,direction]);
+    const scope=scopeKey(p,['list',q.tier,q.status,q.destination,q.reference,q.from,q.to,assigned,q.assigneeId,direction]);
     const after=decodeCursor(key,scope,q.cursor);
     // The CRM connection has no catalog grants. Resolve the exact code through the catalog pool.
     const productId=q.reference?(await catalogPool.query('SELECT id FROM superez_catalog.products WHERE lower(product_code)=lower($1)',[q.reference])).rows[0]?.id:null;
@@ -65,8 +65,11 @@ export function registerManagedLeadRoutes(route:LeadRoute,pool:Pool,key:Buffer,c
         AND ($10='all' OR ($10='mine' AND l.assignee_id=$1) OR ($10='unassigned' AND l.assignee_id IS NULL))
         AND ($11::timestamptz IS NULL OR (l.received_at,l.id) ${comparison} ($11,$12::uuid))
         AND ($14::uuid IS NULL OR l.assignee_id=$14)
+        AND ($16::text IS NULL OR l.preferences->>'desiredTier'=$16
+          OR l.preferences->'privateTour'->>'actualTier'=$16
+          OR EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(l.preferences->'myTrip'->'items','[]'::jsonb)) it WHERE it->>'actualTier'=$16))
       ORDER BY l.received_at ${direction},l.id ${direction} LIMIT $13`,
-    [...actorParams(p),q.status??null,q.destination??null,q.reference??null,start,end,assigned,after?.stamp??null,after?.id??null,size+1,q.assigneeId??null,productId??null]);
+    [...actorParams(p),q.status??null,q.destination??null,q.reference??null,start,end,assigned,after?.stamp??null,after?.id??null,size+1,q.assigneeId??null,productId??null,q.tier??null]);
     const last=rows[size-1];
     return {items:rows.slice(0,size).map(summary),nextCursor:rows.length>size?encodeCursor(key,scope,{stamp:last.received_at,id:last.id}):null};
   });

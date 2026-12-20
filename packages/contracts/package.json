@@ -8,6 +8,7 @@
       "types": "./index.d.ts",
       "default": "./index.js"
     },
+    "./tier-badge": { "types": "./tier-badge.d.ts", "default": "./tier-badge.js" },
     "./marketplace": { "types": "./marketplace.d.ts", "default": "./marketplace.js" },
     "./my-trip": { "types": "./my-trip.d.ts", "default": "./my-trip.js" },
     "./consultation/v1/*": "./consultation/v1/*",
