@@ -1,7 +1,7 @@
 import {MarketFields} from './MarketPricing';
 import {productRegistry} from '@superez/contracts/marketplace';
 import {TierPicker} from './TierPicker';
-import {ProductEditorHeader,ProductEditorNavigation} from './ProductEditorLayout';
+import {ProductEditorHeader,ProductEditorNavigation,useUnsavedProductWarning} from './ProductEditorLayout';
 import {WebsiteChannels,WebsiteChecks} from './WebsiteControls';
 import {MediaScope} from './media/mediaQuery';
 import {Lifecycle} from './Lifecycle';
@@ -194,12 +194,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     setSection('intro');
     return true;
   }
-  useEffect(()=>{
-    if(!dirty)return;
-    const unload=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};
-    window.addEventListener('beforeunload',unload);
-    return ()=>window.removeEventListener('beforeunload',unload);
-  },[dirty]);
+  useUnsavedProductWarning(dirty);
   async function persist(archiving=false,publishNow=false){
     if(saveBlocked||pendingWrite.current)return;
     setValidationMessage(null);

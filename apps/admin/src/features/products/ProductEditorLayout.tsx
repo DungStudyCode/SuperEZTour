@@ -1,5 +1,5 @@
 import {ProductTierBadge} from '@superez/contracts/tier-badge';
-import {useLayoutEffect,useRef,useState,type ReactNode} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {ArrowLeft,AlertCircle,Ellipsis,Eye,Globe,Save} from 'lucide-react';
 import {useLocale} from '../../app/locale';
@@ -60,6 +60,15 @@ function ProductActionMenu({props,href}:{props:Props;href:string}){
   </div>
  </details>
 }
+export function useUnsavedProductWarning(dirty:boolean){
+  useEffect(()=>{
+    if(!dirty)return;
+    const unload=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};
+    window.addEventListener('beforeunload',unload);
+    return ()=>window.removeEventListener('beforeunload',unload);
+  },[dirty]);
+}
+
 export function ProductEditorHeader(props:Props){
  const {t,locale}=useLocale(),ref=useRef<HTMLElement>(null);
  const {record,title,home,dirty,disabled,preview,back,save,onAction,inquiry,displayOnly}=props;

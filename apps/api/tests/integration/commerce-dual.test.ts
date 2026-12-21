@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID,randomBytes} from 'node:crypto';
 import pg from 'pg';
+import {normalizeConfiguration} from '@superez/contracts/my-trip';
 import {migrate} from '../../src/database/migrate.ts';
 import {buildApp} from '../../src/app.ts';
 import {bootstrap} from '../../src/modules/admin/bootstrap.ts';
@@ -402,6 +403,7 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
       console.log('Admin CRUD + Customer',category);
     }
   }
+  const history=new Map<string,{leadId:string;item:unknown}>();
   const bundle=ui?(await (await import('esbuild')).build({
     entryPoints:[new URL('../../../web/src/features/my-trip/catalog.js',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1')],
     bundle:true,write:false,format:'iife',globalName:'tripClient',define:{'import.meta.env':'{}'},logLevel:'silent'
@@ -505,6 +507,11 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
       const lead=(await request('/api/v1/admin/leads/'+row.id)).json();
       assert.equal(lead.myTrip.items[0].estimate.amount,expected);
       const snapshot=lead.myTrip.items[0];
+      assert.equal(snapshot.productId,p.id);
+      assert.equal(snapshot.productCode,p.productCode);
+      assert.equal(snapshot.productRevision,p.revision);
+      assert.deepEqual(snapshot.configuration,normalizeConfiguration(p.categoryId,configuration));
+      history.set(p.id,{leadId:row.id,item:snapshot});
       assert.equal(snapshot.estimate.currency,currency);
       assert.equal(snapshot.productTier,p.productTier??null);
       assert.equal(snapshot.actualTier,snapshot.packageTier??snapshot.productTier);
@@ -534,7 +541,25 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
       assert.equal(lead.productId,card.id);
       assert.equal(lead.productCode,card.productCode);
       assert.equal(lead.estimate,null);
+      history.set(card.id,{leadId:row.id,item:lead});
       details.push({id:row.id,code:card.productCode});
+    }else{
+      await pool.query("insert into superez_catalog.accommodation_profiles values($1,'{}')",[card.id]);
+      const attempt=randomUUID();
+      const quote=async()=> (await pool.query(
+        "select superez_catalog.request_stay_quote($1,null,'ko','Synthetic',$2,2,0,'QA','stay-quote-v1',$3) ref",
+        [card.slug,email,attempt])).rows[0].ref;
+      const ref=await quote();
+      assert.ok(ref);
+      assert.equal(await quote(),ref);
+      const {rows:[stay]}=await pool.query(
+        "select id,preferences->'accommodation' snapshot from superez_leads.leads where public_reference=$1",[ref]);
+      assert.equal(stay.snapshot.productCode,card.productCode);
+      assert.equal(stay.snapshot.nameKo,card.name.ko);
+      assert.equal(stay.snapshot.nameVi,card.name.vi);
+      const detail=(await request('/api/v1/admin/leads/'+stay.id)).json();
+      assert.equal(detail.accommodation.revision,card.revision);
+      history.set(card.id,{leadId:stay.id,item:detail.accommodation});
     }
     assert.ok(!(await request(pub+'currency')).json().prices.some((r:any)=>r.id===card.id));
   }
@@ -570,6 +595,17 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
       if(process.env.COMMERCE_EVIDENCE&&detail.code.startsWith('DN-'))await page.screenshot({path:process.env.COMMERCE_EVIDENCE+'/crm-dining.png'});
       console.log('CRM UI',detail.code);
     }
+  }
+  // The tour and ticket prices were edited above. Existing leads must never be re-priced or re-labelled.
+  assert.equal(history.size,12);
+  for(const [id,{leadId,item}] of history){
+    const changed=await pool.query(`update superez_catalog.products
+      set name_vi='Changed',name_ko='변경',sales_status='closed',
+          product_tier=case when product_tier='SIGNATURE' then 'COMFORT' else 'SIGNATURE' end
+      where id=$1`,[id]);
+    assert.equal(changed.rowCount,1);
+    const detail=(await request('/api/v1/admin/leads/'+leadId)).json();
+    assert.deepEqual(detail.myTrip?.items[0]??detail.accommodation,item);
   }
   if(ui){
     for(const suffix of ['/notifications/stream','/customer/config']){

@@ -1,11 +1,11 @@
 import {TierPicker} from './TierPicker';
-import {ProductEditorHeader} from './ProductEditorLayout';
+import {ProductEditorHeader,useUnsavedProductWarning} from './ProductEditorLayout';
 import {useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
-import {Link,useLocation,useNavigate} from 'react-router-dom';
+import {useLocation,useNavigate} from 'react-router-dom';
 import {useLocale} from '../../app/locale';
 import {useSession} from '../../app/session';
-import {ErrorMessage,Heading,Modal,Panel} from '../../ui/components';
+import {ErrorMessage,Modal,Panel} from '../../ui/components';
 import type {CatalogDraft} from './drafts';
 import {destinations} from './model';
 import css from './products.module.css';
@@ -25,6 +25,10 @@ export function PrivateTourStart({category='private-tours',close,listContext}:{c
   const title=!tour?t('Thêm sản phẩm','상품 추가'):t('Thêm tour mới','새 투어 추가');
   const [productTier,setTier]=useState<string|null>(null);
   const [dirty,setDirty]=useState(false);
+  useUnsavedProductWarning(dirty);
+  function dismiss(){
+    if(close&&!busy&&(!dirty||confirm(t('Bỏ thay đổi chưa lưu?','저장하지 않은 변경 사항을 취소할까요?'))))close();
+  }
   const formContent=<form onChange={()=>setDirty(true)} id="private-start"  className={close?'stack':'pad stack'} onSubmit={async event=>{
         event.preventDefault();
         if(busy)return;
@@ -66,13 +70,13 @@ export function PrivateTourStart({category='private-tours',close,listContext}:{c
         </fieldset>
         <ErrorMessage error={error}/>
         <div className={css.dialogActions}>
-          {close&&<button type="button" disabled={busy} onClick={close}>{t('Hủy','취소')}</button>}
+          {close&&<button type="button" disabled={busy} onClick={dismiss}>{t('Hủy','취소')}</button>}
           <button hidden={!close} className="primary" disabled={busy}>{busy?t('Đang lưu…','저장 중…'):t('Tạo tour và tiếp tục','투어를 만들고 계속')}</button>
         </div>
       </form>;
   if(close)return <Modal drawer title={title}
     description={t('Nhập thông tin cơ bản để tạo tour nháp.','기본 정보를 입력하여 투어 초안을 만드세요.')}
-    close={()=>{if(!busy)close();}}>
+    close={dismiss}>
     <div className={css.drawerBody}>{formContent}</div>
   </Modal>;
   return <div className={css.tourEditor}>

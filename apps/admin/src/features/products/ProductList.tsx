@@ -1,7 +1,7 @@
 import {ProductTierBadge} from '@superez/contracts/tier-badge';
 import {tierKeys} from '@superez/contracts/marketplace';
 import {TierPicker} from './TierPicker';
-import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
+import {useCallback,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {Link,useParams} from 'react-router-dom';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {ArrowDown,ArrowUp,Check,ChevronLeft,ChevronRight,Columns3,Download,Ellipsis,ExternalLink,Eye,Home,MapPin,Pencil,Plus,Search,SlidersHorizontal,Store,Trash2,X} from 'lucide-react';
@@ -110,14 +110,14 @@ function ProductGrid({account,category}:{account:string;category:string}){
  useLayoutEffect(()=>{if(data&&restore.current&&pane.current){
    const [left,top]=load(sessionStorage,view+'.pos',[0,0]);pane.current.scrollTo(left,top);restore.current=false;
  }},[data,view]);
- useEffect(()=>{if(data&&page>pages)change({page:String(pages)})},[data,page,pages]);
- useEffect(()=>{const timer=setTimeout(()=>{if(search.trim()!==(params.q||''))change({q:search.trim()})},280);return()=>clearTimeout(timer)},[search,params.q]);
- function change(next:Dict,reset=false){
+ const change=useCallback((next:Dict,reset=false)=>{
    const updated:Dict={...(reset?{limit:String(size)}:params),page:'1',...next};
    for(const k of Object.keys(updated))if(!updated[k])delete updated[k];
    if(reset||'q' in next)setSearch(updated.q||'');
    select([]);setParams(updated);remember(sessionStorage,view+'.pos',[0,0]);pane.current?.scrollTo(0,0);
- }
+ },[params,size,view]);
+ useEffect(()=>{if(data&&page>pages)change({page:String(pages)})},[data,page,pages,change]);
+ useEffect(()=>{const timer=setTimeout(()=>{if(search.trim()!==(params.q||''))change({q:search.trim()})},280);return()=>clearTimeout(timer)},[search,params.q,change]);
  function move(k:string,to:string){
    if(!k||k===to||['actions','select'].includes(to))return;
    const order=columns.filter(x=>x!==k);order.splice(order.indexOf(to),0,k);configure({...config,order});
