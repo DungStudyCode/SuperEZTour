@@ -298,7 +298,7 @@ export const THREE_ISLANDS_DATA = Object.freeze([
     targetProgress: 0.65,
     heroMediaKey: 'ti-mayrut-trong',
     heroPosition: '50% 52%',
-    galleryKeys: ['ti-mayrut-trong', 'ti-mayrut-ngoai', 'postcard-detail-lagoon-retreat'],
+    galleryKeys: ['ti-mayrut-trong', 'ti-mayrut-ngoai', 'west-ong-lang'],
     activities: ['canoe', 'swim', 'rest', 'seafood', 'photo'],
     ko: {
       name: '혼메이룻 섬',
@@ -417,7 +417,7 @@ export const MAY_RUT_SPOTS = Object.freeze([
   },
   {
     id: 'mr-retreat',
-    mediaKey: 'postcard-detail-lagoon-retreat',
+    mediaKey: 'west-ong-lang',
     ko: { label: '느린 오후', title: '서두르지 않고 머무는 섬의 시간', desc: '하루의 마지막 섬에서는 일정을 채우기보다 파도 소리와 햇빛을 천천히 즐기는 여유가 가장 오래 기억에 남습니다.' },
     vi: { label: 'Nhịp chậm buổi chiều', title: 'Lắng nghe sóng trước khi quay về đất liền', desc: 'Khoảnh khắc nghỉ ngơi nhẹ nhàng trên đảo cuối giúp hành trình cân bằng giữa khám phá sôi nổi và thư giãn đích thực.' },
   },
@@ -547,7 +547,7 @@ export const OCEAN_ACTIVITIES = Object.freeze([
   },
   {
     id: 'act-relax',
-    mediaKey: 'postcard-slow-living',
+    mediaKey: 'ti-mayrut-trong',
     ko: {
       name: '해변 휴식 & 여유',
       summary: '야자수 그늘 아래 기대어 바람을 맞고 잔잔한 파도 소리에 귀를 기울이며 속도를 늦추는 시간입니다.',
@@ -570,14 +570,14 @@ export const OCEAN_ACTIVITIES = Object.freeze([
 /* CH07 — Capture the Paradise (9 strictly unique magazine mosaic photographs!) */
 export const PARADISE_GALLERY = Object.freeze([
   { id: 'gal-01', mediaKey: 'ti-mongtay-aerial', span: 'hero', ko: { cap: '옥빛 원형 라군', loc: '혼몽따이 콘셉트 전경' }, vi: { cap: 'Vịnh ngọc tròn nhìn từ trên cao', loc: 'Góc nhìn Hòn Móng Tay' } },
-  { id: 'gal-02', mediaKey: 'ti-gal-couple', span: 'wide', ko: { cap: '나란히 바라보는 수평선', loc: '커플 순간' }, vi: { cap: 'Cùng lặng ngắm đường chân trời', loc: 'Khoảnh khắc cặp đôi' } },
+  { id: 'gal-02', mediaKey: 'ti-gal-couple', span: 'wide', objectPosition: '50% 18%', ko: { cap: '나란히 바라보는 수평선', loc: '커플 순간' }, vi: { cap: 'Cùng lặng ngắm đường chân trời', loc: 'Khoảnh khắc cặp đôi' } },
   { id: 'gal-03', mediaKey: 'ti-gal-friends', span: 'std', ko: { cap: '바다 바람 위의 웃음', loc: '카노 여행' }, vi: { cap: 'Rạng rỡ gió biển trên mũi cano', loc: 'Nhóm bạn & cano' } },
   { id: 'gal-04', mediaKey: 'underwater-sunlight', span: 'std', ko: { cap: '수면 아래 스며드는 햇빛', loc: '수중 무드' }, vi: { cap: 'Tia nắng xuyên qua làn nước trong', loc: 'Dưới mặt biển' } },
   { id: 'gal-05', mediaKey: 'ti-mayrut-ngoai', span: 'wide', ko: { cap: '거친 화강암과 깊은 청록', loc: '혼메이룻 응오아이 무드' }, vi: { cap: 'Ghềnh đá mộc giữa biển xanh thẳm', loc: 'Góc nhìn Hòn Mây Rút Ngoài' } },
-  { id: 'gal-06', mediaKey: 'postcard-golden-moments', span: 'std', ko: { cap: '황금빛 오후의 물결', loc: '해안 빛 기록' }, vi: { cap: 'Sóng nhẹ dưới nắng chiều vàng', loc: 'Hoàng hôn đảo ngọc' } },
-  { id: 'gal-07', mediaKey: 'east-boats-morning-real', span: 'std', ko: { cap: '이른 아침 목조 어선', loc: '푸꾸옥 실사 기록' }, vi: { cap: 'Thuyền cá buổi sớm yên bình', loc: 'Ảnh thực địa Phú Quốc' } },
-  { id: 'gal-08', mediaKey: 'north-rach-vem-shore-real', span: 'std', ko: { cap: '자연 모래와 잔물결', loc: '푸꾸옥 해안 실사' }, vi: { cap: 'Mép nước trong sát bãi cát mịn', loc: 'Ảnh thực địa Phú Quốc' } },
-  { id: 'gal-09', mediaKey: 'postcard-detail-wooden-boat', span: 'wide', ko: { cap: '돌아오는 길의 조용한 여운', loc: '해상 마무리' }, vi: { cap: 'Con thuyền nhỏ giữa biển chiều', loc: 'Khép lại ngày trên đảo' } },
+  { id: 'gal-06', mediaKey: 'west-long-beach', span: 'std', ko: { cap: '황금빛 오후의 물결', loc: '푸꾸옥 서부 해안 무드' }, vi: { cap: 'Sóng nhẹ dưới nắng chiều vàng', loc: 'Hoàng hôn đảo ngọc' } },
+  { id: 'gal-07', mediaKey: 'east-boats-morning-real', span: 'std', ko: { cap: '어선 앞 이른 아침의 바다', loc: '푸꾸옥 실사 기록' }, vi: { cap: 'Nhịp sống sớm bên thuyền cá', loc: 'Ảnh thực địa Phú Quốc' } },
+  { id: 'gal-08', mediaKey: 'south-bai-sao-shore-real', span: 'wide', ko: { cap: '고운 모래 위의 맑은 잔물결', loc: '푸꾸옥 해안 실사' }, vi: { cap: 'Mép nước trong sát bãi cát mịn', loc: 'Ảnh thực địa Phú Quốc' } },
+  { id: 'gal-09', mediaKey: 'postcard-detail-wooden-boat', span: 'wide', objectPosition: '50% 88%', ko: { cap: '돌아오는 길의 조용한 여운', loc: '해상 마무리' }, vi: { cap: 'Con thuyền nhỏ giữa biển chiều', loc: 'Khép lại ngày trên đảo' } },
 ]);
 
 /* CH08 — A Taste of the Sea (6 distinct coastal food/drink stories — ZERO prices, ZERO fake tour menus!) */

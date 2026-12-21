@@ -809,7 +809,12 @@ const ThreeIslandsWorld = ({
                   className={`ti-mosaic-item${photo.span === 'hero' ? ' is-hero' : photo.span === 'wide' ? ' is-wide' : ''}`}
                   onClick={() => setLightboxIdx(idx)}
                 >
-                  <img src={getPhuQuocMediaSrc(photo.mediaKey)} alt={photo[locale].cap} loading="lazy" />
+                  <img
+                    src={getPhuQuocMediaSrc(photo.mediaKey)}
+                    alt={photo[locale].cap}
+                    loading="lazy"
+                    style={photo.objectPosition ? { objectPosition: photo.objectPosition } : undefined}
+                  />
                   <div className="ti-mosaic-cap">
                     <small>{photo[locale].loc}</small>
                     <strong>{photo[locale].cap}</strong>

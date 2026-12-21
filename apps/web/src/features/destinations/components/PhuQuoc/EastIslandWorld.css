@@ -129,12 +129,12 @@
 
 .ei-track { position: relative; width: 100%; }
 .ei-track-ch01 { height: 260svh; }
-.ei-track-ch02 { height: 320svh; }
+.ei-track-ch02 { height: 360svh; }
 .ei-track-ch03 { height: 360svh; }
-.ei-track-ch04 { height: 280svh; }
-.ei-track-ch05 { height: 310svh; }
-.ei-track-ch06 { height: 380svh; }
-.ei-track-ch07 { height: 185svh; }
+.ei-track-ch04 { height: 360svh; }
+.ei-track-ch05 { height: 410svh; }
+.ei-track-ch06 { height: 460svh; }
+.ei-track-ch07 { height: 210svh; }
 
 .ei-sticky {
   position: sticky;

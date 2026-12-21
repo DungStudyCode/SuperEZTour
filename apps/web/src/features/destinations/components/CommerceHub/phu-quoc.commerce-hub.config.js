@@ -84,7 +84,8 @@ export const PHU_QUOC_COMMERCE_HUB_CONFIG = Object.freeze({
         vi: 'Eschuri Vũng Bầu Golf & Vinpearl Golf Phú Quốc giữa thiên nhiên Bắc đảo.',
         ko: '에슈리 붕바우 골프 · 빈펄 골프 푸꾸옥 라운드 패키지.',
       },
-      image: getPhuQuocMediaSrc('postcard-pearl-nature'),
+      // Canonical real photo from GF-PQC-0001 (Eschuri Vũng Bầu Golf)
+      image: '/api/v1/catalog/media/e1e0d0ae0d75b4f70f8773950a091ab01c8dcd1572a7a0cea54fda46f6c22e9e',
       objectPosition: '50% 48%',
     },
     {
@@ -110,8 +111,8 @@ export const PHU_QUOC_COMMERCE_HUB_CONFIG = Object.freeze({
         vi: 'Xe riêng sân bay Phú Quốc, hướng dẫn viên song ngữ & hỗ trợ hành trình.',
         ko: '푸꾸옥 공항 전용 차량, 전담 가이드 및 여행 편의 지원.',
       },
-      image: getPhuQuocMediaSrc('north-ed-vw-gateway'),
-      objectPosition: '50% 50%',
+      image: getPhuQuocMediaSrc('west-harbor'),
+      objectPosition: '50% 56%',
     },
   ]),
 });
