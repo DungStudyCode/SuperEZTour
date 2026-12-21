@@ -2,7 +2,9 @@ import {createElement as el} from 'react';
 import {productTiers,tierKeys} from './marketplace.js';
 
 export function ProductTierBadge({tier,tiers,locale='ko',admin=false,compact=false}){
-  const keys=tierKeys.filter(t=>(tiers??[tier]).includes(t));
+  // Customer product identity is independent of package filter facets.
+  const values=admin ? tiers??[tier] : [tier];
+  const keys=tierKeys.filter(t=>values.includes(t));
   if(!keys.length&&!admin)return null;
   if(compact&&keys.length>1)return el('span',{title:keys.map(k=>'EZ '+k).join(' · '),style:{
     display:'inline-block',color:'#41495B',background:'#F1F3F5',padding:'3px 8px',borderRadius:6,

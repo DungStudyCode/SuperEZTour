@@ -78,9 +78,13 @@ export function registerManagedLeadRoutes(route:LeadRoute,pool:Pool,key:Buffer,c
     const {rows:[l]}=await pool.query(`${scopedCte} SELECT ${detailColumns} FROM scoped l ${detailJoin} WHERE l.id=$5`,
       [...actorParams(p),leadId(r)]);
     if(!l)throw new ApiError(404,'LEAD_NOT_FOUND');
-    const products=[l.preferences?.privateTour,...(l.preferences?.myTrip?.items??[])].filter(item=>item?.productId&&!item.productCode);
+    const stay=l.preferences?.accommodation;
+    const products=[stay,l.preferences?.privateTour,...(l.preferences?.myTrip?.items??[])].filter(item=>item?.productId&&!item.productCode);
     if(products.length){
-      const {rows}=await catalogPool.query('SELECT id,product_code FROM superez_catalog.products WHERE id::text=ANY($1::text[])',[products.map(item=>item.productId)]);
+      const {rows}=await catalogPool.query('SELECT id,product_code,category_id,revision,product_tier,name_vi,name_ko FROM superez_catalog.products WHERE id::text=ANY($1::text[])',[products.map(item=>item.productId)]);
+      // A stay inquiry records identity and revision. Never project later edits into an old inquiry.
+      const match=rows.find(row=>row.id===stay?.productId && row.category_id==='accommodation' && Number(row.revision)===stay.revision);
+      if(match)l.stayDetails={name:l.locale==='ko'?match.name_ko:match.name_vi,productTier:match.product_tier};
       const codes=new Map(rows.map(row=>[row.id,row.product_code]));
       for(const item of products)if(codes.has(item.productId))item.productCode=codes.get(item.productId);
     }

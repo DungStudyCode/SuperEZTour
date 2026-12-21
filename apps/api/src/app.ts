@@ -102,7 +102,7 @@ export async function buildApp(config: Config, options: { pool?: Pool; customer?
     registerCustomerRoutes(app, customerPool, customer);
   }
   registerLeadRoutes(app, pool, config, now, customer && customerPool ? {pool:customerPool,origin:customer.origin} : undefined);
-  if (config.catalogEnabled) registerCatalogRoutes(app, pool, config.catalogPreview);
+  if (config.catalogEnabled) registerCatalogRoutes(app, pool, config.catalogPreview, config.mode==='test' ? customer?.origin : undefined);
   registerPublicBlogRoutes(app, pool);
   if (config.admin) {
     const admin = config.admin;

@@ -2245,7 +2245,7 @@ function prioritizeAccommodationGallery(rawProduct, accData) {
   };
 }
 
-function SignatureAccommodationHeader({ product, locale, place, eyebrowBrand, accData, preview }) {
+function SignatureAccommodationHeader({ product, locale, place, eyebrowBrand, accData, preview, saveTrip, tripFeedback, savingTrip }) {
   const isKo = locale === 'ko';
   const property = accData?.property;
   const starNum = property?.starRating ? Number(property.starRating) : 0;
@@ -2270,7 +2270,13 @@ function SignatureAccommodationHeader({ product, locale, place, eyebrowBrand, ac
       </div>
 
       <h1 className="sig-s01-title">{product.name[locale]}</h1><ProductCode product={product} locale={locale} />
-      {acceptsStayQuotes(product, preview) && <StayQuote product={product} locale={locale} />}
+      {acceptsStayQuotes(product, preview) && <>
+        <StayQuote product={product} locale={locale} />
+        {saveTrip && <button type="button" className="sig-s04-btn-select" disabled={savingTrip} onClick={saveTrip}>
+          {isKo ? '내 여행에 숙박 요청 저장' : 'Lưu nhu cầu lưu trú vào hành trình'}
+        </button>}
+        {tripFeedback}
+      </>}
 
       {(starNum > 0 || typeLabel || locationLabel) && (
         <div className="sig-s01-meta-line" aria-label={isKo ? '숙소 핵심 정보' : 'Thông tin cơ sở lưu trú'}>

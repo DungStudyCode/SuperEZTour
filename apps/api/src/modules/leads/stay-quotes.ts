@@ -25,7 +25,7 @@ const fields = {
   consent:{const:true},version:{const:'stay-quote-v1'},attempt:uuid,
 };
 
-export function registerStayQuotes(app:FastifyInstance,pool:Pool) {
+export function registerStayQuotes(app:FastifyInstance,pool:Pool,quoteOrigins:ReadonlySet<string>) {
   app.post<{Body:StayQuote;Params:{slug:string}}>('/api/v1/catalog/products/:slug/stay-quote',{
     bodyLimit:4096,
     config:{rateLimit:{max:5,timeWindow:60000}},
@@ -35,7 +35,7 @@ export function registerStayQuotes(app:FastifyInstance,pool:Pool) {
     },
     onRequest:async request=>{
       const origin=request.headers.origin;
-      if(origin!=='https://superez.site' && origin!=='https://localhost:3443')throw new ApiError(403,'INVALID_ORIGIN');
+      if(!origin||!quoteOrigins.has(origin))throw new ApiError(403,'INVALID_ORIGIN');
       requireBrowserOrigin(request,origin);
     },
   },async request=>{

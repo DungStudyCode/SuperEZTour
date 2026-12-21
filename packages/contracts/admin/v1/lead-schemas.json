@@ -420,6 +420,19 @@
         ]
       },
       "customerId": { "type": "string", "pattern": "^[0-9a-f-]{36}$" },
+      "accommodation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["productId", "revision"],
+        "properties": {
+          "productId": { "type": "string" },
+          "productCode": { "type": "string" },
+          "revision": { "type": "integer" },
+          "roomId": { "type": ["string", "null"] },
+          "name": { "type": ["string", "null"] },
+          "productTier": { "enum": ["COMFORT", "PREMIUM", "SIGNATURE", null] }
+        }
+      },
       "myTrip": {
         "type": "object",
         "additionalProperties": false,

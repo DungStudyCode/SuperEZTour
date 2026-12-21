@@ -10,7 +10,7 @@ interface GolfInquiry {
   attempt:string; trip:MyTripRequest;
 }
 
-export function registerIslandGolfInquiries(app:FastifyInstance,pool:Pool) {
+export function registerIslandGolfInquiries(app:FastifyInstance,pool:Pool,quoteOrigins:ReadonlySet<string>) {
   const properties={
     locale:{enum:['ko','vi']},name:{type:'string',minLength:1,maxLength:100},
     email:{type:'string',maxLength:254,pattern:'^[^\\s@]+@[^\\s@]+[.][^\\s@]+$'},
@@ -25,7 +25,7 @@ export function registerIslandGolfInquiries(app:FastifyInstance,pool:Pool) {
     },
     onRequest:async request=>{
       const origin=request.headers.origin;
-      if(origin!=='https://superez.site' && origin!=='https://localhost:3443')throw new ApiError(403,'INVALID_ORIGIN');
+      if(!origin||!quoteOrigins.has(origin))throw new ApiError(403,'INVALID_ORIGIN');
       requireBrowserOrigin(request,origin);
     },
   }, async request=>{

@@ -327,7 +327,8 @@ export default function ProductDetailFoundation({
         </nav>
         {fullWidthGallery && <>
           {experience?.renderHeader
-            ? experience.renderHeader({ product: activeProduct, locale, tr, place, eyebrowBrand })
+            ? experience.renderHeader({ product: activeProduct, locale, tr, place, eyebrowBrand,
+                saveTrip: enabled ? () => handleAction('save') : undefined, tripFeedback: feedback, savingTrip: result==='loading' })
             : renderProductHeader()}
           {galleryEl}
           {experience?.renderBelowGallery

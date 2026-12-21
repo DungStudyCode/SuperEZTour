@@ -1,8 +1,24 @@
 import {test} from 'node:test';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {ProductTierBadge} from '@superez/contracts/tier-badge';
+import {effectiveTiers} from '@superez/contracts/marketplace';
 import assert from 'node:assert/strict';
 import {marketCategories, marketCategory, marketPrice, priceFallback, tripMoney} from '@superez/contracts/marketplace';
 import {listingQuery,marketSummary} from '../../pages/Marketplace/marketplaceData.js';
 
+test('product changes and explicit clears never inherit package filter facets',()=>{
+  const packages=[{packageTier:'COMFORT'},{packageTier:'PREMIUM'}];
+  for(const locale of ['ko','vi']){
+    for(const tier of [null,'COMFORT','PREMIUM','SIGNATURE',null,'PREMIUM']){
+      const tiers=effectiveTiers(tier,packages);
+      assert.deepEqual(tiers,['COMFORT','PREMIUM']);
+      const markup=renderToStaticMarkup(createElement(ProductTierBadge,{tier,tiers,locale,compact:true}));
+      if(tier)assert.deepEqual(markup.match(/>EZ [A-Z]+</g),['>EZ '+tier+'<']);
+      else assert.equal(markup,'');
+    }
+  }
+});
 const price={amount:125000,currency:'VND',unit:'ticket',mode:'fixed'};
 test('Ordered bilingual groups use the same policy on catalog DTOs and inventory rows',()=>{
   assert.deepEqual(marketCategories.map(c=>c.id),['private-tours','golf','daily-tours','honeymoon','attraction-tickets','cruises','accommodation','private-transport','spa-wellness','local-guides','dining','experiences']);

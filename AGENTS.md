@@ -49,6 +49,36 @@ Trước khi phát hành tính năng, kiểm thử production build với cấu 
 - [Bảo mật](docs/SECURITY.md) · [Thiết kế](docs/DESIGN_SYSTEM.md) · [Phát triển và runtime](docs/guidelines/DEVELOPMENT.md)
 - [Quyết định](docs/decisions/ADR.md) · [Trạng thái](docs/PROJECT_STATUS.md) · [Roadmap](docs/ROADMAP.md)
 
+## GLOBAL PRODUCT CONSISTENCY & DEVELOPMENT STANDARDS
+
+Áp dụng bắt buộc cho mọi coding agent hiện tại và tương lai.
+
+1. **Admin UI Standard.** Lấy Tour riêng làm chuẩn quản trị. Kế thừa layout danh sách, editor, header, điều hướng, thao tác, design tokens và component sẵn có. Chỉ khác khi nghiệp vụ yêu cầu.
+2. **Shared-first Development.** Xác định phạm vi ảnh hưởng trước khi sửa. Ưu tiên REUSE → EXTEND → REFACTOR → NEW. Chức năng chung có một nguồn triển khai tại nền tảng chung. Dùng cấu hình, composition và adapter, không sao chép logic hoặc component giữa các module.
+3. **Automatic Cross-Product Consistency.** Chủ động rà soát và đồng bộ mọi loại phù hợp dù yêu cầu chỉ nhắc một loại. Bao gồm UUID và Product Code, Product Tier và Package Tier, danh sách, tìm kiếm, lọc, sắp xếp, phân trang, editor, header và actions, Media, nền tảng giá, validation, công khai, kinh doanh, vị trí website, xóa mềm và khôi phục, độ hoàn thiện, revision, KO/VI, Product Card, Quick Preview, My Trip, Shared Consultation, responsive, accessibility, design tokens và chức năng nền tảng tương lai.
+4. **Product-specific Business Logic.** Bảo toàn cấu trúc dữ liệu, công thức giá, luồng bán hoặc tư vấn và trải nghiệm PDP đặc thù. Không áp dụng chức năng trái nghiệp vụ, thay đổi trạng thái sản phẩm hay tự mở khóa module khi refactor.
+5. **New Product Type Requirements.** Kiểm tra các capability sẵn có, đăng ký loại mới vào registry trong `packages/contracts/marketplace.js`. Kế thừa đầy đủ chức năng phù hợp trên Admin, Backend, API và Customer. Không tạo hệ thống quản lý song song. Khai báo REQUIRED, OPTIONAL, NOT_APPLICABLE hoặc LOCKED với lý do nghiệp vụ cho ngoại lệ.
+6. **Change Impact Classification.** Ghi nhận SHARED cho nền tảng chung, PRODUCT-SPECIFIC cho nghiệp vụ riêng hoặc HYBRID cho khung chung kết hợp nghiệp vụ riêng. Chọn phạm vi kiểm thử hồi quy theo loại thay đổi và toàn bộ module bị ảnh hưởng.
+7. **Nghiệm thu sản phẩm.** Chỉ báo hoàn thành khi chức năng bắt buộc đã đăng ký, tích hợp UI và API, lưu và đọc lại được, bảo toàn dữ liệu và nghiệp vụ. Kiểm tra các luồng chính trên từng loại phù hợp kể cả loại chưa có dữ liệu bằng môi trường cô lập. Với mọi trường ảnh hưởng đến Customer, bắt buộc kiểm tra tạo, cập nhật và xóa giá trị trên từng loại sản phẩm phù hợp, kể cả chức năng phát triển sau này. Không suy rộng kết quả từ một module. Ghi rõ phần chưa xác minh hoặc bị khóa.
+8. **Continuous Governance.** Trong cùng task, cập nhật registry và automated tests cho chức năng nền tảng mới. Tích hợp kiểm tra hợp đồng và hồi quy vào bộ test hiện hữu. Cập nhật mục này khi Owner phê duyệt nguyên tắc kiến trúc hoặc phát triển mới. Không ghi nhật ký hoặc tạo tài liệu governance trùng lặp. Giữ nguyên quyền quyết định của Owner, các quy định bảo vệ dữ liệu và cổng phát hành.
+
+## MANDATORY END-TO-END VERIFICATION & DEFINITION OF DONE
+
+Áp dụng cho mọi agent, mọi task hiện tại và tương lai trên toàn dự án, kể cả hạ tầng, deployment, refactor và sửa lỗi.
+
+1. **Xác minh bắt buộc.** Chỉ kết luận hoàn thành sau khi kiểm chứng đầu cuối theo phạm vi. Source, component, build, typecheck, unit test, migration, HTTP 200 hay việc chưa thấy lỗi đều chỉ là bằng chứng trung gian.
+2. **UI/UX.** Dùng trình duyệt thật thao tác chức năng, đối chiếu yêu cầu Owner trên desktop, tablet, mobile, KO/VI. Kiểm tra loading, empty, error, success, responsive, overflow, sticky, scroll, modal, dropdown, Console và Network. Có ảnh bằng chứng cho thay đổi giao diện theo quy định lưu trữ.
+3. **Dữ liệu.** Theo dấu Admin UI → request → validation → DB → response → reload → đọc lại → Customer nếu liên quan. Kiểm tra quyền và các trường phải giữ nguyên. Xác minh CREATE → UPDATE → CLEAR/REMOVE → SAVE → RELOAD → CUSTOMER VERIFICATION, lưu và đọc lại sau mỗi thay đổi. Phân biệt giá trị bị xóa với trường bị bỏ qua. Chỉ kiểm tra tạo mới chưa đủ để nghiệm thu.
+4. **Luồng khách.** Kiểm tra đến kết quả cuối của các luồng liên quan gồm tìm kiếm → card → PDP, chọn gói → tính giá → tổng, My Trip → reload → đọc lại, tư vấn → API → DB → Admin Lead Detail và cập nhật Admin → Customer. Toast thành công chưa chứng minh nghiệp vụ đã thực hiện.
+5. **Sửa lỗi.** Xác định điều kiện, tái hiện nếu có thể, tìm nguyên nhân gốc, sửa, thử lại tình huống và trường hợp liên quan, bổ sung regression test khi phù hợp.
+6. **Runtime.** Phân biệt phiên bản source, artifact, runtime, API phục vụ, schema DB, localhost và production. Runtime cũ chưa được xác minh với bản sửa. Backend phải được kiểm tra qua API runtime thực tế. Sau deploy phải xác nhận đúng phiên bản dịch vụ, health, xác thực và smoke test nghiệp vụ, đối chiếu dữ liệu trước và sau, kiểm tra lỗi và khả năng rollback. Không tự deploy hoặc restart ngoài quyền.
+7. **Hồi quy.** Xác định phạm vi ảnh hưởng và kiểm tra từng module liên quan, không suy rộng từ mẫu đại diện. Không bắt buộc chạy toàn dự án cho thay đổi độc lập.
+8. **An toàn.** Dùng dữ liệu và môi trường được phép. Không reset/seed canonical, đổi dữ liệu kinh doanh để thử, vượt xác thực/phân quyền, đóng tab chưa lưu hay tạo giao dịch, booking, thanh toán, email hoặc thông báo thật ngoài quyền. Nêu giới hạn của mock và thực hiện kiểm thử tích hợp thực tế.
+9. **Trạng thái.** IN_PROGRESS đang làm. IMPLEMENTED đã viết source. BUILD_VERIFIED đạt build và kiểm tra cơ bản. PARTIALLY_VERIFIED còn luồng chưa kiểm chứng. BLOCKED thiếu điều kiện tiếp tục. READY_FOR_DEPLOYMENT đã xác minh trong môi trường được phép, chờ phát hành. END_TO_END_VERIFIED đã kiểm chứng đầy đủ trong phạm vi và môi trường được nêu. DONE chỉ sau END_TO_END_VERIFIED và đạt mọi tiêu chí nghiệm thu. Cấm báo DONE, COMPLETED, FIXED hay PASS toàn bộ khi còn luồng bắt buộc chưa xác minh.
+10. **Trở ngại.** Với 401/403, 500/502, thiếu phiên, API cũ, migration, automation, dữ liệu hoặc quyền, nêu nguyên nhân đã xác định, tự xử lý trong quyền, tiếp tục phần độc lập và chỉ nhờ Owner khi cần.
+11. **Báo cáo.** Nêu trạng thái, thay đổi, môi trường và phiên bản, luồng thực tế, PASS/FAIL, bằng chứng, ảnh UI, URL nếu có, phần chưa xác minh và tác động DB, dữ liệu, deployment.
+12. **Ngoài UI.** Kiểm chứng tài liệu, cấu hình và công cụ bằng phương pháp phù hợp. Chỉ miễn trình duyệt khi không liên quan UI, vẫn kiểm tra nghiệp vụ bị ảnh hưởng.
+
 ## Quản trị tài liệu
 
 Áp dụng cho ADMIN_AGENT và WEB_AGENT.

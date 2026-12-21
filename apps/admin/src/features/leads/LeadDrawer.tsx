@@ -81,6 +81,13 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
  <div className={style.tabs} aria-label="Nội dung lead">{(['summary','notes','activity'] as const).map((value,i)=><button key={value} aria-pressed={tab===value} onClick={()=>{if(value!==tab&&discard()){setDraft(false);setFlow(undefined);setTab(value);}}}>{['Tổng quan','Ghi chú','Hoạt động'][i]}</button>)}</div>
  {tab==='summary'&&<><div className={style.summary}><section><h3>Khách hàng</h3><dl><dt>Họ tên</dt><dd>{lead.nameMasked??'—'}</dd><dt>Liên hệ</dt><dd>{lead.contactMasked??'—'}</dd><dt>Ngôn ngữ</dt><dd>{lead.locale==='ko'?'Tiếng Hàn':'Tiếng Việt'}</dd><dt>Đồng ý lưu dữ liệu</dt><dd>{lead.consent?dateTime(lead.consent.acceptedAt):'—'}</dd></dl></section>
  <section><h3>Chuyến đi</h3><dl><dt>Điểm đến</dt><dd>{destinations[lead.destination]??lead.destination}</dd><dt>Ngày đi</dt><dd>{lead.departureDate??'Chưa chốt'}</dd><dt>Số ngày</dt><dd>{lead.durationDays??'Chưa chốt'}</dd><dt>Khách</dt><dd>{lead.adults} người lớn · {lead.children} trẻ em</dd> {lead.preferences.desiredTier&&<><dt>Hạng mong muốn</dt><dd>{lead.preferences.desiredTier==='ADVICE'?'Cần tư vấn thêm':<ProductTierBadge tier={lead.preferences.desiredTier} locale={lead.locale}/>}</dd></>}<dt>Sở thích</dt><dd>{[...lead.preferences.attractionIds,...lead.preferences.culinaryIds].join(', ')||'—'}</dd><dt>Phân công</dt><dd>{lead.assigneeId?'Đã phân công':'Chưa phân công'}</dd></dl></section></div>
+ {lead.accommodation&&<section>
+   <h3>{t('Yêu cầu lưu trú','숙박 문의')}</h3>
+   <strong>{lead.accommodation.productCode} {lead.accommodation.name}</strong>
+   <ProductTierBadge tier={lead.accommodation.productTier}/>
+   <p>{lead.accommodation.productId} · {t('Phiên bản','버전')} {lead.accommodation.revision}</p>
+   {lead.accommodation.roomId&&<p>{t('Hạng phòng','객실 유형')} · {lead.accommodation.roomId}</p>}
+ </section>}
  {lead.myTrip&&<section><h3>Yêu cầu chuyến đi tại thời điểm gửi</h3>
  <p>{lead.myTrip.requestKind==='GENERAL'?'Tư vấn chung':'Tư vấn dịch vụ'} · {dateTime(lead.myTrip.capturedAt)}</p>
  {lead.myTrip.destinationIds.map(id=><div key={id}>

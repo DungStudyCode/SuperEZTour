@@ -182,6 +182,64 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
       }
       return;
     }
+    async function tierCycle(page:import('playwright').Page,category:string,created:{id:string;productCode:string;slug:string}){
+     const editor=origin+'/admin/products/'+category+'/'+created.id;
+     const picker=page.locator('.ez-tier-picker:visible').first();
+     async function openTier(){
+       await page.getByText(created.productCode,{exact:false}).first().waitFor({state:'attached'});
+       if(!await picker.count())await page.getByRole('button',{name:/phân loại|Thông tin cơ bản/}).first().click();
+       await picker.waitFor();
+     }
+     await page.goto(editor,{waitUntil:'domcontentloaded'});
+     await openTier();
+     const tiers=['COMFORT','PREMIUM','SIGNATURE',null];
+     for(const idx of [3,0,1,2,3,1]){
+      // Repeated full page loads also exercise authentication and media rate limits.
+      if(idx===2){
+        await page.goto('about:blank');
+        await new Promise(resolve=>setTimeout(resolve,61000));
+        await page.goto(editor,{waitUntil:'domcontentloaded'});
+        await openTier();
+      }
+      const expected=tiers[idx];
+      const rev=async()=> (await pool.query('select revision,product_tier from superez_catalog.products where id=$1',[created.id])).rows[0];
+      const before=await rev();
+      if(before.product_tier!==expected){
+       await picker.locator('button').nth(idx).click();
+       const [response]=await Promise.all([page.waitForResponse(r=>r.url().includes('/catalog/')&&!/check|readiness|validate/.test(r.url())&&['PATCH','POST','PUT'].includes(r.request().method())&&Object.hasOwn(r.request().postDataJSON()??{},'productTier')),page.getByRole('button',{name:/^Lưu thay đổi/}).first().click()]);
+       assert.equal(response.request().postDataJSON().productTier,expected);
+       assert.ok(response.ok(),String(response.status()));
+      }
+      const db=await rev();
+      assert.equal(db.product_tier,expected);
+      if(before.product_tier!==expected)assert.ok(Number(db.revision)>Number(before.revision));
+      await page.reload({waitUntil:'domcontentloaded'});await openTier();
+      assert.equal(await picker.locator('[aria-pressed=true]').count(),expected?1:0);
+      if(expected)assert.ok((await picker.locator('[aria-pressed=true]').innerText()).includes(expected));
+      const dto=(await request(pub+'products/'+created.slug)).json();
+      assert.equal(dto.productTier,expected);
+      assert.deepEqual(dto.tiers,expected?[expected]:[]);
+      for(const key of tiers.slice(0,3)){
+       const result=(await request(pub+'products?q='+created.productCode+'&tiers='+key)).json();
+       assert.equal(result.items.some((x:{id:string})=>x.id===created.id),dto.tiers.includes(key));
+      }
+      await page.goto(origin+'/marketplace?q='+created.productCode,{waitUntil:'domcontentloaded'});
+      const card=page.locator('.ppc-card').filter({hasText:created.productCode}).first();
+      await card.waitFor();assert.deepEqual((await card.innerText()).match(/EZ (COMFORT|PREMIUM|SIGNATURE)/g)??[],expected?['EZ '+expected]:[]);
+      await card.locator('.ppc-detail-link').first().focus();await page.keyboard.press('Enter');
+      await page.waitForURL('**/marketplace/products/**');
+      await page.getByText(created.productCode,{exact:false}).first().waitFor({state:'attached'});
+      await page.reload({waitUntil:'domcontentloaded'});await page.getByText(created.productCode,{exact:false}).first().waitFor({state:'visible'});
+      const badges:string[]=(await page.getByText(created.productCode,{exact:false}).first().innerText()).match(/EZ (COMFORT|PREMIUM|SIGNATURE)/g)??[];
+      if(expected)assert.ok(badges.includes('EZ '+expected),category+JSON.stringify(badges));else assert.equal(badges.length,0);
+      console.log('tier',category,expected,db.revision);
+      await page.goto(editor,{waitUntil:'domcontentloaded'});await openTier();
+     }
+     await picker.locator('button').nth(0).click();
+     await page.reload({waitUntil:'domcontentloaded'});await openTier();
+     assert.equal(await picker.locator('button').nth(1).getAttribute('aria-pressed'),'true');
+     console.log('unsaved',category);
+    }
     const uploadCover=async()=>{
       const [uploaded]:[import('playwright').Response,void]=await Promise.all([
         page.waitForResponse(r=>r.url().endsWith(admin+'media')&&r.request().method()==='POST'),
@@ -335,6 +393,7 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
       await page.getByText(created.productCode,{exact:false}).first().waitFor({state:'attached'});
       if(process.env.COMMERCE_EVIDENCE&&category==='dining')await page.screenshot({path:process.env.COMMERCE_EVIDENCE+'/crud-dining.png'});
       await page.goto(origin+'/admin/products/'+category+'/'+created.id,{waitUntil:'domcontentloaded'});
+      if(process.env.COMMERCE_TIER_CYCLE==='true')await tierCycle(page,category,created);
       await trashAndRestore(created);
       const restored=(await request(admin+'drafts/'+created.id)).json();
       assert.equal(restored.productCode,created.productCode);
