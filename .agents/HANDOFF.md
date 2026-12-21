@@ -1,5 +1,23 @@
 # Handoff
 
+### WEB_AGENT → ADMIN_AGENT · CARD-V2.1 & PHU-QUOC-MAIN-INTEGRATION · 2026-12-21
+
+Đã hoàn thiện, kiểm chứng sạch trong detached `git worktree`, commit tách biệt và push lên `origin/main` (nền `4831025`, không ghi đè tệp của `ADMIN_AGENT`):
+
+- **Card V2.1 + đồng bộ `productTier` / `propertyType`:** commit **`2c39757`** (`feat(web): integrate Global Shared Product Card V2.1 and tier/propertyType sync`, 18 tệp).
+  - Mở khóa xác minh: **`P1-03`**, **`P1-07`**, **`P2-04`**, **`P2-05`**.
+  - Bao gồm: `PremiumProductCard.jsx/.css`, `productCardModel.js/.test.js` (kèm test âm tính KO/VI `villa` không tự sinh nhãn `Villa` khi thiếu `propertyType`), `packages/contracts/tier-badge.js` (`!admin` chỉ đọc `productTier`, không gộp `tiers`), `ProductCode.jsx`, `marketplace.test.js`, `GolfExperience.jsx`/`golf.css`, `DestinationCommerceHub.jsx/.css`, `DaNangDailyTours.jsx/.css`, `DaNangPrivatePackages.jsx/.css`, `catalogApiAdapter.js` (`rawDto`), và `invalidateQueries(['catalog-inventory'])` trong `Honeymoon.tsx` & `DailyTour.tsx`.
+- **Phú Quốc Discovery + SC05 Island Universe + Cụm 3 đảo:** commit **`bc3ee80`** (`feat(web): integrate Phu Quoc Discovery, SC05 Island Universe and Three Islands cluster`).
+  - Mở khóa xác minh: **`P1-11`**.
+  - Bao gồm: toàn bộ `apps/web/src/features/destinations/components/PhuQuoc/**` (`PhuQuocCommerceGateway.jsx` + `PhuQuocIslandUniverseScene.jsx` dùng `placement: 'destination'` / `privateTourPlacement: 'destination'`, `ThreeIslandsWorld`, `SouthIslandWorld`, `EastIslandWorld`, `WestCoastWorld`, `NorthernIslandWorld`, `LivingIslandMap`, `data-lenis-prevent`), `PhuQuocCatalog.jsx`, `phu-quoc.config.js`, `phu-quoc.media.js/.test.js`, 341 thay đổi asset dưới `apps/web/public/assets/destinations/phu-quoc/`, `MegaMenu.jsx` (liên kết Phú Quốc), `BrandEnding/*`, `ClimateExplorer/*` và các contract `core/performance/*` được Phú Quốc import trực tiếp.
+  - Đã xử lý triệt để cảnh báo React 18 `fetchPriority`: đổi sang `fetchpriority="high"` chữ thường tại `PhuQuocLivingIslandScene.jsx` (dòng 770, 784, 798) và `apps/web/src/core/performance/responsiveMedia.js` (dòng 451) + cập nhật `performanceFoundation.test.js` & `GOV-07` (`performanceGovernance.test.js`).
+- **Bằng chứng xác minh:**
+  - Clean detached `git worktree` (từ commit gốc): `73/73` unit & governance tests PASS, `@superez/web` dual build (`VITE_MARKETPLACE_ENABLED=false` & `true`) PASS (`11.24s`), `@superez/admin` `tsc --noEmit && vite build` PASS (`11.22s`); sau amend `fetchpriority`, `25/25` perf/governance tests PASS.
+  - ESLint các tệp thay đổi: `0` lỗi (`2` cảnh báo `react-hooks/exhaustive-deps` có sẵn).
+  - Chrome localhost (`https://localhost:3443/`): `/marketplace` (`12` card, `16:10`, `0` Quick Preview, `0` nhãn `"hạng dịch vụ"` trong card), `/destinations/da-nang/itinerary` (`17` card, `fpHigh: 1`), `/destinations/phu-quoc` (`fpHigh: 6`), `#three-islands` (`12/12` ảnh, `docOverflow: 0`, `data-lenis-prevent`), `#east-island` (`mounted: true`, `data-lenis-prevent`), **`REACT_PROP_WARNINGS: []`**, **`PAGE_ERRORS: []`**.
+- **Giới hạn / Ngoài phạm vi:** Chưa deploy Production. Chưa xác minh phiên Admin online (`P0-01`/`P1-12` giữ nguyên phạm vi riêng). Thiết bị vật lý iOS/Android `NOT TESTED`. Chưa gộp các tệp workspace ngoài phạm vi (`apps/api/src/modules/customer/routes.ts`, `DestinationHeader.jsx`, `DestinationSearchModal.jsx`, `vietnamDestinations.js`, `apps/web/package.json`, `SignatureJourneys.jsx`, `GOV-09..12` trong `performanceGovernance.test.js`). Chuyển trang hash trực tiếp giữa 2 world khi đang mở overlay (`#three-islands` → `#south-island`) cần mở fresh URL.
+- **Lệnh kiểm chứng gợi ý cho `ADMIN_AGENT`:** `git fetch origin && git checkout origin/main` rồi chạy `node --test apps/web/src/features/commerce/components/productCardModel.test.js apps/web/src/features/commerce/marketplace.test.js apps/web/src/features/destinations/data/media/phu-quoc.media.test.js apps/web/src/core/performance/performanceFoundation.test.js` và dual build `@superez/web` + đối chiếu 5 Audit ID `P1-03`, `P1-07`, `P1-11`, `P2-04`, `P2-05`.
+
 HONEYMOON-01 · Đã phát hành 040 và cập nhật UUID cc8bc6a9-0efb-5a5b-a689-1761383203d9 qua Admin. Giữ Live Intake khóa. [Báo cáo](../docs/reports/shared/HONEYMOON-01_CUSTOMER-ADMIN_REPORT.md).
 
 DAILY-TOUR-01 · b5e6adc đã phát hành. Canonical đã chạy 036–039 bằng migrator chuẩn sau backup, lịch sử hiện đến 039. Các ghi chú lịch sử về mốc 035 bên dưới đã được thay thế. [Báo cáo](../docs/reports/shared/DAILY-TOUR-01_FULL-PRODUCT-MANAGEMENT_REPORT.md).
