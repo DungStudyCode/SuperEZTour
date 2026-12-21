@@ -1,6 +1,6 @@
 # Active Tasks
 
-WEB_AGENT · GLOBAL-PRODUCT-STANDARDIZATION-01 · HYBRID · PARTIALLY_VERIFIED · 8bc41f8 trên main và remote. Xem docs/PROJECT_STATUS.md. Còn xác thực API và stream online, ca CRM chi tiết, QA giao diện và form không có điểm đến. 049 chỉ thử cô lập. Không deploy.
+WEB_AGENT · GLOBAL-PRODUCT-STANDARDIZATION-01 · HYBRID · PARTIALLY_VERIFIED · 6afb6b5 và e99b01a. CRM, reload và trạng thái ngừng bán 12 nhóm. Xem docs/PROJECT_STATUS.md. Chờ xác thực online, hoàn tất QA và phát hành 049 theo duyệt riêng. Mapping lưu trú và test KO/VI của Card V2.1 chỉ sửa workspace theo Owner, không commit gộp.
 
 ### HONEYMOON-01 · WEB_AGENT · DEPLOYED
 Migration 040, API và Admin 15daa68, Web c2cc214. Phú Quốc 4N3Đ revision 6, Published/Open qua tư vấn. [Báo cáo](../docs/reports/shared/HONEYMOON-01_CUSTOMER-ADMIN_REPORT.md).

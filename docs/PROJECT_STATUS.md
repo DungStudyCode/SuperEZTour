@@ -1,10 +1,10 @@
 # Trạng thái dự án
 
-**GLOBAL-PRODUCT-STANDARDIZATION-01** · 21/12/2026 · PARTIALLY_VERIFIED · main và origin/main `8bc41f8180a5834ff82b63fd46f5c35a29a78aef` từ `84bc93e`. Shared API đã phát hành trước đây ở cadfdc3. Không phát hành Frontend/API hoặc migration mới trong lượt này. Migration 048 trước đây được Owner duyệt sau kiểm thử và sao lưu. Chưa đủ bằng chứng READY_FOR_FRONTEND_DEPLOYMENT.
+**GLOBAL-PRODUCT-STANDARDIZATION-01** · 21/12/2026 · PARTIALLY_VERIFIED · main và origin/main `e99b01a` và `6afb6b5` từ `fa992e6`. Shared API đã phát hành trước đây ở cadfdc3. Không phát hành Frontend/API hoặc migration mới trong lượt này. Migration 048 trước đây được Owner duyệt sau kiểm thử và sao lưu. Chưa đủ bằng chứng READY_FOR_FRONTEND_DEPLOYMENT.
 
 **Phân hạng.** [Marketplace](https://localhost:3443/marketplace?q=DN-HOIAN-BANA-5D4N) và [PDP](https://localhost:3443/marketplace/products/tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d) đọc cùng UUID 7b4d34bf-d926-5906-a864-e9ab9240e84f. GET `/api/v1/catalog/products?q=DN-HOIAN-BANA-5D4N` và GET theo slug trả productTier PREMIUM, hai gói COMFORT và PREMIUM. ProductTierBadge từng ưu tiên tiers của các gói nên che khuất thay đổi và xóa hạng sản phẩm. Đã tách badge Customer khỏi tập hạng gói. Admin giữ ba thẻ và nút xóa. Trên localhost sau restart Card/PDP đều PREMIUM. Lọc theo gói COMFORT và PREMIUM trả 1 kết quả mỗi loại với giá 390.000 và 440.000 KRW, SIGNATURE trả 0 qua API. Không ghi tour này. Chưa có bằng chứng lỗi ghi canonical. Không thay giá hoặc ghi đè hạng gói.
 
-**Ma trận Chrome + Fastify + PostgreSQL cô lập.** Cột hạng kiểm tra cùng một UUID qua chuỗi bỏ hạng → COMFORT → PREMIUM → SIGNATURE → bỏ hạng → PREMIUM rồi đổi không lưu và reload Admin. Đối chiếu payload, revision, PostgreSQL, GET chi tiết, API lọc ba hạng, Card và PDP sau reload. Không suy rộng sang mọi placement hoặc trường hợp đổi hạng khi trang vẫn mở. My Trip kiểm tra mã sau reload. CRM kiểm tra gửi qua UI đến lead trên DB và mã tại Lead Detail, chưa đối chiếu mọi giá trị từng snapshot. Kiểm thử trình duyệt dùng working tree, build kiểm tra commit dùng snapshot Git riêng.
+**Ma trận Chrome + Fastify + PostgreSQL cô lập.** Cột hạng kiểm tra cùng một UUID qua chuỗi bỏ hạng → COMFORT → PREMIUM → SIGNATURE → bỏ hạng → PREMIUM rồi đổi không lưu và reload Admin. Đối chiếu payload, revision, PostgreSQL, GET chi tiết, API lọc ba hạng, Card và PDP sau reload. Không suy rộng sang mọi placement hoặc trường hợp đổi hạng khi trang vẫn mở. My Trip kiểm tra mã sau reload. CRM đã kiểm tra thêm nội dung, liên hệ và tính bất biến trong phạm vi mô tả dưới bảng. Kiểm thử trình duyệt dùng working tree, build kiểm tra commit dùng snapshot Git riêng.
 
 | Loại | Hạng | My Trip | CRM qua UI | PDP + Admin KO/VI |
 |---|---|---|---|---|
@@ -22,40 +22,70 @@
 | Trải nghiệm | Đạt | Đọc lại mã | v2 Phú Quốc | 8 + 8 ảnh |
 
 - Giữ kết quả trước về tạo, sửa, Media, publish, mở bán/tư vấn, xóa mềm và restore 12 nhóm, 5 editor đặc thù đã nhập qua UI. PT-PQC-0007 revision 43 → 44 đã sao lưu, 16 biên giá đúng, 6 khách 1.920.000 KRW hoặc 33.000.000 VND.
-- Chrome cô lập, Fastify và PostgreSQL thật. Kiểm tra lưu lead, đổi tên/hạng sản phẩm sau gửi rồi so lại snapshot lưu và Lead Detail. Cả 12 loại đã đi qua UI. Không suy rộng so sánh bản ghi bất biến thành xác minh từng nhãn và giá trị trên màn hình. Lưu trú lưu tên KO/VI, mã, đích, hạng tại thời điểm gửi theo 049, không sửa lead cũ. Chỉ chạy 049 trên DB thử. Chưa cập nhật Shared API online. Không tạo lead, booking hoặc thanh toán thật.
-- Giá và hạng. Vé 2 × 500.000 VND, tổng 1.000.000 VND. Thử cả KRW/VND trên sáu loại có giá. Daily có từng dòng giá. Loại báo giá không phát sinh đơn giá giả. HM thử hạng riêng, nhiều gói, xóa hạng sản phẩm còn gói và ngược lại trên bản công khai. Chưa kiểm tra mọi tổ hợp gói, ngày, khách, tùy chọn, ghi chú, đơn giá và revision trên từng nhãn CRM và từng viewport.
-- [Bằng chứng cục bộ](file:///C:/Users/DUNG/Downloads/GLOBAL-PRODUCT-STANDARDIZATION-01/). qa94-* và admin13-* gồm 96 ảnh mỗi bên, 1920/1366/768/390 px KO/VI. builder-1366.jpg và builder-390.jpg xác minh bước 4 mở modal Hà Nội và Đà Nẵng. Ảnh fixture có chỗ thiếu. Chưa duyệt hết typography, nội dung dài, trạng thái tải, rỗng, lỗi, gallery và selector từng tổ hợp. Không commit ảnh.
-- Runtime. Sau restart launcher, hết 502 khi Vite ready. GET /, /admin/products, /marketplace, /api/v1/customer/config, /api/v1/catalog/site-media và /api/v1/catalog/products?tiers=SIGNATURE đều 200. Không tái hiện 404 config. 429 khi dồn reload cô lập, giữ rate limit và giãn nhịp. Chrome Owner hiển thị superez.site/admin/dashboard và Tổng quan. DevTools đang ở /admin/login trong phiên riêng. Không kết luận cookie hết hạn từ 401 thiếu phiên. Chưa xác minh request có phiên của Owner, quyền và stream. Không restart online.
-- Hồi quy. Candidate build Web/Admin/API, typecheck Admin/API, 247 đạt (71 API, 34 Admin, 140 Web, 2 validation). Workspace 290 đạt (Web 183 do thêm test ngoài index), 19 integration đạt qua 13 tệp chạy theo nhóm PostgreSQL riêng. 0 lỗi và 0 bỏ qua trong các lượt đạt cuối. Không cộng chồng hai tập hoặc 47 ca chọn lọc. Không có manifest lịch sử để đối chiếu từng ca của số 169 và 98. Contracts và locale đạt. ui:check ở workspace 0 lỗi, 43 cảnh báo. Vite cảnh báo chunk lớn. Kiểm tra độc lập manifest demo cũ cover-v2-manifest.json báo nghi ngờ mã hóa products[0].coverAltKo, chưa sửa tài liệu ngoài phạm vi.
-- Bị chặn ngoài số test trên. Xác thực API và notification bằng đúng phiên online, kiểm tra bản triển khai với 049, thu thập thật khi chưa có policy. Vẫn còn các ca UI chưa đủ bằng chứng. Không đề nghị phát hành.
+**CRM và tư vấn.** Trong Chrome cô lập, cả 12 nhóm đã gửi yêu cầu qua UI và đọc lại ở Lead Detail. So sánh mã và UUID với Card, tên KO/VI, revision, các giá trị có mặt trong cấu hình request My Trip với snapshot, giá và lựa chọn theo mẫu. Mở liên hệ và yêu cầu đặc biệt theo phân quyền có ghi nhận lý do. Đối chiếu dữ liệu hiển thị với lead_private cho cả 12 nhóm, không ghi thông tin cá nhân vào báo cáo. Sau khi đổi tên KO/VI, tier, trạng thái closed và tăng price_amount nếu có trên bản ghi thử, preferences và đối tượng CRM đọc lại không đổi. Chưa thay bảng giá gói riêng trong thí nghiệm này. Không tính các ca không có giá thành 0. Chưa đủ bằng chứng đối chiếu mọi trường tùy chọn ở mọi tổ hợp.
+
+| Mẫu cô lập | Quan sát từ CRM và giao diện |
+|---|---|
+| PT-PQC-0001 | v1, revision 2, 2.000.000 VND, liên hệ điện thoại |
+| GF-PQC-0002 | Gói, số hố, người chơi, ngày, khung giờ, 11.000.000 VND |
+| DT-PQC-0002 | Một dòng giá theo khách, ngày, khu vực đón, chưa có tổng cố định |
+| HM-PQC-0001 | Gói lưu trú, dịp, lựa chọn nâng cấp, 500.000 VND |
+| TK-PQC-0001 | Loại vé, nhóm tuổi, số lượng, 2 × 500.000 VND |
+| CR-PQC-0001 | Cấu hình chuyến, cabin, khách. Mẫu UI cần báo giá, ca tích hợp riêng có giá |
+| AC-PQC-0001 | Revision 4, thông tin lưu trú, không phòng, báo giá |
+| TR-PQC-0001 | Cấu hình xe, hành khách, hành lý, điểm đón/trả |
+| SP-PQC-0001 | Cấu hình liệu trình, thời lượng, khách |
+| LG-PQC-0001 | Khu vực, ngôn ngữ, quy mô |
+| DN-PQC-0001 | Menu, giờ ăn, khách |
+| EX-PQC-0001 | Biến thể, số khách, khung giờ |
+
+Các khóa tùy chọn có thể null. Bảng nêu phạm vi dữ liệu, không khẳng định từng tùy chọn đều được nhập. Ảnh crm17-*, shared-picker-*, shared-ko-*, destination-picker-*, card-qa-* trong [thư mục QA ngoài Git](file:///C:/Users/DUNG/Downloads/GLOBAL-PRODUCT-STANDARDIZATION-01/). 192 ảnh cũ giữ nguyên. Thử giao diện không điểm đến qua FloatingActions ở 390/768/1366, chọn Phú Quốc, hai lỗi inline khi bỏ trống, Escape và KO/VI. Gỡ LegacyQuoteForm và hàm trả unavailable giả, QuoteModal dùng chung QuickConsultationForm. Các điểm vào Header, Footer, Hero, Drawer và TripBuilder dùng context. PDP và My Trip giữ luồng v1/v2, StayQuote dùng ba endpoint theo nghiệp vụ Lưu trú, Golf và Daily Tour. Chưa kiểm chứng mỗi CTA trên mọi route. Không mở kênh nhận lead thật khi thiếu policy.
+
+**049 và kế hoạch phát hành.** Chỉ thay thân request_stay_quote của 037, giữ chữ ký, SECURITY DEFINER và search_path pg_catalog. Cần identity 046, tier 047 và lịch sử liên tục tới 048. Không tạo bảng, cột, index hay ghi lại lead cũ. PG17 cô lập ở 048 có lead trước nâng cấp, pg_dump -Fc và pg_restore sang DB khác khớp hàm cũ và dữ liệu thử. Đã thử rollback giao dịch, migrate hai lần, gửi lại cùng khóa, ghi lead mới và phục hồi hàm cũ. Trước/sau giữ ACL, owner, 435 ràng buộc, 245 index, 53 policy, 23 bảng bật RLS trong DB thử. Số lượng không chứng minh từng quyền trên canonical. Kiểm thử dùng role thử, chưa diễn tập mọi role canonical.
+
+049 là điều kiện cho bảo toàn snapshot Lưu trú mới khi sửa sản phẩm, không phải điều kiện để render giao diện hoặc đọc lead cũ. Không thể phục hồi hồi tố trường chưa lưu. Khi được duyệt, đối chiếu lịch sử và quyền, dừng ghi báo giá lưu trú trong cửa sổ nâng cấp, sao lưu và thử restore, lưu pg_get_functiondef và ACL thực tế, áp dụng 049 qua migrator, xác minh grants, kiểm thử API hỗ trợ snapshot rồi mới phát hành Admin/Customer. Nếu lỗi trong transaction, rollback. Sau commit dùng migration bù được duyệt khôi phục hàm đã lưu, không xóa history hoặc lead mới, khôi phục phiên bản ứng dụng tương thích. Không chạy 049 canonical trong task này.
+
+**Runtime.** Đã restart launcher 38788. Sau ready, /, /admin/products, /marketplace, /api/v1/customer/config, /api/v1/catalog/site-media, /api/v1/catalog/products trả 200. Không có 502, 429 hoặc 404 config trong log kiểm tra từ phút thứ hai. Chrome cô lập ghi 46 response stream và 14 config HTTP 200. Không tắt rate limit. DevTools chỉ kết nối tab /admin/login riêng, Owner đã thấy Dashboard trong Chrome khác. GET thiếu phiên trả 401 như dự kiến. Chưa chứng minh me, products, leads, stream có phiên trên superez.site, cookie scope, quyền và duy trì phiên. Không lấy cookie hoặc mở tab login khác.
+
+**Kết quả kiểm thử.** Build và typecheck Admin/API, build Web đạt. Vite cảnh báo chunk trên 500 kB. Workspace 291 đạt, 0 lỗi, 0 bỏ qua (71 API, 34 Admin, 184 Customer, 2 validation). Thêm 1 test loại lưu trú KO/VI so với 290. Snapshot Git ứng dụng 247 test vì không đưa kèm các tệp đang chỉnh ở workspace. PostgreSQL 19 đạt, 0 lỗi, 0 bỏ qua qua 13 tệp chạy tách nhóm. Hồi quy mới mở rộng commerce-dual.test.ts thay vì tạo suite riêng. Không cộng chồng các lượt thử lại. Các ca online thiếu phiên không nằm trong tổng này.
+
+**Lint.** 43 → 29 cảnh báo, 0 lỗi. Toàn bộ là react-hooks/exhaustive-deps. Không có cảnh báo thuộc nhóm biến thừa, type, accessibility hoặc deprecated theo bộ quy tắc đang bật. Đã sửa phụ thuộc và ổn định callback cho QuoteModal, QuickConsultationForm, catalogClient, Marketplace, ProductDetail, ProductDetailFoundation, DailyTourRequest, ProductList và hiệu ứng mở lỗi lịch trình. Không hạ rule. Còn 5 cảnh báo session (2), Honeymoon (2), Golf (1) liên quan refresh, ước tính và khởi tạo editor. Rủi ro stale state, thêm callback không ổn định trực tiếp có thể kích hoạt vòng fetch hoặc khởi tạo lại form. Chưa xác minh đủ để đổi trong các phần đang chỉnh song song. CustomerAccount (1) và DestinationCommerceHub (2) cần kiểm tra vòng đời account và danh sách. Còn 21 ở hiệu ứng trang điểm đến, Hero/WebGL và modal nội dung. Nguy cơ khởi tạo lại animation, mất vị trí, focus trả nhầm trigger khi unmount. Giữ ngoài thay đổi nền tảng sản phẩm để tránh thay đổi tương tác các scene.
+
+**Trạng thái giao diện.** Kiểm tra thêm tên dài, chưa phân hạng, ngừng bán và chuyển nháp bằng dữ liệu thử 12 nhóm, chia đều 390/768/1366. Tất cả PDP đóng bán vẫn đọc được, không còn request estimate sai, khi nháp API trả 404 và không lộ mã trên trang. Đã phát hiện và sửa yêu cầu estimate sai ở Golf, Honeymoon và bảo vệ Daily Tour. Bảng Admin tìm từng mã và UUID, xóa truy vấn trả lại 12 bản ghi. Chưa phủ hết loading, lỗi mạng, nội dung thiếu, ảnh thật và mọi tổ hợp thiết bị, ngôn ngữ, tiền tệ. Ảnh thử có tài nguyên ngoài origin bị chặn. Không lấy kiểm tra overflow làm tiêu chí duy nhất.
+
+**Giới hạn phát hành.** VERIFIED_PASS chỉ cho tiêu chí có bằng chứng tại môi trường đã ghi. BLOCKED là chưa đủ bằng chứng đóng ID, không khẳng định có lỗi nghiệp vụ. Không deploy, không đổi dữ liệu canonical. Card V2.1 chỉ sửa mapping và kiểm thử cục bộ theo phê duyệt riêng, không nằm trong commit. Cần đồng bộ Card ở đợt phát hành của chủ sở hữu.
+
+Đã kiểm tra loading, rỗng, một lỗi mạng chủ động rồi retry thành công ở Admin, ảnh search-empty.jpg (đang tải), empty-final.jpg, error-final.jpg. Hủy reload giữ tên ở 12/12 màn tạo mới, ảnh unsaved-private-tours.jpg và unsaved-dining.jpg. Đã dọn năm bundle tạm, 642.606.166 byte. Không dọn dữ liệu PostgreSQL hoặc ảnh bằng chứng.
+
+**Audit** · 11 VERIFIED_PASS, 14 BLOCKED, 0 FAILED còn tái hiện trong các ca đã sửa, 0 NOT_APPLICABLE. Các mục còn thiếu kiểm chứng giữ BLOCKED để chặn phát hành, không coi đó là 14 lỗi đã tái hiện.
 
 | ID | Vấn đề và nguyên nhân | Xử lý, phạm vi và bằng chứng | Kết luận |
 |---|---|---|---|
-| P0-01 | DemoDialog và form cũ tách khỏi luồng lead | ConsultationContext, QuickConsultationForm, TripBuilderMorph. 12 nhóm đi đến CRM cô lập. Chưa phủ mọi CTA minh họa và entry không có điểm đến | Một phần |
-| P0-02 | PT-PQC-0007 cần giá thủ công độc lập | Pricing Engine, revision 44, 16 biên đã đối chiếu. commerce-dual và tour-live-preview kiểm tra lại tính giá | Đạt trong phạm vi giá |
-| P0-03 | API cũ từ chối tiers | Catalog routes, 12 nhóm và ba truy vấn Đà Nẵng nêu trên. honeymoon.test.ts có xóa riêng từng cấp | Đạt trên ca đã nêu |
-| P0-04 | Editor chung cần bảo toàn trường khi ghi | BasicEditor, commerce-dual và các vòng reload 7 nhóm. Chưa so từng trường tùy chọn | Một phần |
-| P0-05 | Gateway gọi Vite trước ready, từng sai upstream | Launcher IPv4, 6 GET sau ready trả 200. Chưa xác minh stream có phiên | Một phần |
-| P1-01 | Danh mục Ẩm thực và Trải nghiệm từng thiếu ở Marketplace | Registry và Marketplace, DN/EX có PDP và CRM. Chưa xác minh trực quan mọi menu | Một phần |
-| P1-02 | Tìm mã khác tìm tên | Catalog routes, truy vấn mã Đà Nẵng đúng UUID. Còn UUID Admin từng nhóm | Một phần |
-| P1-03 | Badge dùng tập hạng gói | ProductTierBadge, 12 vòng hạng và ca xóa hạng HM. Thiếu Quick Preview | Một phần |
-| P1-04 | Gallery và bộ chọn ảnh khác nhau giữa editor | Shared Media Library, media-library.test.ts và ảnh admin13. Còn ảnh thiếu trong fixture | Một phần |
-| P1-05 | Đơn vị phụ thuộc cách tính | leads/my-trip.ts và LeadDrawer. commerce-dual xác minh 6 nhóm có giá, vé có đơn giá. Chưa so toàn bộ phụ phí ở CRM | Một phần |
-| P1-06 | Ngôn ngữ không quyết định tiền khách chọn | commerce-dual hai tiền, admin-leads VI/KRW. Còn tổ hợp UI từng gói | Một phần |
-| P1-07 | Quyền lợi từng suy từ chữ | Đối chiếu Product Card với dữ liệu khai báo chưa đủ. Chưa kết luận đã loại hết suy diễn | Mở |
-| P1-08 | Mapping riêng Đà Nẵng | dn94-card.jpg và dn94-pdp.jpg cùng mã, đúng hạng. Chưa so hết quyền lợi | Một phần |
-| P1-09 | SQL lọc cả giá cũ bị ẩn của dịch vụ tư vấn | catalog/routes.ts giới hạn loại được bán. catalog.test.ts, commerce-dual và ca Lưu trú tư vấn. Còn ca không có phòng trên UI | Một phần |
-| P1-10 | Lưu trú phụ thuộc revision hiện tại | 049, admin-leads/store.ts, LeadDrawer. Snapshot không đổi sau sửa trong DB cô lập. Thiếu đối chiếu từng giá trị hiển thị | Một phần |
-| P1-11 | Publication, sales và placement độc lập | admin.test.ts chặn mở bán thiếu giá, kiểm tra inquiry. Còn mọi tổ hợp placement | Một phần |
-| P1-12 | Payload công khai cần tách trường nội bộ | Catalog và honeymoon.test.ts. Chưa kiểm tra mọi response và role của 12 nhóm | Một phần |
-| P2-01 | Nguy cơ thiếu capability theo loại | Registry marketplace.js và product-capabilities.test.ts. Chưa chứng minh bằng mutation cho từng capability | Một phần |
-| P2-02 | Có thể mất sửa đổi khi rời editor | Editor, đã thử đổi hạng không lưu và reload. Thiếu mọi thao tác rời trang | Một phần |
-| P2-03 | Validation khác điều hướng tới lỗi | itinerary-roundtrip và tour-live-preview xác minh API. Chưa đo focus từng tab | Một phần |
-| P2-04 | Mapping Card khác PDP | 12 nhóm đã so mã/hạng, bằng chứng qa94 và dn94. Còn dữ liệu tùy chọn | Một phần |
-| P2-05 | Nhãn quyền lợi có thể phụ thuộc từ khóa | Product Card, chưa đủ ca âm tính song ngữ để kết luận nguyên nhân còn tồn tại | Mở |
-| P2-06 | Fallback biểu mẫu cũ và bản ghi thiếu snapshot | Giữ dữ liệu cũ theo revision. Form có điểm đến qua shared, còn LegacyQuoteForm khi thiếu điểm đến | Một phần |
-| P2-07 | Lọc tier có giá gói và phân trang | honeymoon.test.ts lọc đa hạng limit 1, còn chuyển trang thực tế | Một phần |
-| P2-08 | Các lượt cũ chọn tập test khác nhau | Chạy cả bộ hiện có và bổ sung hồi quy giá, tier, trip builder. Chưa tự động hóa mọi tổ hợp UI | Một phần |
+| P0-01 | DemoDialog và form cũ tách khỏi luồng lead | QuoteModal → QuickConsultationForm, không còn form giả. Lead 12 nhóm và disclosure cô lập đạt. Thiếu nghiệm thu toàn bộ entry minh họa và quyền thu thập online. | BLOCKED |
+| P0-02 | PT-PQC-0007 cần giá thủ công độc lập | Pricing Engine, revision 44, 16 biên đã đối chiếu. commerce-dual và tour-live-preview kiểm tra lại tính giá | VERIFIED_PASS |
+| P0-03 | API cũ từ chối tiers | Catalog routes, 12 nhóm và ba truy vấn Đà Nẵng nêu trên. honeymoon.test.ts có xóa riêng từng cấp | VERIFIED_PASS |
+| P0-04 | Editor chung cần bảo toàn trường khi ghi | BasicEditor, commerce-dual trên Chrome kiểm tra bảy nhóm tạo, sửa, reload, preview, công khai, Customer, xóa mềm và restore. | VERIFIED_PASS |
+| P0-05 | Gateway gọi Vite trước ready, từng sai upstream | Launcher localhost sau ready, sáu GET và log xác nhận không còn 502. Không dùng kết quả này xác nhận đăng nhập online. | VERIFIED_PASS |
+| P1-01 | Danh mục Ẩm thực và Trải nghiệm từng thiếu ở Marketplace | Chrome có 12 tab và Tất cả. Nhấn Ẩm thực và Trải nghiệm lọc đúng DN-PQC-0001 và EX-PQC-0001. | VERIFIED_PASS |
+| P1-02 | Tìm mã khác tìm tên | ProductList và inventory. Chrome tìm mã và UUID cho 12 loại, API kiểm tra cả tên KO/VI. Marketplace truy vấn từng mã trả đúng một UUID. | VERIFIED_PASS |
+| P1-03 | Badge dùng tập hạng gói | ProductTierBadge và Product Code 12 nhóm đạt baseline. Card V2.1 chưa vào Git, Quick Preview cần chốt phạm vi với bản Card này. | BLOCKED |
+| P1-04 | Gallery và bộ chọn ảnh khác nhau giữa editor | media-library.test.ts đạt. Ảnh ngoài origin bị chặn trong fixture nên chưa đủ nghiệm thu hình ảnh và gallery thật. | BLOCKED |
+| P1-05 | Đơn vị phụ thuộc cách tính | LeadDrawer hiển thị đơn giá, đơn vị, dòng Daily và tổng. Sáu nhóm có giá đã thử hai tiền. Chưa so mọi trường hợp phụ phí trên từng màn hình. | BLOCKED |
+| P1-06 | Ngôn ngữ không quyết định tiền khách chọn | commerce-dual kiểm tra chuyển tiền sang KRW khi dùng VI, đổi KO giữ KRW và đối chiếu pricing cho sáu nhóm có giá. | VERIFIED_PASS |
+| P1-07 | Quyền lợi từng suy từ chữ | Đã sửa mapping propertyType tại workspace. Test KO/VI và Chrome xác nhận tên chứa villa không tự sinh nhãn Villa. Chưa đưa Card V2.1 vào Git theo chỉ thị Owner. | BLOCKED |
+| P1-08 | Mapping riêng Đà Nẵng | catalogApiAdapter đọc styles và subtype. dn94-card và dn94-pdp xác nhận mã, tier, còn tổ hợp chưa có fixture điểm đến. | BLOCKED |
+| P1-09 | SQL lọc cả giá cũ bị ẩn của dịch vụ tư vấn | catalog.test.ts và commerce-dual loại giá bị ẩn khỏi bộ lọc. Lưu trú không phòng đã tạo lead báo giá, không gán tiền 0. | VERIFIED_PASS |
+| P1-10 | Lưu trú phụ thuộc revision hiện tại | CRM 12/12 mẫu đã kiểm tra bất biến và disclosure. Còn thay đổi giá gói riêng, các tổ hợp dữ liệu tùy chọn và dependency 049. | BLOCKED |
+| P1-11 | Publication, sales và placement độc lập | 12 PDP ngừng bán không gọi estimate, 12 bản nháp trả 404 đúng. Đã sửa Golf, Daily Tour, Honeymoon. Chưa phủ mọi tổ hợp placement từng nhóm. | BLOCKED |
+| P1-12 | Payload công khai cần tách trường nội bộ | 12 GET chi tiết không có khóa chi phí, nhà cung cấp hay lợi nhuận theo kiểm tra tên trường. Không thay thế kiểm tra mọi payload và quyền online. | BLOCKED |
+| P2-01 | Nguy cơ thiếu capability theo loại | product-capabilities.test.ts kiểm thử xóa lần lượt và hạ REQUIRED xuống OPTIONAL cho mỗi capability nền tảng ở 12 loại, đều phát hiện lỗi. | VERIFIED_PASS |
+| P2-02 | Có thể mất sửa đổi khi rời editor | Tái hiện mất dữ liệu ở 8 trang tạo mới. PrivateTourStart và ProductEditor dùng chung cảnh báo. Chrome 12/12 trang tạo mới sạch khi mở, bẩn khi sửa, hủy reload giữ giá trị. Phạm vi reload, không suy ra mọi kiểu chuyển trang. | VERIFIED_PASS |
+| P2-03 | Validation khác điều hướng tới lỗi | Ổn định expandActivities và ngày rỗng. Modal trống báo hai lỗi và focus. Chưa thử mọi tab điều hướng validation. Chrome 8/8 form PrivateTourStart bỏ trống tên đều focus đúng input. | BLOCKED |
+| P2-04 | Mapping Card khác PDP | Đã so mã, tên và hạng. Product Card V2.1 còn ngoài candidate và ảnh fixture chưa đủ. | BLOCKED |
+| P2-05 | Nhãn quyền lợi có thể phụ thuộc từ khóa | Ca âm tính KO/VI có test và ảnh card-qa-390/1366. Sửa mapping chỉ nằm trong workspace theo chỉ thị tách Card. | BLOCKED |
+| P2-06 | Fallback biểu mẫu cũ và bản ghi thiếu snapshot | Đã bỏ LegacyQuoteForm, giữ fallback theo revision cho lead cũ. Còn kiểm tra triển khai API trước và sau 049. | BLOCKED |
+| P2-07 | Lọc tier có giá gói và phân trang | Chrome lọc PREMIUM 27 mã qua 4 trang 8/8/8/3, giữ tiers, không trùng hoặc thiếu, nút cuối disabled. Ảnh filtered-page4.jpg. | VERIFIED_PASS |
+| P2-08 | Các lượt cũ chọn tập test khác nhau | Đã lưu hồi quy bất biến 12 loại trong commerce-dual.test.ts. Phần kiểm tra trực quan từng CTA và fixture riêng vẫn chưa tự động hóa toàn bộ. | BLOCKED |
 
 HONEYMOON-01 · Đã phát hành Customer, Admin, API và migration 040. Gói Phú Quốc 4N3Đ công khai, mở bán qua tư vấn. [Chi tiết](reports/shared/HONEYMOON-01_CUSTOMER-ADMIN_REPORT.md).
 
