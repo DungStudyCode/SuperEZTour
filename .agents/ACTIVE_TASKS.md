@@ -1,6 +1,6 @@
 # Active Tasks
 
-WEB_AGENT · GLOBAL-PRODUCT-STANDARDIZATION-01 · HYBRID · PARTIALLY_VERIFIED · ffba968 và bd45018. Đã xác minh 17/25. Xem docs/PROJECT_STATUS.md. Chủ sở hữu Card V2.1 giữ mapping propertyType, test KO/VI và tích hợp trong phạm vi task Card. Chủ sở hữu Phú Quốc giữ hai placement destination và xử lý cảnh báo fetchPriority trên img. Không commit gộp. Chờ phiên Admin online và lịch triển khai riêng cho 049.
+WEB_AGENT · GLOBAL-PRODUCT-STANDARDIZATION-01 · HYBRID · PARTIALLY_VERIFIED · ffba968 và bd45018. Đã xác minh 17/25. Xem docs/PROJECT_STATUS.md. Chủ sở hữu Card V2.1 giữ mapping propertyType, test KO/VI và tích hợp trong phạm vi task Card. Chủ sở hữu Phú Quốc giữ hai placement destination và xử lý cảnh báo fetchPriority trên img. Không commit gộp. 049 canonical đã áp dụng, xác minh dữ liệu và rollback. Chờ phiên Admin online, bản API trả snapshot Lưu trú và bàn giao Git của hai nhóm giao diện.
 
 ### HONEYMOON-01 · WEB_AGENT · DEPLOYED
 Migration 040, API và Admin 15daa68, Web c2cc214. Phú Quốc 4N3Đ revision 6, Published/Open qua tư vấn. [Báo cáo](../docs/reports/shared/HONEYMOON-01_CUSTOMER-ADMIN_REPORT.md).
