@@ -146,9 +146,35 @@ const SouthIslandWorld = ({
   const [nightIdx, setNightIdx] = useState(0);
   const [dishGroup, setDishGroup] = useState('all');
   const [dishId, setDishId] = useState(SOUTH_DISHES[0].id);
+  const [tasteRevealed, setTasteRevealed] = useState(() => reducedMotion);
   const [isCompact, setIsCompact] = useState(
     () => typeof window !== 'undefined' && window.innerWidth <= 820
   );
+
+  // Trigger CH09 editorial entrance reveal smoothly as soon as Taste enters viewport
+  useEffect(() => {
+    if (reducedMotion) {
+      setTasteRevealed(true);
+      return undefined;
+    }
+    const target = trackRefs.current.taste;
+    const root = scrollerRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') {
+      setTasteRevealed(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setTasteRevealed(true);
+          io.disconnect();
+        }
+      },
+      { root, threshold: 0.1 }
+    );
+    io.observe(target);
+    return () => io.disconnect();
+  }, [reducedMotion]);
 
   useEffect(() => {
     const onResize = () => setIsCompact(window.innerWidth <= 820);
@@ -830,8 +856,12 @@ const SouthIslandWorld = ({
             </section>
           </div>
 
-          {/* ═══ CH09 — TASTE OF THE SOUTH (8 Unique Dishes · 4 Categories) ═══ */}
-          <section ref={registerTrack('taste')} className="si-ch09" data-si-chapter="taste">
+          {/* ═══ CH09 — TASTE OF THE SOUTH (Full-Content Editorial Stage + Reveal Animations) ═══ */}
+          <section
+            ref={registerTrack('taste')}
+            className={`si-ch09${tasteRevealed ? ' is-revealed' : ''}`}
+            data-si-chapter="taste"
+          >
             <div className="si-ch09-head">
               <span className="si-eyebrow">{copy.ch09.eyebrow}</span>
               <h2>{copy.ch09.title}</h2>
@@ -857,20 +887,31 @@ const SouthIslandWorld = ({
             </div>
             <div className="si-dining-grid">
               <article className="si-plate-focus" aria-live="polite">
-                <div className="si-plate-img">
+                <div className="si-plate-img" key={`img-${activeDish.id}`}>
                   <img src={getPhuQuocMediaSrc(activeDish.mediaKey)} alt={activeDishCopy.name} />
                   <span className="si-plate-origin">{activeDishCopy.origin}</span>
                 </div>
-                <div className="si-plate-body">
-                  <h3>{activeDishCopy.name}</h3>
-                  <span className="si-plate-sub">{activeDishCopy.viName}</span>
+                <div className="si-plate-body" key={`body-${activeDish.id}`}>
+                  <div className="si-plate-head">
+                    <div>
+                      <h3>{activeDishCopy.name}</h3>
+                      {activeDishCopy.viName && activeDishCopy.viName !== activeDishCopy.name ? (
+                        <span className="si-plate-sub">{activeDishCopy.viName}</span>
+                      ) : null}
+                    </div>
+                    <span className="si-plate-counter">
+                      {String(Math.max(0, filteredDishes.findIndex((d) => d.id === activeDish.id)) + 1).padStart(2, '0')}
+                      {' / '}
+                      {String(filteredDishes.length).padStart(2, '0')}
+                    </span>
+                  </div>
                   <dl className="si-plate-dl">
-                    <div><dt>{copy.ch09.labels.ingredients}</dt><dd>{activeDishCopy.ingredients}</dd></div>
-                    <div><dt>{copy.ch09.labels.flavor}</dt><dd>{activeDishCopy.flavor}</dd></div>
-                    <div><dt>{copy.ch09.labels.method}</dt><dd>{activeDishCopy.method}</dd></div>
-                    <div><dt>{copy.ch09.labels.enjoy}</dt><dd>{activeDishCopy.enjoy}</dd></div>
-                    <div><dt>{copy.ch09.labels.krNote}</dt><dd>{activeDishCopy.krNote}</dd></div>
-                    <div><dt>{copy.ch09.labels.allergy}</dt><dd>{activeDishCopy.allergy}</dd></div>
+                    <div style={{ '--i': 0 }}><dt>{copy.ch09.labels.ingredients}</dt><dd>{activeDishCopy.ingredients}</dd></div>
+                    <div style={{ '--i': 1 }}><dt>{copy.ch09.labels.flavor}</dt><dd>{activeDishCopy.flavor}</dd></div>
+                    <div style={{ '--i': 2 }}><dt>{copy.ch09.labels.method}</dt><dd>{activeDishCopy.method}</dd></div>
+                    <div style={{ '--i': 3 }}><dt>{copy.ch09.labels.enjoy}</dt><dd>{activeDishCopy.enjoy}</dd></div>
+                    <div style={{ '--i': 4 }}><dt>{copy.ch09.labels.krNote}</dt><dd>{activeDishCopy.krNote}</dd></div>
+                    <div style={{ '--i': 5 }}><dt>{copy.ch09.labels.allergy}</dt><dd>{activeDishCopy.allergy}</dd></div>
                   </dl>
                   <div className="si-plate-nav">
                     <button
@@ -895,15 +936,16 @@ const SouthIslandWorld = ({
                 </div>
               </article>
 
-              <div className="si-dish-tray">
-                {filteredDishes.map((d) => (
+              <div className="si-dish-tray" key={`tray-${dishGroup}`}>
+                {filteredDishes.map((d, idx) => (
                   <button
                     key={d.id}
                     type="button"
+                    style={{ '--i': idx }}
                     className={`si-tray-item ${activeDish.id === d.id ? 'is-active' : ''}`}
                     onClick={() => setDishId(d.id)}
                   >
-                    <img src={getPhuQuocMediaSrc(d.mediaKey)} alt={d[locale].name} loading="lazy" />
+                    <img src={getPhuQuocMediaSrc(d.mediaKey)} alt={d[locale].name} decoding="async" />
                     <div>
                       <small>{d[locale].origin}</small>
                       <strong>{d[locale].name}</strong>
