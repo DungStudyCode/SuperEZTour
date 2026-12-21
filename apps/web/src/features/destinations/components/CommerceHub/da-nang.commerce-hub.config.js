@@ -331,7 +331,7 @@ export function partitionDaNangCatalog(rawItems = []) {
 
   const privateTours = items.filter((p) => p.categoryId === 'private-tours');
   const flagshipPrivateTour =
-    privateTours.find((p) => p.slug === 'tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d') ||
+    privateTours.find((p) => p.slug === 'tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d' && (isProductOpen(p) || isProductInquiry(p))) ||
     privateTours.find(isProductOpen) ||
     privateTours.find(isProductInquiry) ||
     null;
@@ -342,7 +342,7 @@ export function partitionDaNangCatalog(rawItems = []) {
 
   const golfItems = items.filter((p) => p.categoryId === 'golf');
   const flagshipGolf =
-    golfItems.find((p) => p.slug === 'ba-na-hills-golf-club') ||
+    golfItems.find((p) => p.slug === 'ba-na-hills-golf-club' && (isProductOpen(p) || isProductInquiry(p))) ||
     golfItems.find(isProductOpen) ||
     golfItems.find(isProductInquiry) ||
     null;

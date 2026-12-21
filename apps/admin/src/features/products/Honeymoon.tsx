@@ -15,7 +15,7 @@ import {MediaScope} from './media/mediaQuery';
 import {salePrices} from '@superez/contracts/marketplace';
 import {MarketFields} from './MarketPricing';
 
-import {useState,useEffect,useRef,useMemo,type ReactNode} from 'react';
+import {useState,useEffect,useRef,useMemo,useCallback,type ReactNode} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {useSession} from '../../app/session';
@@ -94,24 +94,26 @@ export function HoneymoonEditor({id}:{id?:string}){
  const config={...test,upgradeIds:test.upgradeIds.filter((k:string)=>extras.some((x:Data)=>x.upgradeKey===k&&available(x)==='extra')),stayId:current?.key};
  const priceDraft=useMemo(()=>({stays:d.stays,experiences:d.experiences,seasons:d.seasons,price:d.price}),[d]);
  const testKey=JSON.stringify([priceDraft,config]);
- useEffect(()=>{
-   if(![8,11].includes(tab)||!paid||!current)return;
-   const timer=setTimeout(()=>void simulate(),400);
-   return ()=>clearTimeout(timer);
- },[testKey,tab]);
- async function simulate(){
+ const simulate=useCallback(async()=>{
+   const [document,configuration]=JSON.parse(testKey);
    const seq=++requestSeq.current;
    try{
-     const {data}=await api.write<Data>(root+'/estimate','honeymoon',{document:priceDraft,configuration:config});
+     const {data}=await api.write<Data>(root+'/estimate','honeymoon',{document,configuration});
      if(seq===requestSeq.current)setResult({...data,testKey});
    }catch(e){if(seq===requestSeq.current)setResult({error:e instanceof AdminError?e.fields[0]?.path||'price':'price',testKey})}
- }
+ }, [api,testKey]);
+ const canSimulate=Boolean(paid&&current);
+ useEffect(()=>{
+   if(![8,11].includes(tab)||!canSimulate)return;
+   const timer=setTimeout(()=>void simulate(),400);
+   return ()=>clearTimeout(timer);
+ },[simulate,tab,canSimulate]);
 
  useEffect(()=>{
    if(folded||source&&!record.id&&!dirty)return;
    panels.fold(d.days.flatMap((x:Data,i:number)=>x.activities.map((_:Data,j:number)=>'days.'+i+'.activities.'+j)),true);
    foldedOnce(true);
- },[record.id,dirty,folded]);
+ },[record.id,dirty,folded,source,d.days,panels]);
  const documentForApi=useMemo(()=>({...d,overview:{
    ko:overviewForApi(d.overview.ko,query.data?.document.overview?.ko),
    vi:overviewForApi(d.overview.vi,query.data?.document.overview?.vi),

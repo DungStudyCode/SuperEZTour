@@ -49,7 +49,7 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
   const login=await request(auth+'login',{email,password});
   cookie='sez_admin_local='+login.cookies.find(c=>c.name==='sez_admin_local')!.value;
   csrf=(await request(auth+'csrf')).json().csrfToken;
-  const ui=['true','specialty','consultation','unsaved'].includes(process.env.COMMERCE_BROWSER??'');
+  const ui=['true','specialty','consultation','da-nang','stay-upgrade','unsaved'].includes(process.env.COMMERCE_BROWSER??'');
   if(!ui)for(const category of ['attraction-tickets','cruises','private-transport','local-guides','spa-wellness','dining','experiences']){
     const fields={destination:'phu-quoc',nameKo:'테스트',nameVi:'Kiểm tra',summaryKo:null,summaryVi:null};
     const created=(await request(admin+'drafts',{category,...fields,productTier:'PREMIUM'})).json();
@@ -149,12 +149,92 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
       }
       return route.abort();
     });
-    await page.addInitScript(()=>{if(location.protocol==='http:')localStorage.setItem('superez_language','vi')});
+    await page.addInitScript(keep=>{if(location.protocol==='http:'&&(!keep||!localStorage.getItem('superez_language')))localStorage.setItem('superez_language','vi')},process.env.COMMERCE_BROWSER==='da-nang');
     page.on('pageerror',error=>console.log('UI error',error.message.slice(0,120)));
     return page;
   };
   const page=ui?await browserPage():null;
+  if(process.env.COMMERCE_BROWSER==='stay-upgrade'){
+    const {readFile}=await import('node:fs/promises');
+    const sql=(file:string)=>readFile(new URL('../../migrations/'+file,import.meta.url),'utf8');
+    const old=(await sql('037_accommodation_inquiry.sql')).match(/CREATE OR REPLACE FUNCTION superez_catalog\.request_stay_quote[\s\S]*?END \$\$;/);
+    assert.ok(old);
+    await pool.query(old[0]);
+    const {id,slug}=await seed('accommodation','room-night');
+    await pool.query("insert into superez_catalog.accommodation_profiles values($1,'{}')",[id]);
+    await pool.query("update superez_catalog.products set name_ko='숙소',name_vi='Khách sạn',product_tier='PREMIUM' where id=$1",[id]);
+    const send=async(locale:string,attempt:string)=>{
+      const payload={locale,attempt,roomId:null,name:'Synthetic',email,adults:2,children:0,notes:'QA',consent:true,version:'stay-quote-v1'};
+      const {reference}=(await request(pub+'products/'+slug+'/stay-quote',payload)).json();
+      return (await pool.query('select id,preferences from superez_leads.leads where public_reference=$1',[reference])).rows[0];
+    };
+    const read=async(key:string)=>(await request('/api/v1/admin/leads/'+key)).json().accommodation;
+    const attempt=randomUUID();
+    const legacy=await send('ko',attempt);
+    const before=await read(legacy.id);
+    assert.equal(before.name,'숙소');
+    assert.ok(before.productCode);
+    await pool.query(await sql('049_stay_inquiry_snapshot.sql'));
+    assert.deepEqual(await send('ko',attempt),legacy);
+    assert.deepEqual(await read(legacy.id),before);
+    const current=await send('vi',randomUUID());
+    const snapshot=await read(current.id);
+    assert.equal(snapshot.nameVi,'Khách sạn');
+    assert.equal(snapshot.nameKo,'숙소');
+    assert.equal(snapshot.productTier,'PREMIUM');
+    assert.equal(snapshot.productCode,before.productCode);
+    await pool.query("update superez_catalog.products set revision=revision+1,name_vi='Changed',name_ko='Changed',product_tier='SIGNATURE' where id=$1",[id]);
+    const stale=await read(legacy.id);
+    assert.equal(stale.productCode,before.productCode);
+    assert.equal(stale.name,undefined);
+    assert.equal(stale.productTier,undefined);
+    assert.deepEqual(await read(current.id),snapshot);
+    if(page){
+      for(const key of [legacy.id,current.id]){
+        await page.goto(origin+'/admin/leads/'+key,{waitUntil:'domcontentloaded'});
+        const section=page.locator('section').filter({has:page.locator('strong').filter({hasText:before.productCode})}).last();
+        await section.waitFor({timeout:6000});
+        const text=await section.innerText();
+        assert.ok(!text.includes('Changed'));
+        for(const label of ['숙소','Khách sạn'])assert.equal(text.includes(label),key===current.id);
+      }
+    }
+    return;
+  }
   if(page){
+    if(process.env.COMMERCE_BROWSER==='da-nang'){
+      for(const [cat,slug,closedId] of [
+        ['private-tours','tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d',tour.id],
+        ['golf','ba-na-hills-golf-club',golf.id]
+      ]){
+        await pool.query(`update superez_catalog.products set slug=$2,primary_destination_id='da-nang',
+          sales_status='closed',name_vi='CLOSED',name_ko='CLOSED' where id=$1`,[closedId,slug]);
+        const alt=await seed(cat,'person','da-nang');
+        await pool.query('update superez_catalog.products set name_vi=$2,name_ko=$3 where id=$1',[alt.id,'ACTIVE '+cat,'활성 '+cat]);
+      }
+      await pool.query(`insert into superez_catalog.product_placements(product_id,placement,position)
+        select id,'destination',0 from superez_catalog.products where primary_destination_id='da-nang' on conflict do nothing`);
+      const queries:URL[]=[];
+      page.on('request',r=>{
+        const url=new URL(r.url());
+        if(url.pathname===pub+'products'&&url.searchParams.get('destination')==='da-nang')queries.push(url);
+      });
+      await page.goto(origin+'/destinations/da-nang/itinerary',{waitUntil:'domcontentloaded'});
+      for(const [lang,width] of [['vi',1366],['ko',390]] as const){
+        await page.setViewportSize({width,height:850});
+        if(lang==='ko'){
+          await page.evaluate(()=>localStorage.setItem('superez_language','ko'));
+          await page.reload({waitUntil:'domcontentloaded'});
+        }
+        for(const [selector,cat] of [['#private-packages','private-tours'],['#itinerary','golf']]){
+          const section=page.locator(selector).first();
+          await section.getByText((lang==='ko'?'활성 ':'ACTIVE ')+cat,{exact:true}).first().waitFor({timeout:8000});
+          assert.ok(!(await section.textContent())?.includes('CLOSED'));
+        }
+      }
+      assert.ok(queries.length>0&&queries.every(u=>u.searchParams.get('privateTourPlacement')==='destination'));
+      return;
+    }
     if(process.env.COMMERCE_BROWSER==='unsaved'){
       let index=0;
       for(const {id:category} of marketCategories){
@@ -438,7 +518,7 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
     entryPoints:[new URL('../../../web/src/features/my-trip/catalog.js',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1')],
     bundle:true,write:false,format:'iife',globalName:'tripClient',define:{'import.meta.env':'{}'},logLevel:'silent'
   })).outputFiles[0].text:'';
-  for(const entry of [tour,golf,daily,hm,tickets,cruise]){
+  for(const entry of process.env.COMMERCE_PACKAGE_HISTORY==='true'?[golf]:[tour,golf,daily,hm,tickets,cruise]){
     const path=pub+'products/'+entry.slug;
     let p=(await request(path)).json();
     assert.equal(p.id,entry.id);
@@ -548,6 +628,22 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
       if(entry===tickets)assert.equal(snapshot.priceSnapshot.unitAmount,expected/2);
       console.log(p.categoryId,p.slug.split('-')[0],currency,expected);
     }
+  }
+  if(process.env.COMMERCE_PACKAGE_HISTORY==='true'){
+    const stored=history.get(golf.id)!;
+    const current=(await request(admin+'golf/'+golf.id)).json();
+    const pkg=current.document.course.packages[0];
+    pkg.price.amount=750000;
+    pkg.market={...pkg.market,method:'manual',amount:750000,manualKrw:49000};
+    pkg.title={ko:'새 패키지',vi:'Gói mới'};
+    await request(admin+'golf',current);
+    const path=pub+'products/'+golf.slug+'/golf-estimate?packageId=round&players=2&currency=';
+    for(const [currency,total] of [['KRW',98000],['VND',1500000]]){
+      assert.equal((await request(path+currency)).json().amount,total);
+    }
+    const read=(await request('/api/v1/admin/leads/'+stored.leadId)).json();
+    assert.deepEqual(read.myTrip.items[0],stored.item);
+    return;
   }
   const details:{id:string;code:string}[]=[];
   for(const [category,unit] of [['accommodation','room-night'],['private-transport','vehicle-trip'],['spa-wellness','session'],['local-guides','guide-day'],['dining','person'],['experiences','person']]){

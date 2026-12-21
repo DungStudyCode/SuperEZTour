@@ -127,7 +127,7 @@ function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
    calc([]);
    const timer=setTimeout(()=>api.write<{profits:(number|null)[]}>(path+'/calculate','golf',d,{signal:controller.signal}).then(r=>{if(!controller.signal.aborted)calc(r.data.profits)}).catch(e=>{if(!controller.signal.aborted)report(e)}),400);
    return ()=>{clearTimeout(timer);controller.abort()};
- },[signature,tab,d.destination]);
+ },[signature,tab,d,api,d.destination]);
  const baseline=useRef(structuredClone(initial));
  const changedHere=JSON.stringify(part(structuredClone(baseline.current),row,tab))!==JSON.stringify(baseline.current);
  async function save(single=false,action?:'publish'|'resume'|'pause'|'hide'){

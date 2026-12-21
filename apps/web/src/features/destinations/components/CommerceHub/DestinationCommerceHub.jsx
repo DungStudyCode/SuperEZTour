@@ -241,7 +241,7 @@ const DestinationCommerceHub = ({
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const rawItems = commerce?.rawCatalogItems ?? [];
+  const rawItems = useMemo(() => commerce?.rawCatalogItems ?? [], [commerce?.rawCatalogItems]);
   const catalogLoading = Boolean(commerce?.catalogLoading);
   const catalogError = commerce?.catalogError || null;
 

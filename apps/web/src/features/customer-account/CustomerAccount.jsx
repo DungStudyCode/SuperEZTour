@@ -66,6 +66,7 @@ export function CustomerAccountProvider({ children, verifiedProfile, onSignOut, 
 
   useEffect(() => {
     if (isolated || !config) return;
+    const epochRef = generation;
     void refreshFor(false);
     const channel = new BroadcastChannel('superez-customer-session');
     const refresh = () => void refreshFor(false);
@@ -74,7 +75,7 @@ export function CustomerAccountProvider({ children, verifiedProfile, onSignOut, 
     window.addEventListener('focus', refresh);
     window.addEventListener('customer-session-changed', refresh);
     return () => {
-      ++generation.current;
+      ++epochRef.current;
       channel.close();
       window.clearInterval(timer);
       window.removeEventListener('focus', refresh);

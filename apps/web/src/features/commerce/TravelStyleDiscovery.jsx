@@ -6,7 +6,7 @@ import TravelStyleLinks from './TravelStyleLinks';
 export default function TravelStyleDiscovery({ destination }) {
   const { isKorean, t } = useLanguage();
   const catalog = useCatalog(marketplaceEnabled && destination ? catalogPaths.products({
-    destination, category: 'private-tours', limit: '50',
+    destination, category: 'private-tours', privateTourPlacement: 'destination', limit: '50',
   }) : null);
   if (!marketplaceEnabled) return null;
   const codes = destination ? catalog.data?.items?.flatMap(item => item.styles ?? []) ?? [] : undefined;

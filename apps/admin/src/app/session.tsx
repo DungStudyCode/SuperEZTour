@@ -1,4 +1,4 @@
-import { createContext,useContext,useEffect,useRef,useState } from 'react';
+import { createContext,useCallback,useContext,useEffect,useRef,useState } from 'react';
 import type { ReactNode } from 'react';
 import {flushSync} from 'react-dom';
 import {useQueryClient} from '@tanstack/react-query';
@@ -16,22 +16,23 @@ export function SessionProvider({children}:{children:ReactNode}){
  const channel=useRef<BroadcastChannel|null>(null);
  const generation=useRef(0);
  const current=useRef<Identity|null>(null);
- function discard(kind:'guest'|'unavailable'='guest'){
+ const discard=useCallback((kind:'guest'|'unavailable'='guest')=>{
   generation.current++; current.current=null; api.clear(); cache.clear(); setState({kind});
- }
- function install(identity:Identity,rotate=false){
+ },[api,cache]);
+ const install=useCallback((identity:Identity,rotate=false)=>{
   const previous=current.current;
   if(rotate||!previous||previous.id!==identity.id||previous.role!==identity.role||previous.passwordChangeRequired!==identity.passwordChangeRequired){
    api.clear();cache.clear();generation.current++;
   }
   current.current=identity;setState({kind:'ready',identity});
- }
- async function refresh(){
+ },[api,cache]);
+ const refresh=useCallback(async()=>{
   const epoch=generation.current;
   try{const identity=await api.get<Identity>('/auth/me','auth_identity',undefined,true);if(epoch===generation.current)install(identity);}
   catch(error){if(epoch!==generation.current)return;discard(error instanceof AdminError&&error.status===401?'guest':'unavailable');}
- }
+ },[api,discard,install]);
  useEffect(()=>{
+  const epochRef=generation;
   api.onSessionLost=()=>{discard();channel.current?.postMessage('logout');};
   const broadcast=typeof BroadcastChannel==='function'?new BroadcastChannel('superez-admin-session'):null;
   channel.current=broadcast;
@@ -50,8 +51,8 @@ export function SessionProvider({children}:{children:ReactNode}){
   window.addEventListener('pageshow',restored);
   window.addEventListener('pagehide',leaving);
   void refresh();
-  return()=>{generation.current++;api.clear();window.removeEventListener('focus',focus);window.removeEventListener('pageshow',restored);window.removeEventListener('pagehide',leaving);broadcast?.close();api.onSessionLost=undefined;};
- },[api,cache]);
+  return()=>{epochRef.current++;api.clear();window.removeEventListener('focus',focus);window.removeEventListener('pageshow',restored);window.removeEventListener('pagehide',leaving);broadcast?.close();api.onSessionLost=undefined;};
+ },[api,discard,refresh]);
  async function login(email:string,password:string){
   let challenge:string;
   try{challenge=await api.token(true);}
