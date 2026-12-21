@@ -107,6 +107,7 @@
 
 /* ═══ Internal Scroller & Unified Sticky 3-Panel Stage ═══ */
 .ti-scroller {
+  position: relative;
   flex: 1 1 auto;
   overflow-y: auto;
   overflow-x: hidden;

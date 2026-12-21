@@ -132,6 +132,7 @@
 
 /* ═══ Internal Scroller & Calibrated Sticky Tracks ═══ */
 .si-scroller {
+  position: relative;
   flex: 1 1 auto;
   overflow-y: auto;
   overflow-x: hidden;

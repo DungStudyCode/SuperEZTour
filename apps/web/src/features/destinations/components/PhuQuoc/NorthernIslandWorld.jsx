@@ -489,15 +489,16 @@ const NorthernIslandWorld = ({
         }
       });
 
-      // CH03 — VinWonders: Portal iris clip-path mask opening + 6 worlds depth push
+      // CH03 — VinWonders: Portal iris clip-path mask opening + 6 worlds depth push (hold last realm p=0.86..1.00)
       bindTrack('wonders', (p, el) => {
-        wondersPRef.current = p;
-        const iris = clamp01(p / 0.22);
+        const ap = clamp01(p / 0.86);
+        wondersPRef.current = ap;
+        const iris = clamp01(ap / 0.22);
         const rad = lerp(24, 150, iris).toFixed(1);
         el.style.setProperty('--ni-iris-clip', `circle(${rad}% at 50% 48%)`);
         el.style.setProperty('--ni-wonders-scale', lerp(1.12, 1.04, iris).toFixed(4));
         if (!wonderLockedRef.current) {
-          const idx = Math.min(NORTHERN_ISLAND_WONDER_REALMS.length - 1, Math.floor(p * NORTHERN_ISLAND_WONDER_REALMS.length));
+          const idx = Math.min(NORTHERN_ISLAND_WONDER_REALMS.length - 1, Math.floor(ap * NORTHERN_ISLAND_WONDER_REALMS.length));
           if (idx !== lastDiscrete.wonderIdx) {
             lastDiscrete.wonderIdx = idx;
             setWonderIdx(idx);
@@ -505,9 +506,9 @@ const NorthernIslandWorld = ({
         }
       });
 
-      // CH04 — Grand World: Seamless Day -> Golden Hour -> Twilight -> Night illumination sweep
+      // CH04 — Grand World: Seamless Day -> Golden Hour -> Twilight -> Night illumination sweep (hold night p=0.86..1.00)
       bindTrack('grand-world', (p, el) => {
-        const effP = gwManualRef.current != null ? gwManualRef.current : p;
+        const effP = gwManualRef.current != null ? gwManualRef.current : clamp01(p / 0.86);
         gwPRef.current = effP;
         el.style.setProperty('--ni-gw-scale', lerp(1.02, 1.16, effP).toFixed(4));
         el.style.setProperty('--ni-gw-bright', lerp(1.08, 0.72, effP).toFixed(3));

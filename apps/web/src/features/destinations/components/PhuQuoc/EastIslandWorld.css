@@ -116,6 +116,7 @@
 
 /* ═══ Internal Scroller & Native Sticky Tracks ═══ */
 .ei-scroller {
+  position: relative;
   flex: 1 1 auto;
   overflow-y: auto;
   overflow-x: hidden;

@@ -220,8 +220,10 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
       const scroller = scrollerRef.current;
       const el = trackRefs.current[id];
       if (!scroller || !el) return;
+      const sTop = scroller.getBoundingClientRect().top;
+      const trackStart = el.getBoundingClientRect().top - sTop + scroller.scrollTop;
       const maxOffset = Math.max(0, el.offsetHeight - scroller.clientHeight);
-      const top = Math.max(0, el.offsetTop + maxOffset * clamp01(ratio));
+      const top = Math.max(0, Math.round(trackStart + maxOffset * clamp01(ratio)));
       scroller.scrollTo({ top, behavior: reducedMotion ? 'auto' : 'smooth' });
     },
     [reducedMotion]
@@ -248,8 +250,8 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
       ScrollTrigger.create({
         scroller,
         trigger: scroller.firstElementChild,
-        start: 'top top',
-        end: 'bottom bottom',
+        start: 0,
+        end: () => Math.max(1, scroller.scrollHeight - scroller.clientHeight),
         scrub: 0.25,
         onUpdate: (self) => {
           if (fillRef.current) {
@@ -265,11 +267,14 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
           scroller,
           trigger: el,
           start: 'top top',
-          end: 'bottom bottom',
+          end: () => `+=${Math.max(1, el.offsetHeight - scroller.clientHeight)}`,
           scrub: true,
-          onEnter: () => setActiveChapter(id),
-          onEnterBack: () => setActiveChapter(id),
-          onUpdate: (self) => onProgress(self.progress, el),
+          onEnter: (self) => { if (self.isActive) setActiveChapter(id); },
+          onEnterBack: (self) => { if (self.isActive) setActiveChapter(id); },
+          onUpdate: (self) => {
+            if (self.isActive) setActiveChapter((prev) => (prev === id ? prev : id));
+            onProgress(self.progress, el);
+          },
         });
       };
 
@@ -293,60 +298,65 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
         el.style.setProperty('--ei-c1-copy-y', `${copyY.toFixed(1)}px`);
       });
 
-      // CH02 — Horizontal Fishing Village Exploration (pan 0 -> -21% + sequential highlight)
+      // CH02 — Horizontal Fishing Village Exploration (hold final hotspot from p=0.85..1.00)
       bind('ham-ninh', (p, el) => {
-        ch02ProgressRef.current = p;
-        el.style.setProperty('--ei-c2-pan', `${(-p * 20).toFixed(2)}%`);
-        el.style.setProperty('--ei-c2-scale', (1.03 + p * 0.06).toFixed(3));
+        const ap = clamp01(p / 0.85);
+        ch02ProgressRef.current = ap;
+        el.style.setProperty('--ei-c2-pan', `${(-ap * 20).toFixed(2)}%`);
+        el.style.setProperty('--ei-c2-scale', (1.03 + ap * 0.06).toFixed(3));
         const idx = Math.min(
           HAM_NINH_HOTSPOTS.length - 1,
-          Math.floor(p * HAM_NINH_HOTSPOTS.length)
+          Math.floor(ap * HAM_NINH_HOTSPOTS.length)
         );
         setHighlightedHotspotId((prev) =>
           prev === HAM_NINH_HOTSPOTS[idx].id ? prev : HAM_NINH_HOTSPOTS[idx].id
         );
       });
 
-      // CH03 — Rainforest Leaf Parting -> SVG Stream Path -> Waterfall Reveal
+      // CH03 — Rainforest Leaf Parting -> SVG Stream Path -> Waterfall Reveal (hold final stage p=0.85..1.00)
       bind('suoi-tranh', (p, el) => {
-        ch03ProgressRef.current = p;
-        const part = clamp01(p / 0.28);
+        const ap = clamp01(p / 0.85);
+        ch03ProgressRef.current = ap;
+        const part = clamp01(ap / 0.28);
         el.style.setProperty('--ei-c3-part', part.toFixed(3));
-        const sIdx = p < 0.34 ? 0 : p < 0.67 ? 1 : 2;
+        const sIdx = ap < 0.34 ? 0 : ap < 0.67 ? 1 : 2;
         setSuoiStageIdx((prev) => (prev === sIdx ? prev : sIdx));
-        const streamO = sIdx === 1 ? 1 : p > 0.26 && p < 0.78 ? 0.65 : 0;
+        const streamO = sIdx === 1 ? 1 : ap > 0.26 && ap < 0.78 ? 0.65 : 0;
         el.style.setProperty('--ei-c3-stream-o', `${streamO}`);
         if (streamPathRef.current) {
-          const drawP = clamp01((p - 0.25) / 0.45);
+          const drawP = clamp01((ap - 0.25) / 0.45);
           streamPathRef.current.style.strokeDashoffset = `${(streamLen * (1 - drawP)).toFixed(1)}`;
         }
       });
 
-      // CH04 — Macro to Landscape Zoom
+      // CH04 — Macro to Landscape Zoom (hold final view p=0.85..1.00)
       bind('pepper-garden', (p, el) => {
-        const zoom = 1.44 - clamp01(p / 0.7) * 0.44;
-        const macroO = manualPepperRef.current ? 1 : clamp01(1 - (p - 0.16) / 0.36);
+        const ap = clamp01(p / 0.85);
+        const zoom = 1.44 - clamp01(ap / 0.7) * 0.44;
+        const macroO = manualPepperRef.current ? 1 : clamp01(1 - (ap - 0.16) / 0.36);
         el.style.setProperty('--ei-c4-zoom', zoom.toFixed(3));
         el.style.setProperty('--ei-c4-macro-o', macroO.toFixed(3));
         el.style.setProperty('--ei-c4-macro-s', (1 + (1 - macroO) * 0.08).toFixed(3));
       });
 
-      // CH05 — Scrolling Photo Journal (sequential focus + revealed thumbnails)
+      // CH05 — Scrolling Photo Journal (sequential focus + hold final entry p=0.85..1.00)
       bind('east-life', (p) => {
+        const ap = clamp01(p / 0.85);
         const idx = Math.min(
           EAST_LIFE_ENTRIES.length - 1,
-          Math.floor(clamp01(p) * EAST_LIFE_ENTRIES.length)
+          Math.floor(ap * EAST_LIFE_ENTRIES.length)
         );
         setJournalIdx((prev) => (prev === idx ? prev : idx));
         setJournalMaxIdx((prev) => (idx > prev ? idx : prev));
       });
 
-      // CH06 — Pinned Scroll-Driven Culinary Showcase (6 dishes!)
+      // CH06 — Pinned Scroll-Driven Culinary Showcase (6 dishes + hold last dish p=0.85..1.00!)
       bind('ham-ninh-taste', (p, el) => {
-        el.style.setProperty('--ei-c6-fill', p.toFixed(4));
+        const ap = clamp01(p / 0.85);
+        el.style.setProperty('--ei-c6-fill', ap.toFixed(4));
         const idx = Math.min(
           HAM_NINH_DISHES.length - 1,
-          Math.floor(clamp01(p) * HAM_NINH_DISHES.length)
+          Math.floor(ap * HAM_NINH_DISHES.length)
         );
         setDishIdx((prev) => (prev === idx ? prev : idx));
       });
@@ -401,15 +411,17 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
 
   const handleSelectDish = (idx) => {
     setDishIdx(idx);
-    const ratio = (idx + 0.5) / HAM_NINH_DISHES.length;
+    const ratio = ((idx + 0.5) / HAM_NINH_DISHES.length) * 0.85;
     const scroller = scrollerRef.current;
     const el = trackRefs.current['ham-ninh-taste'];
     if (scroller && el) {
+      const sTop = scroller.getBoundingClientRect().top;
+      const trackStart = el.getBoundingClientRect().top - sTop + scroller.scrollTop;
       const maxOffset = Math.max(0, el.offsetHeight - scroller.clientHeight);
-      const top = Math.max(0, el.offsetTop + maxOffset * clamp01(ratio));
-      // Use direct scrollTo so clicking distant dishes lands immediately on exact dish & synced progress
+      const top = Math.max(0, Math.round(trackStart + maxOffset * clamp01(ratio)));
+      // Use direct scrollTo so clicking distant dishes lands immediately inside pinned hold range
       scroller.scrollTo({ top, behavior: 'auto' });
-      el.style.setProperty('--ei-c6-fill', ratio.toFixed(4));
+      el.style.setProperty('--ei-c6-fill', ((idx + 0.5) / HAM_NINH_DISHES.length).toFixed(4));
     }
   };
 

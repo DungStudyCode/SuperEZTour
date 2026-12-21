@@ -134,7 +134,7 @@ const ThreeIslandsWorld = ({
         scroller,
         trigger: track,
         start: 'top top',
-        end: 'bottom bottom',
+        end: () => `+=${Math.max(1, track.offsetHeight - scroller.clientHeight)}`,
         scrub: true,
         onUpdate: (self) => {
           const p = self.progress;

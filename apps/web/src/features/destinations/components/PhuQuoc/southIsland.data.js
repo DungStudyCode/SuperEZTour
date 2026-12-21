@@ -250,28 +250,28 @@ export const PRISON_TIMELINE = Object.freeze([
 export const CABLE_STOPS = Object.freeze([
   {
     id: 'station',
-    at: 0.1,
+    at: 0.08,
     mediaKey: 'south-cable-station-real',
     ko: { label: '안터이 역', title: '지중해·로마 양식의 출발역', desc: '안터이 역에서 시작되는 3선 해상 케이블카는 붉은 벽돌과 아치형 회랑으로 남부의 상징적인 관문을 이룹니다.' },
     vi: { label: 'Ga An Thới', title: 'Khởi hành từ nhà ga kiến trúc La Mã', desc: 'Ga xuất phát gây ấn tượng với những vòm cuốn cổ điển và cột đá vững chãi trước khi đưa cabin vút lên mặt biển.' },
   },
   {
     id: 'an-thoi-bay',
-    at: 0.36,
+    at: 0.30,
     mediaKey: 'south-cable-an-thoi-real',
     ko: { label: '안터이 항구', title: '어선 위를 가로지르는 첫 비상', desc: '발아래로 수백 척의 목조 어선과 해안 마을이 멀어지며 360도 해상 전망이 열립니다.' },
     vi: { label: 'Vịnh An Thới', title: 'Lướt qua những đoàn thuyền cá đầy màu sắc', desc: 'Vừa rời ga, tầm mắt mở rộng xuống vịnh tàu cá An Thới tấp nập và dải bờ đá xanh mướt.' },
   },
   {
     id: 'archipelago',
-    at: 0.66,
+    at: 0.54,
     mediaKey: 'south-cable-aerial-real',
     ko: { label: '안터이 군도', title: '총연장 7,899.9m의 바다 위 여정', desc: '혼드아와 혼조이 섬을 지나 혼똔까지 약 15분. 기네스 인증 최장 3선 케이블카로 청록빛 군도를 한눈에 담습니다.' },
     vi: { label: 'Quần đảo An Thới', title: '7.899,9 m vượt biển giữa mây và đảo', desc: 'Tuyến cáp treo 3 dây dài nhất thế giới (~15 phút) băng qua Hòn Dừa và Hòn Rỏi, mở trọn sắc nước xanh ngọc phía dưới.' },
   },
   {
     id: 'hon-thom',
-    at: 0.92,
+    at: 0.78,
     mediaKey: 'wonder-hon-thom-aerial',
     ko: { label: '혼똔 연결', title: '남쪽 섬 세계로 이어지는 관문', desc: '케이블카 종착지인 혼똔은 지도 내 독립 탐험 권역으로 준비되어 있습니다. 원하실 때 바로 이동해 보세요.' },
     vi: { label: 'Tới Hòn Thơm', title: 'Điểm nối sang thế giới đảo Hòn Thơm', desc: 'Điểm dừng cuối tuyến là đảo Hòn Thơm — đã có khu vực khám phá riêng trên bản đồ để bạn chuyển tiếp bất cứ lúc nào.' },
@@ -324,10 +324,10 @@ export const SUNSET_TOWN_SPOTS = Object.freeze([
 
 /** Chapter 07 — Kiss Bridge Sun Dial Stages */
 export const SUN_DIAL_STAGES = Object.freeze([
-  { id: 'daylight', at: 0.1, ko: '낮빛', vi: 'Ban ngày' },
-  { id: 'golden', at: 0.36, ko: '골든 아워', vi: 'Giờ vàng' },
-  { id: 'moment', at: 0.6, ko: '노을의 절정', vi: 'Hoàng hôn' },
-  { id: 'blue', at: 0.9, ko: '블루 아워', vi: 'Chạng vạng' },
+  { id: 'daylight', at: 0.08, ko: '낮빛', vi: 'Ban ngày' },
+  { id: 'golden', at: 0.30, ko: '골든 아워', vi: 'Giờ vàng' },
+  { id: 'moment', at: 0.54, ko: '노을의 절정', vi: 'Hoàng hôn' },
+  { id: 'blue', at: 0.78, ko: '블루 아워', vi: 'Chạng vạng' },
 ]);
 
 /** Chapter 08 — Night Spectacular Phases */

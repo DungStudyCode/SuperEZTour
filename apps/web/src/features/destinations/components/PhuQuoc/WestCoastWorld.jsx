@@ -439,12 +439,13 @@ const WestCoastWorld = ({
         }
       });
 
-      // SC03 — Bãi Trường: Continuous Day -> Golden Hour -> Rose Twilight Sunset Arc
+      // SC03 — Bãi Trường: Continuous Day -> Golden Hour -> Rose Twilight Sunset Arc (hold twilight p=0.86..1.00)
       bindChapter('long-beach', (p, el) => {
-        el.style.setProperty('--wc-lb-scale', lerp(1.02, 1.16, p).toFixed(4));
+        const ap = clamp01(p / 0.86);
+        el.style.setProperty('--wc-lb-scale', lerp(1.02, 1.16, ap).toFixed(4));
         if (sunsetManualRef.current == null) {
-          applySunArc(p);
-          const idx = Math.min(WEST_COAST_SUNSET_PHASES.length - 1, Math.floor(p * WEST_COAST_SUNSET_PHASES.length));
+          applySunArc(ap);
+          const idx = Math.min(WEST_COAST_SUNSET_PHASES.length - 1, Math.floor(ap * WEST_COAST_SUNSET_PHASES.length));
           if (idx !== lastDiscrete.sunsetIdx) {
             lastDiscrete.sunsetIdx = idx;
             setSunsetIdxState(idx);

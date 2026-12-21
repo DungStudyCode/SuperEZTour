@@ -168,8 +168,10 @@ const SouthIslandWorld = ({
       const scroller = scrollerRef.current;
       const el = trackRefs.current[id];
       if (!scroller || !el) return;
+      const sTop = scroller.getBoundingClientRect().top;
+      const trackStart = el.getBoundingClientRect().top - sTop + scroller.scrollTop;
       const maxOffset = Math.max(0, el.offsetHeight - scroller.clientHeight);
-      const top = Math.max(0, el.offsetTop + maxOffset * clamp01(ratio));
+      const top = Math.max(0, Math.round(trackStart + maxOffset * clamp01(ratio)));
       scroller.scrollTo({ top, behavior: instant || reducedMotion ? 'auto' : 'smooth' });
     },
     [reducedMotion]
@@ -184,8 +186,8 @@ const SouthIslandWorld = ({
       ScrollTrigger.create({
         scroller,
         trigger: scroller.firstElementChild,
-        start: 'top top',
-        end: 'bottom bottom',
+        start: 0,
+        end: () => Math.max(1, scroller.scrollHeight - scroller.clientHeight),
         scrub: true,
         onUpdate: (self) => {
           if (fillRef.current) fillRef.current.style.transform = `scaleX(${self.progress.toFixed(4)})`;
@@ -196,15 +198,21 @@ const SouthIslandWorld = ({
       const bind = (id, onProgress) => {
         const el = trackRefs.current[id];
         if (!el) return;
+        const isSticky = el.classList.contains('si-track');
         ScrollTrigger.create({
           scroller,
           trigger: el,
           start: 'top top',
-          end: 'bottom bottom',
+          end: isSticky
+            ? () => `+=${Math.max(1, el.offsetHeight - scroller.clientHeight)}`
+            : 'bottom top',
           scrub: true,
-          onEnter: () => setActiveChapter(id),
-          onEnterBack: () => setActiveChapter(id),
-          onUpdate: (self) => onProgress?.(self.progress, el),
+          onEnter: (self) => { if (self.isActive) setActiveChapter(id); },
+          onEnterBack: (self) => { if (self.isActive) setActiveChapter(id); },
+          onUpdate: (self) => {
+            if (self.isActive) setActiveChapter((prev) => (prev === id ? prev : id));
+            onProgress?.(self.progress, el);
+          },
         });
       };
 
@@ -222,54 +230,60 @@ const SouthIslandWorld = ({
         el.style.setProperty('--si-c1-cy', `${(22 - co * 22).toFixed(1)}px`);
       });
 
-      // CH02 — Bai Sao Interactive Shoreline
+      // CH02 — Bai Sao Interactive Shoreline (hold final state from p=0.84..1.00)
       bind('bai-sao', (p, el) => {
-        ch02PRef.current = p;
-        el.style.setProperty('--si-c2-s', (1.03 + p * 0.08).toFixed(3));
-        el.style.setProperty('--si-c2-x', `${(-p * 3).toFixed(2)}%`);
-        const idx = Math.min(BAI_SAO_THEMES.length - 1, Math.floor(p * BAI_SAO_THEMES.length));
+        const ap = clamp01(p / 0.84);
+        ch02PRef.current = ap;
+        el.style.setProperty('--si-c2-s', (1.03 + ap * 0.08).toFixed(3));
+        el.style.setProperty('--si-c2-x', `${(-ap * 3).toFixed(2)}%`);
+        const idx = Math.min(BAI_SAO_THEMES.length - 1, Math.floor(ap * BAI_SAO_THEMES.length));
         setBaiSaoIdx((prev) => (prev === idx ? prev : idx));
       });
 
-      // CH03 — Bai Khem Expanding Luxury Gallery
+      // CH03 — Bai Khem Expanding Luxury Gallery (hold final state from p=0.84..1.00)
       bind('bai-khem', (p, el) => {
-        el.style.setProperty('--si-c3-exp', clamp01(p / 0.65).toFixed(3));
-        const idx = Math.min(BAI_KHEM_THEMES.length - 1, Math.floor(p * BAI_KHEM_THEMES.length));
+        const ap = clamp01(p / 0.84);
+        el.style.setProperty('--si-c3-exp', clamp01(ap / 0.65).toFixed(3));
+        const idx = Math.min(BAI_KHEM_THEMES.length - 1, Math.floor(ap * BAI_KHEM_THEMES.length));
         setBaiKhemIdx((prev) => (prev === idx ? prev : idx));
       });
 
       // CH04 — Solemn History Journal (active chapter tracking only; calm normal flow)
       bind('memory', null);
 
-      // CH05 — Above the Ocean Cable Car Journey
+      // CH05 — Above the Ocean Cable Car Journey (hold final station from p=0.82..1.00)
       bind('cable-car', (p, el) => {
-        if (!cableDragRef.current) setCableP(p);
-        el.style.setProperty('--si-c5-scale', (1.02 + p * 0.08).toFixed(3));
+        const ap = clamp01(p / 0.82);
+        if (!cableDragRef.current) setCableP(ap);
+        el.style.setProperty('--si-c5-scale', (1.02 + ap * 0.08).toFixed(3));
       });
 
-      // CH06 — Sunset Town Cinematic City Explorer
+      // CH06 — Sunset Town Cinematic City Explorer (hold final spot from p=0.84..1.00)
       bind('sunset-town', (p, el) => {
-        el.style.setProperty('--si-c6-pan', `${(-p * 19).toFixed(2)}%`);
-        el.style.setProperty('--si-c6-warm', (0.08 + p * 0.24).toFixed(3));
-        const idx = Math.min(SUNSET_TOWN_SPOTS.length - 1, Math.floor(p * SUNSET_TOWN_SPOTS.length));
+        const ap = clamp01(p / 0.84);
+        el.style.setProperty('--si-c6-pan', `${(-ap * 19).toFixed(2)}%`);
+        el.style.setProperty('--si-c6-warm', (0.08 + ap * 0.24).toFixed(3));
+        const idx = Math.min(SUNSET_TOWN_SPOTS.length - 1, Math.floor(ap * SUNSET_TOWN_SPOTS.length));
         setTownIdx((prev) => (prev === idx ? prev : idx));
       });
 
-      // CH07 — Kiss Bridge: Control the Sunset (FIXED camera geometry!)
+      // CH07 — Kiss Bridge: Control the Sunset (FIXED camera geometry + hold blue hour from p=0.82..1.00!)
       bind('kiss-bridge', (p, el) => {
-        ch07PRef.current = p;
-        if (!dialDragRef.current) setSunP(p);
-        el.style.setProperty('--si-c7-s', (1.01 + p * 0.06).toFixed(4));
-        const br = p < 0.7 ? 1.08 - p * 0.16 : 0.97 - (p - 0.7) * 0.95;
-        const sat = p < 0.72 ? 1.0 + p * 0.28 : 1.2 - (p - 0.72) * 0.35;
+        const ap = clamp01(p / 0.82);
+        ch07PRef.current = ap;
+        if (!dialDragRef.current) setSunP(ap);
+        el.style.setProperty('--si-c7-s', (1.01 + ap * 0.06).toFixed(4));
+        const br = ap < 0.7 ? 1.08 - ap * 0.16 : 0.97 - (ap - 0.7) * 0.95;
+        const sat = ap < 0.72 ? 1.0 + ap * 0.28 : 1.2 - (ap - 0.72) * 0.35;
         el.style.setProperty('--si-c7-br', br.toFixed(3));
         el.style.setProperty('--si-c7-sat', sat.toFixed(3));
       });
 
-      // CH08 — Night Spectacular + Scroll-Driven Fireworks
+      // CH08 — Night Spectacular + Scroll-Driven Fireworks (hold finale from p=0.84..1.00)
       bind('night-show', (p) => {
-        ch08PRef.current = p;
-        const idx = Math.min(NIGHT_SCENES.length - 1, Math.floor(p * NIGHT_SCENES.length));
+        const ap = clamp01(p / 0.84);
+        ch08PRef.current = ap;
+        const idx = Math.min(NIGHT_SCENES.length - 1, Math.floor(ap * NIGHT_SCENES.length));
         setNightIdx((prev) => (prev === idx ? prev : idx));
       });
 
@@ -286,23 +300,23 @@ const SouthIslandWorld = ({
     return () => ctx.revert();
   }, [reducedMotion]);
 
-  // Interactive draggable cable-car handler (syncs straight with chapter scroll!)
+  // Interactive draggable cable-car handler (mapped strictly inside pinned hold range 0..0.82)
   const updateCableFromPointer = useCallback(
     (clientX, rect) => {
       const next = clamp01((clientX - rect.left) / Math.max(1, rect.width));
       setCableP(next);
-      scrollToChapter('cable-car', next, true);
+      scrollToChapter('cable-car', next * 0.82, true);
     },
     [scrollToChapter]
   );
 
-  // Interactive draggable Kiss Bridge Sun Dial (syncs straight with chapter scroll + wash!)
+  // Interactive draggable Kiss Bridge Sun Dial (mapped strictly inside pinned hold range 0..0.82)
   const updateSunFromPointer = useCallback(
     (clientX, rect) => {
       const next = clamp01((clientX - rect.left) / Math.max(1, rect.width));
       setSunP(next);
       ch07PRef.current = next;
-      scrollToChapter('kiss-bridge', next, true);
+      scrollToChapter('kiss-bridge', next * 0.82, true);
     },
     [scrollToChapter]
   );
@@ -600,11 +614,11 @@ const SouthIslandWorld = ({
                       if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
                         const next = clamp01(cableP + 0.08);
                         setCableP(next);
-                        scrollToChapter('cable-car', next, true);
+                        scrollToChapter('cable-car', next * 0.82, true);
                       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
                         const next = clamp01(cableP - 0.08);
                         setCableP(next);
-                        scrollToChapter('cable-car', next, true);
+                        scrollToChapter('cable-car', next * 0.82, true);
                       }
                     }}
                     onPointerDown={(e) => {
@@ -642,7 +656,7 @@ const SouthIslandWorld = ({
                         className={`si-stop-btn ${activeCableStop === idx ? 'is-active' : ''}`}
                         onClick={() => {
                           setCableP(st.at);
-                          scrollToChapter('cable-car', st.at, true);
+                          scrollToChapter('cable-car', st.at * 0.82, true);
                         }}
                       >
                         {st[locale].label}
@@ -722,12 +736,12 @@ const SouthIslandWorld = ({
                         const n = clamp01(sunP + 0.08);
                         setSunP(n);
                         ch07PRef.current = n;
-                        scrollToChapter('kiss-bridge', n, true);
+                        scrollToChapter('kiss-bridge', n * 0.82, true);
                       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
                         const n = clamp01(sunP - 0.08);
                         setSunP(n);
                         ch07PRef.current = n;
-                        scrollToChapter('kiss-bridge', n, true);
+                        scrollToChapter('kiss-bridge', n * 0.82, true);
                       }
                     }}
                     onPointerDown={(e) => {
@@ -756,7 +770,7 @@ const SouthIslandWorld = ({
                         onClick={() => {
                           setSunP(st.at);
                           ch07PRef.current = st.at;
-                          scrollToChapter('kiss-bridge', st.at, true);
+                          scrollToChapter('kiss-bridge', st.at * 0.82, true);
                         }}
                       >
                         {st[locale]}
@@ -801,7 +815,7 @@ const SouthIslandWorld = ({
                         className={`si-pill ${nightIdx === idx ? 'is-active' : ''}`}
                         onClick={() => {
                           setNightIdx(idx);
-                          scrollToChapter('night-show', (idx + 0.5) / NIGHT_SCENES.length, true);
+                          scrollToChapter('night-show', ((idx + 0.5) / NIGHT_SCENES.length) * 0.84, true);
                         }}
                       >
                         {String(idx + 1).padStart(2, '0')}
