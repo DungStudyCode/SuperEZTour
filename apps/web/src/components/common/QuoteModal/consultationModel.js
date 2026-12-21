@@ -98,12 +98,13 @@ export function buildConsultationPayload(draft, { config, locale, today }) {
   if (!config.policyVersion || draft.acceptedPolicy !== config.policyVersion || !config.verified[draft.method]) {
     return { status: 'unavailable' };
   }
+  const myTrip=draft.catalogSnapshot || draft.honeymoonSnapshot || draft.golfSnapshot || draft.dailyTourSnapshot;
   return {
     status: 'valid',
     payload: {
       ...(draft.privateTour ? { privateTour: draft.privateTour } : {}),
-      schemaVersion: draft.honeymoonSnapshot || draft.golfSnapshot || draft.dailyTourSnapshot ? 2 : CONSULTATION_SCHEMA_VERSION,
-      ...((draft.honeymoonSnapshot || draft.golfSnapshot || draft.dailyTourSnapshot) ? {myTrip:draft.honeymoonSnapshot || draft.golfSnapshot || draft.dailyTourSnapshot} : {}),
+      schemaVersion: myTrip ? 2 : CONSULTATION_SCHEMA_VERSION,
+      ...(myTrip ? {myTrip} : {}),
       requestId: draft.requestId,
       destinationId: draft.destinationId,
       entry: { ...draft.entry, locale },
@@ -136,10 +137,11 @@ export function quickSeed(legacy, options = {}) {
     requestId: legacy.sessionId, destinationId: legacy.destinationId,
     ...(options.honeymoonSnapshot ? {honeymoonSnapshot:options.honeymoonSnapshot,honeymoonDisplay:options.honeymoonDisplay} : {}),
     ...(options.golfSnapshot ? {golfSnapshot:options.golfSnapshot} : {}),
+    ...(options.catalogProductId ? {catalogProductId:options.catalogProductId,catalogSnapshot:options.catalogSnapshot,catalogSummary:options.catalogSummary} : {}),
     ...(options.dailyTourSnapshot ? {dailyTourSnapshot:options.dailyTourSnapshot} : {}),
-    entry: { source: options.honeymoonSnapshot ? (legacy.source==='my-trip'?'my-trip':'honeymoon-pdp') : options.dailyTourSnapshot ? 'daily-tour-pdp' : options.golfSnapshot ? 'golf-pdp' : legacy.source, route: legacy.route },
+    entry: { source: options.catalogSnapshot ? 'catalog-pdp' : options.honeymoonSnapshot ? (legacy.source==='my-trip'?'my-trip':'honeymoon-pdp') : options.dailyTourSnapshot ? 'daily-tour-pdp' : options.golfSnapshot ? 'golf-pdp' : legacy.source, route: legacy.route },
     latestSource: legacy.source,
-    departure: (options.honeymoonSnapshot || options.privateTour || options.golfSnapshot || options.dailyTourSnapshot) && snapshot?.departureDate
+    departure: (options.catalogProductId || options.honeymoonSnapshot || options.privateTour || options.golfSnapshot || options.dailyTourSnapshot) && snapshot?.departureDate
       ? { status: 'exact', date: snapshot.departureDate } : { status: 'undecided', date: null },
     duration: integer(days, 1) ? { status: 'fixed', days } : { status: 'undecided', days: null },
     guests, name: '', method: consultationConfig[legacy.destinationId]?.verified.kakao ? 'kakao' : 'phone',

@@ -1,3 +1,4 @@
+import {ProductTierBadge} from '@superez/contracts/tier-badge';
 import ProductCode from '../ProductCode';
 import {moneyText} from '../../displayCurrency.js';
 import { useRef, useState } from 'react';
@@ -85,11 +86,11 @@ function Course(props) {
         </section>
         {selected&&<><section><h2>{tr('라운드 패키지','Gói dịch vụ')}</h2>
           <div className="gc-offers">{packages.map(p=><button key={p.key} aria-pressed={p===selected} onClick={()=>setSelected(p)}>
-            <b>{p.title[l]}</b><span>{p.description[l]}</span>
+            <ProductTierBadge tier={p.packageTier??product.productTier} locale={l}/><b>{p.title[l]}</b><span>{p.description[l]}</span>
             <strong>{money(p.price.amount,1,p)}</strong>{pricing.displayPriceLabel[l]}
           </button>)}</div><p>{pricing.quoteNotice[l]}</p>
         </section>
-        <section aria-live="polite"><h2>{selected.title[l]}</h2>
+        <section aria-live="polite"><h2>{selected.title[l]}</h2><ProductTierBadge tier={selected.packageTier??product.productTier} locale={l}/>
           {(selected.includes.length>0||selected.excludes.length>0||product.golf.commonExclusions?.length>0)&&<div className="gc-terms">{[['includes',tr('포함 사항','Bao gồm')],['excludes',tr('불포함 사항','Không bao gồm')]].map(([key,label])=>{const items=key==='excludes'?[...selected[key],...(product.golf.commonExclusions||[])]:selected[key];return items.length>0&&<div key={key}><b>{label}</b><ul>{items.map(v=><li key={v.ko}>{v[l]}</li>)}</ul></div>})}</div>}
           {selected.conditions?.[l]&&<p>{selected.conditions[l]}</p>}
         </section></>}

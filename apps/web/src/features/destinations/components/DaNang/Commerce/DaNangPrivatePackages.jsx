@@ -1,3 +1,4 @@
+import ProductCode from '../../../../commerce/product-detail/ProductCode';
 import { marketPrice } from '@superez/contracts/marketplace';
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
@@ -271,6 +272,7 @@ const DaNangPrivatePackages = ({
                 <h3 className="dn-commerce-packages__featured-title">
                   {resolveLocalized(featuredProduct.title, lang)}
                 </h3>
+                <ProductCode product={featuredProduct} locale={lang}/>
                 <p className="dn-commerce-packages__featured-desc">
                   {resolveLocalized(featuredProduct.subtitle, lang)}
                 </p>
@@ -331,6 +333,7 @@ const DaNangPrivatePackages = ({
                       <h3 className="dn-commerce-packages__secondary-title">
                         {resolveLocalized(product.title, lang)}
                       </h3>
+                      <ProductCode product={product} locale={lang}/>
                       <p className="dn-commerce-packages__secondary-desc">
                         {resolveLocalized(product.subtitle, lang)}
                       </p>
@@ -382,6 +385,7 @@ const DaNangPrivatePackages = ({
                       <h3 className="dn-commerce-packages__spotlight-title">
                         {resolveLocalized(product.title, lang)}
                       </h3>
+                      <ProductCode product={product} locale={lang}/>
                       <p className="dn-commerce-packages__spotlight-subtitle">
                         {resolveLocalized(product.subtitle, lang)}
                       </p>

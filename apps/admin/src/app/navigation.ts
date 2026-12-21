@@ -1,10 +1,11 @@
 import {Bell,BookOpen,ChartNoAxesCombined,ContactRound,Folder,Image,LayoutDashboard,MapPinned,Package,Settings,Truck,UsersRound} from 'lucide-react';
-import {categories,isEditorKind} from '../features/products/model';
+import {productRegistry} from '@superez/contracts/marketplace';
+import {categories} from '../features/products/model';
 import type {LucideIcon} from 'lucide-react';
 
 type NavigationLink={path:string;label:string;icon:LucideIcon;admin?:boolean;description?:string;children?:{path:string;label:string;deferred?:boolean}[]};
 
-export const productNavigation=categories.map(([id,label])=>({path:'/products/'+id,label,deferred:!['golf','daily-tours','honeymoon'].includes(id)&&!isEditorKind(id)}));
+export const productNavigation=categories.map(([id,label])=>({path:'/products/'+id,label,deferred:productRegistry[id]?.capabilities.create!=='REQUIRED'}));
 export const deferred=[
   {path:'/suppliers',label:'Nhà cung cấp',description:'Hồ sơ đối tác, thông tin liên hệ và điều khoản hợp tác.',icon:Truck},
   {path:'/destinations',label:'Điểm đến',description:'Quản trị danh mục điểm đến và nội dung hiển thị theo thị trường.',icon:MapPinned},

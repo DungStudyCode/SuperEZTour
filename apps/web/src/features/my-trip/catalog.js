@@ -1,3 +1,7 @@
+function selectedTier(product,selection){
+  const key=selection?.stayId??selection?.packageId;
+  return product.packageTiers?.find(x=>x.key===key)?.tier??product.productTier;
+}
 import { tripMoney, tripUnits, marketPrice } from '@superez/contracts/marketplace';
 import { catalogPaths, readCatalog } from '../../pages/Marketplace/catalogClient';
 import { mediaUrl } from '../../pages/Marketplace/marketplaceData';
@@ -36,7 +40,7 @@ export function createItem(product, destinationId, configuration = { kind: produ
     observedProductRevision: product.revision,
     displaySnapshot: {
       slug: product.slug,
-      productCode: product.productCode,
+      productCode: product.productCode,productTier:selectedTier(product,normalized),
       name: product.name,
       coverUrl: extractCoverUrl(product),
     },
@@ -54,7 +58,7 @@ export async function refreshItem(item, signal, currency) {
       signal
     );
     const result = await evaluateItem(item, signal, currency, product);
-    return product.productCode ? {...result, productCode: product.productCode} : result;
+    return product.productCode ? {...result, productTier:selectedTier(product,item.configuration),productCode: product.productCode} : result;
   } catch (error) {
     if (error.name === 'AbortError') throw error;
     return { state: [404, 422].includes(error.status) ? 'UNAVAILABLE' : 'UNVERIFIED' };

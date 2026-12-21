@@ -1,3 +1,4 @@
+import {tierKeys} from '@superez/contracts/marketplace';
 import {formattedMoney,displayCurrency,moneyText} from '../../features/commerce/displayCurrency.js';
 import { pricedCategory, marketPrice, priceFallback } from '@superez/contracts/marketplace';
 import { TRAVEL_STYLES, TRAVEL_STYLE_LABELS } from '@superez/contracts';
@@ -87,6 +88,8 @@ export const basisUnits = Object.keys(labels);
 
 export function listingQuery(params, locale) {
   const query = {};
+  const tiers=tierKeys.filter(t=>params.get('tiers')?.split(',').includes(t));
+  if(tiers.length)query.tiers=tiers.join(',');
   const category = params.get('category');
   if (category) query.category = category === 'tours' ? 'private-tours' : category;
   for (const key of ['destination', 'style', 'format', 'q']) {

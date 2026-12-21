@@ -24,7 +24,7 @@ export function ProductIdentity({record,detail=false}:{record:RecordState;detail
   </span>
 }
 
-export type RecordState={productCode?:string|null;slug?:string;publication?:string;salesStatus?:string;id?:string;revision?:number};
+export type RecordState={productTier?:string|null;productCode?:string|null;slug?:string;publication?:string;salesStatus?:string;id?:string;revision?:number};
 export type Action='publish'|'resume'|'pause'|'hide';
 const labels:Record<string,[string,string]>={
   published:['Công khai','공개'],draft:['Nháp','초안'],unpublished:['Đã ẩn','비공개'],archived:['Lưu trữ','보관'],

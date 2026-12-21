@@ -5,7 +5,7 @@ import {listingQuery,marketSummary} from '../../pages/Marketplace/marketplaceDat
 
 const price={amount:125000,currency:'VND',unit:'ticket',mode:'fixed'};
 test('Ordered bilingual groups use the same policy on catalog DTOs and inventory rows',()=>{
-  assert.deepEqual(marketCategories.map(c=>c.id),['private-tours','golf','daily-tours','honeymoon','attraction-tickets','cruises','accommodation','private-transport','spa-wellness','local-guides']);
+  assert.deepEqual(marketCategories.map(c=>c.id),['private-tours','golf','daily-tours','honeymoon','attraction-tickets','cruises','accommodation','private-transport','spa-wellness','local-guides','dining','experiences']);
   marketCategories.forEach(({id,name},index)=>{
     const product={categoryId:id,price};
     assert.ok(name.vi && name.ko);

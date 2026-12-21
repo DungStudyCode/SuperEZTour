@@ -1,8 +1,13 @@
+import {useConsultation} from '../../../context/ConsultationContext';
+import {displayCurrency,estimateContext} from '../displayCurrency';
+import {checkProduct,createItem,refreshItem} from '../../my-trip/catalog';
+import {saveItemToActiveTrip} from '../../my-trip/store';
+import {serviceSelection} from './productSelection.js';
 import ProductCode from './ProductCode';
 import {TimePicker} from '../../../../../../packages/ui/TimePicker';
 import {formatCatalogPriceAmount} from '../../../pages/Marketplace/marketplaceData';
 import { marketPrice, priceFallback } from '@superez/contracts/marketplace';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ChevronRight, Home } from 'lucide-react';
 import {
@@ -11,7 +16,7 @@ import {
   HeaderGroupTravelersIcon,
   HeaderJourneyCompassIcon,
 } from '../../../components/common/SignatureIcons';
-import ProductMediaGallery, { DemoDialog } from './ProductMediaGallery';
+import ProductMediaGallery from './ProductMediaGallery';
 import ProductSectionNav from './ProductSectionNav';
 import {
   CompleteYourJourney,
@@ -94,8 +99,8 @@ function ConfigurationPanel({ product, tr, locale, selection, onSelection, actio
           value={selection[key] ?? ''} onChange={e => onSelection(key,e.target.value)} />}</label>)}
     </div>
     <div className="pd-cost"><p>{tr('카탈로그 가격입니다. 옵션과 총액 계산은 준비 중입니다.','Giá lấy từ Catalog. Tùy chọn và tính tổng đang chuẩn bị.')}</p></div>
-    <button type="button" className="pd-primary" onClick={() => action('trip')}>{tr('여행에 추가','Thêm vào chuyến đi')}</button>
-    <button type="button" className="pd-secondary" onClick={() => action('quote')}>{tr('견적 요청','Yêu cầu báo giá')}</button>
+    <button type="button" className="pd-primary" disabled={!action} onClick={() => action('trip')}>{tr('여행에 추가','Thêm vào chuyến đi')}</button>
+    <button type="button" className="pd-secondary" disabled={!action} onClick={() => action('quote')}>{tr('견적 요청','Yêu cầu báo giá')}</button>
   </aside>;
 }
 
@@ -156,11 +161,54 @@ export default function ProductDetailFoundation({
 }) {
   const config = categoryDetail[product.categoryId];
   const [selection, setSelection] = useState({ quantity: '1', requestedDate: '' });
-  const [actionType, setActionType] = useState(null);
+  const {openNewConsultation}=useConsultation();
+  const [result,setResult]=useState('');
+  const pending=useRef(false);
+  const feedback=result&&<p role="status" className="pd-section">
+    {result==='loading'?tr('확인 중…','Đang kiểm tra…'):result==='changed'?tr('상품이 변경되었습니다. 새로고침해 주세요.','Sản phẩm đã thay đổi. Hãy tải lại trang.'):
+     result==='error'?tr('선택한 서비스를 확인할 수 없습니다. 다시 시도해 주세요.','Chưa thể xác nhận dịch vụ. Vui lòng thử lại.'):
+     <Link to="/my-trip">{result==='saved'?tr('저장되었습니다. 내 여행 보기','Đã lưu. Xem chuyến đi'):tr('이미 담긴 서비스입니다. 내 여행 보기','Đã có dịch vụ này. Xem chuyến đi')}</Link>}
+  </p>;
   const [pricingConditions, setPricingConditions] = useState(null);
-  const notice = useRef(null);
-  useLayoutEffect(() => { if (actionType && !notice.current.open) notice.current.showModal(); }, [actionType]);
-  const onSelection = (key, value) => setSelection(previous => ({ ...previous, [key]: value }));
+  const enabled=!preview&&!product.illustrative&&['open','inquiry'].includes(product.salesStatus);
+  async function handleAction(action) {
+    if(!enabled||pending.current)return;
+    pending.current=true;
+    setResult('loading');
+    try {
+      const destinationId=product.destinationIds[0];
+      const fresh=await checkProduct(product.slug,product.id,destinationId);
+      if(fresh.revision!==product.revision||fresh.categoryId!==product.categoryId){
+        setResult('changed');
+        return;
+      }
+      const {configuration,quantity,guests}=serviceSelection(fresh,selection);
+      if(action==='quote'){
+        const item={...createItem(fresh,destinationId,configuration),quantity};
+        const quote=marketPrice(fresh)?await refreshItem(item,undefined,displayCurrency(locale)):{state:'QUOTE_REQUIRED'};
+        if(!['VALID','QUOTE_REQUIRED'].includes(quote.state)){setResult('changed');return;}
+        const catalogSnapshot={tripId:crypto.randomUUID(),destinationIds:[destinationId],requestKind:'SERVICES',
+          items:[{itemId:item.id,productId:fresh.id,categoryId:fresh.categoryId,destinationId,
+            configuration:item.configuration,quantity,observedProductRevision:fresh.revision,
+            estimate:quote.money?{...quote.money,pricingRevision:quote.pricingRevision,...estimateContext(locale,fresh.id,'')}:null}]};
+        const name=fresh.name[locale]||fresh.name.ko||fresh.name.vi;
+        const details=[fresh.productCode,name,fresh.productTier&&'EZ '+fresh.productTier,selection.requestedDate,selection.time,
+          tr('성인','Người lớn')+' '+guests.adults,tr('어린이','Trẻ em')+' '+guests.children];
+        openNewConsultation({source:'direct',destinationId,travelers:String(guests.adults+guests.children),
+          catalogProductId:fresh.id,catalogSnapshot,catalogSummary:details.slice(0,3).filter(Boolean).join(' · '),departureDate:selection.requestedDate,
+          specialRequests:details.filter(Boolean).join(' · '),tripSnapshot:{destinationId,guests,departureDate:selection.requestedDate}});
+        setResult('');
+        return;
+      }
+      const item={...createItem(fresh,destinationId,configuration),quantity};
+      const envelope=await saveItemToActiveTrip(item,tr('새 여행','Chuyến đi mới'));
+      const trip=envelope.trips.find(x=>x.id===envelope.activeTripId);
+      setResult(trip?.items.some(x=>x.id===item.id)?'saved':'duplicate');
+    } catch {
+      setResult('error');
+    } finally { pending.current=false; }
+  }
+  const onSelection = (key, value) => {setResult('');setSelection(previous => ({ ...previous, [key]: value }));};
   const activeProduct = experience?.product ?? product;
   const Panel = experience?.ConfigurationPanel ?? ConfigurationPanel;
   const extraSections = (experience?.sections ?? []).filter(section =>
@@ -296,8 +344,8 @@ export default function ProductDetailFoundation({
             </div>
           )}
           {!singleColumnLayout && !activeProduct.illustrative && (
-            <Panel key={activeProduct.slug} product={activeProduct} extraFields={config?.fields ?? []} tr={tr} locale={locale} formatPriceBasis={formatPriceBasis}
-              selection={selection} onSelection={onSelection} action={setActionType} onPricingConditions={setPricingConditions} />
+            <><Panel key={activeProduct.slug} product={activeProduct} extraFields={config?.fields ?? []} tr={tr} locale={locale} formatPriceBasis={formatPriceBasis}
+              selection={selection} onSelection={onSelection} action={enabled?handleAction:undefined} onPricingConditions={setPricingConditions} />{feedback}</>
           )}
           {activeProduct.illustrative && <p className="pd-section">{tr('상품 예시', 'Sản phẩm minh họa')}</p>}
           {activeProduct.demoCoverCredit && <p className="pd-section">
@@ -315,7 +363,7 @@ export default function ProductDetailFoundation({
             {!replaceDefault && <CategoryContent product={activeProduct} layout={config} tr={tr} locale={locale} />}
             {extraSections.map(({ id, label, Content, hideHeading }) => <section className="pd-section" key={id} id={id}>
               {!hideHeading && <h2>{label[locale]}</h2>}
-              <Content product={activeProduct} locale={locale} selection={selection} onSelection={onSelection} action={setActionType}
+              <Content product={activeProduct} locale={locale} selection={selection} onSelection={onSelection} action={enabled?handleAction:undefined}
                 pricingConditions={pricingConditions?.[locale]} />
             </section>)}
           </div>
@@ -360,11 +408,6 @@ export default function ProductDetailFoundation({
         </>}
       </div>}
     </main>
-    <DemoDialog dialogRef={notice} onClose={() => setActionType(null)} label={actionType === 'trip' ? tr('여행에 추가', 'Thêm vào chuyến đi') : tr('견적 요청', 'Yêu cầu báo giá')}
-      closeLabel={tr('닫기', 'Đóng')}>
-      <p>{actionType === 'trip'
-        ? tr('이 예시 상품은 실제 여행 일정에 저장되지 않습니다.', 'Sản phẩm minh họa này chưa thể lưu vào chuyến đi.')
-        : tr('이 화면은 견적 요청 흐름의 예시입니다. 입력 내용이 전송되지 않습니다.', 'Đây là minh họa luồng báo giá. Dữ liệu đã chọn không được gửi đi.')}</p>
-    </DemoDialog>
+
   </>;
 }

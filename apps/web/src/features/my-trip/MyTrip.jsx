@@ -1,3 +1,4 @@
+import {ProductTierBadge} from '@superez/contracts/tier-badge';
 import {formatClock} from '../../../../../packages/ui/clock';
 import {TimePicker} from '../../../../../packages/ui/TimePicker';
 import {displayCurrency,convertedItem,formattedMoney} from '../commerce/displayCurrency.js';
@@ -1289,7 +1290,7 @@ export default function MyTrip() {
                                       className="mt-catalog-row__title"
                                     >
                                       {product.name[locale]}
-                                      {product.productCode && <small style={{display:"block"}}>{product.productCode}</small>}
+                                      <ProductTierBadge tier={product.productTier} locale={locale}/>{product.productCode && <small style={{display:"block"}}>{product.productCode}</small>}
                                     </Link>
                                     <div className="mt-catalog-row__sub">
                                       <span>{getCategoryName(product.categoryId, product)}</span>
@@ -1435,7 +1436,8 @@ export default function MyTrip() {
                                         )}
                                       </h3>
 
-                                      {(check?.result?.productCode || item.displaySnapshot?.productCode) &&
+                                      <ProductTierBadge tier={check?.result?check.result.productTier:item.displaySnapshot?.productTier} locale={locale}/>
+            {(check?.result?.productCode || item.displaySnapshot?.productCode) &&
                                         <small>{check?.result?.productCode || item.displaySnapshot.productCode}</small>}
                                       <p className="mt-hcard__config-summary">
                                         {check?.result?.stay && [check.result.stay[locale],check.result.occasion[locale],...(check.result.breakdown?.upgrades.map(u=>u.title[locale])||[]),''].join(' · ')}

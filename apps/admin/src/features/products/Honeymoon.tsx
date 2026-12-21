@@ -1,3 +1,6 @@
+import {ProductTierBadge} from '@superez/contracts/tier-badge';
+import {effectiveTiers} from '@superez/contracts/marketplace';
+import {TierPicker} from './TierPicker';
 import {parseSafeVideoSource} from './media/uploadService';
 import {ProductContentEditor} from './content/ProductContentEditor';
 import {TourContentGroups} from './TourContentGroups';
@@ -137,7 +140,7 @@ export function HoneymoonEditor({id}:{id?:string}){
    missing(d.summary)||missing(d.overview)?9:-1,...(error instanceof AdminError?error.fields.map(f=>tabFor(f.path)):[])])].filter(i=>i>=0);
  function update(p:string,v:any){
    setRecord(prev=>{const next=structuredClone(prev),keys=p.split('.'),last=keys.pop()!;
-     const parent=keys.reduce((o,k)=>o[k],p==='publication'||p==='salesStatus'?next:next.document);
+     const parent=keys.reduce((o,k)=>o[k],p==='productTier'||p==='publication'||p==='salesStatus'?next:next.document);
      if(p==='experiences'){
        const valid=new Set(v.map((x:Data)=>x.upgradeKey));
        for(const stay of next.document.stays)for(const id of Object.keys(stay.services??{}))if(!valid.has(id))delete stay.services[id];
@@ -353,7 +356,7 @@ export function HoneymoonEditor({id}:{id?:string}){
     <button className="he-cover" onClick={()=>d.coverId?showPhoto(d.coverId):change(1)}>
       {d.coverId?<img src={media(d.coverId)} alt={display(d.name)}/>:t('Chọn ảnh đại diện','대표 이미지 선택')}
     </button>
-    <div><small>{record.productCode}</small><h2>{display(d.name)}</h2><p>{d.name[locale==='ko'?'vi':'ko']}</p>
+    <div><small>{record.productCode}</small> <ProductTierBadge admin locale={locale} tiers={effectiveTiers(record.productTier,d.stays)}/><h2>{display(d.name)}</h2><p>{d.name[locale==='ko'?'vi':'ko']}</p>
     <dl>{[[t('Điểm đến','여행지'),place],[t('Thời lượng','기간'),duration],
       [t('Phục vụ','인원'),t('Riêng tư · 2 người lớn','프라이빗 · 성인 2인')],
       [t('Giá từ · 2 người','2인 최저가'),paid?minimum('KRW')+' / '+minimum('VND'):d.quoteOnly?t('Báo giá','견적'):t('Chưa thiết lập','미설정')],
@@ -366,7 +369,7 @@ export function HoneymoonEditor({id}:{id?:string}){
    <div className="he-checks">{steps.map(i=><button key={i} onClick={()=>change(i)}>{warnings.includes(i)?<AlertCircle color="#b45309"/>:<CheckCircle2 color="#087564"/>}{tabs[i]}<span>{warnings.includes(i)?t('Cần bổ sung','확인 필요'):t('Đã nhập','입력 완료')}</span></button>)}</div>
    <PublicationChecklist check={checkPublication} open={k=>change(tabFor(k))}/>
  </>}
- {tab===0&&<><div className="he-box">{bi('name',t('Tên gói','상품명'))}
+ {tab===0&&<><TierPicker value={record.productTier} onChange={v=>update('productTier',v)}/><div className="he-box">{bi('name',t('Tên gói','상품명'))}
  <div className="he-grid">
  {field('destination',t('Điểm đến','여행지'),'select',{'':t('Chọn điểm đến','선택'),...Object.fromEntries((dest.data?.items||[]).map(o=>[o.id,DESTINATION_LABELS[o.id]?.[locale]||o.id]))})}
  <label>{t('Số ngày theo lịch trình','일정 일수')}<button onClick={()=>change(3)}>{d.days.length} · {t('Chỉnh lịch trình','일정 수정')}</button></label>
@@ -484,6 +487,7 @@ export function HoneymoonEditor({id}:{id?:string}){
     {!d.quoteOnly&&<MarketFields value={x.price||d.price||blank} change={v=>update(path+'.price',v.amount||v.manualKrw?v:null)}/>}
     <button aria-label={t('Chỉnh sửa','수정')} onClick={()=>editStay(x.key)}><Pencil size={15}/></button>
     {editingStay===x.key&&<Modal title={t('Chỉnh sửa gói','패키지 수정')} description={display(x.label)} close={()=>editStay('')}>
+      <TierPicker pack value={x.packageTier} onChange={v=>update(path+'.packageTier',v)}/>
       <div className="hc-edit">{bi(path+'.label',t('Tên gói','패키지명'))}
       {localized(path,'lodging',t('Hạng lưu trú','숙소 등급'))}
       {field(path+'.image',t('Ảnh gói','사진'),'select',{'':'—',...Object.fromEntries(d.gallery.map((g:Data,j:number)=>[g.id,(j+1)+' · '+display(g.alt)]))})}

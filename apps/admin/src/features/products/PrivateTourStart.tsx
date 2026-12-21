@@ -1,3 +1,5 @@
+import {TierPicker} from './TierPicker';
+import {ProductEditorHeader} from './ProductEditorLayout';
 import {useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
@@ -11,7 +13,7 @@ import css from './products.module.css';
 export const tourDestinations=['ha-noi','da-nang','sa-pa','ha-long','ninh-binh','hue','nha-trang','da-lat','ho-chi-minh','phu-quoc'];
 const korean=['하노이','다낭','사파','하롱','닌빈','후에','나트랑','달랏','호찌민','푸꾸옥'];
 
-export function PrivateTourStart({close,listContext}:{close?:()=>void;listContext?:Record<string,unknown>}={}){
+export function PrivateTourStart({category='private-tours',close,listContext}:{category?:string;close?:()=>void;listContext?:Record<string,unknown>}={}){
   const {t,locale}=useLocale(),{api,state}=useSession(),navigate=useNavigate(),cache=useQueryClient();
   const routeState=useLocation().state;
   const listState=listContext??routeState;
@@ -19,32 +21,40 @@ export function PrivateTourStart({close,listContext}:{close?:()=>void;listContex
   const [nameLocale,setNameLocale]=useState(locale);
   const [format,setFormat]=useState('day');
   const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>();
-  const title=t('Thêm tour mới','새 투어 추가');
-  const formContent=<form className={close?'stack':'pad stack'} onSubmit={async event=>{
+  const tour=category==='private-tours';
+  const title=!tour?t('Thêm sản phẩm','상품 추가'):t('Thêm tour mới','새 투어 추가');
+  const [productTier,setTier]=useState<string|null>(null);
+  const [dirty,setDirty]=useState(false);
+  const formContent=<form onChange={()=>setDirty(true)} id="private-start"  className={close?'stack':'pad stack'} onSubmit={async event=>{
         event.preventDefault();
         if(busy)return;
         const form=new FormData(event.currentTarget);
         setBusy(true);setError(undefined);
         try {
           const minutes=format==='multi-day'?Number(form.get('days'))*1440:Number(form.get('hours'))*60+Number(form.get('minutes'));
-          const result=await api.write<CatalogDraft>('/catalog/tours','catalog_draft',{
-            attempt,name:String(form.get('name')).trim(),locale:nameLocale,format,durationMinutes:minutes,destination:form.get('destination'),
+          const name=String(form.get('name')).trim();
+          if(!name)return;
+          const result=!tour?await api.write<CatalogDraft>('/catalog/drafts','catalog_draft',{
+            category,productTier,destination:form.get('destination'),nameVi:nameLocale==='vi'?name:null,
+            nameKo:nameLocale==='ko'?name:null,summaryVi:null,summaryKo:null,
+          }):await api.write<CatalogDraft>('/catalog/tours','catalog_draft',{
+            productTier,attempt,name:String(form.get('name')).trim(),locale:nameLocale,format,durationMinutes:minutes,destination:form.get('destination'),
           });
           cache.setQueryData(['catalog-draft',state.kind==='ready'?state.identity.id:null,result.data.id],result.data);
           void cache.invalidateQueries({queryKey:['catalog-inventory']});
-          navigate('/products/private-tours/'+result.data.id,{replace:!close,state:listState});
+          navigate('/products/'+category+'/'+result.data.id,{replace:!close,state:listState});
         }catch(cause){setError(cause);}finally{setBusy(false);}
       }}>
         <fieldset className={css.fields} disabled={busy}>
-          <label>{t('Tên tour','투어 이름')}<input name="name" required maxLength={180}/></label>
-          <label>{t('Ngôn ngữ của tên tour','투어 이름 언어')}<select value={nameLocale} onChange={e=>setNameLocale(e.target.value==='ko'?'ko':'vi')}>
+          <TierPicker value={productTier} onChange={v=>{setTier(v);setDirty(true)}}/><label>{!tour?t('Tên sản phẩm','상품명'):t('Tên tour','투어 이름')}<input name="name" required maxLength={180}/></label>
+          <label>{!tour?t('Ngôn ngữ','언어'):t('Ngôn ngữ của tên tour','투어 이름 언어')}<select value={nameLocale} onChange={e=>setNameLocale(e.target.value==='ko'?'ko':'vi')}>
             <option value="vi">Tiếng Việt</option><option value="ko">한국어</option>
           </select></label>
           <label>{t('Điểm đến','여행지')}<select name="destination" required defaultValue="">
             <option value="">{t('Chọn điểm đến','여행지 선택')}</option>
             {tourDestinations.map((value,index)=><option key={value} value={value}>{t(destinations[index],korean[index])}</option>)}
           </select></label>
-          <label>{t('Loại tour','투어 유형')}<select value={format} onChange={e=>setFormat(e.target.value)}>
+          {tour&&<><label>{t('Loại tour','투어 유형')}<select value={format} onChange={e=>setFormat(e.target.value)}>
             <option value="day">{t('Trong ngày','당일')}</option><option value="half-day">{t('Nửa ngày','반일')}</option>
             <option value="multi-day">{t('Nhiều ngày','여러 날')}</option>
           </select></label>
@@ -52,11 +62,12 @@ export function PrivateTourStart({close,listContext}:{close?:()=>void;listContex
             ? <label>{t('Số ngày','일수')}<input name="days" type="number" required min="2" max="30"/></label>
             : <><label>{t('Số giờ','시간')}<input name="hours" type="number" required min="0" max="24"/></label>
               <label>{t('Số phút bổ sung','추가 분')}<input name="minutes" type="number" min="0" max="59"/></label></>}
+          </>}
         </fieldset>
         <ErrorMessage error={error}/>
         <div className={css.dialogActions}>
           {close&&<button type="button" disabled={busy} onClick={close}>{t('Hủy','취소')}</button>}
-          <button className="primary" disabled={busy}>{busy?t('Đang lưu…','저장 중…'):t('Tạo tour và tiếp tục','투어를 만들고 계속')}</button>
+          <button hidden={!close} className="primary" disabled={busy}>{busy?t('Đang lưu…','저장 중…'):t('Tạo tour và tiếp tục','투어를 만들고 계속')}</button>
         </div>
       </form>;
   if(close)return <Modal drawer title={title}
@@ -65,8 +76,8 @@ export function PrivateTourStart({close,listContext}:{close?:()=>void;listContex
     <div className={css.drawerBody}>{formContent}</div>
   </Modal>;
   return <div className={css.tourEditor}>
-    <Link to="/products/private-tours" state={listState}>{t('Về danh sách tour','투어 목록으로')}</Link>
-    <Heading title={title}/>
+    <ProductEditorHeader title={title} record={{productTier}} home={'/products/'+category} listState={listState} dirty={dirty} disabled={busy}
+      save={()=>document.querySelector<HTMLFormElement>('#private-start')?.requestSubmit()}/>
     <Panel title={t('Thông tin cơ bản','기본 정보')}>{formContent}</Panel>
   </div>;
 }

@@ -23,6 +23,8 @@ export default defineConfig(async (environment) => {
       },
     }],
     server: {
+      // The shared Vite config bundles both imports. Only Admin consumes API schemas.
+      ...(app === 'web' && {watch: {ignored: ['**/apps/api/**', '**/apps/admin/**']}}),
       hmr: { protocol: 'wss', host: 'localhost', clientPort: 3443, path: '__hmr' },
     },
   });

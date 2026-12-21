@@ -8,6 +8,7 @@
  * Strictly zero hardcoded/fixture product fallback.
  */
 
+import {marketCategory,pricedCategory} from '@superez/contracts/marketplace';
 import { productDetailPath } from '../../../../../pages/Marketplace/paths';
 import { mediaUrl } from '../../../../../pages/Marketplace/marketplaceData';
 import { approvedPreviewMedia } from '../../../../../pages/Marketplace/approvedCatalogPreview.js';
@@ -67,64 +68,34 @@ const COLLECTION_META = Object.freeze({
   },
 });
 
-const ESSENTIAL_PATTERN = /\b(e-?sim|sim\s*card|fast[\s-]*track|airport[\s-]*transfer|airport[\s-]*assist|visa)\b/i;
-
 export function isTravelEssentialProduct(dto) {
-  if (!dto || typeof dto !== 'object') return false;
-  if (dto.categoryId === 'private-transport' || dto.categoryId === 'local-guides') {
-    return true;
-  }
-  const corpus = [dto.slug, dto.name?.vi, dto.name?.ko].filter(Boolean).join(' ');
-  return ESSENTIAL_PATTERN.test(corpus);
-}
-
-function inferExperienceSubtype(dto) {
-  if (dto.categoryId === 'golf') return 'GOLF';
-  if (dto.categoryId === 'cruises') return 'CRUISE';
-  if (dto.categoryId === 'daily-tours') return 'DAILY_TOUR';
-  const corpus = [dto.slug, dto.name?.vi, dto.name?.ko, ...(dto.styles || [])].filter(Boolean).join(' ').toLowerCase();
-  if (/\bgolf\b|골프/.test(corpus)) return 'GOLF';
-  if (/\bcruise\b|du thuy[eề]n|크루즈|yacht/.test(corpus)) return 'CRUISE';
-  if (/\bday[\s-]*tour\b|\bdaily\b|trong ng[aà]y|데이투어|반나절|종일/.test(corpus)) return 'DAILY_TOUR';
-  return 'LOCAL_EXPERIENCE';
-}
-
-function inferEssentialSubtype(dto) {
-  if (dto.categoryId === 'private-transport') return 'AIRPORT_TRANSFER';
-  if (dto.categoryId === 'local-guides') return 'LOCAL_GUIDE';
-  const corpus = [dto.slug, dto.name?.vi, dto.name?.ko].filter(Boolean).join(' ').toLowerCase();
-  if (/\be-?sim\b|\bsim\b/.test(corpus)) return 'ESIM';
-  if (/fast[\s-]*track/.test(corpus)) return 'FAST_TRACK';
-  if (/transfer|airport|s[aâ]n bay|픽업/.test(corpus)) return 'AIRPORT_TRANSFER';
-  return 'TICKET';
-}
-
-function inferLifestyleSubtype(dto) {
-  if (dto.categoryId === 'attraction-tickets') return 'TICKET';
-  if (dto.categoryId === 'dining') return 'DINING';
-  if (dto.categoryId === 'spa-wellness') return 'WELLNESS';
-  const corpus = [dto.slug, dto.name?.vi, dto.name?.ko].filter(Boolean).join(' ').toLowerCase();
-  if (/spa|wellness|massage|aroma|스파|웰니스|마사지/.test(corpus)) return 'WELLNESS';
-  if (/dining|seafood|restaurant|b[uữ]a|h[aả]i s[aả]n|[aẩ]m th[uự]c|다이닝|미식|레스토랑/.test(corpus)) return 'DINING';
-  return 'TICKET';
+  return ['private-transport','local-guides'].includes(dto?.categoryId) ||
+    ['ESIM','FAST_TRACK','AIRPORT_TRANSFER'].includes(dto?.subtype);
 }
 
 function inferSubtype(dto, collectionCategory) {
-  if (collectionCategory === 'DAILY_TOUR') return inferExperienceSubtype(dto);
-  if (collectionCategory === 'VOUCHER') return inferLifestyleSubtype(dto);
-  if (collectionCategory === 'ESSENTIAL') return inferEssentialSubtype(dto);
+  if (collectionCategory === 'DAILY_TOUR') {
+    const category = marketCategory(dto);
+    return ({golf:'GOLF',cruises:'CRUISE','daily-tours':'DAILY_TOUR'})[category] || 'LOCAL_EXPERIENCE';
+  }
+  if (collectionCategory === 'ESSENTIAL') return dto.subtype ||
+    (dto.categoryId === 'local-guides' ? 'LOCAL_GUIDE' : null);
+  if (collectionCategory === 'VOUCHER') return ({'attraction-tickets':'TICKET',dining:'DINING','spa-wellness':'WELLNESS'})[dto.categoryId];
   const styles = dto.styles ?? [];
   if (styles.includes('luxury')) return 'LUXURY_RESORT';
   if (styles.includes('family')) return 'FAMILY';
   if (styles.includes('golf')) return 'GOLF';
   if (styles.includes('honeymoon')) return 'HONEYMOON';
-  return 'LUXURY_RESORT';
+  return null;
 }
 
 function mapCatalogDtoToCommerceProduct(dto, collectionCategory) {
   const hasVerifiedPrice =
     Number.isSafeInteger(dto.price?.amount) && dto.price.amount > 0;
-  const isPaused = dto.salesStatus === 'paused' || dto.salesStatus === 'closed';
+  const isPaused = !['open','inquiry'].includes(dto.salesStatus);
+  const unavailable = isPaused || dto.illustrative || dto.previewHref;
+  const inquiry = dto.salesStatus === 'inquiry' || !pricedCategory(marketCategory(dto)) || dto.price?.mode === 'quote-only';
+  const krw = dto.price?.marketPrices?.KRW ?? (dto.price?.currency === 'KRW' ? dto.price.amount : null);
   const coverSrc = (dto.previewHref ? approvedPreviewMedia(dto.cover?.url) : mediaUrl(dto.cover?.url)) || '';
   const highlights = Array.isArray(dto.content) ? dto.content.filter(item => item.kind === 'highlight') : [];
   const coverAlt={ko:dto.cover?.alt?.ko||dto.name?.ko||'',vi:dto.cover?.alt?.vi||dto.name?.vi||''};
@@ -144,6 +115,7 @@ function mapCatalogDtoToCommerceProduct(dto, collectionCategory) {
 
   return {
     id: dto.id,
+    productCode: dto.productCode, productTier: dto.productTier, tiers: dto.tiers,
     slug: dto.slug,
     categoryId: dto.categoryId,
     serviceFormat: dto.serviceFormat,
@@ -153,7 +125,7 @@ function mapCatalogDtoToCommerceProduct(dto, collectionCategory) {
     destinationId: dto.destinationIds?.[0] || 'da-nang',
     destinationIds: dto.destinationIds ?? [],
     publicationStatus: dto.previewHref ? 'PREVIEW' : 'PUBLISHED',
-    salesStatus: dto.salesStatus || 'open',
+    salesStatus: dto.salesStatus || 'closed',
     isIllustrative: Boolean(dto.illustrative),
     publicDemoApproved: !dto.previewHref && dto.demoCoverCredit != null,
     commercialVerification: dto.illustrative
@@ -163,7 +135,8 @@ function mapCatalogDtoToCommerceProduct(dto, collectionCategory) {
           pricingReference: `catalog:${dto.slug}`,
           verifiedBy: 'shared-catalog-api',
         },
-    bookingMode: isPaused ? 'UNAVAILABLE' : 'CONSULTATION_ONLY',
+    bookingMode: unavailable ? 'UNAVAILABLE' : inquiry ? 'CONSULTATION_ONLY' : dto.bookingMode ?? null,
+    intendedBookingMode: unavailable ? null : inquiry ? 'CONSULTATION' : dto.intendedBookingMode ?? null,
     detailRoute: dto.previewHref || productDetailPath(dto.slug),
     catalogPrice: dto.price,
     title: {
@@ -187,9 +160,9 @@ function mapCatalogDtoToCommerceProduct(dto, collectionCategory) {
     pricing: hasVerifiedPrice
       ? {
           model: 'PER_PERSON_FIXED',
-          currency: dto.price.currency || 'KRW',
-          baseAmountKrw: dto.price.amount,
-          startingAmountKrw: dto.price.amount,
+          currency: dto.price.currency ?? null,
+          baseAmountKrw: krw,
+          startingAmountKrw: krw,
           isIllustrative: Boolean(dto.illustrative),
           unit: dto.price.unit || null,
         }

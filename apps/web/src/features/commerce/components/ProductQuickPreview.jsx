@@ -1,3 +1,4 @@
+import ProductCode from '../product-detail/ProductCode';
 import { marketSummary } from '../../../pages/Marketplace/marketplaceData.js';
 import React, { useEffect, useRef } from 'react';
 import {
@@ -469,6 +470,7 @@ const ProductQuickPreview = ({
 
           <div className="sez-qp__content">
             <div className="sez-qp__intro">
+              <ProductCode product={product} locale={lang}/>
               <h2 id="sez-qp-title" className="sez-qp__title">
                 {resolveLocalized(product.title, lang)}
               </h2>

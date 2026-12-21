@@ -1,3 +1,4 @@
+import {TierPicker} from '../TierPicker';
 import {ProductEditorHeader,ProductEditorNavigation} from '../ProductEditorLayout';
 import {useLocation as useGridLocation} from 'react-router-dom';
 import {WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
@@ -110,7 +111,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
 
   // Core persisted Catalog fields
   const [fields, setFields] = useState(() => ({
-    slug: existing?.slug ?? '',
+    productTier:existing?.productTier,slug: existing?.slug ?? '',
     destination: existing?.destination ?? '',
     nameKo: existing?.nameKo ?? '',
     nameVi: existing?.nameVi ?? '',
@@ -226,7 +227,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
     setError(null);
     setSavedNotice(false);
     try {
-      const coreBody = {
+      const coreBody = {productTier:fields.productTier,
         ...(fields.slug.trim()?{slug:fields.slug.trim()}:{}),
         destination: fields.destination,
         nameKo: fields.nameKo.trim() || null,
@@ -310,7 +311,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
           }, { method: 'PATCH' })
           : await api.write<CatalogDraft>('/catalog/accommodation/drafts', 'catalog_draft', { ...coreBody, category: 'accommodation', accommodation, content,placements,publishNow });
 
-      const nextFields = {
+      const nextFields = {productTier:result.data.productTier,
         slug: result.data.slug,
         destination: result.data.destination,
         nameKo: result.data.nameKo ?? '',
@@ -462,7 +463,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
   return (
     <MediaScope.Provider value={{destination:fields.destination,category:'accommodation',ids:[...gallery,...videos].map(x=>x.assetId||x.url.match(/[a-f0-9]{64}/)?.[0]||'')}}><div className={css.workspace}>
       <ProductEditorHeader home="/products/accommodation" back={handleBack} title={displayTitle}
-        record={record||{}} inquiry displayOnly={extended.mediaRightsStatus==='demo-licensed'} dirty={dirty}
+        record={{...record,productTier:fields.productTier}} inquiry displayOnly={extended.mediaRightsStatus==='demo-licensed'} dirty={dirty}
         notice={savedNotice?t('Đã lưu thay đổi','변경사항이 저장되었습니다'):undefined}
         preview={record&&!dirty?'/admin/products/accommodation/'+record.id+'/preview?lang='+locale:undefined}
         publishDisabled={!fields.destination||(hasAttachedMedia&&extended.mediaRightsStatus==='unverified')} archive={()=>setArchiveConfirm(true)}
@@ -485,7 +486,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
 
         <div className={css.mainArea}>
           {/* Module 1: Thông tin & phân loại */}
-          {activeModule === 'info' && <>
+          {activeModule === 'info' && <><TierPicker value={fields.productTier} onChange={productTier=>setFields(prev=>({...prev,productTier}))}/>
             <section className={css.moduleCard} aria-label={t('Thông tin cơ sở lưu trú', '숙소 기본 정보')}>
               <div className={css.moduleHead}>
                 <div>

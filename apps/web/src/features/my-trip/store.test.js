@@ -81,3 +81,18 @@ test('equivalent undated travel essentials merge quantity while distinct configu
   const trip3 = addItem(trip2, datedEsim);
   assert.equal(trip3.items.length, 2);
 });
+
+import {serviceSelection} from '../commerce/product-detail/productSelection.js';
+import {normalizeConfiguration as normalizeService} from '@superez/contracts/my-trip';
+
+for(const categoryId of ['cruises','private-transport','spa-wellness','local-guides','dining','experiences','attraction-tickets']){
+  test('PDP selection matches My Trip contract: '+categoryId,()=>{
+    const {configuration,quantity}=serviceSelection({categoryId},{requestedDate:'2030-04-14',time:'13:30',adults:'3',children:'1'});
+    const actual=normalizeService(categoryId,configuration);
+    assert.equal(actual.serviceDate??actual.departureDate,'2030-04-14');
+    assert.equal(quantity,categoryId==='attraction-tickets'?4:1);
+    if(categoryId==='private-transport')assert.equal(actual.pickupTime,'13:30');
+    if(categoryId==='dining')assert.equal(actual.guests,4);
+    if(categoryId==='local-guides')assert.equal(actual.groupSize,4);
+  });
+}

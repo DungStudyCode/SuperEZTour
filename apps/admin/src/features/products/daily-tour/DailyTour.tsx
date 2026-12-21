@@ -1,3 +1,4 @@
+import {TierPicker} from '../TierPicker';
 import {BilingualFields,ProductEditorHeader,ProductEditorNavigation} from '../ProductEditorLayout';
 import {useLocation as useGridLocation} from 'react-router-dom';
 import {WebsiteChannels,PublicationChecklist,usePublicationCheck} from '../WebsiteControls';
@@ -52,7 +53,7 @@ const groups=[
  ['internalNotes'],['placements']
 ];
 function mergeTab(base:Data,source:Data,tab:number){
- const out=structuredClone(base);
+ const out=structuredClone(base);if(tab===0)out.productTier=source.productTier;
  for(const path of groups[tab]){
    const [group,key]=path.split('.');
    if(key)out.document[group][key]=source.document[group][key];
@@ -319,7 +320,7 @@ export function DailyTourEditor({id}:{id?:string}){
       {issues.includes('coverId')&&tab===1&&<p role="alert">{t('Hãy chọn ảnh bìa.','대표 사진을 선택하세요.')}</p>}
       {issues.includes('tiers')&&tab===3&&<p role="alert">{t('Cần nhóm người lớn đang sử dụng với tối thiểu 1 khách.','성인 최소 1명인 활성 요금이 필요합니다.')}</p>}
       {[3,4,6,7].includes(tab)&&<Calculator tour={tour}/>}
-    {tab===0&&<>{bilingual('document.name',t('Tên sản phẩm','상품명'))}{field('document.destination',t('Điểm đến','지역'),'text',[['',t('Chọn điểm đến','지역 선택')],...(destinations.data?.items.map(x=>[x.id,locationName(x.id,locale)] as [string,string])??[])])}
+    {tab===0&&<><TierPicker value={record.productTier} onChange={v=>set('productTier',v)}/>{bilingual('document.name',t('Tên sản phẩm','상품명'))}{field('document.destination',t('Điểm đến','지역'),'text',[['',t('Chọn điểm đến','지역 선택')],...(destinations.data?.items.map(x=>[x.id,locationName(x.id,locale)] as [string,string])??[])])}
       {bilingual('document.summary',t('Tóm tắt','요약'),true)}{bilingual('document.overview',t('Giới thiệu','소개'),true)}<div className="daily-pair">{field('document.dailyTour.durationMinutes',t('Thời lượng (phút)','소요 시간 (분)'),'number')}{field('document.dailyTour.startTime',t('Bắt đầu','시작'),'time')}{field('document.dailyTour.endTime',t('Kết thúc','종료'),'time')}</div>{pairList('highlights',t('Điểm nổi bật','주요 특징'))}{bilingual('document.dailyTour.format',t('Loại tour','투어 유형'))}{bilingual('document.dailyTour.meal',t('Bữa ăn','식사'))}</>}
     {tab===1&&<>
       <LibraryButton disabled={busy} choose={items=>choosePhotos(items)}/>

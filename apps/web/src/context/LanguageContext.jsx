@@ -1,4 +1,4 @@
-import {displayCurrency,selectCurrency,subscribeCurrencyLoaded} from '../features/commerce/displayCurrency.js';
+import {clearLegacyCurrencyPreference,displayCurrency,subscribeCurrencyLoaded} from '../features/commerce/displayCurrency.js';
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { ensureLocaleFonts } from '../core/performance/localeFontLoader.js';
 import koTranslations from '../locales/ko.json';
@@ -11,6 +11,8 @@ const TRANSLATIONS = {
 
 const LanguageContext = createContext({
   language: 'ko',
+  currency: 'KRW',
+  currencyRevision: 0,
   setLanguage: () => {},
   toggleLanguage: () => {},
   t: (key, fallback) => fallback || key,
@@ -19,6 +21,7 @@ const LanguageContext = createContext({
 
 export const LanguageProvider = ({ children }) => {
   const [language, setLanguageState] = useState(() => {
+    clearLegacyCurrencyPreference();
     try {
       const saved = localStorage.getItem('superez_language');
       return saved === 'vi' ? 'vi' : 'ko';
@@ -29,9 +32,9 @@ export const LanguageProvider = ({ children }) => {
 
   const [currencyRevision,refreshCurrency]=useState(0);
   useEffect(()=>subscribeCurrencyLoaded(()=>refreshCurrency(n=>n+1)),[]);
-  const setCurrency=value=>{selectCurrency(value);refreshCurrency(n=>n+1)};
   const setLanguage = (newLang) => {
     const validLang = newLang === 'vi' ? 'vi' : 'ko';
+    clearLegacyCurrencyPreference();
     setLanguageState(validLang);
     try {
       localStorage.setItem('superez_language', validLang);
@@ -89,7 +92,8 @@ export const LanguageProvider = ({ children }) => {
   },[]);
   const value = {
     siteMedia,
-    currency:displayCurrency(language),currencyRevision,setCurrency,
+    currency:displayCurrency(language),
+    currencyRevision,
     language,
     setLanguage,
     toggleLanguage,

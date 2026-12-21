@@ -351,11 +351,12 @@ const LegacyQuoteForm = ({
                     <Sparkles size={12} className="text-gold" />
                     <span>{t('modal.interestedTripTitle', isKorean ? '관심 있는 여행' : 'CHUYẾN ĐI BẠN ĐANG QUAN TÂM')}</span>
                   </span>
-                  <span className="summary-guarantee-tag">
+                  {!draft.catalogSummary&&<span className="summary-guarantee-tag">
                     <ShieldCheck size={12} />
                     <span>{t('modal.summaryGuarantee', isKorean ? '100% 단독 투어' : '100% Tour riêng')}</span>
-                  </span>
+                  </span>}
                 </div>
+                {draft.catalogSummary&&<p>{draft.catalogSummary}</p>}
                 <div className="summary-details-row">
                   {draft.themeTitle && (
                     <div className="summary-chip">

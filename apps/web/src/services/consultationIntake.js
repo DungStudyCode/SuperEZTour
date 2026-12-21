@@ -2,6 +2,15 @@ const hanoiRoutes = new Set(['/destinations/ha-noi', '/destinations/hanoi']);
 const sources = new Set(['hero', 'destination-header', 'cinematic-ending', 'ending-cta-quote', 'travel-theme']);
 
 export function syntheticPolicy(draft, entry, env = import.meta.env) {
+  if (draft?.catalogSnapshot) {
+    if (import.meta.env?.PROD) return null;
+    if (!env?.DEV || env.PROD || env.MODE !== 'test' || env.VITE_CATALOG_SYNTHETIC_INTAKE !== 'true'
+        || globalThis.location?.hostname !== '127.0.0.1' || entry?.source !== 'catalog-pdp'
+        || entry.route !== draft.entry?.route || !/^\/marketplace\/products\/[a-z0-9-]+$/.test(entry.route)
+        || entry.destinationId !== draft.destinationId || draft.catalogSnapshot.items?.length !== 1
+        || !draft.catalogProductId || draft.catalogSnapshot.items[0]?.productId !== draft.catalogProductId) return null;
+    return {policyVersion:'synthetic-v1',verified:{phone:true,email:true,kakao:false}};
+  }
   if(draft?.honeymoonSnapshot){
     if(!env?.DEV||env.VITE_HONEYMOON_SYNTHETIC_INTAKE!=='true'||!/^synthetic-[a-z0-9-]{1,60}$/.test(env.VITE_HONEYMOON_SYNTHETIC_POLICY||'')||
        !entry||entry.route!==draft.entry.route||entry.destinationId!==draft.destinationId)return null;

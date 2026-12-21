@@ -25,7 +25,7 @@ import {
 } from './tourClassificationModel';
 import css from './TourClassificationEditor.module.css';
 
-export type ClassificationFieldsState = {
+export type ClassificationFieldsState = {productTier?:string|null;
   slug: string;
   destination: string;
   nameKo: string;

@@ -1,3 +1,6 @@
+import {MarketFields} from './MarketPricing';
+import {productRegistry} from '@superez/contracts/marketplace';
+import {TierPicker} from './TierPicker';
 import {ProductEditorHeader,ProductEditorNavigation} from './ProductEditorLayout';
 import {WebsiteChannels,WebsiteChecks} from './WebsiteControls';
 import {MediaScope} from './media/mediaQuery';
@@ -10,13 +13,13 @@ import {adminMediaUrl} from './MediaLibrary';
 import {useEffect,useRef,useState} from 'react';
 
 import {useQuery,useQueryClient} from '@tanstack/react-query';
-import {Link,Navigate,useLocation,useNavigate,useParams} from 'react-router-dom';
+import {Navigate,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {useSession} from '../../app/session';
 import {AdminError,type AdminFieldIssue} from '../../api/client';
 import {useLocale} from '../../app/locale';
-import {ErrorMessage,Heading,Modal,Panel,StateView} from '../../ui/components';
-import {categoryName,destinations,isEditorKind} from './model';
-import {ComingSoon} from './ProductWorkspace';
+import {ErrorMessage,Modal,Panel,StateView} from '../../ui/components';
+import {categoryName,isEditorKind} from './model';
+
 import {TourOverview} from './TourOverview';
 import {TourContentGroups,hasInvalidEditorContent} from './TourContentGroups';
 import {TourWebsiteDistribution,type TourWebsiteStatus} from './TourWebsiteDistribution';
@@ -37,54 +40,8 @@ import {AccommodationWorkspace} from './accommodation/AccommodationWorkspace';
 import type {CatalogDraft,TourItinerary,TourPricing} from './drafts';
 import css from './products.module.css';
 
-const placeIds=['ha-noi','da-nang','sa-pa','ha-long','ninh-binh','hue','nha-trang','da-lat','ho-chi-minh','phu-quoc'];
 
 export function ProductEditor(){return <Lifecycle><ProductEditorContent/></Lifecycle>}
-function BasicEditor({item}:{item:CatalogDraft}){
- const {api}=useSession(),cache=useQueryClient(),{t}=useLocale();
- const [error,fail]=useState<unknown>(),[busy,setBusy]=useState(false);
- const [placements,setPlacements]=useState(item.placements||[]);
- const [edited,setEdited]=useState(false);
- const formRef=useRef<HTMLFormElement>(null);
- async function changeVisibility(hide:boolean,active:boolean){
-   setBusy(true);fail(undefined);
-   try{
-     await api.write('/catalog/products/'+item.id+'/'+(hide?'unpublish':'sales'),'catalog_draft',{revision:item.revision,...(hide?{}:{active})});
-     await cache.invalidateQueries();
-   }catch(e){fail(e)}finally{setBusy(false)}
- }
- const [tab,setTab]=useState(0);
- const fields={nameVi:'Tên tiếng Việt',nameKo:'한국어 상품명',summaryVi:'Mô tả tiếng Việt',summaryKo:'한국어 설명'};
- return <form ref={formRef} className="pad" onChange={()=>setEdited(true)} onSubmit={async event=>{
-   event.preventDefault();
-   const form=new FormData(event.currentTarget);
-   const publishNow=(event.nativeEvent as SubmitEvent).submitter?.getAttribute("data-publish")==="true";
-   const copy=Object.fromEntries(Object.keys(fields).map(k=>[k,String(form.get(k)).trim()||null]));
-   setBusy(true);
-   try{
-     await api.write('/catalog/drafts/'+item.id,'catalog_draft',{...copy,placements,publishNow,revision:item.revision,
-       slug:item.slug,destination:item.destination},{method:'PATCH'});
-     await cache.invalidateQueries();
-   }catch(e){fail(e)}finally{setBusy(false)}
- }}>
- <ProductEditorHeader title={t(item.nameVi||item.nameKo||item.slug,item.nameKo||item.nameVi||item.slug)}
-   home={'/products/'+item.category} record={item} dirty={edited} disabled={busy}
-   save={()=>formRef.current?.requestSubmit()} inquiry={item.priceMode==='quote-only'||['spa-wellness','local-guides','private-transport'].includes(item.category)}
-   onAction={a=>a==='publish'?formRef.current?.requestSubmit(formRef.current.querySelector<HTMLButtonElement>('[data-publish]')!):void changeVisibility(a==='hide',a==='resume')}/>
- <div className="pe-layout"><ProductEditorNavigation labels={[t('Thông tin sản phẩm','상품 정보'),t('Hiển thị website','웹사이트 노출')]} active={tab} select={setTab}
-   warnings={!item.nameVi||!item.nameKo?[0]:[]}/>
- <div><div hidden={tab!==0} onInvalidCapture={()=>setTab(0)}>
- {Object.entries(fields).map(([key,label])=><label key={key} style={{display:'grid',marginBlock:12}}>{label}
- <textarea name={key} required={item.publication==='published'} defaultValue={item[key as keyof typeof fields]??''}/></label>)}
- </div><div hidden={tab!==1}>
- <WebsiteChannels value={placements} change={p=>{setPlacements(p);setEdited(true)}} locked={busy||item.publication==='archived'}/>
- <WebsiteChecks record={item} dirty={edited}/>
-
- </div></div></div>
- {Boolean(error)&&<ErrorMessage error={error}/>}
- <button type="submit" data-publish="true" hidden disabled={busy||item.publication==='archived'}/>
- </form>
-}
 function ProductEditorContent(){
   const {category,productId}=useParams(),{api,state}=useSession();
   const query=useQuery({queryKey:['catalog-draft',state.kind==='ready'?state.identity.id:null,productId],enabled:category!=='golf'&&category!=='honeymoon'&&category!=='daily-tours'&&Boolean(productId),
@@ -92,12 +49,12 @@ function ProductEditorContent(){
   if(category==='golf')return <GolfEditor key={productId||'new'} id={productId}/>;
   if(category==='honeymoon')return <HoneymoonEditor key={productId||'new'} id={productId}/>;
   if(category==='daily-tours')return <DailyTourEditor key={productId||'new'} id={productId}/>;
-  if(!category||(!productId&&!isEditorKind(category)))return <Navigate to="/products" replace/>;
-  if(category==='private-tours'&&!productId)return <PrivateTourStart/>;
+  if(!category||(!productId&&!isEditorKind(category)&&productRegistry[category]?.capabilities.create!=='REQUIRED'))return <Navigate to="/products" replace/>;
+  if(!productId&&(category==='private-tours'||productRegistry[category]?.editor==='catalog'))return <PrivateTourStart category={category}/>;
   if(productId&&query.isPending)return <StateView kind="loading"/>;
   if(query.isError)return <div className="pad"><ErrorMessage error={query.error}/><button onClick={()=>void query.refetch()}>Thử lại</button></div>;
   if(query.data&&query.data.category!==category)return <Navigate to={'/products/'+query.data.category+'/'+query.data.id} replace/>;
-  if(!isEditorKind(category))return query.data?<BasicEditor key={query.data.revision} item={query.data}/>:<Navigate to="/products" replace/>;
+  if(!Object.hasOwn(productRegistry,category))return <Navigate to="/products" replace/>;
   if(category==='accommodation')return <AccommodationWorkspace key={productId??'accommodation'} existing={query.data}/>;
   return <Editor key={productId??category} category={category} existing={query.data}/>;
 }
@@ -106,9 +63,12 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
   const {t,locale}=useLocale();
   const {api,state}=useSession(),navigate=useNavigate(),cache=useQueryClient();
   const location=useLocation();
-  const tour=category==='private-tours';
-  const [section,setSection]=useState<string>(location.state?.editorSection||'general');
+  const timed=productRegistry[category]?.capabilities.timeValidation==='REQUIRED';
+  const tour=productRegistry[category]?.editor==='tour';
+  const [section,setSection]=useState<string>((!tour&&(location.state?.editorSection==='program'&&!timed||location.state?.editorSection==='finance'&&!existing?.marketSale)?'general':location.state?.editorSection)||'general');
   const [record,setRecord]=useState(existing);
+  const [marketSale,setMarketSale]=useState(existing?.marketSale);
+  const marketDirty=JSON.stringify(marketSale)!==JSON.stringify(record?.marketSale);
   const websiteStatus=useQuery({
     queryKey:['tour-website-status',record?.id,record?.revision],
     enabled:tour&&section==='website'&&Boolean(record?.id),
@@ -158,12 +118,12 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
   const pricingDirty=JSON.stringify(pricing)!==JSON.stringify(pricingBaseline);
   const [content,setContent]=useState(()=>existing?.content??[]);
   const [contentBaseline,setContentBaseline]=useState(()=>JSON.stringify(content));
-  const [itinerary,setItinerary]=useState<TourItinerary>(()=>hydrateItinerary(existing?.itinerary,existing?.content,existing?.serviceFormat,existing?.durationMinutes));
+  const [itinerary,setItinerary]=useState<TourItinerary>(()=>hydrateItinerary(existing?.itinerary,tour?existing?.content:[],existing?.serviceFormat,existing?.durationMinutes));
   const [itineraryBaseline,setItineraryBaseline]=useState(()=>JSON.stringify(itinerary));
   const [itineraryClientIssues,setItineraryClientIssues]=useState<AdminFieldIssue[]>([]);
   const [preview,setPreview]=useState(false);
   const [fields,setFields]=useState<ClassificationFieldsState>(()=>({
-    slug:existing?.slug??('tour-'+crypto.randomUUID()),destination:existing?.destination??'',nameKo:existing?.nameKo??'',nameVi:existing?.nameVi??'',
+    productTier:existing?.productTier,slug:existing?.slug??('tour-'+crypto.randomUUID()),destination:existing?.destination??'',nameKo:existing?.nameKo??'',nameVi:existing?.nameVi??'',
     summaryKo:existing?.summaryKo??'',summaryVi:existing?.summaryVi??'',
     overviewKo:existing?.overviewKo??'',overviewVi:existing?.overviewVi??'',
     serviceFormat:existing?.serviceFormat??'',durationMinutes:existing?.durationMinutes?.toString()??'',
@@ -185,7 +145,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
 
   const contentDirty=contentBaseline!==JSON.stringify(content);
   const itineraryDirty=itineraryBaseline!==JSON.stringify(itinerary);
-  const dirty=baseline!==JSON.stringify(fields)||contentDirty||itineraryDirty||pricingDirty||coverChoice!==undefined||albumChanged||galleryDirty||videosDirty||placementDirty||stylesDirty||additionalDestinationsDirty;
+  const dirty=marketDirty||baseline!==JSON.stringify(fields)||contentDirty||itineraryDirty||pricingDirty||coverChoice!==undefined||albumChanged||galleryDirty||videosDirty||placementDirty||stylesDirty||additionalDestinationsDirty;
   const locked=busy||record?.publication==='archived';
   const saveBlocked=locked||mediaUploads>0||retrySeconds>0;
   const expectedDays=resolveExpectedDayCount(fields.serviceFormat,fields.durationMinutes);
@@ -245,8 +205,8 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     setValidationMessage(null);
     setIntroIssues(undefined);
     setItineraryClientIssues([]);
-    if(!archiving&&tour&&(section==='intro'||contentDirty)&&showIntroIssues(validateIntroSave(fields,content)))return;
-    if(!archiving&&tour&&contentDirty){
+    if(!archiving&&(section==='intro'||contentDirty)&&showIntroIssues(validateIntroSave(fields,content)))return;
+    if(!archiving&&contentDirty){
       const invalidServices=hasInvalidEditorContent(content.filter(item=>item.kind==='included'||item.kind==='excluded'));
       const invalidPolicies=hasInvalidEditorContent(content.filter(item=>item.kind==='policy'||item.kind==='faq'));
       if(invalidServices||invalidPolicies){
@@ -255,7 +215,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
         return;
       }
     }
-    if(!archiving&&tour&&itineraryDirty){
+    if(!archiving&&timed&&itineraryDirty){
       const issues=validateItineraryClient(itinerary.days);
       if(issues.length){setItineraryClientIssues(issues);setSection('program');return;}
     }
@@ -281,7 +241,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
       const normalizedFormat=fields.serviceFormat||null;
       const normalizedMinutes=normalizedFormat==='flexible'?null:(fields.durationMinutes?Number(fields.durationMinutes):null);
       const normalizedNights=normalizedFormat==='multi-day'?(fields.durationNights.trim()?Number(fields.durationNights):null):null;
-      const body={slug:fields.slug.trim(),destination:fields.destination,nameKo:fields.nameKo.trim()||null,
+      const body={productTier:fields.productTier,slug:fields.slug.trim(),destination:fields.destination,nameKo:fields.nameKo.trim()||null,
         nameVi:fields.nameVi.trim()||null,summaryKo:fields.summaryKo.trim()||null,summaryVi:fields.summaryVi.trim()||null,
         overviewKo:fields.overviewKo.trim()||null,overviewVi:fields.overviewVi.trim()||null,
         ...(category==='private-tours'?{serviceFormat:normalizedFormat,durationMinutes:normalizedMinutes,
@@ -290,7 +250,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
         ? await api.write<CatalogDraft>('/catalog/drafts/'+record.id+'/archive','catalog_draft',{revision:record.revision})
         : record
           ? await api.write<CatalogDraft>('/catalog/drafts/'+record.id,'catalog_draft',
-            {...body,revision:record.revision,...(publishNow?{publishNow:true}:{}),...(contentDirty?{content}:{}),...(itineraryDirty?{itinerary}:{}),...(pricingDirty?{pricing}:{}),
+            {...body,revision:record.revision,...(publishNow?{publishNow:true}:{}),...(contentDirty?{content}:{}),...(itineraryDirty?{itinerary}:{}),...(pricingDirty?{pricing}:{}),...(marketDirty?{marketSale}:{}),
               ...(coverChoice?.mediaId?{coverMediaId:coverChoice.mediaId}:{}),
               ...(coverChoice?.assetId&&!coverChoice.mediaId?{coverAssetId:coverChoice.assetId}:{}),
               ...(coverChoice===null?{clearCover:true}:{}),
@@ -311,7 +271,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
                 attachAssetIds:gallery.filter(image=>image.isPendingAttach).map(image=>image.assetId!),
               }:{})},{method:'PATCH'})
           : await api.write<CatalogDraft>('/catalog/drafts','catalog_draft',{...body,category});
-      const syncedFields={
+      const syncedFields={productTier:result.data.productTier,
         slug:result.data.slug,destination:result.data.destination,nameKo:result.data.nameKo??'',nameVi:result.data.nameVi??'',
         summaryKo:result.data.summaryKo??'',summaryVi:result.data.summaryVi??'',
         overviewKo:result.data.overviewKo??'',overviewVi:result.data.overviewVi??'',
@@ -319,7 +279,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
         durationNights:result.data.durationNights!=null?String(result.data.durationNights):'',
         serviceMode:result.data.serviceMode??'',productCode:result.data.productCode??'',
       };
-      setRecord(result.data);setFields(syncedFields);setBaseline(JSON.stringify(syncedFields));setSaved(true);setArchive(false);
+      setMarketSale(result.data.marketSale);setRecord(result.data);setFields(syncedFields);setBaseline(JSON.stringify(syncedFields));setSaved(true);setArchive(false);
       const savedContent=result.data.content??content;
       setContent(savedContent);
       setContentBaseline(JSON.stringify(savedContent));
@@ -360,7 +320,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
       const sales=action==='resume'||action==='pause';
       const endpoint='/catalog/products/'+record.id+'/'+(sales?'sales':action);
       const result=await api.write<CatalogDraft>(endpoint,'catalog_draft',{revision:record.revision,...(sales?{active:action==='resume'}:{})});
-      setRecord(result.data);setPublishAction(null);setSaved(true);
+      setMarketSale(result.data.marketSale);setRecord(result.data);setPublishAction(null);setSaved(true);
       cache.setQueryData(['catalog-draft',state.kind==='ready'?state.identity.id:null,result.data.id],result.data);
       void cache.invalidateQueries({queryKey:['catalog-drafts']});
       void cache.invalidateQueries({queryKey:['catalog-inventory']});
@@ -397,21 +357,22 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
   };
   const visibility=record&&evaluateWebsiteVisibility({...readinessInput,publication:record.publication,salesStatus:record.salesStatus,placements,itineraryExceedsDuration,
             hasStructuredItinerary:itinerary.days.some(day=>Boolean(day.titleVi.trim()&&day.titleKo.trim()))});
-  const sections=[
+  const allSections=[
     ['general','Tổng quan','개요'],['classification','Thông tin & phân loại','정보 및 분류'],
     ['finance','Quản lý giá','가격 관리'],['media','Hình ảnh & Video','이미지 및 영상'],['intro','Nội dung giới thiệu','소개 콘텐츠'],
-    ['program','Lịch trình','일정'],['services','Bao gồm / Không gồm','포함 / 불포함'],
+    ['serviceDetails','Thông tin dịch vụ','서비스 정보'],['program','Lịch trình','일정'],['services','Bao gồm / Không gồm','포함 / 불포함'],
     ['policy','Chính sách & FAQ','정책 및 FAQ'],['website','Hiển thị website','웹사이트 표시'],
   ] as const;
+  const sections=allSections.filter(([key])=>key==='serviceDetails'?!tour:tour||key==='program'&&timed||key==='finance'&&marketSale||!['program','finance'].includes(key));
   const activeSection=sections.find(([id])=>id===section);
-  return <MediaScope.Provider value={{destination:fields.destination,category:category,ids:[...gallery,...videos].map(x=>x.assetId||x.url.match(/[a-f0-9]{64}/)?.[0]||'')}}><div className={tour?css.tourWorkspace:undefined}>
+  return <MediaScope.Provider value={{destination:fields.destination,category:category,ids:[...gallery,...videos].map(x=>x.assetId||x.url.match(/[a-f0-9]{64}/)?.[0]||'')}}><div className={css.tourWorkspace}>
     <ProductEditorHeader home={'/products/'+category} listState={location.state}
       title={t(fields.nameVi||fields.nameKo,fields.nameKo||fields.nameVi)||categoryName(category)}
-      archive={()=>setArchive(true)} publishDisabled={!visibility?.isEligibleToPublish}
-      record={record||{}} dirty={dirty} disabled={saveBlocked} inquiry={pricing.mode==='quote-only'}
+      archive={tour?()=>setArchive(true):undefined} publishDisabled={tour&&!visibility?.isEligibleToPublish}
+      record={{...record,productTier:fields.productTier}} dirty={dirty} disabled={saveBlocked} inquiry={tour?pricing.mode==='quote-only':record?.priceMode==='quote-only'||!productRegistry[category].priced}
       preview={record?()=>setPreview(true):undefined}
       save={()=>document.querySelector<HTMLFormElement>('#product-editor-form')?.requestSubmit()}
-      extra={record&&record.publication!=='archived'&&<button type="button" disabled={busy||dirty}
+      extra={tour&&record&&record.publication!=='archived'&&<button type="button" disabled={busy||dirty}
         onClick={()=>setDuplicating(true)}>{t('Nhân bản sản phẩm','상품 복제')}</button>}
       onAction={record?action=>{
         if(action==='hide')setPublishAction('unpublish');
@@ -426,16 +387,17 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     <div className="pe-layout">
     <ProductEditorNavigation labels={sections.map(([,vi,ko])=>t(vi,ko))}
       active={sections.findIndex(([key])=>key===section)} select={i=>setSection(sections[i][0])}
-      warnings={[!fields.nameVi||!fields.nameKo||validationMessage?1:-1,pricingIssues.length?2:-1,
+      warnings={!tour?sections.flatMap(([key],i)=>key==='intro'&&(!fields.nameVi||!fields.nameKo)||key==='media'&&!overviewCover||key==='program'&&itineraryIssues.length?[i]:[]):[!fields.nameVi||!fields.nameKo||validationMessage?1:-1,pricingIssues.length?2:-1,
         !overviewCover?3:-1,introIssues&&Object.keys(introIssues).length?4:-1,itineraryIssues.length?5:-1]}/>
-    <div className={tour?css.editorMain:undefined}>
-    <Panel title={tour&&activeSection?t(activeSection[1],activeSection[2]):t('Thông tin sản phẩm','상품 정보')}>
-      {record?.coverUrl&&!tour&&
+    <div className={css.editorMain}>
+    <Panel title={activeSection?t(activeSection[1],activeSection[2]):t('Thông tin sản phẩm','상품 정보')}>
+      {record?.coverUrl&&!tour&&section==='general'&&
         <img src={adminMediaUrl(record.coverUrl)} alt={t('Ảnh đại diện','대표 이미지')} width="240" loading="lazy"/>}
       <form id="product-editor-form" className="pad" onInvalidCapture={event=>{
         let panel=event.target instanceof HTMLElement?event.target.closest('details'):null;
         if(panel instanceof HTMLDetailsElement)panel.open=true;
       }} onSubmit={event=>{event.preventDefault();void persist();}}>
+        {section==='classification'&&<TierPicker value={fields.productTier} onChange={productTier=>setFields(prev=>({...prev,productTier}))}/>}
         {tour&&section==='classification'&&<TourClassificationEditor
           productId={record?.id}
           hasBeenPublished={Boolean(record?.hasBeenPublished)}
@@ -453,12 +415,17 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
           openFinance={()=>setSection('finance')}
           openProgram={()=>setSection('program')}
         />}
-        {!tour&&<div className={css.fields}>
-          <label>Slug<input readOnly maxLength={80} pattern="[a-z][a-z0-9-]*" value={fields.slug} disabled={locked} onChange={e=>setFields({...fields,slug:e.target.value})}/></label>
-          <label>{t('Điểm đến','여행지')}<select required value={fields.destination} disabled={locked} onChange={e=>setFields({...fields,destination:e.target.value})}>
-            <option value="">{t('Chọn điểm đến','여행지 선택')}</option>{destinations.map((place,index)=><option key={placeIds[index]} value={placeIds[index]}>{place}</option>)}
-          </select></label>
-        </div>}
+        {!tour&&section==='general'&&record&&<>
+          <h2>{fields.nameKo||fields.nameVi}</h2><p>{fields.nameVi}</p>
+          <p>{getDestinationLabel(fields.destination,locale)}</p>
+          <p>{fields.summaryKo}</p><p>{fields.summaryVi}</p>
+          <WebsiteChecks record={record} dirty={dirty}/>
+        </>}
+        {!tour&&section==='classification'&&<p>{t('Điểm đến','여행지')} · {getDestinationLabel(fields.destination,locale)}</p>}
+        {!tour&&section==='website'&&record&&<>
+          <WebsiteChannels value={placements} change={setPlacements} locked={locked}/>
+          <WebsiteChecks record={record} dirty={dirty}/>
+        </>}
         {tour&&section==='general'&&overview}
         {tour&&section==='website'&&record&&<TourWebsiteDistribution
           visibility={visibility!}
@@ -467,18 +434,22 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
           productId={record.id} status={websiteStatus.data} statusError={websiteStatus.isError} retry={()=>void websiteStatus.refetch()}
           placementDirty={placementDirty} locked={locked} open={setSection}
           onToggle={key=>setPlacements(placements.includes(key)?placements.filter(item=>item!==key):[...placements,key])}/>}
-        {(!tour||section==='intro')&&<ProductContentEditor productId={record?.id} category={category}
+        {section==='intro'&&<ProductContentEditor productId={record?.id} category={category}
           fields={{nameVi:fields.nameVi,nameKo:fields.nameKo,summaryVi:fields.summaryVi,summaryKo:fields.summaryKo,overviewVi:fields.overviewVi,overviewKo:fields.overviewKo}}
           highlights={content.filter(item=>item.kind==='highlight')} locked={locked} issues={introIssues}
           onFieldsChange={patch=>setFields(prev=>({...prev,...patch}))}
           onHighlightsChange={nextHighlights=>setContent(prev=>[...nextHighlights,...prev.filter(item=>item.kind!=='highlight')])}/>}
+        {!tour&&section==='finance'&&marketSale&&<fieldset disabled={locked}>
+          <legend>{t('Quản lý giá','가격 관리')}</legend>
+          <MarketFields value={marketSale} change={next=>setMarketSale({...next,version:marketSale.version})}/>
+        </fieldset>}
         {tour&&section==='finance'&&<TourPricingManager value={pricing} issues={pricingIssues} change={next=>{
           setPricing(next);
           if(pricingIssues.length)setError(null);
         }} locked={locked}
           durationLabel={formatTourDuration(fields.serviceFormat,fields.durationMinutes,t('vi','ko') as 'vi'|'ko',fields.durationNights)}
           openClassification={()=>setSection('classification')}/>}
-        {((tour&&section==='media')||(!tour&&Boolean(record)))&&<>
+        {section==='media'&&<>
           <MixedMediaOrder items={album} locked={locked} onChange={reorderAlbum}/>
           <ProductMediaManager productId={record?.id} category={category}
           gallery={gallery} videos={videos} coverUrl={overviewCover} coverRequired={record?.publication==='published'}
@@ -486,7 +457,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
           locked={locked} onGalleryChange={changeGallery} onVideosChange={changeVideos}
           onUploadingChange={uploading=>setMediaUploads(count=>count+(uploading?1:-1))}
           onSelectCover={setCoverChoice} onAttachAssets={handleAttachAssets} onAddVideo={handleAddVideo}/></>}
-        {tour&&section==='program'&&<TourItineraryBuilder
+        {timed&&section==='program'&&<TourItineraryBuilder
           value={itinerary}
           onChange={next=>{setItinerary(next);if(itineraryClientIssues.length)setItineraryClientIssues([]);if(itineraryIssues.length)setError(null);}}
           serviceFormat={fields.serviceFormat}
@@ -498,10 +469,10 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
           onUploadingChange={uploading=>setMediaUploads(count=>count+(uploading?1:-1))}
           openClassification={()=>setSection('classification')}
         />}
-        {tour&&(section==='services'||section==='policy')&&<TourContentGroups key={section} mode={section}
+        {(section==='services'||section==='policy')&&<TourContentGroups key={section} mode={section}
           items={content} onChange={setContent} locked={locked} revealInvalid={Boolean(validationMessage)}/>}
-        {record&&!tour&&<ProductContent items={content} onChange={setContent} locked={locked}
-          kinds={['included','excluded','section','policy','faq']}/>}
+        {record&&!tour&&section==='serviceDetails'&&<ProductContent category={category} items={content} onChange={setContent} locked={locked}
+          kinds={['section']}/>}
         {validationMessage&&<p className={css.error} role="alert">{validationMessage}</p>}
         {!(error instanceof AdminError&&error.status===429)&&<ErrorMessage error={error}/>}
         {error instanceof AdminError&&error.code==='CATALOG_REVISION_CONFLICT'&&<p role="status">
@@ -509,24 +480,12 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
             '편집 중인 내용은 유지됩니다. 새 탭에서 최신 상품을 확인한 뒤 새로고침하세요.')}
         </p>}
         {saved&&!dirty&&<p role="status">{t('Đã lưu thay đổi.','변경 사항을 저장했습니다.')}</p>}
-        {!tour&&dirty&&<p className="muted">Thay đổi chưa lưu</p>}
-        <div className="actions">
-          {!tour&&<button className="primary" disabled={locked||mediaUploads>0}>{t('Lưu thay đổi','변경 저장')}</button>}
-          {!tour&&<>
-          {record&&(record.publication==='draft'||record.publication==='unpublished')&&
-            <button type="button" disabled={busy||dirty} onClick={()=>setPublishAction('publish')}>{t('Công khai','공개')}</button>}
-          {record&&record.publication==='published'&&
-            <button type="button" disabled={busy||dirty} onClick={()=>setPublishAction('unpublish')}>{t('Gỡ công khai','비공개 전환')}</button>}
-          </>}
-          {!tour&&record&&record.publication==='draft'&&<button type="button" disabled={busy||dirty} onClick={()=>setArchive(true)}>{t('Lưu trữ','보관')}</button>}
-        </div>
       </form>
     </Panel>
-    {!tour&&<ComingSoon title="Nội dung mở rộng" description="Media, bảng giá, công khai và cấu hình theo ngành hàng đang phát triển." product/>}
     </div></div>
     {duplicating&&record&&<DuplicateTourDialog source={record} listContext={location.state} close={()=>setDuplicating(false)}/>}
     {preview&&record&&<Modal title={t('Xem nội dung đã lưu','저장된 콘텐츠 미리 보기')}
-      description={t('Bản đọc nội bộ tiếng Hàn.','내부 한국어 콘텐츠 보기.')} close={()=>setPreview(false)}>
+      description={record.productCode||record.slug} close={()=>setPreview(false)}>
       {tour&&<section aria-label={t('Giá xem trước','미리보기 요금')}>
         <h3>{t('Giá hiển thị trên website · Cấu hình hiện tại','웹사이트 표시 가격 · 현재 설정')}</h3>
         {pricing.mode==='quote-only'?t('Liên hệ báo giá','요금 문의'):<>
@@ -534,10 +493,12 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
           <TourWebsitePrice pricing={pricing} currency="VND"/>
         </>}
       </section>}
-      <article lang="ko">
+      <article lang={locale}>
         {record.coverUrl&&<img src={adminMediaUrl(record.coverUrl)} alt="" width="240"/>}
-        <h3>{record.nameKo}</h3><p>{record.summaryKo}</p><p>{record.overviewKo}</p>
-        {record.content?.map(item=><section key={item.id}>{item.headingKo&&<h4>{item.headingKo}</h4>}<p>{item.bodyKo}</p></section>)}
+        <h3>{t(record.nameVi||'',record.nameKo||'')}</h3>
+        <p>{t(record.summaryVi||'',record.summaryKo||'')}</p>
+        <p>{t(record.overviewVi||'',record.overviewKo||'')}</p>
+        {record.content?.map(item=><section key={item.id}><h4>{t(item.headingVi||'',item.headingKo||'')}</h4><p>{t(item.bodyVi,item.bodyKo)}</p></section>)}
       </article>
     </Modal>}
     {archive&&<Modal title={t('Lưu trữ nháp','초안 보관')} description={t('Hồ sơ vẫn được giữ trong Catalog.','상품은 카탈로그에 보관됩니다.')} close={()=>setArchive(false)}>

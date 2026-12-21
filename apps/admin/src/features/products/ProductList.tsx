@@ -1,8 +1,11 @@
+import {ProductTierBadge} from '@superez/contracts/tier-badge';
+import {tierKeys} from '@superez/contracts/marketplace';
+import {TierPicker} from './TierPicker';
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {Link,useParams} from 'react-router-dom';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {ArrowDown,ArrowUp,Check,ChevronLeft,ChevronRight,Columns3,Download,Ellipsis,ExternalLink,Eye,Home,MapPin,Pencil,Plus,Search,SlidersHorizontal,Store,Trash2,X} from 'lucide-react';
-import {marketCategories} from '@superez/contracts/marketplace';
+import {marketCategories,productRegistry} from '@superez/contracts/marketplace';
 import {TRAVEL_STYLES} from '@superez/contracts';
 import {useLocale} from '../../app/locale';
 import {useSession} from '../../app/session';
@@ -19,15 +22,15 @@ import './productGrid.css';
 type Dict=Record<string,string>;
 type GridRow=InventoryItem&{propertyType?:string|null;starRating?:number|null;roomTypeCount?:number|null;grid:Record<string,any> & {kind:string;completion:number;checks:Record<string,boolean>;placements:string[]}};
 type Page=Omit<InventoryPage,'items'|'metrics'>&{items:GridRow[];metrics:Record<string,number>};
-type Settings={widths:Record<string,number>;order:string[];compact:boolean};
+type Settings={widths:Record<string,number>;order:string[]};
 type Report={id:string;status:string;field?:string};
 const extensions:Record<string,string[]>={
  'private-tours':['duration','guests'],golf:['holes','packages'],'daily-tours':['duration','groups','zones','child'],
  honeymoon:['duration','stays'],'attraction-tickets':['format'],accommodation:['stars','property','rooms','amenities'],
  'private-transport':['format'],cruises:['duration','format'],'spa-wellness':['duration','format'],'local-guides':['format']
 };
-const consultation=['accommodation','private-transport','spa-wellness','local-guides'];
-const editors=['private-tours','daily-tours','golf','honeymoon','accommodation'];
+const consultation=marketCategories.filter(c=>!c.priced).map(c=>c.id);
+const editors=marketCategories.filter(c=>c.capabilities.create==='REQUIRED').map(c=>c.id);
 const sortable=['code','name','destination','duration','KRW','VND','completion','publication','sales','updated','images','videos','stars','rooms'];
 const widths:Record<string,number>={select:42,cover:64,code:154,name:254,KRW:148,VND:155,completion:146,updated:162,actions:114,channels:124,child:168};
 const icons={marketplace:Store,homepage:Home,destination:MapPin};
@@ -49,7 +52,7 @@ function editorState(r:GridRow,key:string){
 }
 function preview(r:GridRow,lang:string){
  const k=r.grid.kind;
- return '/marketplace/admin-preview/'+(k==='private-tours'?'':k==='honeymoon'?'catalog/':k+'/')+r.id+'?lang='+lang+(k==='honeymoon'?'&category=honeymoon':'');
+ return '/marketplace/admin-preview/'+(k==='private-tours'?'':k==='honeymoon'||productRegistry[k]?.editor==='catalog'?'catalog/':k+'/')+r.id+'?lang='+lang+(k==='honeymoon'?'&category=honeymoon':'');
 }
 export function ProductList(){
  const {category=''}=useParams(),{state}=useSession();
@@ -63,14 +66,14 @@ function ProductGrid({account,category}:{account:string;category:string}){
  const [selected,select]=useState<string[]>([]),[busy,setBusy]=useState(false);
  const [dialog,show]=useState(''),[row,pick]=useState<GridRow>(),[action,ask]=useState('');
  const [targets,setTargets]=useState<GridRow[]>([]),[report,setReport]=useState<Report[]>([]),[error,fail]=useState<unknown>();
+ const [bulkTier,setBulkTier]=useState<string|null>(null);
  const [slots,setSlots]=useState<string[]>([]);
  const pane=useRef<HTMLDivElement>(null),drag=useRef(''),restore=useRef(true);
  const categories=Object.fromEntries(marketCategories.map(c=>[c.id,c.name[locale]]));
- Object.assign(categories,{experiences:t('Trải nghiệm','체험'),dining:t('Ẩm thực','다이닝')});
  const destinations=Object.fromEntries(places.map(([k,v,h])=>[k,t(v,h)]));
  const publication={published:t('Công khai','공개'),draft:t('Bản nháp','초안'),unpublished:t('Ẩn','비공개'),archived:t('Lưu trữ','보관')};
  const sales={open:t('Đang mở bán','판매 중'),closed:t('Đóng bán','판매 종료'),inquiry:t('Nhận tư vấn','상담 접수')};
- const labels:Dict={...publication,...sales,paused:t('Tạm ngừng','일시 중지'),all:t('Tổng sản phẩm','전체 상품'),missing:t('Chưa hoàn thiện','미완성'),
+ const labels:Dict={tiers:t('Tất cả phân hạng','전체 등급'),tier:t('Đặt phân hạng','등급 지정'),grade:t('Phân hạng','상품 등급'),...publication,...sales,paused:t('Tạm ngừng','일시 중지'),all:t('Tổng sản phẩm','전체 상품'),missing:t('Chưa hoàn thiện','미완성'),
   select:t('Chọn','선택'),cover:t('Ảnh','사진'),code:t('Mã sản phẩm','상품 코드'),name:t('Tên sản phẩm','상품명'),category:t('Loại sản phẩm','상품 유형'),
   destination:t('Điểm đến','여행지'),duration:t('Thời lượng','기간'),guests:t('Quy mô đoàn','인원'),KRW:t('Giá KRW','판매가 KRW'),VND:t('Giá VND','판매가 VND'),
   completion:t('Hoàn thiện','완성도'),publication:t('Công khai','공개 상태'),sales:t('Kinh doanh','영업 상태'),channels:t('Hiển thị','노출 위치'),updated:t('Cập nhật','수정일'),actions:t('Thao tác','작업'),
@@ -83,11 +86,17 @@ function ProductGrid({account,category}:{account:string;category:string}){
   publish:t('Công khai','공개'),resume:t('Mở lại kinh doanh','판매 재개'),pause:t('Tạm ngừng','일시 중지'),hide:t('Ẩn sản phẩm','비공개 전환'),archive:t('Lưu trữ','보관'),
   channel:t('Vị trí','노출 위치'),q:t('Tìm','검색'),style:t('Phong cách','스타일'),minMinutes:t('Từ phút','최소 분'),maxMinutes:t('Đến phút','최대 분'),
   minPrice:t('Giá từ','최소 금액'),maxPrice:t('Giá đến','최대 금액'),money:t('Tiền tệ','통화'),closedPublished:t('Tạm ngừng','일시 중지')};
- const defaults=['select','cover','code','name',...(!category?['category']:[]),'destination',...(extensions[category]||[]),
+ const defaults=['select','cover','code','name','grade',...(!category?['category']:[]),'destination',...(extensions[category]||[]),
   ...(consultation.includes(category)?[]:['KRW','VND']),'completion','publication','sales','channels','updated','actions'];
  const available=[...new Set([...defaults,'category','format','images','videos','ko','vi',...(!consultation.includes(category)?['mode']:[])])];
- const initial={order:defaults,widths:{},compact:true};
- const [config,configure]=useState<Settings>(()=>load(localStorage,key,initial));
+ const initial={order:defaults,widths:{}};
+ const [config,configure]=useState<Settings>(()=>{
+   const old:Settings=load(localStorage,key,initial);
+   if(!old.order.includes('grade')&&old.order.includes('name')&&!old.widths.grade){
+     old.order.splice(old.order.indexOf('name')+1,0,'grade');old.widths.grade=156;
+   }
+   return old;
+ });
  const columns=config.order.filter(k=>available.includes(k));
  const width=(k:string)=>config.widths[k]||widths[k]||132;
  const size=Number(params.limit||20),page=Number(params.page||1);
@@ -122,20 +131,20 @@ function ProductGrid({account,category}:{account:string;category:string}){
  }
  function close(){if(!busy){show('');fail(undefined)}}
  function confirm(k:string,items:GridRow[]){
-   setTargets(items);ask(k);setSlots(items.length===1?items[0].grid.placements:[]);show('confirm');
+   setBulkTier(null);setTargets(items);ask(k);setSlots(items.length===1?items[0].grid.placements:[]);show('confirm');
  }
  async function execute(){
    setBusy(true);fail(undefined);
    try{
     const response=await api.write<{results:Report[]}>('/catalog/inventory/actions','catalog_grid_result',{
-      items:targets.map(({id,revision})=>({id,revision})),action,...(action==='channels'?{placements:slots}:{})});
+      items:targets.map(({id,revision})=>({id,revision})),action,...(action==='tier'?{productTier:bulkTier}:{}),...(action==='channels'?{placements:slots}:{})});
     setReport(response.data.results);show('report');select([]);
    }catch(e){fail(e)}
    finally{setBusy(false);void cache.invalidateQueries()}
  }
  const names=(r:GridRow)=>t(r.nameVi||r.nameKo||r.slug,r.nameKo||r.nameVi||r.slug);
  const sort=(k:string)=>change({column:k,direction:params.column===k&&params.direction==='asc'?'desc':'asc'});
- const options:Record<string,Dict>={category:categories,destination:destinations,publication,sales:{...sales,paused:labels.paused},
+ const options:Record<string,Dict>={tiers:{...Object.fromEntries(tierKeys.map(k=>[k,'EZ '+k])),NONE:t('Chưa phân hạng','등급 미지정')},category:categories,destination:destinations,publication,sales:{...sales,paused:labels.paused},
   review:{needed:labels.missing,verified:t('Đã hoàn thiện','완성')},format:{day:t('Trong ngày','당일'),'half-day':t('Nửa ngày','반일'),'multi-day':t('Nhiều ngày','다일'),flexible:t('Linh hoạt','맞춤'),'single-use':t('Một lần','1회')},
   channel:{marketplace:'Marketplace',destination:labels.destination,homepage:labels.homepage},
   style:Object.fromEntries(TRAVEL_STYLES.map(s=>[s.id,s[locale]])),money:{KRW:'KRW',VND:'VND'}};
@@ -150,11 +159,12 @@ function ProductGrid({account,category}:{account:string;category:string}){
  closed:[data?.metrics.closed||0,{sales:'closed',closedPublished:'false'}],draft:[data?.counts.draft||0,{publication:'draft'}],
  published:[data?.counts.published||0,{publication:'published'}],paused:[data?.metrics.closedPublished||0,{closedPublished:'true'}],
  missing:[data?.metrics.needsReview||0,{review:'needed'}],archived:[data?.counts.archived||0,{publication:'archived'}]};
- const actions=['publish','resume','pause','hide','channels','archive'];
+ const actions=['tier','publish','resume','pause','hide','channels','archive'];
  function eligible(r:GridRow,k:string){
    if(!r.editable)return false;
    if(k==='publish')return r.publication!=='published';
    if(k==='archive')return r.publication==='draft';
+   if(k==='tier')return r.publication!=='archived';
    if(k==='channels')return true;
    return r.publication==='published'&&(k==='hide'||(k==='resume')===r.grid.paused);
  }
@@ -180,6 +190,7 @@ function ProductGrid({account,category}:{account:string;category:string}){
    const g=r.grid,p=g.price,v=value(r,k),published=r.publication==='published';
    if(k==='select')return <input type="checkbox" aria-label={labels.select+' '+names(r)} checked={selected.includes(r.id)} onChange={e=>select(e.target.checked?[...selected,r.id]:selected.filter(x=>x!==r.id))}/>;
    if(k==='cover')return r.coverUrl?<img width={43} height={32} loading="lazy" alt="" src={adminMediaUrl(r.coverUrl)}/>:'—';
+   if(k==='grade')return <ProductTierBadge admin locale={locale} tiers={g.tiers} tier={r.productTier}/>;
    if(k==='code')return <ProductIdentity record={r}/>;
    if(k==='name')return r.editable?<Link title={v} to={editPath(r)}>{v}</Link>:v;
    if(k==='completion')return <button className="pg-progress" onClick={()=>{pick(r);show('checks')}}><progress value={g.completion} max={100}/>{v}</button>;
@@ -192,13 +203,13 @@ function ProductGrid({account,category}:{account:string;category:string}){
      return p.tiers?.length?<button className="pg-tier" title={t('Xem các khoảng giá','인원별 요금 보기')} onClick={()=>{pick(r);show('tiers')}}>{price}</button>:price;
    }
    if(k==='channels')return <div className="pg-icons">{Object.entries(icons).map(([id,Icon])=>{
-     if(id==='homepage'&&!['private-tours','honeymoon'].includes(g.kind))return null;
+     if(id==='homepage'&&productRegistry[g.kind]?.capabilities.homepage!=='OPTIONAL')return null;
      const enabled=g.placements.includes(id);
      const label=labels[id]+' · '+(!enabled?t('Chưa bật','꺼짐'):published?t('Đã bật, tùy điều kiện hiển thị','설정됨, 노출 조건 적용'):t('Đã bật, chưa công khai','설정됨, 비공개'));
      return <span key={id} aria-label={label} title={label} data-on={enabled}><Icon size={16}/></span>
    })}</div>;
    if(k==='actions'){
-    const canPreview=editors.includes(g.kind)&&(g.managed||['private-tours','accommodation'].includes(g.kind));
+    const canPreview=editors.includes(g.kind)&&(g.managed||productRegistry[g.kind]?.editor==='catalog'||['private-tours','accommodation'].includes(g.kind));
     return <div className="pg-tools">
      {(published||canPreview&&r.editable)&&<a href={published?pdp(r):preview(r,locale)} target="_blank" rel="noreferrer" title={published?t('Xem website','상품 보기'):t('Xem trước','미리보기')}>{published?<ExternalLink/>:<Eye/>}</a>}
      {r.editable&&<Link title={t('Chỉnh sửa','수정')} to={editPath(r)}><Pencil/></Link>}
@@ -211,10 +222,10 @@ function ProductGrid({account,category}:{account:string;category:string}){
  const title=category?categories[category]:t('Tất cả sản phẩm','전체 상품');
  const add=t('Thêm sản phẩm','상품 추가'),clear=t('Xóa bộ lọc','필터 초기화'),custom=t('Tùy chỉnh cột','열 설정');
  const reset=()=>change({},true);
- return <section className="pg" data-compact={config.compact}>
+ return <section className="pg" data-compact="true">
  <header><h1>{title}</h1><div>
- <Link to="/products/trash" title={t('Thùng rác','휴지통')}><Trash2 size={16}/></Link>
  <button disabled={!rows.length} title={t('Xuất Excel trang hiện tại','현재 페이지 엑셀 내보내기')} onClick={()=>downloadWorkbook([fields.map(k=>labels[k]),...(chosen.length?chosen:rows).map(r=>fields.map(k=>value(r,k)))])}><Download size={16}/> Excel</button>
+ <Link to="/products/trash" title={t('Thùng rác','휴지통')}><Trash2 size={16} aria-hidden="true"/>{t('Thùng rác','휴지통')}</Link>
  {category&&editors.includes(category)?<Link className="pg-main" to={'/products/'+category+'/new'}><Plus size={16}/>{add}</Link>:!category&&<button className="pg-main" onClick={()=>show('add')}><Plus size={16}/>{add}</button>}
  </div></header>
  <div className="pg-metrics" aria-label={t('Toàn danh mục','전체 카테고리')}>{Object.entries(metrics).map(([k,[n,filter]])=>
@@ -223,18 +234,12 @@ function ProductGrid({account,category}:{account:string;category:string}){
  <div className="pg-sheet">
  <div className="pg-bar">
   <label className="pg-search"><Search size={17}/><input type="search" maxLength={120} placeholder={t('Tên, mã sản phẩm hoặc UUID','상품명, 상품 코드 또는 UUID')} value={search} onChange={e=>setSearch(e.target.value)}/></label>
-  {!category&&filter('category')}{filter('destination')}{filter('publication')}{filter('sales')}{filter('review')}
+  {!category&&filter('category')}{filter('destination')}{filter('tiers')}{filter('publication')}{filter('sales')}{filter('review')}
   <button onClick={()=>show('filters')}><SlidersHorizontal size={16}/>{t('Nâng cao','상세 필터')}</button>
   <button onClick={()=>show('columns')} title={custom}><Columns3 size={16}/>{t('Cột','열')}</button>
   <button disabled={!chips.length} onClick={reset} title={clear} aria-label={clear}><X size={16}/></button>
- </div>
- <div className="pg-line"><strong>{data?.total??'—'} {t('kết quả','건')}</strong>
- {chips.map(k=><button key={k} onClick={()=>change(k==='closedPublished'||k==='sales'?{closedPublished:'',sales:''}:{[k]:''})}>
+ {chips.map(k=><button className="pg-chip" key={k} onClick={()=>change(k==='closedPublished'||k==='sales'?{closedPublished:'',sales:''}:{[k]:''})}>
   {k==='closedPublished'?labels.paused:k==='review'?options.review[params[k]]:labels[k]+' · '+(options[k]?.[params[k]]||params[k])}<X size={12}/></button>)}
- <span className="pg-space"/>
- <select aria-label={t('Sắp xếp','정렬')} value={(params.column||'updated')+'-'+(params.direction||'desc')} onChange={e=>{const [column,direction]=e.target.value.split('-');change({column,direction})}}>
- {sortable.filter(k=>available.includes(k)).flatMap(k=>['desc','asc'].map(dir=><option key={k+dir} value={k+'-'+dir}>{labels[k]} {dir==='asc'?'↑':'↓'}</option>))}</select>
- <button onClick={()=>configure({...config,compact:!config.compact})}>{config.compact?'Compact':'Standard'}</button>
  </div>
  {chosen.length>0&&<div className="pg-bulk"><b>{chosen.length} {t('đã chọn','개 선택')}</b>
  {actions.map(k=><button key={k} disabled={!chosen.some(r=>eligible(r,k))} onClick={()=>confirm(k,chosen)}>{labels[k]}</button>)}<button onClick={()=>select([])}><X size={15}/></button></div>}
@@ -279,11 +284,12 @@ function ProductGrid({account,category}:{account:string;category:string}){
  {row.editable&&<>
  <Link to={editPath(row)}>{t('Chỉnh sửa','수정')}</Link>
  {row.grid.kind==='private-tours'&&<button onClick={()=>show('duplicate')}>{t('Nhân bản','복제')}</button>}
- {editors.includes(row.grid.kind)&&['media',...(row.grid.kind==='accommodation'?[]:['finance'])].map(k=><Link key={k} to={editPath(row)} state={editorState(row,k)}>{labels[k]}</Link>)}
+ {editors.includes(row.grid.kind)&&['media',...(productRegistry[row.grid.kind]?.priced?['finance']:[])].map(k=><Link key={k} to={editPath(row)} state={editorState(row,k)}>{labels[k]}</Link>)}
  {actions.filter(k=>eligible(row,k)).map(k=><button key={k} onClick={()=>confirm(k,[row])}>{k==='publish'?(row.grid.price.quote?t('Công khai & nhận tư vấn','공개 및 상담 접수'):t('Công khai & mở bán','공개 및 판매 시작')):labels[k]}</button>)}
- <span onClick={close}><DeleteProduct id={row.id}/></span></>}</>}
+ <DeleteProduct id={row.id} close={close}/></>}</>}
  {dialog==='confirm'&&<>
  <p>{t('Xác nhận thao tác trên','선택한 상품')} {targets.length} {t('sản phẩm. Chỉ các bản ghi đúng trạng thái và phiên bản mới được cập nhật.','개를 처리합니다. 상태와 버전이 유효한 상품만 변경됩니다.')}</p>
+ {action==='tier'&&<><TierPicker value={bulkTier} onChange={setBulkTier}/><p>{t('Chỉ cập nhật hạng sản phẩm. Giữ nguyên hạng từng gói.','상품 등급만 변경하며 패키지 등급은 유지됩니다.')}</p></>}
  {action==='publish'&&<p>{t('Sản phẩm đủ điều kiện sẽ mở bán hoặc nhận tư vấn theo cấu hình.','조건을 충족하면 설정에 따라 판매 또는 상담을 시작합니다.')}</p>}
  {action==='channels'&&<><p>{t('Thay thế các vị trí đang bật bằng lựa chọn dưới đây.','기존 노출 위치를 다음 선택으로 교체합니다.')}</p>
  {channels.filter(c=>c!=='homepage'||targets.every(r=>['private-tours','honeymoon'].includes(r.grid.kind))).map(c=><label key={c}><input type="checkbox" checked={slots.includes(c)} onChange={e=>setSlots(e.target.checked?[...slots,c]:slots.filter(s=>s!==c))}/>{labels[c]}</label>)}</>}

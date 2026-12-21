@@ -1,3 +1,4 @@
+import {tierKeys} from '@superez/contracts/marketplace';
 import {useLocale} from '../../app/locale';
 import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
@@ -14,7 +15,7 @@ import {dateTime,destinations,statusLabel} from '../../ui/format';
 import {LeadDrawer} from './LeadDrawer';
 import style from './leads.module.css';
 const helper=createColumnHelper<Lead>();
-const keys=['reference','status','destination','from','to','assignee','assigneeId','sort'] as const;
+const keys=['tier','reference','status','destination','from','to','assignee','assigneeId','sort'] as const;
 export function LeadsPage(){
  const {t}=useLocale();
  const {api,state}=useSession(),{leadId}=useParams(),navigate=useNavigate(),[search,setSearch]=useSearchParams();
@@ -45,6 +46,7 @@ export function LeadsPage(){
   setValidation('');setPages([]);setSearch(params);
  }}>
  <label>{t("Mã lead hoặc mã sản phẩm","상담 코드 또는 상품 코드")}<input name="reference" placeholder="SEZ-… / PT-PQC-0001" defaultValue={shape.reference}/></label>
+ <label>{t('Phân hạng','서비스 등급')}<select name="tier" defaultValue={shape.tier}><option value="">{t('Tất cả','전체')}</option>{tierKeys.map(v=><option key={v} value={v}>EZ {v}</option>)}<option value="ADVICE">{t('Cần tư vấn thêm','상담 필요')}</option></select></label>
  <label>Trạng thái<select name="status" defaultValue={shape.status}><option value="">Tất cả</option>{statuses.map(s=><option key={s} value={s}>{statusLabel[s]}</option>)}</select></label>
  <label>Điểm đến<select name="destination" defaultValue={shape.destination}><option value="">Tất cả</option>{Object.entries(destinations).map(([k,label])=><option key={k} value={k}>{label}</option>)}</select></label>
  <label>Từ ngày<input type="date" name="from" defaultValue={shape.from}/></label><label>Đến ngày<input type="date" name="to" defaultValue={shape.to}/></label>

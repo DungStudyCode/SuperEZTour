@@ -312,3 +312,15 @@ export function checkItineraryDurationWarning(input: {
   if (serviceFormat === 'multi-day' && durationMinutes !== initialDurationMinutes) return true;
   return false;
 }
+
+// Compare only explicit amounts from the same market. Never rewrite a price.
+export function unusualTierCurrencies(pricing:Pick<TourPricing,'tiers'|'currency'>,index:number){
+  const row=pricing.tiers[index];
+  const prior=pricing.tiers.filter(r=>r.to<row.from).sort((a,b)=>b.to-a.to)[0];
+  if(!prior)return [];
+  return (['KRW','VND'] as const).filter(currency=>{
+    const amount=(r:typeof row)=>r.prices?.[currency]??(pricing.currency===currency?r.amount:0);
+    const a=amount(prior),b=amount(row);
+    return a>0&&b>0&&Math.max(a,b)>=2*Math.min(a,b);
+  });
+}

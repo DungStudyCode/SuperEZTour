@@ -10,7 +10,6 @@ import SignatureDatePicker from './SignatureDatePicker';
 gsap.registerPlugin(ScrollTrigger);
 import PrivateTourPricingPanel from './PrivateTourPricingPanel';
 import {
-  CompassTourIcon,
   CulinaryClocheIcon,
   LocalGuideMapIcon,
   PrivateVehicleIcon,
@@ -45,25 +44,6 @@ const PACKAGE_LABELS = {
   full: { ko: '풀 패키지', vi: 'Full Package' },
   land: { ko: '랜드 투어', vi: 'Land Tour' },
 };
-
-function collectProductTextCorpus(product) {
-  const parts = [
-    product.overview?.ko,
-    product.overview?.vi,
-    product.summary?.ko,
-    product.summary?.vi,
-  ];
-  for (const item of product.content ?? []) {
-    parts.push(item.heading?.ko, item.heading?.vi, item.body?.ko, item.body?.vi);
-  }
-  for (const day of product.itinerary ?? []) {
-    parts.push(
-      day.titleKr, day.titleVi, day.overviewKr, day.overviewVi,
-      day.accommodationKr, day.accommodationVi, day.transportKr, day.transportVi,
-    );
-  }
-  return parts.filter(Boolean).join(' ').toLowerCase();
-}
 
 function extractTravelHighlights(product, locale) {
   const seen = new Set();
@@ -108,46 +88,15 @@ function extractTravelHighlights(product, locale) {
 
 function resolveConfirmedBenefits(product, locale) {
   const services = product.privateTour?.services ?? {};
-  const corpus = collectProductTextCorpus(product);
-  const benefits = [];
-
-  if (product.categoryId === 'private-tours') {
-    benefits.push({
-      key: 'private',
-      Icon: CompassTourIcon,
-      title: locale === 'ko' ? '100% 프라이빗 단독 투어' : 'Tour riêng 100% không ghép đoàn',
-      desc: locale === 'ko' ? '우리 일행만을 위한 독립된 일정' : 'Hành trình độc lập dành riêng cho đoàn',
-    });
-  }
-
-  if (services.transport?.[locale] || /전용 차량|차량|리무진|xe riêng|xe có điều hòa|phương tiện/.test(corpus)) {
-    benefits.push({
-      key: 'transport',
-      Icon: PrivateVehicleIcon,
-      title: locale === 'ko' ? '전용 차량 & 전담 기사' : 'Xe riêng & tài xế chuyên biệt',
-      desc: services.transport?.[locale] || (locale === 'ko' ? '일정과 인원에 맞춘 전용 이동' : 'Đưa đón linh hoạt theo lịch trình đoàn'),
-    });
-  }
-
-  if (services.accommodation?.[locale] || /호텔|리조트|풀빌라|숙소|khách sạn|resort|villa|nghỉ/.test(corpus)) {
-    benefits.push({
-      key: 'accommodation',
-      Icon: ResortVillaIcon,
-      title: locale === 'ko' ? '엄선된 숙소' : 'Lưu trú tuyển chọn',
-      desc: services.accommodation?.[locale] || (locale === 'ko' ? '일정 컨셉에 맞춘 쾌적한 휴식 공간' : 'Không gian nghỉ dưỡng phù hợp hành trình'),
-    });
-  }
-
-  if (services.guide?.[locale] || /가이드|플래너|hướng dẫn viên/.test(corpus)) {
-    benefits.push({
-      key: 'guide',
-      Icon: LocalGuideMapIcon,
-      title: locale === 'ko' ? '한국어 전담 가이드' : 'Hướng dẫn viên tiếng Hàn',
-      desc: services.guide?.[locale] || (locale === 'ko' ? '현지 동행 및 세심한 케어 지원' : 'Đồng hành và hỗ trợ xuyên suốt chuyến đi'),
-    });
-  }
-
-  return benefits;
+  const labels=[
+    ['transport',PrivateVehicleIcon,'Di chuyển','교통'],
+    ['accommodation',ResortVillaIcon,'Lưu trú','숙박'],
+    ['guide',LocalGuideMapIcon,'Hướng dẫn viên','가이드'],
+  ];
+  return labels.flatMap(([key,Icon,vi,ko])=>{
+    const desc=services[key]?.[locale];
+    return typeof desc==='string'&&desc.trim()?[{key,Icon,title:locale==='ko'?ko:vi,desc}]:[];
+  });
 }
 
 function TourOverview({ product, locale }) {
@@ -268,6 +217,11 @@ function TourOverview({ product, locale }) {
         className="pt-lead"
       />
 
+      {product.categoryId!=='private-tours'&&contentOf(product,'section').map((entry,i)=>
+        <section key={entry.id??i} className="pd-section">
+          <h3>{localized(entry.heading,locale)}</h3>
+          <SafeRichTextOverview text={localized(entry.body,locale)} className="pt-lead"/>
+        </section>)}
       {galleryItems.length >= 2 && (
         <div
           className={`pt-hl-gallery is-cols-${galleryItems.length}`}
@@ -456,7 +410,7 @@ function TourConsultation({ product, locale, action }) {
         </a>
         {product.categoryId !== 'private-tours' && action && (
           <button type="button" className="pt-final-btn-ghost" onClick={() => action('quote')}>
-            {locale === 'ko' ? '맞춤 상담 미리보기' : 'Xem trước luồng tư vấn'}
+            {locale === 'ko' ? '맞춤 상담' : 'Yêu cầu tư vấn'}
           </button>
         )}
       </div>
@@ -537,9 +491,9 @@ function ConfigurationPanel({ product, locale, tr, formatPriceBasis, selection, 
       <div className="pa3-head">
         <div className="pa3-eyebrow">
           <Compass size={15} className="pa3-eyebrow-icon" aria-hidden="true" />
-          <span>SUPER EZ PRIVATE JOURNEY</span>
+          <span>SUPER EZ TOUR</span>
         </div>
-        <h2 className="pa3-title">{tr('나만의 프라이빗 여정', 'Chuyến đi của riêng bạn')}</h2>
+        <h2 className="pa3-title">{tr('서비스 옵션', 'Thông tin dịch vụ')}</h2>
         <div className="pa3-price-row">
           <strong className="pa3-price-main" key={formattedPrice ?? 'quote'}>
             {formattedPrice ?? tr('별도 견적', 'Liên hệ báo giá')}
@@ -734,12 +688,12 @@ function ConfigurationPanel({ product, locale, tr, formatPriceBasis, selection, 
           </strong>
         </div>
 
-        <button type="button" className="pa3-cta-primary" onClick={() => action('quote')}>
-          <span>{tr('나만의 여행 설계하기', 'Thiết kế chuyến đi của tôi')}</span>
+        <button type="button" className="pa3-cta-primary" disabled={!action} onClick={() => action('quote')}>
+          <span>{tr('맞춤 상담 요청', 'Yêu cầu tư vấn')}</span>
           <ArrowRight size={17} className="pa3-cta-arrow" aria-hidden="true" />
         </button>
 
-        <button type="button" className="pa3-cta-secondary" onClick={() => action('trip')}>
+        <button type="button" className="pa3-cta-secondary" disabled={!action} onClick={() => action('trip')}>
           {tr('내 여행에 담기', 'Lưu vào hành trình')}
         </button>
 
@@ -756,7 +710,8 @@ export default function getPrivateTourExperience(rawProduct) {
   const tour = product.privateTour;
   const hasReviews = verifiedReviews(product).length > 0;
   const hasPolicies = Boolean(contentOf(product, 'policy').length || contentOf(product, 'faq').length);
-  const hasItinerary = Boolean(product.itinerary?.length || tour?.itinerary?.length || tour?.packages?.some(item => item.itinerary?.length) || contentOf(product, 'section').length);
+  const privateTour=product.categoryId==='private-tours';
+  const hasItinerary = Boolean(product.itinerary?.length || tour?.itinerary?.length || tour?.packages?.some(item => item.itinerary?.length) || (privateTour&&contentOf(product, 'section').length));
   const candidates = [
     { id: 'overview', label: catCopy.overview ?? labels.overview, Content: TourOverview, visible: true, hideHeading: true },
     { id: 'packages', label: catCopy.packages ?? labels.packages, Content: TourPackages, visible: Boolean(tour?.packages?.length) },
@@ -778,6 +733,7 @@ export default function getPrivateTourExperience(rawProduct) {
 
   return {
     product,
+    eyebrowBrand: privateTour ? 'SUPER EZ · PRIVATE JOURNEY' : 'SUPER EZ TOUR',
     fullWidthGallery: false,
     replaceDefaultContent: true,
     ConfigurationPanel: product.categoryId === 'private-tours' ? PrivateTourPricingPanel : ConfigurationPanel,

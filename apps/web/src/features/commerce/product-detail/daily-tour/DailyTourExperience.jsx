@@ -10,7 +10,8 @@ import './dailyTour.css';
 
 export default function DailyTourExperience({product,locale:l,tr,returnTo,place,openNewConsultation,preview=false}) {
   const tour = dailyTourModel(product), dialog=useRef(null), root=useRef(null);
-  const [index,setIndex]=useState(0),[active,setActive]=useState('overview'),[priceLabel,setPriceLabel]=useState(''),[currency,setCurrency]=useState(l==='ko'?'KRW':'VND');
+  const [index,setIndex]=useState(0),[active,setActive]=useState('overview'),[priceLabel,setPriceLabel]=useState('');
+  const currency=l==='ko'?'KRW':'VND';
   const money=value=>new Intl.NumberFormat(currency==='KRW'?'ko-KR':'vi-VN',{style:'currency',currency,maximumFractionDigits:0}).format(value);
   const images=[product.cover,...(product.media||[])].filter((x,i,a)=>x?.url&&x.kind!=='video'&&a.findIndex(v=>v?.url===x.url)===i);
   const heroCount=images.length>=5?5:Math.min(3,images.length);
@@ -73,7 +74,7 @@ export default function DailyTourExperience({product,locale:l,tr,returnTo,place,
         {id==='policy'&&<div className="faqs">{tour.policies.map((x,i)=><details key={x.key||i}><summary>{x.title?.[l]}</summary><p>{x.description?.[l]}</p></details>)}</div>}
         {id==='faq'&&<div className="faqs">{tour.faq.map((x,i)=><details key={x.key||i}><summary>{x.question[l]}</summary><p>{x.answer[l]}</p></details>)}</div>}
       </section>)}
-    </article><DailyTourRequest {...{product,tour,tr,locale:l,openNewConsultation,preview}} onPriceLabel={setPriceLabel} onCurrency={setCurrency}/></div>
+    </article><DailyTourRequest {...{product,tour,tr,locale:l,openNewConsultation,preview}} onPriceLabel={setPriceLabel}/></div>
     {!!images.length&&<dialog ref={dialog} aria-label={tr('사진 앨범','Album ảnh')} onKeyDown={e=>{if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)}} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
       <div className="modal-head"><strong>{product.name[l]}</strong><button className="modal-close" onClick={()=>dialog.current.close()} aria-label={tr('닫기','Đóng')}>×</button></div>
       <div className="modal-body"><img className="dialog-photo" src={url(images[index])} alt={images[index].alt?.[l]||product.name[l]}/>{images[index].caption?.[l]&&<p className="photo-credit">{images[index].caption[l].split(/(https:\/\/[^\s]+)/).map((part,i)=>part.startsWith("https://")?<a href={part} key={i} target="_blank" rel="noreferrer">{part.split("/")[2]}</a>:part)}</p>}<div className="gallery-control"><button className="gal-btn" onClick={()=>move(-1)}>{tr('이전','Trước')}</button><span aria-live="polite">{index+1} / {images.length}</span><button className="gal-btn" onClick={()=>move(1)}>{tr('다음','Sau')}</button></div></div>

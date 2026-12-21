@@ -1,3 +1,4 @@
+import {ProductTierBadge} from '@superez/contracts/tier-badge';
 import {formattedMoney} from '../../displayCurrency.js';
 import { marketSummary } from '../../../../pages/Marketplace/marketplaceData.js';
 import { useEffect, useState } from 'react';
@@ -231,11 +232,11 @@ export default function PrivateTourPricingPanel({ product, locale, tr, onPricing
             </label>)}
           </div>}
         </div>
-        {config.packages.length > 1 && <label className="tour-pricing-field">
+        <ProductTierBadge tier={config.packages.find(p=>p.id===selection.packageId)?.packageTier??product.productTier} locale={locale}/>{config.packages.length > 1 && <label className="tour-pricing-field">
           {tr('서비스 패키지', 'Gói dịch vụ')}
           <select value={selection.packageId ?? ''} onChange={event => setPackageChoice(event.target.value)}>
             <option value="">{tr('기본 구성', 'Cấu hình mặc định')}</option>
-            {config.packages.map(option => <option value={option.id} key={option.id}>{option.name[locale]}</option>)}
+            {config.packages.map(option => <option value={option.id} key={option.id}>{option.packageTier?'EZ '+option.packageTier+' · ':''}{option.name[locale]}</option>)}
           </select>
         </label>}
         {availableSurcharges.length > 0 && <fieldset className="tour-pricing-options">

@@ -56,7 +56,12 @@ export function Lifecycle({children,list=false}:{children:ReactNode;list?:boolea
     }else await api.write('/catalog/products/'+item.id+'/'+selected.action,'empty',{revision:item.revision});
     set(undefined);
     if(productId)navigate('/products/'+category,{replace:true});
-    await cache.invalidateQueries();
+    // The editor can still be mounted until navigation commits. A deleted draft
+    // is no longer readable, so mark its queries stale without fetching it.
+    if(selected.action==='delete'){
+      await cache.invalidateQueries({predicate:q=>q.queryKey.includes(item.id),refetchType:'none'});
+      await cache.invalidateQueries({predicate:q=>!q.queryKey.includes(item.id)});
+    }else await cache.invalidateQueries();
    }catch(e){fail(e)}finally{lock(false)}
  }
  return <Select.Provider value={set}>

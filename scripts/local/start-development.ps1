@@ -66,10 +66,14 @@ try {
     $proof = [BitConverter]::ToString($random).Replace('-','').ToLowerInvariant()
     $template = Join-Path $workspace 'infrastructure/nginx/superez-local-shared-bridge.conf.example'
     $content = [IO.File]::ReadAllText($template)
+    # Docker Desktop may also resolve an unreachable IPv6 gateway. Use its current IPv4 address.
+    $records = docker run --rm --pull never nginx:alpine getent ahostsv4 host.docker.internal
+    $gateway = (($records | Select-Object -First 1) -split '\s+')[0]
+    if ($LASTEXITCODE -ne 0 -or $gateway -notmatch '^([0-9]{1,3}\.){3}[0-9]{1,3}$') { throw 'Docker Desktop IPv4 gateway unavailable.' }
     $content = $content.Replace('__LOCAL_GATEWAY_PROOF__',$proof).
         Replace('listen 127.0.0.1:3443 ssl;','listen 3443 ssl;').
-        Replace('http://127.0.0.1:3000','http://host.docker.internal:3000').
-        Replace('http://127.0.0.1:4302','http://host.docker.internal:4302').
+        Replace('http://127.0.0.1:3000',"http://${gateway}:3000").
+        Replace('http://127.0.0.1:4302',"http://${gateway}:4302").
         Replace('/etc/superez/local-browser/edge-trust.pem','/etc/ssl/certs/ca-certificates.crt')
     [IO.File]::WriteAllText($config,$content,[Text.UTF8Encoding]::new($false))
     [IO.File]::WriteAllText($active,$runId)

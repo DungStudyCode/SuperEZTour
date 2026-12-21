@@ -1,17 +1,49 @@
 import {priceForMarket,tripUnits} from '@superez/contracts/marketplace';
 
+const LEGACY_CURRENCY_KEYS = Object.freeze([
+ 'superez_currency',
+ 'superez_display_currency',
+ 'preferredCurrency',
+ 'currencyMode',
+]);
+
 let policy=null,prices=[];
-let preference;
 let currencyStatus='idle';
 const currencyListeners=new Set();
 let currencyLoadPromise=null;
-try{preference=globalThis.localStorage?.getItem('superez_currency')}catch{}
-export function displayCurrency(locale){
- return ['VND','KRW'].includes(preference)?preference:locale==='ko'?'KRW':'VND';
+
+/**
+ * Safely clear deprecated manual currency preferences without touching
+ * any financial, booking, transaction, or trip records.
+ */
+export function clearLegacyCurrencyPreference(){
+ for(const storageName of ['localStorage','sessionStorage']){
+  try{
+   const store=globalThis[storageName];
+   if(!store)continue;
+   for(const key of LEGACY_CURRENCY_KEYS){
+    store.removeItem(key);
+   }
+  }catch{}
+ }
 }
-export function selectCurrency(value){
- preference=value;
- try{if(value)localStorage.setItem('superez_currency',value);else localStorage.removeItem('superez_currency')}catch{}
+
+// Immediately purge any stale manual currency override on module load.
+clearLegacyCurrencyPreference();
+
+const preferenceKey='superez.marketCurrency.v1';
+let preference=null;
+try{const saved=globalThis.localStorage?.getItem(preferenceKey);if(['KRW','VND'].includes(saved))preference=saved}catch{}
+export function getLocaleCurrency(locale){return locale==='ko'?'KRW':'VND'}
+export function displayCurrency(locale){return preference??getLocaleCurrency(locale)}
+export function selectCurrency(next){
+ if(next!==null&&next!=='KRW'&&next!=='VND')return;
+ preference=next;
+ try{
+  if(next===null)globalThis.localStorage?.removeItem(preferenceKey);
+  else globalThis.localStorage?.setItem(preferenceKey,next);
+ }catch{}
+ for(const listener of currencyListeners)listener();
 }
 export function getCurrencyStatus(){
  return currencyStatus;

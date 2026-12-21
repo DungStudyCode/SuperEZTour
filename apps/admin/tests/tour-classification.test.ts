@@ -1,3 +1,4 @@
+import {unusualTierCurrencies} from '../src/features/products/tourClassificationModel.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
@@ -80,4 +81,15 @@ test('style taxonomy, search normalization, itinerary warnings, slug and product
   assert.equal(validateSlug('Invalid Slug').valid, false);
   assert.equal(validateProductCode('SEZ-PT-DAD-01').valid, true);
   assert.equal(validateProductCode('A').valid, false);
+});
+
+test('price warning compares adjacent guest ranges in the same currency without altering either amount',()=>{
+  const value={currency:'KRW' as const,tiers:[
+    {from:6,to:8,amount:6500000,prices:{KRW:6500000,VND:5500000}},
+    {from:4,to:5,amount:380000,prices:{KRW:380000,VND:6000000}}
+  ]};
+  const before=structuredClone(value);
+  assert.deepEqual(unusualTierCurrencies(value,0),['KRW']);
+  assert.deepEqual(unusualTierCurrencies(value,1),[]);
+  assert.deepEqual(value,before);
 });

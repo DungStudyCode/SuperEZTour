@@ -1,3 +1,4 @@
+import {ProductTierBadge} from '@superez/contracts/tier-badge';
 import {useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {ArrowLeft,AlertCircle,Ellipsis,Eye,Globe,Save} from 'lucide-react';
@@ -60,7 +61,7 @@ function ProductActionMenu({props,href}:{props:Props;href:string}){
  </details>
 }
 export function ProductEditorHeader(props:Props){
- const {t}=useLocale(),ref=useRef<HTMLElement>(null);
+ const {t,locale}=useLocale(),ref=useRef<HTMLElement>(null);
  const {record,title,home,dirty,disabled,preview,back,save,onAction,inquiry,displayOnly}=props;
  const published=record.publication==='published',archived=record.publication==='archived';
  const href=published&&record.slug?'/marketplace/products/'+encodeURIComponent(record.slug):'';
@@ -74,7 +75,7 @@ export function ProductEditorHeader(props:Props){
   <div className="pe-title"><div>{back?<button type="button" onClick={back}>{label}</button>:
     <Link to={home} state={props.listState} onClick={e=>{if(dirty&&!confirm(t('Bỏ thay đổi chưa lưu?','저장하지 않은 변경 사항을 취소할까요?')))e.preventDefault()}}>{label}</Link>}
     <small role="status">{dirty?t('Chưa lưu','저장 전'):props.notice}</small></div>
-   <h1 title={title}>{title}</h1><div><ProductIdentity record={record}/><WebsiteBadges record={record}/></div>
+   <h1 title={title}>{title}</h1><div><ProductIdentity record={record}/><ProductTierBadge tier={record.productTier} locale={locale}/><WebsiteBadges record={record}/></div>
   </div>
   <div className="pe-actions">
    {href?<a href={href} target="_blank" rel="noopener noreferrer"><Eye size={15}/>{t('Xem sản phẩm','상품 보기')}</a>:<View target={preview}/>}

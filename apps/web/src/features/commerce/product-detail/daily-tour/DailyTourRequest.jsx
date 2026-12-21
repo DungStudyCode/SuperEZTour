@@ -1,5 +1,5 @@
 import {useLanguage} from '../../../../context/LanguageContext';
-import {CalendarDays,ChevronDown,Plus,Minus,MessageCircle,BookmarkPlus,ArrowLeftRight,NotebookPen} from 'lucide-react';
+import {CalendarDays,ChevronDown,Plus,Minus,MessageCircle,BookmarkPlus,NotebookPen} from 'lucide-react';
 import StayQuote from '../accommodation/StayQuote';
 import {useEffect,useState,useRef} from 'react';
 import {Link} from 'react-router-dom';
@@ -7,9 +7,9 @@ import {dailyEstimate} from './dailyTourModel';
 import {checkProduct,createItem} from '../../../my-trip/catalog';
 import {saveItemToActiveTrip} from '../../../my-trip/store';
 
-export default function DailyTourRequest({product,tour,locale,tr,openNewConsultation,preview,onPriceLabel,onCurrency}) {
+export default function DailyTourRequest({product,tour,locale,tr,openNewConsultation,preview,onPriceLabel}) {
   const [inquiry,setInquiry]=useState(null);
-  const {currency,setCurrency}=useLanguage();
+  const {currency}=useLanguage();
   const [date,setDate]=useState('');
   const [counts,setCounts]=useState(()=>Object.fromEntries(tour.tiers.map(t=>[t.key,t.min??0])));
   const [zone,setZone]=useState(''),[hotel,setHotel]=useState(''),[notes,setNotes]=useState('');
@@ -30,7 +30,6 @@ export default function DailyTourRequest({product,tour,locale,tr,openNewConsulta
   const money=n=>new Intl.NumberFormat(currency==='KRW'?'ko-KR':'vi-VN',{style:'currency',currency,maximumFractionDigits:0}).format(n);
   const adultPrice=tour.marketPrices?.[tour.tiers.find(t=>t.role==='adult')?.key]?.[currency];
   useEffect(()=>onPriceLabel?.(adultPrice?money(adultPrice):''),[adultPrice,currency]);
-  useEffect(()=>onCurrency?.(currency),[currency]);
   async function submit(event){
     event.preventDefault();if(!available||state==='saving')return;
     if(!estimate&&tour.tiers.length)return;
@@ -69,7 +68,6 @@ export default function DailyTourRequest({product,tour,locale,tr,openNewConsulta
   return <><form ref={panel} id="daily-booking" className="booking" onSubmit={submit}>
     <div className="booking-header">
       <h2>{tr('투어 예약 문의','Lên kế hoạch đi tour')}</h2>
-      <button type="button" className="curr-btn" onClick={()=>setCurrency(currency==='KRW'?'VND':'KRW')}>{currency}<ArrowLeftRight size={14}/></button>
     </div>
     <label className="field"><span className="form-label"><CalendarDays size={15}/>{tr('출발일','Ngày khởi hành')}</span><input type="date" required min={today} value={date} onChange={e=>setDate(e.target.value)}/></label>
     {tour.tiers.map(t=><div className="counter" key={t.key}><div className="counter-info"><b>{t.title[locale]}</b><small>{tour.marketPrices?.[t.key]?.[currency]!=null?money(tour.marketPrices[t.key][currency]):tr('상담','Liên hệ')}</small></div><div className="counter-controls">

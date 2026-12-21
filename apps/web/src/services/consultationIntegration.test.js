@@ -5,6 +5,20 @@ import { createConsultationAttempts } from './consultationAttempts.js';
 import { syntheticPolicy } from './consultationIntake.js';
 
 const valid = { reference: `SEZ-${'A'.repeat(32)}`, receivedAt: '2026-11-28T04:00:00.000Z', status: 'received' };
+test('catalog intake requires a loopback test build and a matching product snapshot', t => {
+  const entry={source:'catalog-pdp',route:'/marketplace/products/qa-dining',destinationId:'ha-noi'};
+  const draft={entry,destinationId:entry.destinationId,catalogProductId:'example',catalogSnapshot:{items:[{productId:'example'}]}};
+  const env={DEV:true,MODE:'test',VITE_CATALOG_SYNTHETIC_INTAKE:'true'};
+  const prior=Object.getOwnPropertyDescriptor(globalThis,'location');
+  t.after(()=>{if(prior)Object.defineProperty(globalThis,'location',prior);else delete globalThis.location;});
+  Object.defineProperty(globalThis,'location',{configurable:true,value:{hostname:'127.0.0.1'}});
+  assert.ok(syntheticPolicy(draft,entry,env));
+  for(const overrides of [{PROD:true},{DEV:false},{MODE:'development'},{VITE_CATALOG_SYNTHETIC_INTAKE:'false'}])
+    assert.equal(syntheticPolicy(draft,entry,{...env,...overrides}),null);
+  assert.equal(syntheticPolicy({...draft,catalogProductId:'other'},entry,env),null);
+  globalThis.location.hostname='localhost';
+  assert.equal(syntheticPolicy(draft,entry,env),null);
+});
 const snapshot = { key: 'synthetic-test-attempt', body: '{"requestId":"draft"}' };
 const response = (body, status, headers = {}) => new Response(JSON.stringify(body), {
   status, headers: { 'Content-Type': 'application/json', ...headers },

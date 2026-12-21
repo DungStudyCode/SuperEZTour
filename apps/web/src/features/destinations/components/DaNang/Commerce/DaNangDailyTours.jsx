@@ -1,3 +1,4 @@
+import ProductCode from '../../../../commerce/product-detail/ProductCode';
 import React, { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Compass, Sparkles } from 'lucide-react';
@@ -382,6 +383,7 @@ const DaNangDailyTours = ({
                           <h3 className="dn-commerce-daily__card-title">
                             {resolveLocalized(product.title, lang)}
                           </h3>
+                          <ProductCode product={product} locale={lang}/>
                           <p className="dn-commerce-daily__card-subtitle">
                             {resolveLocalized(product.subtitle, lang)}
                           </p>

@@ -84,8 +84,8 @@ export const ConsultationProvider = ({ children }) => {
   const triggerRef = useRef(null);
 
   const startQuick = useCallback((legacy, options = {}) => {
-    const id = options.honeymoonSnapshot ? 'honeymoon:'+options.honeymoonSnapshot.items[0].productId : options.privateTour ? `tour:${options.privateTour.productId}:${legacy.source}` : legacy.destinationId;
-    if (!options.honeymoonSnapshot && !options.privateTour && !consultationConfig[id]?.quick) {
+    const id = options.catalogProductId ? 'catalog:'+options.catalogProductId : options.honeymoonSnapshot ? 'honeymoon:'+options.honeymoonSnapshot.items[0].productId : options.privateTour ? `tour:${options.privateTour.productId}:${legacy.source}` : legacy.destinationId;
+    if (!options.honeymoonSnapshot && !options.privateTour && !(options.catalogSnapshot&&consultationConfig[legacy.destinationId]?.quick) && !consultationConfig[id]?.quick) {
       setQuickId(null);
       setQuickEntry(null);
       return;
@@ -99,9 +99,9 @@ export const ConsultationProvider = ({ children }) => {
         : rawRoute;
     const seed = quickSeed({ ...legacy, route: normalizedRoute }, options);
     setQuickEntry({ destinationId: legacy.destinationId, ...seed.entry,
-      ...(options.privateTour || options.honeymoonSnapshot ? { tourOptions: options } : {}) });
+      ...(options.privateTour || options.honeymoonSnapshot || options.catalogSnapshot ? { tourOptions: options } : {}) });
     if (attempts.canEdit(id)) {
-      setQuickDrafts((previous) => ({ ...previous, [id]: options.privateTour || options.golfSnapshot || options.dailyTourSnapshot || options.honeymoonSnapshot ? seed : resumeQuickDraft(previous[id], seed, options) }));
+      setQuickDrafts((previous) => ({ ...previous, [id]: options.catalogProductId || options.privateTour || options.golfSnapshot || options.dailyTourSnapshot || options.honeymoonSnapshot ? seed : resumeQuickDraft(previous[id], seed, options) }));
     }
     setQuickId(id);
   }, [attempts]);
@@ -141,6 +141,7 @@ export const ConsultationProvider = ({ children }) => {
   const submission = submissions[quickId];
   const quickPolicy = syntheticPolicy(quickDraft, quickEntry);
   const showQuickReceipt = submission?.state === 'success' && quickEntry?.route === window.location.pathname && !!syntheticPolicy({
+    catalogSnapshot:quickEntry.tourOptions?.catalogSnapshot, catalogProductId:quickEntry.tourOptions?.catalogProductId,
     destinationId: quickEntry.destinationId, entry: quickEntry, privateTour: quickEntry.tourOptions?.privateTour, honeymoonSnapshot:quickEntry.tourOptions?.honeymoonSnapshot,
   }, quickEntry);
   const canSendHere = !!quickPolicy && quickEntry.route === window.location.pathname;
@@ -264,6 +265,7 @@ export const ConsultationProvider = ({ children }) => {
       destinationName: getDestinationName(destId),
       journeyId,
       journeyTitle,
+      ...(options?.catalogSummary ? {catalogSummary:options.catalogSummary} : {}),
       ...(options?.golfSnapshot ? {golfSnapshot:options.golfSnapshot} : {}),
       ...(options?.dailyTourSnapshot ? {dailyTourSnapshot:options.dailyTourSnapshot} : {}),
       duration,

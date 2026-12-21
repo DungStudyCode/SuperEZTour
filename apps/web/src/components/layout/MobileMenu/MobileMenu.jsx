@@ -4,6 +4,7 @@ import { ChevronDown, Search, X } from 'lucide-react';
 import MyTripNavLink from '../../../features/my-trip/MyTripNavLink';
 import { BRAND_CONFIG } from '../../../constants/brand.config';
 import BrandLogo from '../../common/BrandLogo/BrandLogo';
+import LanguageSelector from '../../common/LanguageSelector/LanguageSelector';
 import { useLanguage } from '../../../context/LanguageContext';
 import { CollectionLink, DestinationLinks, ProductLinks } from '../MegaMenu/MegaMenu';
 import './MobileMenu.css';
@@ -11,7 +12,7 @@ import './MobileMenu.css';
 export default function MobileMenu({ onClose, onOpenQuoteModal, onOpenSearch, menuItems, tripLabel, consultationLabel }) {
   const dialog = useRef(null);
   const closeButton = useRef(null);
-  const { isKorean, setLanguage, t } = useLanguage();
+  const { isKorean, t } = useLanguage();
 
   useLayoutEffect(() => {
     const element = dialog.current;
@@ -52,13 +53,7 @@ export default function MobileMenu({ onClose, onOpenQuoteModal, onOpenSearch, me
             {t('nav.search', '여행지 검색')}
           </button>
           <div className="home-commerce-mobile-actions">
-            <div className="navbar-lang-switcher" role="group" aria-label={t('common.switchLangAria', 'Language selection')}>
-              <button type="button" className={`nav-lang-btn ${isKorean ? 'is-active' : ''}`}
-                aria-pressed={isKorean} onClick={() => setLanguage('ko')} title="한국어">KO</button>
-              <span className="nav-lang-divider" aria-hidden="true">/</span>
-              <button type="button" className={`nav-lang-btn ${!isKorean ? 'is-active' : ''}`}
-                aria-pressed={!isKorean} onClick={() => setLanguage('vi')} title="Tiếng Việt">VI</button>
-            </div>
+            <LanguageSelector variant="inline" idPrefix="mobile-menu" />
             <button type="button" className="mobile-primary-cta-btn" onClick={() => {
               dismiss();
               onOpenQuoteModal?.({ source: 'mobile-menu' });

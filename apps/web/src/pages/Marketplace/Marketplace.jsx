@@ -1,3 +1,4 @@
+import {tierKeys} from '@superez/contracts/marketplace';
 import {moneyText,displayCurrency} from '../../features/commerce/displayCurrency.js';
 import { marketCategory, pricedCategory } from '@superez/contracts/marketplace';
 import { useEffect, useRef } from 'react';
@@ -84,7 +85,7 @@ function ProductCard({ product, locale, listSearch, categories, index }) {
 }
 
 export default function Marketplace() {
-  const { isKorean } = useLanguage();
+  const { isKorean, currencyRevision } = useLanguage();
   const { openNewConsultation } = useConsultation();
   const locale = isKorean ? 'ko' : 'vi';
   const text = (ko, vi) => (isKorean ? ko : vi);
@@ -97,12 +98,17 @@ export default function Marketplace() {
   if(query.unit)query.displayCurrency=displayCurrency(locale);
   const categoryRequest = useCatalog(catalogPaths.categories);
   const listing = useCatalog(catalogPaths.marketplace({ ...query, privateTourPlacement: 'marketplace' }));
+  useEffect(() => {
+    if (currencyRevision > 0 && query.unit) {
+      listing.retry();
+    }
+  }, [currencyRevision, query.unit]);
   const categories = categoryRequest.data?.items ?? [];
   const category = categories.find(item => item.id === query.category);
   const previewAccommodation = useProtectedAccommodationPreviewCard({ destination: query.destination || undefined });
   const rawVisible = listing.data?.items ?? [];
   const showPreviewInList = Boolean(
-    !query.unit && previewAccommodation &&
+    !query.tiers && !query.unit && previewAccommodation &&
     (!query.category || query.category === 'accommodation') &&
     !rawVisible.some(item => item.id === previewAccommodation.id),
   );
@@ -175,7 +181,9 @@ export default function Marketplace() {
   }));
 
   // Active filter chips for visual clarity & one-click removal
-  const activeChips = [];
+  const selectedTiers=query.tiers?.split(',')??[];
+  const toggleTier=t=>update({tiers:(selectedTiers.includes(t)?selectedTiers.filter(x=>x!==t):[...selectedTiers,t]).join(',')});
+  const activeChips = selectedTiers.map(t=>({id:'tier-'+t,label:'EZ '+t,onRemove:()=>toggleTier(t)}));
   if (q) {
     activeChips.push({
       id: 'q',
@@ -231,6 +239,11 @@ export default function Marketplace() {
 
   const renderFilterGroups = (idPrefix) => (
     <div className="market-filter-stack">
+      <FilterGroup title={text('서비스 등급','Phân hạng dịch vụ')}>
+        {tierKeys.map(t=><label key={t} style={{display:'flex',gap:8,alignItems:'center',minHeight:36,cursor:'pointer'}}>
+          <input type="checkbox" checked={selectedTiers.includes(t)} onChange={()=>toggleTier(t)}/> EZ {t}
+        </label>)}
+      </FilterGroup>
       {/* 1. Destination Radio Group */}
       <FilterGroup title={text('여행지', 'Điểm đến')}>
         <div className="market-choice-list" role="radiogroup" aria-label={text('여행지', 'Điểm đến')}>
@@ -420,12 +433,6 @@ export default function Marketplace() {
                 </button>
               </form>
 
-              <p className="market-demo">
-                {text(
-                  '프로토타입 안내 · 표시된 상품 및 요금은 구성 이해를 위한 예시이며 실시간 결제는 제공되지 않습니다.',
-                  'Bản mẫu · Sản phẩm và mức giá hiển thị chỉ mang tính minh họa, chưa mở đặt dịch vụ trực tuyến.'
-                )}
-              </p>
             </div>
           </div>
         </section>

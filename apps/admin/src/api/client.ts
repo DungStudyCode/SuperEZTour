@@ -66,7 +66,7 @@ export class AdminClient {
     let response:Response;
     try{
       const method=options.method??'GET';
-      const headers={Accept:'application/json',...(options.body?{'Content-Type':'application/json'}:{}),
+      const headers={Accept:'application/json','X-SuperEZ-Catalog':'2',...(options.body?{'Content-Type':'application/json'}:{}),
         ...(csrf?{'X-CSRF-Token':csrf}:{}),...(options.version?{'If-Match':options.version}:{})};
       const body=options.body?JSON.stringify(options.body):undefined;
       response=options.onUploadProgress

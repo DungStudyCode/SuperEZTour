@@ -1,4 +1,7 @@
-import { marketPrice, priceFallback, pricedCategory } from '@superez/contracts/marketplace';
+import {Eye} from 'lucide-react';
+import {DemoDialog as CatalogDialog} from '../product-detail/ProductMediaGallery';
+import {ProductTierBadge} from '@superez/contracts/tier-badge';
+import { marketPrice, priceFallback, pricedCategory, marketCategory } from '@superez/contracts/marketplace';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TRAVEL_STYLE_LABELS } from '@superez/contracts';
@@ -62,8 +65,8 @@ function resolveRealHighlights(product, locale) {
   ) {
     pushUnique(
       locale === 'ko'
-        ? `프라이빗 ${product.minGuests}~${product.maxGuests}명`
-        : `Đoàn riêng ${product.minGuests}–${product.maxGuests} khách`
+        ? `${product.minGuests}~${product.maxGuests}명`
+        : `Đoàn ${product.minGuests}–${product.maxGuests} khách`
     );
   }
 
@@ -131,7 +134,7 @@ export default function PremiumProductCard({
 
   // PC01: Real duration only (never fabricate duration for non-tour products without it)
   const durationText = useMemo(() => {
-    if(/(^|-)honeymoon(-|$)/.test(product.slug)&&product.durationMinutes&&product.durationNights!=null){
+    if(marketCategory(product)==='honeymoon'&&product.durationMinutes&&product.durationNights!=null){
       const days=product.durationMinutes/1440;
       return locale==='ko'?product.durationNights+'박 '+days+'일 · 2인':days+'N'+product.durationNights+'Đ · 2 người';
     }
@@ -155,7 +158,7 @@ export default function PremiumProductCard({
     product.categoryId === 'private-tours' || isPaused
     ? privateTourSalesLabel(product.salesStatus, locale) : '';
   const priceText = hidePrice ? null : formatCatalogPriceAmount(price, locale,product.id);
-  const honeymoon=/(^|-)honeymoon(-|$)/.test(product.slug);
+  const honeymoon=marketCategory(product)==='honeymoon';
   const unitText = honeymoon?(isKo?'2인 패키지':'Gói 2 người'):price?.unit ? basisLabel(price, locale) : '';
   const isStarting = honeymoon||price?.mode === 'starting';
 
@@ -198,6 +201,8 @@ export default function PremiumProductCard({
     };
   }, [popoverOpen]);
 
+  const previewDialog=useRef(null);
+  const [previewOpen,setPreviewOpen]=useState(false);
   const targetTo = to ?? productDetailPath(product.slug);
 
   // EF-47 — Universal Touch/Pointer/Keyboard Tilt & Tactile Feedback (direct DOM, 0 React re-renders)
@@ -224,11 +229,8 @@ export default function PremiumProductCard({
   };
 
   return (
-    <Link
+    <article
       ref={cardRef}
-      to={targetTo}
-      state={linkState}
-      onClick={onClick}
       className={`ppc-card ${enableScrollReveal ? (revealed ? 'is-revealed' : 'is-pre-reveal') : ''} ${className}`.trim()}
       style={typeof revealIndex === 'number' ? { '--ppc-i': revealIndex } : undefined}
       data-flip-id={dataFlipId}
@@ -253,6 +255,7 @@ export default function PremiumProductCard({
       }}
       onBlur={resetCardPointerFeedback}
     >
+      <Link to={targetTo} state={linkState} onClick={onClick} aria-label={title} className="ppc-detail-link"/>
       {/* PC03: Clean 4:3 Product Image (no dark overlay) */}
       <div className="ppc-media">
         {imgUrl && !imgFailed ? (
@@ -344,6 +347,15 @@ export default function PremiumProductCard({
 
       {/* PC04–PC06, PC09: Equal-height card body */}
       <div className="ppc-body">
+        {(product.productCode||product.tiers?.length>0)&&<div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
+          <ProductTierBadge compact tier={product.productTier} tiers={product.tiers} locale={locale}/>
+          <button type="button" className="ppc-preview-trigger" aria-haspopup="dialog"
+            aria-label={(isKo?'빠른 보기':'Xem nhanh')+' · '+title}
+            onClick={()=>{setPreviewOpen(true);previewDialog.current.showModal()}}>
+            <Eye size={15} aria-hidden="true"/>{isKo?'빠른 보기':'Xem nhanh'}
+          </button>
+          <small style={{marginLeft:'auto',fontSize:12,color:'#605d59'}}>{product.productCode}</small>
+        </div>}
         {placeName && (
           <div className="ppc-location">
             <MapPin size={13} className="ppc-location-icon" aria-hidden="true" />
@@ -383,7 +395,7 @@ export default function PremiumProductCard({
             ) : (
               <>
                 <strong className="ppc-price-quote">
-                  {pricedCategory(product.categoryId) && isPaused && salesLabel ? salesLabel : priceFallback(product, locale)}
+                  {pricedCategory(marketCategory(product)) && isPaused && salesLabel ? salesLabel : priceFallback(product, locale)}
                 </strong>
                 {!hidePrice && unitText && <small className="ppc-price-unit">{unitText}</small>}
               </>
@@ -396,6 +408,16 @@ export default function PremiumProductCard({
           </span>
         </div>
       </div>
-    </Link>
+      <CatalogDialog dialogRef={previewDialog} label={title} closeLabel={isKo?'닫기':'Đóng'} onClose={()=>setPreviewOpen(false)}>
+        {previewOpen&&<div className="ppc-preview-content">
+          {imgUrl&&!imgFailed&&<img src={imgUrl} alt={product.cover?.alt?.[locale]||title}/>}
+          <div><ProductTierBadge tier={product.productTier} tiers={product.tiers} locale={locale}/> {product.productCode}</div>
+          {placeName&&<strong>{placeName}</strong>}
+          <p>{product.summary?.[locale]}</p>
+          <strong>{priceText?(isStarting?(isKo?'최저가 ':'Từ '):'')+priceText+(unitText?' / '+unitText:''):salesLabel||priceFallback(product,locale)}</strong>
+          <Link to={targetTo} state={linkState} onClick={onClick}>{isKo?'자세히 보기':'Xem chi tiết'} →</Link>
+        </div>}
+      </CatalogDialog>
+    </article>
   );
 }

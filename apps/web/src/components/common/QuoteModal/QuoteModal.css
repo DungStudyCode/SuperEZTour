@@ -486,6 +486,7 @@
 }
 
 .submit-error-banner {
+  margin-inline-end: 36px;
   background-color: #FFF5F5;
   border: 1px solid #FEB2B2;
   color: #C53030;

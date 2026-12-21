@@ -1,4 +1,5 @@
 import { marketPrice, pricedCategory } from '@superez/contracts/marketplace';
+import { moneyText } from '../../displayCurrency.js';
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -26,7 +27,6 @@ import {
 import {
   addDaysIso,
   calculateAccommodationQuote,
-  formatAccommodationMoney,
   normalizeStaySelection,
   validateRoomOccupancy,
 } from './accommodationPricingAdapter';
@@ -97,7 +97,7 @@ export default function AccommodationPricingPanel({
 
   const isClosed = product.salesStatus === 'closed';
   const catalogPrice = marketPrice(product)
-    ? formatAccommodationMoney(product.price.amount, product.price.currency || 'KRW', locale)
+    ? moneyText(product.price.amount, product.price.currency || 'KRW', locale, 1, product.id)
     : null;
 
   const propTypeLabel = accData.property?.type
@@ -130,11 +130,11 @@ export default function AccommodationPricingPanel({
                   {tr(`예상 총액 (${quote.nights}박 · 객실 ${stay.roomsCount}개)`, `Tổng dự kiến (${quote.nights} đêm · ${stay.roomsCount} phòng)`)}
                 </span>
                 <strong className="acc-price-main">
-                  {formatAccommodationMoney(quote.totalSaleAmount, quote.currency, locale)}
+                  {moneyText(quote.totalSaleAmount, quote.currency, locale, 1, product.id)}
                 </strong>
                 {quote.nights > 0 && (
                   <span className="acc-price-sub">
-                    {tr('평균 1박', 'Trung bình / đêm')}: {formatAccommodationMoney(quote.averagePerNight, quote.currency, locale)}
+                    {tr('평균 1박', 'Trung bình / đêm')}: {moneyText(quote.averagePerNight, quote.currency, locale, 1, product.id)}
                   </span>
                 )}
               </>
@@ -317,7 +317,7 @@ export default function AccommodationPricingPanel({
                   {quote.nightlyBreakdown.map((night) => (
                     <div key={night.date} className="acc-breakdown-row">
                       <span>{night.date}</span>
-                      <strong>{formatAccommodationMoney(night.roomsTotal, quote.currency, locale)}</strong>
+                      <strong>{moneyText(night.roomsTotal, quote.currency, locale, 1, product.id)}</strong>
                     </div>
                   ))}
                 </div>

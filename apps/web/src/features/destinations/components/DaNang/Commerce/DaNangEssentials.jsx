@@ -1,3 +1,4 @@
+import ProductCode from '../../../../commerce/product-detail/ProductCode';
 import { marketSummary } from '../../../../../pages/Marketplace/marketplaceData.js';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
@@ -491,6 +492,7 @@ const DaNangEssentials = ({
                     <h3 className="dn-essentials__row-title">
                       {resolveLocalized(product.title, lang)}
                     </h3>
+                    <ProductCode product={product} locale={lang}/>
                     {resolveLocalized(product.subtitle, lang) && (
                       <p className="dn-essentials__row-subtitle">
                         {resolveLocalized(product.subtitle, lang)}

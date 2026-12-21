@@ -16,7 +16,7 @@ export type PricingSurcharge={
   id:string;kind:'holiday'|'weekend'|'addon';nameVi:string;nameKo:string;chargeBasis:'per-person'|'per-group';
   amount:number;dateFrom?:string|null;dateTo?:string|null;optional?:boolean;
 };
-export type ServicePackageTier={
+export type ServicePackageTier={packageTier?:string|null;
   prices?: Prices;
   id:string;tier:'standard'|'premium'|'custom';nameVi:string;nameKo:string;
   adjustmentType:'included'|'fixed-per-person'|'fixed-per-group'|'percent';adjustmentValue:number;
@@ -84,11 +84,11 @@ export type CatalogDraft = {
     profile:import('./accommodation/AccommodationModules').AccommodationExtendedState;
     rooms:import('./accommodation/roomManagerModel').RoomTypeItem[];
   };
-  id:string; category:'private-tours'|'accommodation'; slug:string; destination:string;
+  id:string; category:string; slug:string; destination:string;
   nameKo:string|null; nameVi:string|null; summaryKo:string|null; summaryVi:string|null;
   revision:number; publication:Publication; salesStatus?:'closed'|'inquiry'|'open'; updatedAt:string;coverUrl?:string|null;
   overviewKo?:string|null;overviewVi?:string|null;serviceFormat?:string|null;durationMinutes?:number|null;
-  durationNights?:number|null;serviceMode?:'package'|'land-tour'|'custom'|null;productCode?:string|null;
+  durationNights?:number|null;serviceMode?:'package'|'land-tour'|'custom'|null;productCode?:string|null;productTier?:string|null;
   hasBeenPublished?:boolean;additionalDestinations?:string[];
   content?:CatalogContent[];
   finance?:TourFinance&{profit:number|null;margin:number|null};
@@ -101,6 +101,7 @@ export type CatalogDraft = {
   priceAmount?:number|null;
   priceUnit?:string|null;
   priceCurrency?:'KRW'|'VND';
+  marketSale?:import('@superez/contracts/marketplace').SalePrice&{version:number};
   pricing?:TourPricing;
   itinerary?:TourItinerary;
   priceGroupSize?:number|null;

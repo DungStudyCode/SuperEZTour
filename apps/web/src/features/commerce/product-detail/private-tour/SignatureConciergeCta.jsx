@@ -37,6 +37,7 @@ const BENEFITS = [
 export default function SignatureConciergeCta({ product, locale, action }) {
   const rootRef = useRef(null);
   const ctaRef = useRef(null);
+  const isTour = product?.categoryId === 'private-tours';
   const presentationOnly = product?.categoryId === 'accommodation' && product.salesStatus === 'closed';
 
   useEffect(() => {
@@ -55,7 +56,7 @@ export default function SignatureConciergeCta({ product, locale, action }) {
       });
 
       // Signature Icon & Benefit Stagger
-      gsap.from('.scc-benefit', {
+      if (root.querySelector('.scc-benefit')) gsap.from('.scc-benefit', {
         y: 12,
         opacity: 0,
         duration: 0.45,
@@ -227,24 +228,28 @@ export default function SignatureConciergeCta({ product, locale, action }) {
       <div className="scc-copy">
         <div className="scc-title-mask">
           <h2 className="scc-heading">
-            {locale === 'ko' ? '일정을 맞춤으로 변경하고 싶으신가요?' : 'Bạn muốn thay đổi hành trình?'}
+            {isTour
+              ? (locale === 'ko' ? '일정을 맞춤으로 변경하고 싶으신가요?' : 'Bạn muốn thay đổi hành trình?')
+              : (locale === 'ko' ? '서비스에 대해 궁금한 점이 있으신가요?' : 'Bạn cần tư vấn về dịch vụ này?')}
           </h2>
         </div>
 
         <p className="scc-desc">
-          {locale === 'ko'
+          {!isTour
+            ? (locale === 'ko' ? '원하시는 날짜와 이용 인원을 알려주세요.' : 'Hãy cho chúng tôi biết ngày sử dụng và số khách dự kiến.')
+            : locale === 'ko'
             ? 'Super EZ Tour와 함께 취향, 일정, 예산에 딱 맞는 프라이빗 여행을 설계해 보세요.'
             : 'Cùng Super EZ Tour thiết kế chuyến đi phù hợp với sở thích, thời gian và ngân sách của bạn.'}
         </p>
 
-        <ul className="scc-benefits">
+        {isTour && <ul className="scc-benefits">
           {BENEFITS.map(({ key, Icon, ko, vi }) => (
             <li className="scc-benefit" key={key}>
               <Icon size={24} className="scc-benefit-icon" />
               <span>{locale === 'ko' ? ko : vi}</span>
             </li>
           ))}
-        </ul>
+        </ul>}
 
         {!presentationOnly && <div className="scc-actions">
           <a
@@ -259,12 +264,14 @@ export default function SignatureConciergeCta({ product, locale, action }) {
             onFocus={handleCtaFocus}
             onBlur={handleCtaBlur}
           >
-            <span>{locale === 'ko' ? '일정 맞춤 구성하기' : 'Tùy chỉnh lịch trình'}</span>
+            <span>{isTour
+              ? (locale === 'ko' ? '일정 맞춤 구성하기' : 'Tùy chỉnh lịch trình')
+              : (locale === 'ko' ? '옵션 선택' : 'Chọn cấu hình')}</span>
             <ArrowRight size={17} className="scc-cta-arrow" aria-hidden="true" />
           </a>
-          {product?.categoryId !== 'private-tours' && action && (
+          {!isTour && action && (
             <button type="button" className="scc-cta-secondary" onClick={() => action('quote')}>
-              {locale === 'ko' ? '맞춤 상담 미리보기' : 'Xem trước luồng tư vấn'}
+              {locale === 'ko' ? '맞춤 상담 요청' : 'Yêu cầu tư vấn'}
             </button>
           )}
         </div>}

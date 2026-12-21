@@ -1,3 +1,4 @@
+import {tierKeys} from '@superez/contracts/marketplace';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Baby, Mail, MapPin, MessageCircle, Minus, Phone, Plus, UserRound, X } from 'lucide-react';
 import { useConsultation } from '../../../context/ConsultationContext';
@@ -221,7 +222,15 @@ function QuickConsultationEditor({ onClose }) {
               <button type="button" onClick={() => { setEditingCustomDuration(false); resolveQuickConflict(true); }}>{l.apply}</button>
             </div>}
             <form ref={form} onSubmit={submit} noValidate>
-              <fieldset className="hqc-attempt-fields" disabled={locked} aria-busy={state === 'submitting'}>
+              {draft.catalogSummary&&<p>{draft.catalogSummary}</p>}
+              <fieldset className="hqc-attempt-fields"  disabled={locked} aria-busy={state === 'submitting'}>
+               {!draft.catalogProductId&&!draft.privateTour&&!draft.honeymoonSnapshot&&!draft.golfSnapshot&&!draft.dailyTourSnapshot&&
+                <label className="hqc-field">{language==='ko'?'희망 서비스 등급':'Phân hạng mong muốn'}
+                  <select value={draft.preferences.desiredTier??''} onChange={e=>change('preferences',{...draft.preferences,desiredTier:e.target.value||undefined})}>
+                    <option value="">—</option>{tierKeys.map(v=><option key={v} value={v}>EZ {v}</option>)}
+                    <option value="ADVICE">{language==='ko'?'상담이 필요합니다':'Cần tư vấn thêm'}</option>
+                  </select>
+                </label>}
               {draft.tourDisplay && <p>{draft.tourDisplay.name?.[language]} · {draft.tourDisplay.options?.[language]}</p>}
               {draft.honeymoonSnapshot ? <div className="hqc-notice"><strong>{language==='ko'?'성인 2명':'2 người lớn'}</strong><p>{draft.honeymoonDisplay.join(' · ')}</p></div> : <fieldset disabled={Boolean(draft.privateTour)}>
                 <legend>{l.plan}</legend>
@@ -344,7 +353,7 @@ function QuickConsultationEditor({ onClose }) {
               </div>
               </fieldset>
               <div className="hqc-actions">
-                <button className="hqc-submit" type="submit" disabled={production || locked || !!draft.pending || Boolean(draft.honeymoonSnapshot&&!quickPolicy)}>
+                <button className="hqc-submit" type="submit" disabled={production || locked || !!draft.pending || Boolean((draft.honeymoonSnapshot||draft.catalogSnapshot)&&!quickPolicy)}>
                   {state === 'submitting' ? feedback.submitting : bookingTitle||l.submit}<ArrowRight size={18} aria-hidden="true" />
                 </button>
                 {state && <div className="hqc-notice" ref={statusPanel} tabIndex={-1} role={state === 'submitting' ? 'status' : 'alert'}>

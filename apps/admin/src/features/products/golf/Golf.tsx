@@ -1,3 +1,4 @@
+import {TierPicker} from '../TierPicker';
 import {ProductEditorHeader,ProductEditorNavigation,copyDocument,useCopySource} from '../ProductEditorLayout';
 import {WebsiteChannels,PublicationChecklist,usePublicationCheck} from '../WebsiteControls';
 import {MediaScope} from '../media/mediaQuery';
@@ -19,14 +20,14 @@ import './golf.css';
 type Pair={ko:string;vi:string};
 type Photo={id:string;key:string;alt:Pair};
 type Amenity={key:string;title:Pair;description:Pair;assetIds:string[]};
-type Deal={market?:Market;key:string;title:Pair;description:Pair;conditions:Pair;active:boolean;hotelTransfer:boolean;
+type Deal={packageTier?:string|null;market?:Market;key:string;title:Pair;description:Pair;conditions:Pair;active:boolean;hotelTransfer:boolean;
  price:{amount:number|null};cost:number|null;supplier:string;includes:Pair[];excludes:Pair[]};
 type Doc={destination:string;name:Pair;summary:Pair;overview:Pair;gallery:Photo[];coverId:string;placements:string[];
  course:{facts:{holes:number|null;par:number|null;terrain:Pair;designer:string;lengthMeters:number|null;openedYear:number|null;nightGolf:boolean};
  location:{address:Pair;locationNote:Pair};facilities:Amenity[];packages:Deal[];
  commonExclusions:Pair[];servicePolicy:{title:Pair;description:Pair}[]}};
 type Status='draft'|'published'|'unpublished';
-type RecordData={productCode?:string;salesStatus?:string;id?:string;slug?:string;publication:Status;revision?:number;document:Doc};
+type RecordData={productTier?:string|null;productCode?:string;salesStatus?:string;id?:string;slug?:string;publication:Status;revision?:number;document:Doc};
 type Row={id:string;productCode?:string;revision:number;name:Pair;publication:Status;destination:string;coverId:string;holes:number;par:number;packages:number;minimum:number};
 const path='/catalog/golf',home='/products/golf',img=(id:string)=>'/api/v1/admin/catalog/media/'+id;
 const pair=(vi='',ko='')=>({vi,ko});
@@ -66,7 +67,7 @@ function GolfCopy({source}:{source:RecordData}){
  return <Editor initial={initial} copied/>
 }
 function part(target:RecordData,source:RecordData,tab:number){
- const d=target.document,s=source.document;
+ const d=target.document,s=source.document;if(tab===0)target.productTier=source.productTier;
  if(tab===0)Object.assign(d,{name:s.name,summary:s.summary,overview:s.overview,destination:s.destination,course:{...d.course,facts:s.course.facts,location:s.course.location}});
  if(tab===1)Object.assign(d,{coverId:s.coverId,gallery:s.gallery});
  if(tab===2){d.course.facilities=s.course.facilities;d.course.facts.nightGolf=s.course.facts.nightGolf}
@@ -200,7 +201,7 @@ function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
  <ProductEditorNavigation labels={tabs} active={tab} select={step} warnings={issues.map(([i])=>i)}
    icons={icons.map(Icon=><Icon size={16}/>)}/>
  <fieldset disabled={busy}>
- {tab===0&&<div className="ag-overview">
+ {tab===0&&<div className="ag-overview"><TierPicker value={row.productTier} onChange={v=>{row.productTier=v;note()}}/>
  <div><section><h3><Flag/>{t('Hồ sơ sân Golf','골프장 정보')}</h3>{bi(t('Tên sân','골프장명'),d.name,false,true)}
  <div className="ag-grid"><label>{t('Điểm đến','지역')}<select aria-invalid={checked&&!d.destination} value={d.destination} onChange={e=>{d.destination=e.target.value;note()}}><option value="">{t('Chọn điểm đến','지역 선택')}</option><Destinations/></select>{checked&&!d.destination&&<em>{needed}</em>}</label>
  <div className="ag-grid"><label>{t('Số hố','홀 수')}<select aria-invalid={!f.holes&&(checked||live)} value={f.holes||''} onChange={e=>{f.holes=Number(e.target.value)||null;note()}}><option value="">—</option><option>9</option><option>18</option></select></label>
@@ -247,7 +248,7 @@ function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
  {tab===3&&<section><h3><Tags/>{tabs[3]} · {c.packages.length}</h3>
  {c.packages.map((p,i)=><details className="ag-deal" key={p.key} open={i===0||!initial.document.course.packages.some(v=>v.key===p.key)}><summary>
  <b>{i+1}. {p.title[l]||t('Gói mới','새 패키지')}</b><span className={'ag-state '+(p.active?'published':'')}>{p.active?t('Hoạt động','사용'):t('Đã ẩn','숨김')}</span><strong>{currency(p.price.amount)}</strong><ChevronDown size={17}/></summary>
- <article><div className="ag-row"><label><input type="checkbox" checked={p.active} onChange={e=>{p.active=e.target.checked;note()}}/>{t('Hoạt động','사용')}</label>
+ <article><TierPicker pack value={p.packageTier} onChange={v=>{p.packageTier=v;note()}}/><div className="ag-row"><label><input type="checkbox" checked={p.active} onChange={e=>{p.active=e.target.checked;note()}}/>{t('Hoạt động','사용')}</label>
  <label><input type="checkbox" checked={p.hotelTransfer} onChange={e=>{p.hotelTransfer=e.target.checked;note()}}/>{t('Đưa đón','픽업')}</label>
  <button onClick={()=>{const clone=structuredClone(p);clone.key=uid();if(clone.market)clone.market.version=0;clone.active=false;clone.title=pair(p.title.vi+' (bản sao)',p.title.ko+' (복사본)');c.packages.splice(i+1,0,clone);note()}}><Copy size={15}/>{t('Nhân bản','복제')}</button>{order(c.packages,i)}</div>
  {bi(t('Tên gói','패키지명'),p.title,false,p.active)}{bi(t('Mô tả','설명'),p.description)}

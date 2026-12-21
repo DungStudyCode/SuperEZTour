@@ -68,11 +68,11 @@ export function Shell(){
             onClick={()=>setCompact(!compact)}>{compact?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button>
           <button type="button" className={`icon ${styles.mobileToggle}`} aria-label="Menu" aria-expanded={mobile}
             onClick={()=>setMobile(!mobile)}><Menu size={20}/></button>
-          <nav aria-label="Đường dẫn" className={styles.breadcrumb}>
-            <Link to="/dashboard">Quản trị</Link><ChevronRight size={14}/>
-            {category?<><Link to="/products">{pathname==='/products/private-tours'?t('Quản lý sản phẩm','상품 관리'):'Sản phẩm'}</Link><ChevronRight size={14}/>
-              {nested?<Link to={category.path}>{category.label}</Link>:<strong>{category.label}</strong>}
-              {nested&&<><ChevronRight size={14}/><strong>{pathname.endsWith('/new')?'Tạo mới':'Chi tiết'}</strong></>}</>
+          <nav aria-label={t('Đường dẫn','현재 위치')} className={styles.breadcrumb}>
+            <Link to="/dashboard">{t('Quản trị','관리')}</Link><ChevronRight size={14}/>
+            {category?<><Link to="/products">{t('Quản lý sản phẩm','상품 관리')}</Link><ChevronRight size={14}/>
+              {nested?<Link to={category.path}>{childLabel(category.path,category.label)}</Link>:<strong>{childLabel(category.path,category.label)}</strong>}
+              {nested&&<><ChevronRight size={14}/><strong>{pathname.endsWith('/new')?t('Tạo mới','새 상품'):t('Chi tiết','상세')}</strong></>}</>
               :<strong>{match?.label??'Trang quản trị'}</strong>}
           </nav>
           <span className={styles.spacer}/>

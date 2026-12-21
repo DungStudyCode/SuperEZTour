@@ -1,3 +1,5 @@
+import {unusualTierCurrencies} from './tourClassificationModel';
+import {TierPicker} from './TierPicker';
 import {liveTourPricing} from './drafts';
 import {useQuery} from '@tanstack/react-query';
 import {priceForMarket, type CurrencyPolicy} from '@superez/contracts/marketplace';
@@ -423,6 +425,9 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
                               t('Giá mỗi khách', '1인 요금') + ' ' + (index + 1),
                               row.amount, `tiers.${index}.amount`, tierConflict(index)
                             )}
+                            {unusualTierCurrencies(value,index).map(currency=><small key={currency} role="status" style={{display:'block',color:'#92400e'}}>
+                              {currency} · {t('Đơn giá chênh ít nhất 2 lần so với nhóm trước. Kiểm tra số tiền và loại tiền.','이전 구간과 단가 차이가 2배 이상입니다. 금액과 통화를 확인하세요.')}
+                            </small>)}
                           </td>
                           <td>
                             <button
@@ -876,10 +881,10 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
           </summary>
           <div className={css.ruleBody}>
             {packages.map((pkg, index) => (
-              <div key={pkg.id} className={css.ruleRowCard}>
+              <div key={pkg.id} className={css.ruleRowCard}><TierPicker pack value={pkg.packageTier} onChange={packageTier=>updatePackages(packages.map(x=>x.id===pkg.id?{...x,packageTier}:x))}/>
                 <div className={css.ruleGrid3}>
                   <label>
-                    {t('Phân hạng', '패키지 등급')}
+                    {t('Loại gói', '패키지 유형')}
                     <select
                       disabled={locked}
                       {...fieldProps(`packages.${index}.tier`)}
