@@ -503,6 +503,7 @@ export function SupplierModule({
 
 /* Module 8: Hiển thị website */
 export function WebsiteModule({
+  openIssue,
   record,
   fields,
   coverUrl,
@@ -514,6 +515,7 @@ export function WebsiteModule({
   dirty,
   locked,
 }:{
+  openIssue:(key:string)=>void;
   record?:CatalogDraft;
   fields:{slug:string;destination:string;nameVi:string;nameKo:string;summaryVi:string;summaryKo:string;overviewVi:string;overviewKo:string};
   coverUrl:string|null;
@@ -552,7 +554,7 @@ export function WebsiteModule({
       </div>
 
       <WebsiteChannels value={placements} locked={locked} change={onPlacementsChange}/>
-      <WebsiteChecks record={record||{}} dirty={dirty}/>
+      <WebsiteChecks record={record||{}} dirty={dirty} open={openIssue}/>
       <div>
         {onMediaRightsChange&&(
           <div style={{marginTop:14}}>

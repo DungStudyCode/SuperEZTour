@@ -375,7 +375,7 @@ function QuickConsultationEditor({ onClose }) {
               </div>
               </fieldset>
               <div className="hqc-actions">
-                <button className="hqc-submit" type="submit" disabled={production || locked || !!draft.pending || Boolean((draft.honeymoonSnapshot||draft.catalogSnapshot)&&!quickPolicy)}>
+                <button className="hqc-submit" type="submit" disabled={production || locked || !!draft.pending || !quickPolicy}>
                   {state === 'submitting' ? feedback.submitting : bookingTitle||l.submit}<ArrowRight size={18} aria-hidden="true" />
                 </button>
                 {state && <div className="hqc-notice" ref={statusPanel} tabIndex={-1} role={state === 'submitting' ? 'status' : 'alert'}>

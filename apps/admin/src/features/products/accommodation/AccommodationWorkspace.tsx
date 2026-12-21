@@ -869,6 +869,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
           {/* Module 8: Hiển thị website */}
           {activeModule === 'website' && (
             <WebsiteModule
+              openIssue={key=>setActiveModule(['cover','cover-alt','media'].includes(key)?'media':key==='pricing'?'rates':'info')}
               record={record}
               fields={fields}
               coverUrl={effectiveCover}

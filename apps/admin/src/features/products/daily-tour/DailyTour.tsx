@@ -84,12 +84,13 @@ function Calculator({tour}:{tour:Data}){
  const body=JSON.stringify({dailyTour:{...tour,highlights:[],includes:[],excludes:[],faq:[],policies:[],itinerary:[]},configuration});
  const [result,setResult]=useState<Data>();
  useEffect(()=>{
+   if(!tiers.length)return;
    const controller=new AbortController();
    const timer=setTimeout(()=>api.write<Data>(root+'/calculate','daily_tour',JSON.parse(body),{signal:controller.signal})
     .then(r=>{if(!controller.signal.aborted)setResult({body,...r.data})})
     .catch(()=>{if(!controller.signal.aborted)setResult({body,failed:true})}),350);
    return ()=>{clearTimeout(timer);controller.abort()};
- },[api,body]);
+ },[api,body,tiers.length]);
  if(!tiers.length)return null;
  return <section className="da-calc"><h2>{t('Tính thử một lượt đặt','예약 요금 계산')}</h2>
    <div className="daily-pair"><label>{t('Ngày đi','출발일')}<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>

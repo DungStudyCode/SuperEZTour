@@ -10,7 +10,15 @@ import {bootstrap} from '../../src/modules/admin/bootstrap.ts';
 import {testConfig} from '../fixtures/setup.ts';
 import {dailyFixture,dailySelection} from '../fixtures/daily-tour.ts';
 
-test('Admin sale prices through catalog, trip verification and CRM',async()=>{
+const browserMode=process.env.COMMERCE_BROWSER||'off';
+const scenarios=['off','true','specialty','consultation','illustrative','da-nang','gallery','validation','stay-upgrade','unsaved'];
+const publicQuotes=process.env.COMMERCE_PUBLIC_QUOTES==='true';
+const packageHistory=process.env.COMMERCE_PACKAGE_HISTORY==='true';
+const scenario=publicQuotes?'public-quotes':packageHistory?'package-history':browserMode;
+test('Catalog, trip and CRM · '+scenario+' · '+(process.env.COMMERCE_LOCALE||'vi'),async()=>{
+ assert.ok(scenarios.includes(browserMode),'Unknown COMMERCE_BROWSER');
+ assert.ok([publicQuotes,packageHistory,browserMode!=='off'].filter(Boolean).length<=1,'Conflicting commerce scenarios');
+ if(browserMode==='gallery')assert.ok(['vi','ko'].includes(process.env.COMMERCE_LOCALE||'vi'));
  const port=Number(process.env.COMMERCE_DISPOSABLE_PORT);
  assert.ok(Number.isInteger(port)&&port>1024);
  const config={host:'127.0.0.1',port,database:'dual_test',user:'dual_test'};
@@ -49,8 +57,8 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
   const login=await request(auth+'login',{email,password});
   cookie='sez_admin_local='+login.cookies.find(c=>c.name==='sez_admin_local')!.value;
   csrf=(await request(auth+'csrf')).json().csrfToken;
-  const ui=['true','specialty','consultation','da-nang','stay-upgrade','unsaved'].includes(process.env.COMMERCE_BROWSER??'');
-  if(!ui)for(const category of ['attraction-tickets','cruises','private-transport','local-guides','spa-wellness','dining','experiences']){
+  const ui=browserMode!=='off';
+  if(!ui&&process.env.COMMERCE_PUBLIC_QUOTES!=='true')for(const category of ['attraction-tickets','cruises','private-transport','local-guides','spa-wellness','dining','experiences']){
     const fields={destination:'phu-quoc',nameKo:'테스트',nameVi:'Kiểm tra',summaryKo:null,summaryVi:null};
     const created=(await request(admin+'drafts',{category,...fields,productTier:'PREMIUM'})).json();
     assert.equal(created.productTier,'PREMIUM');
@@ -94,13 +102,13 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
     coverId:image,gallery:[{id:image,key:'cover'}],placements:['marketplace','destination'],
     course:{facts:{holes:18,par:72,terrain:t},location:{address:t},facilities:[],
       packages:[{title:t,key:'round',price:{amount:manual.amount},market:manual,cost:100000,supplier:'SECRET'}]}}})).json();
-  async function seed(category:string,unit:string,destination='phu-quoc'){
+  async function seed(category:string,unit:string,destination='phu-quoc',illustrative=false){
     const id=randomUUID(),slug='qa-'+category;
     await pool.query(`INSERT INTO superez_catalog.products(id,category_id,slug,primary_destination_id,name_vi,name_ko,
     summary_vi,summary_ko,overview_vi,overview_ko,cover_url,cover_alt_vi,cover_alt_ko,
-    price_mode,publication,verified_at,first_published_at,sales_status,price_amount,price_currency,price_unit)
+    illustrative,price_mode,publication,verified_at,first_published_at,sales_status,price_amount,price_currency,price_unit)
     VALUES($1,$2::text,$3,$5,$2::text,$2::text,'QA','QA','QA','QA','/assets/qa.jpg','QA','QA',
-    'fixed','published',now(),now(),'inquiry',400000,'VND',$4)`,[id,category,slug,unit,destination]);
+    $6,'fixed','published',now(),now(),case when $6 then 'closed' else 'inquiry' end,400000,'VND',$4)`,[id,category,slug,unit,destination,illustrative]);
     return {id,slug};
   }
   const tour=await seed('private-tours','person');
@@ -122,6 +130,58 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
     if(offer)assert.deepEqual(item.price.marketPrices,{KRW:offer.krw,VND:offer.vnd});
   }
   const dayOfTrip=new Date(Date.now()+86400000*3).toISOString().slice(0,10);
+  const publicFields=/(?:^|_)(?:cost|margin|profit|supplier|purchasePrice|wholesale|internalNotes?)(?:_|$)|^(?:cost|margin|profit|supplier)(?:Amount|Price|Name|Id|Vnd|Krw)$/i;
+  function checkPublic(value:unknown,path:string) {
+    if(!value||typeof value!=='object')return;
+    for(const [key,child] of Object.entries(value)){
+      assert.doesNotMatch(key,publicFields,path+'.'+key);
+      checkPublic(child,path+'.'+key);
+    }
+  }
+  if(process.env.COMMERCE_PUBLIC_QUOTES==='true'){
+    const anonymous=async(url:string,payload?:object)=>{
+      const res=await api.inject({url:pub+url,method:payload?'POST':'GET',payload,headers:{origin}});
+      assert.equal(res.statusCode,200,url);
+      assert.doesNotMatch(res.body,/INTERNAL-SUPPLIER|SECRET/i,url);
+      const value=res.json();
+      checkPublic(value,url);
+      return value;
+    };
+    await anonymous('currency');
+    for(const endpoint of ['auth/me','catalog/drafts/'+tour.id,'catalog/media','leads','notifications/stream']){
+      const response=await api.inject({url:'/api/v1/admin/'+endpoint,headers:{origin}});
+      assert.equal(response.statusCode,401,endpoint);
+      assert.doesNotMatch(response.body,/SECRET|INTERNAL-SUPPLIER/);
+    }
+    for(const entry of [tour,golf,hm,daily,tickets,cruise]){
+      const path='products/'+entry.slug;
+      const {revision}=await anonymous(path);
+      await anonymous(path+'/related');
+      for(const currency of ['KRW','VND']){
+        const unit=currency==='KRW'?31000:500000;
+        if(entry===daily){
+          for(const [pickupZoneId,fee] of [['central',0],['north',currency==='KRW'?20000:350000],['unknown',null]] as const){
+            const configuration={...dailySelection,currency,serviceDate:dayOfTrip,pickupZoneId};
+            const result=await anonymous(path+'/daily-estimate',{revision,configuration});
+            assert.equal(result.total,fee===null?null:(currency==='KRW'?187000:3230000)+fee);
+            assert.equal(result.lines.length,fee?3:2);
+            if(fee)assert.equal(result.lines[2].quantity,1);
+          }
+        }else if(entry===hm){
+          const configuration={currency,stayId:'villa',adults:2,upgradeIds:[]};
+          assert.equal((await anonymous(path+'/honeymoon-estimate',{revision,configuration})).total,unit);
+        }else if(entry===tour){
+          assert.equal((await anonymous(path+'/pricing/estimate?currency='+currency,{adults:2})).total,unit*2);
+        }else if(entry===golf){
+          assert.equal((await anonymous(path+'/golf-estimate?packageId=round&players=2&currency='+currency)).amount,unit*2);
+        }else{
+          const quote=await anonymous(path+'/estimate?units=2&currency='+currency);
+          assert.equal(quote.total??quote.amount,unit*2);
+        }
+      }
+    }
+    return;
+  }
   const runtimeChecks:[string,number][]=[];
   const browserPage=async()=>{
     const {chromium}=await import('playwright');
@@ -149,7 +209,7 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
       }
       return route.abort();
     });
-    await page.addInitScript(keep=>{if(location.protocol==='http:'&&(!keep||!localStorage.getItem('superez_language')))localStorage.setItem('superez_language','vi')},process.env.COMMERCE_BROWSER==='da-nang');
+    await page.addInitScript(({keep,lang})=>{if(location.protocol==='http:'&&(!keep||!localStorage.getItem('superez_language')))localStorage.setItem('superez_language',lang)},{keep:process.env.COMMERCE_BROWSER==='da-nang',lang:process.env.COMMERCE_BROWSER==='gallery'&&process.env.COMMERCE_LOCALE==='ko'?'ko':'vi'});
     page.on('pageerror',error=>console.log('UI error',error.message.slice(0,120)));
     return page;
   };
@@ -163,8 +223,8 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
     const {id,slug}=await seed('accommodation','room-night');
     await pool.query("insert into superez_catalog.accommodation_profiles values($1,'{}')",[id]);
     await pool.query("update superez_catalog.products set name_ko='숙소',name_vi='Khách sạn',product_tier='PREMIUM' where id=$1",[id]);
-    const send=async(locale:string,attempt:string)=>{
-      const payload={locale,attempt,roomId:null,name:'Synthetic',email,adults:2,children:0,notes:'QA',consent:true,version:'stay-quote-v1'};
+    const send=async(locale:string,attempt:string,roomId:string|null=null)=>{
+      const payload={locale,attempt,roomId,name:'Synthetic',email,adults:2,children:0,notes:'QA',consent:true,version:'stay-quote-v1'};
       const {reference}=(await request(pub+'products/'+slug+'/stay-quote',payload)).json();
       return (await pool.query('select id,preferences from superez_leads.leads where public_reference=$1',[reference])).rows[0];
     };
@@ -177,8 +237,19 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
     await pool.query(await sql('049_stay_inquiry_snapshot.sql'));
     assert.deepEqual(await send('ko',attempt),legacy);
     assert.deepEqual(await read(legacy.id),before);
-    const current=await send('vi',randomUUID());
+    const roomId=randomUUID();
+    await pool.query('insert into superez_catalog.accommodation_rooms(product_id,id,position,details) values($1,$2,0,$3)',[id,roomId,{status:'visible',nameVi:'Phòng biển',supplier:'SECRET'}]);
+    const current=await send('vi',randomUUID(),roomId);
+    const noRoom=await send('ko',randomUUID());
+    const general=await read(noRoom.id);
+    assert.equal(general.roomId,null);
+    assert.equal(general.nameKo,'숙소');
     const snapshot=await read(current.id);
+    assert.equal(snapshot.roomId,roomId);
+    assert.equal(snapshot.roomNameVi,'Phòng biển');
+    assert.equal(snapshot.estimateState,'QUOTE_REQUIRED');
+    assert.ok(!JSON.stringify(current.preferences).includes('SECRET'));
+    await pool.query("update superez_catalog.accommodation_rooms set details=details||$2::jsonb where id=$1",[roomId,{nameVi:'Changed',status:'hidden'}]);
     assert.equal(snapshot.nameVi,'Khách sạn');
     assert.equal(snapshot.nameKo,'숙소');
     assert.equal(snapshot.productTier,'PREMIUM');
@@ -189,19 +260,92 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
     assert.equal(stale.name,undefined);
     assert.equal(stale.productTier,undefined);
     assert.deepEqual(await read(current.id),snapshot);
+    assert.deepEqual(await read(noRoom.id),general);
     if(page){
-      for(const key of [legacy.id,current.id]){
+      for(const key of [legacy.id,current.id,noRoom.id]){
         await page.goto(origin+'/admin/leads/'+key,{waitUntil:'domcontentloaded'});
         const section=page.locator('section').filter({has:page.locator('strong').filter({hasText:before.productCode})}).last();
         await section.waitFor({timeout:6000});
         const text=await section.innerText();
         assert.ok(!text.includes('Changed'));
-        for(const label of ['숙소','Khách sạn'])assert.equal(text.includes(label),key===current.id);
+        assert.equal(text.includes('Phòng biển'),key===current.id);
+        for(const label of ['숙소','Khách sạn'])assert.equal(text.includes(label),key!==legacy.id);
       }
     }
     return;
   }
   if(page){
+    if(browserMode==='illustrative'){
+      const {slug}=await seed('dining','person','phu-quoc',true);
+      const path='/marketplace/products/'+slug;
+      const response=page.waitForResponse(r=>r.url()===origin+pub+'products/'+slug);
+      await page.goto(origin+path,{waitUntil:'domcontentloaded'});
+      assert.equal((await response).status(),404);
+      await page.locator('.header-primary-cta').click();
+      await page.locator('#hqc-destination-picker').selectOption('phu-quoc');
+      await page.locator('#hqc-name').fill('Synthetic');
+      assert.equal(await page.locator('.hqc-consent input').count(),0);
+      assert.ok(await page.locator('.hqc-submit').isDisabled());
+      assert.equal((await pool.query('select count(*) from superez_leads.leads')).rows[0].count,'0');
+      return;
+    }
+    if(process.env.COMMERCE_BROWSER==='validation'){
+      const failed:string[]=[];
+      page.on('response',r=>{if(r.status()>=400&&r.url().startsWith(origin+admin))failed.push(new URL(r.url()).pathname)});
+      const targets:Record<string,string>={
+        golf:'Thông tin chung','daily-tours':'Nhóm khách & giá',honeymoon:'Hình ảnh & Video',
+        accommodation:'Thông tin & phân loại',
+      };
+      for(const {id:category} of marketCategories){
+        const fields={category,destination:'phu-quoc',nameKo:'테스트',nameVi:'Kiểm tra',summaryKo:null,summaryVi:null,productTier:'PREMIUM'};
+        const id=['golf','daily-tours','honeymoon'].includes(category)?'new':(await request(admin+'drafts',fields)).json().id;
+        await page.goto(origin+'/admin/products/'+category+'/'+id,{waitUntil:'domcontentloaded'});
+        await page.locator('.pe-nav button').last().click();
+        await page.locator('.sez-checks button').first().click();
+        assert.ok((await page.locator('.pe-nav button[aria-pressed=true]').innerText()).includes(targets[category]??'Nội dung giới thiệu'),category);
+        if(category==='daily-tours')await page.waitForTimeout(600);
+      }
+      assert.deepEqual(failed,[]);
+      return;
+    }
+    if(process.env.COMMERCE_BROWSER==='gallery'){
+      const entries=[tour,golf,daily,hm,tickets,cruise];
+      for(const [category,unit] of [['accommodation','room-night'],['private-transport','vehicle-trip'],['spa-wellness','session'],['local-guides','guide-day'],['dining','person'],['experiences','person']]){
+        entries.push(await seed(category,unit));
+      }
+      const mediaPath=pub+'media/'+image;
+      await pool.query("update superez_catalog.products set cover_url=$1,product_tier='PREMIUM' where id=any($2::uuid[])",[mediaPath,entries.map(x=>x.id)]);
+      const failures:string[]=[];
+      page.on('response',r=>{if(r.url().startsWith(origin+pub)&&r.status()>=400)failures.push(new URL(r.url()).pathname+' '+r.status())});
+      for(const [i,entry] of entries.entries()){
+        const product=(await request(pub+'products/'+entry.slug)).json();
+        assert.ok(!JSON.stringify(product).includes('SECRET'));
+        const code=product.productCode;
+        await page.setViewportSize({width:[1366,768,390][i%3],height:880});
+        await page.goto(origin+'/marketplace?q='+code,{waitUntil:'domcontentloaded'});
+        const card=page.locator('article').filter({has:page.locator('.ppc-code').filter({hasText:code})}).first();
+        await card.getByText('EZ PREMIUM',{exact:true}).first().waitFor();
+        const photo='img[src="'+mediaPath+'"]';
+        await card.locator(photo).first().evaluate((el:HTMLImageElement)=>el.decode());
+        await card.locator('.ppc-detail-link').first().click();
+        await page.waitForURL('**/marketplace/products/'+entry.slug);
+        await page.getByText(code,{exact:false}).first().waitFor({state:'attached'});
+        await page.getByText('EZ PREMIUM',{exact:true}).first().waitFor({state:'attached'});
+        const opener=entry===golf?'.gf-hero button':entry===hm?'.hm-photo':entry===daily?'button.photo':'.pd-mosaic-tile,.pd-carousel-slide';
+        await page.locator(opener.split(',').map(s=>s+':visible').join(',')).first().click();
+        const dialog=page.locator('dialog[open]').first();
+        await dialog.waitFor();
+        const full=dialog.locator(photo).first();
+        await full.evaluate((el:HTMLImageElement)=>el.decode());
+        assert.ok(await full.evaluate((el:HTMLImageElement)=>el.naturalWidth>0));
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({state:'hidden'});
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),code);
+        console.log('Gallery',code);
+      }
+      assert.deepEqual(failures,[]);
+      return;
+    }
     if(process.env.COMMERCE_BROWSER==='da-nang'){
       for(const [cat,slug,closedId] of [
         ['private-tours','tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d',tour.id],
@@ -736,14 +880,6 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
   // Exercise every placement combination on the 12 managed fixtures, including explicit opt-out.
   const managedIds=[...history.keys()];
   const channels=['homepage','marketplace','destination'];
-  const publicFields=/(?:^|_)(?:cost|margin|profit|supplier|purchasePrice|wholesale|internalNotes?)(?:_|$)|^(?:cost|margin|profit|supplier)(?:Amount|Price|Name|Id|Vnd|Krw)$/i;
-  function checkPublic(value:unknown,path:string) {
-    if(!value||typeof value!=='object')return;
-    for(const [key,child] of Object.entries(value)){
-      assert.doesNotMatch(key,publicFields,path+'.'+key);
-      checkPublic(child,path+'.'+key);
-    }
-  }
   const managed=await pool.query('select id,slug,product_code from superez_catalog.products where id=any($1::uuid[])',[managedIds]);
   for(const row of managed.rows){
     const result=(await request(pub+'products?q='+encodeURIComponent(row.product_code))).json();

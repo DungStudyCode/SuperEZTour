@@ -345,6 +345,13 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     priceAmount={record?.priceAmount} priceCurrency={record?.priceCurrency} priceMode={record?.priceMode} priceUnit={record?.priceUnit}
     fields={fields} additionalDestinations={additionalDestinations} styles={tourStyles} contentItems={content} placements={placements}
     publication={record?.publication??'draft'} salesStatus={record?.salesStatus} open={setSection}/>;
+  function openWebsiteIssue(key:string){
+    if(['cover','cover-alt','media'].includes(key))setSection('media');
+    else if(key==='pricing'&&marketSale)setSection('finance');
+    else if(key.startsWith('itinerary')&&timed)setSection('program');
+    else if(key==='duration')setSection('classification');
+    else setSection('intro');
+  }
   const readinessInput={
     serviceFormat:fields.serviceFormat,durationMinutes:fields.durationMinutes,fields,cover:overviewCover,gallery,
     pricing,pricingDirty,hasSavedPricing:Boolean(record?.pricing),savedPriceMode:record?.priceMode,
@@ -414,12 +421,12 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
           <h2>{fields.nameKo||fields.nameVi}</h2><p>{fields.nameVi}</p>
           <p>{getDestinationLabel(fields.destination,locale)}</p>
           <p>{fields.summaryKo}</p><p>{fields.summaryVi}</p>
-          <WebsiteChecks record={record} dirty={dirty}/>
+          <WebsiteChecks record={record} dirty={dirty} open={openWebsiteIssue}/>
         </>}
         {!tour&&section==='classification'&&<p>{t('Điểm đến','여행지')} · {getDestinationLabel(fields.destination,locale)}</p>}
         {!tour&&section==='website'&&record&&<>
           <WebsiteChannels value={placements} change={setPlacements} locked={locked}/>
-          <WebsiteChecks record={record} dirty={dirty}/>
+          <WebsiteChecks record={record} dirty={dirty} open={openWebsiteIssue}/>
         </>}
         {tour&&section==='general'&&overview}
         {tour&&section==='website'&&record&&<TourWebsiteDistribution

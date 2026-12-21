@@ -112,6 +112,17 @@ function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
    window.addEventListener('beforeunload',leave);document.addEventListener('click',click,true);
    return ()=>{window.removeEventListener('beforeunload',leave);document.removeEventListener('click',click,true)};
  },[dirty,warn]);
+ function issueTab(path:string){
+   const keys=path.split('.');
+   if(keys.some(k=>['gallery','cover','coverId','media'].includes(k)))return 1;
+   if(keys.includes('facilities'))return 2;
+   if(keys.some(k=>['packages','price','market','cost'].includes(k)))return 3;
+   if(keys.some(k=>['policies','policy','faq'].includes(k)))return 4;
+   if(keys.some(k=>['placements','publication','salesStatus'].includes(k)))return 5;
+   if(['translation','document','number','text','list','key'].includes(path))return issues[0]?.[0]??0;
+   return 0;
+ }
+ function openIssue(path:string){check(true);change(issueTab(path))}
  function change(i:number){step(i);document.querySelector('.ag')?.scrollIntoView({block:'start'})}
  const needed=t('Cần bổ sung trước khi công khai','게시 전에 입력하세요');
  function priceField(label:string,value:number|null,update:(n:number|null)=>void,required=false){
@@ -148,7 +159,10 @@ function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
      cache.setQueryData(['golf',data.id],data);
      void cache.invalidateQueries({queryKey:['catalog-inventory']});
      if(!row.id)go(home+'/'+data.id,{replace:true,state:{tab}});
-   }catch(e){report(e)}finally{lock(false)}
+   }catch(e){
+     if(e instanceof AdminError&&e.status===422&&e.fields.length)openIssue(e.fields[0].path);
+     report(e);
+   }finally{lock(false)}
  }
  function choosePhotos(items:MediaAsset[],index?:number){
    for(const asset of items){
@@ -198,7 +212,7 @@ function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
     saveDisabled={!dirty&&!!row.id} save={()=>void save()} publishDisabled={checkPublication.loading||checkPublication.error||!!issues.length||!!invalid.length}
     onAction={a=>void save(false,a)}/>
  <div className="pe-layout">
- <ProductEditorNavigation labels={tabs} active={tab} select={step} warnings={issues.map(([i])=>i)}
+ <ProductEditorNavigation labels={tabs} active={tab} select={step} warnings={[...issues.map(([i])=>i),...invalid.map(issueTab)]}
    icons={icons.map(Icon=><Icon size={16}/>)}/>
  <fieldset disabled={busy}>
  {tab===0&&<div className="ag-overview"><TierPicker value={row.productTier} onChange={v=>{row.productTier=v;note()}}/>
@@ -274,7 +288,7 @@ function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
  </section><section><h3><CheckCircle2/>{t('Kiểm tra trước khi xuất bản','게시 전 확인')}</h3>
  {issues.length?issues.map(([i,label])=><button className="ag-issue" key={label} onClick={()=>{check(true);change(i)}}>{label}<ChevronRight size={16}/></button>):<p className="ag-good">{t('Đã đủ thông tin bắt buộc','필수 정보 입력 완료')}</p>}
  <WebsiteChannels value={d.placements} locked={busy} change={values=>{d.placements=values;note()}}/>
- <PublicationChecklist check={checkPublication}/>
+ <PublicationChecklist check={checkPublication} open={openIssue}/>
  {dirty&&<small>{t('Lưu để cập nhật bản xem trước.','저장 후 미리보기에 반영됩니다.')}</small>}</section></div>}
  </fieldset></div>
  <footer>{!!error&&<div role="alert">{error instanceof AdminError&&error.status===409?t('Dữ liệu đã thay đổi. Tải lại trước khi lưu.','상품이 수정되었습니다. 새로고침하세요.'):error instanceof AdminError&&error.status===422?t('Kiểm tra tên, mô tả và địa chỉ song ngữ, thông số, ảnh bìa, tiện ích trùng và giá gói.','언어별 상품 정보, 주소, 코스 정보, 대표 사진, 중복 시설 및 금액을 확인하세요.'):<ErrorMessage error={error}/>}</div>}
