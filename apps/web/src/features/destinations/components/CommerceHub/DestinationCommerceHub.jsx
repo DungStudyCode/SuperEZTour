@@ -126,9 +126,18 @@ const DestinationCommerceHub = ({
 }) => {
   const { isKorean } = useLanguage();
   const locale = isKorean ? 'ko' : 'vi';
+  const isDaNang = config.destinationId === 'da-nang';
+  const destName =
+    config.names?.[locale] ||
+    (isDaNang
+      ? isKorean
+        ? '다낭'
+        : 'Đà Nẵng'
+      : destination?.[isKorean ? 'nameKr' : 'nameVi'] || config.destinationId);
   const commerce = useDaNangCommerce();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [sortMode, setSortMode] = useState('recommended');
 
   const rawItems = useMemo(() => commerce?.rawCatalogItems ?? [], [commerce?.rawCatalogItems]);
   const catalogLoading = Boolean(commerce?.catalogLoading);
@@ -313,7 +322,7 @@ const DestinationCommerceHub = ({
       const title = resolveProductTitle(product, locale);
       onOpenConsultModal?.({
         destinationId: destination?.id || config.destinationId,
-        source: 'da-nang-commerce-hub',
+        source: `${config.destinationId}-commerce-hub`,
         notes: `${title} (${product.slug})`,
       });
     },
@@ -331,7 +340,7 @@ const DestinationCommerceHub = ({
         const item = createItem(verified, destId, { kind: verified.categoryId });
         const saved = await saveItemToActiveTrip(
           item,
-          isKorean ? '다낭 여행' : 'Chuyến đi Đà Nẵng'
+          isKorean ? `${destName} 여행` : `Chuyến đi ${destName}`
         );
         const activeTrip = saved.trips.find((t) => t.id === saved.activeTripId);
         const added = activeTrip?.items.some((i) => i.id === item.id);
@@ -340,7 +349,7 @@ const DestinationCommerceHub = ({
         setTripFeedbackById((prev) => ({ ...prev, [pid]: 'error' }));
       }
     },
-    [config.destinationId, isKorean]
+    [config.destinationId, destName, isKorean]
   );
 
   const searchResults = useMemo(
@@ -481,7 +490,7 @@ const DestinationCommerceHub = ({
         {/* 2. SIGNATURE 6-CATEGORY HORIZONTAL IMAGE NAVIGATION */}
         <nav
           className="dch-cat-strip-wrap"
-          aria-label={isKorean ? '다낭 6대 서비스 카테고리' : '6 danh mục dịch vụ Đà Nẵng'}
+          aria-label={isKorean ? `${destName} 6대 서비스 카테고리` : `6 danh mục dịch vụ ${destName}`}
         >
           <div className="dch-container">
             <div className="dch-cat-strip">
@@ -604,8 +613,8 @@ const DestinationCommerceHub = ({
                 <div className="dch-empty-box">
                   <p>
                     {isKorean
-                      ? '일치하는 다낭 서비스가 없습니다. 다른 키워드로 검색하거나 1:1 맞춤 상담을 요청해 보세요.'
-                      : 'Không tìm thấy dịch vụ phù hợp tại Đà Nẵng. Hãy thử từ khóa khác hoặc nhận tư vấn thiết kế riêng 1:1.'}
+                      ? `일치하는 ${destName} 서비스가 없습니다. 다른 키워드로 검색하거나 1:1 맞춤 상담을 요청해 보세요.`
+                      : `Không tìm thấy dịch vụ phù hợp tại ${destName}. Hãy thử từ khóa khác hoặc nhận tư vấn thiết kế riêng 1:1.`}
                   </p>
                   <button
                     type="button"
@@ -613,7 +622,7 @@ const DestinationCommerceHub = ({
                     onClick={() =>
                       onOpenConsultModal?.({
                         destinationId: config.destinationId,
-                        source: 'da-nang-commerce-search-empty',
+                        source: `${config.destinationId}-commerce-search-empty`,
                         notes: searchQuery.trim(),
                       })
                     }
@@ -709,7 +718,7 @@ const DestinationCommerceHub = ({
                       01 · {isKorean ? 'SIGNATURE PRIVATE TOURS' : 'TOUR RIÊNG CHỦ ĐẠO'}
                     </span>
                     <h2 id="dch-private-tours-title" className="dch-section-title">
-                      {isKorean ? '다낭 시그니처 프라이빗 투어' : 'Tour riêng nổi bật tại Đà Nẵng'}
+                      {isKorean ? `${destName} 시그니처 프라이빗 투어` : `Tour riêng nổi bật tại ${destName}`}
                     </h2>
                   </div>
 
@@ -733,7 +742,10 @@ const DestinationCommerceHub = ({
                   </div>
                 ) : (
                   <div className="dch-card-grid dch-card-grid--3">
-                    {[flagshipTour, ...partitioned.complementaryPrivateTours]
+                    {(isDaNang
+                      ? [flagshipTour, ...partitioned.complementaryPrivateTours]
+                      : filterProductsByCategory(rawItems, 'private-tours').slice(0, 6)
+                    )
                       .filter(Boolean)
                       .map((tour) => (
                         <HubEditorialCard
@@ -747,7 +759,42 @@ const DestinationCommerceHub = ({
               </div>
             </section>
 
-            {/* ── OVERVIEW B + C: SIGNATURE GOLF COLLECTION + RECOMMENDED ITINERARIES ── */}
+            {/* ── OVERVIEW B + C: DAILY TOURS (Non-DN) OR GOLF + RECOMMENDED ITINERARIES (DN) ── */}
+            {!isDaNang && (() => {
+              const dailyList = filterProductsByCategory(rawItems, 'experiences');
+              if (!dailyList.length) return null;
+              return (
+                <section className="dch-section dch-section--curated" aria-label={isKorean ? '데이투어' : 'Daily Tour'}>
+                  <div className="dch-container">
+                    <div className="dch-section-head">
+                      <div>
+                        <span className="dch-eyebrow">
+                          02 · {isKorean ? 'SIGNATURE DAILY TOURS' : 'DAILY TOUR CHỦ ĐẠO'}
+                        </span>
+                        <h2 className="dch-section-title">
+                          {isKorean ? `${destName} 인기 데이투어 & 체험` : `Daily Tour & Trải nghiệm tại ${destName}`}
+                        </h2>
+                      </div>
+                      <button
+                        type="button"
+                        className="dch-link-all"
+                        onClick={() => handleSelectCategory('experiences')}
+                      >
+                        <span>{isKorean ? '데이투어 전체 보기' : 'Xem tất cả Daily Tour'}</span>
+                        <ArrowRight size={16} aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="dch-card-grid dch-card-grid--4">
+                      {dailyList.map((item) => (
+                        <HubEditorialCard key={item.id} product={item} locale={locale} />
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              );
+            })()}
+
+            {isDaNang && (
             <section
               id="itinerary"
               className="dch-section dch-section--golf-itin"
@@ -765,7 +812,7 @@ const DestinationCommerceHub = ({
                           02 · {isKorean ? 'SIGNATURE GOLF COLLECTION' : 'BỘ SƯU TẬP GOLF'}
                         </span>
                         <h2 className="dch-section-title dch-section-title--md">
-                          {isKorean ? '다낭 프리미엄 골프' : 'Golf đẳng cấp tại Đà Nẵng'}
+                          {isKorean ? `${destName} 프리미엄 골프` : `Golf đẳng cấp tại ${destName}`}
                         </h2>
                       </div>
                       <button
@@ -886,6 +933,7 @@ const DestinationCommerceHub = ({
                 </div>
               </div>
             </section>
+            )}
 
             {/* ── OVERVIEW D: CURATED SERVICE COLLECTIONS (Strictly Grouped by Real Status) ── */}
             <section
@@ -896,13 +944,48 @@ const DestinationCommerceHub = ({
                 <div className="dch-section-head">
                   <div>
                     <span className="dch-eyebrow">
-                      04 · {isKorean ? 'CURATED SERVICE COLLECTIONS' : 'BỘ SƯU TẬP DỊCH VỤ TUYỂN CHỌN'}
+                      {isDaNang ? '04' : '03'} · {isKorean ? 'CURATED SERVICE COLLECTIONS' : 'BỘ SƯU TẬP DỊCH VỤ TUYỂN CHỌN'}
                     </span>
                     <h2 id="dch-curated-title" className="dch-section-title">
-                      {isKorean ? '여행을 완성하는 다낭 서비스' : 'Hoàn thiện chuyến đi Đà Nẵng của bạn'}
+                      {isKorean ? `여행을 완성하는 ${destName} 서비스` : `Hoàn thiện chuyến đi ${destName} của bạn`}
                     </h2>
                   </div>
                 </div>
+
+                {/* Non-Da Nang Golf Collection (only when real golf items exist) */}
+                {!isDaNang && (() => {
+                  const golfList = filterProductsByCategory(rawItems, 'golf');
+                  if (!golfList.length) return null;
+                  return (
+                    <div className="dch-collection-group">
+                      <div className="dch-group-bar">
+                        <div>
+                          <h3 className="dch-sub-heading">
+                            {isKorean ? `${destName} 골프 패키지` : `Golf tại ${destName}`}
+                          </h3>
+                          <p className="dch-sub-desc">
+                            {isKorean
+                              ? '실제 공개 중인 골프 코스와 라운드 옵션입니다.'
+                              : 'Các sân Golf đang mở công khai tại Phú Quốc.'}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          className="dch-link-all"
+                          onClick={() => handleSelectCategory('golf')}
+                        >
+                          <span>{isKorean ? '골프 전체' : 'Xem tất cả Golf'}</span>
+                          <ArrowRight size={15} aria-hidden="true" />
+                        </button>
+                      </div>
+                      <div className="dch-card-grid dch-card-grid--3">
+                        {golfList.map((item) => (
+                          <HubEditorialCard key={item.id} product={item} locale={locale} />
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* D1. Live Inquiry Tickets, Dining & Spa Vouchers */}
                 {partitioned.activeTicketsAndVouchers.length > 0 && (
@@ -993,14 +1076,16 @@ const DestinationCommerceHub = ({
                       <div>
                         <div className="dch-group-title-row">
                           <h3 className="dch-sub-heading">
-                            {isKorean ? '다낭 호텔 · 리조트 · 풀빌라' : 'Lưu trú tuyển chọn tại Đà Nẵng'}
+                            {isKorean ? `${destName} 호텔 · 리조트 · 풀빌라` : `Lưu trú tuyển chọn tại ${destName}`}
                           </h3>
+                          {isDaNang && (
                           <span className="dch-badge dch-badge--closed">
                             <Info size={12} aria-hidden="true" />
                             <span>
                               {isKorean ? '열람 전용 · 예약 오픈 준비 중' : 'Minh họa · Chưa mở bán trực tuyến'}
                             </span>
                           </span>
+                          )}
                         </div>
                         <p className="dch-sub-desc">
                           {isKorean
@@ -1033,8 +1118,8 @@ const DestinationCommerceHub = ({
                   </div>
                 )}
 
-                {/* D4. Daily Tours & Cruises Preview Collection (Illustrative / Closed Separated) */}
-                {partitioned.experiencesAndCruises.length > 0 && (
+                {/* D4. Daily Tours & Cruises Preview Collection (Da Nang only; non-DN renders Daily Tours above in Section 02) */}
+                {isDaNang && partitioned.experiencesAndCruises.length > 0 && (
                   <div className="dch-collection-group dch-collection-group--preview">
                     <div className="dch-group-bar">
                       <div>
@@ -1082,7 +1167,8 @@ const DestinationCommerceHub = ({
               </div>
             </section>
 
-            {/* ── COMPACT TRIP DESIGNER (Preserved Business Foundation) ── */}
+            {/* ── COMPACT TRIP DESIGNER (Da Nang Preserved Business Foundation) ── */}
+            {isDaNang && (
             <section id="trip-builder" className="dch-trip-builder-host">
               <ErrorBoundary isolated>
                 <Suspense fallback={<div style={{ minHeight: '420px', background: '#081526' }} aria-busy="true" />}>
@@ -1091,6 +1177,7 @@ const DestinationCommerceHub = ({
                 </Suspense>
               </ErrorBoundary>
             </section>
+            )}
 
             {/* ── CLOSING CONCIERGE CTA (Preserved Business Foundation) ── */}
             <ErrorBoundary isolated>
@@ -1132,20 +1219,93 @@ const DestinationCommerceHub = ({
             </div>
 
             {/* Category-Specific Existing Explorer Integrations (Zero dead tabs) */}
-            {activeCategory === 'private-tours' && (
+            {!isDaNang && (() => {
+              const baseItems = filterProductsByCategory(rawItems, activeCategory);
+              const sorted = [...baseItems].sort((a, b) => {
+                if (sortMode === 'recommended') return 0;
+                const pa = typeof a?.price?.amount === 'number' ? a.price.amount : null;
+                const pb = typeof b?.price?.amount === 'number' ? b.price.amount : null;
+                if (pa === null && pb === null) return 0;
+                if (pa === null) return 1;
+                if (pb === null) return -1;
+                return sortMode === 'price-asc' ? pa - pb : pb - pa;
+              });
+              return (
+                <div className="dch-explorer-body">
+                  <div className="dch-container dch-explorer-canonical-block">
+                    <div className="dch-group-bar" style={{ alignItems: 'center' }}>
+                      <p className="dch-sub-desc" style={{ margin: 0 }}>
+                        {isKorean
+                          ? `표시 중인 상품 ${sorted.length}개`
+                          : `Hiển thị ${sorted.length} sản phẩm`}
+                      </p>
+                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                        <span>{isKorean ? '정렬' : 'Sắp xếp'}</span>
+                        <select
+                          value={sortMode}
+                          onChange={(e) => setSortMode(e.target.value)}
+                          style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid rgba(16,34,56,0.2)', background: '#fff', fontFamily: 'inherit' }}
+                        >
+                          <option value="recommended">{isKorean ? '추천순' : 'Đề xuất'}</option>
+                          <option value="price-asc">{isKorean ? '낮은 가격순' : 'Giá thấp → cao'}</option>
+                          <option value="price-desc">{isKorean ? '높은 가격순' : 'Giá cao → thấp'}</option>
+                        </select>
+                      </label>
+                    </div>
+                    {catalogLoading ? (
+                      <div className="dch-card-grid dch-card-grid--3" aria-busy="true">
+                        <div className="dch-skeleton-box" style={{ height: 340 }} />
+                        <div className="dch-skeleton-box" style={{ height: 340 }} />
+                        <div className="dch-skeleton-box" style={{ height: 340 }} />
+                      </div>
+                    ) : sorted.length === 0 ? (
+                      <div className="dch-empty-box">
+                        <p>
+                          {isKorean
+                            ? `현재 ${destName}의 이 카테고리에 공개된 상품이 없습니다. 1:1 맞춤 상담을 요청해 보세요.`
+                            : `Hiện chưa có sản phẩm mở công khai trong danh mục này tại ${destName}. Liên hệ chuyên viên để nhận tư vấn riêng 1:1.`}
+                        </p>
+                        <button
+                          type="button"
+                          className="dch-btn dch-btn--primary"
+                          onClick={() =>
+                            onOpenConsultModal?.({
+                              destinationId: config.destinationId,
+                              source: `${config.destinationId}-cat-empty-${activeCategory}`,
+                              notes: activeCategoryMeta?.label?.[locale],
+                            })
+                          }
+                        >
+                          <MessageCircle size={16} aria-hidden="true" />
+                          <span>{isKorean ? '1:1 맞춤 상담 요청' : 'Nhận tư vấn riêng 1:1'}</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="dch-card-grid dch-card-grid--3">
+                        {sorted.map((item) => (
+                          <HubEditorialCard key={item.id} product={item} locale={locale} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {isDaNang && activeCategory === 'private-tours' && (
               <div className="dch-explorer-body">
                 <DaNangCommerceSectionSlot slot="privatePackages" />
               </div>
             )}
 
-            {activeCategory === 'accommodation' && (
+            {isDaNang && activeCategory === 'accommodation' && (
               <div className="dch-explorer-body">
                 {partitioned.accommodation.length > 0 && (
                   <div className="dch-container dch-explorer-canonical-block">
                     <div className="dch-group-bar">
                       <div>
                         <h3 className="dch-sub-heading">
-                          {isKorean ? '다낭 카탈로그 숙소 · 객실 탐색' : 'Danh mục lưu trú Đà Nẵng & Khám phá hạng phòng'}
+                          {isKorean ? `${destName} 카탈로그 숙소 · 객실 탐색` : `Danh mục lưu trú ${destName} & Khám phá hạng phòng`}
                         </h3>
                         <p className="dch-sub-desc">
                           {isKorean
@@ -1181,13 +1341,13 @@ const DestinationCommerceHub = ({
               </div>
             )}
 
-            {activeCategory === 'experiences' && (
+            {isDaNang && activeCategory === 'experiences' && (
               <div className="dch-explorer-body">
                 <DaNangCommerceSectionSlot slot="dailyTours" />
               </div>
             )}
 
-            {activeCategory === 'golf' && (
+            {isDaNang && activeCategory === 'golf' && (
               <div className="dch-explorer-body">
                 <div className="dch-container dch-explorer-canonical-block">
                   {(() => {
@@ -1199,7 +1359,7 @@ const DestinationCommerceHub = ({
                         {openGolf.length > 0 && (
                           <div className="dch-collection-group">
                             <h3 className="dch-sub-heading">
-                              {isKorean ? '오픈된 다낭 골프 코스' : 'Sân Golf đang mở bán tại Đà Nẵng'}
+                              {isKorean ? `오픈된 ${destName} 골프 코스` : `Sân Golf đang mở bán tại ${destName}`}
                             </h3>
                             <div className="dch-card-grid dch-card-grid--3">
                               {openGolf.map((item) => (
@@ -1245,13 +1405,13 @@ const DestinationCommerceHub = ({
               </div>
             )}
 
-            {activeCategory === 'tickets-vouchers' && (
+            {isDaNang && activeCategory === 'tickets-vouchers' && (
               <div className="dch-explorer-body">
                 <DaNangCommerceSectionSlot slot="vouchers" />
               </div>
             )}
 
-            {activeCategory === 'essentials' && (
+            {isDaNang && activeCategory === 'essentials' && (
               <div className="dch-explorer-body">
                 <DaNangCommerceSectionSlot slot="essentials" />
               </div>

@@ -34,6 +34,16 @@ export const HASH_TO_HUB_CATEGORY = Object.freeze({
   golf: 'golf',
   vouchers: 'tickets-vouchers',
   essentials: 'essentials',
+  'pq-cat-private-tours': 'private-tours',
+  'pq-cat-accommodation': 'accommodation',
+  'pq-cat-experiences': 'experiences',
+  'pq-cat-golf': 'golf',
+  'pq-cat-attraction-tickets': 'tickets-vouchers',
+  'pq-cat-dining': 'tickets-vouchers',
+  'pq-cat-spa-wellness': 'tickets-vouchers',
+  'pq-cat-private-transport': 'essentials',
+  'pq-cat-local-guides': 'essentials',
+  'pq-cat-cruises': 'experiences',
 });
 
 export const DA_NANG_COMMERCE_HUB_CONFIG = Object.freeze({

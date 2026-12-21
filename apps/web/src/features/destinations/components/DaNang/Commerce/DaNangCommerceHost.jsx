@@ -63,6 +63,7 @@ const DaNangCommerceHost = ({
   repository,
   visibilityContext: visibilityContextOverride,
   entryRoute = '/destinations/da-nang',
+  destinationId = 'da-nang',
 }) => {
   const { language } = useLanguage();
   const { openNewConsultation } = useConsultation();
@@ -76,11 +77,11 @@ const DaNangCommerceHost = ({
   const openConsultRef = useRef(openConsultHandler);
   openConsultRef.current = openConsultHandler;
 
-  // Fetch live Da Nang products from official Catalog API unless a test repository is injected
+  // Fetch live destination products from official Catalog API unless a test repository is injected
   const catalogRequest = useCatalog(
-    repository ? null : catalogPaths.products({ destination: 'da-nang', privateTourPlacement: 'destination', limit: '50' })
+    repository ? null : catalogPaths.products({ destination: destinationId, privateTourPlacement: 'destination', limit: '50' })
   );
-  const preview = useApprovedCatalogPreview(repository ? null : '/destinations/da-nang');
+  const preview = useApprovedCatalogPreview(repository ? null : `/destinations/${destinationId}`);
   const previewItems = useMemo(() => Array.isArray(preview?.data?.items)
     ? preview.data.items.map(item => ({ ...item, previewHref: previewProductHref(item.id) }))
     : emptyItems, [preview]);
@@ -99,8 +100,8 @@ const DaNangCommerceHost = ({
   }, [catalogRequest.data, previewItems]);
 
   const liveRepository = useMemo(
-    () => createLiveCatalogRepository('da-nang', rawCatalogItems),
-    [rawCatalogItems]
+    () => createLiveCatalogRepository(destinationId, rawCatalogItems),
+    [destinationId, rawCatalogItems]
   );
 
   const activeRepository = repository || liveRepository;
@@ -150,14 +151,14 @@ const DaNangCommerceHost = ({
   const handleRequestCollectionInquiry = useCallback(
     (meta = {}) => {
       const inquiryOptions = buildCollectionInquiryOptions({
-        destinationId: meta.destinationId || 'da-nang',
+        destinationId: meta.destinationId || destinationId,
         category: meta.category,
         locale: langRef.current,
       });
 
       triggerConsultation(inquiryOptions, meta?.triggerElement || null);
     },
-    [triggerConsultation]
+    [destinationId, triggerConsultation]
   );
 
   // Keep downstream GSAP ScrollTrigger pin offsets synchronized if any Commerce section resizes

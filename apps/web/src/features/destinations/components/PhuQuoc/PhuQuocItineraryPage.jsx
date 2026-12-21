@@ -1,57 +1,64 @@
-import React, { Suspense } from 'react';
+import React, { lazy } from 'react';
+import ErrorBoundary from '../../../../components/common/ErrorBoundary/ErrorBoundary';
 import DestinationHeader from '../DestinationHeader/DestinationHeader';
-import {
-  lazyWithRetry,
-  SectionErrorBoundary,
-  SmartLoadingShell,
-} from '../../../../core/performance';
+import DaNangCommerceHost, {
+  DaNangCommerceOverlay,
+} from '../DaNang/Commerce/DaNangCommerceHost';
+import ViewportLazySection from '../DaNang/ViewportLazySection';
+import DestinationCommerceHub from '../CommerceHub/DestinationCommerceHub';
+import { PHU_QUOC_COMMERCE_HUB_CONFIG } from '../CommerceHub/phu-quoc.commerce-hub.config';
 
-const PhuQuocCatalog = lazyWithRetry(() => import('../../PhuQuocCatalog'));
-const SharedSignatureBrandEnding = lazyWithRetry(
-  () => import('../BrandEnding/SharedSignatureBrandEnding')
-);
+// Preserve Shared Editorial Footer on Commerce routes (matching Da Nang canonical standard)
+const SharedFooter = lazy(() => import('../../../../components/layout/Footer/Footer'));
 
 /**
- * WEB-PQ-01 — Phu Quoc Services Route (`/destinations/phu-quoc/itinerary`)
+ * WEB-PQ — Phu Quoc Service Discovery Hub (`/destinations/phu-quoc/itinerary`)
  *
- * Preserves the existing live canonical `PhuQuocCatalog` (zero fake commercial data)
- * behind the unified Shared `DestinationHeader` so "Khám phá dịch vụ" works end-to-end
- * with real published Phu Quoc tours, resorts, and golf products.
+ * Uses the exact same Shared `DestinationCommerceHub` UI/UX foundation as Da Nang:
+ * - Preserved Shared DestinationHeader (`Khám phá dịch vụ` active)
+ * - Compact Luxury Commerce Hero + Live Search + Quick-Search Chips (Phu Quoc media & copy)
+ * - Signature 6-Category Horizontal Image Navigation + Sticky Service Navigation
+ * - Live canonical PostgreSQL Catalog API (`destination=phu-quoc&privateTourPlacement=destination`)
+ * - Shared Product Card V2.1 (`PremiumProductCard`) with Admin tier sync, hover preview, +N tags, KO->KRW / VI->VND
+ * - Zero Da Nang backfill, zero fake products, honest empty states with shared 1:1 Consultation CTA
+ * - Preserved Shared Editorial Footer & Isolated Quick Preview Overlay
  */
 const PhuQuocItineraryPage = ({ destination, onOpenConsultModal }) => {
-  const locale = destination?.locale === 'vi' ? 'vi' : 'ko';
-  const title = locale === 'ko' ? destination?.nameKr || '푸꾸옥' : destination?.nameVi || 'Phú Quốc';
-
   return (
-    <div
-      className="dest-engine dest-engine-itinerary dest-theme-phu-quoc"
-      data-destination-mode="itinerary"
-      data-destination="phu-quoc"
+    <DaNangCommerceHost
+      destinationId="phu-quoc"
+      onOpenConsultModal={onOpenConsultModal}
+      entryRoute="/destinations/phu-quoc/itinerary"
     >
-      <DestinationHeader destination={destination} onOpenConsultModal={onOpenConsultModal} />
+      <div
+        className={`dest-engine dest-engine-itinerary dest-theme-${destination?.id || 'phu-quoc'}`}
+        data-destination-mode="itinerary"
+        data-destination="phu-quoc"
+      >
+        <DestinationHeader destination={destination} onOpenConsultModal={onOpenConsultModal} />
 
-      <div style={{ paddingTop: '72px' }}>
-        <SectionErrorBoundary sectionName="Phu Quoc Catalog">
-          <Suspense fallback={<SmartLoadingShell variant="local" />}>
-            <PhuQuocCatalog locale={locale} title={title} />
-          </Suspense>
-        </SectionErrorBoundary>
+        <ErrorBoundary isolated>
+          <DestinationCommerceHub
+            destination={destination}
+            config={PHU_QUOC_COMMERCE_HUB_CONFIG}
+            onOpenConsultModal={onOpenConsultModal}
+          />
+        </ErrorBoundary>
+
+        <ErrorBoundary isolated>
+          <ViewportLazySection
+            id="footer"
+            minHeight="360px"
+            background="#040d1b"
+            rootMargin="300px 0px"
+          >
+            <SharedFooter onOpenQuoteModal={onOpenConsultModal} />
+          </ViewportLazySection>
+        </ErrorBoundary>
+
+        <DaNangCommerceOverlay />
       </div>
-
-      <SectionErrorBoundary sectionName="Brand Ending">
-        <Suspense
-          fallback={
-            <section
-              id="final-cta"
-              style={{ minHeight: '85vh', background: '#051122' }}
-              aria-busy="true"
-            />
-          }
-        >
-          <SharedSignatureBrandEnding id="final-cta" />
-        </Suspense>
-      </SectionErrorBoundary>
-    </div>
+    </DaNangCommerceHost>
   );
 };
 
