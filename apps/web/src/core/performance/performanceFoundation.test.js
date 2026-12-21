@@ -3,7 +3,27 @@ import assert from 'node:assert/strict';
 import {
   RENDERING_TIERS,
   classifyRenderingTier,
+  computeOptimalCanvasSize,
+  reassessWebGLCapability,
+  requestSafeRecovery,
 } from './AdaptiveRenderingEngine.js';
+import {
+  CINEMATIC_PROFILES,
+  getResponsiveCinematicProfile,
+} from './ResponsiveCinematicContract.js';
+import {
+  RENDERER_KINDS,
+  resolveUniversalRenderer,
+  createRendererFailoverController,
+} from './UniversalRendererContract.js';
+import {
+  INPUT_MODES,
+  getUniversalInputState,
+  reportInputMode,
+  subscribeUniversalInput,
+  resetUniversalInputForTest,
+  getNormalizedPointerCoords,
+} from './UniversalInputContract.js';
 import {
   READINESS_STATES,
   createReadinessTracker,
@@ -322,8 +342,143 @@ test('AdaptiveRenderingEngine distinguishes flagship mobile (BALANCED) from weak
     viewportWidth: 390,
   });
   assert.equal(budgetPhone.tier, RENDERING_TIERS.LITE);
+  assert.equal(budgetPhone.isLite, true);
   assert.equal(budgetPhone.canUseWebGL, false);
-  assert.equal(budgetPhone.canUseAtmosphericCanvas, false);
+  // WEB-PERF-07: Lightweight 2D atmospheric canvas stays active at 24fps on LITE (ONLY reducedMotion disables it)
+  assert.equal(budgetPhone.canUseAtmosphericCanvas, true);
+  assert.equal(budgetPhone.canvasTargetFps, 24);
+});
+
+test('computeOptimalCanvasSize caps 4K, 5120x1440 Ultrawide, and high-DPR canvas budgets while preserving aspect ratio', () => {
+  const fhd = computeOptimalCanvasSize(1920, 1080, { devicePixelRatio: 1, maxDpr: 1.5, maxPixels: 2_400_000 });
+  assert.equal(fhd.width, 1920);
+  assert.equal(fhd.height, 1080);
+
+  const uhd4k = computeOptimalCanvasSize(3840, 2160, { devicePixelRatio: 1.5, maxDpr: 1.5, maxPixels: 2_400_000 });
+  assert.ok(uhd4k.width * uhd4k.height <= 2_450_000, `4K canvas exceeded budget: ${uhd4k.width}x${uhd4k.height}`);
+  assert.ok(Math.abs(uhd4k.width / uhd4k.height - 16 / 9) < 0.02);
+
+  const superUltrawide = computeOptimalCanvasSize(5120, 1440, { devicePixelRatio: 1.5, maxDpr: 1.5, maxPixels: 2_400_000, maxSide: 2560 });
+  assert.ok(superUltrawide.width <= 2560);
+  assert.ok(superUltrawide.width * superUltrawide.height <= 2_450_000);
+  assert.ok(Math.abs(superUltrawide.width / superUltrawide.height - 32 / 9) < 0.02);
+});
+
+test('ResponsiveCinematicContract never disables animations on any viewport size (ONLY reducedMotion)', () => {
+  const cases = [
+    { w: 2560, h: 1440, expected: CINEMATIC_PROFILES.DESKTOP },
+    { w: 1024, h: 768, expected: CINEMATIC_PROFILES.TABLET },
+    { w: 768, h: 1024, expected: CINEMATIC_PROFILES.TABLET },
+    { w: 390, h: 844, expected: CINEMATIC_PROFILES.MOBILE_PORTRAIT },
+    { w: 320, h: 568, expected: CINEMATIC_PROFILES.MOBILE_PORTRAIT },
+    { w: 844, h: 390, expected: CINEMATIC_PROFILES.MOBILE_LANDSCAPE },
+    { w: 568, h: 320, expected: CINEMATIC_PROFILES.MOBILE_LANDSCAPE },
+  ];
+  for (const c of cases) {
+    const p = getResponsiveCinematicProfile({ width: c.w, height: c.h, reducedMotion: false });
+    assert.equal(p.profile, c.expected);
+    assert.equal(p.useStaticFallback, false, `Viewport ${c.w}x${c.h} must NEVER use static fallback`);
+    assert.ok(p.scalePinVh(500, 200) >= 200);
+  }
+  const reduced = getResponsiveCinematicProfile({ width: 1920, height: 1080, reducedMotion: true });
+  assert.equal(reduced.useStaticFallback, true);
+  assert.equal(typeof reassessWebGLCapability, 'function');
+  assert.equal(typeof requestSafeRecovery, 'function');
+});
+
+test('UniversalRendererContract never falls back to STATIC for WebGL loss/absence (ONLY reducedMotion)', () => {
+  const highWebgl = resolveUniversalRenderer({ canUseWebGL: true, canUseAtmosphericCanvas: true, reducedMotion: false });
+  assert.equal(highWebgl.kind, RENDERER_KINDS.WEBGL);
+  assert.equal(highWebgl.isFallback, false);
+
+  const noWebgl = resolveUniversalRenderer({ canUseWebGL: false, canUseAtmosphericCanvas: true, reducedMotion: false });
+  assert.equal(noWebgl.kind, RENDERER_KINDS.CANVAS_2D);
+  assert.equal(noWebgl.isFallback, true);
+  assert.equal(noWebgl.reason, 'webgl-unavailable');
+
+  const lost = resolveUniversalRenderer({ canUseWebGL: true, canUseAtmosphericCanvas: true, contextLost: true });
+  assert.equal(lost.kind, RENDERER_KINDS.CANVAS_2D);
+  assert.equal(lost.reason, 'webgl-context-lost');
+
+  const noCanvas = resolveUniversalRenderer({ canUseWebGL: false, canUseAtmosphericCanvas: false });
+  assert.equal(noCanvas.kind, RENDERER_KINDS.CSS_GPU);
+
+  const reduced = resolveUniversalRenderer({ canUseWebGL: true, canUseAtmosphericCanvas: true, reducedMotion: true });
+  assert.equal(reduced.kind, RENDERER_KINDS.STATIC);
+  assert.equal(reduced.reason, 'prefers-reduced-motion');
+
+  // Hysteresis failover & progress preservation
+  let fakeNow = 1000;
+  const changes = [];
+  const ctrl = createRendererFailoverController({
+    ownerId: 'test-stage',
+    cooldownMs: 12000,
+    nowFn: () => fakeNow,
+    onChange: (next, saved) => changes.push({ next, saved }),
+  });
+
+  const caps = { canUseWebGL: true, canUseAtmosphericCanvas: true, reducedMotion: false };
+  assert.equal(ctrl.resolve(caps).kind, RENDERER_KINDS.WEBGL);
+
+  const afterLoss = ctrl.reportContextLost({ activeIndex: 3, progress: 0.42, zoom: 1.02 }, caps);
+  assert.equal(afterLoss.kind, RENDERER_KINDS.CANVAS_2D);
+  assert.equal(ctrl.getSavedProgress().activeIndex, 3);
+  assert.equal(ctrl.getSavedProgress().progress, 0.42);
+  assert.equal(ctrl.isDegraded(), true);
+
+  // Recovery blocked during cooldown (prevents flicker)
+  fakeNow = 5000;
+  assert.equal(ctrl.tryRecoverPrimary(caps).kind, RENDERER_KINDS.CANVAS_2D);
+
+  // Recovery allowed after cooldown elapses
+  fakeNow = 15000;
+  assert.equal(ctrl.tryRecoverPrimary(caps).kind, RENDERER_KINDS.WEBGL);
+  assert.equal(ctrl.isDegraded(), false);
+  assert.equal(changes.length, 2);
+});
+
+test('UniversalInputContract tracks live Hybrid Mouse <-> Touch <-> Keyboard switching without resets', () => {
+  resetUniversalInputForTest();
+  const initial = getUniversalInputState();
+  assert.equal(initial.activeInputMode, INPUT_MODES.MOUSE);
+  assert.equal(initial.modeSwitchCount, 0);
+
+  const history = [];
+  const unsub = subscribeUniversalInput((s) => history.push(s.activeInputMode));
+
+  const afterTouch = reportInputMode(INPUT_MODES.TOUCH);
+  assert.equal(afterTouch.activeInputMode, INPUT_MODES.TOUCH);
+  assert.equal(afterTouch.isHybridCapable, true);
+  assert.equal(afterTouch.modeSwitchCount, 1);
+
+  const afterKb = reportInputMode(INPUT_MODES.KEYBOARD);
+  assert.equal(afterKb.activeInputMode, INPUT_MODES.KEYBOARD);
+  assert.equal(afterKb.modeSwitchCount, 2);
+
+  const backMouse = reportInputMode(INPUT_MODES.MOUSE);
+  assert.equal(backMouse.activeInputMode, INPUT_MODES.MOUSE);
+  assert.equal(backMouse.modeSwitchCount, 3);
+  assert.deepEqual(history, ['touch', 'keyboard', 'mouse']);
+  unsub();
+
+  const coords = getNormalizedPointerCoords(
+    { getBoundingClientRect: () => ({ left: 100, top: 50, width: 200, height: 100 }) },
+    200,
+    100
+  );
+  assert.equal(coords.px, 0.5);
+  assert.equal(coords.py, 0.5);
+  assert.equal(coords.nx, 0);
+  assert.equal(coords.ny, 0);
+  resetUniversalInputForTest();
+});
+
+test('AdaptiveRenderingEngine bidirectional FPS recovery prevents permanent downgrade', () => {
+  // Verify requestSafeRecovery returns a valid capability state with non-reduced-motion canvas & smooth scroll active
+  const state = requestSafeRecovery();
+  assert.ok(state && typeof state.tier === 'string');
+  assert.equal(state.canUseAtmosphericCanvas, !state.reducedMotion);
+  assert.equal(state.useSmoothScroll, !state.reducedMotion);
 });
 
 test('responsiveMedia builds srcSet, selects viewport variants, and enforces Hero vs below-fold priority', () => {
@@ -339,7 +494,7 @@ test('responsiveMedia builds srcSet, selects viewport variants, and enforces Her
 
   const heroProps = getResponsiveImageProps(heroSrc, { preset: 'hero', priority: true });
   assert.equal(heroProps.loading, 'eager');
-  assert.equal(heroProps.fetchPriority, 'high');
+  assert.equal(heroProps.fetchpriority, 'high');
   assert.equal(heroProps.width, 1344);
   assert.equal(heroProps.height, 756);
 
@@ -349,7 +504,7 @@ test('responsiveMedia builds srcSet, selects viewport variants, and enforces Her
   });
   assert.equal(cardProps.loading, 'lazy');
   assert.equal(cardProps.decoding, 'async');
-  assert.equal(cardProps.fetchPriority, undefined);
+  assert.equal(cardProps.fetchpriority, undefined);
   assert.ok(cardProps.src.includes('480w'));
   assert.ok(cardProps.srcSet.includes('1x') && cardProps.srcSet.includes('2x'));
   assert.equal(cardProps.sizes, undefined);

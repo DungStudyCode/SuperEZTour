@@ -1,22 +1,29 @@
-import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDown } from 'lucide-react';
+import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import {
   getResponsiveImageProps,
   releaseResponsiveImageListeners,
   useRenderingTier,
+  useResponsiveCinematicProfile,
 } from '../../../../core/performance';
 import { getLenis } from '../../../../utils/lenisManager';
+import SignaturePostcardDetail from './SignaturePostcardDetail';
+import {
+  CHAPTER_SCROLL_TARGETS,
+  computeStagePositions,
+  getActiveChapterIndex,
+  getInteractivePostcardIndices,
+  getNavigablePostcardIds,
+  getTimelinePhase,
+} from './islandPostcardsModel';
 import './SignatureIslandPostcards.css';
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Target progress points where each chapter holds center spotlight cleanly
-const CHAPTER_SCROLL_TARGETS = Object.freeze([0.2, 0.4, 0.6, 0.8]);
-
-// Exact curved SVG journey path coordinates for the 4 chapter nodes (viewBox 0 0 1000 72)
-const JOURNEY_SVG_PATH = 'M 70 44 C 210 12, 310 64, 360 36 S 560 12, 640 38 S 820 62, 930 30';
+// Curved SVG journey path coordinates for the 4 chapter waypoints (viewBox 0 0 1000 62)
+const JOURNEY_SVG_PATH = 'M 70 38 C 210 10, 310 54, 360 32 S 560 10, 640 34 S 820 54, 930 26';
 const NODE_FRACTIONS = Object.freeze([0.0, 0.333, 0.666, 1.0]);
 
 /**
@@ -79,20 +86,21 @@ function PostcardStampIcon({ id }) {
 }
 
 /**
- * WEB-PQ-02 · SC02 — The Pearl Island · Signature Island Postcards
+ * WEB-PQ-02-REFINE · SC02 — The Pearl Island · Interactive Signature Island Postcards
  *
- * Cinematic Postcard Gallery choreography controlled by GSAP ScrollTrigger:
- *  00–10%: Editorial header & 4 postcards fan gracefully into the sunlit gallery
- *  10–30%: 01. The Pearl Island expands center-stage with side postcards flanking left/right
- *  30–50%: 02. Island Rhythm sweeps into center spotlight via vertical curtain mask
- *  50–70%: 03. Slow Island Living sweeps into center spotlight via diagonal editorial mask
- *  70–90%: 04. Golden Moments sweeps into center spotlight with warm Sunset Gold horizon glow
- *  90–100%: All 4 postcards converge into a complete museum-grade 4-postcard collection
+ * Interactive cinematic postcard storytelling controlled by GSAP ScrollTrigger:
+ *  00–10%: Editorial header & 4 postcards fan sequentially (01 -> 02 -> 03 -> 04) into sunlit gallery
+ *  10–30%: 01. The Pearl Island spotlight + flanking preview cards
+ *  30–50%: 02. Island Rhythm curtain reveal
+ *  50–70%: 03. Slow Island Living diagonal editorial reveal
+ *  70–86%: 04. Golden Moments sunlit horizon reveal
+ *  86–100%: All 4 postcards converge into enlarged museum-grade Signature Collection
  *
- * Synchronized curved SVG journey path with continuously gliding Sunset Gold anchor pearl.
- * Supports both scroll scrubbing (forward/reverse) and direct click navigation.
- * Adaptive Rendering: HIGH (full parallax + 580vh), BALANCED (460vh lighter motion),
- * LITE / reducedMotion (static sunlit editorial + interactive switcher + 4-postcard grid, 0 CLS).
+ * Full-Timeline Interaction:
+ * - Every visibly revealed postcard with a safe hit target opens its shared Editorial Detail Story
+ *   at ANY point in the scroll timeline (initial reveal, individual chapters, movement, final collection, reverse scroll).
+ * - Unrevealed or off-stage cards have pointer-events disabled (zero ghost clicks).
+ * - Opening/closing uses shared-element FLIP continuity and preserves exact SC02 scroll progress.
  */
 const SignatureIslandPostcards = ({ destination }) => {
   const data = destination?.postcards;
@@ -100,11 +108,15 @@ const SignatureIslandPostcards = ({ destination }) => {
   const locale = destination?.locale === 'vi' ? 'vi' : 'ko';
 
   const { tier, reducedMotion } = useRenderingTier();
-  const isLiteStatic = reducedMotion || tier === 'LITE';
+  const { profile } = useResponsiveCinematicProfile();
+  // Pure CSS/SVG gallery needs zero WebGL — keep full interactive journey across ALL tiers; ONLY reducedMotion is static
+  const isLiteStatic = reducedMotion;
 
   const sectionRef = useRef(null);
   const headerRef = useRef(null);
+  const stageRef = useRef(null);
   const cardRefs = useRef([]);
+  const cardPaperRefs = useRef([]);
   const photoMaskRefs = useRef([]);
   const photoImgRefs = useRef([]);
   const storyRefs = useRef([]);
@@ -114,17 +126,44 @@ const SignatureIslandPostcards = ({ destination }) => {
   const pearlRef = useRef(null);
   const pearlHaloRef = useRef(null);
   const scrollTriggerRef = useRef(null);
+  const prefetchedUrlsRef = useRef(new Set());
 
   const [activeIdx, setActiveIdx] = useState(0);
   const [isCollectionPhase, setIsCollectionPhase] = useState(false);
+  const [timelinePhase, setTimelinePhase] = useState(
+    isLiteStatic ? 'final-collection' : 'initial-reveal'
+  );
+  const [interactiveMask, setInteractiveMask] = useState(
+    isLiteStatic ? '0,1,2,3' : '0'
+  );
   const [nodeCoords, setNodeCoords] = useState([
-    { x: 70, y: 44 },
-    { x: 360, y: 36 },
-    { x: 640, y: 38 },
-    { x: 930, y: 30 },
+    { x: 70, y: 38 },
+    { x: 360, y: 32 },
+    { x: 640, y: 34 },
+    { x: 930, y: 26 },
   ]);
+
+  // Shared Postcard Detail Overlay state
+  const [openDetailId, setOpenDetailId] = useState(null);
+  const [originSnapshot, setOriginSnapshot] = useState(null);
+  const [detailNavProgress, setDetailNavProgress] = useState(0);
+
   const activeIdxRef = useRef(0);
   const collectionPhaseRef = useRef(false);
+  const timelinePhaseRef = useRef(isLiteStatic ? 'final-collection' : 'initial-reveal');
+  const interactiveMaskRef = useRef(isLiteStatic ? '0,1,2,3' : '0');
+  const currentProgressRef = useRef(0);
+  const isCompactRef = useRef(typeof window !== 'undefined' ? window.innerWidth <= 900 : false);
+  const openDetailIdRef = useRef(null);
+
+  useEffect(() => {
+    openDetailIdRef.current = openDetailId;
+  }, [openDetailId]);
+
+  const interactiveSet = useMemo(
+    () => new Set(interactiveMask.split(',').filter(Boolean).map(Number)),
+    [interactiveMask]
+  );
 
   // Responsive WebP props (DPR density srcSet without Blink sizes leak)
   const cardImgProps = useMemo(
@@ -138,7 +177,35 @@ const SignatureIslandPostcards = ({ destination }) => {
     [cards]
   );
 
-  // Smoothly scroll to a specific postcard chapter (works in both pinned scroll mode & LITE mode)
+  // Predictive preloading of supporting photography ONLY when a card is active/hovered/focused in SC02
+  const prefetchCardSupportingMedia = useCallback(
+    (cardIdx) => {
+      if (typeof window === 'undefined') return;
+      const targetCard = cards[cardIdx];
+      const photos = targetCard?.detail?.supportingPhotos;
+      if (!Array.isArray(photos) || photos.length === 0) return;
+
+      for (const photo of photos) {
+        const preferredSrc =
+          window.innerWidth <= 900 && photo.media?.variants?.[768]
+            ? photo.media.variants[768]
+            : photo.media?.variants?.[1280] || photo.media?.src;
+        if (!preferredSrc || prefetchedUrlsRef.current.has(preferredSrc)) continue;
+        prefetchedUrlsRef.current.add(preferredSrc);
+        const img = new window.Image();
+        img.decoding = 'async';
+        img.src = preferredSrc;
+      }
+    },
+    [cards]
+  );
+
+  // Gently warm the currently spotlighted card's supporting photos once SC02 is mounted
+  useEffect(() => {
+    prefetchCardSupportingMedia(activeIdx);
+  }, [activeIdx, prefetchCardSupportingMedia]);
+
+  // Smoothly scroll to a specific postcard chapter (Journey Progress waypoints)
   const jumpToChapter = useCallback(
     (idx) => {
       if (isLiteStatic) {
@@ -159,20 +226,132 @@ const SignatureIslandPostcards = ({ destination }) => {
     [isLiteStatic]
   );
 
-  // Scroll to next section anchor (SC03 / SC07)
-  const scrollToNextSection = useCallback(() => {
-    const nextEl =
-      document.getElementById('season') ||
-      document.querySelector('[data-scene-controller="final-cta"]') ||
-      document.getElementById('final-cta');
-    if (!nextEl) return;
-    const lenis = getLenis();
-    if (lenis && typeof lenis.scrollTo === 'function') {
-      lenis.scrollTo(nextEl, { duration: 1.1 });
-    } else {
-      nextEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
-    }
-  }, [reducedMotion]);
+  // Scroll to next section anchor (SC03 / SC07) or verified related Discovery anchor
+  const scrollToAnchor = useCallback(
+    (selectorOrId) => {
+      const cleanId = String(selectorOrId || '').replace(/^#/, '');
+      const targetEl =
+        (cleanId && document.getElementById(cleanId)) ||
+        document.getElementById('season') ||
+        document.querySelector('[data-scene-controller="final-cta"]') ||
+        document.getElementById('final-cta');
+      if (!targetEl) return;
+      const lenis = getLenis();
+      if (lenis && typeof lenis.scrollTo === 'function') {
+        lenis.scrollTo(targetEl, { duration: 1.05 });
+      } else {
+        targetEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+      }
+    },
+    [reducedMotion]
+  );
+
+  // Open Shared Editorial Postcard Detail from ANY interactive postcard at ANY timeline phase
+  const openPostcardDetail = useCallback(
+    (idx, triggerEl = null) => {
+      // Guard against rapid repeated clicks / duplicate overlays
+      if (openDetailIdRef.current) return;
+      const targetCard = cards[idx];
+      if (!targetCard) return;
+
+      const liveProgress = scrollTriggerRef.current?.progress ?? currentProgressRef.current;
+      const allowedIndices = getInteractivePostcardIndices(liveProgress, {
+        isLiteStatic,
+        isCompact: isCompactRef.current,
+      });
+      if (!isLiteStatic && !allowedIndices.includes(idx)) {
+        return; // Ghost-click guard for unrevealed or off-stage cards
+      }
+
+      const cardEl = cardRefs.current[idx] || triggerEl;
+      const paperEl = cardPaperRefs.current[idx] || triggerEl || cardEl;
+      const rect = paperEl?.getBoundingClientRect?.() || null;
+      const rotation = cardEl ? Number(gsap.getProperty(cardEl, 'rotation')) || 0 : 0;
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+
+      prefetchCardSupportingMedia(idx);
+
+      setOriginSnapshot({
+        cardId: targetCard.id,
+        rect: rect
+          ? {
+            left: rect.left,
+            top: rect.top,
+            width: rect.width,
+            height: rect.height,
+          }
+          : null,
+        rotation,
+        scrollY,
+        progress: liveProgress,
+      });
+      setDetailNavProgress(liveProgress);
+      setOpenDetailId(targetCard.id);
+    },
+    [cards, isLiteStatic, prefetchCardSupportingMedia]
+  );
+
+  // Live return geometry callback (recalculates exact target card rect after resize / Prev / Next)
+  const getReturnGeometry = useCallback(
+    (cardId) => {
+      const idx = cards.findIndex((c) => c.id === cardId);
+      if (idx < 0) return null;
+      const cardEl = cardRefs.current[idx];
+      const paperEl = cardPaperRefs.current[idx] || cardEl;
+      if (!paperEl) return null;
+      const rect = paperEl.getBoundingClientRect();
+      if (rect.width <= 10 || rect.height <= 10) return null;
+      const rotation = cardEl ? Number(gsap.getProperty(cardEl, 'rotation')) || 0 : 0;
+      return {
+        rect: {
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: rect.height,
+        },
+        rotation,
+      };
+    },
+    [cards]
+  );
+
+  // Close Detail View cleanly & restore keyboard focus without disturbing scroll position
+  const handleCloseDetail = useCallback(
+    (closedId) => {
+      setOpenDetailId(null);
+      setOriginSnapshot(null);
+
+      window.requestAnimationFrame(() => {
+        const closedIdx = cards.findIndex((c) => c.id === closedId);
+        const focusEl =
+          (closedIdx >= 0 && cardRefs.current[closedIdx]) ||
+          cardRefs.current[activeIdxRef.current];
+        if (focusEl && focusEl.tabIndex >= 0) {
+          focusEl.focus({ preventScroll: true });
+        }
+      });
+    },
+    [cards]
+  );
+
+  const handleSelectDetailCard = useCallback(
+    (nextId) => {
+      const nextIdx = cards.findIndex((c) => c.id === nextId);
+      if (nextIdx < 0) return;
+      prefetchCardSupportingMedia(nextIdx);
+      setOpenDetailId(nextId);
+    },
+    [cards, prefetchCardSupportingMedia]
+  );
+
+  // Universal Touch / Pointer active feedback with pointercancel cleanup (GOV-10)
+  const handleCardPointerDown = useCallback((e) => {
+    e.currentTarget.dataset.inputActive = 'true';
+  }, []);
+
+  const handleCardPointerClear = useCallback((e) => {
+    delete e.currentTarget.dataset.inputActive;
+  }, []);
 
   // Master GSAP ScrollTrigger Postcard Choreography (0% -> 100%)
   useLayoutEffect(() => {
@@ -196,6 +375,10 @@ const SignatureIslandPostcards = ({ destination }) => {
     }
 
     if (isLiteStatic) {
+      interactiveMaskRef.current = '0,1,2,3';
+      setInteractiveMask('0,1,2,3');
+      timelinePhaseRef.current = 'final-collection';
+      setTimelinePhase('final-collection');
       return () => {
         releaseResponsiveImageListeners(sectionEl);
       };
@@ -203,7 +386,6 @@ const SignatureIslandPostcards = ({ destination }) => {
 
     const updateJourneyPath = (progress) => {
       if (!svgPath || totalLen <= 0) return;
-      // Map scroll 0.08 -> 0.92 across full SVG journey path 0 -> 1
       const pathP = Math.max(0, Math.min(1, (progress - 0.08) / 0.84));
       if (progressPathRef.current) {
         progressPathRef.current.style.strokeDashoffset = `${(totalLen * (1 - pathP)).toFixed(2)}`;
@@ -219,58 +401,104 @@ const SignatureIslandPostcards = ({ destination }) => {
       }
     };
 
-    const ctx = gsap.context(() => {
-      const isCompact = window.innerWidth <= 900;
-      const isBalanced = tier === 'BALANCED';
+    const syncProgressState = (p) => {
+      currentProgressRef.current = p;
+      updateJourneyPath(p);
 
-      // Geometry presets for Desktop vs Tablet/Mobile (zero overlap across all 6 viewports)
-      const POS = isCompact
-        ? {
-            center: { xPercent: 0, yPercent: 0, scale: 1, rotation: -0.4, opacity: 1, zIndex: 14 },
-            leftNear: { xPercent: -76, yPercent: 8, scale: 0.56, rotation: -6, opacity: 0.78, zIndex: 6 },
-            leftFar: { xPercent: -102, yPercent: 14, scale: 0.44, rotation: -9, opacity: 0.4, zIndex: 3 },
-            rightNear: { xPercent: 76, yPercent: 8, scale: 0.56, rotation: 6, opacity: 0.78, zIndex: 6 },
-            rightFar: { xPercent: 102, yPercent: 14, scale: 0.44, rotation: 9, opacity: 0.4, zIndex: 3 },
-            // 90–100% 2x2 collection spread on mobile/tablet (xPercent/yPercent relative to unscaled card)
-            grid: [
-              { xPercent: -27, yPercent: -28, scale: 0.46, rotation: -2.0, opacity: 1, zIndex: 10 },
-              { xPercent: 27, yPercent: -28, scale: 0.46, rotation: 1.8, opacity: 1, zIndex: 10 },
-              { xPercent: -27, yPercent: 28, scale: 0.46, rotation: 1.6, opacity: 1, zIndex: 10 },
-              { xPercent: 27, yPercent: 28, scale: 0.46, rotation: -1.8, opacity: 1, zIndex: 10 },
-            ],
-          }
-        : {
-            center: { xPercent: 0, yPercent: 0, scale: 1, rotation: -0.4, opacity: 1, zIndex: 14 },
-            leftNear: { xPercent: -84, yPercent: 7, scale: 0.56, rotation: -5.5, opacity: 0.9, zIndex: 7 },
-            leftFar: { xPercent: -116, yPercent: 14, scale: 0.44, rotation: -9, opacity: 0.58, zIndex: 4 },
-            rightNear: { xPercent: 84, yPercent: 7, scale: 0.56, rotation: 5.5, opacity: 0.9, zIndex: 7 },
-            rightFar: { xPercent: 116, yPercent: 14, scale: 0.44, rotation: 9, opacity: 0.58, zIndex: 4 },
-            // 90–100% 4-column Signature Collection spread (xPercent relative to unscaled 576px card -> 100% inside stage)
-            grid: [
-              { xPercent: -75, yPercent: 3, scale: 0.46, rotation: -2.0, opacity: 1, zIndex: 10 },
-              { xPercent: -25, yPercent: -2.5, scale: 0.46, rotation: 1.3, opacity: 1, zIndex: 11 },
-              { xPercent: 25, yPercent: 2.5, scale: 0.46, rotation: -1.3, opacity: 1, zIndex: 11 },
-              { xPercent: 75, yPercent: -3, scale: 0.46, rotation: 2.0, opacity: 1, zIndex: 10 },
-            ],
-          };
+      const inCollection = p >= 0.855;
+      if (inCollection !== collectionPhaseRef.current) {
+        collectionPhaseRef.current = inCollection;
+        setIsCollectionPhase(inCollection);
+      }
+
+      const nextIdx = getActiveChapterIndex(p);
+      if (nextIdx !== activeIdxRef.current) {
+        activeIdxRef.current = nextIdx;
+        setActiveIdx(nextIdx);
+      }
+
+      const nextPhase = getTimelinePhase(p, { isLiteStatic: false });
+      if (nextPhase !== timelinePhaseRef.current) {
+        timelinePhaseRef.current = nextPhase;
+        setTimelinePhase(nextPhase);
+      }
+
+      const nextMask = getInteractivePostcardIndices(p, {
+        isLiteStatic: false,
+        isCompact: isCompactRef.current,
+      }).join(',');
+      if (nextMask !== interactiveMaskRef.current) {
+        interactiveMaskRef.current = nextMask;
+        setInteractiveMask(nextMask);
+      }
+    };
+
+    const ctx = gsap.context(() => {
+      const stageRect = stageRef.current?.getBoundingClientRect?.();
+      const firstCardEl = cardRefs.current[0];
+      const baseCardW = firstCardEl?.offsetWidth || 600;
+      const baseCardH = firstCardEl?.offsetHeight || 400;
+
+      const POS = computeStagePositions({
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        stageWidth: stageRect?.width || Math.min(1240, window.innerWidth * 0.94),
+        stageHeight: stageRect?.height || Math.max(240, window.innerHeight * 0.44),
+        cardWidth: baseCardW,
+        cardHeight: baseCardH,
+      });
+
+      const isCompact = POS.isCompact;
+      isCompactRef.current = isCompact;
+      const isBalanced = tier === 'BALANCED';
 
       const c0 = cardRefs.current[0];
       const c1 = cardRefs.current[1];
       const c2 = cardRefs.current[2];
       const c3 = cardRefs.current[3];
 
-      // Initial Framed Entry State (00%): Header & Postcard 01 already visible (zero blank frame on deep-link!)
-      gsap.set(headerRef.current, { opacity: 1, y: 12 });
-      gsap.set(c0, { xPercent: 0, yPercent: 10, scale: 0.88, rotation: -3.5, opacity: 1, zIndex: 14 });
-      gsap.set(c1, { xPercent: 48, yPercent: 20, scale: 0.52, rotation: 7, opacity: 0.35, zIndex: 7 });
-      gsap.set(c2, { xPercent: 84, yPercent: 28, scale: 0.42, rotation: 11, opacity: 0.2, zIndex: 5 });
-      gsap.set(c3, { xPercent: -52, yPercent: 20, scale: 0.48, rotation: -8, opacity: 0.35, zIndex: 4 });
+      // Initial Framed Entry State (00%):
+      // Postcard 01 is immediately framed & interactive inside the compact stage (zero blank frame).
+      // Postcards 02, 03, 04 start tucked just inside the stage boundary and fan smoothly in (zero edge flights).
+      gsap.set(headerRef.current, { opacity: 1, y: 8 });
+      gsap.set(c0, {
+        xPercent: 0,
+        yPercent: 5,
+        scale: +(POS.center.scale * 0.92).toFixed(3),
+        rotation: -2.4,
+        opacity: 1,
+        zIndex: 14,
+      });
+      gsap.set(c1, {
+        xPercent: +(POS.rightNear.xPercent * 0.72).toFixed(2),
+        yPercent: 12,
+        scale: +(POS.rightNear.scale * 0.9).toFixed(3),
+        rotation: 5.5,
+        opacity: 0,
+        zIndex: 8,
+      });
+      gsap.set(c2, {
+        xPercent: +(POS.rightFar.xPercent * 0.86).toFixed(2),
+        yPercent: 6,
+        scale: +(POS.rightFar.scale * 0.9).toFixed(3),
+        rotation: 7.5,
+        opacity: 0,
+        zIndex: 4,
+      });
+      gsap.set(c3, {
+        xPercent: +(POS.leftNear.xPercent * 0.72).toFixed(2),
+        yPercent: 12,
+        scale: +(POS.leftNear.scale * 0.9).toFixed(3),
+        rotation: -5.5,
+        opacity: 0,
+        zIndex: 8,
+      });
 
       gsap.set(photoMaskRefs.current[0], { clipPath: 'inset(0% 0% 0% 0% round 8px)' });
       gsap.set(photoMaskRefs.current.slice(1), { clipPath: 'inset(10% 4% 10% 4% round 8px)' });
-      gsap.set(photoImgRefs.current, { scale: 1.09, yPercent: 2.5 });
-      gsap.set(storyRefs.current, { autoAlpha: 0, y: 18 });
-      gsap.set(collectionOverlayRef.current, { autoAlpha: 0, y: 18 });
+      gsap.set(photoImgRefs.current, { scale: 1.08, yPercent: 2.2 });
+      gsap.set(storyRefs.current, { autoAlpha: 0, y: 14 });
+      gsap.set(collectionOverlayRef.current, { autoAlpha: 0, y: 14 });
 
       const scrollEnd = isCompact
         ? isBalanced
@@ -286,48 +514,37 @@ const SignatureIslandPostcards = ({ destination }) => {
           start: 'top top',
           end: scrollEnd,
           pin: true,
-          scrub: 1.15,
+          scrub: 1.1,
           anticipatePin: 1,
           refreshPriority: -2,
           onUpdate: (self) => {
-            const p = self.progress;
-            updateJourneyPath(p);
-            const inCollection = p >= 0.86;
-            if (inCollection !== collectionPhaseRef.current) {
-              collectionPhaseRef.current = inCollection;
-              setIsCollectionPhase(inCollection);
-            }
-            const nextIdx = p < 0.28 ? 0 : p < 0.48 ? 1 : p < 0.68 ? 2 : 3;
-            if (nextIdx !== activeIdxRef.current) {
-              activeIdxRef.current = nextIdx;
-              setActiveIdx(nextIdx);
-            }
+            syncProgressState(self.progress);
           },
         },
       });
       scrollTriggerRef.current = tl.scrollTrigger;
 
       // ================================================================
-      // 00% -> 10%: Header Reveal & 4 Postcards Fan Into Gallery Space
+      // 00% -> 10%: Header Settle & Sequential 01 -> 02 -> 03 -> 04 Fan-In
       // ================================================================
-      tl.to(headerRef.current, { opacity: 1, y: 0, duration: 6, ease: 'power2.out' }, 0)
-        .to(c0, { ...POS.center, duration: 9, ease: 'power3.out' }, 1.5)
-        .to(c1, { ...POS.rightNear, duration: 9, ease: 'power2.out' }, 2.8)
-        .to(c2, { ...POS.rightFar, duration: 9, ease: 'power2.out' }, 4.0)
-        .to(c3, { ...POS.leftNear, duration: 9, ease: 'power2.out' }, 5.0)
+      tl.to(headerRef.current, { opacity: 1, y: 0, duration: 5.5, ease: 'power2.out' }, 0)
+        .to(c0, { ...POS.center, duration: 8.5, ease: 'power3.out' }, 1.0)
+        .to(c1, { ...POS.rightNear, duration: 7.5, ease: 'power2.out' }, 2.5)
+        .to(c2, { ...POS.rightFar, duration: 7.5, ease: 'power2.out' }, 4.5)
+        .to(c3, { ...POS.leftNear, duration: 7.5, ease: 'power2.out' }, 6.5)
         .to(
           photoMaskRefs.current[0],
-          { clipPath: 'inset(0% 0% 0% 0% round 8px)', duration: 8, ease: 'power2.out' },
-          3
+          { clipPath: 'inset(0% 0% 0% 0% round 8px)', duration: 7, ease: 'power2.out' },
+          2
         )
-        .to(photoMaskRefs.current.slice(1), { clipPath: 'inset(0% 0% 0% 0% round 8px)', duration: 7, stagger: 0.6 }, 4);
+        .to(photoMaskRefs.current.slice(1), { clipPath: 'inset(0% 0% 0% 0% round 8px)', duration: 6.5, stagger: 1.0 }, 3.5);
 
       // ================================================================
       // 10% -> 30%: Chapter 01 — The Pearl Island Spotlight + Parallax
       // ================================================================
       tl.to(storyRefs.current[0], { autoAlpha: 1, y: 0, duration: 4.5, ease: 'power2.out' }, 10)
-        .to(photoImgRefs.current[0], { scale: 1.01, yPercent: -2.5, duration: 18, ease: 'none' }, 10)
-        .to(storyRefs.current[0], { autoAlpha: 0, y: -14, duration: 3.5, ease: 'power1.in' }, 26.5);
+        .to(photoImgRefs.current[0], { scale: 1.01, yPercent: -2.2, duration: 18, ease: 'none' }, 10)
+        .to(storyRefs.current[0], { autoAlpha: 0, y: -12, duration: 3.5, ease: 'power1.in' }, 26.5);
 
       // ================================================================
       // 30% -> 50%: Chapter 02 — Island Rhythm Sweeps Center (Curtain Mask)
@@ -343,8 +560,8 @@ const SignatureIslandPostcards = ({ destination }) => {
           30.5
         )
         .to(storyRefs.current[1], { autoAlpha: 1, y: 0, duration: 4.5, ease: 'power2.out' }, 33)
-        .to(photoImgRefs.current[1], { scale: 1.01, yPercent: -2.5, duration: 16, ease: 'none' }, 32)
-        .to(storyRefs.current[1], { autoAlpha: 0, y: -14, duration: 3.5, ease: 'power1.in' }, 46.5);
+        .to(photoImgRefs.current[1], { scale: 1.01, yPercent: -2.2, duration: 16, ease: 'none' }, 32)
+        .to(storyRefs.current[1], { autoAlpha: 0, y: -12, duration: 3.5, ease: 'power1.in' }, 46.5);
 
       // ================================================================
       // 50% -> 70%: Chapter 03 — Slow Island Living Sweeps Center (Diagonal Mask)
@@ -360,8 +577,8 @@ const SignatureIslandPostcards = ({ destination }) => {
           50.5
         )
         .to(storyRefs.current[2], { autoAlpha: 1, y: 0, duration: 4.5, ease: 'power2.out' }, 53)
-        .to(photoImgRefs.current[2], { scale: 1.01, yPercent: -2.5, duration: 16, ease: 'none' }, 52)
-        .to(storyRefs.current[2], { autoAlpha: 0, y: -14, duration: 3.5, ease: 'power1.in' }, 66.5);
+        .to(photoImgRefs.current[2], { scale: 1.01, yPercent: -2.2, duration: 16, ease: 'none' }, 52)
+        .to(storyRefs.current[2], { autoAlpha: 0, y: -12, duration: 3.5, ease: 'power1.in' }, 66.5);
 
       // ================================================================
       // 70% -> 86%: Chapter 04 — Golden Moments Sweeps Center (Horizon Reveal)
@@ -377,34 +594,78 @@ const SignatureIslandPostcards = ({ destination }) => {
           69.8
         )
         .to(storyRefs.current[3], { autoAlpha: 1, y: 0, duration: 4, ease: 'power2.out' }, 72)
-        .to(photoImgRefs.current[3], { scale: 1.01, yPercent: -2.5, duration: 13, ease: 'none' }, 71)
-        .to(storyRefs.current[3], { autoAlpha: 0, y: -14, duration: 2.8, ease: 'power1.in' }, 83.2);
+        .to(photoImgRefs.current[3], { scale: 1.01, yPercent: -2.2, duration: 13, ease: 'none' }, 71)
+        .to(storyRefs.current[3], { autoAlpha: 0, y: -12, duration: 2.8, ease: 'power1.in' }, 83.2);
 
       // ================================================================
-      // 86% -> 100%: 4-Postcard Signature Collection Convergence & Hold
+      // 86% -> 100%: Enlarged 4-Postcard Signature Collection Convergence & Hold
       // ================================================================
-      tl.to(c0, { ...POS.grid[0], duration: 5.5, ease: 'power3.inOut' }, 85.8)
-        .to(c1, { ...POS.grid[1], duration: 5.5, ease: 'power3.inOut' }, 86.2)
-        .to(c2, { ...POS.grid[2], duration: 5.5, ease: 'power3.inOut' }, 86.6)
-        .to(c3, { ...POS.grid[3], duration: 5.5, ease: 'power3.inOut' }, 87.0)
-        .to(collectionOverlayRef.current, { autoAlpha: 1, y: 0, duration: 4.0, ease: 'power2.out' }, 89.2)
-        // 93.2 -> 100: Generous reading & admiration hold for all 4 converged postcards
-        .to({}, { duration: 6.8 });
+      tl.to(c0, { ...POS.grid[0], duration: 5.5, ease: 'power3.inOut' }, 85.5)
+        .to(c1, { ...POS.grid[1], duration: 5.5, ease: 'power3.inOut' }, 85.9)
+        .to(c2, { ...POS.grid[2], duration: 5.5, ease: 'power3.inOut' }, 86.3)
+        .to(c3, { ...POS.grid[3], duration: 5.5, ease: 'power3.inOut' }, 86.7)
+        .to(collectionOverlayRef.current, { autoAlpha: 1, y: 0, duration: 4.0, ease: 'power2.out' }, 88.8)
+        .to({}, { duration: 7.2 });
+
+      // Synchronize immediately after ScrollTrigger calculates live start/end so tier/profile
+      // transitions never leave interactive cards stuck at progress 0.
+      tl.scrollTrigger?.refresh();
+      syncProgressState(tl.scrollTrigger?.progress ?? currentProgressRef.current);
     }, sectionEl);
 
+    const rafSync = window.requestAnimationFrame(() => {
+      if (scrollTriggerRef.current) {
+        ScrollTrigger.update();
+        syncProgressState(scrollTriggerRef.current.progress);
+      }
+    });
+
     return () => {
+      window.cancelAnimationFrame(rafSync);
       scrollTriggerRef.current = null;
       releaseResponsiveImageListeners(sectionEl);
       ctx.revert();
     };
-  }, [cards.length, isLiteStatic, tier]);
+  }, [cards.length, isLiteStatic, profile, tier]);
+
+  // Active detail card & revealed navigable postcard IDs (bounded strictly to current timeline progress)
+  const openCard = useMemo(
+    () => (openDetailId ? cards.find((c) => c.id === openDetailId) || null : null),
+    [cards, openDetailId]
+  );
+
+  const navigableDetailIds = useMemo(() => {
+    if (!openDetailId) return [];
+    return getNavigablePostcardIds(cards, detailNavProgress, openDetailId, {
+      isLiteStatic,
+      isCompact: isCompactRef.current,
+    });
+  }, [cards, detailNavProgress, isLiteStatic, openDetailId]);
 
   if (!data || cards.length < 4) return null;
 
   const activeCard = cards[activeIdx] || cards[0];
   const activeMood = isCollectionPhase ? 'collection' : activeCard.moodToken;
+  const exploreCta = data.exploreCta || (locale === 'vi' ? 'Khám phá câu chuyện' : '이야기 열어보기');
 
-  // LITE / prefers-reduced-motion: bright static editorial + interactive 4-postcard switcher & collection (0 CLS)
+  const detailOverlay = openCard ? (
+    <SignaturePostcardDetail
+      card={openCard}
+      cards={cards}
+      navigableIds={navigableDetailIds}
+      originSnapshot={originSnapshot}
+      locale={locale}
+      ui={data.detailUi || {}}
+      reducedMotion={reducedMotion}
+      tier={tier}
+      getReturnGeometry={getReturnGeometry}
+      onClose={handleCloseDetail}
+      onSelectCard={handleSelectDetailCard}
+      onNavigateAnchor={scrollToAnchor}
+    />
+  ) : null;
+
+  // LITE / prefers-reduced-motion: bright static editorial + full Interactive Detail support (0 CLS)
   if (isLiteStatic) {
     return (
       <section
@@ -413,6 +674,8 @@ const SignatureIslandPostcards = ({ destination }) => {
         className="pq-pc pq-pc--lite"
         data-pq-mood={activeCard.moodToken}
         data-pq-tier={reducedMotion ? 'reduced-motion' : tier}
+        data-pq-phase="final-collection"
+        data-detail-open={openCard ? 'true' : 'false'}
         aria-label={data.heading}
       >
         <div className="pq-pc__inner pq-pc__inner--lite">
@@ -439,9 +702,27 @@ const SignatureIslandPostcards = ({ destination }) => {
             ))}
           </div>
 
-          {/* Active Large Postcard Spotlight */}
+          {/* Active Large Postcard Spotlight (Clickable to open editorial detail) */}
           <article className="pq-pc__lite-featured">
-            <div className="pq-pc__card-paper pq-pc__card-paper--lite">
+            <div
+              role="button"
+              tabIndex={0}
+              className="pq-pc__card-paper pq-pc__card-paper--lite pq-pc__card-paper--interactive"
+              data-postcard-id={activeCard.id}
+              data-interactive="true"
+              aria-label={`${activeCard.code} ${activeCard.title} — ${exploreCta}`}
+              onClick={(e) => openPostcardDetail(activeIdx, e.currentTarget)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  openPostcardDetail(activeIdx, e.currentTarget);
+                }
+              }}
+              onPointerDown={handleCardPointerDown}
+              onPointerUp={handleCardPointerClear}
+              onPointerLeave={handleCardPointerClear}
+              onPointerCancel={handleCardPointerClear}
+            >
               <div className="pq-pc__photo-frame">
                 <img
                   {...cardImgProps[activeIdx]}
@@ -454,7 +735,10 @@ const SignatureIslandPostcards = ({ destination }) => {
                 <span className="pq-pc__card-stamp-code">
                   {activeCard.code} · {activeCard.stampTitle}
                 </span>
-                <span className="pq-pc__card-coords">{activeCard.coords}</span>
+                <span className="pq-pc__explore-cue">
+                  <span>{exploreCta}</span>
+                  <ArrowUpRight size={13} aria-hidden="true" />
+                </span>
               </div>
             </div>
 
@@ -466,6 +750,14 @@ const SignatureIslandPostcards = ({ destination }) => {
               <h3 className="pq-pc__story-title">{activeCard.title}</h3>
               <p className="pq-pc__story-excerpt">{activeCard.excerpt}</p>
               <p className="pq-pc__story-essence">{activeCard.essence}</p>
+              <button
+                type="button"
+                className="pq-pc__lite-open-btn"
+                onClick={(e) => openPostcardDetail(activeIdx, e.currentTarget)}
+              >
+                <span>{exploreCta}</span>
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </button>
             </div>
           </article>
 
@@ -474,14 +766,28 @@ const SignatureIslandPostcards = ({ destination }) => {
             <div className="pq-pc__collection-head">
               <span className="pq-pc__eyebrow">{data.collectionEyebrow}</span>
               <h3 className="pq-pc__collection-title">{data.collectionHeading}</h3>
+              <p className="pq-pc__collection-lead">{data.collectionLead}</p>
             </div>
             <div className="pq-pc__lite-grid">
               {cards.map((card, idx) => (
                 <button
                   key={card.id}
+                  ref={(el) => {
+                    cardRefs.current[idx] = el;
+                    cardPaperRefs.current[idx] = el;
+                  }}
                   type="button"
                   className={`pq-pc__lite-mini ${activeIdx === idx ? 'is-active' : ''}`}
-                  onClick={() => setActiveIdx(idx)}
+                  data-postcard-id={card.id}
+                  data-interactive="true"
+                  onClick={(e) => {
+                    setActiveIdx(idx);
+                    openPostcardDetail(idx, e.currentTarget);
+                  }}
+                  onPointerDown={handleCardPointerDown}
+                  onPointerUp={handleCardPointerClear}
+                  onPointerLeave={handleCardPointerClear}
+                  onPointerCancel={handleCardPointerClear}
                 >
                   <div className="pq-pc__photo-frame">
                     <img
@@ -495,11 +801,26 @@ const SignatureIslandPostcards = ({ destination }) => {
                     <span className="pq-pc__card-stamp-code">{card.code}</span>
                     <span className="pq-pc__lite-mini-title">{card.title}</span>
                   </div>
+                  <span className="pq-pc__explore-cue pq-pc__explore-cue--compact">
+                    <span>{exploreCta}</span>
+                    <ArrowUpRight size={12} aria-hidden="true" />
+                  </span>
                 </button>
               ))}
             </div>
+            <div className="pq-pc__lite-next-wrap">
+              <button
+                type="button"
+                className="pq-pc__next-btn"
+                onClick={() => scrollToAnchor('season')}
+              >
+                <span>{data.nextCue}</span>
+                <ArrowDown size={14} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
+        {detailOverlay}
       </section>
     );
   }
@@ -512,46 +833,63 @@ const SignatureIslandPostcards = ({ destination }) => {
       data-pq-mood={activeMood}
       data-pq-tier={tier}
       data-pq-active-chapter={activeIdx + 1}
+      data-pq-phase={timelinePhase}
       data-pq-collection={isCollectionPhase ? 'true' : 'false'}
+      data-detail-open={openCard ? 'true' : 'false'}
       aria-label={data.heading}
     >
       {/* Subtle Sunlit Tropical Editorial Mood Halo (Zero dark overlay) */}
       <div className="pq-pc__atmosphere" aria-hidden="true" />
 
       <div className="pq-pc__inner">
-        {/* Top Editorial Header */}
+        {/* A + B · Editorial Eyebrow & Main Heading (Zero technical scene labels) */}
         <header className="pq-pc__header" ref={headerRef}>
           <span className="pq-pc__eyebrow">{data.eyebrow}</span>
           <h2 className="pq-pc__heading">{data.heading}</h2>
           <p className="pq-pc__subheading">{data.subheading}</p>
         </header>
 
-        {/* Multi-Layer Cinematic Postcard Stage (Center Spotlight + Flanking Postcards -> 4-Card Convergence) */}
-        <div className="pq-pc__stage">
+        {/* C · Multi-Layer Cinematic Four Postcard Collection Stage */}
+        <div className="pq-pc__stage" ref={stageRef}>
           {cards.map((card, idx) => {
             const isActive = !isCollectionPhase && activeIdx === idx;
+            const isInteractive = interactiveSet.has(idx);
             return (
               <div
                 key={card.id}
                 ref={(el) => {
                   cardRefs.current[idx] = el;
                 }}
-                className={`pq-pc__card ${isActive ? 'is-active' : ''} ${
-                  isCollectionPhase ? 'is-collection' : ''
-                }`}
+                className={`pq-pc__card ${isActive ? 'is-active' : ''} ${isCollectionPhase ? 'is-collection' : ''
+                  } ${isInteractive ? 'is-interactive' : 'is-dormant-card'}`}
                 data-postcard-id={card.id}
-                onClick={() => jumpToChapter(idx)}
+                data-interactive={isInteractive ? 'true' : 'false'}
+                onClick={isInteractive ? (e) => openPostcardDetail(idx, e.currentTarget) : undefined}
+                onMouseEnter={isInteractive ? () => prefetchCardSupportingMedia(idx) : undefined}
+                onFocus={isInteractive ? () => prefetchCardSupportingMedia(idx) : undefined}
+                onPointerDown={isInteractive ? handleCardPointerDown : undefined}
+                onPointerUp={handleCardPointerClear}
+                onPointerLeave={handleCardPointerClear}
+                onPointerCancel={handleCardPointerClear}
                 role="button"
-                tabIndex={0}
-                aria-label={`${card.code} ${card.title}`}
+                tabIndex={isInteractive ? 0 : -1}
+                aria-hidden={!isInteractive ? 'true' : undefined}
+                aria-disabled={!isInteractive ? 'true' : undefined}
+                aria-label={`${card.code} ${card.title} — ${exploreCta}`}
                 onKeyDown={(e) => {
+                  if (!isInteractive) return;
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    jumpToChapter(idx);
+                    openPostcardDetail(idx, e.currentTarget);
                   }
                 }}
               >
-                <div className="pq-pc__card-paper">
+                <div
+                  ref={(el) => {
+                    cardPaperRefs.current[idx] = el;
+                  }}
+                  className="pq-pc__card-paper"
+                >
                   <div
                     className="pq-pc__photo-mask"
                     ref={(el) => {
@@ -575,7 +913,10 @@ const SignatureIslandPostcards = ({ destination }) => {
                         {card.code} · {card.stampTitle}
                       </span>
                     </div>
-                    <span className="pq-pc__card-coords">{card.coords}</span>
+                    <span className="pq-pc__explore-cue">
+                      <span>{exploreCta}</span>
+                      <ArrowUpRight size={13} aria-hidden="true" />
+                    </span>
                   </div>
                   <div className="pq-pc__card-collection-caption">
                     <span className="pq-pc__card-collection-title">{card.title}</span>
@@ -586,53 +927,11 @@ const SignatureIslandPostcards = ({ destination }) => {
           })}
         </div>
 
-        {/* Synchronized Editorial Story & 90–100% Collection Finale Slot */}
-        <div className="pq-pc__story-slot">
-          {cards.map((card, idx) => (
-            <div
-              key={card.id}
-              ref={(el) => {
-                storyRefs.current[idx] = el;
-              }}
-              className="pq-pc__story"
-              aria-hidden={isCollectionPhase || activeIdx !== idx}
-            >
-              <div className="pq-pc__story-head">
-                <span className="pq-pc__story-index">{card.code}</span>
-                <span className="pq-pc__story-divider" aria-hidden="true" />
-                <span className="pq-pc__story-sub">{card.subtitle}</span>
-              </div>
-              <h3 className="pq-pc__story-title">{card.title}</h3>
-              <p className="pq-pc__story-excerpt">{card.excerpt}</p>
-              <p className="pq-pc__story-essence">{card.essence}</p>
-            </div>
-          ))}
-
-          {/* 90–100% Collection Finale Caption & Transition Cue */}
-          <div
-            ref={collectionOverlayRef}
-            className="pq-pc__collection-finale"
-            aria-hidden={!isCollectionPhase}
-          >
-            <span className="pq-pc__eyebrow">{data.collectionEyebrow}</span>
-            <h3 className="pq-pc__collection-title">{data.collectionHeading}</h3>
-            <p className="pq-pc__collection-lead">{data.collectionLead}</p>
-            <button
-              type="button"
-              className="pq-pc__next-btn"
-              onClick={scrollToNextSection}
-            >
-              <span>{data.nextCue}</span>
-              <ArrowDown size={14} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-
-        {/* Curved Scroll-Synced SVG Journey Path + 4 Interactive Chapter Waypoints */}
+        {/* D · Curved Scroll-Synced SVG Journey Progress Line & 4 Full Unclipped Labels */}
         <nav className="pq-pc__journey" aria-label={data.clickHint}>
           <svg
             className="pq-pc__journey-svg"
-            viewBox="0 0 1000 72"
+            viewBox="0 0 1000 62"
             preserveAspectRatio="none"
             aria-hidden="true"
           >
@@ -651,24 +950,23 @@ const SignatureIslandPostcards = ({ destination }) => {
                 key={cards[idx]?.id || idx}
                 cx={pt.x}
                 cy={pt.y}
-                r={activeIdx === idx && !isCollectionPhase ? 6.5 : 4.5}
-                className={`pq-pc__journey-dot ${
-                  idx <= activeIdx || isCollectionPhase ? 'is-visited' : ''
-                } ${activeIdx === idx && !isCollectionPhase ? 'is-active' : ''}`}
+                r={activeIdx === idx && !isCollectionPhase ? 6.2 : 4.4}
+                className={`pq-pc__journey-dot ${idx <= activeIdx || isCollectionPhase ? 'is-visited' : ''
+                  } ${activeIdx === idx && !isCollectionPhase ? 'is-active' : ''}`}
               />
             ))}
             <circle
               ref={pearlHaloRef}
               cx={nodeCoords[0].x}
               cy={nodeCoords[0].y}
-              r="11"
+              r="10.5"
               className="pq-pc__journey-pearl-halo"
             />
             <circle
               ref={pearlRef}
               cx={nodeCoords[0].x}
               cy={nodeCoords[0].y}
-              r="5.5"
+              r="5.2"
               className="pq-pc__journey-pearl"
             />
           </svg>
@@ -680,9 +978,8 @@ const SignatureIslandPostcards = ({ destination }) => {
                 <button
                   key={card.id}
                   type="button"
-                  className={`pq-pc__node-btn ${isCurrent ? 'is-active' : ''} ${
-                    idx < activeIdx || isCollectionPhase ? 'is-visited' : ''
-                  }`}
+                  className={`pq-pc__node-btn ${isCurrent ? 'is-active' : ''} ${idx < activeIdx || isCollectionPhase ? 'is-visited' : ''
+                    }`}
                   onClick={() => jumpToChapter(idx)}
                   aria-current={isCurrent ? 'step' : undefined}
                 >
@@ -693,7 +990,52 @@ const SignatureIslandPostcards = ({ destination }) => {
             })}
           </div>
         </nav>
+
+        {/* E + F + G · Collection Summary / Chapter Narrative, Supporting Description & Continue CTA */}
+        <div className="pq-pc__story-slot">
+          {cards.map((card, idx) => (
+            <div
+              key={card.id}
+              ref={(el) => {
+                storyRefs.current[idx] = el;
+              }}
+              className="pq-pc__story"
+              aria-hidden={isCollectionPhase || activeIdx !== idx}
+            >
+              <div className="pq-pc__story-head">
+                <span className="pq-pc__story-index">{card.code}</span>
+                <span className="pq-pc__story-divider" aria-hidden="true" />
+                <span className="pq-pc__story-sub">{card.subtitle}</span>
+              </div>
+              <h3 className="pq-pc__story-title">{card.title}</h3>
+              <p className="pq-pc__story-excerpt">{card.excerpt}</p>
+            </div>
+          ))}
+
+          {/* Final Collection Summary, Supporting Description & CTA (Zero overlap with Journey Progress) */}
+          <div
+            ref={collectionOverlayRef}
+            className="pq-pc__collection-finale"
+            aria-hidden={!isCollectionPhase}
+          >
+            <span className="pq-pc__eyebrow pq-pc__eyebrow--collection">
+              {data.collectionEyebrow}
+            </span>
+            <h3 className="pq-pc__collection-title">{data.collectionHeading}</h3>
+            <p className="pq-pc__collection-lead">{data.collectionLead}</p>
+            <button
+              type="button"
+              className="pq-pc__next-btn"
+              onClick={() => scrollToAnchor('season')}
+            >
+              <span>{data.nextCue}</span>
+              <ArrowDown size={14} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
       </div>
+
+      {detailOverlay}
     </section>
   );
 };

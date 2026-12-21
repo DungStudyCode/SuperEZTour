@@ -123,7 +123,7 @@ test('GOV-07: Responsive media props avoid Blink-leaking HTML sizes media querie
     priority: true,
   });
   assert.equal(heroProps.sizes, undefined, 'Must not emit HTML sizes attribute that triggers Blink ViewportChangeListener leak');
-  assert.equal(heroProps.fetchPriority, 'high');
+  assert.equal(heroProps.fetchpriority, 'high');
   assert.ok(heroProps.width > 0 && heroProps.height > 0);
 
   const cardProps = getResponsiveImageProps('/assets/home/product-collection/home-service-private-tour.webp', {

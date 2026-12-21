@@ -27,7 +27,7 @@ export default function PhuQuocCatalog({ locale, title }) {
         const items = products.filter(item => marketCategory(item) === category.id);
         if (!items.length) return null;
         return (
-          <section key={category.id}>
+          <section key={category.id} id={`pq-cat-${category.id}`}>
             <h2>{category.name[locale]}</h2>
             <div className="pq-catalog-grid">
               {items.map(product => <PremiumProductCard key={product.id} product={product}

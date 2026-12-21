@@ -159,13 +159,17 @@ export const RESPONSIVE_MEDIA_VARIANTS = Object.freeze({
       1280: '/assets/destinations/phu-quoc/phu-quoc-living-island-panorama-1280w.webp',
     }),
   }),
+  '/assets/destinations/phu-quoc/phu-quoc-living-island-cutout.webp': Object.freeze({
+    width: 1344,
+    height: 756,
+    variants: Object.freeze({
+      768: '/assets/destinations/phu-quoc/phu-quoc-living-island-cutout-768w.webp',
+      1280: '/assets/destinations/phu-quoc/phu-quoc-living-island-cutout-1280w.webp',
+    }),
+  }),
   '/assets/destinations/phu-quoc/phu-quoc-living-island-ridge-mask.webp': Object.freeze({
     width: 1344,
     height: 756,
-  }),
-  '/assets/destinations/phu-quoc/phu-quoc-living-distant-islands.webp': Object.freeze({
-    width: 1344,
-    height: 167,
   }),
   '/assets/destinations/phu-quoc/phu-quoc-living-palm-left.webp': Object.freeze({
     width: 550,
@@ -223,6 +227,58 @@ export const RESPONSIVE_MEDIA_VARIANTS = Object.freeze({
     height: 720,
     variants: Object.freeze({
       768: '/assets/destinations/phu-quoc/phu-quoc-climate-family-lagoon-768w.webp',
+    }),
+  }),
+  '/assets/destinations/phu-quoc/phu-quoc-ocean-surface-horizon.webp': Object.freeze({
+    width: 1344,
+    height: 756,
+    variants: Object.freeze({
+      768: '/assets/destinations/phu-quoc/phu-quoc-ocean-surface-horizon-768w.webp',
+      1280: '/assets/destinations/phu-quoc/phu-quoc-ocean-surface-horizon-1280w.webp',
+    }),
+  }),
+  '/assets/destinations/phu-quoc/phu-quoc-underwater-sunlight.webp': Object.freeze({
+    width: 1344,
+    height: 756,
+    variants: Object.freeze({
+      768: '/assets/destinations/phu-quoc/phu-quoc-underwater-sunlight-768w.webp',
+      1280: '/assets/destinations/phu-quoc/phu-quoc-underwater-sunlight-1280w.webp',
+    }),
+  }),
+  '/assets/destinations/phu-quoc/phu-quoc-underwater-coral-kingdom.webp': Object.freeze({
+    width: 1344,
+    height: 756,
+    variants: Object.freeze({
+      768: '/assets/destinations/phu-quoc/phu-quoc-underwater-coral-kingdom-768w.webp',
+      1280: '/assets/destinations/phu-quoc/phu-quoc-underwater-coral-kingdom-1280w.webp',
+    }),
+  }),
+  '/assets/destinations/phu-quoc/phu-quoc-underwater-fish-right.webp': Object.freeze({
+    width: 884,
+    height: 482,
+  }),
+  '/assets/destinations/phu-quoc/phu-quoc-underwater-fish-left.webp': Object.freeze({
+    width: 976,
+    height: 456,
+  }),
+  '/assets/destinations/phu-quoc/phu-quoc-underwater-coral-foreground.webp': Object.freeze({
+    width: 1344,
+    height: 379,
+  }),
+  '/assets/destinations/phu-quoc/phu-quoc-underwater-coral-degraded.webp': Object.freeze({
+    width: 1344,
+    height: 756,
+    variants: Object.freeze({
+      768: '/assets/destinations/phu-quoc/phu-quoc-underwater-coral-degraded-768w.webp',
+      1280: '/assets/destinations/phu-quoc/phu-quoc-underwater-coral-degraded-1280w.webp',
+    }),
+  }),
+  '/assets/destinations/phu-quoc/phu-quoc-underwater-coral-macro.webp': Object.freeze({
+    width: 1344,
+    height: 756,
+    variants: Object.freeze({
+      768: '/assets/destinations/phu-quoc/phu-quoc-underwater-coral-macro-768w.webp',
+      1280: '/assets/destinations/phu-quoc/phu-quoc-underwater-coral-macro-1280w.webp',
     }),
   }),
 });
@@ -392,7 +448,7 @@ export function getResponsiveImageProps(
     props.srcSet = densitySrcSet;
   }
   if (priority) {
-    props.fetchPriority = 'high';
+    props.fetchpriority = 'high';
   }
   if (width || desc.width) props.width = width || desc.width;
   if (height || desc.height) props.height = height || desc.height;

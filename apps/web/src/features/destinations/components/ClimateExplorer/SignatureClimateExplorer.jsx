@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { getLenis } from '../../../../utils/lenisManager';
 import {
+  getResponsiveCinematicProfile,
   getResponsiveImageProps,
   releaseResponsiveImageListeners,
   useRenderingTier,
@@ -58,8 +59,8 @@ const TROPICAL_SCENE_BOUNDS = Object.freeze([
   { id: 'tips', start: 432, end: 540, hold: 498 },
 ]);
 
-const FLOW_MEDIA_QUERY =
-  '(max-width: 1024px), (max-height: 619px), (prefers-reduced-motion: reduce)';
+// WEB-PERF-08: Universal Responsive Cinematic Standard — ONLY prefers-reduced-motion enters static flow
+const FLOW_MEDIA_QUERY = '(prefers-reduced-motion: reduce)';
 
 const getInitialFlowMode = () => {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -595,7 +596,7 @@ const CustomMonthSelector = ({
 
 const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
   const { isKorean } = useLanguage();
-  const { isLite, reducedMotion } = useRenderingTier();
+  const { reducedMotion } = useRenderingTier();
   const langKey = isKorean ? 'ko' : 'vi';
   const copy = climateData.copy[langKey];
   const sourceCopy = climateData.source[langKey];
@@ -609,7 +610,8 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
   const sceneBounds = isTropical3Scene ? TROPICAL_SCENE_BOUNDS : CLIMATE_SCENE_BOUNDS;
 
   const [useFlowMedia, setUseFlowMedia] = useState(getInitialFlowMode);
-  const useFlowLayout = useFlowMedia || isLite || reducedMotion;
+  // Preserve full Climate Explorer choreography across all tiers; ONLY reducedMotion or ultra-compact flow disables pin
+  const useFlowLayout = useFlowMedia || reducedMotion;
   const [selectedMonth, setSelectedMonth] = useState(getCurrentVietnamMonth);
   const [selectedThemeId, setSelectedThemeId] = useState(null);
   const [expandedTipId, setExpandedTipId] = useState('wardrobe');
@@ -747,7 +749,7 @@ const SignatureClimateExplorer = ({ climateData = DA_NANG_CLIMATE_DATA }) => {
             id: scrollTriggerId,
             trigger: sectionEl,
             start: 'top top',
-            end: `+=${totalVh}%`,
+            end: () => `+=${getResponsiveCinematicProfile().scalePinVh(totalVh, 300)}%`,
             pin: true,
             pinSpacing: true,
             scrub: 0.45,

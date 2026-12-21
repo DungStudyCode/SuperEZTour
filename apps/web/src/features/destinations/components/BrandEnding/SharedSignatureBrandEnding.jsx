@@ -3,7 +3,12 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { BRAND_CONFIG, companyInfo } from '../../../../constants/brand.config';
 import { useLanguage } from '../../../../context/LanguageContext';
-import { createManagedRafLoop, useRenderingTier } from '../../../../core/performance';
+import {
+  computeOptimalCanvasSize,
+  createManagedRafLoop,
+  getResponsiveCinematicProfile,
+  useRenderingTier,
+} from '../../../../core/performance';
 import './SharedSignatureBrandEnding.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -184,12 +189,18 @@ const SharedSignatureBrandEnding = ({ id = 'final-cta' }) => {
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, renderingTier.maxDpr || 1.25);
       width = Math.max(1, Math.floor(rect.width));
       height = Math.max(1, Math.floor(rect.height));
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const sized = computeOptimalCanvasSize(width, height, {
+        maxDpr: renderingTier.maxDpr || 1.25,
+        maxPixels: 2_200_000,
+        maxSide: 2560,
+        minWidth: 1,
+        minHeight: 1,
+      });
+      canvas.width = sized.width;
+      canvas.height = sized.height;
+      ctx2d.setTransform(sized.width / width, 0, 0, sized.height / height, 0, 0);
     };
 
     resize();
@@ -441,28 +452,17 @@ const SharedSignatureBrandEnding = ({ id = 'final-cta' }) => {
       tl.to({}, { duration: 0.1 }, 0.9);
     };
 
-    // Desktop & Tablet landscape: crisp ~165vh pinned signature brand sequence
-    mm.add('(min-width: 769px)', () => {
+    // WEB-PERF-08: Universal pinned signature brand sequence across ALL screen sizes
+    // (Desktop 165%, Tablet 130%, Mobile Portrait 115%, Mobile Landscape 105% — ONLY reducedMotion skips pin)
+    mm.add('(min-width: 1px)', () => {
       buildTimeline({
         trigger: sectionEl,
         start: 'top top',
-        end: '+=165%',
+        end: () => `+=${getResponsiveCinematicProfile().scalePinVh(165, 105)}%`,
         pin: stageEl,
         pinSpacing: true,
         scrub: 0.65,
         anticipatePin: 1,
-        invalidateOnRefresh: true,
-        refreshPriority: -20,
-      });
-    });
-
-    // Mobile & Tablet portrait: natural scrubbed reveal that ALWAYS reaches 100% at document bottom
-    mm.add('(max-width: 768px)', () => {
-      buildTimeline({
-        trigger: sectionEl,
-        start: 'top 92%',
-        end: 'bottom bottom',
-        scrub: 0.45,
         invalidateOnRefresh: true,
         refreshPriority: -20,
       });
@@ -533,8 +533,10 @@ const SharedSignatureBrandEnding = ({ id = 'final-cta' }) => {
       aria-label={copy.ariaLabel}
     >
       <div ref={stageRef} className="sbe-stage">
-        {/* Ambient Starlight & Champagne Dust Canvas (paused offscreen) */}
-        <canvas ref={canvasRef} className="sbe-canvas" aria-hidden="true" />
+        {/* Ambient Starlight & Champagne Dust Canvas (paused offscreen; omitted only on prefers-reduced-motion) */}
+        {!renderingTier.reducedMotion && (
+          <canvas ref={canvasRef} className="sbe-canvas" aria-hidden="true" />
+        )}
 
         {/* Radial Midnight Navy + Champagne Gold Depth Aura */}
         <div className="sbe-aura" aria-hidden="true" />

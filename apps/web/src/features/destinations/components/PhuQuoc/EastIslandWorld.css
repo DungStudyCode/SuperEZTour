@@ -1,0 +1,964 @@
+/* WEB-PQ — AREA 03: EAST ISLAND (`dong-dao`) · THE SOUL OF PHU QUOC
+ * Palette: Sunrise Gold #E5AE63 · Forest Green #244D3D · Lagoon Teal #267D78
+ *          Warm Sand #F4EEE2 · Deep Ocean #102F38
+ * Typography: var(--font-primary, "Times New Roman", "Noto Serif KR", serif)
+ * Zero wheel lock · Native Sticky Tracks + GSAP ScrollTrigger CSS custom properties
+ */
+
+.ei-world {
+  --ei-gold: #e5ae63;
+  --ei-forest: #244d3d;
+  --ei-teal: #267d78;
+  --ei-sand: #f4eee2;
+  --ei-ocean: #102f38;
+  --ei-topbar-h: 58px;
+
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  background: var(--ei-ocean);
+  color: #f6f1e7;
+  font-family: var(--font-primary, "Times New Roman", "Noto Serif KR", serif);
+  transition: opacity 420ms ease, transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ei-world.is-entering { animation: eiEnter 640ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.ei-world.is-returning { opacity: 0; transform: scale(0.95); pointer-events: none; }
+
+@keyframes eiEnter {
+  from { opacity: 0; transform: scale(1.04); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ═══ Minimal Progress Navigation Bar (does NOT overlap site navbar) ═══ */
+.ei-topbar {
+  flex-shrink: 0;
+  min-height: var(--ei-topbar-h);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px clamp(12px, 2.8vw, 28px);
+  background: rgba(12, 34, 41, 0.94);
+  border-bottom: 1px solid rgba(229, 174, 99, 0.24);
+  backdrop-filter: blur(10px);
+  z-index: 50;
+}
+
+.ei-top-left,
+.ei-top-right { display: flex; align-items: center; gap: 8px; }
+
+.ei-top-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 238, 226, 0.28);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f6f1e7;
+  font-family: inherit;
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color 220ms ease, background 220ms ease;
+}
+
+.ei-top-btn:hover,
+.ei-top-btn:focus-visible { border-color: var(--ei-gold); background: rgba(229, 174, 99, 0.14); }
+.ei-top-btn.is-gold { border-color: rgba(229, 174, 99, 0.62); background: rgba(229, 174, 99, 0.16); color: #ffeed2; }
+.ei-top-btn:disabled { opacity: 0.4; cursor: default; }
+
+.ei-progress-nav { display: flex; flex-direction: column; align-items: center; min-width: 0; gap: 5px; }
+.ei-progress-rail {
+  width: min(700px, 100%);
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(244, 238, 226, 0.16);
+  overflow: hidden;
+}
+.ei-progress-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--ei-teal) 0%, var(--ei-gold) 65%, #ffdfb0 100%);
+  will-change: transform;
+}
+.ei-chapter-links {
+  display: flex;
+  justify-content: center;
+  gap: clamp(8px, 1.5vw, 20px);
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+.ei-chapter-links::-webkit-scrollbar { display: none; }
+.ei-chapter-links button {
+  background: none;
+  border: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  color: rgba(244, 238, 226, 0.56);
+  font-family: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 220ms ease;
+}
+.ei-chapter-links button.is-active,
+.ei-chapter-links button:hover { color: #ffd99d; }
+.ei-chapter-code { font-size: 10px; letter-spacing: 0.08em; color: var(--ei-gold); }
+
+/* ═══ Internal Scroller & Native Sticky Tracks ═══ */
+.ei-scroller {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(229, 174, 99, 0.45) rgba(255, 255, 255, 0.04);
+}
+.ei-scroller::-webkit-scrollbar { width: 6px; }
+.ei-scroller::-webkit-scrollbar-thumb { background: rgba(229, 174, 99, 0.45); border-radius: 999px; }
+
+.ei-track { position: relative; width: 100%; }
+.ei-track-ch01 { height: 260svh; }
+.ei-track-ch02 { height: 320svh; }
+.ei-track-ch03 { height: 360svh; }
+.ei-track-ch04 { height: 280svh; }
+.ei-track-ch05 { height: 310svh; }
+.ei-track-ch06 { height: 380svh; }
+.ei-track-ch07 { height: 185svh; }
+
+.ei-sticky {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: calc(100svh - var(--ei-topbar-h));
+  min-height: 500px;
+  overflow: hidden;
+}
+
+.ei-canvas-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.ei-eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #f3c882;
+  margin-bottom: 8px;
+}
+
+/* ═══ CH01 — THE FIRST LIGHT (Sunrise Reveal & Line Masking) ═══ */
+.ei-ch01 {
+  background: #102f38;
+  display: flex;
+  align-items: flex-end;
+}
+.ei-ch01-media {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(var(--ei-c1-x, 0%), var(--ei-c1-y, 0%), 0) scale(var(--ei-c1-scale, 1.02));
+  transform-origin: 50% 60%;
+  will-change: transform;
+}
+.ei-ch01-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ei-ch01-warmwash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(16, 47, 56, 0.08) 0%, rgba(229, 174, 99, 0.14) 48%, rgba(10, 28, 34, 0.82) 100%);
+  opacity: var(--ei-c1-wash, 0.58);
+  pointer-events: none;
+  z-index: 2;
+}
+.ei-ch01-display {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  padding: 0 24px;
+}
+.ei-ch01-display span {
+  font-size: clamp(44px, 11vw, 152px);
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  color: rgba(255, 248, 232, 0.92);
+  text-shadow: 0 8px 36px rgba(10, 26, 32, 0.42);
+  clip-path: inset(0 var(--ei-c1-mask, 0%) 0 0);
+  transform: translate3d(0, var(--ei-c1-display-y, 0px), 0);
+  opacity: var(--ei-c1-display-o, 0.94);
+  will-change: clip-path, transform, opacity;
+  text-align: center;
+  line-height: 1;
+}
+.ei-ch01-copy {
+  position: relative;
+  z-index: 8;
+  max-width: 680px;
+  padding: clamp(22px, 4vw, 56px);
+  opacity: var(--ei-c1-copy-o, 0.92);
+  transform: translate3d(0, var(--ei-c1-copy-y, 0px), 0);
+  will-change: opacity, transform;
+}
+.ei-ch01-copy h1 {
+  margin: 0 0 10px;
+  font-size: clamp(28px, 3.6vw, 48px);
+  font-weight: 400;
+  color: #fff9ee;
+  line-height: 1.15;
+  text-shadow: 0 3px 20px rgba(0, 0, 0, 0.48);
+}
+.ei-ch01-copy p {
+  margin: 0 0 14px;
+  font-size: clamp(14.5px, 1.3vw, 17px);
+  line-height: 1.62;
+  color: rgba(246, 241, 231, 0.94);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.46);
+}
+.ei-scroll-cue { font-size: 12px; letter-spacing: 0.1em; color: rgba(255, 224, 172, 0.88); }
+
+/* ═══ CH02 — HAM NINH FISHING VILLAGE (Horizontal Coastal Pan + Custom SVG Markers) ═══ */
+.ei-ch02 { background: #102f38; }
+.ei-ch02-pano {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 128%;
+  transform: translate3d(var(--ei-c2-pan, 0%), 0, 0) scale(var(--ei-c2-scale, 1.04));
+  transform-origin: center center;
+  will-change: transform;
+}
+.ei-ch02-pano img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ei-ch02-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(180deg, rgba(16, 47, 56, 0.62) 0%, rgba(16, 47, 56, 0.1) 38%, rgba(16, 47, 56, 0.72) 100%);
+  pointer-events: none;
+}
+.ei-ch02-head {
+  position: relative;
+  z-index: 8;
+  max-width: 600px;
+  padding: clamp(20px, 3vw, 42px) clamp(18px, 3.8vw, 54px) 0;
+}
+.ei-ch02-head h2 { margin: 0 0 6px; font-size: clamp(28px, 3.6vw, 48px); font-weight: 400; color: #fffaf0; text-shadow: 0 3px 18px rgba(0, 0, 0, 0.45); }
+.ei-ch02-head p { margin: 0; font-size: 14.5px; line-height: 1.56; color: rgba(246, 241, 231, 0.92); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.42); }
+.ei-ch02-honesty { margin-top: 8px; font-size: 12px; color: rgba(255, 224, 168, 0.86); }
+
+/* Custom Illustrated SVG Hotspots */
+.ei-hotspot-layer { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+.ei-svg-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(229, 174, 99, 0.65);
+  background: rgba(16, 47, 56, 0.82);
+  color: #fff8ea;
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: transform 260ms ease, background 240ms ease, border-color 240ms ease, box-shadow 260ms ease;
+}
+.ei-svg-marker-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: rgba(229, 174, 99, 0.22);
+  color: #ffd592;
+  flex-shrink: 0;
+}
+.ei-svg-marker.is-active,
+.ei-svg-marker:hover,
+.ei-svg-marker:focus-visible {
+  transform: translate(-50%, -50%) scale(1.06);
+  background: rgba(22, 62, 72, 0.96);
+  border-color: #ffd89c;
+  box-shadow: 0 0 0 6px rgba(229, 174, 99, 0.22), 0 14px 28px rgba(0, 0, 0, 0.34);
+}
+
+/* Ham Ninh Bottom Quick Strip */
+.ei-ch02-strip {
+  position: absolute;
+  left: clamp(16px, 3.8vw, 54px);
+  right: clamp(16px, 3.8vw, 54px);
+  bottom: clamp(16px, 3vh, 30px);
+  z-index: 9;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ei-strip-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 238, 226, 0.34);
+  background: rgba(16, 47, 56, 0.72);
+  color: #f6f1e7;
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+.ei-strip-btn.is-active { border-color: var(--ei-gold); background: rgba(229, 174, 99, 0.28); color: #fff6e6; }
+
+/* Ham Ninh Editorial Slide-Over Panel */
+.ei-editorial-panel {
+  position: absolute;
+  top: clamp(14px, 3vh, 28px);
+  right: clamp(14px, 3vw, 32px);
+  bottom: clamp(14px, 3vh, 28px);
+  width: min(440px, calc(100% - 28px));
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #f4eee2;
+  color: #162b31;
+  box-shadow: 0 24px 60px rgba(8, 22, 26, 0.45);
+  animation: eiPanelIn 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes eiPanelIn {
+  from { opacity: 0; transform: translateX(26px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.ei-panel-media { position: relative; aspect-ratio: 16 / 10; flex-shrink: 0; overflow: hidden; background: #d8d0c0; }
+.ei-panel-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ei-panel-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(16, 47, 56, 0.82);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.ei-panel-body { flex: 1 1 auto; overflow-y: auto; padding: 18px 20px; }
+.ei-panel-tag { font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ei-teal); }
+.ei-panel-body h3 { margin: 5px 0 10px; font-size: 22px; font-weight: 400; color: #102f38; line-height: 1.25; }
+.ei-panel-body p { margin: 0 0 12px; font-size: 14px; line-height: 1.6; color: #2b3d42; }
+.ei-panel-meta { border-top: 1px solid rgba(16, 47, 56, 0.12); padding-top: 10px; margin-top: 10px; font-size: 13px; line-height: 1.5; }
+.ei-panel-meta strong { display: block; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #8c5a2b; margin-bottom: 3px; font-weight: 400; }
+.ei-panel-note { margin-top: 10px; padding: 9px 12px; border-left: 2px solid var(--ei-gold); background: rgba(229, 174, 99, 0.14); font-size: 12.5px; line-height: 1.48; color: #3d3326; }
+.ei-panel-footer {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid rgba(16, 47, 56, 0.12);
+  background: #efe6d6;
+}
+.ei-panel-nav {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 47, 56, 0.28);
+  background: transparent;
+  color: #102f38;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ═══ CH03 — SUOI TRANH (Leaf Parting -> SVG Stream Path -> Waterfall Reveal) ═══ */
+.ei-ch03 { background: #19362a; }
+.ei-forest-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.06);
+  transition: opacity 480ms ease, transform 640ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ei-forest-layer.is-visible { opacity: 1; transform: scale(1); }
+.ei-forest-layer img { width: 100%; height: 100%; object-fit: cover; display: block; filter: brightness(1.06) contrast(1.03); }
+.ei-forest-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: linear-gradient(180deg, rgba(16, 40, 30, 0.56) 0%, rgba(16, 40, 30, 0.14) 44%, rgba(16, 40, 30, 0.84) 100%);
+  pointer-events: none;
+}
+
+/* Foreground botanical foliage parting outward on scroll */
+.ei-leaf-curtain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 52%;
+  z-index: 7;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.ei-leaf-curtain.is-left {
+  left: -4%;
+  transform: translate3d(calc(var(--ei-c3-part, 0) * -102%), 0, 0);
+  opacity: calc(1 - var(--ei-c3-part, 0) * 0.92);
+}
+.ei-leaf-curtain.is-right {
+  right: -4%;
+  transform: translate3d(calc(var(--ei-c3-part, 0) * 102%), 0, 0);
+  opacity: calc(1 - var(--ei-c3-part, 0) * 0.92);
+}
+.ei-leaf-curtain svg { width: 100%; height: 100%; display: block; }
+
+/* Animated SVG Stream Path */
+.ei-stream-svg {
+  position: absolute;
+  right: clamp(16px, 4vw, 60px);
+  top: 14%;
+  width: clamp(90px, 12vw, 170px);
+  height: 58%;
+  z-index: 8;
+  pointer-events: none;
+  opacity: var(--ei-c3-stream-o, 0);
+  transition: opacity 320ms ease;
+}
+
+.ei-ch03-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(20px, 3.2vw, 42px) clamp(18px, 4vw, 56px);
+  pointer-events: none;
+}
+.ei-ch03-head { max-width: 620px; pointer-events: auto; }
+.ei-ch03-head h2 { margin: 0 0 6px; font-size: clamp(28px, 3.5vw, 46px); font-weight: 400; color: #f8f5ec; text-shadow: 0 3px 16px rgba(0, 0, 0, 0.45); }
+.ei-ch03-head p { margin: 0; font-size: 14.5px; line-height: 1.56; color: rgba(244, 238, 226, 0.92); }
+
+.ei-ch03-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 18px;
+  pointer-events: auto;
+}
+.ei-ch03-stage-card {
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: rgba(16, 40, 30, 0.78);
+  border: 1px solid rgba(165, 212, 174, 0.34);
+  backdrop-filter: blur(10px);
+}
+.ei-stage-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.ei-stage-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 238, 226, 0.28);
+  background: transparent;
+  color: rgba(244, 238, 226, 0.78);
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.ei-stage-pill.is-active { border-color: #96d2a4; background: rgba(150, 210, 164, 0.22); color: #f6fff4; }
+.ei-ch03-stage-card h3 { margin: 0 0 6px; font-size: 21px; font-weight: 400; color: #f9f6ef; }
+.ei-ch03-stage-card p { margin: 0 0 6px; font-size: 13.5px; line-height: 1.54; color: rgba(244, 238, 226, 0.9); }
+.ei-ch03-stage-detail { font-size: 12px; color: #cbe6cf; }
+.ei-gallery-btn {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(229, 174, 99, 0.65);
+  background: rgba(229, 174, 99, 0.16);
+  color: #fff2da;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ei-ch03-guides {
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgba(16, 40, 30, 0.72);
+  border: 1px solid rgba(244, 238, 226, 0.16);
+  backdrop-filter: blur(8px);
+}
+.ei-ch03-guides h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #f3c882; font-weight: 400; }
+.ei-guide-grid { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.ei-guide-grid dt { font-size: 11px; color: #9ad1a7; letter-spacing: 0.06em; }
+.ei-guide-grid dd { margin: 2px 0 0; font-size: 12px; line-height: 1.38; color: rgba(244, 238, 226, 0.9); }
+
+/* ═══ CH04 — THE PEPPER GARDEN (Macro -> Landscape + 4 Real Pepper Varieties) ═══ */
+.ei-ch04 {
+  background: #f4eee2;
+  color: #1c2e28;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: clamp(18px, 3vw, 44px);
+  padding: clamp(18px, 3.2vw, 46px) clamp(18px, 4vw, 60px);
+}
+.ei-pepper-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: calc(100svh - var(--ei-topbar-h) - 88px);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #dfd6c5;
+  box-shadow: 0 22px 48px rgba(24, 42, 34, 0.16);
+}
+.ei-pepper-landscape {
+  position: absolute;
+  inset: 0;
+  transform: scale(var(--ei-c4-zoom, 1.48));
+  will-change: transform, opacity;
+  opacity: var(--ei-c4-land-o, 1);
+}
+.ei-pepper-macro {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: var(--ei-c4-macro-o, 1);
+  transform: scale(var(--ei-c4-macro-s, 1.06));
+  transition: opacity 420ms ease, transform 420ms ease;
+}
+.ei-pepper-landscape img,
+.ei-pepper-macro img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ei-pepper-macro.is-white img { filter: sepia(0.11) saturate(1.06) brightness(0.94) contrast(1.04); }
+.ei-pepper-chip-float {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(20, 38, 32, 0.84);
+  color: #f6f1e7;
+  font-size: 12px;
+  backdrop-filter: blur(8px);
+}
+.ei-swatch-dot { width: 11px; height: 11px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.6); }
+
+.ei-pepper-copy { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ei-pepper-copy .ei-eyebrow { color: #244d3d; margin-bottom: 0; }
+.ei-pepper-copy h2 { margin: 0; font-size: clamp(26px, 3.1vw, 42px); font-weight: 400; color: #163329; line-height: 1.16; }
+.ei-pepper-copy > p { margin: 0; font-size: 14px; line-height: 1.56; color: #374a43; }
+.ei-pepper-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ei-pepper-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(36, 77, 61, 0.22);
+  background: #fffaf0;
+  color: #1c2e28;
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 220ms ease, background 220ms ease, transform 220ms ease;
+}
+.ei-pepper-tab.is-active { border-color: #244d3d; background: #244d3d; color: #f6f1e7; transform: translateY(-2px); }
+.ei-pepper-detail {
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #fffaf0;
+  border: 1px solid rgba(36, 77, 61, 0.16);
+}
+.ei-pepper-detail-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.ei-pepper-detail-head strong { font-size: 20px; font-weight: 400; color: #163329; }
+.ei-pepper-detail-head span { font-size: 12px; color: #6e5a44; }
+.ei-pepper-detail > p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.52; color: #33453f; }
+.ei-pepper-facts { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.ei-pepper-facts dt { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #244d3d; }
+.ei-pepper-facts dd { margin: 2px 0 0; font-size: 12.5px; line-height: 1.38; color: #1e312a; }
+.ei-route-note { font-size: 11.5px; color: #6b5f50; }
+
+/* ═══ CH05 — LIFE ON THE EAST COAST (Scrolling Photo Journal) ═══ */
+.ei-ch05 {
+  background: #102f38;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(12px, 2vh, 22px);
+  padding: clamp(16px, 2.8vh, 32px) clamp(18px, 4vw, 60px);
+}
+.ei-ch05-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; }
+.ei-ch05-head h2 { margin: 0 0 4px; font-size: clamp(26px, 3.2vw, 42px); font-weight: 400; color: #fff8ea; }
+.ei-ch05-head p { margin: 0; max-width: 580px; font-size: 14px; line-height: 1.5; color: rgba(244, 238, 226, 0.84); }
+.ei-ch05-hint { font-size: 12px; color: rgba(229, 174, 99, 0.9); white-space: nowrap; }
+
+.ei-journal-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.55fr);
+  gap: clamp(14px, 2.2vw, 28px);
+  align-items: center;
+}
+.ei-journal-main {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-height: clamp(280px, 58svh, 520px);
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(229, 174, 99, 0.28);
+  cursor: pointer;
+  background: #0c2229;
+}
+.ei-journal-main img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 520ms ease; }
+.ei-journal-main:hover img { transform: scale(1.03); }
+.ei-journal-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 20px 22px;
+  background: linear-gradient(180deg, transparent 0%, rgba(10, 28, 34, 0.88) 100%);
+}
+.ei-journal-caption span { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #f3c882; }
+.ei-journal-caption h3 { margin: 4px 0 4px; font-size: clamp(20px, 2vw, 28px); font-weight: 400; color: #fffaf0; }
+.ei-journal-caption p { margin: 0; font-size: 13.5px; line-height: 1.5; color: rgba(244, 238, 226, 0.9); }
+
+.ei-journal-thumbs { display: flex; flex-direction: column; gap: 10px; max-height: 100%; }
+.ei-journal-thumb {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(244, 238, 226, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f4eee2;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.56;
+  transform: translateX(10px);
+  transition: opacity 260ms ease, transform 260ms ease, border-color 240ms ease, background 240ms ease;
+}
+.ei-journal-thumb.is-revealed { opacity: 0.78; transform: translateX(0); }
+.ei-journal-thumb.is-active { opacity: 1; transform: translateX(0); border-color: var(--ei-gold); background: rgba(229, 174, 99, 0.16); }
+.ei-journal-thumb img { width: 78px; height: 52px; object-fit: cover; border-radius: 8px; display: block; }
+.ei-journal-thumb small { display: block; font-size: 10px; letter-spacing: 0.12em; color: var(--ei-gold); }
+.ei-journal-thumb strong { display: block; font-size: 13px; font-weight: 400; line-height: 1.3; }
+
+/* ═══ CH06 — TASTE OF HAM NINH (Warm Sand Scroll-Driven Culinary Showcase) ═══ */
+.ei-ch06 {
+  background: #f4eee2;
+  color: #1c2824;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(10px, 1.6vh, 18px);
+  padding: clamp(14px, 2.2vh, 28px) clamp(16px, 3.8vw, 58px);
+}
+.ei-ch06-head { text-align: center; max-width: 780px; margin: 0 auto; flex-shrink: 0; }
+.ei-ch06-head .ei-eyebrow { color: #8c5a2b; margin-bottom: 3px; }
+.ei-ch06-head h2 { margin: 0 0 4px; font-size: clamp(24px, 3vw, 40px); font-weight: 400; color: #102f38; }
+.ei-ch06-head p { margin: 0; font-size: 13.5px; color: #47524f; line-height: 1.45; }
+
+/* Scroll-linked Culinary Progress Path */
+.ei-food-path {
+  flex-shrink: 0;
+  max-width: 980px;
+  width: 100%;
+  margin: 0 auto;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.ei-food-line {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 13px;
+  height: 2px;
+  background: rgba(16, 47, 56, 0.14);
+  pointer-events: none;
+}
+.ei-food-line-fill {
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--ei-teal) 0%, var(--ei-gold) 100%);
+  transform: scaleX(var(--ei-c6-fill, 0));
+  will-change: transform;
+}
+.ei-food-node {
+  position: relative;
+  z-index: 2;
+  background: none;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  color: rgba(16, 47, 56, 0.56);
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.ei-food-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 10.5px;
+  border: 1px solid rgba(16, 47, 56, 0.25);
+  background: #f4eee2;
+  color: #102f38;
+  transition: transform 240ms ease, background 240ms ease, color 240ms ease, border-color 240ms ease;
+}
+.ei-food-node.is-active { color: #102f38; font-weight: 600; }
+.ei-food-node.is-active .ei-food-dot {
+  background: var(--ei-ocean);
+  border-color: var(--ei-ocean);
+  color: var(--ei-gold);
+  transform: scale(1.12);
+}
+
+.ei-food-showcase {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-width: 1380px;
+  width: 100%;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  gap: clamp(18px, 3vw, 48px);
+  align-items: center;
+}
+.ei-food-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  max-height: clamp(220px, 50svh, 520px);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #e2d8c5;
+  box-shadow: 0 20px 44px rgba(16, 47, 56, 0.14);
+}
+.ei-food-media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 420ms ease, transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ei-food-media img.is-active { opacity: 1; transform: scale(1); }
+.ei-origin-pill {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  background: rgba(16, 47, 56, 0.86);
+  color: #ffe3b0;
+}
+.ei-origin-pill.is-island { background: rgba(38, 125, 120, 0.9); color: #f6fffd; }
+
+.ei-food-copy { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ei-food-sub { font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #8c5a2b; }
+.ei-food-copy h3 { margin: 0; font-size: clamp(24px, 2.8vw, 36px); font-weight: 400; color: #102f38; line-height: 1.18; }
+.ei-food-story { margin: 0; font-size: 14px; line-height: 1.56; color: #364542; }
+.ei-food-dl { margin: 4px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; padding-top: 10px; border-top: 1px solid rgba(16, 47, 56, 0.14); }
+.ei-food-dl dt { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ei-teal); }
+.ei-food-dl dd { margin: 2px 0 0; font-size: 12.5px; line-height: 1.4; color: #1c2824; }
+.ei-food-origin-note { font-size: 11.5px; color: #6e5f4f; text-align: center; flex-shrink: 0; }
+
+/* ═══ CH07 — A QUIET GOODBYE (Zoom-Out & Return to Map) ═══ */
+.ei-ch07 {
+  background: var(--ei-ocean);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.ei-ch07-media {
+  position: absolute;
+  inset: 0;
+  transform: scale(var(--ei-c7-scale, 1.12));
+  will-change: transform;
+}
+.ei-ch07-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ei-ch07-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(circle at 50% 48%, rgba(16, 47, 56, 0.42), rgba(10, 28, 34, 0.72));
+  pointer-events: none;
+}
+.ei-ch07-inner {
+  position: relative;
+  z-index: 8;
+  max-width: 720px;
+  padding: 28px clamp(20px, 4vw, 56px);
+  opacity: var(--ei-c7-o, 0.9);
+  transform: translate3d(0, var(--ei-c7-y, 12px), 0);
+}
+.ei-ch07-inner h2 { margin: 0 0 14px; font-size: clamp(28px, 4vw, 50px); font-weight: 400; color: #fffaf0; line-height: 1.18; }
+.ei-ch07-inner > p { margin: 0 auto 24px; max-width: 560px; font-size: 15px; line-height: 1.62; color: rgba(244, 238, 226, 0.92); }
+.ei-ch07-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.ei-btn-primary,
+.ei-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.ei-btn-primary { border: 1px solid var(--ei-gold); background: linear-gradient(135deg, #c98639 0%, #e5ae63 100%); color: #10262d; font-weight: 700; }
+.ei-btn-secondary { border: 1px solid rgba(244, 238, 226, 0.48); background: rgba(16, 47, 56, 0.56); color: #f6f1e7; }
+.ei-colophon { margin-top: 32px; padding-top: 14px; border-top: 1px solid rgba(244, 238, 226, 0.22); font-size: 11.5px; color: rgba(244, 238, 226, 0.72); }
+.ei-colophon strong { display: block; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ei-gold); margin-bottom: 4px; font-weight: 400; }
+
+/* ═══ Lightbox Modal (Suoi Tranh Gallery / Journal Detail) ═══ */
+.ei-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  background: rgba(8, 22, 26, 0.88);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.ei-modal-card {
+  width: min(860px, 100%);
+  max-height: 90svh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #f4eee2;
+  color: #102f38;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.5);
+}
+.ei-modal-img { position: relative; aspect-ratio: 16 / 10; max-height: 62svh; background: #162a30; }
+.ei-modal-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ei-modal-body { padding: 16px 22px; overflow-y: auto; }
+.ei-modal-body h3 { margin: 4px 0 6px; font-size: 22px; font-weight: 400; }
+.ei-modal-body p { margin: 0; font-size: 14px; line-height: 1.56; color: #314247; }
+.ei-modal-thumbs { display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; }
+.ei-modal-thumbs button { padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; cursor: pointer; flex: 0 0 88px; height: 58px; }
+.ei-modal-thumbs button.is-active { border-color: var(--ei-teal); }
+.ei-modal-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ═══ Responsive Parity (2560 -> 390px) ═══ */
+@media (max-width: 1024px) {
+  .ei-topbar { grid-template-columns: auto auto; justify-content: space-between; gap: 6px; }
+  .ei-progress-nav { grid-column: 1 / -1; order: 3; width: 100%; }
+  .ei-chapter-links { justify-content: flex-start; width: 100%; }
+  .ei-world { --ei-topbar-h: 82px; }
+  .ei-ch04 { grid-template-columns: 1fr; overflow-y: auto; padding: 16px 20px 24px; gap: 14px; }
+  .ei-pepper-stage { max-height: 36svh; aspect-ratio: 16 / 9; }
+  .ei-ch03-bottom { grid-template-columns: 1fr; gap: 10px; }
+  .ei-journal-grid { grid-template-columns: 1fr; }
+  .ei-journal-main { max-height: 44svh; }
+  .ei-journal-thumbs { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+  .ei-journal-thumb { flex: 0 0 180px; grid-template-columns: 56px minmax(0, 1fr); }
+  .ei-journal-thumb img { width: 56px; height: 40px; }
+  .ei-ch06 {
+    justify-content: center;
+    gap: 12px;
+    padding: 14px 16px 16px;
+  }
+  .ei-food-path { flex-shrink: 0; margin: 2px auto; }
+  .ei-food-showcase {
+    flex: 0 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    min-height: 0;
+  }
+  .ei-food-media {
+    flex: 0 0 auto;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    max-height: 30svh;
+  }
+  .ei-food-copy { flex: 0 0 auto; gap: 6px; }
+  .ei-food-copy h3 { font-size: clamp(20px, 5vw, 28px); }
+  .ei-food-story { font-size: 13px; line-height: 1.44; }
+  .ei-food-dl { gap: 6px 12px; padding-top: 8px; }
+  .ei-food-dl dd { font-size: 12px; line-height: 1.32; }
+}
+
+@media (max-width: 720px) {
+  .ei-top-btn { padding: 6px 10px; font-size: 11.5px; }
+  .ei-top-prev-label { display: none; }
+  .ei-svg-marker span:last-child { display: none; }
+  .ei-svg-marker { padding: 4px; }
+  .ei-ch02-head p { font-size: 13px; }
+  .ei-guide-grid { grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  .ei-pepper-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ei-pepper-facts { grid-template-columns: 1fr; }
+  .ei-ch06 { gap: 10px; padding: 12px 14px 14px; }
+  .ei-ch06-head h2 { font-size: 22px; line-height: 1.18; }
+  .ei-ch06-head p { font-size: 12px; line-height: 1.38; }
+  .ei-food-media { max-height: 28svh; }
+  .ei-food-node-label { display: none; }
+  .ei-food-dl { grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  .ei-food-origin-note { font-size: 11px; line-height: 1.32; }
+  .ei-ch05-head { flex-direction: column; align-items: flex-start; gap: 4px; }
+}
+
+/* Reduced Motion: calm readable flow with 100% content & interaction */
+.ei-world.is-reduced .ei-track { height: auto; }
+.ei-world.is-reduced .ei-sticky { position: relative; height: auto; min-height: 68svh; }
+.ei-world.is-reduced .ei-ch01-display span { clip-path: none; opacity: 0.9; }
+.ei-world.is-reduced .ei-ch01-copy { opacity: 1; transform: none; }
+.ei-world.is-reduced .ei-leaf-curtain { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ei-track { height: auto; }
+  .ei-sticky { position: relative; height: auto; min-height: 68svh; }
+  .ei-ch01-display span { clip-path: none; }
+  .ei-ch01-copy { opacity: 1; transform: none; }
+}

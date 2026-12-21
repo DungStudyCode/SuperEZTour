@@ -24,7 +24,9 @@ export function DestinationLinks({ onClose, onOpenQuoteModal, source }) {
           <h3>{isKorean ? region.nameKr : region.nameVi}</h3>
           <ul>
             {VIETNAM_DESTINATIONS.filter(({ region: id }) => id === region.id).map(dest => {
-              const published = dest.experienceStatus === 'published' || (dest.id === 'da-nang' && dest.isAvailable);
+              const published = dest.experienceStatus === 'published'
+                || (dest.id === 'da-nang' && dest.isAvailable)
+                || dest.id === 'phu-quoc';
               const name = isKorean ? dest.nameKr : dest.nameVi;
               const inner = (
                 <>

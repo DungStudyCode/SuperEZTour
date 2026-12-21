@@ -1,5 +1,9 @@
 import React, { useEffect, useRef } from 'react';
-import { createManagedRafLoop, useRenderingTier } from '../../../../core/performance';
+import {
+  computeOptimalCanvasSize,
+  createManagedRafLoop,
+  useRenderingTier,
+} from '../../../../core/performance';
 
 /**
  * Natural Atmospheric Weather Layer (WEB-UX-11 V2 · WEB-PERF-02 Managed Lifecycle)
@@ -75,12 +79,18 @@ const ClimateAtmosphereCanvas = ({ atmosphere, isActive = true, theme = 'da-nang
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, renderingTier.maxDpr || 1.25);
       width = Math.max(1, Math.floor(rect.width));
       height = Math.max(1, Math.floor(rect.height));
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const sized = computeOptimalCanvasSize(width, height, {
+        maxDpr: renderingTier.maxDpr || 1.25,
+        maxPixels: 2_200_000,
+        maxSide: 2560,
+        minWidth: 1,
+        minHeight: 1,
+      });
+      canvas.width = sized.width;
+      canvas.height = sized.height;
+      ctx.setTransform(sized.width / width, 0, 0, sized.height / height, 0, 0);
     };
 
     resize();

@@ -1,15 +1,43 @@
 export {
   RENDERING_TIERS,
   probeWebGLCapability,
+  reassessWebGLCapability,
+  computeOptimalCanvasSize,
   detectDeviceSignals,
   classifyRenderingTier,
   buildTierCapabilities,
   getRenderingState,
   subscribeRenderingTier,
   requestSafeDowngrade,
+  requestSafeRecovery,
   startFpsHealthMonitor,
   useRenderingTier,
 } from './AdaptiveRenderingEngine.js';
+
+export {
+  CINEMATIC_PROFILES,
+  getResponsiveCinematicProfile,
+  useResponsiveCinematicProfile,
+} from './ResponsiveCinematicContract.js';
+
+export {
+  RENDERER_KINDS,
+  DEFAULT_RENDERER_ORDER,
+  resolveUniversalRenderer,
+  createRendererFailoverController,
+  useUniversalRenderer,
+} from './UniversalRendererContract.js';
+export {
+  INPUT_MODES,
+  detectInputCapabilities,
+  getUniversalInputState,
+  reportInputMode,
+  subscribeUniversalInput,
+  useUniversalInput,
+  resetUniversalInputForTest,
+  getNormalizedPointerCoords,
+  bindScrollDrivenParallax,
+} from './UniversalInputContract.js';
 
 export {
   READINESS_STATES,

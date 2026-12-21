@@ -7,35 +7,109 @@ export const RENDERING_TIERS = Object.freeze({
 });
 
 let cachedWebGLCapability = null;
+let lastWebGLFailureAt = 0;
+const WEBGL_REASSESS_COOLDOWN_MS = 15000;
 
-export function probeWebGLCapability() {
-  if (cachedWebGLCapability !== null) return cachedWebGLCapability;
+export function probeWebGLCapability({ forceReassess = false } = {}) {
+  const now = Date.now();
+  if (cachedWebGLCapability === true && !forceReassess) return true;
+  if (
+    cachedWebGLCapability === false &&
+    !forceReassess &&
+    now - lastWebGLFailureAt < WEBGL_REASSESS_COOLDOWN_MS
+  ) {
+    return false;
+  }
   if (typeof document === 'undefined') {
     cachedWebGLCapability = false;
+    lastWebGLFailureAt = now;
     return false;
   }
   try {
     const canvas = document.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
     const gl =
       canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: true }) ||
       canvas.getContext('webgl', { failIfMajorPerformanceCaveat: true }) ||
+      canvas.getContext('webgl2') ||
+      canvas.getContext('webgl') ||
       canvas.getContext('experimental-webgl');
     if (!gl) {
       cachedWebGLCapability = false;
+      lastWebGLFailureAt = now;
       return false;
     }
-    const loseExt = gl.getExtension('WEBGL_lose_context');
-    loseExt?.loseContext();
+    // Avoid calling WEBGL_lose_context.loseContext() on probe canvas because repeated
+    // artificial context losses can trip Chromium's GPU-process context-loss watchdog.
+    canvas.width = 0;
+    canvas.height = 0;
     cachedWebGLCapability = true;
+    lastWebGLFailureAt = 0;
     return true;
   } catch {
     cachedWebGLCapability = false;
+    lastWebGLFailureAt = now;
     return false;
   }
 }
 
+/**
+ * Computes GPU-safe internal canvas pixel dimensions for Standard, FHD, QHD, 4K,
+ * 21:9 Ultrawide, 32:9 Super Ultrawide, Windows Display Scaling, and DPR 1–3.
+ * Preserves exact CSS aspect ratio while preventing 8–18.7 MP fill-rate spikes.
+ */
+export function computeOptimalCanvasSize(
+  cssWidth,
+  cssHeight,
+  {
+    devicePixelRatio = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
+    maxDpr = 1.5,
+    maxPixels = 2_400_000,
+    maxSide = 2560,
+    minWidth = 320,
+    minHeight = 200,
+  } = {}
+) {
+  const safeCssW = Math.max(minWidth, Math.round(Number(cssWidth) || minWidth));
+  const safeCssH = Math.max(minHeight, Math.round(Number(cssHeight) || minHeight));
+  const rawDpr = Math.max(1, Number(devicePixelRatio) || 1);
+  const cappedDpr = Math.min(rawDpr, Math.max(1, Number(maxDpr) || 1.5));
+
+  let targetW = safeCssW * cappedDpr;
+  let targetH = safeCssH * cappedDpr;
+
+  const maxDim = Math.max(targetW, targetH);
+  if (maxSide > 0 && maxDim > maxSide) {
+    const sideScale = maxSide / maxDim;
+    targetW *= sideScale;
+    targetH *= sideScale;
+  }
+
+  const area = targetW * targetH;
+  if (maxPixels > 0 && area > maxPixels) {
+    const areaScale = Math.sqrt(maxPixels / area);
+    targetW *= areaScale;
+    targetH *= areaScale;
+  }
+
+  const width = Math.max(minWidth, Math.round(targetW));
+  const height = Math.max(minHeight, Math.round(targetH));
+  const dpr = Number((width / safeCssW).toFixed(3));
+  return { width, height, dpr, cssWidth: safeCssW, cssHeight: safeCssH };
+}
+
 export function resetWebGLCapabilityCacheForTest() {
   cachedWebGLCapability = null;
+  lastWebGLFailureAt = 0;
+}
+
+export function reassessWebGLCapability() {
+  const available = probeWebGLCapability({ forceReassess: true });
+  if (currentState) {
+    notifyListeners(computeCurrentState());
+  }
+  return available;
 }
 
 export function detectDeviceSignals() {
@@ -129,7 +203,7 @@ export function classifyRenderingTier(signals) {
   const isStrongMobile =
     isMobileTouch &&
     !isVeryWeakHardware &&
-    (cores !== null ? cores >= 6 : false) &&
+    (cores === null || cores >= 6) &&
     (memoryGB === null || memoryGB >= 6);
   const isConstrainedMobile = isMobileTouch && !isStrongMobile;
 
@@ -171,16 +245,18 @@ export function buildTierCapabilities(tier, flags = {}) {
 
   // WebGL strictly allowed ONLY on HIGH tier with WebGL available and reducedMotion OFF
   const canUseWebGL = isHigh && webglSupported && !reducedMotion;
-  // 2D atmospheric canvas allowed on HIGH (60fps) and BALANCED (30fps) when reducedMotion OFF
-  const canUseAtmosphericCanvas = (isHigh || isBalanced) && !reducedMotion;
-  const canvasTargetFps = !canUseAtmosphericCanvas ? 0 : isHigh ? 60 : 30;
+  // 2D atmospheric/optical canvases stay active across ALL tiers (HIGH/BALANCED/LITE) with
+  // quality/FPS scaling so every device preserves full visual effects; ONLY reducedMotion disables them.
+  const canUseAtmosphericCanvas = !reducedMotion;
+  const canvasTargetFps = !canUseAtmosphericCanvas ? 0 : isHigh ? 60 : isBalanced ? 30 : 24;
   const maxDpr = isHigh ? 1.5 : isBalanced ? 1.25 : 1;
-  const particleDensity = reducedMotion || isLite ? 0 : isHigh ? 1 : 0.55;
-  const useSmoothScroll = !reducedMotion && !isLite;
+  const particleDensity = reducedMotion ? 0 : isHigh ? 1 : isBalanced ? 0.72 : 0.55;
+  const useSmoothScroll = !reducedMotion;
   const allowLookaheadPreload = !saveData && !isSlowNetwork;
 
   return Object.freeze({
     tier,
+    isLite,
     reducedMotion,
     webglSupported,
     saveData,
@@ -301,22 +377,45 @@ export function requestSafeDowngrade(targetTier) {
 }
 
 /**
- * Lightweight passive FPS health monitor (only active while on HIGH tier, tab visible,
- * and during active interaction/scroll bursts — automatically pauses when idle so 0 rAFs run at rest).
- * Requires sustained < 32 FPS across 2 consecutive 1.5s windows before downgrading to BALANCED.
+ * Bidirectional safe tier recovery once the device stabilizes (hysteresis cooldown 15s prevents oscillation).
+ */
+export function requestSafeRecovery() {
+  ensureInitialized();
+  if (!downgradedFloor) return currentState;
+  const now = Date.now();
+  if (now - lastDowngradeAt < 15000) return currentState;
+
+  downgradedFloor = null;
+  lastDowngradeAt = now;
+
+  const apply = () => notifyListeners(computeCurrentState());
+  if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(apply);
+  } else {
+    apply();
+  }
+  return currentState;
+}
+
+/**
+ * Lightweight passive FPS health monitor (active during scroll bursts, pauses at rest -> 0 offscreen rAF).
+ * Supports BOTH safe downgrade (< 24 FPS × 3 consecutive windows after 3.5s grace) AND
+ * automatic recovery back to hardware baseline (>= 48 FPS × 3 consecutive windows after 15s cooldown).
  */
 export function startFpsHealthMonitor() {
   ensureInitialized();
   if (typeof window === 'undefined' || fpsMonitorStop) return fpsMonitorStop || (() => {});
-  if (currentState.tier !== RENDERING_TIERS.HIGH || currentState.reducedMotion) {
+  if (currentState.reducedMotion) {
     return () => {};
   }
 
   let rafId = 0;
   let idleTimer = 0;
-  let windowStart = performance.now();
+  const monitorStartedAt = performance.now();
+  let windowStart = monitorStartedAt;
   let frameCount = 0;
   let consecutiveLowWindows = 0;
+  let consecutiveHealthyWindows = 0;
   let stopped = false;
 
   const pauseLoop = () => {
@@ -326,12 +425,27 @@ export function startFpsHealthMonitor() {
     }
     frameCount = 0;
     consecutiveLowWindows = 0;
+    consecutiveHealthyWindows = 0;
   };
+
+  const canMonitor = () =>
+    !stopped &&
+    !document.hidden &&
+    !currentState?.reducedMotion &&
+    (currentState?.tier === RENDERING_TIERS.HIGH || Boolean(downgradedFloor));
 
   const tick = (now) => {
     rafId = 0;
-    if (stopped || document.hidden || currentState?.tier !== RENDERING_TIERS.HIGH) {
+    if (!canMonitor()) {
       pauseLoop();
+      return;
+    }
+
+    // Ignore initial 3.5s chunk hydration window so normal page startup never causes a false downgrade
+    if (now - monitorStartedAt < 3500) {
+      windowStart = now;
+      frameCount = 0;
+      rafId = window.requestAnimationFrame(tick);
       return;
     }
 
@@ -339,15 +453,23 @@ export function startFpsHealthMonitor() {
     const elapsed = now - windowStart;
     if (elapsed >= 1500) {
       const fps = (frameCount * 1000) / elapsed;
-      if (fps < 32) {
+      if (currentState?.tier === RENDERING_TIERS.HIGH && fps < 24) {
         consecutiveLowWindows += 1;
-        if (consecutiveLowWindows >= 2) {
+        consecutiveHealthyWindows = 0;
+        if (consecutiveLowWindows >= 3) {
+          consecutiveLowWindows = 0;
           requestSafeDowngrade(RENDERING_TIERS.BALANCED);
-          stop();
-          return;
+        }
+      } else if (downgradedFloor && fps >= 48) {
+        consecutiveHealthyWindows += 1;
+        consecutiveLowWindows = 0;
+        if (consecutiveHealthyWindows >= 3) {
+          consecutiveHealthyWindows = 0;
+          requestSafeRecovery();
         }
       } else {
         consecutiveLowWindows = 0;
+        consecutiveHealthyWindows = 0;
       }
       windowStart = now;
       frameCount = 0;
@@ -356,7 +478,7 @@ export function startFpsHealthMonitor() {
   };
 
   const kickActivityWindow = () => {
-    if (stopped || document.hidden || currentState?.tier !== RENDERING_TIERS.HIGH) return;
+    if (!canMonitor()) return;
     if (!rafId) {
       windowStart = performance.now();
       frameCount = 0;

@@ -31,21 +31,31 @@
    STAGE A: SUNLIT BEACH, CLOUDS, DISTANT ISLANDS & 3 TRANSPARENT PALM LAYERS
    ========================================================================== */
 
+/* Layer 0: Horizon-Locked Seamless Sky & Phu Quoc Ocean Backdrop Canvas */
+.pq-li__backdrop-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
 .pq-li__beach-world {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 2;
   overflow: hidden;
   will-change: transform;
 }
 
 .pq-li__beach-camera {
   position: absolute;
-  inset: -4%;
-  width: 108%;
-  height: 108%;
-  transform-origin: 50% 54%;
-  will-change: transform;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
 }
 
 .pq-li__full-img {
@@ -115,33 +125,13 @@
   }
 }
 
-/* Distant Islands Horizon Cutout (seated flush on the exact beach horizon y ~ 49.5%) */
-.pq-li__distant-islands {
-  position: absolute;
-  left: 44%;
-  top: 44.8%;
-  width: 34%;
-  z-index: 3;
-  pointer-events: none;
-  transform-origin: 50% 100%;
-  clip-path: inset(0 0 22% 0);
-  will-change: transform, opacity;
-}
-
-.pq-li__distant-islands-img {
-  width: 100%;
-  height: auto;
-  display: block;
-  user-select: none;
-}
-
-/* Optical 2D Environment Canvas (water caustics, wave swash, dappled shadows, sunbeams) */
+/* Optical 2D Environment Canvas (water caustics, wave swash, dappled shadows, ocean glints) */
 .pq-li__fx-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 4;
+  z-index: 5;
   pointer-events: none;
 }
 
@@ -316,15 +306,16 @@
 }
 
 /* ==========================================================================
-   STAGE B (60–100%): ELEVATED PEARL ISLAND PANORAMA + DEPTH-MASKED TYPOGRAPHY
+   LAYER 2: ONE CANONICAL ISLAND — CONTINUOUS SEAMLESS EXPANSION
+   + DEPTH-MASKED TYPOGRAPHY + PROTECTED GRAND ISLAND PANORAMA
    ========================================================================== */
 
 .pq-li__island-world {
   position: absolute;
   inset: 0;
-  z-index: 10;
+  z-index: 3;
   overflow: hidden;
-  will-change: opacity, transform;
+  pointer-events: none;
 }
 
 .pq-li__island-camera {
@@ -336,185 +327,273 @@
   will-change: transform;
 }
 
+.pq-li__island-pano-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  will-change: opacity;
+}
+
 .pq-li__island-img {
   z-index: 1;
 }
 
-/* Depth-Masked Typography Layer (Sandwiched cleanly between Panorama z:1 & Ridge Mask z:3) */
+/* Pixel-exact cutout derived directly from canonical island panorama (organic horizon waterline clip) */
+.pq-li__island-cutout {
+  --cutout-clip-solid: 42%;
+  --cutout-clip-fade: 52%;
+  z-index: 2;
+  will-change: opacity, filter;
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 var(--cutout-clip-solid),
+    transparent var(--cutout-clip-fade)
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 var(--cutout-clip-solid),
+    transparent var(--cutout-clip-fade)
+  );
+}
+
+/* Depth-Masked Typography Layer (Sandwiched cleanly between Panorama/Cutout z:1-2 & Ridge Mask z:5)
+   Calibrated so the mountain summit kisses ONLY the delicate lower ~10-14% foot of PHU QUOC —
+   preserving unmistakable depth while keeping 100% of letterforms (including Q tail) legible. */
 .pq-li__depth-title {
   position: absolute;
   left: 0;
   right: 0;
-  top: clamp(10.5%, 11.8vh, 13.8%);
-  z-index: 2;
+  top: clamp(10.4%, 11.8vh, 13.6%);
+  z-index: 4;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   pointer-events: none;
-  padding: 0 1rem;
+  padding: 0 1.25rem;
   overflow: visible;
 }
 
+/* Pure borderless editorial eyebrow (zero cream pill box, zero border) */
 .pq-li__title-eyebrow {
   display: inline-block;
-  margin-bottom: 0.32rem;
-  padding: 0.24rem 0.95rem;
-  border-radius: 999px;
-  background: rgba(245, 239, 225, 0.78);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border: 1px solid rgba(231, 173, 104, 0.58);
-  color: #102238;
-  font-size: clamp(0.7rem, 0.92vw, 0.86rem);
-  font-weight: 700;
-  letter-spacing: 0.26em;
+  margin-bottom: clamp(0.35rem, 0.75vh, 0.7rem);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #fffdf8;
+  font-size: clamp(0.72rem, 0.92vw, 0.88rem);
+  font-weight: 600;
+  letter-spacing: 0.36em;
+  text-indent: 0.36em;
   text-transform: uppercase;
+  text-shadow:
+    0 2px 14px rgba(10, 30, 48, 0.44),
+    0 1px 4px rgba(10, 30, 48, 0.3);
   will-change: transform, opacity;
 }
 
 .pq-li__title-main {
   margin: 0;
   font-family: var(--font-primary);
-  font-size: clamp(3.3rem, 10.2vw, 9.4rem);
+  font-size: clamp(3.1rem, 8.6vw, 7.9rem);
   font-weight: 700;
   line-height: 0.92;
-  letter-spacing: 0.11em;
-  text-indent: 0.11em;
+  letter-spacing: 0.13em;
+  text-indent: 0.13em;
   color: #ffffff;
   text-shadow:
-    0 6px 28px rgba(16, 34, 56, 0.28),
-    0 2px 8px rgba(8, 127, 140, 0.22);
+    0 8px 32px rgba(12, 34, 54, 0.32),
+    0 2px 10px rgba(8, 92, 108, 0.22);
   user-select: none;
   will-change: transform, opacity;
 }
 
-/* Pixel-exact green island mountain ridge foreground mask (z:3 — sits IN FRONT of PHU QUOC base) */
+/* Pixel-exact green island mountain ridge foreground mask (z:5 — sits IN FRONT of PHU QUOC base) */
 .pq-li__ridge-mask {
-  z-index: 3;
+  z-index: 5;
 }
 
 /* ==========================================================================
-   85–100% READING HOLD: BRIGHT AIRY PEARL-SAND EDITORIAL GREETING STRIP
+   WEB-PQ-01-FINAL · CINEMATIC EDITORIAL WELCOME (BORDERLESS OVER OCEAN)
+   Zero cream card · Zero glassmorphism box · Seamless ocean-tinted bottom scrim
    ========================================================================== */
+
+.pq-li__bottom-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(320px, 44vh, 430px);
+  z-index: 10;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(4, 34, 46, 0.84) 0%,
+    rgba(6, 48, 62, 0.66) 38%,
+    rgba(8, 66, 80, 0.26) 70%,
+    rgba(8, 66, 80, 0) 100%
+  );
+  will-change: opacity;
+}
 
 .pq-li__greeting-band {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: clamp(1.25rem, 3.6vh, 2.6rem);
+  bottom: 0;
   z-index: 12;
   display: flex;
   justify-content: center;
-  padding: 0 clamp(1rem, 4vw, 4.5rem);
-  will-change: transform, opacity;
+  padding: 0 clamp(1.25rem, 4vw, 4.5rem) calc(clamp(1.2rem, 3.2vh, 2.25rem) + env(safe-area-inset-bottom, 0px));
 }
 
-.pq-li__greeting-card {
-  width: min(760px, 100%);
-  padding: clamp(1rem, 2.2vh, 1.45rem) clamp(1.25rem, 2.8vw, 2.1rem);
-  border-radius: 20px;
-  background: rgba(245, 239, 225, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(231, 173, 104, 0.55);
-  box-shadow: 0 18px 46px rgba(16, 34, 56, 0.16);
+.pq-li__editorial-welcome {
+  width: min(740px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
 }
 
+.pq-li__editorial-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  will-change: transform, opacity;
+}
+
 .pq-li__greeting-kicker {
-  margin: 0 0 0.28rem;
-  color: #087f8c;
-  font-size: clamp(0.72rem, 0.9vw, 0.82rem);
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  margin: 0 0 0.4rem;
+  color: #f3c88b;
+  font-size: clamp(0.74rem, 0.92vw, 0.86rem);
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
   text-transform: uppercase;
+  text-shadow:
+    0 1px 10px rgba(3, 24, 34, 0.78),
+    0 2px 18px rgba(3, 24, 34, 0.5);
 }
 
 .pq-li__greeting-heading {
-  margin: 0 0 0.45rem;
-  color: #102238;
-  font-size: clamp(1.18rem, 1.95vw, 1.68rem);
+  margin: 0 0 0.55rem;
+  max-width: 34ch;
+  color: #fffdf8;
+  font-family: var(--font-primary);
+  font-size: clamp(1.32rem, 2.15vw, 1.92rem);
   font-weight: 700;
-  line-height: 1.28;
+  line-height: 1.24;
   text-wrap: balance;
+  text-shadow: 0 3px 18px rgba(4, 26, 38, 0.62);
 }
 
 .pq-li__greeting-lead {
-  margin: 0 auto 0.95rem;
-  max-width: 640px;
-  color: #28513d;
-  font-size: clamp(0.86rem, 1.05vw, 0.98rem);
-  line-height: 1.58;
+  margin: 0 auto 1.15rem;
+  max-width: 56ch;
+  color: rgba(245, 239, 225, 0.92);
+  font-size: clamp(0.88rem, 1.04vw, 0.99rem);
+  line-height: 1.62;
   text-wrap: pretty;
+  text-shadow: 0 2px 12px rgba(4, 24, 34, 0.56);
+  will-change: transform, opacity;
 }
 
+/* Primary (Ocean Teal) + Secondary (Transparent Outline) CTA Row */
 .pq-li__greeting-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.65rem 0.85rem;
+  gap: 0.7rem 0.95rem;
+  will-change: transform, opacity;
 }
 
 .pq-li__btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  padding: 0.52rem 1.35rem;
+  min-height: 44px;
+  padding: 0.58rem 1.55rem;
   border-radius: 999px;
   font-family: var(--font-primary);
-  font-size: 0.9rem;
+  font-size: 0.93rem;
   font-weight: 600;
+  letter-spacing: 0.02em;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 0.22s ease, background-color 0.22s ease, border-color 0.22s ease;
+  transition: transform 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease;
 }
 
 .pq-li__btn--primary {
   background: #087f8c;
   color: #ffffff;
-  border: 1px solid #087f8c;
+  border: 1px solid #0a93a2;
+  box-shadow: 0 10px 26px -10px rgba(3, 30, 42, 0.65);
 }
 
-.pq-li__btn--primary:hover {
-  background: #066a75;
+.pq-li__btn--primary:hover,
+.pq-li__btn--primary:focus-visible {
+  background: #0a93a2;
+  border-color: #65c9c3;
   transform: translateY(-1px);
+  outline: none;
 }
 
-.pq-li__btn--ghost {
-  background: rgba(255, 255, 255, 0.72);
-  color: #102238;
-  border: 1px solid rgba(16, 34, 56, 0.26);
+.pq-li__btn--secondary {
+  background: transparent;
+  color: #fffdf8;
+  border: 1px solid rgba(245, 239, 225, 0.74);
 }
 
-.pq-li__btn--ghost:hover {
-  background: #ffffff;
-  border-color: #087f8c;
-  color: #087f8c;
+.pq-li__btn--secondary:hover,
+.pq-li__btn--secondary:focus-visible {
+  background: rgba(245, 239, 225, 0.14);
+  border-color: #e7ad68;
+  color: #ffffff;
   transform: translateY(-1px);
+  outline: none;
+}
+
+/* Separate Scroll Continuation Link cleanly below the two CTAs */
+.pq-li__next-wrap {
+  margin-top: 0.75rem;
+  will-change: transform, opacity;
 }
 
 .pq-li__next-cue {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  min-height: 40px;
-  padding: 0.45rem 0.95rem;
+  gap: 0.42rem;
+  min-height: 36px;
+  padding: 0.32rem 0.75rem;
   border: none;
   background: transparent;
-  color: #28513d;
+  color: rgba(245, 239, 225, 0.88);
   font-family: var(--font-primary);
   font-size: 0.86rem;
   font-weight: 600;
+  letter-spacing: 0.03em;
   cursor: pointer;
+  text-shadow: 0 2px 10px rgba(4, 24, 34, 0.6);
   transition: color 0.2s ease, transform 0.2s ease;
 }
 
-.pq-li__next-cue:hover {
-  color: #087f8c;
-  transform: translateY(1px);
+.pq-li__next-arrow {
+  color: #e7ad68;
+  transition: transform 0.22s ease;
+}
+
+.pq-li__next-cue:hover,
+.pq-li__next-cue:focus-visible {
+  color: #ffffff;
+  outline: none;
+}
+
+.pq-li__next-cue:hover .pq-li__next-arrow {
+  transform: translateY(2px);
 }
 
 /* ==========================================================================
@@ -523,7 +602,7 @@
 
 .pq-li--static {
   height: auto;
-  min-height: min(100svh, 860px);
+  min-height: min(100svh, 880px);
   display: flex;
   flex-direction: column;
 }
@@ -531,7 +610,7 @@
 .pq-li--static .pq-li__stage,
 .pq-li--static .pq-li__island-world {
   position: relative;
-  min-height: min(100svh, 860px);
+  min-height: min(100svh, 880px);
   opacity: 1;
 }
 
@@ -543,7 +622,12 @@
 .pq-li--static .pq-li__depth-title,
 .pq-li--static .pq-li__title-main,
 .pq-li--static .pq-li__title-eyebrow,
-.pq-li--static .pq-li__greeting-band {
+.pq-li--static .pq-li__bottom-scrim,
+.pq-li--static .pq-li__greeting-band,
+.pq-li--static .pq-li__editorial-header,
+.pq-li--static .pq-li__greeting-lead,
+.pq-li--static .pq-li__greeting-actions,
+.pq-li--static .pq-li__next-wrap {
   opacity: 1;
   transform: none;
   pointer-events: auto;
@@ -554,9 +638,9 @@
   bottom: -4%;
   width: clamp(160px, 22vw, 310px);
   height: auto;
-  z-index: 4;
+  z-index: 6;
   pointer-events: none;
-  opacity: 0.85;
+  opacity: 0.72;
 }
 
 .pq-li__lite-palm--left {
@@ -576,22 +660,37 @@
 }
 
 /* ==========================================================================
-   RESPONSIVE REFINEMENTS (6 STANDARD VIEWPORTS: 390 -> 1920)
+   RESPONSIVE REFINEMENTS (320 -> 390 -> 768 -> 1024 -> 1366 -> 1440 -> 1920 -> 4K/Ultrawide)
    ========================================================================== */
 
-@media (max-width: 1024px) {
-  .pq-li__distant-islands {
-    left: 36%;
-    top: 45.2%;
-    width: 48%;
+@media (min-width: 1920px) {
+  .pq-li__depth-title {
+    top: clamp(10.4%, 11.6vh, 13.2%);
   }
 
+  .pq-li__title-main {
+    font-size: clamp(6.4rem, 8.2vw, 14rem);
+  }
+}
+
+@media (min-width: 2400px) and (max-height: 1500px) {
+  /* Ultrawide 2560x1080 / 3440x1440 / 5120x1440: keep PHU QUOC grand with gentle ridge kiss */
   .pq-li__depth-title {
-    top: 13%;
+    top: 9.8%;
+  }
+
+  .pq-li__title-main {
+    font-size: clamp(5.8rem, 11.2vh, 8.8rem);
+  }
+}
+
+@media (max-width: 1024px) {
+  .pq-li__depth-title {
+    top: 11.4%;
   }
 
   .pq-li__greeting-band {
-    padding: 0 1.25rem;
+    padding: 0 1.5rem calc(1.4rem + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -614,20 +713,20 @@
     width: 64vw;
   }
 
-  .pq-li__distant-islands {
-    left: 26%;
-    top: 46%;
-    width: 62%;
+  .pq-li__depth-title {
+    top: 10.8%;
   }
 
-  .pq-li__depth-title {
-    top: 12.5%;
+  .pq-li__title-eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.28em;
+    text-indent: 0.28em;
   }
 
   .pq-li__title-main {
-    font-size: clamp(2.8rem, 12.8vw, 4.8rem);
-    letter-spacing: 0.08em;
-    text-indent: 0.08em;
+    font-size: clamp(2.65rem, 12.2vw, 4.5rem);
+    letter-spacing: 0.09em;
+    text-indent: 0.09em;
   }
 
   .pq-li__whisper,
@@ -638,45 +737,109 @@
     line-height: 1.38;
   }
 
-  .pq-li__greeting-band {
-    bottom: 1rem;
-    padding: 0 0.85rem;
+  .pq-li__bottom-scrim {
+    height: min(66vh, 550px);
+    background: linear-gradient(
+      to top,
+      rgba(4, 34, 46, 0.88) 0%,
+      rgba(6, 48, 62, 0.72) 48%,
+      rgba(8, 66, 80, 0.3) 78%,
+      rgba(8, 66, 80, 0) 100%
+    );
   }
 
-  .pq-li__greeting-card {
-    padding: 0.95rem 1rem;
-    border-radius: 16px;
+  .pq-li__greeting-band {
+    padding: 0 1.15rem calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .pq-li__greeting-kicker {
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-indent: 0.14em;
+  }
+
+  .pq-li__greeting-heading {
+    font-size: clamp(1.16rem, 4.9vw, 1.44rem);
+    margin-bottom: 0.4rem;
   }
 
   .pq-li__greeting-lead {
-    margin-bottom: 0.75rem;
-    font-size: 0.85rem;
+    margin-bottom: 0.78rem;
+    font-size: 0.86rem;
+    line-height: 1.5;
   }
 
   .pq-li__greeting-actions {
+    width: 100%;
+    flex-direction: column;
     gap: 0.5rem;
   }
 
   .pq-li__btn {
     width: 100%;
+    max-width: 310px;
     min-height: 42px;
+    padding: 0.48rem 1.25rem;
+  }
+
+  .pq-li__next-wrap {
+    margin-top: 0.45rem;
   }
 }
 
-@media (max-height: 740px) and (min-width: 769px) {
+@media (max-height: 760px) and (min-width: 769px) {
   .pq-li__depth-title {
-    top: 12.5%;
+    top: 10.4%;
   }
 
   .pq-li__title-main {
-    font-size: clamp(3.4rem, 9.5vw, 7.6rem);
+    font-size: clamp(3.2rem, 8.2vw, 6.8rem);
   }
 
-  .pq-li__greeting-card {
-    padding: 0.85rem 1.5rem;
+  .pq-li__bottom-scrim {
+    height: 45vh;
+  }
+
+  .pq-li__greeting-heading {
+    font-size: clamp(1.22rem, 1.9vw, 1.66rem);
+    margin-bottom: 0.35rem;
   }
 
   .pq-li__greeting-lead {
-    margin-bottom: 0.65rem;
+    margin-bottom: 0.8rem;
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  .pq-li__next-wrap {
+    margin-top: 0.45rem;
+  }
+}
+
+/* Mobile landscape & very short heights: allow clean vertical flow inside editorial band without shrinking text */
+@media (max-height: 500px) {
+  .pq-li__depth-title {
+    top: 6%;
+  }
+
+  .pq-li__title-main {
+    font-size: clamp(2.2rem, 9.5vh, 3.4rem);
+  }
+
+  .pq-li__greeting-band {
+    max-height: 62vh;
+    overflow-y: auto;
+    padding-bottom: 0.75rem;
+  }
+
+  .pq-li__greeting-actions {
+    flex-direction: row;
+  }
+
+  .pq-li__btn {
+    width: auto;
+    min-height: 38px;
+    padding: 0.42rem 1.1rem;
+    font-size: 0.84rem;
   }
 }

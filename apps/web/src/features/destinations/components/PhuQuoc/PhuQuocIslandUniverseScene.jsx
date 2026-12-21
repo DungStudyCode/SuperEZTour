@@ -1,0 +1,462 @@
+import React, { Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useLanguage } from '../../../../context/LanguageContext';
+import { catalogPaths, useCatalog } from '../../../../pages/Marketplace/catalogClient';
+import { marketplaceEnabled } from '../../../../pages/Marketplace/paths';
+import {
+  SectionErrorBoundary,
+  SmartLoadingShell,
+  lazyWithRetry,
+  useRenderingTier,
+} from '../../../../core/performance';
+import { getLenis } from '../../../../utils/lenisManager';
+import { scheduleScrollTriggerRefresh } from '../DaNang/ViewportLazySection';
+import { PHU_QUOC_CHAPTERS, matchChapterProducts } from './exploreTastePhuQuoc.data';
+import {
+  UNIVERSE_PHASES,
+  createInitialUniverseState,
+  islandUniverseReducer,
+  isWorldLockedOpen,
+} from './islandUniverseState';
+import LivingIslandMap from './LivingIslandMap';
+import WorldExperienceStage from './WorldExperienceStage';
+import NorthernIslandWorld from './NorthernIslandWorld';
+import WestCoastWorld from './WestCoastWorld';
+import './PhuQuocIslandUniverseScene.css';
+
+const EastIslandWorld = lazyWithRetry(() => import('./EastIslandWorld'));
+const SouthIslandWorld = lazyWithRetry(() => import('./SouthIslandWorld'));
+const ThreeIslandsWorld = lazyWithRetry(() => import('./ThreeIslandsWorld'));
+
+const LEGACY_CLUSTER_MAP = Object.freeze({
+  'hon-mong-tay': 'hon-mong-tay',
+  'hon-gam-ghi': 'hon-gam-ghi',
+  'hon-may-rut': 'hon-may-rut',
+});
+
+gsap.registerPlugin(ScrollTrigger);
+
+const ENTER_MS = 680;
+const RETURN_MS = 560;
+const PIN_END_PERCENT = 320; // ~130vh interactive discovery hold + smooth opening & exit
+
+/**
+ * WEB-PQ-SC05-V3.1 — PHU QUOC: THE ISLAND UNIVERSE (Pinned Interactive Sequence)
+ *
+ * Unifies Phase 01 (Cinematic Ocean Rise & Coastline Reveal) and Phase 02 (Living Island Map)
+ * into ONE continuous GSAP ScrollTrigger pinned stage (`refreshPriority: -8`).
+ * - Natural reading/interaction hold (`0.44 -> 0.90` of pin progress) prevents accidental skip.
+ * - Zero forced wheel/touch/keyboard trap: guests can scroll on freely OR click Exit to Commerce Gateway.
+ * - Preserves exact scroll position & visited state when entering and returning from any of the 8 worlds.
+ * - Keeps `#island-taste` deep-link compatibility (opens `trung-tam-tay` -> Culinary Discovery).
+ */
+const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
+  const { isKorean } = useLanguage();
+  const locale = isKorean ? 'ko' : 'vi';
+  const location = useLocation();
+  const { reducedMotion } = useRenderingTier();
+
+  const pinSectionRef = useRef(null);
+  const triggerRef = useRef(null);
+  const transitionTimerRef = useRef(null);
+  const transitionTokenRef = useRef(0);
+  const savedScrollYRef = useRef(null);
+  const handledTasteHashRef = useRef(false);
+
+  const [revealProgress, setRevealProgress] = useState(() =>
+    reducedMotion || location.hash === '#island-wonders' ? 0.62 : 0
+  );
+  const [hasInteracted, setHasInteracted] = useState(false);
+
+  const [state, dispatch] = useReducer(
+    islandUniverseReducer,
+    undefined,
+    () => createInitialUniverseState({ phase: UNIVERSE_PHASES.MAP_READY })
+  );
+
+  // Lazy-fetch live published Phu Quoc catalog items ONLY once SC05 mounts inside ViewportSceneController
+  const catalogQueryPath = useMemo(() => {
+    if (marketplaceEnabled) {
+      return catalogPaths.products({
+        destination: 'phu-quoc',
+        privateTourPlacement: 'destination',
+        limit: '50',
+      });
+    }
+    return catalogPaths.featured({
+      destination: 'phu-quoc',
+      placement: 'destination',
+      limit: '50',
+    });
+  }, []);
+
+  const { data: catalogData, loading: catalogLoading } = useCatalog(catalogQueryPath);
+
+  // Single unified GSAP ScrollTrigger pinned timeline (0 duplicate triggers, clean revert on unmount)
+  useEffect(() => {
+    const el = pinSectionRef.current;
+    if (!el) return undefined;
+
+    if (reducedMotion) {
+      setRevealProgress(0.62);
+      return undefined;
+    }
+
+    const ctx = gsap.context(() => {
+      const st = ScrollTrigger.create({
+        id: 'pq-sc05-island-universe',
+        trigger: el,
+        start: 'top top',
+        end: `+=${PIN_END_PERCENT}%`,
+        pin: true,
+        pinSpacing: true,
+        scrub: 0.35,
+        anticipatePin: 1,
+        refreshPriority: -8,
+        onUpdate: (self) => {
+          setRevealProgress(self.progress);
+        },
+        onRefresh: (self) => {
+          if (self.isActive || self.progress > 0) {
+            setRevealProgress(self.progress);
+          }
+        },
+      });
+      triggerRef.current = st;
+    }, el);
+
+    scheduleScrollTriggerRefresh(120);
+
+    return () => {
+      triggerRef.current = null;
+      ctx.revert();
+      scheduleScrollTriggerRefresh(80);
+    };
+  }, [reducedMotion]);
+
+  // Clear pending timers cleanly on unmount
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Lock outer document scroll strictly while a fullscreen world overlay is open
+  const worldOpen = isWorldLockedOpen(state.phase);
+  useEffect(() => {
+    if (!worldOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [worldOpen]);
+
+  const clearTimer = () => {
+    if (transitionTimerRef.current) {
+      window.clearTimeout(transitionTimerRef.current);
+      transitionTimerRef.current = null;
+    }
+  };
+
+  const handleMarkInteracted = useCallback(() => {
+    setHasInteracted(true);
+  }, []);
+
+  const handlePreviewWorld = useCallback((worldId) => {
+    dispatch({ type: 'PREVIEW_WORLD', worldId });
+  }, []);
+
+  const handleClearPreview = useCallback(() => {
+    dispatch({ type: 'CLEAR_PREVIEW' });
+  }, []);
+
+  const handleEnterWorld = useCallback(
+    (worldId, options = {}) => {
+      if (!worldId) return;
+      clearTimer();
+      setHasInteracted(true);
+
+      // Route legacy individual southern island IDs transparently into the unified Three Islands world
+      const legacyPart = LEGACY_CLUSTER_MAP[worldId];
+      const resolvedWorldId = legacyPart ? 'cum-ba-dao' : worldId;
+      const resolvedSection = options.section || legacyPart || 'overview';
+
+      // Snapshot exact scroll position inside the pinned map hold so Return never skips to Gateway!
+      if (!isWorldLockedOpen(state.phase)) {
+        const st = triggerRef.current;
+        if (st && typeof window !== 'undefined') {
+          const minHoldY = st.start + (st.end - st.start) * 0.56;
+          const maxHoldY = st.start + (st.end - st.start) * 0.84;
+          savedScrollYRef.current = Math.min(Math.max(window.scrollY, minHoldY), maxHoldY);
+        } else if (typeof window !== 'undefined') {
+          savedScrollYRef.current = window.scrollY;
+        }
+      }
+
+      const instant = Boolean(reducedMotion || options.instant);
+      const nextToken = transitionTokenRef.current + 1;
+      transitionTokenRef.current = nextToken;
+      dispatch({
+        type: 'ENTER_WORLD',
+        worldId: resolvedWorldId,
+        section: resolvedSection,
+        landmarkId: options.landmarkId || null,
+        instant,
+      });
+      if (!instant) {
+        transitionTimerRef.current = window.setTimeout(() => {
+          dispatch({ type: 'FINISH_ENTER_WORLD', token: nextToken });
+        }, ENTER_MS);
+      }
+    },
+    [reducedMotion, state.phase]
+  );
+
+  const handleReturnToMap = useCallback(() => {
+    clearTimer();
+    const instant = Boolean(reducedMotion);
+    const nextToken = transitionTokenRef.current + 1;
+    transitionTokenRef.current = nextToken;
+    dispatch({ type: 'RETURN_TO_MAP', instant });
+
+    const restoreScroll = () => {
+      if (savedScrollYRef.current != null && typeof window !== 'undefined') {
+        const lenis = getLenis();
+        if (lenis && typeof lenis.scrollTo === 'function') {
+          lenis.scrollTo(savedScrollYRef.current, { immediate: true, force: true });
+        } else {
+          window.scrollTo({ top: savedScrollYRef.current, behavior: 'instant' });
+        }
+      }
+      setRevealProgress((prev) => Math.max(prev, 0.58));
+    };
+
+    if (instant) {
+      window.requestAnimationFrame(restoreScroll);
+    } else {
+      transitionTimerRef.current = window.setTimeout(() => {
+        dispatch({ type: 'FINISH_RETURN_TO_MAP', token: nextToken });
+        window.requestAnimationFrame(restoreScroll);
+      }, RETURN_MS);
+    }
+  }, [reducedMotion]);
+
+  const handleExitToGateway = useCallback(() => {
+    clearTimer();
+    setHasInteracted(true);
+    dispatch({ type: 'EXIT_TO_GATEWAY' });
+    window.requestAnimationFrame(() => {
+      const st = triggerRef.current;
+      const gatewayEl =
+        document.getElementById('commerce-gateway') ||
+        document.querySelector('[data-scene-controller="commerce-gateway"]');
+      const targetY = st
+        ? Math.ceil(st.end + 24)
+        : gatewayEl
+          ? gatewayEl.getBoundingClientRect().top + window.scrollY
+          : null;
+      const lenis = getLenis();
+      if (targetY !== null) {
+        if (lenis && typeof lenis.scrollTo === 'function') {
+          lenis.scrollTo(targetY, {
+            duration: reducedMotion ? 0 : 0.9,
+            immediate: reducedMotion,
+            force: true,
+          });
+        } else {
+          window.scrollTo({
+            top: targetY,
+            behavior: reducedMotion ? 'auto' : 'smooth',
+          });
+        }
+      } else if (gatewayEl) {
+        gatewayEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+      }
+    });
+  }, [reducedMotion]);
+
+  const handleSwitchWorld = useCallback(
+    (worldId) => {
+      handleEnterWorld(worldId, { instant: true });
+    },
+    [handleEnterWorld]
+  );
+
+  // Escape key returns safely from active world back to Living Island Map
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (worldOpen) {
+          handleReturnToMap();
+        } else if (state.phase === UNIVERSE_PHASES.DESTINATION_PREVIEW) {
+          handleClearPreview();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleClearPreview, handleReturnToMap, state.phase, worldOpen]);
+
+  // Compatibility aliases: `#island-taste` -> World 02 culinary; `#east-island` -> World 03; `#south-island` -> World 04
+  useEffect(() => {
+    if (location.hash === '#island-taste') {
+      if (!handledTasteHashRef.current) {
+        handledTasteHashRef.current = true;
+        handleEnterWorld('trung-tam-tay', { section: 'culinary', instant: true });
+      }
+    } else if (location.hash === '#east-island') {
+      if (!handledTasteHashRef.current) {
+        handledTasteHashRef.current = true;
+        handleEnterWorld('dong-dao', { instant: true });
+      }
+    } else if (location.hash === '#south-island') {
+      if (!handledTasteHashRef.current) {
+        handledTasteHashRef.current = true;
+        handleEnterWorld('nam-dao', { instant: true });
+      }
+    } else if (location.hash === '#three-islands') {
+      if (!handledTasteHashRef.current) {
+        handledTasteHashRef.current = true;
+        handleEnterWorld('cum-ba-dao', { instant: true });
+      }
+    } else {
+      handledTasteHashRef.current = false;
+    }
+  }, [location.hash, handleEnterWorld]);
+
+  const activeChapter = useMemo(
+    () => PHU_QUOC_CHAPTERS.find((c) => c.id === state.activeWorldId) || null,
+    [state.activeWorldId]
+  );
+
+  const matchedProducts = useMemo(
+    () => (activeChapter ? matchChapterProducts(activeChapter, catalogData?.items) : []),
+    [activeChapter, catalogData?.items]
+  );
+
+  const mapTransitionState =
+    state.phase === UNIVERSE_PHASES.ENTERING_WORLD
+      ? 'entering'
+      : state.phase === UNIVERSE_PHASES.RETURNING_TO_MAP
+        ? 'returning'
+        : 'idle';
+
+  return (
+    <div id="island-wonders" className="pq-universe-root" data-universe-phase={state.phase}>
+      {/* Single Unified Pinned Cinematic Stage (Opening -> Interactive Discovery Hold -> Graceful Exit) */}
+      <section ref={pinSectionRef} className="pq-universe-pinned-stage">
+        <LivingIslandMap
+          locale={locale}
+          chapters={PHU_QUOC_CHAPTERS}
+          visitedIds={state.visitedIds}
+          previewWorldId={state.previewWorldId}
+          revealProgress={revealProgress}
+          hasInteracted={hasInteracted}
+          transitionState={mapTransitionState}
+          transitionWorldId={state.activeWorldId || state.lastVisitedWorldId}
+          onMarkInteracted={handleMarkInteracted}
+          onPreviewWorld={handlePreviewWorld}
+          onClearPreview={handleClearPreview}
+          onEnterWorld={handleEnterWorld}
+          onExitToGateway={handleExitToGateway}
+        />
+      </section>
+
+      {/* Active Destination World Stage: World 01 & World 02 use bespoke editorial journeys; Worlds 03-08 preserved verbatim */}
+      {worldOpen && activeChapter ? (
+        activeChapter.id === 'bac-dao' ? (
+          <NorthernIslandWorld
+            locale={locale}
+            phase={state.phase}
+            catalogItems={catalogData?.items || []}
+            onReturnToMap={handleReturnToMap}
+            onExitToGateway={handleExitToGateway}
+            onOpenConsultModal={onOpenConsultModal}
+          />
+        ) : activeChapter.id === 'trung-tam-tay' ? (
+          <WestCoastWorld
+            locale={locale}
+            phase={state.phase}
+            initialSection={state.initialSection}
+            onReturnToMap={handleReturnToMap}
+            onExitToGateway={handleExitToGateway}
+          />
+        ) : activeChapter.id === 'dong-dao' ? (
+          <SectionErrorBoundary sectionId="pq-east-island">
+            <Suspense
+              fallback={
+                <div style={{ position: 'fixed', inset: 0, zIndex: 1200, background: '#102f38' }}>
+                  <SmartLoadingShell locale={locale} />
+                </div>
+              }
+            >
+              <EastIslandWorld
+                locale={locale}
+                phase={state.phase}
+                onReturnToMap={handleReturnToMap}
+                onExitToGateway={handleExitToGateway}
+              />
+            </Suspense>
+          </SectionErrorBoundary>
+        ) : activeChapter.id === 'nam-dao' ? (
+          <SectionErrorBoundary sectionId="pq-south-island">
+            <Suspense
+              fallback={
+                <div style={{ position: 'fixed', inset: 0, zIndex: 1200, background: '#08182e' }}>
+                  <SmartLoadingShell locale={locale} />
+                </div>
+              }
+            >
+              <SouthIslandWorld
+                locale={locale}
+                phase={state.phase}
+                onReturnToMap={handleReturnToMap}
+                onSwitchWorld={handleSwitchWorld}
+                onExitToGateway={handleExitToGateway}
+              />
+            </Suspense>
+          </SectionErrorBoundary>
+        ) : activeChapter.id === 'cum-ba-dao' ? (
+          <SectionErrorBoundary sectionId="pq-three-islands">
+            <Suspense
+              fallback={
+                <div style={{ position: 'fixed', inset: 0, zIndex: 1200, background: '#061a2b' }}>
+                  <SmartLoadingShell locale={locale} />
+                </div>
+              }
+            >
+              <ThreeIslandsWorld
+                locale={locale}
+                phase={state.phase}
+                initialSection={state.initialSection !== 'overview' ? state.initialSection : null}
+                onReturnToMap={handleReturnToMap}
+                onExitToGateway={handleExitToGateway}
+              />
+            </Suspense>
+          </SectionErrorBoundary>
+        ) : (
+          <WorldExperienceStage
+            chapter={activeChapter}
+            allChapters={PHU_QUOC_CHAPTERS}
+            locale={locale}
+            phase={state.phase}
+            initialSection={state.initialSection}
+            matchedProducts={matchedProducts}
+            catalogLoading={catalogLoading}
+            onReturnToMap={handleReturnToMap}
+            onSwitchWorld={handleSwitchWorld}
+            onExitToGateway={handleExitToGateway}
+            onOpenConsultModal={onOpenConsultModal}
+          />
+        )
+      ) : null}
+    </div>
+  );
+};
+
+export default PhuQuocIslandUniverseScene;

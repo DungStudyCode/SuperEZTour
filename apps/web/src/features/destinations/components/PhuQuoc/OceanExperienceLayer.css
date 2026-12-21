@@ -1,0 +1,703 @@
+/* ==========================================================================
+   WEB-PQ-04-INTERACTIVE — IN-SCENE INTERACTIVE OCEAN EXPERIENCE LAYER
+   4 Distinct Experiences: Coral Close-Up · Live Fish Tracking · Free-Look · Conservation Slider
+   Borderless luxury underwater documentary styling — ZERO generic modal boxes.
+   ========================================================================== */
+
+.pq-ox {
+  position: absolute;
+  inset: 0;
+  z-index: 22;
+  color: #fffdf8;
+  font-family: var(--font-primary);
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  animation: pqOxFadeIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pq-ox h3,
+.pq-ox h4 {
+  color: #fffdf8;
+}
+
+@keyframes pqOxFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Shared Top Return Bar (stays safely below Shared Header on desktop/mobile) */
+.pq-ox__topbar {
+  position: absolute;
+  top: clamp(4.2rem, 8.6vh, 5.1rem);
+  left: clamp(1rem, 3.2vw, 2.8rem);
+  right: clamp(1rem, 3.2vw, 2.8rem);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.pq-ox__back-btn,
+.pq-ox__close-icon {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.4rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 239, 225, 0.56);
+  background: rgba(6, 30, 44, 0.52);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fffdf8;
+  font-family: var(--font-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.pq-ox__close-icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  justify-content: center;
+}
+
+.pq-ox__back-btn:hover,
+.pq-ox__back-btn:focus-visible,
+.pq-ox__close-icon:hover,
+.pq-ox__close-icon:focus-visible {
+  background: rgba(8, 127, 140, 0.82);
+  border-color: #e7ad68;
+  outline: none;
+}
+
+.pq-ox__eyebrow {
+  display: inline-block;
+  margin-bottom: 0.32rem;
+  color: #f3c88b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 10px rgba(4, 24, 36, 0.72);
+}
+
+.pq-ox__title {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.25rem, 2vw, 1.72rem);
+  font-weight: 700;
+  line-height: 1.22;
+  color: #fffdf8;
+  text-shadow: 0 2px 16px rgba(4, 24, 36, 0.65);
+}
+
+.pq-ox__body {
+  margin: 0 0 0.7rem;
+  font-size: 0.92rem;
+  line-height: 1.56;
+  color: rgba(245, 239, 225, 0.95);
+}
+
+.pq-ox__honest-note {
+  margin: 0.65rem 0 0;
+  font-size: 0.74rem;
+  line-height: 1.44;
+  color: rgba(245, 239, 225, 0.72);
+  font-style: italic;
+}
+
+.pq-ox__honest-note--inline {
+  margin-top: 0.35rem;
+}
+
+/* Shared Underline / Pill Editorial Tabs */
+.pq-ox__tab-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.85rem;
+}
+
+.pq-ox__tab,
+.pq-ox__chip {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0.34rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 239, 225, 0.42);
+  background: rgba(6, 30, 44, 0.42);
+  color: rgba(255, 253, 248, 0.88);
+  font-family: var(--font-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.pq-ox__tab:hover,
+.pq-ox__tab:focus-visible,
+.pq-ox__chip:hover,
+.pq-ox__chip:focus-visible {
+  border-color: #65c9c3;
+  color: #ffffff;
+  outline: none;
+}
+
+.pq-ox__tab.is-active,
+.pq-ox__chip.is-active {
+  background: rgba(8, 127, 140, 0.92);
+  border-color: #e7ad68;
+  color: #ffffff;
+}
+
+.pq-ox__tab--subtle {
+  background: rgba(6, 30, 44, 0.3);
+  border-style: dashed;
+}
+
+/* ==========================================================================
+   MODE 1 · CORAL EXPLORATION (Right editorial lens beside live zoomed reef)
+   ========================================================================== */
+
+.pq-ox__coral-layout {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 444px);
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2.5rem);
+  /* Clear breathing room below the top Return / Close bar so X never touches the card! */
+  padding: clamp(7.4rem, 15vh, 8.8rem) clamp(1.25rem, 3.6vw, 3.2rem) clamp(1.5rem, 3.5vh, 2.4rem);
+  pointer-events: none;
+}
+
+.pq-ox__coral-panel {
+  pointer-events: auto;
+  max-height: calc(100svh - clamp(9rem, 18.5vh, 11.2rem));
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 1.15rem 1.25rem 1.15rem 1.3rem;
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(6, 32, 48, 0.76) 0%, rgba(10, 56, 70, 0.68) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(101, 201, 195, 0.34);
+  box-shadow: 0 22px 48px -20px rgba(3, 18, 28, 0.72);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(101, 201, 195, 0.48) transparent;
+}
+
+/* Refined underwater hairline scrollbar for Chromium / Edge / Safari (zero white Windows track!) */
+.pq-ox__coral-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+.pq-ox__coral-panel::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 14px 0;
+}
+
+.pq-ox__coral-panel::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.pq-ox__coral-panel::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(101, 201, 195, 0.52) 0%, rgba(231, 173, 104, 0.55) 100%);
+  border-radius: 999px;
+  border: 1px solid rgba(6, 32, 48, 0.25);
+}
+
+.pq-ox__coral-panel::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(101, 201, 195, 0.85) 0%, rgba(231, 173, 104, 0.88) 100%);
+}
+
+.pq-ox__coral-panel .pq-ox__title {
+  margin: 0 0 0.55rem;
+  font-size: clamp(1.18rem, 1.72vw, 1.52rem);
+}
+
+.pq-ox__coral-panel .pq-ox__tab-row {
+  gap: 0.38rem;
+  margin-bottom: 0.65rem;
+}
+
+.pq-ox__coral-panel .pq-ox__tab {
+  min-height: 32px;
+  padding: 0.26rem 0.72rem;
+  font-size: 0.76rem;
+}
+
+.pq-ox__coral-plate {
+  position: relative;
+  margin: 0 0 0.68rem;
+  aspect-ratio: 16 / 8.5;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(245, 239, 225, 0.24);
+}
+
+.pq-ox__coral-plate-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pq-ox__coral-tag {
+  position: absolute;
+  left: 0.6rem;
+  bottom: 0.5rem;
+  padding: 0.16rem 0.54rem;
+  border-radius: 999px;
+  background: rgba(6, 26, 40, 0.66);
+  color: #f5efe1;
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+}
+
+.pq-ox__coral-subhead {
+  margin: 0 0 0.28rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #f3c88b;
+}
+
+.pq-ox__coral-panel .pq-ox__body {
+  margin: 0 0 0.5rem;
+  font-size: 0.87rem;
+  line-height: 1.5;
+}
+
+.pq-ox__points {
+  margin: 0;
+  padding-left: 1.05rem;
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.82rem;
+  line-height: 1.44;
+  color: rgba(245, 239, 225, 0.92);
+}
+
+.pq-ox__coral-panel .pq-ox__honest-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.38;
+}
+
+/* ==========================================================================
+   MODE 2 · MARINE LIFE OBSERVATION (Open water preserved!)
+   ========================================================================== */
+
+.pq-ox__marine-dock {
+  position: absolute;
+  left: clamp(1rem, 3.2vw, 2.8rem);
+  bottom: clamp(1.4rem, 4.2vh, 2.8rem);
+  width: min(560px, calc(100vw - 2rem));
+  padding: 1.1rem 1.35rem;
+  border-radius: 16px;
+  background: linear-gradient(150deg, rgba(6, 30, 46, 0.68) 0%, rgba(8, 52, 66, 0.58) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(101, 201, 195, 0.34);
+  pointer-events: auto;
+}
+
+.pq-ox__marine-header {
+  margin-bottom: 0.6rem;
+}
+
+.pq-ox__marine-title {
+  margin: 0;
+  font-size: clamp(1.12rem, 1.7vw, 1.4rem);
+  font-weight: 700;
+  color: #fffdf8;
+}
+
+.pq-ox__marine-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+}
+
+.pq-ox__marine-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: rgba(245, 239, 225, 0.94);
+}
+
+/* ==========================================================================
+   MODE 3 · FREE-LOOK OCEAN EXPLORATION (Bounded drag/touch/arrow pan)
+   ========================================================================== */
+
+.pq-ox__drag-surface {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  z-index: 20;
+}
+
+.pq-ox__drag-surface:active {
+  cursor: grabbing;
+}
+
+.pq-ox__compass-pill {
+  position: absolute;
+  top: clamp(4.75rem, 9.7vh, 6.2rem);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.52rem;
+  padding: 0.36rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(6, 30, 44, 0.44);
+  border: 1px solid rgba(245, 239, 225, 0.32);
+  color: rgba(255, 253, 248, 0.92);
+  font-size: 0.78rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.pq-ox__compass-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e7ad68;
+  transition: transform 0.08s linear;
+}
+
+.pq-ox__explore-dock {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(1.2rem, 3.6vh, 2.4rem);
+  transform: translateX(-50%);
+  z-index: 28;
+  width: min(880px, calc(100vw - 2rem));
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) auto;
+  align-items: center;
+  gap: 1rem 1.4rem;
+  padding: 1.05rem 1.35rem;
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(6, 30, 46, 0.72) 0%, rgba(8, 54, 68, 0.62) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(101, 201, 195, 0.34);
+  pointer-events: auto;
+}
+
+.pq-ox__explore-title {
+  margin: 0 0 0.25rem;
+  font-size: clamp(1.08rem, 1.6vw, 1.32rem);
+  font-weight: 700;
+  color: #fffdf8;
+}
+
+.pq-ox__explore-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.46;
+  color: rgba(245, 239, 225, 0.92);
+}
+
+.pq-ox__explore-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.55rem;
+}
+
+.pq-ox__explore-controls .pq-ox__tab-row {
+  margin-bottom: 0;
+  justify-content: flex-end;
+}
+
+.pq-ox__explore-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.pq-ox__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  min-height: 38px;
+  padding: 0.4rem 1.05rem;
+  border-radius: 999px;
+  font-family: var(--font-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pq-ox__cta--primary {
+  background: #087f8c;
+  color: #ffffff;
+  border: 1px solid #0aa0b0;
+}
+
+.pq-ox__cta--secondary {
+  background: rgba(10, 34, 48, 0.35);
+  color: #fffdf8;
+  border: 1px solid rgba(245, 239, 225, 0.72);
+}
+
+/* ==========================================================================
+   MODE 4 · OCEAN CONSERVATION COMPARISON SLIDER
+   ========================================================================== */
+
+.pq-ox__conservation-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  background: rgba(5, 24, 36, 0.94);
+  z-index: 25;
+}
+
+.pq-ox__compare-frame {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: ew-resize;
+  user-select: none;
+}
+
+.pq-ox__compare-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 58%;
+  pointer-events: none;
+}
+
+.pq-ox__compare-img--fallback-degraded {
+  filter: saturate(0.22) brightness(1.04) contrast(0.84) sepia(0.18) hue-rotate(8deg);
+}
+
+.pq-ox__compare-healthy {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pq-ox__compare-label {
+  position: absolute;
+  bottom: 1rem;
+  padding: 0.32rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  pointer-events: none;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+
+.pq-ox__compare-label--left {
+  left: clamp(1rem, 3vw, 2.5rem);
+  background: rgba(8, 127, 140, 0.78);
+  border: 1px solid rgba(101, 201, 195, 0.7);
+  color: #ffffff;
+}
+
+.pq-ox__compare-label--right {
+  right: clamp(1rem, 3vw, 2.5rem);
+  background: rgba(74, 72, 64, 0.78);
+  border: 1px solid rgba(222, 214, 194, 0.52);
+  color: #f5efe1;
+}
+
+.pq-ox__compare-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(245, 239, 225, 0.94);
+  transform: translateX(-50%);
+  box-shadow: 0 0 18px rgba(0, 0, 0, 0.45);
+  z-index: 5;
+}
+
+.pq-ox__compare-handle:focus-visible {
+  outline: 2px solid #e7ad68;
+  outline-offset: 4px;
+}
+
+.pq-ox__compare-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(8, 34, 48, 0.84);
+  border: 1.5px solid #e7ad68;
+  color: #fffdf8;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.pq-ox__compare-frame:hover .pq-ox__compare-knob {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 6px rgba(231, 173, 104, 0.2);
+}
+
+.pq-ox__conservation-footer {
+  flex: 0 0 auto;
+  padding: 0.95rem clamp(1rem, 3.6vw, 3.2rem) 1.15rem;
+  background: linear-gradient(180deg, rgba(6, 30, 44, 0.96) 0%, rgba(10, 38, 54, 0.98) 100%);
+  border-top: 1px solid rgba(101, 201, 195, 0.25);
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  gap: 0.5rem 1.8rem;
+  align-items: center;
+}
+
+.pq-ox__conservation-title {
+  margin: 0;
+  font-size: clamp(1rem, 1.45vw, 1.24rem);
+  font-weight: 700;
+  color: #fffdf8;
+}
+
+.pq-ox__conservation-rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.36rem 1.2rem;
+  font-size: 0.82rem;
+  color: rgba(245, 239, 225, 0.92);
+}
+
+.pq-ox__conservation-rules li {
+  position: relative;
+  padding-left: 0.9rem;
+}
+
+.pq-ox__conservation-rules li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.52em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #e7ad68;
+}
+
+.pq-ox__honest-note--conservation {
+  grid-column: 1 / -1;
+  margin: 0.25rem 0 0;
+  font-size: 0.72rem;
+  color: rgba(245, 239, 225, 0.72);
+}
+
+/* ==========================================================================
+   RESPONSIVE LAYOUTS (Tablet & Mobile)
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  .pq-ox__coral-layout {
+    grid-template-columns: 1fr;
+    align-items: end;
+    padding: 5.5rem 0.9rem 1rem;
+  }
+
+  .pq-ox__coral-spacer {
+    display: none;
+  }
+
+  .pq-ox__coral-panel {
+    max-height: 62svh;
+    padding: 1rem 1.05rem;
+  }
+
+  .pq-ox__explore-dock {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+  }
+
+  .pq-ox__explore-controls {
+    align-items: flex-start;
+  }
+
+  .pq-ox__explore-controls .pq-ox__tab-row,
+  .pq-ox__explore-ctas {
+    justify-content: flex-start;
+  }
+
+  .pq-ox__compass-pill {
+    display: none;
+  }
+
+  .pq-ox__conservation-footer {
+    grid-template-columns: 1fr;
+    gap: 0.45rem;
+    padding: 0.85rem 1rem 1rem;
+  }
+
+  .pq-ox__conservation-rules {
+    grid-template-columns: 1fr;
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .pq-ox__topbar {
+    top: 4.35rem;
+  }
+
+  .pq-ox__back-btn {
+    min-height: 36px;
+    padding: 0.32rem 0.78rem;
+    font-size: 0.8rem;
+  }
+
+  .pq-ox__marine-dock {
+    bottom: 0.9rem;
+    padding: 0.88rem 1rem;
+  }
+
+  .pq-ox__compare-label {
+    font-size: 0.68rem;
+    padding: 0.25rem 0.62rem;
+  }
+}
