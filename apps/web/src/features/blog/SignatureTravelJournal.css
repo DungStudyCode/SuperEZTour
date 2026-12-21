@@ -13,7 +13,7 @@
   --stj-muted: #6e726e;
   --stj-line: #dcd8ce;
   --stj-white: #ffffff;
-  --stj-header-h: 64px;
+  --stj-header-h: 76px;
 
   min-height: 100vh;
   background: var(--stj-ivory);
