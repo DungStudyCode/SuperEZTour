@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID,randomBytes} from 'node:crypto';
 import pg from 'pg';
+import {marketCategories} from '@superez/contracts/marketplace';
 import {normalizeConfiguration} from '@superez/contracts/my-trip';
 import {migrate} from '../../src/database/migrate.ts';
 import {buildApp} from '../../src/app.ts';
@@ -48,7 +49,7 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
   const login=await request(auth+'login',{email,password});
   cookie='sez_admin_local='+login.cookies.find(c=>c.name==='sez_admin_local')!.value;
   csrf=(await request(auth+'csrf')).json().csrfToken;
-  const ui=['true','specialty','consultation'].includes(process.env.COMMERCE_BROWSER??'');
+  const ui=['true','specialty','consultation','unsaved'].includes(process.env.COMMERCE_BROWSER??'');
   if(!ui)for(const category of ['attraction-tickets','cruises','private-transport','local-guides','spa-wellness','dining','experiences']){
     const fields={destination:'phu-quoc',nameKo:'테스트',nameVi:'Kiểm tra',summaryKo:null,summaryVi:null};
     const created=(await request(admin+'drafts',{category,...fields,productTier:'PREMIUM'})).json();
@@ -154,6 +155,35 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
   };
   const page=ui?await browserPage():null;
   if(page){
+    if(process.env.COMMERCE_BROWSER==='unsaved'){
+      let index=0;
+      for(const {id:category} of marketCategories){
+        await page.setViewportSize({width:[390,768,1366,1920][index++%4],height:860});
+        await page.goto(origin+'/admin/products/'+category+'/new',{waitUntil:'domcontentloaded'});
+        if(category==='honeymoon')await page.getByText('Thông tin & phân loại',{exact:true}).first().click();
+        const picker=page.locator('.ez-tier-picker button').nth(1);
+        await picker.waitFor();
+        assert.equal(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),true,category);
+        const required=page.locator('#private-start input[name=name]');
+        if(await required.count()){
+          await page.getByRole('button',{name:'Lưu nháp'}).first().click();
+          assert.ok(await required.evaluate((el:HTMLInputElement)=>el.validity.valueMissing&&document.activeElement===el),category);
+        }
+        await picker.click();
+        const name=page.locator('input:visible:not([type=checkbox]):not([type=radio]):not([type=number]):not([type=file]):not([disabled]):not([readonly])').first();
+        const value='QA '+category;
+        await name.fill(value);
+        const warning:Promise<import('playwright').Dialog>=page.waitForEvent('dialog',{timeout:5000});
+        const reload:Promise<unknown>=page.reload({waitUntil:'domcontentloaded',timeout:5000}).catch(()=>null);
+        const dialog:import('playwright').Dialog=await warning;
+        assert.equal(dialog.type(),'beforeunload',category);
+        await dialog.dismiss();
+        await reload;
+        assert.equal(await name.inputValue(),value,category);
+        console.log('Cancel reload preserved input',category);
+      }
+      return;
+    }
     // Only the loopback test build with synthetic intake enabled can submit this form.
     if(process.env.COMMERCE_BROWSER==='consultation'){
       for(const [category,unit] of [['dining','person'],['experiences','person'],['private-transport','vehicle-trip'],['local-guides','guide-day'],['spa-wellness','session']]){
@@ -606,6 +636,44 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
     assert.equal(changed.rowCount,1);
     const detail=(await request('/api/v1/admin/leads/'+leadId)).json();
     assert.deepEqual(detail.myTrip?.items[0]??detail.accommodation,item);
+  }
+  // Exercise every placement combination on the 12 managed fixtures, including explicit opt-out.
+  const managedIds=[...history.keys()];
+  const channels=['homepage','marketplace','destination'];
+  const publicFields=/(?:^|_)(?:cost|margin|profit|supplier|purchasePrice|wholesale|internalNotes?)(?:_|$)|^(?:cost|margin|profit|supplier)(?:Amount|Price|Name|Id|Vnd|Krw)$/i;
+  function checkPublic(value:unknown,path:string) {
+    if(!value||typeof value!=='object')return;
+    for(const [key,child] of Object.entries(value)){
+      assert.doesNotMatch(key,publicFields,path+'.'+key);
+      checkPublic(child,path+'.'+key);
+    }
+  }
+  const managed=await pool.query('select id,slug,product_code from superez_catalog.products where id=any($1::uuid[])',[managedIds]);
+  for(const row of managed.rows){
+    const result=(await request(pub+'products?q='+encodeURIComponent(row.product_code))).json();
+    assert.deepEqual(result.items.map((p:{id:string})=>p.id),[row.id],row.product_code);
+    checkPublic(result.items,row.product_code);
+    checkPublic((await request(pub+'products/'+row.slug)).json(),row.product_code);
+  }
+  await pool.query('update superez_catalog.products set channels_configured=true where id=any($1::uuid[])',[managedIds]);
+  for(let mask=0;mask<8;mask++){
+    const enabled=channels.filter((_,i)=>mask&(1<<i));
+    await pool.query('delete from superez_catalog.product_placements where product_id=any($1::uuid[])',[managedIds]);
+    await pool.query(`insert into superez_catalog.product_placements(product_id,placement,position)
+      select id,channel,0 from unnest($1::uuid[]) id cross join unnest($2::text[]) channel`,[managedIds,enabled]);
+    for(const channel of channels){
+      for(const source of ['products/featured?placement=','products?privateTourPlacement=']){
+        const result=(await request(pub+source+channel+'&limit=50')).json();
+        const ids=new Set(result.items.map((p:{id:string})=>p.id));
+        for(const id of managedIds)assert.equal(ids.has(id),enabled.includes(channel),source+channel+' '+mask+' '+id);
+        checkPublic(result.items,channel);
+      }
+    }
+  }
+  await pool.query("update superez_catalog.products set publication='draft' where id=any($1::uuid[])",[managedIds]);
+  for(const channel of channels){
+    const result=(await request(pub+'products/featured?placement='+channel+'&limit=50')).json();
+    assert.ok(!result.items.some((p:{id:string})=>managedIds.includes(p.id)));
   }
   if(ui){
     for(const suffix of ['/notifications/stream','/customer/config']){
