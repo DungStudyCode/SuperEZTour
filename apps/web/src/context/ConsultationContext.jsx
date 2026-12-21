@@ -3,7 +3,7 @@ import React, { createContext, useContext, useState, useCallback, useMemo, useRe
 import { isValidCalendarDate } from '@superez/contracts';
 import { VIETNAM_DESTINATIONS, TRAVEL_THEMES, SIGNATURE_JOURNEYS } from '../data/vietnamDestinations';
 import { useLanguage } from './LanguageContext';
-import { consultationConfig, buildConsultationPayload, quickSeed, resumeQuickDraft, resolveCanonicalDestinationId } from '../components/common/QuoteModal/consultationModel';
+import { buildConsultationPayload, quickSeed, resumeQuickDraft, resolveCanonicalDestinationId } from '../components/common/QuoteModal/consultationModel';
 import { createConsultationAttempts } from '../services/consultationAttempts';
 import { syntheticPolicy } from '../services/consultationIntake';
 
@@ -85,7 +85,7 @@ export const ConsultationProvider = ({ children }) => {
 
   const startQuick = useCallback((legacy, options = {}) => {
     const id = options.catalogProductId ? 'catalog:'+options.catalogProductId : options.honeymoonSnapshot ? 'honeymoon:'+options.honeymoonSnapshot.items[0].productId : options.privateTour ? `tour:${options.privateTour.productId}:${legacy.source}` : legacy.destinationId;
-    if (!options.honeymoonSnapshot && !options.privateTour && !(options.catalogSnapshot&&consultationConfig[legacy.destinationId]?.quick) && !consultationConfig[id]?.quick) {
+    if (!id) {
       setQuickId(null);
       setQuickEntry(null);
       return;

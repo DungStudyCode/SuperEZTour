@@ -20,7 +20,9 @@ test('normalizes destination aliases and detects split-experience rollout scope'
   assert.equal(isSplitExperienceDestination('da-nang'), true);
   assert.equal(isSplitExperienceDestination('danang'), true);
   assert.equal(isSplitExperienceDestination('ha-noi'), false);
-  assert.equal(isSplitExperienceDestination('phu-quoc'), false);
+  assert.equal(isSplitExperienceDestination('phu-quoc'), true);
+  assert.equal(getDestinationDiscoveryPath('phuquoc'), '/destinations/phu-quoc');
+  assert.equal(getDestinationItineraryPath('phuquoc'), '/destinations/phu-quoc/itinerary');
 
   assert.equal(getDestinationDiscoveryPath('danang'), '/destinations/da-nang');
   assert.equal(getDestinationItineraryPath('danang'), '/destinations/da-nang/itinerary');

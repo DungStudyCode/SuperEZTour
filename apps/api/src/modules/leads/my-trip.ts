@@ -78,6 +78,7 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
     if (product.revision !== item.observedProductRevision) reject(path, 'PRODUCT_CHANGED');
     let estimate = null;
     let units=tripUnits(item);
+    let tourBase:number|null=null;
     let golf;
     const course=item.categoryId==='golf'?readCourse(product.content):undefined;
     const daily=readDailyTour(product.content);
@@ -112,6 +113,7 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
       }
       catch (error) { if (!(error instanceof ApiError)) throw error; reject(path, error.code); }
       units=price.unit==='person'?adults:1;
+      tourBase=price.baseUnitAmount??null;
       if (price.total !== null) estimate = { amount: price.total, currency: price.currency, pricingRevision: product.pricing_revision };
     } else if(course) {
       const selected=course.packages.find(p=>p.key===configuration.packageId);
@@ -136,6 +138,9 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
     const simple=estimate&&offer&&!daily&&!h&&['golf','attraction-tickets','cruises'].includes(item.categoryId);
     const selected=h&&estimate?{amount:estimate.amount,currency:estimate.currency}:simple?saleTotal(offer,target,units):estimate?priceForMarket(estimate,target,policy,offer,units):null;
     const priceSnapshot=estimate?{...selected,
+      pricingUnit:daily?'tier':h?'couple':product.priceUnit,
+      unitAmount:daily?null:honeymoon?.breakdown?.baseAmount??tourBase??
+        (simple&&selected&&units>0&&selected.amount%units===0?selected.amount/units:null),
       method:offer?.method??'automatic',marketVersion:offer?.version??0,units,unitKrw:offer?.krw??null,
       baseAmount:estimate.amount,baseCurrency:estimate.currency,pricingRevision:estimate.pricingRevision,
       rate:policy?.rate??null,rateRevision:policy?.revision??null,roundingStep:policy?.step??null}:null;
@@ -144,9 +149,10 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
     if (item.estimate?.amount !== estimate?.amount || item.estimate?.currency !== estimate?.currency
       || item.estimate?.pricingRevision !== estimate?.pricingRevision) reject(path, 'ESTIMATE_CHANGED');
     const tourPackage=product.configuration?.packages?.find(p=>p.id===configuration.packageId);
-    const actualTier=h?.stays.find(s=>s.key===configuration.stayId)?.packageTier??
-      course?.packages.find(p=>p.key===configuration.packageId)?.packageTier??tourPackage?.packageTier??product.product_tier;
-    items.push({ actualTier,...(tourPackage&&{packageName:{vi:tourPackage.nameVi,ko:tourPackage.nameKo}}), ...(honeymoon&&{honeymoon}), ...(priceSnapshot && {priceSnapshot}), ...(dailyResult&&{dailyTour:dailyResult}), ...(golf && {golf}), itemId: item.itemId, productId: item.productId, productCode:product.product_code, categoryId: item.categoryId,
+    const packageTier=h?.stays.find(s=>s.key===configuration.stayId)?.packageTier??
+      course?.packages.find(p=>p.key===configuration.packageId)?.packageTier??tourPackage?.packageTier??null;
+    const actualTier=packageTier??product.product_tier;
+    items.push({ productTier:product.product_tier,packageTier,actualTier,...(tourPackage&&{packageName:{vi:tourPackage.nameVi,ko:tourPackage.nameKo}}), ...(honeymoon&&{honeymoon}), ...(priceSnapshot && {priceSnapshot}), ...(dailyResult&&{dailyTour:dailyResult}), ...(golf && {golf}), itemId: item.itemId, productId: item.productId, productCode:product.product_code, categoryId: item.categoryId,
       destinationId: item.destinationId, quantity: item.quantity, configuration, productRevision: product.revision,
       name: { ko: product.name_ko, vi: product.name_vi }, estimate, estimateState: estimate ? 'VALID' : 'QUOTE_REQUIRED' });
   }

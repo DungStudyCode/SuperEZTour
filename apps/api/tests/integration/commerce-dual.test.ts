@@ -504,7 +504,11 @@ test('Admin sale prices through catalog, trip verification and CRM',async()=>{
       assert.equal(row.price.amount,expected);assert.equal(row.price.currency,currency);
       const lead=(await request('/api/v1/admin/leads/'+row.id)).json();
       assert.equal(lead.myTrip.items[0].estimate.amount,expected);
-      assert.equal(lead.myTrip.items[0].estimate.currency,currency);
+      const snapshot=lead.myTrip.items[0];
+      assert.equal(snapshot.estimate.currency,currency);
+      assert.equal(snapshot.productTier,p.productTier??null);
+      assert.equal(snapshot.actualTier,snapshot.packageTier??snapshot.productTier);
+      if(entry===tickets)assert.equal(snapshot.priceSnapshot.unitAmount,expected/2);
       console.log(p.categoryId,p.slug.split('-')[0],currency,expected);
     }
   }

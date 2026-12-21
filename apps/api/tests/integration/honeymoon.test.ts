@@ -34,7 +34,7 @@ test('Shared Catalog editors, tiers, lifecycle, Honeymoon CRM and replay',async 
  const pool=new pg.Pool({...connection,database:name}),runtime=new pg.Pool({...connection,database:name,user:role});
  let app:Awaited<ReturnType<typeof buildApp>>|undefined;
  try{
-  assert.equal((await migrate(pool)).at(-1),'048_cruise_itinerary.sql');
+  assert.equal((await migrate(pool)).at(-1),'049_stay_inquiry_snapshot.sql');
   assert.deepEqual(await migrate(pool),[]);
   await transaction(pool,db=>grantCatalogDraftRuntime(db,role));
   const actor=await bootstrap(pool,'synthetic@example.test','Synthetic',randomUUID()+'Aa1!');
@@ -218,6 +218,15 @@ test('Shared Catalog editors, tiers, lifecycle, Honeymoon CRM and replay',async 
   assert.equal(after.document.stays[2].packageTier,'SIGNATURE');
   assert.equal(after.salesStatus,independent.salesStatus);
   assert.equal(after.publication,independent.publication);
+  await transaction(runtime,db=>savePackage(db,actor,{...after,productTier:'PREMIUM',document:{
+    ...after.document,stays:after.document.stays.map((stay:any)=>({...stay,packageTier:null}))
+  }}));
+  const cleared=await packageRead(runtime,independent.id);
+  assert.equal(cleared.productTier,'PREMIUM');
+  assert.ok(cleared.document.stays.every((stay:any)=>stay.packageTier===null));
+  const refreshed=(await app.inject({url:path})).json();
+  assert.equal(refreshed.productTier,'PREMIUM');
+  assert.deepEqual(refreshed.tiers,['PREMIUM']);
   configuration.adults=3;
   await assert.rejects(transaction(pool,db=>snapshotMyTrip(db,myTrip,d.destination,new Date())));
  }finally{await app?.close();await runtime.end();await pool.end();await control.query('DROP DATABASE '+name);await control.query('DROP ROLE '+role);await control.end()}

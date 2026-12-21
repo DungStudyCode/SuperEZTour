@@ -96,3 +96,18 @@ const cases = {
 };
 
 Object.entries(cases).forEach(([name, run]) => test(name, run));
+
+test('Trip builder hands the selected date, guests and notes to shared consultation without consent', () => {
+  const seed = quickSeed({ ...draft, source: 'trip-builder', specialRequests: 'Selected itinerary' }, {
+    tripSnapshot: { destinationId: 'ha-noi', departureDate: '2027-06-12',
+      guests: { adults: 3, children: 1 }, duration: { days: 4 } },
+  });
+  assert.deepEqual(seed.departure, { status: 'exact', date: '2027-06-12' });
+  assert.deepEqual(seed.guests, { adults: 3, children: 1 });
+  assert.equal(seed.duration.days, 4);
+  assert.equal(seed.notes, 'Selected itinerary');
+  assert.equal(seed.acceptedPolicy, null);
+  const resumed = resumeQuickDraft(draft, seed, { tripSnapshot: { destinationId: 'ha-noi', departureDate: '2027-06-12' } });
+  assert.deepEqual(resumed.departure, seed.departure);
+  assert.equal(resumed.notes, seed.notes);
+});

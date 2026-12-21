@@ -18,10 +18,6 @@ import {
   Users,
   UtensilsCrossed,
 } from 'lucide-react';
-import {
-  submitConsultation,
-  unavailableCopy,
-} from '../../../../components/common/QuoteModal/consultationModel';
 import { useConsultation } from '../../../../context/ConsultationContext';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { getDaNangMediaSrc } from '../../data/media/da-nang.media';
@@ -157,7 +153,6 @@ const TripBuilderMorph = ({ destinationConfig }) => {
   const [activeServiceTab, setActiveServiceTab] = useState('accommodation');
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
   const [formErrors, setFormErrors] = useState({});
-  const [submissionStatus, setSubmissionStatus] = useState(null);
   const [syncedProducts, setSyncedProducts] = useState(() => readSyncedTripProducts(destSlug));
   const sectionRef = useRef(null);
 
@@ -350,25 +345,9 @@ const TripBuilderMorph = ({ destinationConfig }) => {
       if (tripState.adultsCount < 1) {
         errors.adultsCount = tr('성인 1명 이상을 선택해 주세요.', 'Vui lòng chọn ít nhất 1 người lớn.');
       }
-    } else if (stepToCheck === 4) {
-      if (!tripState.contactName.trim()) {
-        errors.contactName = tr('성함을 입력해 주세요.', 'Vui lòng nhập họ và tên.');
-      }
-      if (!tripState.contactPhone.trim()) {
-        errors.contactPhone = tr(
-          '연락처 또는 카카오톡 ID를 입력해 주세요.',
-          'Vui lòng nhập số điện thoại hoặc Zalo.'
-        );
-      }
-      if (closedSyncedProducts.length > 0) {
-        errors.closedProducts = tr(
-          '저장된 상품 중 현재 판매 중단된 항목이 포함되어 있습니다.',
-          'Có sản phẩm đã lưu đang tạm ngừng bán — chuyên viên sẽ tư vấn phương án thay thế.'
-        );
-      }
     }
     setFormErrors(errors);
-    return Object.keys(errors).filter((k) => k !== 'closedProducts').length === 0;
+    return Object.keys(errors).length === 0;
   };
 
   const handleNext = () => {
@@ -383,38 +362,38 @@ const TripBuilderMorph = ({ destinationConfig }) => {
     }
   };
 
-  const handleOpenSharedConsultation = () => {
-    const summaryLines = [
-      `${tr('목적지', 'Điểm đến')}: ${destShortName}`,
-      `${tr('기간', 'Thời gian')}: ${tripState.durationDays}N${tripState.durationDays - 1}Đ`,
-      `${tr('인원', 'Quy mô')}: ${tripState.adultsCount} ${tr('성인', 'người lớn')}${tripState.childrenCount > 0 ? `, ${tripState.childrenCount} ${tr('아동', 'trẻ em')}` : ''}`,
-      `${tr('숙소', 'Lưu trú')}: ${selectedAccommodationLabel}`,
-      `${tr('차량', 'Xe riêng')}: ${selectedTransportLabel}`,
-      `${tr('가이드', 'HDV')}: ${selectedGuideLabel}`,
-      `${tr('항공권', 'Vé máy bay')}: ${selectedFlightLabel}`,
-      selectedAttractionNames.length > 0
-        ? `${tr('명소', 'Địa điểm')}: ${selectedAttractionNames.join(', ')}`
-        : null,
-      tripState.specialRequests ? `${tr('요청', 'Ghi chú')}: ${tripState.specialRequests}` : null,
-    ]
-      .filter(Boolean)
-      .join(' · ');
+  const summaryLines = [
+    `${tr('목적지', 'Điểm đến')}: ${destShortName}`,
+    `${tr('기간', 'Thời gian')}: ${tr(`${tripState.durationDays - 1}박 ${tripState.durationDays}일`, `${tripState.durationDays}N${tripState.durationDays - 1}Đ`)}`,
+    `${tr('인원', 'Quy mô')}: ${tripState.adultsCount} ${tr('성인', 'người lớn')}${tripState.childrenCount > 0 ? `, ${tripState.childrenCount} ${tr('아동', 'trẻ em')}` : ''}`,
+    `${tr('숙소', 'Lưu trú')}: ${selectedAccommodationLabel}`,
+    `${tr('차량', 'Xe riêng')}: ${selectedTransportLabel}`,
+    `${tr('가이드', 'HDV')}: ${selectedGuideLabel}`,
+    `${tr('항공권', 'Vé máy bay')}: ${selectedFlightLabel}`,
+    selectedAttractionNames.length > 0
+      ? `${tr('명소', 'Địa điểm')}: ${selectedAttractionNames.join(', ')}`
+      : null,
+    tripState.specialRequests ? `${tr('요청', 'Ghi chú')}: ${tripState.specialRequests}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
+  const handleOpenSharedConsultation = () => {
     if (typeof openNewConsultation === 'function') {
       openNewConsultation({
         source: 'trip-builder',
         destinationId: destSlug,
         departureDate: tripState.departureDate || undefined,
-        notes: summaryLines.slice(0, 900),
+        specialRequests: summaryLines,
+        duration: String(tripState.durationDays),
+        travelers: String(tripState.adultsCount + tripState.childrenCount),
+        tripSnapshot: {
+          destinationId: destSlug,
+          departureDate: tripState.departureDate || null,
+          duration: { days: tripState.durationDays },
+          guests: { adults: tripState.adultsCount, children: tripState.childrenCount },
+        },
       });
-    }
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!validateStep(4)) return;
-    if (!import.meta.env.PROD) {
-      setSubmissionStatus(submitConsultation().status);
     }
   };
 
@@ -1103,99 +1082,12 @@ const TripBuilderMorph = ({ destinationConfig }) => {
                     </h3>
                   </div>
 
-                  <p className="td-status-note" role={submissionStatus ? 'alert' : 'status'}>
-                    {unavailableCopy[lang]}
-                  </p>
-
-                  {formErrors.closedProducts && (
+                  <p className="td-status-note">{summaryLines}</p>
+                  {closedSyncedProducts.length > 0 && (
                     <p className="td-warn-note" role="alert">
-                      {formErrors.closedProducts}
+                      {tr('저장된 상품 중 현재 판매 중단된 항목이 포함되어 있습니다.', 'Có sản phẩm đã lưu đang tạm ngừng bán.')}
                     </p>
                   )}
-
-                  <div className="td-grid-2">
-                    <div className="td-field">
-                      <label className="td-label">{tr('성함 *', 'Họ và tên *')}</label>
-                      <input
-                        type="text"
-                        className={`td-input${formErrors.contactName ? ' td-input--err' : ''}`}
-                        placeholder={tr('예: 김민준', 'Ví dụ: Nguyễn Văn An')}
-                        disabled={import.meta.env.PROD}
-                        value={tripState.contactName}
-                        onChange={(e) => updateField('contactName', e.target.value)}
-                      />
-                      {formErrors.contactName && (
-                        <span className="td-error">{formErrors.contactName}</span>
-                      )}
-                    </div>
-
-                    <div className="td-field">
-                      <label className="td-label">
-                        {tr('연락처 / 카카오톡 ID *', 'Số điện thoại / Zalo *')}
-                      </label>
-                      <input
-                        type="tel"
-                        className={`td-input${formErrors.contactPhone ? ' td-input--err' : ''}`}
-                        placeholder={tr('예: 010-1234-5678', 'Ví dụ: 0912 345 678')}
-                        disabled={import.meta.env.PROD}
-                        value={tripState.contactPhone}
-                        onChange={(e) => updateField('contactPhone', e.target.value)}
-                      />
-                      {formErrors.contactPhone && (
-                        <span className="td-error">{formErrors.contactPhone}</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="td-grid-2">
-                    <div className="td-field">
-                      <label className="td-label">
-                        {tr('이메일 (선택)', 'Email nhận lịch trình (tùy chọn)')}
-                      </label>
-                      <input
-                        type="email"
-                        className="td-input"
-                        placeholder="email@example.com"
-                        disabled={import.meta.env.PROD}
-                        value={tripState.contactEmail}
-                        onChange={(e) => updateField('contactEmail', e.target.value)}
-                      />
-                    </div>
-
-                    <div className="td-field">
-                      <label className="td-label">{tr('선호 상담 채널', 'Kênh tư vấn ưu tiên')}</label>
-                      <div className="td-pill-group">
-                        {[
-                          { id: 'zalo', label: tr('카카오톡', 'Zalo') },
-                          { id: 'phone', label: tr('전화', 'Điện thoại') },
-                          { id: 'whatsapp', label: 'WhatsApp' },
-                        ].map((ch) => (
-                          <button
-                            key={ch.id}
-                            type="button"
-                            className={`td-pill${tripState.preferredChannel === ch.id ? ' td-pill--active' : ''}`}
-                            onClick={() => updateField('preferredChannel', ch.id)}
-                          >
-                            {ch.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  <label className="td-privacy">
-                    <input
-                      type="checkbox"
-                      checked={tripState.agreePrivacy}
-                      onChange={(e) => updateField('agreePrivacy', e.target.checked)}
-                    />
-                    <span>
-                      {tr(
-                        '입력한 내용은 상담 안내 목적으로만 사용되며 현재 테스트 환경에서는 실제 전송되지 않음을 확인했습니다.',
-                        'Tôi xác nhận thông tin chỉ dùng cho tư vấn lịch trình và chưa gửi Lead thật ngoài phạm vi được duyệt.'
-                      )}
-                    </span>
-                  </label>
                 </div>
               )}
             </div>
@@ -1217,24 +1109,10 @@ const TripBuilderMorph = ({ destinationConfig }) => {
                   <ChevronRight size={16} aria-hidden="true" />
                 </button>
               ) : (
-                <div className="td-submit-group">
-                  <button
-                    type="button"
-                    className="td-btn-secondary"
-                    onClick={handleOpenSharedConsultation}
-                  >
-                    <span>{tr('컨시어지 창에서 상담', 'Mở khung tư vấn chi tiết')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="td-btn-primary"
-                    onClick={handleSubmit}
-                    disabled={import.meta.env.PROD}
-                  >
-                    <span>{tr('상담 요청하기', 'Gửi yêu cầu tư vấn')}</span>
-                    <Sparkles size={15} aria-hidden="true" />
-                  </button>
-                </div>
+                <button type="button" className="td-btn-primary" onClick={handleOpenSharedConsultation}>
+                  <span>{tr('컨시어지 창에서 상담', 'Mở khung tư vấn chi tiết')}</span>
+                  <Sparkles size={15} aria-hidden="true" />
+                </button>
               )}
             </div>
           </div>

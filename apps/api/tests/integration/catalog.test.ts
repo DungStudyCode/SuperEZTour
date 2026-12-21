@@ -79,7 +79,10 @@ test('upgrade 006 to 007 preserves intake and verifies catalog end to end', { ti
   assert.ok(applied.includes('025_catalog_hoi_an_secondary.sql'));
   const runtimeRole = roleFor(record, 'runtime');
   await owner.query(`GRANT SELECT ON superez_catalog.published_products, superez_catalog.preview_products,
-    superez_catalog.public_private_tour_pricing, superez_catalog.published_tour_secondary_destinations TO ${runtimeRole}`);
+    superez_catalog.public_private_tour_pricing, superez_catalog.published_tour_secondary_destinations,
+    superez_catalog.currency_policy, superez_catalog.market_prices TO ${runtimeRole};
+    GRANT SELECT(id,slug,product_tier,publication,sales_status,category_id,illustrative,primary_destination_id) ON superez_catalog.products TO ${runtimeRole};
+    GRANT SELECT(product_id,document) ON superez_catalog.honeymoon_management, superez_catalog.golf_management, superez_catalog.daily_tour_management TO ${runtimeRole}`);
 
   const root = '/api/v1/catalog';
   const get = async (path: string, status = 200, app = preview) => {
@@ -101,10 +104,12 @@ test('upgrade 006 to 007 preserves intake and verifies catalog end to end', { ti
   assert.deepEqual(filtered.items[0].destinationIds, ['da-nang','hue']);
   assert.equal((await get('/products?q=' + encodeURIComponent('Tour riêng ven biển'))).items.length, 1);
   const rates = await get('/products?unit=person&minPrice=30000&maxPrice=600000&sort=price-asc');
-  assert.equal(rates.items[0].price.amount, 35000);
+  assert.deepEqual(rates.items,[]);
+  assert.equal((await get('/products/shop03-demo-dining')).price.amount,null);
+  assert.equal((await get('/products/shop03-demo-spa-wellness')).price.amount,null);
   assert.equal(rates.items.some((item: { price: { groupSize: number | null } }) => item.price.groupSize !== null), false);
   assert.equal((await get('/products?unit=person&groupSize=4&sort=price-desc')).items[0].price.amount, 540000);
-  assert.equal((await get('/products?unit=session&sort=price-asc')).items[0].price.amount, 29000);
+  assert.deepEqual((await get('/products?unit=session&sort=price-asc')).items.map((x:{price:{amount:number}})=>x.price.amount),[49000]);
   assert.equal((await get('/products?unit=session&sort=price-desc')).items[0].price.amount, 49000);
   await get('/products?sort=price-asc',422);
   await get('/products?marks=foo',422);

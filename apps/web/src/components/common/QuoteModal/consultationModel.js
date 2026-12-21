@@ -141,7 +141,7 @@ export function quickSeed(legacy, options = {}) {
     ...(options.dailyTourSnapshot ? {dailyTourSnapshot:options.dailyTourSnapshot} : {}),
     entry: { source: options.catalogSnapshot ? 'catalog-pdp' : options.honeymoonSnapshot ? (legacy.source==='my-trip'?'my-trip':'honeymoon-pdp') : options.dailyTourSnapshot ? 'daily-tour-pdp' : options.golfSnapshot ? 'golf-pdp' : legacy.source, route: legacy.route },
     latestSource: legacy.source,
-    departure: (options.catalogProductId || options.honeymoonSnapshot || options.privateTour || options.golfSnapshot || options.dailyTourSnapshot) && snapshot?.departureDate
+    departure: (legacy.source === 'trip-builder' || options.catalogProductId || options.honeymoonSnapshot || options.privateTour || options.golfSnapshot || options.dailyTourSnapshot) && snapshot?.departureDate
       ? { status: 'exact', date: snapshot.departureDate } : { status: 'undecided', date: null },
     duration: integer(days, 1) ? { status: 'fixed', days } : { status: 'undecided', days: null },
     guests, name: '', method: consultationConfig[legacy.destinationId]?.verified.kakao ? 'kakao' : 'phone',
@@ -159,7 +159,8 @@ export function resumeQuickDraft(previous, seed, options = {}) {
   const snapshot = options.tripSnapshot?.destinationId === seed.destinationId ? options.tripSnapshot : null;
   if (!options.itinerary && !snapshot) return resumed;
   const updates = {};
-  if (options.golfRequest) updates.notes = seed.notes;
+  if (options.golfRequest || seed.entry.source === 'trip-builder') updates.notes = seed.notes;
+  if (seed.entry.source === 'trip-builder' && snapshot?.departureDate) updates.departure = seed.departure;
   if (options.itinerary?.days != null || snapshot?.duration?.days != null) updates.duration = seed.duration;
   if (options.itinerary?.id) updates.itineraryId = seed.itineraryId;
   if (snapshot?.guests) updates.guests = seed.guests;

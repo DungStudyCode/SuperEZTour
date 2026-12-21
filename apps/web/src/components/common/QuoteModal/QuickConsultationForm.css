@@ -38,6 +38,7 @@
   text-align: left;
 }
 
+.hqc-dialog[data-photo="false"] { width: min(646px, 100%); grid-template-columns: minmax(0, 1fr); }
 .hqc-dialog[lang="vi"] { font-family: var(--font-primary); --hqc-serif: var(--font-primary); }
 .hqc-photo { position: relative; min-width: 0; margin: 0; background: #253226; color: #fff8ec; }
 .hqc-photo picture, .hqc-photo img { position: absolute; inset: 0; width: 100%; height: 100%; }

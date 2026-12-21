@@ -26,7 +26,8 @@ test('Itinerary API round trip in disposable PostgreSQL',async()=>{
   const business=async()=> (await pool.query("SELECT to_jsonb(p)-'product_code' AS data FROM superez_catalog.products p WHERE id=ANY($1::uuid[]) ORDER BY id",[[old,legacy]])).rows;
   const original=await business();
   await migrate(pool);
-  assert.deepEqual(await business(),original);
+  // Migration 047 adds a nullable tier after identity migration 046.
+  assert.deepEqual(await business(),original.map(({data})=>({data:{...data,product_tier:null}})));
   const codes=await pool.query('SELECT product_code FROM superez_catalog.products WHERE id=ANY($1::uuid[]) ORDER BY slug',[[old,legacy]]);
   assert.deepEqual(codes.rows.map(x=>x.product_code),['pt-pqc-0001','PT-PQC-0002']);
   await assert.rejects(pool.query("UPDATE superez_catalog.products SET product_code='BAD' WHERE id=$1",[old]),{code:'23514'});

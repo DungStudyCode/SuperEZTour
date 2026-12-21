@@ -1,4 +1,4 @@
-import {marketCategory,pricedCategory} from '@superez/contracts/marketplace';
+import {marketCategory,marketCategories,pricedCategory} from '@superez/contracts/marketplace';
 import {effectiveTiers,salePrices,type ProductTier} from '@superez/contracts/marketplace';
 import {marketPricing} from '../admin/tour-pricing.ts';
 import {estimateTourPricing} from './tour-pricing-routes.ts';
@@ -115,8 +115,8 @@ export function composeListing(query: Query) {
     throw new ApiError(422, 'VALIDATION_FAILED');
   }
   const conditions = [];
-  const args: (string | number | null)[] = [];
-  const bind = (value: string | number | null) => { args.push(value); return '$' + args.length; };
+  const args: (string | string[] | number | null)[] = [];
+  const bind = (value: string | string[] | number | null) => { args.push(value); return '$' + args.length; };
   if (query.category) conditions.push(`category_id=${bind(query.category)}`);
   if (query.destination) conditions.push(`${bind(query.destination)}=ANY(destination_ids)`);
   if (query.style) conditions.push(`${bind(query.style)}=ANY(styles)`);
@@ -126,6 +126,11 @@ export function composeListing(query: Query) {
     conditions.push(`(lower(product_code)=lower(${search}) OR strpos(lower(name_ko),lower(${search}))>0 OR strpos(lower(name_vi),lower(${search}))>0)`);
   }
   if (query.unit) {
+    // Legacy dining/spa prices must not enter a priced result or displace items before pagination.
+    const priced=marketCategories.filter(category=>pricedCategory(category.id)).map(category=>category.id);
+    conditions.push(`(category_id=ANY(${bind(priced)}::text[]) OR
+      (category_id='experiences' AND (service_format IN ('day','half-day') OR 'honeymoon'=ANY(styles)
+        OR slug ~* '(^|-)(honeymoon|(day|daily)-tour)(-|$)')))`);
     conditions.push(`price_unit=${bind(query.unit)}`);
     conditions.push(`price_group_size IS NOT DISTINCT FROM ${bind(group)}::int`);
   }

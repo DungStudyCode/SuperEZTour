@@ -37,7 +37,13 @@ export function detail(l:Row,p:Principal) {
     preferences:{...(l.preferences?.desiredTier&&{desiredTier:l.preferences.desiredTier}),attractionIds:choices('attractionIds'),culinaryIds:choices('culinaryIds')},
     ...(l.preferences?.accommodation ? {accommodation:{
       productId:l.preferences.accommodation.productId,productCode:l.preferences.accommodation.productCode,
-      revision:l.preferences.accommodation.revision,roomId:l.preferences.accommodation.roomId,...l.stayDetails
+      revision:l.preferences.accommodation.revision,roomId:l.preferences.accommodation.roomId,
+      ...(l.preferences.accommodation.categoryId==='accommodation'?{
+        categoryId:'accommodation',destinationId:l.preferences.accommodation.destinationId,
+        nameKo:l.preferences.accommodation.nameKo,nameVi:l.preferences.accommodation.nameVi,
+        productTier:l.preferences.accommodation.productTier,roomNameVi:l.preferences.accommodation.roomNameVi,
+        estimateState:'QUOTE_REQUIRED'
+      }:l.stayDetails)
     }} : {}),
     ...(l.preferences?.privateTour ? { privateTour:l.preferences.privateTour } : {}),
     ...(l.preferences?.myTrip ? { myTrip:l.preferences.myTrip } : {}),

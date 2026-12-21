@@ -13,7 +13,7 @@ import QuickConsultationReceipt from './QuickConsultationReceipt';
 import { mapSubmissionFields, submissionCopy } from './quickSubmissionCopy';
 import './QuickConsultationForm.css';
 
-const photo = consultationConfig['ha-noi'].heroMedia;
+const unavailable = { verified: { phone: false, email: false, kakao: false } };
 const durationPresets = [3, 4, 5, 6];
 const contactIcons = { phone: Phone, email: Mail, kakao: MessageCircle };
 const guestIcons = { adults: UserRound, children: Baby };
@@ -74,14 +74,15 @@ const copy = {
   },
 };
 
-function QuickConsultationDialog({ onClose, language, dirty, children }) {
+function QuickConsultationDialog({ onClose, language, dirty, children, destinationId }) {
+  const photo = consultationConfig[destinationId]?.heroMedia;
   const l = copy[language];
   return (
     <div className="hqc-overlay" onClick={(event) => {
       if (event.target === event.currentTarget && !dirty) onClose();
     }}>
-      <section className="hqc-dialog" role="dialog" aria-modal="true" aria-labelledby="hqc-title" aria-describedby="hqc-intro" lang={language}>
-        <figure className="hqc-photo">
+      <section className="hqc-dialog" data-photo={Boolean(photo)} role="dialog" aria-modal="true" aria-labelledby="hqc-title" aria-describedby="hqc-intro" lang={language}>
+        {photo && <figure className="hqc-photo">
           <picture>
             <source media="(min-width: 761px)" srcSet={photo.mobileSrc} />
             <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt={photo.alt[language]} />
@@ -90,7 +91,7 @@ function QuickConsultationDialog({ onClose, language, dirty, children }) {
             <span>Your journey.<br />Your Hanoi.</span>
             <small><a href={photo.sourceUrl} target="_blank" rel="noreferrer">{photo.author}</a> · <a href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a> · {l.crop}</small>
           </figcaption>
-        </figure>
+        </figure>}
         <div className="hqc-panel">
           <header className="hqc-header">
             <span className="hqc-brand">SUPER EZ TOUR</span>
@@ -107,7 +108,7 @@ export default function QuickConsultationForm({ onClose }) {
   const { language } = useLanguage();
   const { showQuickReceipt, submission, quickDraft, newQuickInquiry } = useConsultation();
   if (!showQuickReceipt) return <QuickConsultationEditor key={quickDraft.requestId} onClose={onClose} />;
-  return <QuickConsultationDialog onClose={onClose} language={language} dirty={false}>
+  return <QuickConsultationDialog onClose={onClose} language={language} destinationId={quickDraft?.destinationId} dirty={false}>
     <QuickConsultationReceipt receipt={submission.receipt} language={language} close={onClose} newInquiry={newQuickInquiry} />
   </QuickConsultationDialog>;
 }
@@ -184,7 +185,7 @@ function QuickConsultationEditor({ onClose }) {
     event.preventDefault();
     if (production || draft.pending || locked) return;
     if (!quickPolicy) {
-      const fields = validateConsultation(draft, consultationConfig[draft.destinationId]);
+      const fields = validateConsultation(draft, consultationConfig[draft.destinationId] ?? unavailable);
       focusErrors.current = !!Object.keys(fields).length;
       setErrors(fields);
       if (!focusErrors.current) setStatus('unavailable');
@@ -210,7 +211,7 @@ function QuickConsultationEditor({ onClose }) {
     <span className="hqc-error" role="alert" id={`hqc-error-${field}`}>{l.errors[errors[field]] || feedback[errors[field]]}</span>;
 
   return (
-    <QuickConsultationDialog onClose={onClose} language={language} dirty={locked || !!Object.keys(draft.edited).length}>
+    <QuickConsultationDialog onClose={onClose} language={language} destinationId={draft.destinationId} dirty={locked || !!Object.keys(draft.edited).length}>
           <div className="hqc-scroll" data-lenis-prevent>
             <h2 id="hqc-title" ref={heading} tabIndex={-1} data-initial-focus>{bookingTitle||l.title}</h2>
             <p id="hqc-intro" className="hqc-intro">{l.intro}</p>

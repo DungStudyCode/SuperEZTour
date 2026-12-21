@@ -5,9 +5,10 @@ export type Issue={employee:Employee;temporaryPassword:string};
 export const statuses=['NEW','CONTACTED','CONSULTING','QUOTED','CONFIRMED','CLOSED'] as const;
 export type Status=typeof statuses[number];
 export type Lead={id:string;reference:string;status:Status;destination:string;receivedAt:string;assigneeId:string|null;version:number;mutationTag:string;adults:number;children:number;nameMasked:string|null;contactMasked:string|null;contactMethod:'phone'|'email'|'kakao'|null};
-export type Detail=Lead&{accommodation?:{productId:string;productCode?:string;revision:number;roomId:string|null;name?:string;productTier?:string|null};privateTour?:PrivateTourSnapshot;myTrip?:MyTripSnapshot;updatedAt:string;closureReason:string|null;closedAt:string|null;departureDate:string|null;durationDays:number|null;locale:'ko'|'vi';itineraryId:string|null;hasSpecialRequests:boolean;consent:{policyVersion:string;acceptedAt:string;locale:string}|null;preferences:{desiredTier?:string;attractionIds:string[];culinaryIds:string[]};permissions:{assign:boolean;changeStatus:boolean;addNote:boolean;reopen:boolean;reveal:boolean}};
+export type Detail=Lead&{accommodation?:{categoryId?:'accommodation';nameKo?:string|null;nameVi?:string|null;roomNameVi?:string|null;destinationId?:string;estimateState?:'QUOTE_REQUIRED';productId:string;productCode?:string;revision:number;roomId:string|null;name?:string;productTier?:string|null};privateTour?:PrivateTourSnapshot;myTrip?:MyTripSnapshot;updatedAt:string;closureReason:string|null;closedAt:string|null;departureDate:string|null;durationDays:number|null;locale:'ko'|'vi';itineraryId:string|null;hasSpecialRequests:boolean;consent:{policyVersion:string;acceptedAt:string;locale:string}|null;preferences:{desiredTier?:string;attractionIds:string[];culinaryIds:string[]};permissions:{assign:boolean;changeStatus:boolean;addNote:boolean;reopen:boolean;reveal:boolean}};
 export type MyTripSnapshot={destinationIds:string[];primaryDestinationId:string;requestKind:'GENERAL'|'SERVICES';capturedAt:string;
- items:{actualTier?:string|null;productCode?:string;itemId:string;destinationId:string;name:{ko:string;vi:string};quantity:number;
+ items:{productTier?:string|null;packageTier?:string|null;productId?:string;categoryId?:string;productRevision?:number;
+ priceSnapshot?:{unitAmount?:number|null;pricingUnit?:string;currency?:string;amount?:number};actualTier?:string|null;productCode?:string;itemId:string;destinationId:string;name:{ko:string;vi:string};quantity:number;
  honeymoon?:{lodging?:{vi:string;ko:string};room?:{vi:string;ko:string};packageRequest?:boolean;breakdown?:{currency:string;baseAmount:number;seasonAmount:number;total:number;upgrades:{title:{vi:string;ko:string};amount:number}[]};stay:{vi:string;ko:string};occasion:{vi:string;ko:string};notes:string}; golf?:{title:{ko:string;vi:string}}; configuration:{players?:number;preferredTimeWindow?:string;serviceDate?:string;departureDate?:string;checkIn?:string;checkOut?:string};
  estimate:{amount:number;currency:string}|null}[]};
 export type Page<T>={items:T[];nextCursor:string|null};
@@ -17,6 +18,7 @@ export type Activity={id:string;eventType:string;actorId:string|null;fromStatus:
 export type Dashboard={asOf:string;timezone:string;from:string;to:string;fromUtc:string;toUtc:string;receivedCount:number;byStatus:Record<Status,number>;unassignedCount?:number;recent:Lead[]};
 export type Reveal={field:'FULL_NAME'|'PHONE'|'EMAIL'|'SPECIAL_REQUESTS';value:string};
 type PrivateTourSnapshot = {
+  productTier?:string|null;packageTier?:string|null;pricingUnit?:string|null;unitAmount?:number|null;
   actualTier?:string|null;productCode?:string;productId:string; slug:string; revision:number; name:{vi:string;ko:string};
   departureDate:string|null; adults:number; childAges:number[];
   package:{id:string;name:{vi:string;ko:string}}|null;

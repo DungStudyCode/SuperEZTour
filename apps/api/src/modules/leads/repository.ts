@@ -53,6 +53,9 @@ export async function persistLead(pool: Pool, input: LeadRequest, attempt: strin
       try {
         const estimate=estimateTourPricing(marketPricing(configuration,input.privateTour.currency ?? (entry.locale==="ko"?"KRW":"VND"),await currencyPolicy(db)),{adults,childAges,departureDate,packageId,surchargeIds},true);
         tourSnapshot={
+          categoryId:'private-tours',destinationId:input.destinationId,productTier:product.product_tier,
+          packageTier:configuration.packages?.find(p=>p.id===packageId)?.packageTier??null,
+          pricingUnit:estimate.unit,unitAmount:estimate.baseUnitAmount??null,
           productId,actualTier:configuration.packages?.find(p=>p.id===packageId)?.packageTier??product.product_tier,productCode:product.product_code,slug,revision:product.revision,name:{ko:product.name_ko,vi:product.name_vi},
           adults,childAges,departureDate,packageId,surchargeIds,
           package: configuration.packages?.filter(item=>item.id===packageId)

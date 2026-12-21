@@ -63,6 +63,13 @@ test('Lead Management on the registered disposable PostgreSQL target', {timeout:
   const permanent='Synthetic local lead integration 2026';
   await bootstrap(owner,'lead-admin@example.test','Lead administrator',permanent);
   const admin=await signIn('lead-admin@example.test',permanent);
+  const runtimeRole = roleFor(record,'runtime');
+  await owner.query(`GRANT USAGE ON SCHEMA superez_catalog TO ${runtimeRole};
+    GRANT SELECT(id,product_code,product_tier,category_id,revision,name_vi,name_ko,slug,publication,sales_status,illustrative,primary_destination_id) ON superez_catalog.products TO ${runtimeRole};
+    GRANT SELECT ON superez_catalog.published_products,superez_catalog.public_private_tour_pricing,
+      superez_catalog.currency_policy,superez_catalog.market_prices TO ${runtimeRole};
+    GRANT SELECT(product_id,document) ON superez_catalog.honeymoon_management,
+      superez_catalog.golf_management,superez_catalog.daily_tour_management TO ${runtimeRole}`);
   await t.test('My Trip v2 stores a multi-destination general request in existing CRM', async () => {
     const v2 = { ...synthetic(), schemaVersion: 2, entry: { source: 'my-trip', route: '/my-trip', locale: 'vi' },
       myTrip: { tripId: randomUUID(), destinationIds: ['ha-noi','da-nang'], requestKind: 'GENERAL', items: [] } };
@@ -82,9 +89,7 @@ test('Lead Management on the registered disposable PostgreSQL target', {timeout:
   await t.test('My Trip services validate canonical product revisions and preserve the snapshot', async () => {
     const db = await owner.connect();
     try { await insertCatalogFixtures(db); } finally { db.release(); }
-    const runtimeRole = roleFor(record,'runtime');
-    await owner.query(`GRANT USAGE ON SCHEMA superez_catalog TO ${runtimeRole};
-      GRANT SELECT ON superez_catalog.published_products,superez_catalog.public_private_tour_pricing TO ${runtimeRole}`);
+
     const { rows } = await owner.query(`INSERT INTO superez_catalog.products
       (id,slug,category_id,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,overview_ko,overview_vi,
        cover_url,cover_alt_ko,cover_alt_vi,price_mode,publication,sales_status,verified_at,first_published_at)
@@ -127,7 +132,7 @@ test('Lead Management on the registered disposable PostgreSQL target', {timeout:
     const future = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
     const pricedItem = { itemId:randomUUID(),productId:tour.id,categoryId:'private-tours',destinationId:'da-nang',
       configuration:{kind:'private-tours',adults:2,departureDate:future},quantity:1,observedProductRevision:tour.revision,
-      estimate:{amount:99000,currency:'KRW',pricingRevision:tour.revision} };
+      estimate:{amount:99000,currency:'KRW',displayCurrency:'KRW',pricingRevision:tour.revision} };
     const pricedPayload = { ...v2,destinationId:'da-nang',myTrip:{...v2.myTrip,destinationIds:['da-nang'],items:[pricedItem]} };
     const submitPrice = () => api.inject({method:'POST',url:'/api/v2/leads',headers:{'idempotency-key':randomUUID()},payload:pricedPayload});
     const priceDrift = await submitPrice();

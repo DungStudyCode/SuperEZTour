@@ -228,10 +228,6 @@
   pointer-events: none;
   opacity: 0;
   will-change: opacity, transform;
-  /* Center cleanly using left: 0; right: 0; margin: 0 auto so translate3d Y works cleanly */
-  left: 0;
-  right: 0;
-  margin-inline: auto;
 }
 
 .cul-feast-eyebrow {

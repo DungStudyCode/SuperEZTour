@@ -434,6 +434,8 @@ test('Catalog Admin drafts persist with restricted runtime permissions', {timeou
         await unlink(resolve(mediaDir,sub,checksum+'.png')).catch(()=>{});
         await rmdir(resolve(mediaDir,sub)).catch(()=>{});
       }
+      await unlink(resolve(mediaDir,'thumbnail',checksum+'.webp'));
+      await rmdir(resolve(mediaDir,'thumbnail'));
       await rmdir(mediaDir);
     });
     const uploaded=await inj('POST','/catalog/media',{...auth,json:{filename:'fixture.png',data:fixture.toString('base64')}});
@@ -564,11 +566,24 @@ test('Catalog Admin drafts persist with restricted runtime permissions', {timeou
     assert.equal(openClone.statusCode,200,openClone.body);
     let quoteRevision=openClone.json().revision;
     for(const [mode,expected] of [['fixed',300000],['group',200000],['quote-only',null]] as const){
+      if(mode==='quote-only'){
+        const rejected=await patchClone(quoteRevision,{pricing:{...clone.pricing,mode,tiers:[]}});
+        assert.equal(rejected.statusCode,422);
+        assert.equal(rejected.json().error.code,'INCOMPLETE_TOUR_PRICE');
+        const paused=await inj('POST','/catalog/tours/'+clone.id+'/sales',{...auth,json:{revision:quoteRevision,active:false}});
+        assert.equal(paused.statusCode,200,paused.body);
+        quoteRevision=paused.json().revision;
+      }
       const updated=await patchClone(quoteRevision,{pricing:{...clone.pricing,currency:'KRW',mode,tiers:[],
         fixed:100000,groupAmount:200000,notes:{taxIncluded:true,conditionsVi:'Public',conditionsKo:'Public KO',
           notesVi:'ADMIN-ONLY PRIVATE NOTE',notesKo:'ADMIN-ONLY PRIVATE NOTE'}}});
       assert.equal(updated.statusCode,200,updated.body);
       quoteRevision=updated.json().revision;
+      if(mode==='quote-only'){
+        const inquiry=await inj('POST','/catalog/tours/'+clone.id+'/sales',{...auth,json:{revision:quoteRevision,active:true}});
+        assert.equal(inquiry.statusCode,200,inquiry.body);
+        quoteRevision=inquiry.json().revision;
+      }
       const config=await getPublicPricing();
       assert.equal(config.statusCode,200,config.body);
       assert.equal(config.json().revision,quoteRevision);

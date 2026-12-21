@@ -23,11 +23,12 @@ test('Daily Tour isolated PostgreSQL: migration, edit, projection, revision, inq
   const name='daily_tour_test_'+randomUUID().replaceAll('-','');await control.query('CREATE DATABASE '+name);
   const pool=new pg.Pool({host:'127.0.0.1',port:55434,user:'daily_test_owner',database:name});
   const role='sez_it_'+randomUUID().replaceAll('-','').slice(0,16)+'_runtime';
-  await control.query('CREATE ROLE '+role+' LOGIN');
+  const rolePassword=randomUUID();
+  await control.query("CREATE ROLE "+role+" LOGIN PASSWORD '"+rolePassword+"'");
   let runtime:pg.Pool|undefined;
   let app:Awaited<ReturnType<typeof buildApp>>|undefined;
   try{
-    const migrations=await migrate(pool);assert.equal(migrations.at(-1),'048_cruise_itinerary.sql');assert.deepEqual(await migrate(pool),[]);
+    const migrations=await migrate(pool);assert.equal(migrations.at(-1),'049_stay_inquiry_snapshot.sql');assert.deepEqual(await migrate(pool),[]);
     const actor=await bootstrap(pool,'daily@example.test','Synthetic Daily',randomUUID()+'Aa1!');
     const d=dailyFixture();
     await pool.query("INSERT INTO superez_catalog.media_assets(id,mime,width,height,byte_size,filename,created_by) VALUES($1,'image/png',100,100,100,$2,$3)",[d.coverId,d.coverId+'.png',actor]);
@@ -36,7 +37,7 @@ test('Daily Tour isolated PostgreSQL: migration, edit, projection, revision, inq
     await transaction(pool,db=>grantCatalogDraftRuntime(db,role));
     await pool.query('GRANT SELECT,INSERT,UPDATE ON superez_catalog.market_prices TO '+role);
     await pool.query('GRANT SELECT ON superez_catalog.currency_policy TO '+role);
-    runtime=new pg.Pool({host:'127.0.0.1',port:55434,user:role,database:name});
+    runtime=new pg.Pool({host:'127.0.0.1',port:55434,user:role,password:rolePassword,database:name});
     const runtimeRead=await dailyRead(runtime,saved.id);assert.equal(runtimeRead.id,saved.id);
     saved=await transaction(runtime,db=>saveDaily(db,actor,saved));
     const first=saved.revision;

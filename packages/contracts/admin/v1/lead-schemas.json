@@ -429,6 +429,12 @@
           "productCode": { "type": "string" },
           "revision": { "type": "integer" },
           "roomId": { "type": ["string", "null"] },
+          "categoryId": { "enum": ["accommodation"] },
+          "destinationId": { "type": "string" },
+          "nameKo": { "type": ["string", "null"] },
+          "nameVi": { "type": ["string", "null"] },
+          "roomNameVi": { "type": ["string", "null"] },
+          "estimateState": { "enum": ["QUOTE_REQUIRED"] },
           "name": { "type": ["string", "null"] },
           "productTier": { "enum": ["COMFORT", "PREMIUM", "SIGNATURE", null] }
         }
@@ -450,7 +456,13 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-      "actualTier": {"enum":["COMFORT","PREMIUM","SIGNATURE",null]},
+          "categoryId": {"enum":["private-tours"]},
+          "destinationId": {"type":"string"},
+          "pricingUnit": {"type":["string","null"]},
+          "unitAmount": {"type":["integer","null"]},
+          "productTier": {"enum":["COMFORT","PREMIUM","SIGNATURE",null]},
+          "packageTier": {"enum":["COMFORT","PREMIUM","SIGNATURE",null]},
+          "actualTier": {"enum":["COMFORT","PREMIUM","SIGNATURE",null]},
           "productId": { "type": "string" },
           "productCode": { "type": "string" },
           "slug": { "type": "string" },
