@@ -16,6 +16,7 @@ import {
 } from '../../../../commerce/booking/bookingModeResolver.js';
 import { getProductDetailRoute } from '../../../../commerce/booking/productRoutingPolicy.js';
 import { basisLabel, formatCatalogPriceAmount, privateTourSalesLabel } from '../../../../../pages/Marketplace/marketplaceData.js';
+import PremiumProductCard from '../../../../commerce/components/PremiumProductCard';
 import './DaNangPrivatePackages.css';
 
 const emptyRepository = { getDestinationCollection: () => null };
@@ -245,173 +246,24 @@ const DaNangPrivatePackages = ({
           </p>
         </header>
 
-        <div className={`dn-commerce-packages__bento dn-commerce-packages__bento--${layoutMode}`}>
-          {/* Primary Signature Editorial Feature (Horizontal Showcase when 1 item; Left Column when 2+) */}
-          <article className={`dn-commerce-packages__featured${layoutMode === 'single' ? ' dn-commerce-packages__featured--horizontal' : ''}`}>
-            <div className="dn-commerce-packages__featured-media">
-              {featuredImage?.src && (
-                <img
-                  src={featuredImage.src}
-                  alt={resolveLocalized(featuredImage.alt, lang)}
-                  loading="lazy"
-                  decoding="async"
-                />
-              )}
-              {featuredDuration && (
-                <span className="dn-commerce-packages__featured-tag">
-                  {featuredDuration}
-                </span>
-              )}
-            </div>
-
-            <div className="dn-commerce-packages__featured-body">
-              <div className="dn-commerce-packages__featured-copy">
-                {featuredRubric && (
-                  <p className="dn-commerce-packages__kicker-meta">{featuredRubric}</p>
-                )}
-                <h3 className="dn-commerce-packages__featured-title">
-                  {resolveLocalized(featuredProduct.title, lang)}
-                </h3>
-                <ProductCode product={featuredProduct} locale={lang}/>
-                <p className="dn-commerce-packages__featured-desc">
-                  {resolveLocalized(featuredProduct.subtitle, lang)}
-                </p>
-
-                {featuredHighlights.length > 0 && (
-                  <ul className="dn-commerce-packages__highlights">
-                    {featuredHighlights.map((point, idx) => (
-                      <li key={`${featuredProduct.id}-hl-${idx}`}>{point}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              <div className="dn-commerce-packages__featured-footer">
-                <div className="dn-commerce-packages__price-block">
-                  <span className="dn-commerce-packages__price-primary">
-                    {featuredEntry.priceDisplay.primaryText}
-                  </span>
-                  {!featuredEntry.priceDisplay.isQuoteRequired && (
-                    <span className="dn-commerce-packages__price-basis">
-                      {featuredEntry.priceDisplay.basisText}
-                    </span>
-                  )}
-                  {featuredEntry.priceDisplay.statusText && <small>{featuredEntry.priceDisplay.statusText}</small>}
-                </div>
-
-                {renderCardAction(featuredEntry, true)}
-              </div>
-            </div>
-          </article>
-
-          {/* Supporting Stacked Editorial Cards (Right Column on Desktop) */}
-          {effectiveSecondary.length > 0 && (
-            <div className="dn-commerce-packages__secondary-stack">
-              {effectiveSecondary.map((entry) => {
-                const { product, priceDisplay } = entry;
-                const img = product.images?.[0];
-                const rubric = productRubric(product, lang);
-                const durationLabel = resolveLocalized(product.duration?.label, lang);
-
-                return (
-                  <article key={product.id} className="dn-commerce-packages__secondary-card">
-                    <div className="dn-commerce-packages__secondary-media">
-                      {img?.src && (
-                        <img
-                          src={img.src}
-                          alt={resolveLocalized(img.alt, lang)}
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      )}
-                    </div>
-
-                    <div className="dn-commerce-packages__secondary-body">
-                      <p className="dn-commerce-packages__kicker-meta">
-                        {durationLabel ? `${rubric} · ${durationLabel}` : rubric}
-                      </p>
-                      <h3 className="dn-commerce-packages__secondary-title">
-                        {resolveLocalized(product.title, lang)}
-                      </h3>
-                      <ProductCode product={product} locale={lang}/>
-                      <p className="dn-commerce-packages__secondary-desc">
-                        {resolveLocalized(product.subtitle, lang)}
-                      </p>
-
-                      <div className="dn-commerce-packages__secondary-footer">
-                        <div className="dn-commerce-packages__price-block">
-                          <span
-                            className={`dn-commerce-packages__price-primary${
-                              priceDisplay.isQuoteRequired
-                                ? ' dn-commerce-packages__price-primary--quote'
-                                : ''
-                            }`}
-                          >
-                            {priceDisplay.primaryText}
-                          </span>
-                          {!priceDisplay.isQuoteRequired && (
-                            <span className="dn-commerce-packages__price-basis">
-                              {priceDisplay.basisText}
-                            </span>
-                          )}
-                          {priceDisplay.statusText && <small>{priceDisplay.statusText}</small>}
-                        </div>
-
-                        {renderCardAction(entry)}
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
+        <div className="dn-ppc-uniform-grid">
+          {enrichedItems.map((entry) => {
+            const { product, detailHref } = entry;
+            const rubric = productRubric(product, lang);
+            return (
+              <PremiumProductCard
+                key={product.id}
+                product={product.rawDto || product}
+                locale={lang}
+                categoryName={rubric || undefined}
+                to={detailHref || undefined}
+                onClick={detailHref ? undefined : (e) => handleProductActivation(entry, e)}
+              />
+            );
+          })}
         </div>
 
-        {/* Curated Additional Package Spotlight Bar (e.g. Couples & Honeymoon) */}
-        {additionalEntries.length > 0 && (
-          <div className="dn-commerce-packages__spotlights">
-            {additionalEntries.map((entry) => {
-              const { product, priceDisplay } = entry;
-              const durationLabel = resolveLocalized(product.duration?.label, lang);
-              const rubric = productRubric(product, lang) || copy.spotlightTag;
-
-              return (
-                <div key={product.id} className="dn-commerce-packages__spotlight-bar">
-                  <div className="dn-commerce-packages__spotlight-info">
-                    <span className="dn-commerce-packages__spotlight-badge">
-                      {durationLabel ? `${rubric} · ${durationLabel}` : rubric}
-                    </span>
-                    <div className="dn-commerce-packages__spotlight-titles">
-                      <h3 className="dn-commerce-packages__spotlight-title">
-                        {resolveLocalized(product.title, lang)}
-                      </h3>
-                      <ProductCode product={product} locale={lang}/>
-                      <p className="dn-commerce-packages__spotlight-subtitle">
-                        {resolveLocalized(product.subtitle, lang)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="dn-commerce-packages__spotlight-actions">
-                    <div className="dn-commerce-packages__price-block dn-commerce-packages__price-block--inline">
-                      <span className="dn-commerce-packages__price-primary">
-                        {priceDisplay.primaryText}
-                      </span>
-                      {!priceDisplay.isQuoteRequired && (
-                        <span className="dn-commerce-packages__price-basis">
-                          {priceDisplay.basisText}
-                        </span>
-                      )}
-                      {priceDisplay.statusText && <small>{priceDisplay.statusText}</small>}
-                    </div>
-
-                    {renderCardAction(entry)}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        {/* Uniform Grid renders all enrichedItems including additionalEntries */}
 
         {/* Editorial Guarantee & Custom Package Inquiry Footer Strip */}
         <footer className="dn-commerce-packages__footer-strip">

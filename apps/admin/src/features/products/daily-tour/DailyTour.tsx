@@ -284,6 +284,7 @@ export function DailyTourEditor({id}:{id?:string}){
       const {data}=await api.write<Data>(root,'daily_tour',{...next,publication,salesStatus});
       client.setQueryData(['daily-tour',data.id],data);
       void client.invalidateQueries({queryKey:['daily-tours']});
+      void client.invalidateQueries({queryKey:['catalog-inventory']});
       setBaseline(data);
       setRecord(partial&&id?mergeTab({...record,revision:data.revision},data,tab):data);
       setNotice(t('Đã lưu','저장 완료')+' · '+(partial&&id?tabs[tab]:data.document.name[locale]));

@@ -254,6 +254,7 @@ export function HoneymoonEditor({id}:{id?:string}){
      }
      const {data}=await api.write<Data>(root,'honeymoon',{...record,document:documentForApi,publication,salesStatus});
      client.setQueryData(['honeymoon',data.id],data);void client.invalidateQueries({queryKey:['honeymoon'],exact:true});
+     void client.invalidateQueries({queryKey:['catalog-inventory']});
      setRecord(data);edit(false);tell(t('Đã lưu','저장됨'));if(!id)nav(home+'/'+data.id,{replace:true});
    }catch(e){
      if(e instanceof RangeError){tell(t('Nội dung quá dài. Rút gọn mô tả hoặc giảm số ảnh trong album.','내용이 너무 깁니다. 설명이나 앨범 사진 수를 줄여 주세요.'));return}

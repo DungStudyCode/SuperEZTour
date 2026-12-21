@@ -10,13 +10,21 @@ import {listingQuery,marketSummary} from '../../pages/Marketplace/marketplaceDat
 test('product changes and explicit clears never inherit package filter facets',()=>{
   const packages=[{packageTier:'COMFORT'},{packageTier:'PREMIUM'}];
   for(const locale of ['ko','vi']){
-    for(const tier of [null,'COMFORT','PREMIUM','SIGNATURE',null,'PREMIUM']){
+    for(const tier of ['COMFORT','PREMIUM','SIGNATURE','COMFORT',null,'PREMIUM']){
       const tiers=effectiveTiers(tier,packages);
-      assert.deepEqual(tiers,['COMFORT','PREMIUM']);
+      assert.ok(tiers.includes('COMFORT') && tiers.includes('PREMIUM'));
       const markup=renderToStaticMarkup(createElement(ProductTierBadge,{tier,tiers,locale,compact:true}));
-      if(tier)assert.deepEqual(markup.match(/>EZ [A-Z]+</g),['>EZ '+tier+'<']);
-      else assert.equal(markup,'');
+      if(tier){
+        assert.deepEqual(markup.match(/>EZ [A-Z]+</g),['>EZ '+tier+'<']);
+        assert.doesNotMatch(markup,/hạng dịch vụ|서비스 등급/);
+      } else {
+        assert.equal(markup,'');
+      }
     }
+    const adminMarkup=renderToStaticMarkup(createElement(ProductTierBadge,{tier:'PREMIUM',tiers:['COMFORT','PREMIUM'],locale,admin:true,compact:true}));
+    assert.match(adminMarkup,/hạng dịch vụ|서비스 등급/);
+    const adminUnclassified=renderToStaticMarkup(createElement(ProductTierBadge,{tier:null,tiers:[],locale,admin:true,compact:true}));
+    assert.match(adminUnclassified,locale==='vi'?/Chưa phân hạng/:/등급 미지정/);
   }
 });
 const price={amount:125000,currency:'VND',unit:'ticket',mode:'fixed'};

@@ -175,6 +175,7 @@ function mapCatalogDtoToCommerceProduct(dto, collectionCategory) {
           unit: dto.price?.unit || null,
         },
     optionGroups: [],
+    rawDto: dto,
   };
 }
 

@@ -329,6 +329,15 @@
   scrollbar-color: rgba(184, 147, 82, 0.4) transparent;
 }
 
+.dn-commerce-daily__ppc {
+  scroll-snap-align: start;
+  min-width: 0;
+}
+
+.dn-commerce-daily__track--single .dn-commerce-daily__ppc {
+  max-width: 440px;
+}
+
 /* Product Card — NEVER dimmed when closed */
 .dn-commerce-daily__card {
   scroll-snap-align: start;

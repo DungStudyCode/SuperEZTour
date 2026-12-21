@@ -89,6 +89,13 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.dn-ppc-uniform-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
 .dn-commerce-packages__bento--two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -120,7 +127,14 @@
     min-height: 210px;
   }
 
-  .dn-commerce-packages__bento--two {
+  .dn-ppc-uniform-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+.dn-commerce-packages__bento--two {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -13,6 +13,7 @@ import {
 } from '../../../../commerce/booking/bookingModeResolver.js';
 import { getProductDetailRoute } from '../../../../commerce/booking/productRoutingPolicy.js';
 import { marketSummary } from '../../../../../pages/Marketplace/marketplaceData.js';
+import PremiumProductCard from '../../../../commerce/components/PremiumProductCard';
 import './DaNangDailyTours.css';
 
 const emptyRepository = { getDestinationCollection: () => null };
@@ -345,86 +346,22 @@ const DaNangDailyTours = ({
               className={`dn-commerce-daily__track dn-commerce-daily__track--${trackMode}`}
             >
               {filteredItems.map((entry) => {
-                const { product, priceDisplay, detailHref, isClosed, isPaused } = entry;
-                const img = product.images?.[0];
+                const { product, detailHref } = entry;
                 const categoryLabel =
                   SUBTYPE_BADGE_LABELS[product.subtype]?.[lang] ||
                   SUBTYPE_BADGE_LABELS[entry.filterBucket]?.[lang] ||
                   copy.eyebrow;
-                const durationLabel = resolveLocalized(product.duration?.label, lang);
 
                 return (
-                  <article key={product.id} className="dn-commerce-daily__card">
-                    <div className="dn-exp-card-shell">
-                      <div className="dn-commerce-daily__card-media">
-                        {img?.src && (
-                          <img
-                            src={img.src}
-                            alt={resolveLocalized(img.alt, lang)}
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        )}
-                        <div className="dn-exp-card-badges">
-                          <span className="dn-exp-cat-pill">{categoryLabel}</span>
-                          {(isClosed || isPaused) && (
-                            <span className="dn-exp-status-pill">
-                              {isClosed ? copy.closedBadge : copy.pausedBadge}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="dn-commerce-daily__card-body">
-                        <div className="dn-exp-card-copy">
-                          {durationLabel && (
-                            <span className="dn-commerce-daily__card-meta">{durationLabel}</span>
-                          )}
-                          <h3 className="dn-commerce-daily__card-title">
-                            {resolveLocalized(product.title, lang)}
-                          </h3>
-                          <ProductCode product={product} locale={lang}/>
-                          <p className="dn-commerce-daily__card-subtitle">
-                            {resolveLocalized(product.subtitle, lang)}
-                          </p>
-                        </div>
-
-                        <div className="dn-commerce-daily__card-footer">
-                          <div className="dn-commerce-daily__price-group">
-                            <span className="dn-commerce-daily__price-primary">
-                              {priceDisplay.primaryText}
-                            </span>
-                            {!priceDisplay.isQuoteRequired && priceDisplay.basisText && (
-                              <span className="dn-commerce-daily__price-basis">
-                                {priceDisplay.basisText}
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Published/Closed remains fully viewable via detailHref; transactional booking stays disabled */}
-                          {detailHref ? (
-                            <Link className="dn-exp-card-cta" to={detailHref}>
-                              <span>{copy.exploreDetailCta}</span>
-                              <ArrowUpRight size={15} aria-hidden="true" />
-                            </Link>
-                          ) : (
-                            <button
-                              type="button"
-                              className="dn-exp-card-cta"
-                              onClick={(e) => handleCardActivation(entry, e)}
-                            >
-                              <span>
-                                {priceDisplay.isQuoteRequired
-                                  ? copy.quoteCta
-                                  : copy.exploreDetailCta}
-                              </span>
-                              <ArrowUpRight size={15} aria-hidden="true" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </article>
+                  <PremiumProductCard
+                    key={product.id}
+                    product={product.rawDto || product}
+                    locale={lang}
+                    categoryName={categoryLabel}
+                    to={detailHref || undefined}
+                    onClick={detailHref ? undefined : (e) => handleCardActivation(entry, e)}
+                    className="dn-commerce-daily__ppc"
+                  />
                 );
               })}
             </div>

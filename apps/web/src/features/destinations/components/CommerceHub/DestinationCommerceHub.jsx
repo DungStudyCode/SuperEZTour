@@ -15,20 +15,16 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  BriefcaseBusiness,
   Calendar,
   Check,
   Clock,
   Compass,
-  Eye,
-  Flag,
   Info,
   MapPin,
   MessageCircle,
   Search,
   ShieldCheck,
   Sparkles,
-  Users,
   X,
 } from 'lucide-react';
 import ErrorBoundary from '../../../../components/common/ErrorBoundary/ErrorBoundary';
@@ -62,6 +58,7 @@ import {
   searchCatalogProducts,
 } from './da-nang.commerce-hub.config';
 import CommerceHubIcon from './CommerceHubIcons';
+import PremiumProductCard from '../../../commerce/components/PremiumProductCard';
 import {
   CommerceQuickPreviewDrawer,
   ItineraryReferenceModal,
@@ -97,132 +94,24 @@ const SUBTYPE_LABEL_MAP = Object.freeze({
 });
 
 /**
- * Compact Editorial Product Card shared across Curated Service Collections,
- * Golf Explorer, Accommodation TPMS preview grid, and Search Results.
+ * Unified Shared Product Card V2.1 adapter used across Curated Service Collections,
+ * Golf Explorer, Accommodation preview grid, and Search Results.
  */
-const HubEditorialCard = React.memo(
-  ({ product, locale, onQuickPreview, onConsult, onAddMyTrip, tripFeedback }) => {
-    const isKo = locale === 'ko';
-    const title = resolveProductTitle(product, locale);
-    const summary = resolveProductSummary(product, locale);
-    const cover = resolveProductCoverSrc(product);
-    const detailUrl = resolveProductDetailUrl(product);
-    const price = formatCanonicalProductPrice(product, locale);
-    const duration = formatProductDurationMeta(product, locale);
-    const closed = isProductClosedOrIllustrative(product);
-    const open = isProductOpen(product);
-    const canTrip = canAddProductToMyTrip(product);
-    const catLabel =
-      SUBTYPE_LABEL_MAP[product.categoryId]?.[locale] || product.categoryId;
+const HubEditorialCard = React.memo(({ product, locale }) => {
+  const detailUrl = resolveProductDetailUrl(product);
+  const catLabel =
+    SUBTYPE_LABEL_MAP[product.categoryId]?.[locale] || product.categoryId;
 
-    return (
-      <article
-        className={`dch-card ${closed ? 'dch-card--closed' : ''}`}
-        data-product-slug={product.slug}
-        data-sales-status={product.salesStatus || ''}
-      >
-        <div className="dch-card__media">
-          <Link to={detailUrl} className="dch-card__media-link" tabIndex={-1} aria-hidden="true">
-            {cover ? (
-              <img
-                src={cover}
-                alt={title}
-                className="dch-card__img"
-                loading="lazy"
-                decoding="async"
-              />
-            ) : (
-              <div className="dch-card__img-fallback" />
-            )}
-          </Link>
-          <div className="dch-card__badges">
-            <span className="dch-card__cat-tag">{catLabel}</span>
-            {open && (
-              <span className="dch-badge dch-badge--open">
-                {isKo ? '예약 가능' : 'Đang mở bán'}
-              </span>
-            )}
-            {closed && (
-              <span className="dch-badge dch-badge--closed">
-                {isKo ? '예시 · 미판매' : 'Minh họa · Chưa mở bán'}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="dch-card__body">
-          <h4 className="dch-card__title">
-            <Link to={detailUrl}>{title}</Link>
-          </h4>
-          {summary && <p className="dch-card__summary">{summary}</p>}
-
-          {duration && (
-            <p className="dch-card__meta">
-              <Clock size={13} aria-hidden="true" />
-              <span>{duration}</span>
-            </p>
-          )}
-
-          <div className="dch-card__price-row">
-            <div className={`dch-card__price dch-card__price--${price.kind}`}>
-              <strong>{price.primary}</strong>
-              {price.basis && <small>{price.basis}</small>}
-            </div>
-            {price.condition && <span className="dch-card__cond">{price.condition}</span>}
-          </div>
-
-          <div className="dch-card__actions">
-            <button
-              type="button"
-              className="dch-btn-sm dch-btn-sm--ghost"
-              onClick={() => onQuickPreview(product)}
-            >
-              <Eye size={14} aria-hidden="true" />
-              <span>{isKo ? '미리보기' : 'Xem nhanh'}</span>
-            </button>
-
-            <Link to={detailUrl} className="dch-btn-sm dch-btn-sm--navy">
-              <span>{isKo ? '상세 보기' : 'Xem chi tiết'}</span>
-              <ArrowUpRight size={14} aria-hidden="true" />
-            </Link>
-
-            {!closed && canTrip && open && (
-              <button
-                type="button"
-                className="dch-btn-sm dch-btn-sm--orange"
-                onClick={() => onAddMyTrip(product)}
-                disabled={tripFeedback === 'saving' || tripFeedback === 'saved'}
-                title={isKo ? '내 여행에 담기' : 'Thêm vào chuyến đi'}
-              >
-                <BriefcaseBusiness size={14} aria-hidden="true" />
-                <span>
-                  {tripFeedback === 'saved'
-                    ? isKo
-                      ? '담김'
-                      : 'Đã thêm'
-                    : isKo
-                      ? '담기'
-                      : 'Chuyến đi'}
-                </span>
-              </button>
-            )}
-
-            {!closed && !open && (
-              <button
-                type="button"
-                className="dch-btn-sm dch-btn-sm--gold"
-                onClick={() => onConsult(product)}
-              >
-                <MessageCircle size={14} aria-hidden="true" />
-                <span>{isKo ? '상담' : 'Tư vấn'}</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </article>
-    );
-  }
-);
+  return (
+    <PremiumProductCard
+      product={product}
+      locale={locale}
+      categoryName={catLabel}
+      to={detailUrl}
+      className="dch-ppc-card"
+    />
+  );
+});
 HubEditorialCard.displayName = 'HubEditorialCard';
 
 /**
@@ -843,201 +732,16 @@ const DestinationCommerceHub = ({
                     </div>
                   </div>
                 ) : (
-                  <div className="dch-private-split">
-                    {/* LEFT 50%: FLAGSHIP PRIVATE TOUR */}
-                    {flagshipTour && (
-                      <article
-                        className="dch-flagship-card"
-                        data-product-slug={flagshipTour.slug}
-                        data-sales-status={flagshipTour.salesStatus}
-                      >
-                        <div className="dch-flagship-card__media">
-                          <Link
-                            to={resolveProductDetailUrl(flagshipTour)}
-                            className="dch-flagship-card__media-link"
-                          >
-                            <img
-                              src={resolveProductCoverSrc(flagshipTour)}
-                              alt={resolveProductTitle(flagshipTour, locale)}
-                              className="dch-flagship-card__img"
-                              loading="eager"
-                              decoding="async"
-                            />
-                          </Link>
-                          <div className="dch-flagship-card__badges">
-                            <span className="dch-badge dch-badge--gold">
-                              <Sparkles size={12} aria-hidden="true" />
-                              <span>{isKorean ? 'SIGNATURE FLAGSHIP' : 'HÀNH TRÌNH TIÊU BIỂU'}</span>
-                            </span>
-                            {isProductOpen(flagshipTour) && (
-                              <span className="dch-badge dch-badge--open">
-                                {isKorean ? '예약 상담 가능' : 'Đang mở bán'}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="dch-flagship-card__body">
-                          <div className="dch-flagship-card__meta">
-                            {flagshipTourDuration && (
-                              <span>
-                                <Clock size={14} aria-hidden="true" />
-                                {flagshipTourDuration}
-                              </span>
-                            )}
-                            {flagshipTourGuests && (
-                              <span>
-                                <Users size={14} aria-hidden="true" />
-                                {flagshipTourGuests}
-                              </span>
-                            )}
-                            <span>
-                              <ShieldCheck size={14} aria-hidden="true" />
-                              {isKorean ? '100% 단독 차량·가이드' : 'Xe riêng · HDV riêng'}
-                            </span>
-                          </div>
-
-                          <h3 className="dch-flagship-card__title">
-                            <Link to={resolveProductDetailUrl(flagshipTour)}>
-                              {resolveProductTitle(flagshipTour, locale)}
-                            </Link>
-                          </h3>
-
-                          <p className="dch-flagship-card__summary">
-                            {resolveProductSummary(flagshipTour, locale)}
-                          </p>
-
-                          {flagshipTourHighlights.length > 0 && (
-                            <ul className="dch-flagship-card__highlights">
-                              {flagshipTourHighlights.slice(0, 3).map((hl, idx) => (
-                                <li key={idx}>
-                                  <Check size={14} aria-hidden="true" />
-                                  <span>{hl}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-
-                          <div className="dch-flagship-card__footer">
-                            <div className="dch-flagship-card__price">
-                              <div className="dch-flagship-card__price-line">
-                                <strong>{flagshipTourPrice?.primary}</strong>
-                                {flagshipTourPrice?.basis && <small>{flagshipTourPrice.basis}</small>}
-                              </div>
-                              {flagshipTourPrice?.condition && (
-                                <span className="dch-flagship-card__price-cond">
-                                  {flagshipTourPrice.condition}
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="dch-flagship-card__ctas">
-                              <button
-                                type="button"
-                                className="dch-btn dch-btn--ghost"
-                                onClick={() => setQuickPreviewProduct(flagshipTour)}
-                              >
-                                <Eye size={15} aria-hidden="true" />
-                                <span>{isKorean ? '미리보기' : 'Xem nhanh'}</span>
-                              </button>
-
-                              <Link
-                                to={resolveProductDetailUrl(flagshipTour)}
-                                className="dch-btn dch-btn--primary"
-                              >
-                                <span>{isKorean ? '상세 보기' : 'Xem chi tiết'}</span>
-                                <ArrowUpRight size={16} aria-hidden="true" />
-                              </Link>
-
-                              {canAddProductToMyTrip(flagshipTour) && (
-                                <button
-                                  type="button"
-                                  className="dch-btn dch-btn--outline"
-                                  onClick={() => handleQuickAddToMyTrip(flagshipTour)}
-                                  disabled={
-                                    tripFeedbackById[flagshipTour.id] === 'saving' ||
-                                    tripFeedbackById[flagshipTour.id] === 'saved'
-                                  }
-                                >
-                                  <BriefcaseBusiness size={15} aria-hidden="true" />
-                                  <span>
-                                    {tripFeedbackById[flagshipTour.id] === 'saved'
-                                      ? isKorean
-                                        ? '내 여행에 담김'
-                                        : 'Đã thêm Chuyến đi'
-                                      : isKorean
-                                        ? '내 여행에 담기'
-                                        : 'Thêm vào chuyến đi'}
-                                  </span>
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </article>
-                    )}
-
-                    {/* RIGHT 50%: 2 COMPLEMENTARY LIVE INQUIRY PRIVATE TOURS */}
-                    <div className="dch-complementary-col">
-                      {partitioned.complementaryPrivateTours.map((tour) => {
-                        const tPrice = formatCanonicalProductPrice(tour, locale);
-                        const tDuration = formatProductDurationMeta(tour, locale);
-                        const tUrl = resolveProductDetailUrl(tour);
-                        return (
-                          <article
-                            key={tour.id}
-                            className="dch-side-tour-card"
-                            data-product-slug={tour.slug}
-                            data-sales-status={tour.salesStatus}
-                          >
-                            <Link to={tUrl} className="dch-side-tour-card__media">
-                              <img
-                                src={resolveProductCoverSrc(tour)}
-                                alt={resolveProductTitle(tour, locale)}
-                                className="dch-side-tour-card__img"
-                                loading="lazy"
-                                decoding="async"
-                              />
-                            </Link>
-                            <div className="dch-side-tour-card__body">
-                              <div className="dch-side-tour-card__top-meta">
-                                <span className="dch-badge dch-badge--inquiry">
-                                  {isKorean ? '1:1 맞춤 견적' : 'Nhận tư vấn'}
-                                </span>
-                                {tDuration && (
-                                  <span className="dch-side-tour-card__dur">
-                                    <Clock size={12} aria-hidden="true" />
-                                    {tDuration}
-                                  </span>
-                                )}
-                              </div>
-                              <h3 className="dch-side-tour-card__title">
-                                <Link to={tUrl}>{resolveProductTitle(tour, locale)}</Link>
-                              </h3>
-                              <p className="dch-side-tour-card__summary">
-                                {resolveProductSummary(tour, locale)}
-                              </p>
-                              <div className="dch-side-tour-card__bottom">
-                                <strong className="dch-side-tour-card__price">{tPrice.primary}</strong>
-                                <div className="dch-side-tour-card__actions">
-                                  <button
-                                    type="button"
-                                    className="dch-btn-sm dch-btn-sm--ghost"
-                                    onClick={() => setQuickPreviewProduct(tour)}
-                                  >
-                                    {isKorean ? '미리보기' : 'Xem nhanh'}
-                                  </button>
-                                  <Link to={tUrl} className="dch-btn-sm dch-btn-sm--navy">
-                                    <span>{isKorean ? '상세 보기' : 'Xem chi tiết'}</span>
-                                    <ArrowUpRight size={13} aria-hidden="true" />
-                                  </Link>
-                                </div>
-                              </div>
-                            </div>
-                          </article>
-                        );
-                      })}
-                    </div>
+                  <div className="dch-card-grid dch-card-grid--3">
+                    {[flagshipTour, ...partitioned.complementaryPrivateTours]
+                      .filter(Boolean)
+                      .map((tour) => (
+                        <HubEditorialCard
+                          key={tour.id}
+                          product={tour}
+                          locale={locale}
+                        />
+                      ))}
                   </div>
                 )}
               </div>
@@ -1075,77 +779,10 @@ const DestinationCommerceHub = ({
                     </div>
 
                     {flagshipGolf && (
-                      <article
-                        className="dch-golf-card"
-                        data-product-slug={flagshipGolf.slug}
-                        data-sales-status={flagshipGolf.salesStatus}
-                      >
-                        <Link
-                          to={resolveProductDetailUrl(flagshipGolf)}
-                          className="dch-golf-card__media"
-                        >
-                          <img
-                            src={resolveProductCoverSrc(flagshipGolf)}
-                            alt={resolveProductTitle(flagshipGolf, locale)}
-                            className="dch-golf-card__img"
-                            loading="lazy"
-                            decoding="async"
-                          />
-                          <div className="dch-golf-card__badges">
-                            <span className="dch-badge dch-badge--gold">
-                              <Flag size={12} aria-hidden="true" />
-                              <span>{isKorean ? '18홀 챔피언십 코스' : '18 hố · Championship'}</span>
-                            </span>
-                            {isProductOpen(flagshipGolf) && (
-                              <span className="dch-badge dch-badge--open">
-                                {isKorean ? '오픈 · 참고 요금' : 'Đang mở bán'}
-                              </span>
-                            )}
-                          </div>
-                        </Link>
-
-                        <div className="dch-golf-card__body">
-                          <h3 className="dch-golf-card__title">
-                            <Link to={resolveProductDetailUrl(flagshipGolf)}>
-                              {resolveProductTitle(flagshipGolf, locale)}
-                            </Link>
-                          </h3>
-                          <p className="dch-golf-card__summary">
-                            {resolveProductSummary(flagshipGolf, locale)}
-                          </p>
-
-                          <div className="dch-golf-card__footer">
-                            <div className="dch-golf-card__price">
-                              <span className="dch-golf-card__price-caption">
-                                {isKorean ? '공식 참고가' : 'Giá tham khảo'}
-                              </span>
-                              <div className="dch-golf-card__price-val">
-                                <strong>{flagshipGolfPrice?.primary}</strong>
-                                {flagshipGolfPrice?.basis && <small>{flagshipGolfPrice.basis}</small>}
-                              </div>
-                            </div>
-
-                            <div className="dch-golf-card__actions">
-                              <button
-                                type="button"
-                                className="dch-btn-sm dch-btn-sm--ghost"
-                                onClick={() => setQuickPreviewProduct(flagshipGolf)}
-                              >
-                                {isKorean ? '미리보기' : 'Xem nhanh'}
-                              </button>
-                              <Link
-                                to={resolveProductDetailUrl(flagshipGolf)}
-                                className="dch-btn dch-btn--primary dch-btn--compact"
-                              >
-                                <span>
-                                  {isKorean ? '골프 패키지 선택' : 'Xem chi tiết & chọn gói Golf'}
-                                </span>
-                                <ArrowUpRight size={15} aria-hidden="true" />
-                              </Link>
-                            </div>
-                          </div>
-                        </div>
-                      </article>
+                      <HubEditorialCard
+                        product={flagshipGolf}
+                        locale={locale}
+                      />
                     )}
                   </div>
 

@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Flag, Images, MapPi
 import { mediaUrl } from '../../../../pages/Marketplace/marketplaceData';
 import { catalogPaths, useCatalog } from '../../../../pages/Marketplace/catalogClient';
 import { productDetailPath } from '../../../../pages/Marketplace/paths';
+import PremiumProductCard from '../../components/PremiumProductCard';
 import GolfRequest from './GolfRequest.jsx';
 import './golf.css';
 import './golfPremium.css';
@@ -173,10 +174,9 @@ function RegionalGolf(props) {
       <GolfRequest {...props}/>
     </div>
     {picks.length > 0 && <section className="gf-picks"><h2>{tr('라운드와 함께 즐기는 여행','Kết hợp trong hành trình')}</h2>
-      <div>{picks.map(p => <Link key={p.id} to={productDetailPath(p.slug)}>
-        <img loading="lazy" src={mediaUrl(p.cover.url)} alt={p.cover.alt?.[locale] || ''}/>
-        <span>{p.name[locale]}<ArrowUpRight size={19}/></span>
-      </Link>)}</div>
+      <div className="gf-picks-grid">{picks.map(p => (
+        <PremiumProductCard key={p.id} product={p} locale={locale} to={productDetailPath(p.slug)} />
+      ))}</div>
     </section>}
   </main>;
 }
