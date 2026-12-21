@@ -1,6 +1,6 @@
 # Trạng thái dự án
 
-**GLOBAL-PRODUCT-STANDARDIZATION-01** · 21/12/2026 · PARTIALLY_VERIFIED · main và origin/main `e99b01a` và `6afb6b5` từ `fa992e6`. Shared API đã phát hành trước đây ở cadfdc3. Không phát hành Frontend/API hoặc migration mới trong lượt này. Migration 048 trước đây được Owner duyệt sau kiểm thử và sao lưu. Chưa đủ bằng chứng READY_FOR_FRONTEND_DEPLOYMENT.
+**GLOBAL-PRODUCT-STANDARDIZATION-01** · 21/12/2026 · PARTIALLY_VERIFIED · kiểm thử `66fd007` trên nền `e99b01a` và `6afb6b5` từ `fa992e6`. Shared API đã phát hành trước đây ở cadfdc3. Không phát hành Frontend/API hoặc migration mới trong lượt này. Migration 048 trước đây được Owner duyệt sau kiểm thử và sao lưu. Chưa đủ bằng chứng READY_FOR_FRONTEND_DEPLOYMENT.
 
 **Phân hạng.** [Marketplace](https://localhost:3443/marketplace?q=DN-HOIAN-BANA-5D4N) và [PDP](https://localhost:3443/marketplace/products/tour-rieng-da-nang-hoi-an-ba-na-hills-5n4d) đọc cùng UUID 7b4d34bf-d926-5906-a864-e9ab9240e84f. GET `/api/v1/catalog/products?q=DN-HOIAN-BANA-5D4N` và GET theo slug trả productTier PREMIUM, hai gói COMFORT và PREMIUM. ProductTierBadge từng ưu tiên tiers của các gói nên che khuất thay đổi và xóa hạng sản phẩm. Đã tách badge Customer khỏi tập hạng gói. Admin giữ ba thẻ và nút xóa. Trên localhost sau restart Card/PDP đều PREMIUM. Lọc theo gói COMFORT và PREMIUM trả 1 kết quả mỗi loại với giá 390.000 và 440.000 KRW, SIGNATURE trả 0 qua API. Không ghi tour này. Chưa có bằng chứng lỗi ghi canonical. Không thay giá hoặc ghi đè hạng gói.
 
@@ -76,8 +76,8 @@ Các khóa tùy chọn có thể null. Bảng nêu phạm vi dữ liệu, không
 | P1-08 | Mapping riêng Đà Nẵng | catalogApiAdapter đọc styles và subtype. dn94-card và dn94-pdp xác nhận mã, tier, còn tổ hợp chưa có fixture điểm đến. | BLOCKED |
 | P1-09 | SQL lọc cả giá cũ bị ẩn của dịch vụ tư vấn | catalog.test.ts và commerce-dual loại giá bị ẩn khỏi bộ lọc. Lưu trú không phòng đã tạo lead báo giá, không gán tiền 0. | VERIFIED_PASS |
 | P1-10 | Lưu trú phụ thuộc revision hiện tại | CRM 12/12 mẫu đã kiểm tra bất biến và disclosure. Còn thay đổi giá gói riêng, các tổ hợp dữ liệu tùy chọn và dependency 049. | BLOCKED |
-| P1-11 | Publication, sales và placement độc lập | 12 PDP ngừng bán không gọi estimate, 12 bản nháp trả 404 đúng. Đã sửa Golf, Daily Tour, Honeymoon. Chưa phủ mọi tổ hợp placement từng nhóm. | BLOCKED |
-| P1-12 | Payload công khai cần tách trường nội bộ | 12 GET chi tiết không có khóa chi phí, nhà cung cấp hay lợi nhuận theo kiểm tra tên trường. Không thay thế kiểm tra mọi payload và quyền online. | BLOCKED |
+| P1-11 | Publication, sales và placement độc lập | 12 PDP ngừng bán không gọi estimate, 12 bản nháp trả 404 đúng. Đã sửa Golf, Daily Tour, Honeymoon. API cô lập đạt 576 đối chiếu (12 loại × 8 tổ hợp × 3 vị trí × 2 endpoint). Bản nháp bị loại khỏi featured. Chrome 390 px mở commerce-gateway và island-wonders Phú Quốc, 4/4 truy vấn dùng destination. Hai tham số chỉ sửa ở workspace theo Owner. Còn cảnh báo React prop trên DOM và chưa xác minh đủ hiển thị trên bản phát hành. | BLOCKED |
+| P1-12 | Payload công khai cần tách trường nội bộ | Đã kiểm tra đệ quy 12 GET chi tiết, tìm mã và danh sách theo vị trí, không phát hiện khóa chi phí, nhà cung cấp hay lợi nhuận theo kiểm tra tên trường. Không thay thế kiểm tra mọi payload và quyền online. | BLOCKED |
 | P2-01 | Nguy cơ thiếu capability theo loại | product-capabilities.test.ts kiểm thử xóa lần lượt và hạ REQUIRED xuống OPTIONAL cho mỗi capability nền tảng ở 12 loại, đều phát hiện lỗi. | VERIFIED_PASS |
 | P2-02 | Có thể mất sửa đổi khi rời editor | Tái hiện mất dữ liệu ở 8 trang tạo mới. PrivateTourStart và ProductEditor dùng chung cảnh báo. Chrome 12/12 trang tạo mới sạch khi mở, bẩn khi sửa, hủy reload giữ giá trị. Phạm vi reload, không suy ra mọi kiểu chuyển trang. | VERIFIED_PASS |
 | P2-03 | Validation khác điều hướng tới lỗi | Ổn định expandActivities và ngày rỗng. Modal trống báo hai lỗi và focus. Chưa thử mọi tab điều hướng validation. Chrome 8/8 form PrivateTourStart bỏ trống tên đều focus đúng input. | BLOCKED |
@@ -85,7 +85,7 @@ Các khóa tùy chọn có thể null. Bảng nêu phạm vi dữ liệu, không
 | P2-05 | Nhãn quyền lợi có thể phụ thuộc từ khóa | Ca âm tính KO/VI có test và ảnh card-qa-390/1366. Sửa mapping chỉ nằm trong workspace theo chỉ thị tách Card. | BLOCKED |
 | P2-06 | Fallback biểu mẫu cũ và bản ghi thiếu snapshot | Đã bỏ LegacyQuoteForm, giữ fallback theo revision cho lead cũ. Còn kiểm tra triển khai API trước và sau 049. | BLOCKED |
 | P2-07 | Lọc tier có giá gói và phân trang | Chrome lọc PREMIUM 27 mã qua 4 trang 8/8/8/3, giữ tiers, không trùng hoặc thiếu, nút cuối disabled. Ảnh filtered-page4.jpg. | VERIFIED_PASS |
-| P2-08 | Các lượt cũ chọn tập test khác nhau | Đã lưu hồi quy bất biến 12 loại trong commerce-dual.test.ts. Phần kiểm tra trực quan từng CTA và fixture riêng vẫn chưa tự động hóa toàn bộ. | BLOCKED |
+| P2-08 | Các lượt cũ chọn tập test khác nhau | commerce-dual.test.ts có hồi quy 12 loại cho tìm mã, placement và trường công khai. COMMERCE_BROWSER=unsaved kiểm tra hủy reload giữ nội dung 12/12 và focus tên bắt buộc ở 8 form dùng chung. Phần kiểm tra trực quan từng CTA và fixture riêng vẫn chưa tự động hóa toàn bộ. | BLOCKED |
 
 HONEYMOON-01 · Đã phát hành Customer, Admin, API và migration 040. Gói Phú Quốc 4N3Đ công khai, mở bán qua tư vấn. [Chi tiết](reports/shared/HONEYMOON-01_CUSTOMER-ADMIN_REPORT.md).
 
