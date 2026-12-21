@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   buildConsultationPayload, consultationConfig, enabledMethods, normalizeKoreanMobile,
-  quickSeed, resolveCanonicalDestinationId, resumeQuickDraft, seoulToday, submitConsultation,
+  quickSeed, resolveCanonicalDestinationId, resumeQuickDraft, seoulToday,
   validateConsultation,
 } from './consultationModel.js';
 
@@ -92,7 +92,7 @@ const cases = {
     assert.equal(build({ acceptedPolicy: 'old' }).status, 'unavailable');
     assert.equal(build({}, { ...fixturePolicy, verified: config.verified }).status, 'unavailable');
   },
-  'M30 unavailable boundary': () => assert.deepEqual(submitConsultation(build().payload), { status: 'unavailable' }),
+  'M30 unavailable boundary': () => assert.deepEqual(build({}, { ...fixturePolicy, policyVersion: null }), { status: 'unavailable' }),
 };
 
 Object.entries(cases).forEach(([name, run]) => test(name, run));

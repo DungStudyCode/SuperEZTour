@@ -26,7 +26,7 @@ export default function ProductDetail() {
   useEffect(()=>{
     const lang=new URLSearchParams(search).get('lang');
     if (/(^|-)honeymoon(-|$)/.test(slug)&&['ko','vi'].includes(lang)) setLanguage(lang);
-  },[slug,search]);
+  },[slug,search,setLanguage]);
   const { openNewConsultation } = useConsultation();
   const locale = isKorean ? 'ko' : 'vi';
   const tr = (ko, vi) => isKorean ? ko : vi;

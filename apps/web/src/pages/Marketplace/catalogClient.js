@@ -1,6 +1,6 @@
 import {comparablePrice,filterThreshold} from '../../features/commerce/displayCurrency.js';
 import { marketCategories, marketCategory, marketPrice } from '@superez/contracts/marketplace';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const root = '/api/v1/catalog';
 const REVALIDATE_MIN_INTERVAL_MS = 1500;
@@ -83,6 +83,7 @@ export async function discover(path, signal) {
 export function useCatalog(path) {
   const [state, setState] = useState(null);
   const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt(value => value + 1), []);
   const [refreshTick, setRefreshTick] = useState(0);
   const lastFetchedAtRef = useRef(0);
 
@@ -128,7 +129,7 @@ export function useCatalog(path) {
   return {
     ...result,
     loading: Boolean(path && !result),
-    retry: () => setAttempt(value => value + 1),
+    retry,
     refetch: () => setRefreshTick(value => value + 1),
   };
 }

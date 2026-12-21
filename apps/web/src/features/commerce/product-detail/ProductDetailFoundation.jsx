@@ -219,7 +219,7 @@ export default function ProductDetailFoundation({
   const eyebrowBrand = experience?.eyebrowBrand ?? 'SUPER EZ · PRIVATE JOURNEY';
   const kinds = new Set((activeProduct.content ?? []).map(item => item.kind));
   const stories = useMemo(() => extractPublishedStories(activeProduct), [activeProduct]);
-  const destinationItems = destinationCatalog?.data?.items ?? [];
+  const destinationItems = useMemo(() => destinationCatalog?.data?.items ?? [], [destinationCatalog?.data?.items]);
   const crossSellItems = useMemo(
     () => selectCrossSellProducts(activeProduct, destinationItems),
     [activeProduct, destinationItems],

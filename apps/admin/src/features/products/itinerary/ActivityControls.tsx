@@ -1,4 +1,4 @@
-import {useId,useLayoutEffect,useRef,useState} from 'react';
+import {useCallback,useId,useLayoutEffect,useRef,useState} from 'react';
 import {ChevronDown,ChevronsDown,ChevronsUp,Plus} from 'lucide-react';
 import {useLocale} from '../../../app/locale';
 import './activityControls.css';
@@ -31,7 +31,8 @@ export function useActivityPanels(){
       first.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
     }
   });
-  return {closed,fold,added,expand:()=>setClosed(new Set()),
+  const expand=useCallback(()=>setClosed(previous=>previous.size ? new Set<string>() : previous),[]);
+  return {closed,fold,added,expand,
     body:(key:string)=>({id:id(key),hidden:closed.has(key),'data-activity-body':''})};
 }
 type Panels=ReturnType<typeof useActivityPanels>;

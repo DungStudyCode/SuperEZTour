@@ -1,5 +1,5 @@
 import {clearLegacyCurrencyPreference,displayCurrency,subscribeCurrencyLoaded} from '../features/commerce/displayCurrency.js';
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { ensureLocaleFonts } from '../core/performance/localeFontLoader.js';
 import koTranslations from '../locales/ko.json';
 import viTranslations from '../locales/vi.json';
@@ -32,7 +32,7 @@ export const LanguageProvider = ({ children }) => {
 
   const [currencyRevision,refreshCurrency]=useState(0);
   useEffect(()=>subscribeCurrencyLoaded(()=>refreshCurrency(n=>n+1)),[]);
-  const setLanguage = (newLang) => {
+  const setLanguage = useCallback((newLang) => {
     const validLang = newLang === 'vi' ? 'vi' : 'ko';
     clearLegacyCurrencyPreference();
     setLanguageState(validLang);
@@ -42,7 +42,7 @@ export const LanguageProvider = ({ children }) => {
       console.warn('LocalStorage not accessible', e);
     }
     document.documentElement.lang = validLang;
-  };
+  }, []);
 
   const toggleLanguage = () => {
     setLanguage(language === 'ko' ? 'vi' : 'ko');

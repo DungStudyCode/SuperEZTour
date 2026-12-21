@@ -106,7 +106,28 @@ function QuickConsultationDialog({ onClose, language, dirty, children, destinati
 
 export default function QuickConsultationForm({ onClose }) {
   const { language } = useLanguage();
-  const { showQuickReceipt, submission, quickDraft, newQuickInquiry } = useConsultation();
+  const { showQuickReceipt, submission, quickDraft, newQuickInquiry, continueFromDrawer } = useConsultation();
+  const picker = useRef(null);
+  useEffect(() => { if (!quickDraft && !showQuickReceipt) picker.current?.focus(); }, [quickDraft, showQuickReceipt]);
+  if (!quickDraft && !showQuickReceipt) {
+    const l = copy[language];
+    return <QuickConsultationDialog onClose={onClose} language={language} dirty={false}>
+      <div className="hqc-scroll" data-lenis-prevent>
+        <h2 id="hqc-title">{l.title}</h2>
+        <p className="hqc-intro" id="hqc-intro">{l.intro}</p>
+        <label>{l.destinationLabel}
+          <select id="hqc-destination-picker" ref={picker} defaultValue="" onChange={event => {
+            if (event.target.value) continueFromDrawer({ destinationId: event.target.value });
+          }}>
+            <option disabled value="">{language === 'ko' ? '여행지를 선택해 주세요' : 'Chọn điểm đến'}</option>
+            {VIETNAM_DESTINATIONS.map(d => <option key={d.id} value={d.id}>
+              {language === 'ko' ? d.nameKr : d.nameVi || d.name}
+            </option>)}
+          </select>
+        </label>
+      </div>
+    </QuickConsultationDialog>;
+  }
   if (!showQuickReceipt) return <QuickConsultationEditor key={quickDraft.requestId} onClose={onClose} />;
   return <QuickConsultationDialog onClose={onClose} language={language} destinationId={quickDraft?.destinationId} dirty={false}>
     <QuickConsultationReceipt receipt={submission.receipt} language={language} close={onClose} newInquiry={newQuickInquiry} />
@@ -158,7 +179,7 @@ function QuickConsultationEditor({ onClose }) {
   }, [retryDeadline]);
   useEffect(() => {
     if (state === 'validation') {
-      const fields = mapSubmissionFields(submission.fields, draft);
+      const fields = mapSubmissionFields(submission.fields, { method: draft.method });
       focusErrors.current = !!Object.keys(fields).length;
       setErrors(fields);
     }
@@ -166,7 +187,7 @@ function QuickConsultationEditor({ onClose }) {
       statusPanel.current?.focus({ preventScroll: true });
       statusPanel.current?.scrollIntoView({ block: 'nearest' });
     }
-  }, [state, submission]); // Submission metadata is stable until another attempt.
+  }, [state, submission, draft.method]);
   useEffect(() => {
     if (!focusErrors.current) return;
     focusErrors.current = false;

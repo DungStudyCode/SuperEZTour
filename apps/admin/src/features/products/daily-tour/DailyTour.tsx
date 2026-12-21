@@ -109,7 +109,8 @@ export function DailyTourEditor({id}:{id?:string}){
   const [record,setRecord]=useState<Data>(fresh),[baseline,setBaseline]=useState<Data>(fresh),[tab,setTab]=useState<number>(gridLocation.state?.tab??0),[busy,setBusy]=useState(false),[error,setError]=useState<unknown>(),[issues,setIssues]=useState<string[]>([]);
   const [notice,setNotice]=useState('');
   const panels=useActivityPanels();
-  useEffect(()=>{if(issues.some(path=>path.includes('itinerary')))panels.expand()},[issues]);
+  const expandActivities=panels.expand;
+  useEffect(()=>{if(issues.some(path=>path.includes('itinerary')))expandActivities()},[issues,expandActivities]);
   const initialized=useRef('');
   const query=useQuery({queryKey:['daily-tour',source],enabled:!!source,refetchOnWindowFocus:false,queryFn:({signal})=>api.get<Data>(root+'/'+source,'daily_tour',signal)});
   useEffect(()=>{

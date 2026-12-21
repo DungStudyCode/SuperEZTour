@@ -24,14 +24,14 @@ export default function GolfRequest({product, locale, tr, openNewConsultation, s
   const max = product.maxGuests || 999;
   const players = Math.max(min, Math.min(count,max));
   const today = seoulToday();
-  const lookup = useCatalog(selected ? catalogPaths.golfEstimate(product.slug,selected.key,players,displayCurrency(locale)) : null);
+  const lookup = useCatalog(available && selected ? catalogPaths.golfEstimate(product.slug,selected.key,players,displayCurrency(locale)) : null);
   const estimate = lookup.data?.pricingRevision===product.revision ? lookup.data : null;
   const golf = product.golf;
   const periods = [['morning',tr('오전','Sáng'),Sunrise],['afternoon',tr('오후','Chiều'),Sun],['flexible',tr('시간 무관','Linh hoạt'),Clock3]];
   const extras = [['pickup',tr('픽업 서비스','Đưa đón')],['clubs',tr('클럽 대여','Thuê gậy')]];
   async function submit(event) {
     event.preventDefault();
-    if (state === 'saving') return;
+    if (!available || state === 'saving') return;
     const data = new FormData(event.currentTarget);
     const period = periods.find(([id]) => id === data.get('period'));
     const requested = extras.filter(([id]) => data.has(id));
@@ -112,7 +112,7 @@ export default function GolfRequest({product, locale, tr, openNewConsultation, s
       </div>}
       <div className="gf-actions">
         <button value="trip" disabled={(!!selected && !estimate) || !available || state==='saved' || state==='duplicate'}><BriefcaseBusiness size={17}/>{busy ? tr('저장 중…','Đang lưu…') : tr('내 여행에 담기','Thêm vào chuyến đi')}</button>
-        <button value="consult" disabled={!!selected && !estimate}><MessageCircle size={17}/>{tr('상담 요청','Yêu cầu tư vấn')}</button>
+        <button value="consult" disabled={!available || (!!selected && !estimate)}><MessageCircle size={17}/>{tr('상담 요청','Yêu cầu tư vấn')}</button>
       </div>
     </fieldset>
     <div role="status">
@@ -120,5 +120,5 @@ export default function GolfRequest({product, locale, tr, openNewConsultation, s
       {state==='error' && tr('저장하지 못했습니다. 새로고침 후 다시 시도해 주세요.','Không lưu được. Vui lòng tải lại trang và thử lại.')}
       {['saved','duplicate'].includes(state) && <Link to="/my-trip">{state==='saved' ? tr('저장 완료 · 내 여행 보기','Đã thêm · Xem chuyến đi') : tr('이미 담은 일정 · 내 여행 보기','Đã có trong chuyến đi · Xem')}</Link>}
     </div>
-  </form>{inquiry && <StayQuote product={product} locale={locale} golf={inquiry} onDismiss={() => setInquiry(null)} />}</>;
+  </form>{available && inquiry && <StayQuote product={product} locale={locale} golf={inquiry} onDismiss={() => setInquiry(null)} />}</>;
 }

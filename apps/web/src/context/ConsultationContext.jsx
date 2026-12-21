@@ -354,7 +354,7 @@ export const ConsultationProvider = ({ children }) => {
    * Completely avoids race condition or state reset.
    */
   const continueFromDrawer = useCallback((customizations = {}) => {
-    triggerRef.current = document.activeElement;
+    if (!modalOpen) triggerRef.current = document.activeElement;
     const destId = resolveCanonicalDestinationId(customizations.destinationId || draft.destinationId);
     const nextDraft = {
       ...draft,
@@ -370,7 +370,7 @@ export const ConsultationProvider = ({ children }) => {
     // Close drawer and immediately open QuoteModal
     setDrawerOpen(false);
     setModalOpen(true);
-  }, [draft, getDestinationName, startQuick]);
+  }, [draft, getDestinationName, startQuick, modalOpen]);
 
   /**
    * E. CLOSE_CONSULTATION

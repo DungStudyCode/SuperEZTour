@@ -17,19 +17,22 @@ export default function DailyTourRequest({product,tour,locale,tr,openNewConsulta
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());
   const configuration={kind:product.categoryId,serviceDate:date||null,tierCounts:counts,pickupZoneId:zone||null,hotel:hotel.trim().normalize('NFC'),notes:notes.trim().normalize('NFC'),currency};
   const signature=JSON.stringify(configuration), available=!preview&&!product.illustrative&&['open','inquiry'].includes(product.salesStatus);
+  const estimateError=tr('날짜와 인원을 확인하고 다시 시도해 주세요.','Kiểm tra ngày và số khách rồi thử lại.');
+  const {id,slug,revision}=product;
   useEffect(()=>{
     setResult(null);setError('');setState('');
-    if(!date||!tour.tiers.length)return;
+    if((!available && !preview)||!date||!tour.tiers.length)return;
     const abort=new AbortController();
-    const timer=setTimeout(()=>dailyEstimate(product,JSON.parse(signature),abort.signal,preview).then(value=>setResult({signature,value})).catch(e=>{
-      if(e.name!=='AbortError')setError(tr('날짜와 인원을 확인하고 다시 시도해 주세요.','Kiểm tra ngày và số khách rồi thử lại.'));
+    const timer=setTimeout(()=>dailyEstimate({id,slug,revision},JSON.parse(signature),abort.signal,preview).then(value=>setResult({signature,value})).catch(e=>{
+      if(e.name!=='AbortError')setError(estimateError);
     }),180);
     return ()=>{clearTimeout(timer);abort.abort()};
-  },[signature,product.id,product.revision,preview]);
+  },[signature,id,slug,revision,preview,available,date,tour.tiers.length,estimateError]);
   const estimate=result?.signature===signature?result.value:null;
   const money=n=>new Intl.NumberFormat(currency==='KRW'?'ko-KR':'vi-VN',{style:'currency',currency,maximumFractionDigits:0}).format(n);
   const adultPrice=tour.marketPrices?.[tour.tiers.find(t=>t.role==='adult')?.key]?.[currency];
-  useEffect(()=>onPriceLabel?.(adultPrice?money(adultPrice):''),[adultPrice,currency]);
+  const priceLabel=adultPrice?money(adultPrice):'';
+  useEffect(()=>{onPriceLabel?.(priceLabel)},[priceLabel,onPriceLabel]);
   async function submit(event){
     event.preventDefault();if(!available||state==='saving')return;
     if(!estimate&&tour.tiers.length)return;
@@ -99,5 +102,5 @@ export default function DailyTourRequest({product,tour,locale,tr,openNewConsulta
     <button className="cta orange" value="consult" disabled={!available||(tour.tiers.length>0&&!estimate)||state==='saving'}><MessageCircle size={17}/>{tr('상담 요청','Tư vấn')}</button></div>
     {['saved','duplicate'].includes(state)&&<Link to="/my-trip" role="status">{tr('내 여행 보기','Xem chuyến đi')}</Link>}
     <p className="status-note">{tr('예약 가능 여부와 최종 요금은 상담 후 확정됩니다.','Khả năng đáp ứng và giá cuối cùng được xác nhận khi tư vấn.')}</p>
-  </form><div className="mobilebar"><div className="price"><small>{estimate?totalLabel:tr('성인 1인 기준','Giá từ / người lớn')}</small><strong>{estimate?money(estimate.subtotal):adultPrice?money(adultPrice):tr('요금 문의','Liên hệ báo giá')}</strong></div><a className="cta" href="#daily-booking">{estimate?tr('선택 확인','Xem lựa chọn'):tr('날짜와 인원 선택','Chọn ngày và khách')}</a></div>{inquiry&&<StayQuote product={product} locale={locale} daily={inquiry} onDismiss={()=>setInquiry(null)}/>}</>;
+  </form><div className="mobilebar"><div className="price"><small>{estimate?totalLabel:tr('성인 1인 기준','Giá từ / người lớn')}</small><strong>{estimate?money(estimate.subtotal):adultPrice?money(adultPrice):tr('요금 문의','Liên hệ báo giá')}</strong></div><a className="cta" href="#daily-booking">{estimate?tr('선택 확인','Xem lựa chọn'):tr('날짜와 인원 선택','Chọn ngày và khách')}</a></div>{available&&inquiry&&<StayQuote product={product} locale={locale} daily={inquiry} onDismiss={()=>setInquiry(null)}/>}</>;
 }

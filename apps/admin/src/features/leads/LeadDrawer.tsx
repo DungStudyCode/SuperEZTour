@@ -12,6 +12,29 @@ import {closureReasons,dateTime,destinations,statusLabel} from '../../ui/format'
 import {Disclosure} from './Disclosure';
 import {Notes,History} from './Records';
 import style from './leads.module.css';
+const optionLabels = {
+  ticketTypeId:['Loại vé','티켓 종류'],ageBandId:['Nhóm tuổi','연령대'],slotId:['Khung giờ','시간대'],
+  sailingId:['Chuyến tàu','운항편'],cabinTypeId:['Loại cabin','객실 유형'],cabinCount:['Số cabin','객실 수'],
+  pickupTime:['Giờ đón','픽업 시간'],pickupPlaceId:['Điểm đón','픽업 장소'],dropoffPlaceId:['Điểm trả','하차 장소'],
+  vehicleTypeId:['Loại xe','차량 종류'],vehicleCount:['Số xe','차량 수'],passengers:['Hành khách','승객 수'],
+  luggageCount:['Hành lý','수하물 수'],tripMode:['Hành trình','운행 방식'],groupSize:['Số khách','인원'],
+  guests:['Số khách','인원'],adults:['Người lớn','성인'],childAges:['Tuổi trẻ em','어린이 나이'],
+  areaId:['Khu vực','지역'],languageCode:['Ngôn ngữ','언어'],startTime:['Bắt đầu','시작 시간'],
+  durationMinutes:['Số phút','시간(분)'],treatmentId:['Liệu trình','프로그램'],variantId:['Lựa chọn','옵션'],
+  seatingTime:['Giờ ăn','식사 시간'],menuId:['Thực đơn','메뉴'],holes:['Số hố','홀 수'],teeTime:['Giờ phát bóng','티타임'],
+  addOnIds:['Dịch vụ thêm','추가 서비스'],occasionId:['Dịp','기념일'],roomCount:['Số phòng','객실 수'],
+  roomTypeId:['Hạng phòng','객실 유형'],ratePlanId:['Gói phòng','요금제'],surchargeIds:['Phụ phí','추가 요금'],
+} as const;
+
+function SelectedOptions({config}:{config:Record<string,unknown>}){
+  const {t}=useLocale();
+  return <>{Object.entries(optionLabels).map(([key,labels])=>{
+    const value=config[key];
+    const text=(Array.isArray(value)?value:[value]).filter(v=>typeof v==='number'||typeof v==='string').join(', ');
+    return text ? <p key={key}>{t(labels[0],labels[1])} · {text}</p> : null;
+  })}</>;
+}
+
 type Flow='contact'|'special'|'assignment'|'status'|'close'|'reopen';
 type WriteFlow=Exclude<Flow,'contact'|'special'>;
 const titles:Record<WriteFlow,string>={assignment:'Phân công lead',status:'Cập nhật trạng thái',close:'Đóng lead',reopen:'Mở lại lead'};
@@ -91,7 +114,7 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
      {lead.accommodation.roomNameVi&&<p>{lead.accommodation.roomNameVi}</p>}
    </>}
    <ProductTierBadge tier={lead.accommodation.productTier}/>
-   <p>{lead.accommodation.productId} · {t('Phiên bản','버전')} {lead.accommodation.revision}</p>
+   <p>{lead.accommodation.categoryId&&lead.accommodation.categoryId+' · '}{lead.accommodation.productId} · {t('Phiên bản','버전')} {lead.accommodation.revision}</p>
    {lead.accommodation.roomId&&<p>{t('Hạng phòng','객실 유형')} · {lead.accommodation.roomId}</p>}
  </section>}
  {lead.myTrip&&<section><h3>Yêu cầu chuyến đi tại thời điểm gửi</h3>
@@ -100,7 +123,20 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
    <h4>{destinations[id]??id}{id===lead.myTrip?.primaryDestinationId?' · Điểm đến chính':''}</h4>
    <ul>{lead.myTrip?.items.filter(item=>item.destinationId===id).map(item=><li key={item.itemId}>
      <strong><ProductTierBadge tier={'productTier' in item?item.productTier:item.actualTier} locale={lead.locale}/>{item.productCode&&item.productCode+" · "}{item.name.vi} · {item.name.ko}</strong>
-     {item.productId&&<p>{item.productId} · {t('Phiên bản','버전')} {item.productRevision}</p>}
+     {item.productId&&<p>{item.categoryId&&item.categoryId+' · '}{item.productId} · {t('Phiên bản','버전')} {item.productRevision}</p>}
+     {(item.configuration.packageId || item.configuration.stayId)&&<p>
+       {t('Gói dịch vụ','패키지')} · {item.configuration.packageId ?? item.configuration.stayId}
+       {[item.packageName?.vi,item.packageName?.ko,item.golf?.title.ko,item.honeymoon?.stay.ko].filter(Boolean).map(value=>' · '+value).join('')}
+     </p>}
+     {item.configuration.pickupZoneId&&<p>{t('Khu vực đón','픽업 구역')} · {item.configuration.pickupZoneId}</p>}
+     {item.configuration.upgradeIds?.length ? <p>{t('Nâng cấp','업그레이드')} · {item.configuration.upgradeIds.join(', ')}</p> : null}
+     {item.dailyTour?.lines?.map((line,index)=><p key={line.key+'-'+index}>
+       {line.title.vi} · {line.title.ko} · {line.quantity} × {line.unitAmount.toLocaleString()} = {line.amount.toLocaleString()} {item.dailyTour?.currency}
+     </p>)}
+     <SelectedOptions config={item.configuration}/>
+     {item.configuration.occupancy?.map((room,i)=><p key={i}>
+       {t('Phòng','객실')} {i+1} · {t('Người lớn','성인')} {room.adults} · {t('Trẻ em','어린이')} {room.childAges.length}
+     </p>)}
      {item.packageTier&&<p>{t('Hạng gói','패키지 등급')} <ProductTierBadge tier={item.packageTier} locale={lead.locale}/></p>}
      {item.priceSnapshot?.unitAmount!=null&&<p>{t('Đơn giá','단가')} · {item.priceSnapshot.unitAmount.toLocaleString()} {item.priceSnapshot.currency} / {item.priceSnapshot.pricingUnit}</p>}{' · '}{item.honeymoon ? ['Honeymoon · 2',item.honeymoon.packageRequest?'Yêu cầu đặt gói':'',item.honeymoon.breakdown&&[item.honeymoon.breakdown.baseAmount,item.honeymoon.breakdown.seasonAmount,...item.honeymoon.breakdown.upgrades.map(u=>u.title.vi+' '+u.amount)].join(' + ')+' = '+item.honeymoon.breakdown.total+' '+item.honeymoon.breakdown.currency,item.honeymoon.stay.vi,item.honeymoon.lodging?.vi,item.honeymoon.room?.vi,item.honeymoon.occasion.vi,item.honeymoon.notes].filter(Boolean).join(' · ') : item.golf ? [item.golf.title.vi,item.configuration.players+' golfer',({morning:'Sáng',afternoon:'Chiều',flexible:'Linh hoạt'} as Record<string,string>)[item.configuration.preferredTimeWindow||'']].join(' · ') : item.quantity}{' · '}
      {[item.configuration.departureDate??item.configuration.serviceDate??item.configuration.checkIn,item.configuration.checkOut].filter(Boolean).join(' – ')||'Chưa chốt ngày'}{' · '}
@@ -110,11 +146,11 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
  </section>}
  {tour&&<div className={style.summary}><section><h3>Tour riêng tại thời điểm gửi</h3><dl>
  <dt>Tour</dt><dd><ProductTierBadge tier={'productTier' in tour?tour.productTier:tour.actualTier} locale={lead.locale}/>{tour.productCode&&tour.productCode+" · "}{tour.name.vi} · {tour.name.ko}</dd>
- <dt>{t('Phiên bản','버전')}</dt><dd>{tour.productId} · {tour.revision}</dd>
+ <dt>{t('Phiên bản','버전')}</dt><dd>{[tour.categoryId,tour.destinationId,tour.productId,tour.revision].filter(v=>v!=null).join(' · ')}</dd>
  {tour.unitAmount!=null&&<><dt>{t('Đơn giá','단가')}</dt><dd>{tour.unitAmount.toLocaleString()} {tour.currency} / {tour.pricingUnit}</dd></>}
  <dt>Ngày khởi hành</dt><dd>{tour.departureDate??'Chưa chốt'}</dd>
  <dt>Đoàn khách</dt><dd>{tour.adults} người lớn · {tour.childAges.length} trẻ em{tour.childAges.length>0&&` (tuổi ${tour.childAges.join(', ')})`}</dd>
- <dt>Gói dịch vụ</dt><dd><ProductTierBadge tier={tour.packageTier} locale={lead.locale}/>{tour.package?.name.vi??'Mặc định'}</dd>
+ <dt>Gói dịch vụ</dt><dd><ProductTierBadge tier={tour.packageTier} locale={lead.locale}/>{tour.package?[tour.package.id,tour.package.name.vi,tour.package.name.ko].join(' · '):t('Mặc định','기본')}</dd>
  <dt>Phụ thu</dt><dd>{tour.surcharges.map(option=>option.name.vi).join(', ')||'—'}</dd>
  <dt>Giá dự kiến</dt><dd>{tour.total===null?(tour.quoteReason==='large-group'?'Cần báo giá · đoàn vượt giới hạn':'Cần báo giá riêng')
    :new Intl.NumberFormat('vi-VN',{style:'currency',currency:tour.currency}).format(tour.total)}</dd>

@@ -98,11 +98,10 @@ export default function Marketplace() {
   if(query.unit)query.displayCurrency=displayCurrency(locale);
   const categoryRequest = useCatalog(catalogPaths.categories);
   const listing = useCatalog(catalogPaths.marketplace({ ...query, privateTourPlacement: 'marketplace' }));
+  const retryListing = listing.retry;
   useEffect(() => {
-    if (currencyRevision > 0 && query.unit) {
-      listing.retry();
-    }
-  }, [currencyRevision, query.unit]);
+    if (currencyRevision > 0 && query.unit) retryListing();
+  }, [currencyRevision, query.unit, retryListing]);
   const categories = categoryRequest.data?.items ?? [];
   const category = categories.find(item => item.id === query.category);
   const previewAccommodation = useProtectedAccommodationPreviewCard({ destination: query.destination || undefined });

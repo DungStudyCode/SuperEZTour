@@ -56,11 +56,6 @@ export const unavailableCopy = {
   vi: 'Hệ thống tiếp nhận tư vấn trực tuyến đang được chuẩn bị. Yêu cầu của bạn chưa được tiếp nhận.',
 };
 
-// Task 03 replaces this boundary with a receiver that returns an acknowledgement.
-export function submitConsultation() {
-  return { status: 'unavailable' };
-}
-
 export const technicalLimit = 999;
 export const notesLimit = 1000;
 export const enabledMethods = (config) => [

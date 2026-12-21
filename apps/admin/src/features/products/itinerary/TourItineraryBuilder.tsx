@@ -73,7 +73,7 @@ export function TourItineraryBuilder({
 
   const mode = resolveItineraryMode(serviceFormat);
   const expectedDays = resolveExpectedDayCount(serviceFormat, durationMinutes);
-  const days = value.days.length > 0 ? value.days : [createEmptyDay(1)];
+  const days = useMemo(() => value.days.length > 0 ? value.days : [createEmptyDay(1)], [value.days]);
 
   const [selectedDayIndex, setSelectedDayIndex] = useState(0);
   const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
@@ -85,6 +85,7 @@ export function TourItineraryBuilder({
   const safeDayIndex = Math.min(selectedDayIndex, Math.max(0, days.length - 1));
   const activeDay = days[safeDayIndex];
   const panels=useActivityPanels();
+  const expandActivities=panels.expand;
   const activityKeys=activeDay.activities.map(a=>a.id);
 
   // Auto-expand empty day slots when multi-day duration increases (never auto-deletes populated days!)
@@ -103,7 +104,7 @@ export function TourItineraryBuilder({
   useEffect(() => {
     const first = issues[0];
     if (!first || locked) return;
-    if(first.path.includes('.activities.'))panels.expand();
+    if(first.path.includes('.activities.'))expandActivities();
     const match = /^itinerary\.days\.(\d+)/.exec(first.path);
     if (match) {
       const targetDay = Number(match[1]);
@@ -119,7 +120,7 @@ export function TourItineraryBuilder({
       }
     }, 30);
     return () => clearTimeout(timer);
-  }, [issues, locked, days.length, safeDayIndex]);
+  }, [issues, locked, days.length, safeDayIndex, expandActivities]);
 
   const progress = useMemo(() => evaluateItineraryProgress(days), [days]);
 

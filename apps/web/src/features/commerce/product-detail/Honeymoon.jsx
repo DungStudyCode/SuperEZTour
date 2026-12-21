@@ -64,7 +64,7 @@ export default function Honeymoon({product,locale:l,tr,place,openNewConsultation
   const booking=tr('패키지 예약 요청','Yêu cầu đặt gói');
   const contact=tr('상담 받기','Nhận tư vấn');
   useEffect(()=>{
-    if(!starting||preview)return;
+    if(!starting||preview||product.illustrative||!['open','inquiry'].includes(product.salesStatus))return;
     const controller=new AbortController();
     honeymoonEstimate(product,{stayId,serviceDate,upgradeIds},currency,controller.signal)
       .then(data=>{if(!controller.signal.aborted)price({...data,key})})
@@ -74,7 +74,7 @@ export default function Honeymoon({product,locale:l,tr,place,openNewConsultation
   const photos=h.gallery.filter(a=>!broken.includes(a.id)).sort((a,b)=>Number(b.id===h.coverId)-Number(a.id===h.coverId)),current=photos[index];
   const destinationId=product.destinationIds[0],label=k=>h.labels[k][l];
   const src=id=>'/api/v1/'+(preview?'admin/':'')+'catalog/media/'+id;
-  const locked=preview||!['open','inquiry'].includes(product.salesStatus)||state==='busy';
+  const locked=preview||product.illustrative||!['open','inquiry'].includes(product.salesStatus)||state==='busy';
   const sections=[tr('패키지 선택','Chọn gói'),tr('특별한 경험','Trải nghiệm'),tr('여행 일정','Lịch trình'),tr('포함 사항','Dịch vụ'),tr('안내 및 FAQ','Chính sách & FAQ')];
   useEffect(()=>{
     const header=document.querySelector('.site-header');
