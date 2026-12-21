@@ -56,6 +56,7 @@ export interface ImportArticlePayload {
 
 export interface ImportBlogPackagePayload {
   schemaVersion: number;
+  preserveExistingCategories?: boolean;
   categories: ImportCategoryPayload[];
   articles: ImportArticlePayload[];
 }
@@ -76,28 +77,47 @@ async function runImportInClient(
     throw new ApiError(422, 'INVALID_IMPORT_PAYLOAD');
   }
 
+  const preserveCats = Boolean(payload.preserveExistingCategories);
   let categoriesUpserted = 0;
   for (let i = 0; i < payload.categories.length; i++) {
     const cat = payload.categories[i];
     const catId = sanitizeSlug(cat.id);
     const cover = cat.coverMediaId && isSafeMediaIdentifier(cat.coverMediaId) ? cat.coverMediaId : null;
-    await db.query(
-      `INSERT INTO superez_blog.categories (id, sort_order, cover_media_id)
-       VALUES ($1, $2, $3)
-       ON CONFLICT (id) DO UPDATE SET
-         sort_order = EXCLUDED.sort_order,
-         cover_media_id = EXCLUDED.cover_media_id,
-         updated_at = clock_timestamp()`,
-      [catId, i + 1, cover],
-    );
-    for (const locale of ['ko', 'vi'] as const) {
-      const name = sanitizePlainText(cat.name?.[locale] ?? catId, 120) || catId;
+    if (preserveCats) {
       await db.query(
-        `INSERT INTO superez_blog.category_translations (category_id, locale, name)
+        `INSERT INTO superez_blog.categories (id, sort_order, cover_media_id)
          VALUES ($1, $2, $3)
-         ON CONFLICT (category_id, locale) DO UPDATE SET name = EXCLUDED.name`,
-        [catId, locale, name],
+         ON CONFLICT (id) DO NOTHING`,
+        [catId, 10 + i, cover],
       );
+      for (const locale of ['ko', 'vi'] as const) {
+        const name = sanitizePlainText(cat.name?.[locale] ?? catId, 120) || catId;
+        await db.query(
+          `INSERT INTO superez_blog.category_translations (category_id, locale, name)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (category_id, locale) DO NOTHING`,
+          [catId, locale, name],
+        );
+      }
+    } else {
+      await db.query(
+        `INSERT INTO superez_blog.categories (id, sort_order, cover_media_id)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (id) DO UPDATE SET
+           sort_order = EXCLUDED.sort_order,
+           cover_media_id = EXCLUDED.cover_media_id,
+           updated_at = clock_timestamp()`,
+        [catId, i + 1, cover],
+      );
+      for (const locale of ['ko', 'vi'] as const) {
+        const name = sanitizePlainText(cat.name?.[locale] ?? catId, 120) || catId;
+        await db.query(
+          `INSERT INTO superez_blog.category_translations (category_id, locale, name)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (category_id, locale) DO UPDATE SET name = EXCLUDED.name`,
+          [catId, locale, name],
+        );
+      }
     }
     categoriesUpserted++;
   }

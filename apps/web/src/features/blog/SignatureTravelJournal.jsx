@@ -10,12 +10,13 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useConsultation } from '../../context/ConsultationContext';
 import { BlogCategoryIcon } from './BlogIcons';
 import { resolveBlogMedia } from './blogMedia';
+import { getBlogDestinationConfig, resolveDisplayCategories } from './blogDestinationConfig';
 import { useBlogSeo } from './useBlogSeo';
 import {
+  getServiceCategoryMeta,
   loadBlogArticleDetail,
   loadBlogListing,
   resolveLiveRelatedProducts,
-  SERVICE_CATEGORY_META,
 } from './blogApi';
 import './SignatureTravelJournal.css';
 
@@ -55,6 +56,7 @@ const COPY = Object.freeze({
     serviceText: 'Khám phá sản phẩm và điều kiện thực tế trên trang dịch vụ.',
     sources: 'Nguồn tham khảo',
     illustration: 'Ảnh minh họa AI, không phải ảnh tư liệu tại địa điểm.',
+    exploreRegion: 'Khám phá vùng đảo trên bản đồ',
     link: 'Khám phá dịch vụ',
     viewProduct: 'Xem sản phẩm',
     copy: 'Sao chép liên kết',
@@ -95,6 +97,7 @@ const COPY = Object.freeze({
     serviceText: '여행 상품 화면에서 실제 상품과 이용 조건을 확인하세요.',
     sources: '참고 자료',
     illustration: 'AI로 제작한 예시 이미지이며 현지 기록 사진이 아닙니다.',
+    exploreRegion: '지도에서 지역 탐험하기',
     link: '여행 상품 둘러보기',
     viewProduct: '상품 상세 보기',
     copy: '링크 복사',
@@ -213,6 +216,7 @@ export function BlogListingPage({ destinationMode = false }) {
   const copy = COPY[locale];
 
   const destinationId = destinationMode ? normalizeDestinationSlug(routeSlug || 'da-nang') : null;
+  const destCfg = useMemo(() => getBlogDestinationConfig(destinationId), [destinationId]);
   const destMeta = useMemo(() => getDestinationMeta(destinationId), [destinationId]);
   const destName = destMeta ? (locale === 'ko' ? destMeta.nameKr : destMeta.nameVi) : '';
 
@@ -481,21 +485,32 @@ export function BlogListingPage({ destinationMode = false }) {
     [filteredArticles, showSpotlight, spotlightIds],
   );
 
+  const displayCategories = useMemo(
+    () => resolveDisplayCategories(destinationId, state.categories, state.articles),
+    [destinationId, state.categories, state.articles],
+  );
+
   const categoryById = useMemo(() => {
     const map = new Map();
-    for (const c of state.categories) map.set(c.id, c);
+    for (const c of displayCategories) map.set(c.id, c);
     return map;
-  }, [state.categories]);
+  }, [displayCategories]);
 
-  const pageHeading = destinationMode ? copy.destHeading(destName) : copy.globalHeading;
-  const pageSub = destinationMode ? copy.destSub : copy.globalSub;
+  const pageHeading = destinationMode
+    ? destCfg?.heading?.[locale] || copy.destHeading(destName)
+    : copy.globalHeading;
+  const pageSub = destinationMode
+    ? destCfg?.sub?.[locale] || copy.destSub
+    : copy.globalSub;
   const basePath = destinationMode ? `/destinations/${destinationId}/blog` : '/blog';
 
   useBlogSeo({
     title: `${pageHeading} | Super EZ Tour`,
     description: pageSub,
     canonicalPath: basePath,
-    imageUrl: spotlightArticles[0] ? resolveBlogMedia(spotlightArticles[0].coverMediaId).src : '',
+    imageUrl: spotlightArticles[0]
+      ? resolveBlogMedia(spotlightArticles[0].coverMediaId, destinationId).src
+      : '',
     locale,
     isDraft: state.isDraftPreview,
   });
@@ -606,17 +621,20 @@ export function BlogListingPage({ destinationMode = false }) {
           </div>
         </div>
 
-        {/* Redesigned 9-Category Sticky Sub-Navbar (60-64px Desktop · Icon Left / Label Right · Flush Sticky) */}
-        {state.categories.length > 0 && (
+        {/* Category Sticky Sub-Navbar (60-64px Desktop · Icon Left / Label Right · Flush Sticky) */}
+        {displayCategories.length > 0 && (
           <div
             ref={catHolderRef}
             className={`stj-category-holder ${headerHidden ? 'is-flush-top' : ''}`}
-            style={{ '--stj-sticky-top': `${stickyTopPx}px` }}
+            style={{
+              '--stj-sticky-top': `${stickyTopPx}px`,
+              '--stj-cat-count': String(displayCategories.length + 1),
+            }}
           >
             <div className="stj-wrap">
               <nav
                 ref={catTrackRef}
-                className="stj-categories"
+                className={`stj-categories${displayCategories.length <= 7 ? ' stj-categories--compact' : ''}`}
                 aria-label={copy.categories}
               >
                 <span ref={sliderRef} className="stj-cat-slider" aria-hidden="true" />
@@ -635,7 +653,7 @@ export function BlogListingPage({ destinationMode = false }) {
                   </span>
                   <span className="stj-cat-label">{copy.all}</span>
                 </button>
-                {state.categories.map((cat) => (
+                {displayCategories.map((cat) => (
                   <button
                     key={cat.id}
                     ref={(el) => {
@@ -679,7 +697,7 @@ export function BlogListingPage({ destinationMode = false }) {
                 <section className="stj-spotlight" aria-label={copy.feat}>
                   {(() => {
                     const main = spotlightArticles[0];
-                    const mainMedia = resolveBlogMedia(main.coverMediaId);
+                    const mainMedia = resolveBlogMedia(main.coverMediaId, destinationId || main.destinationSlugs?.[0]);
                     return (
                       <Link
                         to={articleHref(main)}
@@ -712,7 +730,7 @@ export function BlogListingPage({ destinationMode = false }) {
 
                   <div className="stj-side">
                     {spotlightArticles.slice(1, 3).map((item) => {
-                      const m = resolveBlogMedia(item.coverMediaId);
+                      const m = resolveBlogMedia(item.coverMediaId, destinationId || item.destinationSlugs?.[0]);
                       return (
                         <Link
                           key={item.id}
@@ -755,7 +773,7 @@ export function BlogListingPage({ destinationMode = false }) {
                     </div>
                   ) : (
                     collectionArticles.slice(0, limit).map((item) => {
-                      const m = resolveBlogMedia(item.coverMediaId);
+                      const m = resolveBlogMedia(item.coverMediaId, destinationId || item.destinationSlugs?.[0]);
                       return (
                         <Link
                           key={item.id}
@@ -830,6 +848,7 @@ export function BlogArticleDetailPage({ destinationMode = false }) {
 
   const destinationId = destinationMode ? normalizeDestinationSlug(routeDestOrArticle || 'da-nang') : null;
   const slug = destinationMode ? articleSlug : routeDestOrArticle;
+  const destCfg = useMemo(() => getBlogDestinationConfig(destinationId), [destinationId]);
   const destMeta = useMemo(() => getDestinationMeta(destinationId || 'da-nang'), [destinationId]);
 
   const [state, setState] = useState({
@@ -840,7 +859,11 @@ export function BlogArticleDetailPage({ destinationMode = false }) {
     isDraftPreview: false,
     notFound: false,
   });
-  const [liveCatalog, setLiveCatalog] = useState({ serviceMeta: null, commerceUrl: '/destinations/da-nang/itinerary', products: [] });
+  const [liveCatalog, setLiveCatalog] = useState({
+    serviceMeta: null,
+    commerceUrl: destCfg?.itineraryPath || '/destinations/da-nang/itinerary',
+    products: [],
+  });
   const [readPct, setReadPct] = useState(0);
   const [activeSectionId, setActiveSectionId] = useState('');
   const [copied, setCopied] = useState(false);
@@ -920,11 +943,32 @@ export function BlogArticleDetailPage({ destinationMode = false }) {
   }, [state.article, sections]);
 
   const article = state.article;
-  const heroMedia = useMemo(() => resolveBlogMedia(article?.coverMediaId), [article?.coverMediaId]);
-  const inlineMedia = useMemo(() => {
-    const id = article?.inlineMediaIds?.[1];
-    return id ? resolveBlogMedia(id) : null;
-  }, [article?.inlineMediaIds]);
+  const articleDestId = destinationId || article?.destinationSlugs?.[0] || null;
+  const detailCategories = useMemo(
+    () => resolveDisplayCategories(articleDestId, state.categories, article ? [article] : []),
+    [articleDestId, state.categories, article],
+  );
+  const categoryNameOf = useCallback(
+    (catId) => detailCategories.find((c) => c.id === catId)?.name?.[locale] || catId,
+    [detailCategories, locale],
+  );
+  const heroMedia = useMemo(
+    () => resolveBlogMedia(article?.coverMediaId, articleDestId),
+    [article?.coverMediaId, articleDestId],
+  );
+  const inlineImages = useMemo(
+    () =>
+      (article?.inlineMediaIds || [])
+        .filter((id) => id !== article?.coverMediaId)
+        .map((id) => ({
+          id,
+          ...resolveBlogMedia(id, articleDestId),
+          customCaption: article?.inlineCaptions?.[id]?.[locale] || '',
+          customAlt: article?.inlineCaptions?.[id]?.alt?.[locale] || '',
+        }))
+        .filter((media) => media.src),
+    [article?.inlineMediaIds, article?.coverMediaId, article?.inlineCaptions, articleDestId, locale],
+  );
 
   const seoTitle = article?.seo?.[locale]?.title || (article ? `${article.title?.[locale]} | Super EZ Tour` : copy.notFoundTitle);
   const seoDesc = article?.seo?.[locale]?.description || article?.excerpt?.[locale] || '';
@@ -978,14 +1022,19 @@ export function BlogArticleDetailPage({ destinationMode = false }) {
 
   const serviceMeta =
     liveCatalog.serviceMeta ||
-    SERVICE_CATEGORY_META[article?.relatedServiceCategory || 'private-tours'] ||
-    SERVICE_CATEGORY_META['private-tours'];
-  const serviceMedia = resolveBlogMedia(serviceMeta.mediaId);
+    getServiceCategoryMeta(article?.relatedServiceCategory || 'private-tours', articleDestId || 'da-nang');
+  const serviceMedia = resolveBlogMedia(serviceMeta.mediaId, articleDestId);
   const realPubDate = formatPublishDate(article?.publishedAt, locale);
 
   const renderRelatedServiceCard = (className = 'stj-service') => (
     <div className={className}>
       <div className="stj-meta">{copy.services}</div>
+      {article?.discoveryLink?.href && (
+        <Link to={article.discoveryLink.href} className="stj-discovery-link">
+          <span>{article.discoveryLink.label?.[locale] || copy.exploreRegion}</span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      )}
       {liveCatalog.products.length > 0 ? (
         liveCatalog.products.map((prod) => (
           <div key={prod.id} style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 10, borderBottom: '1px solid #ece8df' }}>
@@ -1060,9 +1109,7 @@ export function BlogArticleDetailPage({ destinationMode = false }) {
               </button>
 
               <div className="stj-meta">
-                <span>
-                  {state.categories.find((c) => c.id === article.categoryId)?.name?.[locale] || article.categoryId}
-                </span>
+                <span>{categoryNameOf(article.categoryId)}</span>
                 <span className="stj-meta__time">
                   {article.readingMinutes?.[locale] || 1} {copy.minute}
                 </span>
@@ -1125,25 +1172,29 @@ export function BlogArticleDetailPage({ destinationMode = false }) {
                     {(sec.paragraphs || []).map((para, pIdx) => (
                       <p key={pIdx}>{para}</p>
                     ))}
-                    {idx === 0 && inlineMedia?.src && (
-                      <figure>
-                        <img
-                          src={inlineMedia.src}
-                          alt={sec.heading || ''}
-                          className="stj-zoom"
-                          loading="lazy"
-                          onClick={(e) =>
-                            openLightbox(
-                              inlineMedia.src,
-                              sec.heading || '',
-                              inlineMedia.isAiIllustration ? copy.illustration : '',
-                              e.currentTarget,
-                            )
-                          }
-                        />
-                        {inlineMedia.isAiIllustration && <figcaption>{copy.illustration}</figcaption>}
-                      </figure>
-                    )}
+                    {inlineImages.filter((_, i) => Math.min(i, sections.length - 1) === idx).map((inlineMedia) => {
+                      const figCaption = [
+                        inlineMedia.customCaption,
+                        inlineMedia.isAiIllustration ? copy.illustration : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ');
+                      const figAlt = inlineMedia.customAlt || inlineMedia.alt?.[locale] || sec.heading || '';
+                      return (
+                        <figure key={inlineMedia.src}>
+                          <img
+                            src={inlineMedia.src}
+                            alt={figAlt}
+                            className="stj-zoom"
+                            loading="lazy"
+                            onClick={(e) =>
+                              openLightbox(inlineMedia.src, figAlt, figCaption, e.currentTarget)
+                            }
+                          />
+                          {figCaption && <figcaption>{figCaption}</figcaption>}
+                        </figure>
+                      );
+                    })}
                   </section>
                 ))}
 
@@ -1192,7 +1243,8 @@ export function BlogArticleDetailPage({ destinationMode = false }) {
                 </div>
                 <div className="stj-article-grid">
                   {state.relatedArticles.map((rel) => {
-                    const m = resolveBlogMedia(rel.coverMediaId);
+                    const relDest = destinationId || rel.destinationSlugs?.[0];
+                    const m = resolveBlogMedia(rel.coverMediaId, relDest);
                     const relHref = destinationMode
                       ? `/destinations/${destinationId}/blog/${rel.slug}`
                       : `/blog/${rel.slug}`;
@@ -1202,7 +1254,7 @@ export function BlogArticleDetailPage({ destinationMode = false }) {
                           <img src={m.src} alt={rel.title?.[locale] || ''} loading="lazy" />
                         </div>
                         <div className="stj-meta">
-                          <span>{rel.categoryId}</span>
+                          <span>{categoryNameOf(rel.categoryId)}</span>
                           <span className="stj-meta__time">
                             {rel.readingMinutes?.[locale] || 1} {copy.minute}
                           </span>

@@ -198,9 +198,21 @@
 .stj-categories {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--stj-cat-count, 9), minmax(0, 1fr));
   align-items: center;
   gap: 6px;
+}
+
+.stj-categories--compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stj-categories--compact .stj-category {
+  flex: 0 0 auto;
+  padding: 0 14px;
 }
 
 .stj-cat-slider {
@@ -785,6 +797,26 @@
   color: var(--stj-muted);
 }
 
+.stj-discovery-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  border: 1px solid rgba(172, 131, 64, 0.36);
+  background: rgba(247, 244, 237, 0.72);
+  color: var(--stj-navy);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.stj-discovery-link:hover {
+  background: rgba(247, 244, 237, 1);
+  border-color: var(--stj-gold);
+}
+
 .stj-service__price {
   font-size: 15px;
   font-weight: 700;
@@ -885,9 +917,11 @@
     height: 58px;
   }
 
-  .stj-categories {
+  .stj-categories,
+  .stj-categories--compact {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: 8px;
     overflow-x: auto;
     scroll-snap-type: x proximity;

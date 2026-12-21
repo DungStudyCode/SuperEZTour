@@ -34,14 +34,42 @@ export default defineConfig(() => {
               res.end();
               return;
             }
-            if (req.url === '/__dev/blog-draft-preview.json') {
-              const draftPath = path.resolve(__dirname, '../api/data/blog/da-nang-articles.json');
-              if (fs.existsSync(draftPath)) {
+            if (req.url && req.url.startsWith('/__dev/blog-draft-preview.json')) {
+              const parsed = new URL(req.url, 'http://127.0.0.1');
+              const dest = parsed.searchParams.get('destination');
+              const dnPath = path.resolve(__dirname, '../api/data/blog/da-nang-articles.json');
+              const pqPath = path.resolve(__dirname, '../api/data/blog/phu-quoc-articles.json');
+              res.setHeader('Content-Type', 'application/json; charset=utf-8');
+              res.setHeader('Cache-Control', 'no-store');
+              res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+              if (dest === 'phu-quoc' && fs.existsSync(pqPath)) {
                 res.statusCode = 200;
-                res.setHeader('Content-Type', 'application/json; charset=utf-8');
-                res.setHeader('Cache-Control', 'no-store');
-                res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-                res.end(fs.readFileSync(draftPath, 'utf8'));
+                res.end(fs.readFileSync(pqPath, 'utf8'));
+                return;
+              }
+              if (dest === 'da-nang' && fs.existsSync(dnPath)) {
+                res.statusCode = 200;
+                res.end(fs.readFileSync(dnPath, 'utf8'));
+                return;
+              }
+              if (!dest && fs.existsSync(dnPath)) {
+                const dn = JSON.parse(fs.readFileSync(dnPath, 'utf8'));
+                if (fs.existsSync(pqPath)) {
+                  const pq = JSON.parse(fs.readFileSync(pqPath, 'utf8'));
+                  const catMap = new Map();
+                  for (const c of [...(dn.categories || []), ...(pq.categories || [])]) {
+                    if (!catMap.has(c.id)) catMap.set(c.id, c);
+                  }
+                  res.statusCode = 200;
+                  res.end(JSON.stringify({
+                    schemaVersion: 1,
+                    categories: [...catMap.values()],
+                    articles: [...(dn.articles || []), ...(pq.articles || [])],
+                  }));
+                  return;
+                }
+                res.statusCode = 200;
+                res.end(JSON.stringify(dn));
                 return;
               }
             }

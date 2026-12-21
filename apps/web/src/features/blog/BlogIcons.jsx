@@ -75,6 +75,25 @@ export function BlogCategoryIcon({ categoryId = 'all', size = 24 }) {
           <path d="M3 18.5h18M2.5 21h19" />
         </svg>
       );
+    case 'islands':
+      return (
+        <svg {...props}>
+          <path d="M2.5 16.5c2.2 1.4 4.4 1.4 6.5 0s4.3-1.4 6.5 0 4.2 1.4 6 0" />
+          <path d="M4.5 20c2 1.2 4 1.2 5.8 0s3.8-1.2 5.7 0 3.5 1.2 5.5 0" />
+          <path d="M12 14.5c0-4 2.4-7.2 5.2-8.2" />
+          <path d="M17.2 6.3c-1.8-.4-3.7.2-4.8 1.5" />
+          <path d="M17.2 6.3c.6 1.7.3 3.4-.9 4.5" />
+        </svg>
+      );
+    case 'entertainment':
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="11" r="7.5" />
+          <circle cx="12" cy="11" r="2" />
+          <path d="M12 3.5v5.5M12 13v5.5M4.5 11H10M14 11h5.5" />
+          <path d="M7.5 21 10 18.2M16.5 21 14 18.2" />
+        </svg>
+      );
     case 'tips':
       return (
         <svg {...props}>

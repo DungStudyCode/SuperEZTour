@@ -80,7 +80,11 @@ export function useBlogSeo({
     const existingLd = document.getElementById(ldId);
     if (existingLd) existingLd.remove();
 
-    // STRICT: Emit Article structured data ONLY for published articles with real publishedAt
+    const bcId = 'superez-blog-breadcrumb-ldjson';
+    const existingBc = document.getElementById(bcId);
+    if (existingBc) existingBc.remove();
+
+    // STRICT: Emit Article & BreadcrumbList JSON-LD ONLY for published articles with real publishedAt
     if (article && !isDraft && article.status === 'PUBLISHED' && article.publishedAt) {
       const script = document.createElement('script');
       script.id = ldId;
@@ -105,6 +109,27 @@ export function useBlogSeo({
         inLanguage: locale,
       });
       document.head.appendChild(script);
+
+      const destSlug = article.destinationSlugs?.[0] || '';
+      const listItems = [
+        { '@type': 'ListItem', position: 1, name: 'Super EZ Tour', item: origin },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Travel Journal',
+          item: destSlug ? `${origin}/destinations/${destSlug}/blog` : `${origin}/blog`,
+        },
+        { '@type': 'ListItem', position: 3, name: title, item: canonicalUrl },
+      ];
+      const bcScript = document.createElement('script');
+      bcScript.id = bcId;
+      bcScript.type = 'application/ld+json';
+      bcScript.textContent = JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: listItems,
+      });
+      document.head.appendChild(bcScript);
     }
 
     return () => {
@@ -112,6 +137,8 @@ export function useBlogSeo({
       document.documentElement.lang = prevLang || 'ko';
       const ld = document.getElementById(ldId);
       if (ld) ld.remove();
+      const bc = document.getElementById(bcId);
+      if (bc) bc.remove();
     };
   }, [title, description, canonicalPath, imageUrl, locale, isDraft, article]);
 }

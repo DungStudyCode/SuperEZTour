@@ -1,5 +1,5 @@
 /**
- * WEB-UX-26 · Signature Travel Journal Canonical API Client & Live Catalog Product Resolver
+ * Shared Signature Travel Journal Canonical API Client & Live Catalog Product Resolver
  *
  * Production safety:
  * - In production builds (`import.meta.env.DEV === false`), reads EXCLUSIVELY from
@@ -7,8 +7,7 @@
  *   Zero static JSON is bundled into production builds (dead-code eliminated by Vite).
  * - In local development review (`import.meta.env.DEV === true`), attempts canonical API
  *   and Admin Draft Preview first, and only falls back to the local dev review dataset
- *   (all 24 DRAFT articles, publishedAt: null) when the shared bridge has not yet deployed
- *   migration 036.
+ *   (all DRAFT articles, publishedAt: null) when no published/preview items exist yet.
  */
 import { catalogPaths, readCatalog } from '../../pages/Marketplace/catalogClient.js';
 import {
@@ -18,6 +17,7 @@ import {
   resolveProductSummary,
   resolveProductTitle,
 } from '../destinations/components/CommerceHub/da-nang.commerce-hub.config.js';
+import { getBlogDestinationConfig } from './blogDestinationConfig.js';
 
 export const SERVICE_CATEGORY_META = Object.freeze({
   'private-tours': {
@@ -64,6 +64,19 @@ export const SERVICE_CATEGORY_META = Object.freeze({
   },
 });
 
+export function getServiceCategoryMeta(serviceKey, destinationId = 'da-nang') {
+  const base = SERVICE_CATEGORY_META[serviceKey] || SERVICE_CATEGORY_META['private-tours'];
+  const destCfg = getBlogDestinationConfig(destinationId);
+  const override = destCfg?.serviceLabels?.[serviceKey] || destCfg?.serviceLabels?.['private-tours'];
+  if (!override) return base;
+  return {
+    ...base,
+    vi: override.vi || base.vi,
+    ko: override.ko || base.ko,
+    mediaId: override.mediaId || base.mediaId,
+  };
+}
+
 function computeReadingMinutesFromSections(sections = [], locale = 'vi') {
   const text = sections
     .flatMap((s) => [s.heading || '', ...(s.paragraphs || [])])
@@ -97,7 +110,10 @@ function normalizeImportedArticleForDevPreview(raw) {
     featuredOrder: raw.featuredOrder ?? null,
     coverMediaId: raw.coverMediaId || null,
     inlineMediaIds: raw.inlineMediaIds || [],
-    isAiIllustration: Boolean(raw.coverMediaId?.startsWith('journal-')),
+    inlineCaptions: raw.inlineCaptions || {},
+    discoveryLink: raw.discoveryLink || null,
+    tags: raw.tags || [],
+    isAiIllustration: Boolean(raw.isAiIllustration || raw.coverMediaId?.startsWith('journal-')),
     relatedServiceCategory: raw.relatedServiceCategory || null,
     destinationSlugs: raw.destinationSlugs || ['da-nang'],
     categoryId: raw.categoryId,
@@ -117,12 +133,14 @@ function normalizeImportedArticleForDevPreview(raw) {
   };
 }
 
-let devPreviewPromise = null;
+const devPreviewCache = new Map();
 
-async function loadDevOnlyDraftPackage() {
+async function loadDevOnlyDraftPackage(destination = null) {
   if (!import.meta.env.DEV) return null;
-  if (!devPreviewPromise) {
-    devPreviewPromise = fetch('/__dev/blog-draft-preview.json', {
+  const cacheKey = destination || '__all__';
+  if (!devPreviewCache.has(cacheKey)) {
+    const qs = destination ? `?destination=${encodeURIComponent(destination)}` : '';
+    const p = fetch(`/__dev/blog-draft-preview.json${qs}`, {
       headers: { Accept: 'application/json' },
       cache: 'no-store',
     })
@@ -141,8 +159,9 @@ async function loadDevOnlyDraftPackage() {
         };
       })
       .catch(() => null);
+    devPreviewCache.set(cacheKey, p);
   }
-  return devPreviewPromise;
+  return devPreviewCache.get(cacheKey);
 }
 
 async function fetchJson(url, signal) {
@@ -157,6 +176,22 @@ async function fetchJson(url, signal) {
     throw err;
   }
   return res.json();
+}
+
+function scoreRelatedArticle(base, candidate) {
+  if (!base || !candidate || candidate.slug === base.slug) return -1;
+  let score = 0;
+  if (candidate.categoryId === base.categoryId) score += 10;
+  const baseDests = new Set(base.destinationSlugs || []);
+  if ((candidate.destinationSlugs || []).some((d) => baseDests.has(d))) score += 4;
+  if (base.relatedServiceCategory && candidate.relatedServiceCategory === base.relatedServiceCategory) {
+    score += 3;
+  }
+  const baseTags = new Set((base.tags || []).map((t) => String(t).toLowerCase()));
+  for (const tag of candidate.tags || []) {
+    if (baseTags.has(String(tag).toLowerCase())) score += 2;
+  }
+  return score;
 }
 
 /**
@@ -182,7 +217,6 @@ export async function loadBlogListing({ destination = null, signal } = {}) {
       };
     }
 
-    // If public API returned 0 published articles in local DEV, check Admin Preview API, then DEV draft package
     if (import.meta.env.DEV) {
       try {
         const preview = await fetchJson(`/api/v1/admin/blog/preview/articles?${qs.toString()}`, signal);
@@ -198,7 +232,7 @@ export async function loadBlogListing({ destination = null, signal } = {}) {
         // Not signed into Admin or endpoint not deployed on remote bridge yet
       }
 
-      const devPkg = await loadDevOnlyDraftPackage();
+      const devPkg = await loadDevOnlyDraftPackage(destination);
       if (devPkg) {
         const filtered = destination
           ? devPkg.articles.filter((a) => a.destinationSlugs.includes(destination))
@@ -224,9 +258,8 @@ export async function loadBlogListing({ destination = null, signal } = {}) {
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
 
-    // In DEV only (when remote Shared API has not deployed migration 036 yet -> 404), serve local draft review
     if (import.meta.env.DEV) {
-      const devPkg = await loadDevOnlyDraftPackage();
+      const devPkg = await loadDevOnlyDraftPackage(destination);
       if (devPkg) {
         const filtered = destination
           ? devPkg.articles.filter((a) => a.destinationSlugs.includes(destination))
@@ -275,12 +308,14 @@ export async function loadBlogArticleDetail({ slug, destination = null, signal }
         if (preview?.article) {
           const listing = await loadBlogListing({ destination, signal });
           const relatedArticles = listing.articles
-            .filter((x) => x.slug !== preview.article.slug && x.categoryId === preview.article.categoryId)
+            .filter((x) => x.slug !== preview.article.slug)
+            .sort((a, b) => scoreRelatedArticle(preview.article, b) - scoreRelatedArticle(preview.article, a))
             .slice(0, 3);
           return {
             article: preview.article,
             relatedArticles,
             relatedProducts: preview.relatedProducts || [],
+            categories: listing.categories || [],
             source: 'canonical-admin-preview-api',
             isDraftPreview: preview.article.status !== 'PUBLISHED',
           };
@@ -289,14 +324,19 @@ export async function loadBlogArticleDetail({ slug, destination = null, signal }
         // Fallback to local DEV draft preview package
       }
 
-      const devPkg = await loadDevOnlyDraftPackage();
+      const devPkg = await loadDevOnlyDraftPackage(destination);
       if (devPkg) {
         const found = devPkg.articles.find(
           (a) => a.slug === slug && (!destination || a.destinationSlugs.includes(destination)),
         );
         if (found) {
-          const relatedArticles = devPkg.articles
-            .filter((x) => x.slug !== found.slug && x.categoryId === found.categoryId)
+          const sameDest = devPkg.articles.filter(
+            (x) =>
+              x.slug !== found.slug &&
+              (!destination || x.destinationSlugs.includes(destination)),
+          );
+          const relatedArticles = [...sameDest]
+            .sort((a, b) => scoreRelatedArticle(found, b) - scoreRelatedArticle(found, a))
             .slice(0, 3);
           return {
             article: found,
@@ -322,11 +362,11 @@ export async function loadBlogArticleDetail({ slug, destination = null, signal }
 export async function resolveLiveRelatedProducts(article, locale = 'ko', signal) {
   const destId = article?.destinationSlugs?.[0] || 'da-nang';
   const serviceKey = article?.relatedServiceCategory || 'private-tours';
-  const meta = SERVICE_CATEGORY_META[serviceKey] || SERVICE_CATEGORY_META['private-tours'];
-  const commerceUrl =
-    destId === 'da-nang'
-      ? `/destinations/da-nang/itinerary?category=${meta.hubCategory}`
-      : `/marketplace?destination=${encodeURIComponent(destId)}`;
+  const meta = getServiceCategoryMeta(serviceKey, destId);
+  const destCfg = getBlogDestinationConfig(destId);
+  const commerceUrl = destCfg?.itineraryPath
+    ? `${destCfg.itineraryPath}?category=${meta.hubCategory}`
+    : `/marketplace?destination=${encodeURIComponent(destId)}`;
 
   try {
     const res = await readCatalog(
