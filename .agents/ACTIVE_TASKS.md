@@ -1,6 +1,6 @@
 # Active Tasks
 
-WEB_AGENT · GLOBAL-PRODUCT-STANDARDIZATION-01 · HYBRID · PARTIALLY_VERIFIED · 6afb6b5, e99b01a và 66fd007. Đã kiểm tra 576 trường hợp placement API. Hai tham số Phú Quốc chỉ sửa workspace theo Owner. CRM, reload và trạng thái ngừng bán 12 nhóm. Xem docs/PROJECT_STATUS.md. Chờ xác thực online, hoàn tất QA và phát hành 049 theo duyệt riêng. Mapping lưu trú và test KO/VI của Card V2.1 chỉ sửa workspace theo Owner, không commit gộp.
+WEB_AGENT · GLOBAL-PRODUCT-STANDARDIZATION-01 · HYBRID · PARTIALLY_VERIFIED · ffba968 và bd45018. Đã xác minh 17/25. Xem docs/PROJECT_STATUS.md. Chủ sở hữu Card V2.1 giữ mapping propertyType, test KO/VI và tích hợp trong phạm vi task Card. Chủ sở hữu Phú Quốc giữ hai placement destination và xử lý cảnh báo fetchPriority trên img. Không commit gộp. Chờ phiên Admin online và lịch triển khai riêng cho 049.
 
 ### HONEYMOON-01 · WEB_AGENT · DEPLOYED
 Migration 040, API và Admin 15daa68, Web c2cc214. Phú Quốc 4N3Đ revision 6, Published/Open qua tư vấn. [Báo cáo](../docs/reports/shared/HONEYMOON-01_CUSTOMER-ADMIN_REPORT.md).
