@@ -64,6 +64,18 @@ test('Shared media in Chrome with disposable PostgreSQL and storage',async()=>{
     assert.equal((await request(path+'?category=golf&destination=ha-noi&q=club')).json().items[0].id,other.id);
     assert.equal((await request(path+'?page=2')).json().items.length,0);
     assert.equal((await api.inject({url:path+'?from=2026-12-01&to=2025-01-01',headers:{origin,cookie}})).statusCode,422);
+    for(const format of ['png','jpeg','webp'] as const){
+      const bytes=await sharp({create:{width:960,height:540,channels:3,background:'green'}})
+        .toFormat(format).toBuffer();
+      const uploaded=(await request(path,{filename:'wide.'+format,data:bytes.toString('base64')})).json();
+      const url=path+'/'+uploaded.id+'/thumbnail';
+      const thumb=await request(url);
+      assert.match(String(thumb.headers['content-type']),/^image\/webp/);
+      const meta=await sharp(thumb.rawPayload).metadata();
+      assert.deepEqual([meta.format,meta.width,meta.height],['webp',480,270]);
+      assert.deepEqual((await request(url)).rawPayload,thumb.rawPayload);
+      assert.equal((await api.inject({url,headers:{origin}})).statusCode,401);
+    }
     return;
   }
   const browserPage=async()=>{
