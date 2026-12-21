@@ -79,6 +79,45 @@ Trước khi phát hành tính năng, kiểm thử production build với cấu 
 11. **Báo cáo.** Nêu trạng thái, thay đổi, môi trường và phiên bản, luồng thực tế, PASS/FAIL, bằng chứng, ảnh UI, URL nếu có, phần chưa xác minh và tác động DB, dữ liệu, deployment.
 12. **Ngoài UI.** Kiểm chứng tài liệu, cấu hình và công cụ bằng phương pháp phù hợp. Chỉ miễn trình duyệt khi không liên quan UI, vẫn kiểm tra nghiệp vụ bị ảnh hưởng.
 
+## AUTONOMOUS EXECUTION
+
+Áp dụng cho mọi Agent và mọi nhiệm vụ.
+
+- Tự phân tích, triển khai, sửa lỗi và kiểm thử trong phạm vi được phép. Không xin lại quyền đã cấp hoặc chuyển việc Agent làm được cho Owner.
+- Khi bị chặn, chỉ dừng phần bị ảnh hưởng và tiếp tục các phần độc lập. Báo ngay nếu phát hiện rủi ro nghiêm trọng.
+- Gom mọi quyền, thao tác và quyết định cần Owner vào một checklist duy nhất, nêu lý do và phương án đề xuất cho từng mục. Chỉ hỏi bổ sung khi phát sinh trở ngại mới không thể dự đoán.
+
+## TOKEN EFFICIENCY & SCOPED EXECUTION
+
+Áp dụng cho mọi Agent và mọi nhiệm vụ. Tái sử dụng bằng chứng kiểm thử còn hiệu lực.
+
+1. Chỉ đọc mã nguồn, log và tài liệu liên quan trực tiếp đến nhiệm vụ.
+2. Không quét toàn bộ repository cho nhiệm vụ nhỏ.
+3. Ưu tiên tìm theo symbol, hàm hoặc component và chỉ đọc đoạn cần thiết.
+4. Không đọc lại tài liệu hoặc tệp vừa kiểm tra nếu nội dung chưa thay đổi.
+5. Không audit lại hạng mục đã có bằng chứng đạt, trừ khi thay đổi ảnh hưởng đến hạng mục đó.
+6. Giới hạn đầu ra terminal, chỉ đọc lỗi và thông tin cần thiết.
+7. Không đưa toàn bộ JSON, log, lockfile hoặc đầu ra build vào ngữ cảnh.
+8. Ưu tiên kiểm tra tự động bằng assertion thay cho phân tích hàng loạt ảnh chụp màn hình.
+9. Chỉ chụp và kiểm tra trực quan những màn hình và trạng thái bị ảnh hưởng.
+10. Không chạy hồi quy toàn dự án cho thay đổi nhỏ.
+11. Không yêu cầu kiểm thử cả 12 loại sản phẩm nếu thay đổi chỉ ảnh hưởng một module.
+12. Với chức năng dùng chung, kiểm tra tất cả module bị ảnh hưởng bằng kiểm thử tự động phù hợp.
+13. Không tạo báo cáo, tài liệu hoặc kế hoạch triển khai dài dòng khi không cần thiết.
+14. Báo cáo ngắn gọn, tập trung vào thay đổi, kết quả kiểm thử và trở ngại.
+15. Không tự mở rộng phạm vi ngoài nhiệm vụ.
+16. Không sử dụng nhiều agent song song cho công việc đơn giản.
+
+### Phân loại phạm vi thực thi
+
+| Mức | Thay đổi | Phạm vi kiểm tra |
+|---|---|---|
+| SMALL | CSS, văn bản, icon, khoảng cách hoặc lỗi nhỏ | Chỉ component và giao diện liên quan. |
+| MEDIUM | Thêm chức năng hoặc chỉnh nghiệp vụ trong một module | Module đó và các dependency trực tiếp. |
+| LARGE | Nền tảng dùng chung, API contract, cơ sở dữ liệu, xác thực hoặc kiến trúc | Toàn bộ phạm vi ảnh hưởng thực tế. |
+
+Giữ nguyên quy định **MANDATORY END-TO-END VERIFICATION & DEFINITION OF DONE**. Mức độ kiểm thử phải tương ứng với phạm vi thay đổi. Không được tiết kiệm token bằng cách bỏ qua validation, bỏ qua kiểm tra bảo mật hoặc giả mạo kết quả kiểm thử.
+
 ## Quản trị tài liệu
 
 Áp dụng cho ADMIN_AGENT và WEB_AGENT.
