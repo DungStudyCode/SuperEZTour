@@ -1,45 +1,92 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   Anchor,
   ArrowLeft,
-  ArrowRight,
   ArrowUpRight,
   Camera,
-  Coffee,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  MoveVertical,
+  Sun,
   Utensils,
   Waves,
+  X,
 } from 'lucide-react';
 import { useRenderingTier } from '../../../../core/performance';
+import { createManagedRafLoop } from '../../../../core/performance/AnimationLifecycleManager';
 import { getPhuQuocMediaSrc } from '../../data/media/phu-quoc.media';
 import {
+  GAM_GHI_DISCOVERY,
+  MAY_RUT_SPOTS,
+  MONG_TAY_SPOTS,
+  OCEAN_ACTIVITIES,
+  PARADISE_GALLERY,
+  SEA_DISHES,
+  THREE_ISLANDS_CHAPTERS,
   THREE_ISLANDS_COPY,
   THREE_ISLANDS_DATA,
   THREE_ISLANDS_SERVICES_ROUTE,
   THREE_ISLANDS_WORLD_ID,
   computeThreeIslandsLayout,
 } from './threeIslands.data';
+import {
+  drawCoralLightRays,
+  drawIslandOceanShimmer,
+  drawShoreFoamRipples,
+} from './threeIslandsEngine';
 import './ThreeIslandsWorld.css';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-function ActivityGlyph({ id }) {
-  if (id === 'canoe') return <Anchor size={12} aria-hidden="true" />;
-  if (id === 'snorkel' || id === 'swim') return <Waves size={12} aria-hidden="true" />;
-  if (id === 'photo') return <Camera size={12} aria-hidden="true" />;
-  if (id === 'seafood') return <Utensils size={12} aria-hidden="true" />;
-  return <Coffee size={12} aria-hidden="true" />;
-}
+const ActivityIcon = ({ id }) => {
+  if (id === 'canoe') return <Compass size={12} />;
+  if (id === 'swim') return <Waves size={12} />;
+  if (id === 'snorkel') return <Anchor size={12} />;
+  if (id === 'rest') return <Sun size={12} />;
+  if (id === 'seafood') return <Utensils size={12} />;
+  return <Camera size={12} />;
+};
 
-/**
- * WEB-PQ — SC05 / THREE ISLANDS UNIFICATION (`cum-ba-dao`)
- * ONE shared component, ONE GSAP ScrollTrigger timeline for all 3 southern islands:
- *   01. Hòn Móng Tay  ·  02. Hòn Gầm Ghì  ·  03. Hòn Mây Rút (Trong & Ngoài)
- */
+const OceanCanvas = ({ drawFn, progressRef, active, maxDpr, density }) => {
+  const ref = useRef(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas || !active) return undefined;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return undefined;
+    const resize = () => {
+      const r = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr || 1.5);
+      canvas.width = Math.max(1, Math.round(r.width * dpr));
+      canvas.height = Math.max(1, Math.round(r.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+    const loop = createManagedRafLoop({
+      targetEl: canvas,
+      enabled: active,
+      onFrame: (timeMs) => {
+        const r = canvas.getBoundingClientRect();
+        if (r.width < 4 || r.height < 4) return;
+        drawFn(ctx, r.width, r.height, timeMs / 1000, progressRef?.current ?? 0, { density });
+      },
+    });
+    loop.start();
+    return () => {
+      window.removeEventListener('resize', resize);
+      loop.destroy();
+    };
+  }, [active, density, drawFn, maxDpr, progressRef]);
+  return <canvas ref={ref} className="ti-canvas" aria-hidden="true" />;
+};
+
 const ThreeIslandsWorld = ({
   locale = 'ko',
   phase,
@@ -48,319 +95,825 @@ const ThreeIslandsWorld = ({
   onExitToGateway,
 }) => {
   const copy = THREE_ISLANDS_COPY[locale] || THREE_ISLANDS_COPY.ko;
-  const { reducedMotion } = useRenderingTier();
+  const { reducedMotion, maxDpr, particleDensity } = useRenderingTier();
 
   const scrollerRef = useRef(null);
-  const trackRef = useRef(null);
-  const fillRef = useRef(null);
+  const trackRefs = useRef({});
   const panelRefs = useRef([]);
+  const canoeWakeRef = useRef(null);
+  const canoeMarkerRef = useRef(null);
+  const endRouteRef = useRef(null);
+  const ch01PRef = useRef(0.1);
+  const ch03PRef = useRef(0.2);
+  const ch04PRef = useRef(0.4);
+  const waterDragRef = useRef(false);
+  const canoeDragRef = useRef(false);
+  const manualHoverRef = useRef(null);
 
-  const [activeIdx, setActiveIdx] = useState(() => {
-    const found = THREE_ISLANDS_DATA.findIndex((x) => x.id === initialSection);
-    return found >= 0 ? found : -1;
-  });
-  const [selectedMediaIdx, setSelectedMediaIdx] = useState({
-    'hon-mong-tay': 0,
-    'hon-gam-ghi': 0,
-    'hon-may-rut': 0,
-  });
+  const [activeChapter, setActiveChapter] = useState('set-sail');
+  const [galleryActiveIdx, setGalleryActiveIdx] = useState(-1);
   const [showIntro, setShowIntro] = useState(true);
-  const [showEnding, setShowEnding] = useState(false);
+  const [mongTayIdx, setMongTayIdx] = useState(0);
+  const [gamGhiIdx, setGamGhiIdx] = useState(0);
+  const [waterPct, setWaterPct] = useState(50);
+  const [mayRutIdx, setMayRutIdx] = useState(0);
+  const [activityIdx, setActivityIdx] = useState(0);
+  const [dishIdx, setDishIdx] = useState(0);
+  const [mosaicRevealed, setMosaicRevealed] = useState(() => reducedMotion);
+  const [lightboxIdx, setLightboxIdx] = useState(null);
 
-  const applyLayout = useCallback((weights) => {
+  const registerTrack = (id) => (el) => {
+    trackRefs.current[id] = el;
+  };
+
+  const applyPanelWeights = useCallback((weights) => {
     weights.forEach((w, i) => {
       const el = panelRefs.current[i];
-      if (!el) return;
-      el.style.setProperty('--ti-grow', String(w));
+      if (el) el.style.setProperty('--ti-w', `${w}%`);
     });
   }, []);
 
-  // Scroll to a specific island window (or 0.06 for Equal View) inside `.ti-scroller`
-  const jumpToProgress = useCallback(
-    (ratio) => {
+  const scrollToChapter = useCallback(
+    (id, ratio = 0, instant = false) => {
       const scroller = scrollerRef.current;
-      const track = trackRef.current;
-      if (!scroller || !track) return;
-      const maxOffset = Math.max(0, track.offsetHeight - scroller.clientHeight);
-      scroller.scrollTo({
-        top: Math.max(0, maxOffset * clamp01(ratio)),
-        behavior: reducedMotion ? 'auto' : 'smooth',
-      });
+      const el = trackRefs.current[id];
+      if (!scroller || !el) return;
+      const sTop = scroller.getBoundingClientRect().top;
+      const start = el.getBoundingClientRect().top - sTop + scroller.scrollTop;
+      const maxOff = Math.max(0, el.offsetHeight - scroller.clientHeight);
+      const top = Math.max(0, Math.round(start + maxOff * clamp01(ratio)));
+      scroller.scrollTo({ top, behavior: instant || reducedMotion ? 'auto' : 'smooth' });
     },
     [reducedMotion]
   );
 
-  const handleSelectIsland = useCallback(
-    (idx) => {
-      if (reducedMotion) {
-        setActiveIdx((prev) => (prev === idx ? -1 : idx));
-        const nextWeights = THREE_ISLANDS_DATA.map((_, i) => (i === idx ? 60 : 20));
-        applyLayout(nextWeights);
-        return;
-      }
-      const target = THREE_ISLANDS_DATA[idx];
-      if (!target) return;
-      jumpToProgress(target.targetProgress);
+  const jumpToIslandChapter = useCallback(
+    (islandId) => {
+      if (islandId === 'hon-mong-tay') scrollToChapter('mong-tay', 0.35);
+      else if (islandId === 'hon-gam-ghi') scrollToChapter('gam-ghi', 0.45);
+      else if (islandId === 'hon-may-rut') scrollToChapter('may-rut', 0.3);
     },
-    [applyLayout, jumpToProgress, reducedMotion]
+    [scrollToChapter]
   );
 
-  const handleResetEqual = useCallback(() => {
-    if (reducedMotion) {
-      setActiveIdx(-1);
-      applyLayout([100 / 3, 100 / 3, 100 / 3]);
-      return;
-    }
-    jumpToProgress(0.05);
-  }, [applyLayout, jumpToProgress, reducedMotion]);
-
-  // Honor initialSection if caller clicked a specific island alias (`hon-mong-tay`/`hon-gam-ghi`/`hon-may-rut`)
+  // Focus matching island when arriving from a legacy alias (`hon-mong-tay`, `hon-gam-ghi`, `hon-may-rut`)
   useEffect(() => {
     if (!initialSection) return undefined;
-    const found = THREE_ISLANDS_DATA.findIndex((x) => x.id === initialSection);
-    if (found < 0) return undefined;
-    const timer = window.setTimeout(() => handleSelectIsland(found), 120);
-    return () => window.clearTimeout(timer);
-  }, [handleSelectIsland, initialSection]);
+    const t = window.setTimeout(() => jumpToIslandChapter(initialSection), 200);
+    return () => window.clearTimeout(t);
+  }, [initialSection, jumpToIslandChapter]);
 
-  // ONE unified GSAP ScrollTrigger timeline for all 3 islands (scrub: true, exact reverse parity!)
+  // CH07 mosaic reveal via IntersectionObserver
+  useEffect(() => {
+    if (reducedMotion) {
+      setMosaicRevealed(true);
+      return undefined;
+    }
+    const target = trackRefs.current.capture;
+    const root = scrollerRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') {
+      setMosaicRevealed(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setMosaicRevealed(true);
+          io.disconnect();
+        }
+      },
+      { root, threshold: 0.1 }
+    );
+    io.observe(target);
+    return () => io.disconnect();
+  }, [reducedMotion]);
+
+  // Unified GSAP ScrollTrigger choreography (exact +=(offsetHeight - clientHeight) + hold buffers!)
   useEffect(() => {
     const scroller = scrollerRef.current;
-    const track = trackRef.current;
-    if (!scroller || !track || reducedMotion) return undefined;
+    if (!scroller || reducedMotion) return undefined;
+
+    const wakeLen = canoeWakeRef.current?.getTotalLength?.() || 820;
+    if (canoeWakeRef.current) {
+      canoeWakeRef.current.style.strokeDasharray = `${wakeLen}`;
+      canoeWakeRef.current.style.strokeDashoffset = `${wakeLen}`;
+    }
+    const endLen = endRouteRef.current?.getTotalLength?.() || 560;
+    if (endRouteRef.current) {
+      endRouteRef.current.style.strokeDasharray = `${endLen}`;
+      endRouteRef.current.style.strokeDashoffset = `${endLen}`;
+    }
 
     const ctx = gsap.context(() => {
+      // Master Signature Canoe Navigation progress (0..1)
       ScrollTrigger.create({
         scroller,
-        trigger: track,
-        start: 'top top',
-        end: () => `+=${Math.max(1, track.offsetHeight - scroller.clientHeight)}`,
+        start: 0,
+        end: () => Math.max(1, scroller.scrollHeight - scroller.clientHeight),
         scrub: true,
         onUpdate: (self) => {
-          const p = self.progress;
-          if (fillRef.current) {
-            fillRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
+          const p = clamp01(self.progress);
+          if (canoeWakeRef.current) {
+            canoeWakeRef.current.style.strokeDashoffset = `${(wakeLen * (1 - p)).toFixed(1)}`;
           }
-          const layout = computeThreeIslandsLayout(p);
-          applyLayout(layout.weights);
-          setActiveIdx((prev) => (prev === layout.activeIdx ? prev : layout.activeIdx));
-          setShowIntro((prev) => (prev === (p < 0.16) ? prev : p < 0.16));
-          setShowEnding((prev) => (prev === (layout.ctaOpacity > 0.2) ? prev : layout.ctaOpacity > 0.2));
+          if (canoeMarkerRef.current) {
+            canoeMarkerRef.current.style.left = `${(2 + p * 96).toFixed(2)}%`;
+          }
         },
+      });
+
+      const bind = (id, onProgress) => {
+        const el = trackRefs.current[id];
+        if (!el) return;
+        const isSticky = el.classList.contains('ti-track');
+        ScrollTrigger.create({
+          scroller,
+          trigger: el,
+          start: 'top top',
+          end: isSticky
+            ? () => `+=${Math.max(1, el.offsetHeight - scroller.clientHeight)}`
+            : 'bottom top',
+          scrub: true,
+          onEnter: (self) => { if (self.isActive) setActiveChapter(id); },
+          onEnterBack: (self) => { if (self.isActive) setActiveChapter(id); },
+          onUpdate: (self) => {
+            if (self.isActive) setActiveChapter((prev) => (prev === id ? prev : id));
+            onProgress?.(self.progress, el);
+          },
+        });
+      };
+
+      // CH01 — Let's Set Sail (0–20 clean sea · 20–45 canoe · 45–70 speed up · 70–100 aerial title)
+      bind('set-sail', (p, el) => {
+        ch01PRef.current = p;
+        const boatO = clamp01((p - 0.14) / 0.24);
+        const speedP = clamp01((p - 0.20) / 0.58);
+        el.style.setProperty('--ti-c1-sea-s', (1.08 + p * 0.08).toFixed(3));
+        el.style.setProperty('--ti-c1-sea-y', `${(-p * 3).toFixed(2)}%`);
+        el.style.setProperty('--ti-c1-boat-o', boatO.toFixed(3));
+        el.style.setProperty('--ti-c1-boat-x', `${(-2 + speedP * 4).toFixed(2)}%`);
+        el.style.setProperty('--ti-c1-boat-y', `${(2 - speedP * 3).toFixed(2)}%`);
+        el.style.setProperty('--ti-c1-boat-s', (1.16 - speedP * 0.05).toFixed(3));
+        el.style.setProperty('--ti-c1-wake-o', clamp01((p - 0.25) / 0.3).toFixed(3));
+        const mask = 100 - clamp01((p - 0.54) / 0.24) * 100;
+        el.style.setProperty('--ti-c1-mask', `${mask.toFixed(1)}%`);
+        el.style.setProperty('--ti-c1-ds', (0.94 + clamp01((p - 0.54) / 0.24) * 0.06).toFixed(3));
+      });
+
+      // CH02 — Three Islands Expanding Gallery (preserves exact 0-15/15-35/35-55/55-75/75-90/90-100!)
+      bind('overview', (p) => {
+        if (manualHoverRef.current !== null) return;
+        const layout = computeThreeIslandsLayout(p);
+        applyPanelWeights(layout.weights);
+        setGalleryActiveIdx((prev) => (prev === layout.activeIdx ? prev : layout.activeIdx));
+        setShowIntro((prev) => (prev === (p < 0.16) ? prev : p < 0.16));
+      });
+
+      // CH03 — Hòn Móng Tay: Camera from Sea to Shore (hold final p=0.84..1.00)
+      bind('mong-tay', (p, el) => {
+        const ap = clamp01(p / 0.84);
+        ch03PRef.current = ap;
+        el.style.setProperty('--ti-c3-s', (1.14 - ap * 0.12).toFixed(3));
+        el.style.setProperty('--ti-c3-y', `${(-3 + ap * 3).toFixed(2)}%`);
+        const idx = Math.min(MONG_TAY_SPOTS.length - 1, Math.floor(ap * MONG_TAY_SPOTS.length));
+        setMongTayIdx((prev) => (prev === idx ? prev : idx));
+      });
+
+      // CH04 — Hòn Gầm Ghì: Above & Below Split Waterline (hold p=0.84..1.00)
+      bind('gam-ghi', (p, el) => {
+        const ap = clamp01(p / 0.84);
+        ch04PRef.current = ap;
+        if (!waterDragRef.current) {
+          let wy = 78;
+          if (ap < 0.25) wy = 78 - (ap / 0.25) * 10;
+          else if (ap < 0.45) wy = 68 - ((ap - 0.25) / 0.20) * 24;
+          else if (ap < 0.75) wy = 44 - ((ap - 0.45) / 0.30) * 30;
+          else wy = 14;
+          el.style.setProperty('--ti-water-y', `${wy.toFixed(1)}%`);
+          setWaterPct(Math.round(wy));
+        }
+        el.style.setProperty('--ti-c4-s', (1.04 + ap * 0.06).toFixed(3));
+        el.style.setProperty('--ti-c4-x', `${(-ap * 3.2).toFixed(2)}%`);
+        const idx = Math.min(GAM_GHI_DISCOVERY.length - 1, Math.floor(ap * GAM_GHI_DISCOVERY.length));
+        setGamGhiIdx((prev) => (prev === idx ? prev : idx));
+      });
+
+      // CH05 — Hòn Mây Rút: Aerial Island Exploration (hold p=0.84..1.00)
+      bind('may-rut', (p, el) => {
+        const ap = clamp01(p / 0.84);
+        el.style.setProperty('--ti-c5-s', (1.14 - ap * 0.12).toFixed(3));
+        el.style.setProperty('--ti-c5-x', `${(2.5 - ap * 5).toFixed(2)}%`);
+        const idx = Math.min(MAY_RUT_SPOTS.length - 1, Math.floor(ap * MAY_RUT_SPOTS.length));
+        setMayRutIdx((prev) => (prev === idx ? prev : idx));
+      });
+
+      // CH06 — Ocean Playground Activity Rail (hold last activity p=0.84..1.00)
+      bind('playground', (p, el) => {
+        const ap = clamp01(p / 0.84);
+        el.style.setProperty('--ti-c6-fill', Math.max(0.08, ap).toFixed(4));
+        const idx = Math.min(OCEAN_ACTIVITIES.length - 1, Math.floor(ap * OCEAN_ACTIVITIES.length));
+        setActivityIdx((prev) => (prev === idx ? prev : idx));
+      });
+
+      // CH07 — Capture the Paradise (mosaic reveal tracking)
+      bind('capture', null);
+
+      // CH08 — A Taste of the Sea (hold last dish p=0.84..1.00)
+      bind('taste', (p) => {
+        const ap = clamp01(p / 0.84);
+        const idx = Math.min(SEA_DISHES.length - 1, Math.floor(ap * SEA_DISHES.length));
+        setDishIdx((prev) => (prev === idx ? prev : idx));
+      });
+
+      // CH09 — One Journey to Remember (draw completed route!)
+      bind('ending', (p) => {
+        if (endRouteRef.current) {
+          endRouteRef.current.style.strokeDashoffset = `${(endLen * (1 - clamp01(p / 0.72))).toFixed(1)}`;
+        }
       });
     }, scroller);
 
     ScrollTrigger.refresh();
     return () => ctx.revert();
-  }, [applyLayout, reducedMotion]);
+  }, [applyPanelWeights, reducedMotion]);
 
-  // Keyboard navigation (`ArrowLeft`/`ArrowRight`, `1`/`2`/`3`, `0`)
+  // Lightbox keyboard & Escape interception (prevents closing world while lightbox open!)
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest('input, textarea, select')) return;
-      if (e.key === '1') handleSelectIsland(0);
-      else if (e.key === '2') handleSelectIsland(1);
-      else if (e.key === '3') handleSelectIsland(2);
-      else if (e.key === '0') handleResetEqual();
-      else if (e.key === 'ArrowRight') {
-        handleSelectIsland(activeIdx < 0 ? 0 : (activeIdx + 1) % 3);
+      if (lightboxIdx === null) return;
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setLightboxIdx(null);
+      } else if (e.key === 'ArrowRight') {
+        setLightboxIdx((i) => (i + 1) % PARADISE_GALLERY.length);
       } else if (e.key === 'ArrowLeft') {
-        handleSelectIsland(activeIdx < 0 ? 2 : (activeIdx + 2) % 3);
+        setLightboxIdx((i) => (i - 1 + PARADISE_GALLERY.length) % PARADISE_GALLERY.length);
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [activeIdx, handleResetEqual, handleSelectIsland]);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [lightboxIdx]);
 
-  const transitionClass =
-    phase === 'ENTERING_WORLD' ? 'is-entering' : phase === 'RETURNING_TO_MAP' ? 'is-returning' : '';
+  // Draggable Signature Canoe Scrubber on Topbar
+  const scrubByCanoePointer = useCallback((clientX, rect) => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const p = clamp01((clientX - rect.left) / Math.max(1, rect.width));
+    scroller.scrollTop = Math.round(p * Math.max(0, scroller.scrollHeight - scroller.clientHeight));
+  }, []);
+
+  // Draggable CH04 Waterline Divider
+  const updateWaterDivider = useCallback((clientY, rect) => {
+    const pct = Math.max(8, Math.min(84, ((clientY - rect.top) / Math.max(1, rect.height)) * 100));
+    setWaterPct(Math.round(pct));
+    trackRefs.current['gam-ghi']?.style.setProperty('--ti-water-y', `${pct.toFixed(1)}%`);
+  }, []);
+
+  const handlePanelHover = (idx) => {
+    manualHoverRef.current = idx;
+    const w = [20, 20, 20];
+    w[idx] = 60;
+    applyPanelWeights(w);
+    setGalleryActiveIdx(idx);
+    setShowIntro(false);
+  };
+  const handlePanelLeave = () => {
+    manualHoverRef.current = null;
+  };
+
+  const activeMongTay = MONG_TAY_SPOTS[mongTayIdx] || MONG_TAY_SPOTS[0];
+  const activeGamGhi = GAM_GHI_DISCOVERY[gamGhiIdx] || GAM_GHI_DISCOVERY[0];
+  const activeMayRut = MAY_RUT_SPOTS[mayRutIdx] || MAY_RUT_SPOTS[0];
+  const activeActivity = OCEAN_ACTIVITIES[activityIdx] || OCEAN_ACTIVITIES[0];
+  const activeDish = SEA_DISHES[dishIdx] || SEA_DISHES[0];
+
+  const transitionClass = useMemo(
+    () => (phase === 'ENTERING_WORLD' ? 'is-entering' : phase === 'RETURNING_TO_MAP' ? 'is-returning' : ''),
+    [phase]
+  );
 
   return (
     <div
-      className={`ti-world ${transitionClass} ${reducedMotion ? 'is-reduced' : ''}`}
+      className={`ti-world ${transitionClass}${reducedMotion ? ' is-reduced' : ''}`}
       data-world-id={THREE_ISLANDS_WORLD_ID}
-      data-world-motion="three-islands-unified-v1"
       role="dialog"
       aria-modal="true"
       aria-label={copy.title}
     >
-      {/* Top Bar */}
+      {/* ═══ Persistent Signature Canoe Navigation Topbar ═══ */}
       <header className="ti-topbar">
         <button type="button" className="ti-top-btn" onClick={onReturnToMap}>
-          <ArrowLeft size={14} aria-hidden="true" />
+          <ArrowLeft size={14} />
           <span>{copy.backMap}</span>
         </button>
 
-        <nav className="ti-nav-center" aria-label={copy.title}>
-          <div className="ti-rail" aria-hidden="true">
-            <div ref={fillRef} className="ti-rail-fill" style={{ transform: 'scaleX(0)' }} />
+        <div className="ti-nav-center">
+          <div
+            className="ti-canoe-rail"
+            role="slider"
+            tabIndex={0}
+            aria-label={copy.dragCanoeHint}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={THREE_ISLANDS_CHAPTERS.findIndex((c) => c.id === activeChapter) * 12}
+            onPointerDown={(e) => {
+              canoeDragRef.current = true;
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+              scrubByCanoePointer(e.clientX, e.currentTarget.getBoundingClientRect());
+            }}
+            onPointerMove={(e) => {
+              if (!canoeDragRef.current) return;
+              scrubByCanoePointer(e.clientX, e.currentTarget.getBoundingClientRect());
+            }}
+            onPointerUp={() => { canoeDragRef.current = false; }}
+            onPointerCancel={() => { canoeDragRef.current = false; }}
+            onKeyDown={(e) => {
+              const scroller = scrollerRef.current;
+              if (!scroller) return;
+              if (e.key === 'ArrowRight') scroller.scrollBy({ top: 320, behavior: 'smooth' });
+              if (e.key === 'ArrowLeft') scroller.scrollBy({ top: -320, behavior: 'smooth' });
+            }}
+          >
+            <svg className="ti-canoe-svg" viewBox="0 0 820 22" preserveAspectRatio="none">
+              <path d="M12 11 Q210 4 410 11 T808 11" stroke="rgba(248,243,232,0.22)" strokeWidth="2" strokeDasharray="5 5" fill="none" />
+              <path ref={canoeWakeRef} d="M12 11 Q210 4 410 11 T808 11" stroke="#45CAE0" strokeWidth="2.5" fill="none" />
+            </svg>
+            <div ref={canoeMarkerRef} className="ti-canoe-marker" style={{ left: '2%' }} aria-hidden="true">
+              <svg viewBox="0 0 36 18" width="30" height="16">
+                <path d="M2 9 C8 3 24 3 34 9 C24 15 8 15 2 9 Z" fill="#F8F3E8" stroke="#075F76" strokeWidth="1.2" />
+                <path d="M10 9 L24 9" stroke="#F58156" strokeWidth="2" strokeLinecap="round" />
+                <circle cx="13" cy="9" r="2" fill="#00B8AD" />
+              </svg>
+            </div>
           </div>
-          <div className="ti-island-nav">
-            <button type="button" className={activeIdx === -1 ? 'is-active' : ''} onClick={handleResetEqual}>
-              <span>{copy.resetEqual}</span>
-            </button>
-            {THREE_ISLANDS_DATA.map((isl, i) => (
+
+          <nav className="ti-chapter-nav" aria-label={copy.title}>
+            {THREE_ISLANDS_CHAPTERS.map((ch) => (
               <button
-                key={isl.id}
+                key={ch.id}
                 type="button"
-                className={activeIdx === i ? 'is-active' : ''}
-                onClick={() => handleSelectIsland(i)}
+                className={`${activeChapter === ch.id ? 'is-active' : ''}${ch.islandIdx >= 0 ? ' is-island' : ''}`}
+                onClick={() => scrollToChapter(ch.id, ch.id === 'overview' ? 0.05 : 0.25)}
               >
-                <small>{isl.code}</small>
-                <span>{isl[locale].name}</span>
+                <small>{ch.code}</small>
+                <span>{ch[locale]}</span>
               </button>
             ))}
-          </div>
-        </nav>
+          </nav>
+        </div>
 
-        <Link to={THREE_ISLANDS_SERVICES_ROUTE} className="ti-top-btn is-gold">
+        <Link to={THREE_ISLANDS_SERVICES_ROUTE} className="ti-top-btn is-gold" onClick={() => onExitToGateway?.()}>
           <span>{copy.servicesCta}</span>
-          <ArrowUpRight size={14} aria-hidden="true" />
+          <ArrowUpRight size={13} />
         </Link>
       </header>
 
-      {/* Internal Scroller (data-lenis-prevent -> smooth wheel & touch scrolling!) */}
+      {/* ═══ Internal Scroller (position: relative + data-lenis-prevent) ═══ */}
       <div ref={scrollerRef} className="ti-scroller" data-lenis-prevent>
-        <div ref={trackRef} className="ti-track" data-ti-track="unified">
-          <section className="ti-stage" aria-label={copy.title}>
-            {/* Intro strip visible cleanly at 0–15% Equal View */}
-            <div className={`ti-intro-strip ${showIntro || reducedMotion ? '' : 'is-subtle'}`}>
-              <span>{copy.eyebrow}</span>
-              <h1>{copy.title}</h1>
-              <p>{copy.scrollCue}</p>
-            </div>
+        <div>
+          {/* ═══ CH01 — LET'S SET SAIL ═══ */}
+          <div ref={registerTrack('set-sail')} className="ti-track ti-track-ch01" data-ti-chapter="set-sail">
+            <section className="ti-sticky ti-ch01">
+              <div className="ti-ch01-sea">
+                <img src={getPhuQuocMediaSrc('underwater-surface-horizon')} alt={copy.ch01.title} />
+              </div>
+              <div className="ti-ch01-canoe-layer">
+                <img src={getPhuQuocMediaSrc('ti-set-sail-canoe')} alt={copy.ch01.lead} />
+              </div>
+              <OceanCanvas drawFn={drawIslandOceanShimmer} progressRef={ch01PRef} active={activeChapter === 'set-sail' && !reducedMotion} maxDpr={maxDpr} density={particleDensity} />
+              <svg className="ti-ch01-wake" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M120 490 Q460 390 880 310" stroke="rgba(248,243,232,0.52)" strokeWidth="4" strokeDasharray="14 10" fill="none" />
+              </svg>
+              <div className="ti-ch01-wash" aria-hidden="true" />
+              <div className="ti-ch01-display" aria-hidden="true"><span>{copy.ch01.displayTitle}</span></div>
+              <div className="ti-ch01-copy">
+                <span className="ti-eyebrow">{copy.ch01.eyebrow}</span>
+                <h1>{copy.ch01.title}</h1>
+                <p>{copy.ch01.lead}</p>
+                <span className="ti-cue">↓ {copy.ch01.scrollHint}</span>
+              </div>
+            </section>
+          </div>
 
-            {/* Three Simultaneous Full-Bleed Island Panels */}
-            <div className="ti-panels">
-              {THREE_ISLANDS_DATA.map((isl, idx) => {
-                const ic = isl[locale] || isl.ko;
-                const isExpanded = activeIdx === idx;
-                const isCompact = activeIdx !== -1 && activeIdx !== idx;
-                const mediaSlot = selectedMediaIdx[isl.id] || 0;
-                const activeMediaKey = isl.galleryKeys[mediaSlot] || isl.heroMediaKey;
-
-                return (
-                  <article
-                    key={isl.id}
-                    ref={(el) => { panelRefs.current[idx] = el; }}
-                    className={`ti-panel ${isExpanded ? 'is-expanded' : ''} ${isCompact ? 'is-compact' : ''}`}
-                    style={{ '--ti-accent': isl.accent, '--ti-grow': 33.333 }}
-                    data-island-id={isl.id}
-                    tabIndex={0}
-                    role="button"
-                    aria-expanded={isExpanded}
-                    aria-label={ic.name}
-                    onClick={() => handleSelectIsland(idx)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        handleSelectIsland(idx);
-                      }
-                    }}
-                  >
-                    <div className="ti-panel-bg">
-                      <img
-                        src={getPhuQuocMediaSrc(activeMediaKey)}
-                        alt={ic.name}
-                        decoding="async"
-                        style={{ objectPosition: isl.heroPosition }}
-                      />
-                    </div>
-                    <div className="ti-panel-scrim" aria-hidden="true" />
-
-                    <div className="ti-panel-content">
-                      <div className="ti-panel-head">
-                        <span className="ti-panel-badge">
-                          <span className="ti-panel-dot" aria-hidden="true" />
-                          {isl.code} · {ic.en}
-                        </span>
-                        <h2>{ic.name}</h2>
-                        <p className="ti-panel-tag">{ic.tag} — {ic.shortLine}</p>
+          {/* ═══ CH02 — THREE ISLANDS EXPANDING GALLERY ═══ */}
+          <div ref={registerTrack('overview')} className="ti-track ti-track-ch02" data-ti-chapter="overview">
+            <section className="ti-sticky ti-stage">
+              <div className={`ti-intro-strip${showIntro ? '' : ' is-subtle'}`}>
+                <span className="ti-eyebrow">{copy.ch02.eyebrow}</span>
+                <h2>{copy.ch02.title}</h2>
+                <p>{copy.ch02.lead}</p>
+              </div>
+              <svg className="ti-route-ribbon" viewBox="0 0 1000 44" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M20 26 Q300 4 500 22 T980 20" stroke="rgba(248,243,232,0.6)" strokeWidth="2" strokeDasharray="8 6" fill="none" />
+              </svg>
+              <div className="ti-panels" onPointerLeave={handlePanelLeave}>
+                {THREE_ISLANDS_DATA.map((island, idx) => {
+                  const ic = island[locale] || island.ko;
+                  const expanded = galleryActiveIdx === idx;
+                  return (
+                    <article
+                      key={island.id}
+                      ref={(el) => { panelRefs.current[idx] = el; }}
+                      className={`ti-panel${expanded ? ' is-expanded' : ''}`}
+                      style={{ '--ti-accent': island.accent, '--ti-w': '33.333%' }}
+                      tabIndex={0}
+                      onPointerEnter={() => handlePanelHover(idx)}
+                      onClick={() => jumpToIslandChapter(island.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          jumpToIslandChapter(island.id);
+                        }
+                      }}
+                    >
+                      <div className="ti-panel-bg">
+                        <img
+                          src={getPhuQuocMediaSrc(island.heroMediaKey)}
+                          alt={ic.name}
+                          style={{ objectPosition: island.heroPosition }}
+                        />
                       </div>
-
-                      {/* Rich Editorial Panel revealed when expanded (60%) */}
-                      <div className="ti-detail" onClick={(e) => e.stopPropagation()}>
-                        <div className="ti-detail-box">
-                          <p className="ti-detail-intro">{ic.intro}</p>
-
-                          <div className="ti-activity-row" aria-label={copy.labels.activities}>
-                            {isl.activities.map((actId, aIdx) => (
-                              <span key={actId} className="ti-act-chip">
-                                <ActivityGlyph id={actId} />
-                                {ic.activityLabels[aIdx] || actId}
-                              </span>
+                      <div className="ti-panel-scrim" aria-hidden="true" />
+                      <div className="ti-panel-content">
+                        <div className="ti-panel-kicker">
+                          <span className="ti-panel-dot" />
+                          <span>{island.code} · {ic.en}</span>
+                        </div>
+                        <h3 className="ti-panel-title">{ic.name}</h3>
+                        <p className="ti-panel-short">{ic.shortLine}</p>
+                        <div className="ti-panel-detail">
+                          <div className="ti-panel-acts">
+                            {island.activities.map((a, ai) => (
+                              <span key={a}><ActivityIcon id={a} />{ic.activityLabels[ai] || a}</span>
                             ))}
                           </div>
-
-                          <div className="ti-detail-grid">
-                            <div>
-                              <span className="ti-detail-label">{copy.labels.highlights}</span>
-                              <ul className="ti-highlights">
-                                {ic.highlights.map((h) => (
-                                  <li key={h}>{h}</li>
-                                ))}
-                              </ul>
-                            </div>
-
-                            <div>
-                              <span className="ti-detail-label">{copy.labels.dining}</span>
-                              <p className="ti-meta-note">{ic.diningNote}</p>
-                              <span className="ti-detail-label">{copy.labels.tip}</span>
-                              <p className="ti-meta-note">{ic.tip}</p>
-                            </div>
-                          </div>
-
-                          <div>
-                            <span className="ti-detail-label">{copy.labels.gallery}</span>
-                            <div className="ti-thumbs">
-                              {isl.galleryKeys.map((gKey, gIdx) => (
-                                <button
-                                  key={gKey}
-                                  type="button"
-                                  className={`ti-thumb ${mediaSlot === gIdx ? 'is-active' : ''}`}
-                                  aria-label={`${ic.name} ${gIdx + 1}`}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setSelectedMediaIdx((prev) => ({ ...prev, [isl.id]: gIdx }));
-                                  }}
-                                >
-                                  <img src={getPhuQuocMediaSrc(gKey)} alt="" loading="lazy" />
-                                </button>
-                              ))}
-                            </div>
-                          </div>
+                          <button
+                            type="button"
+                            className="ti-panel-jump"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              jumpToIslandChapter(island.id);
+                            }}
+                          >
+                            {locale === 'ko' ? `${ic.name} 탐험하기 →` : `Khám phá ${ic.name} →`}
+                          </button>
                         </div>
                       </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-
-            {/* Unified Closing CTA Reveal Bar (90–100%) — Zero direct selling! */}
-            <div className={`ti-ending-bar ${showEnding || reducedMotion ? 'is-visible' : ''}`}>
-              <span>{copy.ending.eyebrow}</span>
-              <h3>{copy.ending.title}</h3>
-              <p>{copy.ending.body}</p>
-              <div className="ti-ending-actions">
-                <button type="button" className="ti-btn-primary" onClick={onReturnToMap}>
-                  <ArrowLeft size={15} aria-hidden="true" />
-                  <span>{copy.ending.returnBtn}</span>
-                </button>
-                <Link
-                  to={THREE_ISLANDS_SERVICES_ROUTE}
-                  className="ti-btn-secondary"
-                  onClick={() => onExitToGateway?.()}
-                >
-                  <span>{copy.ending.servicesBtn}</span>
-                  <ArrowRight size={15} aria-hidden="true" />
-                </Link>
+                    </article>
+                  );
+                })}
               </div>
-              <div className="ti-colophon">{copy.colophon}</div>
+            </section>
+          </div>
+
+          {/* ═══ CH03 — HÒN MÓNG TAY · EXPERIENCE A: THE TROPICAL ESCAPE ═══ */}
+          <div ref={registerTrack('mong-tay')} className="ti-track ti-track-ch03" data-ti-chapter="mong-tay">
+            <section className="ti-sticky ti-ch03">
+              <div className="ti-ch03-bg">
+                {MONG_TAY_SPOTS.map((s, idx) => (
+                  <img key={s.id} src={getPhuQuocMediaSrc(s.mediaKey)} alt={s[locale].title} className={mongTayIdx === idx ? 'is-active' : ''} />
+                ))}
+              </div>
+              <OceanCanvas drawFn={drawShoreFoamRipples} progressRef={ch03PRef} active={activeChapter === 'mong-tay' && !reducedMotion} maxDpr={maxDpr} density={particleDensity} />
+              <div className="ti-ch03-scrim" aria-hidden="true" />
+              <div className="ti-spot-layer">
+                {MONG_TAY_SPOTS.map((s, idx) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`ti-spot-pin${mongTayIdx === idx ? ' is-active' : ''}`}
+                    style={{ left: `${s.x}%`, top: `${s.y}%` }}
+                    onClick={() => setMongTayIdx(idx)}
+                  >
+                    <b>{idx + 1}</b>
+                    <span>{s[locale].label}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="ti-ch03-overlay">
+                <div className="ti-ch03-head">
+                  <span className="ti-eyebrow">{copy.ch03.eyebrow}</span>
+                  <h2>{copy.ch03.name}</h2>
+                  <p>{copy.ch03.tagline}</p>
+                </div>
+                <div className="ti-ch03-bottom">
+                  <article className="ti-spot-card" aria-live="polite">
+                    <span className="ti-eyebrow is-warm">0{mongTayIdx + 1} · {activeMongTay[locale].label}</span>
+                    <h3>{activeMongTay[locale].title}</h3>
+                    <p>{activeMongTay[locale].desc}</p>
+                  </article>
+                  <div className="ti-meta-row">
+                    {copy.ch03.meta.map((m) => (
+                      <div key={m.k} className="ti-meta-cell"><small>{m.k}</small><span>{m.v}</span></div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          {/* ═══ CH04 — HÒN GẦM GHÌ · EXPERIENCE B: ABOVE & BELOW THE WATER ═══ */}
+          <div ref={registerTrack('gam-ghi')} className="ti-track ti-track-ch04" data-ti-chapter="gam-ghi">
+            <section className="ti-sticky ti-ch04">
+              <div className="ti-split-above">
+                <img src={getPhuQuocMediaSrc('ti-gamghi-above')} alt={copy.ch04.aboveLabel} />
+              </div>
+              <div className="ti-split-below">
+                {GAM_GHI_DISCOVERY.map((item, idx) => (
+                  <img key={item.id} src={getPhuQuocMediaSrc(item.mediaKey)} alt={item[locale].title} className={gamGhiIdx === idx ? 'is-active' : ''} />
+                ))}
+                <OceanCanvas drawFn={drawCoralLightRays} progressRef={ch04PRef} active={activeChapter === 'gam-ghi' && !reducedMotion} maxDpr={maxDpr} density={particleDensity} />
+              </div>
+
+              <span className="ti-ch04-tag is-above">{copy.ch04.aboveLabel}</span>
+              <span className="ti-ch04-tag is-below">{copy.ch04.belowLabel}</span>
+
+              <div
+                className="ti-waterline"
+                role="slider"
+                tabIndex={0}
+                aria-label={copy.ch04.dragHint}
+                aria-valuemin={8}
+                aria-valuemax={84}
+                aria-valuenow={waterPct}
+                onPointerDown={(e) => {
+                  waterDragRef.current = true;
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  updateWaterDivider(e.clientY, e.currentTarget.parentElement.getBoundingClientRect());
+                }}
+                onPointerMove={(e) => {
+                  if (!waterDragRef.current) return;
+                  updateWaterDivider(e.clientY, e.currentTarget.parentElement.getBoundingClientRect());
+                }}
+                onPointerUp={() => { waterDragRef.current = false; }}
+                onPointerCancel={() => { waterDragRef.current = false; }}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowUp') {
+                    const next = Math.max(8, waterPct - 8);
+                    setWaterPct(next);
+                    trackRefs.current['gam-ghi']?.style.setProperty('--ti-water-y', `${next}%`);
+                  } else if (e.key === 'ArrowDown') {
+                    const next = Math.min(84, waterPct + 8);
+                    setWaterPct(next);
+                    trackRefs.current['gam-ghi']?.style.setProperty('--ti-water-y', `${next}%`);
+                  }
+                }}
+              >
+                <span className="ti-waterline-handle">
+                  <MoveVertical size={13} />
+                  <span>{copy.ch04.dragHint}</span>
+                </span>
+              </div>
+
+              <div className="ti-ch04-head">
+                <span className="ti-eyebrow">{copy.ch04.eyebrow}</span>
+                <h2>{copy.ch04.name}</h2>
+                <p>{copy.ch04.tagline}</p>
+              </div>
+
+              <div className="ti-ch04-dock">
+                <div className="ti-ch04-tabs" role="tablist">
+                  {GAM_GHI_DISCOVERY.map((item, idx) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={gamGhiIdx === idx}
+                      className={`ti-pill${gamGhiIdx === idx ? ' is-active' : ''}`}
+                      onClick={() => setGamGhiIdx(idx)}
+                    >
+                      {item[locale].label}
+                    </button>
+                  ))}
+                </div>
+                <div className="ti-ch04-topic-row">
+                  <div>
+                    <h3>{activeGamGhi[locale].title}</h3>
+                    <p>{activeGamGhi[locale].desc}</p>
+                  </div>
+                  <div className="ti-meta-row" style={{ marginTop: 0 }}>
+                    {copy.ch04.meta.map((m) => (
+                      <div key={m.k} className="ti-meta-cell"><small>{m.k}</small><span>{m.v}</span></div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          {/* ═══ CH05 — HÒN MÂY RÚT · EXPERIENCE C: AERIAL ISLAND EXPLORATION ═══ */}
+          <div ref={registerTrack('may-rut')} className="ti-track ti-track-ch05" data-ti-chapter="may-rut">
+            <section className="ti-sticky ti-ch05">
+              <div className="ti-ch05-bg">
+                {MAY_RUT_SPOTS.map((s, idx) => (
+                  <img key={s.id} src={getPhuQuocMediaSrc(s.mediaKey)} alt={s[locale].title} className={mayRutIdx === idx ? 'is-active' : ''} />
+                ))}
+              </div>
+              <div className="ti-ch05-scrim" aria-hidden="true" />
+              <div className="ti-ch05-inner">
+                <div className="ti-ch05-head">
+                  <span className="ti-eyebrow is-warm">{copy.ch05.eyebrow}</span>
+                  <h2>{copy.ch05.name}</h2>
+                  <p>{copy.ch05.intro}</p>
+                </div>
+                <div>
+                  <div className="ti-ch05-spots">
+                    {MAY_RUT_SPOTS.map((s, idx) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className={`ti-ch05-spot${mayRutIdx === idx ? ' is-active' : ''}`}
+                        onClick={() => setMayRutIdx(idx)}
+                      >
+                        <img src={getPhuQuocMediaSrc(s.mediaKey)} alt={s[locale].label} />
+                        <div>
+                          <strong>{s[locale].label}</strong>
+                          <small>{s[locale].title}</small>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                  <article className="ti-spot-card" style={{ maxWidth: 620, marginBottom: 8 }}>
+                    <h3>{activeMayRut[locale].title}</h3>
+                    <p>{activeMayRut[locale].desc}</p>
+                  </article>
+                  <div className="ti-meta-row" style={{ marginTop: 0 }}>
+                    {copy.ch05.meta.map((m) => (
+                      <div key={m.k} className="ti-meta-cell"><small>{m.k}</small><span>{m.v}</span></div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          {/* ═══ CH06 — OCEAN PLAYGROUND (Interactive Activity Rail) ═══ */}
+          <div ref={registerTrack('playground')} className="ti-track ti-track-ch06" data-ti-chapter="playground">
+            <section className="ti-sticky ti-ch06">
+              <div className="ti-ch06-head">
+                <span className="ti-eyebrow is-dark">{copy.ch06.eyebrow}</span>
+                <h2>{copy.ch06.title}</h2>
+                <p>{copy.ch06.lead}</p>
+              </div>
+              <article className="ti-act-stage" aria-live="polite">
+                <div className="ti-act-media" key={`act-img-${activeActivity.id}`}>
+                  <img src={getPhuQuocMediaSrc(activeActivity.mediaKey)} alt={activeActivity[locale].name} />
+                </div>
+                <div className="ti-act-body" key={`act-body-${activeActivity.id}`}>
+                  <span className="ti-act-num">0{activityIdx + 1} / 0{OCEAN_ACTIVITIES.length}</span>
+                  <h3>{activeActivity[locale].name}</h3>
+                  <p>{activeActivity[locale].summary}</p>
+                  <dl className="ti-act-dl">
+                    <div><dt>{copy.ch06.labels.islands}</dt><dd>{activeActivity[locale].islands}</dd></div>
+                    <div><dt>{copy.ch06.labels.forWho}</dt><dd>{activeActivity[locale].forWho}</dd></div>
+                    <div><dt>{copy.ch06.labels.prep}</dt><dd>{activeActivity[locale].prep}</dd></div>
+                    <div><dt>{copy.ch06.labels.note}</dt><dd>{activeActivity[locale].note}</dd></div>
+                  </dl>
+                </div>
+              </article>
+              <div className="ti-act-rail-wrap">
+                <div className="ti-act-progress"><i /></div>
+                <div className="ti-act-thumbs">
+                  {OCEAN_ACTIVITIES.map((act, idx) => (
+                    <button
+                      key={act.id}
+                      type="button"
+                      className={`ti-act-thumb${activityIdx === idx ? ' is-active' : ''}`}
+                      onClick={() => {
+                        setActivityIdx(idx);
+                        scrollToChapter('playground', ((idx + 0.5) / OCEAN_ACTIVITIES.length) * 0.84, true);
+                      }}
+                    >
+                      <img src={getPhuQuocMediaSrc(act.mediaKey)} alt={act[locale].name} decoding="async" />
+                      <span>{act[locale].name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </div>
+
+          {/* ═══ CH07 — CAPTURE THE PARADISE (Scrolling Photo Mosaic + Lightbox) ═══ */}
+          <section ref={registerTrack('capture')} className={`ti-ch07${mosaicRevealed ? ' is-revealed' : ''}`} data-ti-chapter="capture">
+            <div className="ti-ch07-head">
+              <span className="ti-eyebrow">{copy.ch07.eyebrow}</span>
+              <h2>{copy.ch07.title}</h2>
+              <p>{copy.ch07.lead}</p>
+            </div>
+            <div className="ti-mosaic">
+              {PARADISE_GALLERY.map((photo, idx) => (
+                <button
+                  key={photo.id}
+                  type="button"
+                  style={{ '--i': idx }}
+                  className={`ti-mosaic-item${photo.span === 'hero' ? ' is-hero' : photo.span === 'wide' ? ' is-wide' : ''}`}
+                  onClick={() => setLightboxIdx(idx)}
+                >
+                  <img src={getPhuQuocMediaSrc(photo.mediaKey)} alt={photo[locale].cap} loading="lazy" />
+                  <div className="ti-mosaic-cap">
+                    <small>{photo[locale].loc}</small>
+                    <strong>{photo[locale].cap}</strong>
+                  </div>
+                </button>
+              ))}
             </div>
           </section>
+
+          {/* ═══ CH08 — A TASTE OF THE SEA ═══ */}
+          <div ref={registerTrack('taste')} className="ti-track ti-track-ch08" data-ti-chapter="taste">
+            <section className="ti-sticky ti-ch08">
+              <div className="ti-ch08-head">
+                <span className="ti-eyebrow is-dark">{copy.ch08.eyebrow}</span>
+                <h2>{copy.ch08.title}</h2>
+                <p>{copy.ch08.lead}</p>
+              </div>
+              <article className="ti-dish-card" aria-live="polite">
+                <div className="ti-dish-img" key={`dish-img-${activeDish.id}`}>
+                  <img src={getPhuQuocMediaSrc(activeDish.mediaKey)} alt={activeDish[locale].name} />
+                </div>
+                <div className="ti-dish-body" key={`dish-body-${activeDish.id}`}>
+                  <span className="ti-act-num">0{dishIdx + 1} / 0{SEA_DISHES.length}</span>
+                  <h3>{activeDish[locale].name}</h3>
+                  <dl className="ti-dish-dl">
+                    <div><dt>{copy.ch08.labels.ingredients}</dt><dd>{activeDish[locale].ingredients}</dd></div>
+                    <div><dt>{copy.ch08.labels.flavor}</dt><dd>{activeDish[locale].flavor}</dd></div>
+                    <div><dt>{copy.ch08.labels.method}</dt><dd>{activeDish[locale].method}</dd></div>
+                    <div><dt>{copy.ch08.labels.enjoy}</dt><dd>{activeDish[locale].enjoy}</dd></div>
+                    <div style={{ gridColumn: '1 / -1' }}><dt>{copy.ch08.labels.where}</dt><dd>{activeDish[locale].where}</dd></div>
+                  </dl>
+                </div>
+              </article>
+              <div className="ti-dish-strip">
+                {SEA_DISHES.map((d, idx) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    className={`ti-dish-btn${dishIdx === idx ? ' is-active' : ''}`}
+                    onClick={() => {
+                      setDishIdx(idx);
+                      scrollToChapter('taste', ((idx + 0.5) / SEA_DISHES.length) * 0.84, true);
+                    }}
+                  >
+                    <img src={getPhuQuocMediaSrc(d.mediaKey)} alt={d[locale].name} decoding="async" />
+                    <span>{d[locale].name}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          {/* ═══ CH09 — ONE JOURNEY TO REMEMBER ═══ */}
+          <div ref={registerTrack('ending')} className="ti-track ti-track-ch09" data-ti-chapter="ending">
+            <section className="ti-sticky ti-ch09">
+              <svg className="ti-end-map" viewBox="0 0 640 150" aria-hidden="true">
+                <path d="M90 95 Q220 26 320 74 T550 56" stroke="rgba(248,243,232,0.22)" strokeWidth="2.5" strokeDasharray="6 6" fill="none" />
+                <path ref={endRouteRef} d="M90 95 Q220 26 320 74 T550 56" stroke="#45CAE0" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+                <g transform="translate(90,95)"><circle r="11" fill="#00B8AD" stroke="#F8F3E8" strokeWidth="2" /><text y="28" textAnchor="middle" fill="#F8F3E8" fontSize="12">{locale === 'ko' ? '01 혼몽따이' : '01 Móng Tay'}</text></g>
+                <g transform="translate(320,74)"><circle r="11" fill="#45CAE0" stroke="#F8F3E8" strokeWidth="2" /><text y="28" textAnchor="middle" fill="#F8F3E8" fontSize="12">{locale === 'ko' ? '02 혼감기' : '02 Gầm Ghì'}</text></g>
+                <g transform="translate(550,56)"><circle r="11" fill="#F58156" stroke="#F8F3E8" strokeWidth="2" /><text y="28" textAnchor="middle" fill="#F8F3E8" fontSize="12">{locale === 'ko' ? '03 혼메이룻' : '03 Mây Rút'}</text><path d="M-12 -22 C-6 -27 6 -27 14 -22 C6 -17 -6 -17 -12 -22 Z" fill="#F8F3E8" stroke="#075F76" strokeWidth="1" /></g>
+              </svg>
+              <span className="ti-eyebrow">{copy.ending.eyebrow}</span>
+              <h2>{copy.ending.title}</h2>
+              <p>{copy.ending.body}</p>
+              <div className="ti-end-actions">
+                <button type="button" className="ti-btn-primary" onClick={onReturnToMap}>
+                  <ArrowLeft size={15} />
+                  <span>{copy.ending.returnBtn}</span>
+                </button>
+                <Link to={THREE_ISLANDS_SERVICES_ROUTE} className="ti-btn-secondary" onClick={() => onExitToGateway?.()}>
+                  <span>{copy.ending.servicesBtn}</span>
+                  <ArrowUpRight size={15} />
+                </Link>
+              </div>
+              <p className="ti-end-note">{copy.ending.note}</p>
+              <div className="ti-colophon">{copy.colophon}</div>
+            </section>
+          </div>
         </div>
       </div>
+
+      {/* High-Resolution Photography Lightbox */}
+      {lightboxIdx !== null && (
+        <div className="ti-lightbox" role="dialog" aria-modal="true" aria-label={PARADISE_GALLERY[lightboxIdx][locale].cap} onClick={() => setLightboxIdx(null)}>
+          <div className="ti-lb-bar" onClick={(e) => e.stopPropagation()}>
+            <span>{String(lightboxIdx + 1).padStart(2, '0')} / {String(PARADISE_GALLERY.length).padStart(2, '0')}</span>
+            <button type="button" aria-label="Close" onClick={() => setLightboxIdx(null)}><X size={18} /></button>
+          </div>
+          <div className="ti-lb-stage" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="ti-lb-arrow is-prev" aria-label="Previous" onClick={() => setLightboxIdx((i) => (i - 1 + PARADISE_GALLERY.length) % PARADISE_GALLERY.length)}>
+              <ChevronLeft size={22} />
+            </button>
+            <img src={getPhuQuocMediaSrc(PARADISE_GALLERY[lightboxIdx].mediaKey)} alt={PARADISE_GALLERY[lightboxIdx][locale].cap} />
+            <button type="button" className="ti-lb-arrow is-next" aria-label="Next" onClick={() => setLightboxIdx((i) => (i + 1) % PARADISE_GALLERY.length)}>
+              <ChevronRight size={22} />
+            </button>
+          </div>
+          <div className="ti-lb-cap" onClick={(e) => e.stopPropagation()}>
+            <strong>{PARADISE_GALLERY[lightboxIdx][locale].cap}</strong>
+            <small>{PARADISE_GALLERY[lightboxIdx][locale].loc}</small>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

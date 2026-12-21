@@ -2,6 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PHU_QUOC_MEDIA_REGISTRY } from '../../data/media/phu-quoc.media.js';
 import {
+  GAM_GHI_DISCOVERY,
+  MAY_RUT_SPOTS,
+  MONG_TAY_SPOTS,
+  OCEAN_ACTIVITIES,
+  PARADISE_GALLERY,
+  SEA_DISHES,
+  THREE_ISLANDS_CHAPTERS,
   THREE_ISLANDS_COPY,
   THREE_ISLANDS_DATA,
   THREE_ISLANDS_SERVICES_ROUTE,
@@ -75,4 +82,38 @@ test('THREE-03: Zero fake prices, no fixed restaurant claim on Hon Gam Ghi', () 
   const mayRut = THREE_ISLANDS_DATA.find((x) => x.id === 'hon-may-rut');
   assert.match(mayRut.vi.intro, /Trong/);
   assert.match(mayRut.vi.intro, /Ngoài/);
+});
+
+test('THREE-04: V2 9 chapters, unique mosaic gallery, honest activities & food media resolve cleanly', () => {
+  assert.equal(THREE_ISLANDS_CHAPTERS.length, 9);
+  assert.equal(MONG_TAY_SPOTS.length, 4);
+  assert.equal(GAM_GHI_DISCOVERY.length, 5);
+  assert.equal(MAY_RUT_SPOTS.length, 4);
+  assert.equal(OCEAN_ACTIVITIES.length, 7);
+  assert.equal(PARADISE_GALLERY.length, 9);
+  assert.equal(SEA_DISHES.length, 6);
+
+  // Zero duplicates inside CH07 magazine mosaic
+  assert.equal(new Set(PARADISE_GALLERY.map((x) => x.mediaKey)).size, 9);
+  // Zero duplicates across the 3 islands' deep-dive spots
+  const islandSpotKeys = [
+    ...MONG_TAY_SPOTS.map((x) => x.mediaKey),
+    ...GAM_GHI_DISCOVERY.map((x) => x.mediaKey),
+    ...MAY_RUT_SPOTS.map((x) => x.mediaKey),
+  ];
+  assert.equal(new Set(islandSpotKeys).size, islandSpotKeys.length);
+
+  const allV2Keys = [
+    ...islandSpotKeys,
+    ...OCEAN_ACTIVITIES.map((x) => x.mediaKey),
+    ...PARADISE_GALLERY.map((x) => x.mediaKey),
+    ...SEA_DISHES.map((x) => x.mediaKey),
+  ];
+  for (const key of allV2Keys) {
+    assert.ok(entries[key], `Missing V2 mediaKey: ${key}`);
+  }
+
+  const v2Blob = JSON.stringify({ OCEAN_ACTIVITIES, SEA_DISHES, GAM_GHI_DISCOVERY });
+  assert.doesNotMatch(v2Blob, /\d[\d.,]*\s*(₫|VND|원|KRW|\$|USD)/i);
+  assert.match(JSON.stringify(SEA_DISHES), /không có nhà hàng cố định/i);
 });
