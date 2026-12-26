@@ -1,5 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLanguage } from '../../../../context/LanguageContext';
@@ -29,6 +29,26 @@ import './PhuQuocIslandUniverseScene.css';
 const EastIslandWorld = lazyWithRetry(() => import('./EastIslandWorld'));
 const SouthIslandWorld = lazyWithRetry(() => import('./SouthIslandWorld'));
 const ThreeIslandsWorld = lazyWithRetry(() => import('./ThreeIslandsWorld'));
+const HonThomWorld = lazyWithRetry(() => import('./HonThomWorld'));
+
+export const WORLD_HASH_BY_ID = Object.freeze({
+  'bac-dao': '#north-island',
+  'trung-tam-tay': '#west-coast',
+  'dong-dao': '#east-island',
+  'nam-dao': '#south-island',
+  'hon-thom': '#hon-thom',
+  'cum-ba-dao': '#three-islands',
+});
+
+const WORLD_BY_HASH = Object.freeze({
+  '#island-taste': { worldId: 'trung-tam-tay', section: 'culinary' },
+  '#north-island': { worldId: 'bac-dao' },
+  '#west-coast': { worldId: 'trung-tam-tay' },
+  '#east-island': { worldId: 'dong-dao' },
+  '#south-island': { worldId: 'nam-dao' },
+  '#hon-thom': { worldId: 'hon-thom' },
+  '#three-islands': { worldId: 'cum-ba-dao' },
+});
 
 const LEGACY_CLUSTER_MAP = Object.freeze({
   'hon-mong-tay': 'hon-mong-tay',
@@ -56,6 +76,7 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
   const { isKorean } = useLanguage();
   const locale = isKorean ? 'ko' : 'vi';
   const location = useLocation();
+  const navigate = useNavigate();
   const { reducedMotion } = useRenderingTier();
 
   const pinSectionRef = useRef(null);
@@ -63,7 +84,7 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
   const transitionTimerRef = useRef(null);
   const transitionTokenRef = useRef(0);
   const savedScrollYRef = useRef(null);
-  const handledTasteHashRef = useRef(false);
+  const lastAppliedHashRef = useRef('');
 
   const [revealProgress, setRevealProgress] = useState(() =>
     reducedMotion || location.hash === '#island-wonders' ? 0.62 : 0
@@ -134,7 +155,7 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
       ctx.revert();
       scheduleScrollTriggerRefresh(80);
     };
-  }, [reducedMotion]);
+  }, [location.pathname, location.search, navigate, reducedMotion]);
 
   // Clear pending timers cleanly on unmount
   useEffect(() => {
@@ -185,6 +206,13 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
       const legacyPart = LEGACY_CLUSTER_MAP[worldId];
       const resolvedWorldId = legacyPart ? 'cum-ba-dao' : worldId;
       const resolvedSection = options.section || legacyPart || 'overview';
+      const canonicalHash = WORLD_HASH_BY_ID[resolvedWorldId];
+      if (canonicalHash) {
+        lastAppliedHashRef.current = canonicalHash;
+        if (window.location.hash !== canonicalHash) {
+          navigate({ pathname: location.pathname, search: location.search, hash: canonicalHash }, { replace: true });
+        }
+      }
 
       // Snapshot exact scroll position inside the pinned map hold so Return never skips to Gateway!
       if (!isWorldLockedOpen(state.phase)) {
@@ -214,11 +242,15 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
         }, ENTER_MS);
       }
     },
-    [reducedMotion, state.phase]
+    [location.pathname, location.search, navigate, reducedMotion, state.phase]
   );
 
   const handleReturnToMap = useCallback(() => {
     clearTimer();
+    lastAppliedHashRef.current = '#island-wonders';
+    if (window.location.hash !== '#island-wonders') {
+      navigate({ pathname: location.pathname, search: location.search, hash: '#island-wonders' }, { replace: true });
+    }
     const instant = Boolean(reducedMotion);
     const nextToken = transitionTokenRef.current + 1;
     transitionTokenRef.current = nextToken;
@@ -244,7 +276,7 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
         window.requestAnimationFrame(restoreScroll);
       }, RETURN_MS);
     }
-  }, [reducedMotion]);
+  }, [location.pathname, location.search, navigate, reducedMotion]);
 
   const handleExitToGateway = useCallback(() => {
     clearTimer();
@@ -278,7 +310,7 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
         gatewayEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
       }
     });
-  }, [reducedMotion]);
+  }, [location.pathname, location.search, navigate, reducedMotion]);
 
   const handleSwitchWorld = useCallback(
     (worldId) => {
@@ -302,32 +334,42 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleClearPreview, handleReturnToMap, state.phase, worldOpen]);
 
-  // Compatibility aliases: `#island-taste` -> World 02 culinary; `#east-island` -> World 03; `#south-island` -> World 04
+  // Canonical deep-link sync across all worlds (handles direct URL, refresh, Back/Forward, no stale #three-islands!)
   useEffect(() => {
-    if (location.hash === '#island-taste') {
-      if (!handledTasteHashRef.current) {
-        handledTasteHashRef.current = true;
-        handleEnterWorld('trung-tam-tay', { section: 'culinary', instant: true });
+    const match = WORLD_BY_HASH[location.hash];
+    if (match) {
+      if (lastAppliedHashRef.current !== location.hash) {
+        lastAppliedHashRef.current = location.hash;
+        handleEnterWorld(match.worldId, { section: match.section, instant: true });
       }
-    } else if (location.hash === '#east-island') {
-      if (!handledTasteHashRef.current) {
-        handledTasteHashRef.current = true;
-        handleEnterWorld('dong-dao', { instant: true });
+    } else if (location.hash === '#island-wonders' || location.hash === '') {
+      if (lastAppliedHashRef.current && lastAppliedHashRef.current !== location.hash && isWorldLockedOpen(state.phase)) {
+        lastAppliedHashRef.current = location.hash;
+        dispatch({ type: 'RETURN_TO_MAP', instant: true });
+      } else {
+        lastAppliedHashRef.current = location.hash;
       }
-    } else if (location.hash === '#south-island') {
-      if (!handledTasteHashRef.current) {
-        handledTasteHashRef.current = true;
-        handleEnterWorld('nam-dao', { instant: true });
-      }
-    } else if (location.hash === '#three-islands') {
-      if (!handledTasteHashRef.current) {
-        handledTasteHashRef.current = true;
-        handleEnterWorld('cum-ba-dao', { instant: true });
-      }
-    } else {
-      handledTasteHashRef.current = false;
     }
-  }, [location.hash, handleEnterWorld]);
+  }, [location.hash, handleEnterWorld, state.phase]);
+
+  // Also handle native browser hashchange (e.g., Back/Forward between #three-islands <-> #hon-thom)
+  useEffect(() => {
+    const onHashChange = () => {
+      const h = window.location.hash;
+      const match = WORLD_BY_HASH[h];
+      if (match) {
+        if (lastAppliedHashRef.current !== h) {
+          lastAppliedHashRef.current = h;
+          handleEnterWorld(match.worldId, { section: match.section, instant: true });
+        }
+      } else if (isWorldLockedOpen(state.phase)) {
+        lastAppliedHashRef.current = h;
+        dispatch({ type: 'RETURN_TO_MAP', instant: true });
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [handleEnterWorld, state.phase]);
 
   const activeChapter = useMemo(
     () => PHU_QUOC_CHAPTERS.find((c) => c.id === state.activeWorldId) || null,
@@ -417,6 +459,23 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
                 phase={state.phase}
                 onReturnToMap={handleReturnToMap}
                 onSwitchWorld={handleSwitchWorld}
+                onExitToGateway={handleExitToGateway}
+              />
+            </Suspense>
+          </SectionErrorBoundary>
+        ) : activeChapter.id === 'hon-thom' ? (
+          <SectionErrorBoundary sectionId="pq-hon-thom">
+            <Suspense
+              fallback={
+                <div style={{ position: 'fixed', inset: 0, zIndex: 1200, background: '#0b2941' }}>
+                  <SmartLoadingShell locale={locale} />
+                </div>
+              }
+            >
+              <HonThomWorld
+                locale={locale}
+                phase={state.phase}
+                onReturnToMap={handleReturnToMap}
                 onExitToGateway={handleExitToGateway}
               />
             </Suspense>

@@ -130,6 +130,10 @@ const SouthIslandWorld = ({
   const trackRefs = useRef({});
   const fillRef = useRef(null);
   const markerRef = useRef(null);
+  const tasteFillRef = useRef(null);
+  const tasteTrayRef = useRef(null);
+  const tasteListRef = useRef(SOUTH_DISHES);
+  const activeDishIdxRef = useRef(0);
   const ch01PRef = useRef(0.2);
   const ch02PRef = useRef(0.2);
   const ch07PRef = useRef(0.35);
@@ -139,6 +143,8 @@ const SouthIslandWorld = ({
 
   const [activeChapter, setActiveChapter] = useState('welcome');
   const [baiSaoIdx, setBaiSaoIdx] = useState(0);
+  const [baiSaoDir, setBaiSaoDir] = useState(1);
+  const baiSaoIdxRef = useRef(0);
   const [baiKhemIdx, setBaiKhemIdx] = useState(0);
   const [cableP, setCableP] = useState(0.08);
   const [townIdx, setTownIdx] = useState(0);
@@ -146,6 +152,7 @@ const SouthIslandWorld = ({
   const [nightIdx, setNightIdx] = useState(0);
   const [dishGroup, setDishGroup] = useState('all');
   const [dishId, setDishId] = useState(SOUTH_DISHES[0].id);
+  const [dishDir, setDishDir] = useState(1);
   const [tasteRevealed, setTasteRevealed] = useState(() => reducedMotion);
   const [isCompact, setIsCompact] = useState(
     () => typeof window !== 'undefined' && window.innerWidth <= 820
@@ -263,7 +270,11 @@ const SouthIslandWorld = ({
         el.style.setProperty('--si-c2-s', (1.03 + ap * 0.08).toFixed(3));
         el.style.setProperty('--si-c2-x', `${(-ap * 3).toFixed(2)}%`);
         const idx = Math.min(BAI_SAO_THEMES.length - 1, Math.floor(ap * BAI_SAO_THEMES.length));
-        setBaiSaoIdx((prev) => (prev === idx ? prev : idx));
+        if (idx !== baiSaoIdxRef.current) {
+          setBaiSaoDir(idx > baiSaoIdxRef.current ? 1 : -1);
+          baiSaoIdxRef.current = idx;
+          setBaiSaoIdx(idx);
+        }
       });
 
       // CH03 — Bai Khem Expanding Luxury Gallery (hold final state from p=0.84..1.00)
@@ -313,8 +324,25 @@ const SouthIslandWorld = ({
         setNightIdx((prev) => (prev === idx ? prev : idx));
       });
 
-      // CH09 — Culinary Editorial Table (active tracking)
-      bind('taste', null);
+      // CH09 — Culinary Editorial Table (Scroll-driven dish switching + hold finale from p=0.88..1.00)
+      bind('taste', (p, el) => {
+        setTasteRevealed((prev) => (prev ? prev : true));
+        const list = tasteListRef.current || SOUTH_DISHES;
+        const ap = clamp01(p / 0.88);
+        if (tasteFillRef.current) {
+          tasteFillRef.current.style.transform = `scaleX(${ap.toFixed(4)})`;
+        }
+        el.style.setProperty('--si-c9-p', ap.toFixed(4));
+        if (list.length > 0) {
+          const idx = Math.min(list.length - 1, Math.floor(ap * list.length));
+          const nextDish = list[idx];
+          if (nextDish && idx !== activeDishIdxRef.current) {
+            setDishDir(idx > activeDishIdxRef.current ? 1 : -1);
+            activeDishIdxRef.current = idx;
+            setDishId(nextDish.id);
+          }
+        }
+      });
 
       // CH10 — Quiet Night Farewell Zoom-Out
       bind('farewell', (p, el) => {
@@ -370,16 +398,69 @@ const SouthIslandWorld = ({
     () => (dishGroup === 'all' ? SOUTH_DISHES : SOUTH_DISHES.filter((d) => d.group === dishGroup)),
     [dishGroup]
   );
-  const activeDish = useMemo(
-    () => filteredDishes.find((d) => d.id === dishId) || filteredDishes[0] || SOUTH_DISHES[0],
-    [dishId, filteredDishes]
-  );
+  const activeDishIdx = useMemo(() => {
+    const idx = filteredDishes.findIndex((d) => d.id === dishId);
+    return idx >= 0 ? idx : 0;
+  }, [dishId, filteredDishes]);
+  const activeDish = filteredDishes[activeDishIdx] || SOUTH_DISHES[0];
   const activeDishCopy = activeDish[locale] || activeDish.ko;
+
+  // Keep refs in sync so ScrollTrigger reads latest filtered list without rebuilding triggers
+  useEffect(() => {
+    tasteListRef.current = filteredDishes;
+    activeDishIdxRef.current = activeDishIdx;
+    // On narrow horizontal-swipe tray, keep active dish centered without moving page scroll
+    const tray = tasteTrayRef.current;
+    if (tray && tray.scrollWidth > tray.clientWidth + 4) {
+      const btn = tray.children[activeDishIdx];
+      if (btn) {
+        const targetLeft = btn.offsetLeft - (tray.clientWidth - btn.offsetWidth) / 2;
+        tray.scrollTo({ left: Math.max(0, targetLeft), behavior: reducedMotion ? 'auto' : 'smooth' });
+      }
+    }
+  }, [filteredDishes, activeDishIdx, reducedMotion]);
+
+  const selectDishByIndex = useCallback(
+    (nextIdx, list = filteredDishes, syncScroll = true) => {
+      if (!list.length) return;
+      const safeIdx = ((nextIdx % list.length) + list.length) % list.length;
+      const prevIdx = activeDishIdxRef.current;
+      if (safeIdx !== prevIdx) {
+        setDishDir(safeIdx > prevIdx ? 1 : -1);
+      }
+      activeDishIdxRef.current = safeIdx;
+      setDishId(list[safeIdx].id);
+      if (tasteFillRef.current) {
+        tasteFillRef.current.style.transform = `scaleX(${((safeIdx + 0.5) / list.length).toFixed(4)})`;
+      }
+      if (syncScroll && !reducedMotion) {
+        scrollToChapter('taste', ((safeIdx + 0.5) / list.length) * 0.88, true);
+      }
+    },
+    [filteredDishes, reducedMotion, scrollToChapter]
+  );
 
   const cablePos = quadPoint({ x: 30, y: 18 }, { x: 300, y: 54 }, { x: 570, y: 18 }, clamp01(cableP));
   const sunPos = quadPoint({ x: 24, y: 44 }, { x: 260, y: 4 }, { x: 496, y: 44 }, clamp01(sunP));
 
+  const selectBaiSao = useCallback(
+    (nextIdx) => {
+      const len = BAI_SAO_THEMES.length;
+      const safeIdx = ((nextIdx % len) + len) % len;
+      if (safeIdx !== baiSaoIdxRef.current) {
+        setBaiSaoDir(safeIdx > baiSaoIdxRef.current ? 1 : -1);
+      }
+      baiSaoIdxRef.current = safeIdx;
+      setBaiSaoIdx(safeIdx);
+      if (!reducedMotion) {
+        scrollToChapter('bai-sao', ((safeIdx + 0.5) / len) * 0.84, true);
+      }
+    },
+    [reducedMotion, scrollToChapter]
+  );
+
   const activeBaiSao = BAI_SAO_THEMES[baiSaoIdx] || BAI_SAO_THEMES[0];
+  const activeBaiSaoCopy = activeBaiSao[locale] || activeBaiSao.ko;
   const activeBaiKhem = BAI_KHEM_THEMES[baiKhemIdx] || BAI_KHEM_THEMES[0];
   const activeTown = SUNSET_TOWN_SPOTS[townIdx] || SUNSET_TOWN_SPOTS[0];
   const activeNight = NIGHT_SCENES[nightIdx] || NIGHT_SCENES[0];
@@ -484,9 +565,10 @@ const SouthIslandWorld = ({
                   <button
                     key={t.id}
                     type="button"
+                    aria-pressed={baiSaoIdx === idx}
                     className={`si-marker-btn ${baiSaoIdx === idx ? 'is-active' : ''}`}
                     style={{ left: `${t.x}%`, top: `${t.y}%` }}
-                    onClick={() => setBaiSaoIdx(idx)}
+                    onClick={() => selectBaiSao(idx)}
                   >
                     <span className="si-marker-glyph"><BaiSaoGlyph icon={t.icon} /></span>
                     <span>{t[locale].short}</span>
@@ -500,19 +582,68 @@ const SouthIslandWorld = ({
               </div>
               <div className="si-ch02-strip">
                 {BAI_SAO_THEMES.map((t, idx) => (
-                  <button key={t.id} type="button" className={`si-pill ${baiSaoIdx === idx ? 'is-active' : ''}`} onClick={() => setBaiSaoIdx(idx)}>
+                  <button
+                    key={t.id}
+                    type="button"
+                    aria-pressed={baiSaoIdx === idx}
+                    className={`si-pill ${baiSaoIdx === idx ? 'is-active' : ''}`}
+                    onClick={() => selectBaiSao(idx)}
+                  >
                     {t[locale].short}
                   </button>
                 ))}
               </div>
-              <article className="si-ch02-panel" aria-live="polite">
-                <div className="si-ch02-panel-img">
-                  <img src={getPhuQuocMediaSrc(activeBaiSao.mediaKey)} alt={activeBaiSao[locale].title} />
+              <article
+                className={`si-ch02-panel ${baiSaoDir < 0 ? 'is-dir-prev' : 'is-dir-next'}`}
+                aria-live="polite"
+              >
+                <div className="si-ch02-panel-img" key={`bs-img-${activeBaiSao.id}`}>
+                  <img src={getPhuQuocMediaSrc(activeBaiSao.mediaKey)} alt={activeBaiSaoCopy.title} />
+                  <span className="si-ch02-panel-badge">{activeBaiSaoCopy.badge}</span>
+                  <span className="si-ch02-panel-counter">
+                    {String(baiSaoIdx + 1).padStart(2, '0')} / {String(BAI_SAO_THEMES.length).padStart(2, '0')}
+                  </span>
                 </div>
-                <div className="si-ch02-panel-body">
-                  <h3>{activeBaiSao[locale].title}</h3>
-                  <p>{activeBaiSao[locale].desc}</p>
-                  <div className="si-ch02-panel-tip">{activeBaiSao[locale].tip}</div>
+                <div className="si-ch02-panel-body" key={`bs-body-${activeBaiSao.id}`}>
+                  <h3>{activeBaiSaoCopy.title}</h3>
+                  <p>{activeBaiSaoCopy.desc}</p>
+                  <div className="si-ch02-meta">
+                    <div>
+                      <small>{locale === 'ko' ? '추천 시간' : 'Khung giờ đẹp'}</small>
+                      <strong>{activeBaiSaoCopy.bestTime}</strong>
+                    </div>
+                    <div>
+                      <small>{locale === 'ko' ? '추천 대상' : 'Phù hợp'}</small>
+                      <strong>{activeBaiSaoCopy.bestFor}</strong>
+                    </div>
+                  </div>
+                  {activeBaiSaoCopy.highlights?.length ? (
+                    <ul className="si-ch02-highlights">
+                      {activeBaiSaoCopy.highlights.map((item, i) => (
+                        <li key={item} style={{ '--i': i }}>{item}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  <div className="si-ch02-panel-tip">{activeBaiSaoCopy.tip}</div>
+                  <div className="si-ch02-panel-footer">
+                    <span className="si-ch02-season">{activeBaiSaoCopy.season}</span>
+                    <div className="si-ch02-nav">
+                      <button
+                        type="button"
+                        aria-label={locale === 'ko' ? '이전 테마' : 'Điểm trước'}
+                        onClick={() => selectBaiSao(baiSaoIdx - 1)}
+                      >
+                        ←
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={locale === 'ko' ? '다음 테마' : 'Điểm tiếp'}
+                        onClick={() => selectBaiSao(baiSaoIdx + 1)}
+                      >
+                        →
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </article>
             </section>
@@ -856,105 +987,115 @@ const SouthIslandWorld = ({
             </section>
           </div>
 
-          {/* ═══ CH09 — TASTE OF THE SOUTH (Full-Content Editorial Stage + Reveal Animations) ═══ */}
-          <section
-            ref={registerTrack('taste')}
-            className={`si-ch09${tasteRevealed ? ' is-revealed' : ''}`}
-            data-si-chapter="taste"
-          >
-            <div className="si-ch09-head">
-              <span className="si-eyebrow">{copy.ch09.eyebrow}</span>
-              <h2>{copy.ch09.title}</h2>
-              <p>{copy.ch09.lead}</p>
-            </div>
-            <div className="si-dish-filters" role="tablist">
-              {SOUTH_DISH_GROUPS.map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={dishGroup === g.id}
-                  className={`si-filter-btn ${dishGroup === g.id ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setDishGroup(g.id);
-                    const nextList = g.id === 'all' ? SOUTH_DISHES : SOUTH_DISHES.filter((d) => d.group === g.id);
-                    if (nextList.length) setDishId(nextList[0].id);
-                  }}
-                >
-                  {g[locale]}
-                </button>
-              ))}
-            </div>
-            <div className="si-dining-grid">
-              <article className="si-plate-focus" aria-live="polite">
-                <div className="si-plate-img" key={`img-${activeDish.id}`}>
-                  <img src={getPhuQuocMediaSrc(activeDish.mediaKey)} alt={activeDishCopy.name} />
-                  <span className="si-plate-origin">{activeDishCopy.origin}</span>
-                </div>
-                <div className="si-plate-body" key={`body-${activeDish.id}`}>
-                  <div className="si-plate-head">
-                    <div>
-                      <h3>{activeDishCopy.name}</h3>
-                      {activeDishCopy.viName && activeDishCopy.viName !== activeDishCopy.name ? (
-                        <span className="si-plate-sub">{activeDishCopy.viName}</span>
-                      ) : null}
-                    </div>
-                    <span className="si-plate-counter">
-                      {String(Math.max(0, filteredDishes.findIndex((d) => d.id === activeDish.id)) + 1).padStart(2, '0')}
-                      {' / '}
-                      {String(filteredDishes.length).padStart(2, '0')}
-                    </span>
-                  </div>
-                  <dl className="si-plate-dl">
-                    <div style={{ '--i': 0 }}><dt>{copy.ch09.labels.ingredients}</dt><dd>{activeDishCopy.ingredients}</dd></div>
-                    <div style={{ '--i': 1 }}><dt>{copy.ch09.labels.flavor}</dt><dd>{activeDishCopy.flavor}</dd></div>
-                    <div style={{ '--i': 2 }}><dt>{copy.ch09.labels.method}</dt><dd>{activeDishCopy.method}</dd></div>
-                    <div style={{ '--i': 3 }}><dt>{copy.ch09.labels.enjoy}</dt><dd>{activeDishCopy.enjoy}</dd></div>
-                    <div style={{ '--i': 4 }}><dt>{copy.ch09.labels.krNote}</dt><dd>{activeDishCopy.krNote}</dd></div>
-                    <div style={{ '--i': 5 }}><dt>{copy.ch09.labels.allergy}</dt><dd>{activeDishCopy.allergy}</dd></div>
-                  </dl>
-                  <div className="si-plate-nav">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const i = filteredDishes.findIndex((d) => d.id === activeDish.id);
-                        setDishId(filteredDishes[(i - 1 + filteredDishes.length) % filteredDishes.length].id);
-                      }}
-                    >
-                      ← {locale === 'ko' ? '이전' : 'Trước'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const i = filteredDishes.findIndex((d) => d.id === activeDish.id);
-                        setDishId(filteredDishes[(i + 1) % filteredDishes.length].id);
-                      }}
-                    >
-                      {locale === 'ko' ? '다음' : 'Tiếp'} →
-                    </button>
-                  </div>
-                </div>
-              </article>
-
-              <div className="si-dish-tray" key={`tray-${dishGroup}`}>
-                {filteredDishes.map((d, idx) => (
+          {/* ═══ CH09 — TASTE OF THE SOUTH (Pinned Scroll-Driven Dish Showcase + Hold Finale) ═══ */}
+          <div ref={registerTrack('taste')} className="si-track si-track-ch09" data-si-chapter="taste">
+            <section className={`si-sticky si-ch09${tasteRevealed ? ' is-revealed' : ''}`}>
+              <div className="si-ch09-head">
+                <span className="si-eyebrow">{copy.ch09.eyebrow}</span>
+                <h2>{copy.ch09.title}</h2>
+                <p>{copy.ch09.lead}</p>
+              </div>
+              <div className="si-dish-filters" role="tablist">
+                {SOUTH_DISH_GROUPS.map((g) => (
                   <button
-                    key={d.id}
+                    key={g.id}
                     type="button"
-                    style={{ '--i': idx }}
-                    className={`si-tray-item ${activeDish.id === d.id ? 'is-active' : ''}`}
-                    onClick={() => setDishId(d.id)}
+                    role="tab"
+                    aria-selected={dishGroup === g.id}
+                    className={`si-filter-btn ${dishGroup === g.id ? 'is-active' : ''}`}
+                    onClick={() => {
+                      const nextList = g.id === 'all' ? SOUTH_DISHES : SOUTH_DISHES.filter((d) => d.group === g.id);
+                      setDishGroup(g.id);
+                      tasteListRef.current = nextList;
+                      if (nextList.length) {
+                        selectDishByIndex(0, nextList, true);
+                      }
+                    }}
                   >
-                    <img src={getPhuQuocMediaSrc(d.mediaKey)} alt={d[locale].name} decoding="async" />
-                    <div>
-                      <small>{d[locale].origin}</small>
-                      <strong>{d[locale].name}</strong>
-                    </div>
+                    {g[locale]}
                   </button>
                 ))}
               </div>
-            </div>
-          </section>
+              <div className="si-taste-progress-wrap" aria-hidden="true">
+                <div className="si-taste-progress-rail">
+                  <div
+                    ref={tasteFillRef}
+                    className="si-taste-progress-fill"
+                    style={{ transform: `scaleX(${((activeDishIdx + 0.5) / Math.max(1, filteredDishes.length)).toFixed(4)})` }}
+                  />
+                </div>
+                <span className="si-taste-scroll-hint">
+                  {locale === 'ko' ? '스크롤하거나 아래 요리를 눌러 이동' : 'Cuộn xuống hoặc chạm từng món để chuyển'}
+                </span>
+              </div>
+              <div className="si-dining-grid">
+                <article
+                  className={`si-plate-focus ${dishDir < 0 ? 'is-dir-prev' : 'is-dir-next'}`}
+                  aria-live="polite"
+                >
+                  <div className="si-plate-img" key={`img-${activeDish.id}`}>
+                    <img src={getPhuQuocMediaSrc(activeDish.mediaKey)} alt={activeDishCopy.name} />
+                    <span className="si-plate-origin">{activeDishCopy.origin}</span>
+                  </div>
+                  <div className="si-plate-body" key={`body-${activeDish.id}`}>
+                    <div className="si-plate-head">
+                      <div>
+                        <h3>{activeDishCopy.name}</h3>
+                        {activeDishCopy.viName && activeDishCopy.viName !== activeDishCopy.name ? (
+                          <span className="si-plate-sub">{activeDishCopy.viName}</span>
+                        ) : null}
+                      </div>
+                      <span className="si-plate-counter">
+                        {String(activeDishIdx + 1).padStart(2, '0')}
+                        {' / '}
+                        {String(filteredDishes.length).padStart(2, '0')}
+                      </span>
+                    </div>
+                    <dl className="si-plate-dl">
+                      <div style={{ '--i': 0 }}><dt>{copy.ch09.labels.ingredients}</dt><dd>{activeDishCopy.ingredients}</dd></div>
+                      <div style={{ '--i': 1 }}><dt>{copy.ch09.labels.flavor}</dt><dd>{activeDishCopy.flavor}</dd></div>
+                      <div style={{ '--i': 2 }}><dt>{copy.ch09.labels.method}</dt><dd>{activeDishCopy.method}</dd></div>
+                      <div style={{ '--i': 3 }}><dt>{copy.ch09.labels.enjoy}</dt><dd>{activeDishCopy.enjoy}</dd></div>
+                      <div style={{ '--i': 4 }}><dt>{copy.ch09.labels.krNote}</dt><dd>{activeDishCopy.krNote}</dd></div>
+                      <div style={{ '--i': 5 }}><dt>{copy.ch09.labels.allergy}</dt><dd>{activeDishCopy.allergy}</dd></div>
+                    </dl>
+                    <div className="si-plate-nav">
+                      <button
+                        type="button"
+                        onClick={() => selectDishByIndex(activeDishIdx - 1, filteredDishes, true)}
+                      >
+                        ← {locale === 'ko' ? '이전' : 'Trước'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => selectDishByIndex(activeDishIdx + 1, filteredDishes, true)}
+                      >
+                        {locale === 'ko' ? '다음' : 'Tiếp'} →
+                      </button>
+                    </div>
+                  </div>
+                </article>
+
+                <div ref={tasteTrayRef} className="si-dish-tray" key={`tray-${dishGroup}`}>
+                  {filteredDishes.map((d, idx) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      style={{ '--i': idx }}
+                      className={`si-tray-item ${activeDish.id === d.id ? 'is-active' : ''}`}
+                      onClick={() => selectDishByIndex(idx, filteredDishes, true)}
+                    >
+                      <img src={getPhuQuocMediaSrc(d.mediaKey)} alt={d[locale].name} decoding="async" />
+                      <div>
+                        <small>{d[locale].origin}</small>
+                        <strong>{d[locale].name}</strong>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </div>
 
           {/* ═══ CH10 — THE NIGHT TO REMEMBER (Starlight Return to Map) ═══ */}
           <div ref={registerTrack('farewell')} className="si-track si-track-ch10" data-si-chapter="farewell">

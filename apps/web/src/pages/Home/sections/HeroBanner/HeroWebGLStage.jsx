@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import {
   acquireWebGLSlot,
+  computeOptimalCanvasSize,
   createManagedRafLoop,
   getRenderingState,
   releaseWebGLSlot,
@@ -153,7 +154,10 @@ const HeroWebGLStage = ({
   mouseRef,
   isHeroVisible,
   prefersReducedMotion,
+  savedProgressRef,
   onReadyChange,
+  onFailover,
+  onRestored,
 }) => {
   const canvasRef = useRef(null);
   const [webglReady, setWebglReady] = useState(false);
@@ -218,15 +222,17 @@ const HeroWebGLStage = ({
     });
   };
 
-  // Initialize ONE WebGLRenderer on HIGH-tier desktop when reduced-motion is off
+  // Initialize ONE WebGLRenderer when Universal Renderer Contract selects WebGL
   useEffect(() => {
     const canvas = canvasRef.current;
     const rendering = getRenderingState();
     if (!canvas || prefersReducedMotion || !rendering.canUseWebGL || typeof window === 'undefined') {
       return undefined;
     }
-    if (window.innerWidth < 768) return undefined;
-    if (!acquireWebGLSlot('home-hero-webgl')) return undefined;
+    if (!acquireWebGLSlot('home-hero-webgl')) {
+      onFailover?.('creation-failed', { activeIndex, progress: 1, zoom: 1 });
+      return undefined;
+    }
 
     const st = stateRef.current;
     st.disposed = false;
@@ -242,7 +248,8 @@ const HeroWebGLStage = ({
       });
     } catch {
       releaseWebGLSlot('home-hero-webgl');
-      return undefined; // Graceful fallback when WebGL is unavailable
+      onFailover?.('creation-failed', { activeIndex, progress: 1, zoom: 1 });
+      return undefined; // Seamless failover to Canvas 2D Universal Renderer
     }
 
     const dpr = Math.min(window.devicePixelRatio || 1, rendering.maxDpr || 1.5);
@@ -251,9 +258,17 @@ const HeroWebGLStage = ({
 
     const handleContextLost = (e) => {
       e.preventDefault();
+      const u = st.material?.uniforms;
+      const snapshot = {
+        activeIndex: st.currentIndex >= 0 ? st.currentIndex : activeIndex,
+        progress: u?.uProgress?.value ?? 1,
+        zoom: u?.uZoom?.value ?? 1,
+      };
       setWebglReady(false);
+      onFailover?.('context-lost', snapshot);
     };
     const handleContextRestored = () => {
+      onRestored?.();
       if (!st.disposed && isDestinationSlide) {
         setWebglReady(true);
       }
@@ -304,6 +319,14 @@ const HeroWebGLStage = ({
       if (!canvas.parentElement || st.disposed) return;
       const rect = canvas.parentElement.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
+        const sized = computeOptimalCanvasSize(rect.width, rect.height, {
+          maxDpr: rendering.maxDpr || 1.5,
+          maxPixels: 3_100_000,
+          maxSide: 2560,
+          minWidth: 320,
+          minHeight: 200,
+        });
+        renderer.setPixelRatio(sized.dpr);
         renderer.setSize(rect.width, rect.height, false);
         material.uniforms.uResolution.value.set(rect.width, rect.height);
       }
@@ -394,11 +417,18 @@ const HeroWebGLStage = ({
         u.uProgress.value = 1;
       }
 
+      // Restore saved zoom if recovering from failover on same slide
+      const saved = savedProgressRef?.current;
+      const startZoom =
+        saved && saved.activeIndex === activeIndex && typeof saved.zoom === 'number'
+          ? Math.min(1.055, Math.max(1.0, saved.zoom))
+          : 1.0;
+
       // Slow cinematic Ken Burns zoom inside WebGL shader (1.00 -> 1.055)
-      u.uZoom.value = 1.0;
+      u.uZoom.value = startZoom;
       st.zoomTween = gsap.to(u.uZoom, {
         value: 1.055,
-        duration: 9.5,
+        duration: Math.max(0.5, 9.5 * (1 - (startZoom - 1) / 0.055)),
         ease: 'none',
       });
 
@@ -445,6 +475,7 @@ const HeroWebGLStage = ({
   return (
     <div
       className={`hero-webgl-stage ${webglReady && isDestinationSlide ? 'is-active' : ''}`}
+      data-renderer="webgl"
       aria-hidden="true"
     >
       <canvas ref={canvasRef} className="hero-webgl-canvas" />

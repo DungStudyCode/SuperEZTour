@@ -968,8 +968,8 @@ export const TRAVEL_THEMES = [
     ],
     ctaVi: 'Yêu cầu tư vấn tour Golf riêng',
     ctaKr: '골프 맞춤 여행 상담 요청',
-    placeholderVi: 'Ví dụ: 2 vòng 18 hố, tee-time sáng khoảng 8:00, resort 5 sao gần sân...',
-    placeholderKr: '예: 18홀 2회 라운딩 희망, 오전 8시경 티타임, 골프장 인접 5성급 리조트...'
+    placeholderVi: 'Ví dụ: 2 vòng 18 hố, tee-time sáng khoảng 08:00, resort 5 sao gần sân...',
+    placeholderKr: '예: 18홀 2회 라운딩 희망, 08:00경 티타임, 골프장 인접 5성급 리조트...'
   },
 ];
 

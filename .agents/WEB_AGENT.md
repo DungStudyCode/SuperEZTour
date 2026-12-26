@@ -1,5 +1,7 @@
 # WEB_AGENT
 
+Với giao diện, áp dụng [quy trình UI/UX và kiểm tra trực quan](../AGENTS.md#uiux-và-kiểm-tra-trực-quan) cho cả Customer và Admin.
+
 Sở hữu **Full-stack Development Ownership** theo chỉ đạo Product Owner (2026-12-06) và thiết kế/phê duyệt kỹ thuật của `WEB_LEAD`: Customer (`apps/web/`), Admin (`apps/admin/`), Backend/API (`apps/api/`), Database, Schema, Business Logic, Shared Commerce, `packages/contracts/` và System Integration. Đọc [AGENTS](../AGENTS.md), [registry](ACTIVE_TASKS.md) và [handoff](HANDOFF.md) trước khi ghi. Không cần `ADMIN_LEAD` phê duyệt từng thay đổi kỹ thuật trong phạm vi nghiệp vụ đã duyệt. Chỉ phối hợp trực tiếp với `ADMIN_AGENT` khi xung đột active file ownership, migration, release candidate hoặc hạ tầng của `DATA-UNIFICATION-01`.
 
 ## Nạp context theo việc

@@ -29,6 +29,7 @@ import type {MediaAsset} from './media/types';
 import './daily-tour/dailyTourAdmin.css';
 import './honeymoonAdmin.css';
 
+import {textItems,appendText} from './ProductReuse';
 type Data=Record<string,any>;
 const root='/catalog/honeymoon',home='/products/honeymoon';
 const media=(id:string)=>'/api/v1/admin/catalog/media/'+id;
@@ -57,6 +58,7 @@ function overviewForApi(value:string,original?:string){
 
 export function HoneymoonEditor({id}:{id?:string}){
  const panels=useActivityPanels();
+ const [targetDays,setTargetDays]=useState('');
  const [day,setDay]=useState(0),[editing,editPhoto]=useState(''),[zoom,showPhoto]=useState('');
  const [expanded,expand]=useState(-1);
  const rowIds=useRef<Record<string,string[]>>({});
@@ -320,6 +322,14 @@ export function HoneymoonEditor({id}:{id?:string}){
    setDay(order.includes(-1)?order.indexOf(-1):order.includes(day)?order.indexOf(day):Math.min(day,Math.max(0,next.length-1)));
    update('days',next);
  }
+ function buildDays(){
+   const target=Number(targetDays);
+   if(!Number.isInteger(target)||target<=d.days.length||target>30)return;
+   const extra=Array.from({length:target-d.days.length},()=>({title:pair(),summary:pair(),activities:[],images:[]}));
+   setDay(d.days.length);
+   update('days',[...d.days,...extra]);
+   setTargetDays('');
+ }
  function addDay(copy=false){
    const order=d.days.map((_:Data,i:number)=>i);
    order.splice(copy?day+1:order.length,0,-1);
@@ -362,7 +372,9 @@ export function HoneymoonEditor({id}:{id?:string}){
  const completion=Math.round(100*steps.filter(i=>!warnings.includes(i)).length/steps.length);
 
  return <MediaScope.Provider value={{destination:d.destination,category:'honeymoon',ids:d.gallery.map((x:Data)=>x.id)}}><div className="daily-admin hm-admin">
- <ProductEditorHeader issues={invalid} openIssue={openIssue} draftValues={record.legacy?undefined:{document:record.document,productTier:record.productTier}} restoreDraft={raw=>{
+ <ProductEditorHeader searchName={d.name.vi||d.name.ko} reuse={{items:textItems(d),append:items=>{
+   setRecord(prev=>({...prev,document:appendText(prev.document,items)}));edit(true)
+ }}} issues={invalid} openIssue={openIssue} draftValues={record.legacy?undefined:{document:record.document,productTier:record.productTier}} restoreDraft={raw=>{
       const values=JSON.parse(raw);
       setRecord({...record,document:values.document,productTier:values.productTier});edit(true)
     }} saving={busy} saveError={error}
@@ -373,7 +385,7 @@ export function HoneymoonEditor({id}:{id?:string}){
   onAction={a=>void save(a==='hide'?'unpublished':'published',a==='hide'||a==='pause'?'closed':paid?'open':'inquiry')}/>
  {record.legacy&&<p className="da-notice">{t('Gói hiện có. Lưu để thay nội dung và album bằng gói Honeymoon mới trên cùng đường dẫn.','기존 상품입니다. 저장하면 같은 주소의 상품 내용과 앨범이 교체됩니다.')}</p>}{!!error&&<ErrorMessage error={error}/>}{notice&&<p role="status" className="da-notice">{notice}</p>}
  <div className="pe-layout">
- <ProductEditorNavigation customer={{name:d.name,summary:d.summary,cover:d.coverId&&media(d.coverId),detail:duration,
+ <ProductEditorNavigation customer={{category:'honeymoon',record,days:d.days.map((x:Data)=>({title:x.title,activities:x.activities.map((a:Data)=>({title:a.title,time:a.time}))})),name:d.name,summary:d.summary,cover:d.coverId&&media(d.coverId),detail:duration,
    price:d.quoteOnly?undefined:currency=>minimum(currency)}} labels={order.map(i=>tabs[i])} active={order.indexOf(tab)} select={i=>change(order[i])} warnings={warnings.map(i=>order.indexOf(i))}/>
  <fieldset className="daily-panel" disabled={busy}><h2>{tabs[tab]}</h2>
  {tab===8&&<>
@@ -469,7 +481,11 @@ export function HoneymoonEditor({id}:{id?:string}){
  {d.stays.map((s:Data,i:number)=><label key={s.key}>{display(s.label)}<select value={s.services?.[x.upgradeKey]||'extra'} onChange={e=>update('stays.'+i+'.services',{...s.services,[x.upgradeKey]:e.target.value})}>
  <option value="included">{t('Đã bao gồm','포함')}</option><option value="extra">{t('Mua thêm','추가 구매')}</option><option value="unavailable">{t('Không áp dụng','이용 불가')}</option></select></label>)}</>}</>}</>)}
  {tab===3&&<div className="he-program">
-  <aside><div className="he-tools"><strong>{duration}</strong><button disabled={d.days.length>=30} onClick={()=>addDay()}><Plus/>{t('Thêm ngày','일차 추가')}</button></div>
+  <aside>{d.days.length<30&&<div className="stack">
+      <label>{t('Tổng số ngày','총 일수')}<input type="number" min={d.days.length+1} max={30} value={targetDays} onChange={e=>setTargetDays(e.target.value)}/></label>
+      <button type="button" disabled={busy||!Number.isInteger(Number(targetDays))||Number(targetDays)<=d.days.length||Number(targetDays)>30} onClick={buildDays}>
+       {t('Tạo các ngày còn thiếu','부족한 일차 추가')}</button>
+     </div>}<div className="he-tools"><strong>{duration}</strong><button disabled={d.days.length>=30} onClick={()=>addDay()}><Plus/>{t('Thêm ngày','일차 추가')}</button></div>
     {d.days.map((dayData:Data,i:number)=>{
       const done=dayData.activities.filter((x:Data)=>!missing(x.title)&&!missing(x.description)).length;
       const complete=done>0&&done===dayData.activities.length&&!missing(dayData.title)&&!missing(dayData.summary);

@@ -83,14 +83,14 @@ function resolveViewportMode() {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return 'desktop';
   }
-  if (
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    window.matchMedia('(max-width: 767px)').matches ||
-    window.matchMedia('(max-height: 619px)').matches
-  ) {
+  // WEB-PERF-08: ONLY prefers-reduced-motion enters static flow; mobile & tablet run full responsive pinned choreography
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     return 'flow';
   }
-  if (window.matchMedia('(max-width: 1024px)').matches) {
+  if (
+    window.matchMedia('(max-width: 1024px)').matches ||
+    window.matchMedia('(max-height: 520px)').matches
+  ) {
     return 'tablet';
   }
   return 'desktop';
@@ -165,9 +165,8 @@ const SignatureNatureLandscapes = ({ natureData = DA_NANG_NATURE_DATA }) => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
     const queries = [
       window.matchMedia('(prefers-reduced-motion: reduce)'),
-      window.matchMedia('(max-width: 767px)'),
       window.matchMedia('(max-width: 1024px)'),
-      window.matchMedia('(max-height: 619px)'),
+      window.matchMedia('(max-height: 520px)'),
     ];
     const onChange = () => setViewportMode(resolveViewportMode());
     queries.forEach((mq) => mq.addEventListener?.('change', onChange));

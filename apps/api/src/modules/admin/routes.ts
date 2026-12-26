@@ -425,10 +425,10 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
         return inside(request,actor!,true,(db,current)=>
           updateApprovedCatalogPreview(db,id(request),current.id,request.body));
       },productBytes.copy);
-    route('POST','/catalog/tours/:productId/duplicate','admin',{params:productParams,body:revisionSchema},{201:recordSchema},
+    route('POST','/catalog/tours/:productId/duplicate','admin',{params:productParams,body:{...revisionSchema,properties:{...revisionSchema.properties,pricing:{type:'boolean'},itinerary:{type:'boolean'},content:{type:'boolean'}}}},{201:recordSchema},
       async(request,reply,actor)=>{
-        const {revision}=request.body as {revision:number};
-        const draft=await inside(request,actor!,true,(db,current)=>duplicatePrivateTour(db,current.id,id(request),revision));
+        const {revision,...options}=request.body as {revision:number;pricing?:boolean;itinerary?:boolean;content?:boolean};
+        const draft=await inside(request,actor!,true,(db,current)=>duplicatePrivateTour(db,current.id,id(request),revision,options));
         return reply.code(201).send(draft);
       });
     route('POST','/catalog/accommodation/:productId/sales','admin',{params:productParams,body:tourSalesSchema},{200:recordSchema},

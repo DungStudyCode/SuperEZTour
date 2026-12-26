@@ -34,6 +34,12 @@ clearLegacyCurrencyPreference();
 const preferenceKey='superez.marketCurrency.v1';
 let preference=null;
 try{const saved=globalThis.localStorage?.getItem(preferenceKey);if(['KRW','VND'].includes(saved))preference=saved}catch{}
+// Editor links open in a dedicated tab. Initial display choices stay in memory.
+const location=globalThis.location;
+const params=new URLSearchParams(location?.search);
+const fromEditor=params.get('view')==='editor'&&/^\/marketplace\/(products|admin-preview)\//.test(location?.pathname??'');
+export const editorLanguage=fromEditor&&['vi','ko'].includes(params.get('lang'))?params.get('lang'):null;
+if(fromEditor&&['KRW','VND'].includes(params.get('currency')))preference=params.get('currency');
 export function getLocaleCurrency(locale){return locale==='ko'?'KRW':'VND'}
 export function displayCurrency(locale){return preference??getLocaleCurrency(locale)}
 export function selectCurrency(next){

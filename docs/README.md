@@ -13,6 +13,10 @@
 
 ## Báo cáo triển khai
 
+- [MEDIA-LIBRARY · Thư viện Media dùng chung](reports/shared/MEDIA-LIBRARY_SHARED_REPORT.md)
+- [COMMERCE-DUAL · Quản lý giá VND/KRW](reports/shared/COMMERCE-DUAL_VND-KRW_REPORT.md)
+
+- [ADMIN-PRODUCT-DELETE · Vòng đời sản phẩm](reports/admin/ADMIN-PRODUCT-DELETE_LIFECYCLE_REPORT.md)
 - [HONEYMOON-01 · Customer và Admin](reports/shared/HONEYMOON-01_CUSTOMER-ADMIN_REPORT.md)
 - [DAILY-TOUR-01 · Quản lý sản phẩm Daily Tour](reports/shared/DAILY-TOUR-01_FULL-PRODUCT-MANAGEMENT_REPORT.md)
 
@@ -81,3 +85,21 @@
 - [WEB-UX-12 (PA4) Screen 04 Signature Nature & Landscapes](reports/web/WEB-UX-12_SIGNATURE-NATURE-LANDSCAPES_REPORT.md).
 - [WEB-UX-13 (PA4 · Scene 01) Screen 05 Iconic Attractions — Above the Clouds](reports/web/WEB-UX-13_ICONIC-ATTRACTIONS_REPORT.md).
 - [WEB-ASSET-01 Centralized Destination Media & Project Image Cleanup](reports/web/WEB-ASSET-01_DESTINATION-MEDIA-CLEANUP_REPORT.md).
+- [WEB-PERF-01 Global Performance Baseline & Optimization Architecture](reports/web/WEB-PERF-01_GLOBAL-PERFORMANCE-BASELINE_REPORT.md).
+- [WEB-PERF-02 Shared Smart Loading & Critical Path Optimization](reports/web/WEB-PERF-02_SMART-LOADING-CRITICAL-PATH_REPORT.md).
+- [WEB-PERF-03 Progressive Rendering, Media Optimization & Resource Lifecycle](reports/web/WEB-PERF-03_PROGRESSIVE-MEDIA-LIFECYCLE_REPORT.md).
+- [WEB-PERF-04 Global Performance Hardening & Final QA](reports/web/WEB-PERF-04_GLOBAL-HARDENING-FINAL-QA_REPORT.md).
+- [WEB-PERF-06 Global Website Animation & Cross-Device Parity Audit](reports/web/WEB-PERF-06_GLOBAL_WEBSITE_ANIMATION_AUDIT_REPORT.md).
+- [WEB-PERF-07 Large Desktop, Ultrawide & Cross-Device Animation Parity](reports/web/WEB-PERF-07_LARGE-DESKTOP-ULTRAWIDE-ANIMATION-PARITY_REPORT.md).
+- [WEB-PERF-08 Universal Responsive Cinematic Experience](reports/web/WEB-PERF-08_UNIVERSAL_RESPONSIVE_CINEMATIC_REPORT.md).
+- [WEB-PERF-09 Universal Renderer System (All Devices — All Effects)](reports/web/WEB-PERF-09_UNIVERSAL_RENDERER_SYSTEM_REPORT.md).
+- [WEB-PERF-10 Universal Touch & Input Interaction Parity](reports/web/WEB-PERF-10_UNIVERSAL_TOUCH_INPUT_PARITY_REPORT.md).
+- [WEB-PERF-11 Global Verification & Permanent Governance](reports/web/WEB-PERF-11_GLOBAL_VERIFICATION_AND_GOVERNANCE_REPORT.md).
+- [WEB-PERF-11-FINAL Acceptance Closure Report](reports/web/WEB-PERF-11_FINAL_ACCEPTANCE_REPORT.md).
+- [WEB-PQ-01 Phu Quoc Signature Island Journey · SC01 Arrival in Paradise](reports/web/WEB-PQ-01_PHU-QUOC-ARRIVAL-IN-PARADISE_REPORT.md).
+- [WEB-PQ-02 Phu Quoc Signature Island Journey · SC02 The Pearl Island (Signature Island Postcards)](reports/web/WEB-PQ-02_PHU-QUOC-PEARL-ISLAND-POSTCARDS_REPORT.md).
+- [WEB-PQ-03 Phu Quoc Signature Island Journey · SC03 Signature Tropical Climate (Your Perfect Season)](reports/web/WEB-PQ-03_PHU-QUOC-SIGNATURE-TROPICAL-CLIMATE_REPORT.md).
+- [WEB-PQ-04 Phu Quoc Signature Island Journey · SC04 Into the Blue (Immersive Underwater Descent)](reports/web/WEB-PQ-04_PHU-QUOC-INTO-THE-BLUE_REPORT.md).
+- [WEB-PQ-05 Phu Quoc Signature Island Journey · SC05 Island Wonders (The Island Expedition)](reports/web/WEB-PQ-05_PHU-QUOC-ISLAND-WONDERS_REPORT.md).
+- [WEB-PQ-06 Phu Quoc Signature Island Journey · SC06 Taste of the Island (From Ocean to Table)](reports/web/WEB-PQ-06_PHU-QUOC-TASTE-OF-THE-ISLAND_REPORT.md).
+- [WEB-PQ-GATEWAY Phu Quoc Signature Island Journey · Commerce Gateway (Your Island, Your Journey)](reports/web/WEB-PQ-GATEWAY_PHU-QUOC-COMMERCE-GATEWAY_REPORT.md).

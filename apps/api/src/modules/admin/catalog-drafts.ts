@@ -401,22 +401,27 @@ export async function startPrivateTour(db:PoolClient,actor:string,input:TourStar
     destination:input.destination,nameVi:input.locale==='vi'?name:null,nameKo:input.locale==='ko'?name:null,
     summaryVi:null,summaryKo:null,serviceFormat:input.format,durationMinutes:minutes},id);
 }
-export async function duplicatePrivateTour(db:PoolClient,actor:string,sourceId:string,revision:number){
+export async function duplicatePrivateTour(db:PoolClient,actor:string,sourceId:string,revision:number,
+  options:{pricing?:boolean;itinerary?:boolean;content?:boolean}={}){
+  const {pricing=true,itinerary=true,content=true}=options;
   const id=randomUUID();
   const {rows:[row]}=await db.query<Row>(`INSERT INTO superez_catalog.products
     (id,category_id,slug,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,overview_ko,overview_vi,
       service_format,duration_minutes,duration_nights,service_mode,cover_url,cover_alt_ko,cover_alt_vi,price_mode,price_amount,price_unit,price_group_size,price_currency,includes_hoi_an)
     SELECT $3,category_id,$4,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,overview_ko,overview_vi,
-      service_format,duration_minutes,duration_nights,service_mode,cover_url,cover_alt_ko,cover_alt_vi,price_mode,price_amount,price_unit,price_group_size,price_currency,includes_hoi_an
+      service_format,duration_minutes,duration_nights,service_mode,cover_url,cover_alt_ko,cover_alt_vi,
+      CASE WHEN $5 THEN price_mode ELSE 'quote-only' END,
+      CASE WHEN $5 THEN price_amount END,CASE WHEN $5 THEN price_unit END,
+      CASE WHEN $5 THEN price_group_size END,price_currency,includes_hoi_an
     FROM superez_catalog.products WHERE id=$1 AND revision=$2 AND category_id='private-tours' AND ${editable}
-    RETURNING ${columns}`,[sourceId,revision,id,'tour-'+id]);
+    RETURNING ${columns}`,[sourceId,revision,id,'tour-'+id,pricing]);
   if(!row)throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
 
   const ids=[sourceId,id];
   await db.query(`INSERT INTO superez_catalog.product_content
     (id,product_id,kind,heading_ko,heading_vi,body_ko,body_vi,position)
     SELECT gen_random_uuid(),$2,kind,heading_ko,heading_vi,body_ko,body_vi,position
-    FROM superez_catalog.product_content WHERE product_id=$1`,ids);
+    FROM superez_catalog.product_content WHERE product_id=$1 AND CASE WHEN kind='section' THEN $3::boolean ELSE $4::boolean END`,[...ids,itinerary,content]);
   await db.query(`INSERT INTO superez_catalog.product_media
     (id,product_id,kind,url,alt_ko,alt_vi,position,caption_ko,caption_vi,asset_id)
     SELECT gen_random_uuid(),$2,kind,url,alt_ko,alt_vi,position,caption_ko,caption_vi,asset_id
@@ -425,9 +430,9 @@ export async function duplicatePrivateTour(db:PoolClient,actor:string,sourceId:s
     SELECT $2,style FROM superez_catalog.product_styles WHERE product_id=$1`,ids);
   await db.query(`INSERT INTO superez_catalog.product_destinations(product_id,destination_id)
     SELECT $2,destination_id FROM superez_catalog.product_destinations WHERE product_id=$1`,ids);
-  await db.query(`INSERT INTO superez_catalog.private_tour_pricing(product_id,currency,configuration)
+  if(pricing)await db.query(`INSERT INTO superez_catalog.private_tour_pricing(product_id,currency,configuration)
     SELECT $2,currency,configuration FROM superez_catalog.private_tour_pricing WHERE product_id=$1`,ids);
-  await db.query(`INSERT INTO superez_catalog.private_tour_itinerary(product_id,days)
+  if(itinerary)await db.query(`INSERT INTO superez_catalog.private_tour_itinerary(product_id,days)
     SELECT $2,days FROM superez_catalog.private_tour_itinerary WHERE product_id=$1`,ids);
   await writeAudit(db,row,actor,'created');
   return readDraft(db,id);

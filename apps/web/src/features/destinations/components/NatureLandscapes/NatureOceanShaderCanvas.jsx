@@ -1,9 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import {
+  RENDERER_KINDS,
   acquireWebGLSlot,
+  computeOptimalCanvasSize,
   createManagedRafLoop,
   releaseWebGLSlot,
-  useRenderingTier,
+  useUniversalRenderer,
 } from '../../../../core/performance';
 
 /**
@@ -114,8 +116,15 @@ const FRAGMENT_SHADER = `
   }
 `;
 
+const OCEAN_RENDERER_ORDER = [RENDERER_KINDS.WEBGL, RENDERER_KINDS.CANVAS_2D];
+
 const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMode = true }) => {
-  const renderingTier = useRenderingTier();
+  const oceanRenderer = useUniversalRenderer({
+    ownerId: 'danang-nature-ocean',
+    preferredOrder: OCEAN_RENDERER_ORDER,
+  });
+  const renderingTier = oceanRenderer.renderingTier;
+  const rendererKind = oceanRenderer.rendererKind;
   const canvasRef = useRef(null);
   const splitRef = useRef(splitRatio);
   const isSplitRef = useRef(isSplitMode ? 1 : 0);
@@ -134,7 +143,7 @@ const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMo
 
     let gl = null;
     let ownsWebGLSlot = false;
-    if (renderingTier.canUseWebGL && acquireWebGLSlot('danang-nature-ocean')) {
+    if (rendererKind === RENDERER_KINDS.WEBGL && acquireWebGLSlot('danang-nature-ocean')) {
       ownsWebGLSlot = true;
       try {
         gl = canvas.getContext('webgl', {
@@ -151,6 +160,8 @@ const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMo
       if (!gl) {
         releaseWebGLSlot('danang-nature-ocean');
         ownsWebGLSlot = false;
+        oceanRenderer.reportFailover('creation-failed', { splitRatio: splitRef.current });
+        return undefined;
       }
     }
 
@@ -181,8 +192,15 @@ const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMo
       const glitterCount = Math.max(14, Math.round(36 * (renderingTier.particleDensity || 1)));
       const resize2d = () => {
         const rect = canvas.getBoundingClientRect();
-        w = Math.max(1, Math.round(rect.width));
-        h = Math.max(1, Math.round(rect.height));
+        const sized = computeOptimalCanvasSize(rect.width, rect.height, {
+          maxDpr: 1,
+          maxPixels: 2_000_000,
+          maxSide: 2200,
+          minWidth: 1,
+          minHeight: 1,
+        });
+        w = sized.width;
+        h = sized.height;
         canvas.width = w;
         canvas.height = h;
       };
@@ -237,6 +255,7 @@ const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMo
     if (!vs || !fs) {
       window.removeEventListener('pointermove', onPointerMove);
       if (ownsWebGLSlot) releaseWebGLSlot('danang-nature-ocean');
+      oceanRenderer.reportFailover('creation-failed', { splitRatio: splitRef.current });
       return undefined;
     }
 
@@ -250,6 +269,7 @@ const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMo
       gl.deleteProgram(program);
       window.removeEventListener('pointermove', onPointerMove);
       if (ownsWebGLSlot) releaseWebGLSlot('danang-nature-ocean');
+      oceanRenderer.reportFailover('creation-failed', { splitRatio: splitRef.current });
       return undefined;
     }
 
@@ -270,13 +290,17 @@ const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMo
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, Math.min(1.35, renderingTier.maxDpr || 1.35));
-      const cw = Math.max(1, Math.round(rect.width * dpr));
-      const ch = Math.max(1, Math.round(rect.height * dpr));
-      if (canvas.width !== cw || canvas.height !== ch) {
-        canvas.width = cw;
-        canvas.height = ch;
-        gl.viewport(0, 0, cw, ch);
+      const sized = computeOptimalCanvasSize(rect.width, rect.height, {
+        maxDpr: Math.min(1.35, renderingTier.maxDpr || 1.35),
+        maxPixels: 2_600_000,
+        maxSide: 2560,
+        minWidth: 1,
+        minHeight: 1,
+      });
+      if (canvas.width !== sized.width || canvas.height !== sized.height) {
+        canvas.width = sized.width;
+        canvas.height = sized.height;
+        gl.viewport(0, 0, sized.width, sized.height);
       }
     };
 
@@ -311,12 +335,18 @@ const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMo
     const onContextLost = (e) => {
       e.preventDefault();
       loop.pause();
+      oceanRenderer.reportFailover('context-lost', { splitRatio: splitRef.current });
+    };
+    const onContextRestored = () => {
+      oceanRenderer.reportRestored();
     };
     canvas.addEventListener('webglcontextlost', onContextLost, false);
+    canvas.addEventListener('webglcontextrestored', onContextRestored, false);
 
     return () => {
       loop.destroy();
       canvas.removeEventListener('webglcontextlost', onContextLost);
+      canvas.removeEventListener('webglcontextrestored', onContextRestored);
       window.removeEventListener('pointermove', onPointerMove);
       ro?.disconnect();
       try {
@@ -331,19 +361,23 @@ const NatureOceanShaderCanvas = ({ isActive = true, splitRatio = 0.48, isSplitMo
     };
   }, [
     isActive,
+    rendererKind,
     renderingTier.reducedMotion,
     renderingTier.canUseAtmosphericCanvas,
-    renderingTier.canUseWebGL,
     renderingTier.canvasTargetFps,
     renderingTier.maxDpr,
     renderingTier.particleDensity,
+    oceanRenderer.reportFailover,
+    oceanRenderer.reportRestored,
   ]);
 
   return (
     <canvas
+      key={rendererKind}
       ref={canvasRef}
       className="snl-ocean-shader-canvas"
       data-webgl-water="true"
+      data-renderer={rendererKind}
       aria-hidden="true"
     />
   );

@@ -9,6 +9,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { useTripBuilder } from '../../context/TripBuilderContext';
+import { getResponsiveCinematicProfile } from '../../../../core/performance';
 import { getLenis } from '../../../../utils/lenisManager';
 import {
   buildCulinaryDishes,
@@ -51,9 +52,9 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 function detectViewportMode(reducedMotion) {
   if (typeof window === 'undefined') return 'desktop';
+  // WEB-PERF-08: ONLY prefers-reduced-motion enters flow; mobile & tablet run full responsive pinned Culinary Journey
   if (reducedMotion) return 'flow';
-  if (window.innerWidth <= 767) return 'flow';
-  if (window.innerWidth <= 1024) return 'tablet';
+  if (window.innerWidth <= 1024 || window.innerHeight <= 520) return 'tablet';
   return 'desktop';
 }
 
@@ -223,16 +224,18 @@ export default function SignatureCulinaryJourney({ culinaryData }) {
 
     const ctx = gsap.context(() => {
       if (isPinnedMode) {
-        const scrollVh =
-          viewportMode === 'desktop' ? DESKTOP_PIN_VH : TABLET_PIN_VH;
-
         // Initialize Scene 01 cleanly at rest
         applyPinnedLayers(0.02);
 
         pinTriggerRef.current = ScrollTrigger.create({
           trigger: pinEl,
           start: 'top top',
-          end: () => `+=${Math.round((window.innerHeight * scrollVh) / 100)}`,
+          end: () =>
+            `+=${Math.round(
+              (window.innerHeight *
+                getResponsiveCinematicProfile().scalePinVh(DESKTOP_PIN_VH, 260)) /
+                100
+            )}`,
           pin: true,
           pinSpacing: true,
           scrub: true,

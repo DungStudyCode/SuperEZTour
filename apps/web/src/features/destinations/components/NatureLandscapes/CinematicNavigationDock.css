@@ -632,8 +632,14 @@
     font-size: 0.62rem;
   }
 
-  .cnd-preview {
-    display: none;
+  .cnd-preview-card {
+    width: 158px;
+    padding: 4px;
+    border-radius: 12px;
+  }
+
+  .cnd-preview-title {
+    font-size: 0.72rem;
   }
 }
 

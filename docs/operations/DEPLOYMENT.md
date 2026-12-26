@@ -2,9 +2,9 @@
 
 ## 1. Deployment Architecture Overview
 
-The next unified deployment serves Customer and Marketplace under `https://superez.site/`, Admin under `/admin/`, and API under `/api/`. The [apex Admin locations](../../infrastructure/nginx/superez-apex-admin.locations.example) mount the existing separate Admin static release and proxy the Admin API and SSE to the loopback Fastify listener. Install them with the [Customer vhost](../../infrastructure/nginx/superez.site.conf.example) and the [Customer API locations](../../infrastructure/nginx/superez-public-api.locations.example).
+Effective 2026-12-17, the Product Owner designates https://superez.site as the online development environment until the Owner declares commercial operation. A deployment request authorizes Target All with Marketplace, Catalog, required migrations and media updates. Do not request additional business approvals for Wave 02, G4 or historical launch gates. Preserve authentication, authorization, CSRF and protected ingress. Never enable real transactions or payments implicitly.
 
-This routing is prepared in the repository. During an authorized cutover, configure the one exact Admin origin as `https://superez.site`, plan a fresh sign-in because cookies are host-only, and verify public ingress, CSRF, session and SSE at the apex before retiring the legacy Admin host. Customer scripts and Admin then share the same origin, so Customer release review also protects the Admin session boundary. Keep Catalog preview off in production. Published product access requires the Catalog schema, read-only published-view grants and an authorized API gate. Use the development fixtures only in the development database.
+Customer, Marketplace, [Admin](https://superez.site/admin/) and [API](../../infrastructure/nginx/superez-public-api.locations.example) share the apex origin. Localhost uses the same canonical API through protected ingress. Compare every page of the published catalog and check media before and after release. Keep fixtures out of canonical storage.
 
 The public customer website (`@superez/web`, `https://superez.site`) deploys as a static Vite SPA from `apps/web/dist` to Ubuntu VPS (`103.75.187.40`, SSH port `24700`) using **Zero-Downtime Atomic Symlink Swaps** served by Nginx:
 
@@ -138,14 +138,12 @@ Run these commands in Git Bash on the Windows workstation with Docker Desktop av
 
 ```bash
 ./scripts/production/deploy.sh all --marketplace --dry-run
-./scripts/production/deploy.sh database backup
-./scripts/production/deploy.sh database migrate <verified-backup-id>
-./scripts/production/deploy.sh api
-./scripts/production/deploy.sh web --marketplace
-./scripts/production/deploy.sh admin
+./scripts/production/deploy.sh all --marketplace
 ```
 
-The database procedure targets the Super EZ Tour production project and checks the active image against migration history. Its backup covers the two application schemas, retains the dump on the VPS, and requires a successful restore in a local container with no external network. The restore drill skips role ownership and ACL replay because the container uses disposable roles. The archive retains them for an authorized recovery into an environment with the matching roles. The migration command accepts a checksum-verified dump tied to the active API image. Keep migration and deployment sequential.
+All and Marketplace are the defaults. Use --no-marketplace only for a deliberately disabled build. DryRun prints the plan only. Before the live command, check VPS capacity and ViVu, record current release paths, archive the active artifacts, API image, configuration and media in restricted VPS storage, and verify checksums. Dump every application schema including superez_admin, superez_blog, superez_catalog, superez_customer and superez_leads. Test restore in a disposable offline database. The legacy database backup and migrate commands target migration 007 and two schemas only. They are unsuitable for the current canonical database.
+
+Compare migration names and checksums with superez_leads.migration_history. Stop on conflicts or loss risk. Apply only compatible pending migrations with the project migrator and verify the result. Never reset, seed or retire data as a deploy side effect. Check both flag builds, verify all three release pointers, HTTPS, API readiness, Admin access controls, KO/VI, catalog and ViVu. Roll back affected services on critical failure.
 
 Before activating Marketplace Web, enable `CATALOG_ENABLED=true` in the intended API release profile and verify the categories, listings and published-only policy. Keep `CATALOG_PREVIEW_ENABLED=false`. The Web release requires the apex categories endpoint before switching the current pointer. `all --marketplace` builds all artifacts first and activates API, Web and Admin in order using the configured API profile. The release command inherits the current Compose profile, so an API deployment alone does not change approved gates or move Admin to apex.
 

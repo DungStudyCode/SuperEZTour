@@ -2,6 +2,10 @@ type Prices = Partial<Record<'KRW' | 'VND', number>>;
 import {useQuery} from '@tanstack/react-query';
 import {useSession} from '../../app/session';
 
+import {productRegistry as previewRegistry} from '@superez/contracts/marketplace';
+export function productPreviewUrl(k:string,id:string,lang:string){
+ return '/marketplace/admin-preview/'+(k==='private-tours'?'':k==='honeymoon'||previewRegistry[k]?.editor==='catalog'?'catalog/':k+'/')+id+'?lang='+lang+(k==='honeymoon'?'&category=honeymoon':'');
+}
 export type CatalogContent={
   id:string;kind:'highlight'|'included'|'excluded'|'section'|'policy'|'faq';
   headingKo:string|null;headingVi:string|null;bodyKo:string;bodyVi:string;

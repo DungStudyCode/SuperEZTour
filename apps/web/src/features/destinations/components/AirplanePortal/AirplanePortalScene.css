@@ -606,19 +606,31 @@
     clip-path: ellipse(125px 185px at 50% 48%);
   }
 
+  .cabin-frame-overlay {
+    transform-origin: 50% 48%;
+  }
+
+  .cabin-wall {
+    align-items: flex-start;
+    padding-top: calc(48svh - min(185px, 28svh) - 18px);
+  }
+
   .cabin-window-oval {
-    width: 260px;
-    height: 380px;
-    border-radius: 130px / 190px;
-    border-width: 18px;
+    width: min(250px, 72vw);
+    height: min(370px, 56svh);
+    border-radius: 50%;
+    border-width: clamp(12px, 3.6vw, 18px);
+    box-sizing: content-box;
+    flex-shrink: 0;
   }
 
   .cabin-window-inner-bevel {
-    border-radius: 140px / 200px;
+    inset: -6px;
+    border-radius: 50%;
   }
 
   .cabin-window-glass-glare {
-    border-radius: 120px / 180px;
+    border-radius: 50%;
   }
 
   .portal-stats-strip {

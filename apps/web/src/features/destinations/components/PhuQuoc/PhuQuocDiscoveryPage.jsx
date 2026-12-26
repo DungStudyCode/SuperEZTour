@@ -59,7 +59,15 @@ const PRELOAD_EXPLORE_TASTE_IMAGES = Object.freeze([getPhuQuocMediaSrc('wonder-g
  * - Commerce Gateway (`#commerce-gateway`): Your Island, Your Journey
  * - SC07 (`#final-cta`): Shared Signature Brand Ending
  */
-const UNIVERSE_HASH_ALIASES = new Set(['#island-taste', '#east-island', '#south-island', '#three-islands']);
+const UNIVERSE_HASH_ALIASES = new Set([
+  '#island-taste',
+  '#north-island',
+  '#west-coast',
+  '#east-island',
+  '#south-island',
+  '#hon-thom',
+  '#three-islands',
+]);
 
 const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
   const handleSceneMounted = useCallback(() => {
@@ -159,8 +167,11 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
 
       {/* Zero-height compatibility anchors for direct deep-links (mounts SC05 immediately!) */}
       <div id="island-taste" aria-hidden="true" style={{ height: 0, overflow: 'hidden' }} />
+      <div id="north-island" aria-hidden="true" style={{ height: 0, overflow: 'hidden' }} />
+      <div id="west-coast" aria-hidden="true" style={{ height: 0, overflow: 'hidden' }} />
       <div id="east-island" aria-hidden="true" style={{ height: 0, overflow: 'hidden' }} />
       <div id="south-island" aria-hidden="true" style={{ height: 0, overflow: 'hidden' }} />
+      <div id="hon-thom" aria-hidden="true" style={{ height: 0, overflow: 'hidden' }} />
       <div id="three-islands" aria-hidden="true" style={{ height: 0, overflow: 'hidden' }} />
 
       {/* SC05 — The Island Universe (8 interactive worlds + real geo map + integrated SC06 flavors) */}

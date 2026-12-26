@@ -23,7 +23,7 @@ const DestinationNavigation = ({ onOpenQuoteModal }) => {
   const dragState = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
 
   const navigate = useNavigate();
-  const { t, isKorean } = useLanguage();
+  const { t, isKorean, siteMedia={} } = useLanguage();
 
   const filteredDestinations = getDestinationsByRegion(selectedRegion);
   const totalCount = filteredDestinations.length;
@@ -254,6 +254,12 @@ const DestinationNavigation = ({ onOpenQuoteModal }) => {
                     setActiveIndex(idx);
                   }
                 }}
+                onFocus={() => setActiveIndex(idx)}
+                onPointerDown={(e) => {
+                  if (e.pointerType === 'touch' && !isActive) {
+                    setActiveIndex(idx);
+                  }
+                }}
                 onClick={() => handleCardClick(dest, idx)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -275,7 +281,7 @@ const DestinationNavigation = ({ onOpenQuoteModal }) => {
                 <div className="cinematic-card-media">
                   {!hasError ? (
                     <img
-                      src={dest.image}
+                      src={siteMedia['destination:'+dest.id]||dest.image}
                       alt={`${displayName} - Super EZ Tour`}
                       loading={idx < 5 ? 'eager' : 'lazy'}
                       draggable={false}

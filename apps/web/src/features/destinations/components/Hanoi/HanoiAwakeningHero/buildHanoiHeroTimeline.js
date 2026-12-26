@@ -52,7 +52,7 @@ export function buildHanoiHeroTimeline(tl, refs, isMobile) {
   // -------------------------------------------------------------------------
   if (apertureFrameRef.current) {
     gsap.set(apertureFrameRef.current, {
-      clipPath: isMobile ? 'inset(0% 0% round 0px)' : 'inset(1.2% 1.6% round 4px)'
+      clipPath: isMobile ? 'inset(0.8% 1.0% round 4px)' : 'inset(1.2% 1.6% round 4px)'
     });
   }
 
@@ -61,11 +61,11 @@ export function buildHanoiHeroTimeline(tl, refs, isMobile) {
     if (idx === 0) {
       gsap.set(layerEl, { opacity: 1, zIndex: 1, clipPath: 'inset(0% 0% 0% 0%)' });
     } else if (idx === 3) {
-      // Act 04 uses signature directional wipe + opacity blend
+      // Act 04 uses signature directional wipe + opacity blend across ALL viewports
       gsap.set(layerEl, {
         opacity: 0,
         zIndex: 4,
-        clipPath: isMobile ? 'inset(0% 0% 0% 0%)' : 'inset(0% 0% 0% 35%)'
+        clipPath: isMobile ? 'inset(0% 0% 0% 24%)' : 'inset(0% 0% 0% 35%)'
       });
     } else {
       gsap.set(layerEl, { opacity: 0, zIndex: idx + 1 });

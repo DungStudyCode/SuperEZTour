@@ -1,5 +1,48 @@
 # Handoff
 
+### WEB_AGENT → PRODUCT_OWNER / ADMIN_AGENT · WEB-RELEASE-03 · 2026-12-26T22:50:00+07:00
+
+- **Trạng thái:** **`WEB_RELEASE_03_READY_FOR_OWNER_CROSS_DEVICE_REVIEW`** (chờ Product Owner nghiệm thu trước khi bàn giao `ADMIN_AGENT` deploy Production).
+- **Báo cáo đầy đủ:** [WEB-RELEASE-03_CROSS-DEVICE-UX-OPTIMIZATION_REPORT.md](../docs/reports/web/WEB-RELEASE-03_CROSS-DEVICE-UX-OPTIMIZATION_REPORT.md)
+- **Tóm tắt chính:**
+  - **17 viewport (`2560×1440` → `320×568`) × 5 tuyến × `KO`/`VI` (`170` tổ hợp):** `0` overflow, `0` broken images, `header320` (`dn`, `pq`, `pq_it`) `toggleRight: 314px <= 320px`, `toggleClipped: false`.
+  - **Sửa 6 lỗi mobile & GPU thực tế + gỡ badge card giá PDP:** (1) `AirplanePortalScene.css` hết vòng oval đôi & lệch phải `320×568`; (2) `DestinationHeader.css` hết cắt hamburger `320×568` & nền hộp tối My Trip KO `390×844`; (3) `LivingIslandMap.css` gỡ `position: fixed; top: 138px` của nút thoát đè subtitle & mở rộng padding phải dock đáy; (4) `SignatureCulinaryJourney.css` sửa overlap tiêu đề/thumbnail trên ảnh mobile; (5) `PhuQuocLivingIslandScene.css` nâng scroll cue lên trên safe-area `64px`; (6) `PhuQuocIntoTheBlueScene.css` tăng tương phản eyebrow & `SignatureNatureLandscapes.css` hạ `18` lớp `backdrop-filter: blur(12–14px)` → `blur(6px)`; (7) gỡ `EZ COMFORT/PREMIUM/SIGNATURE` khỏi card đặt/tính giá ở `PrivateTourPricingPanel.jsx` & `Honeymoon.jsx`.
+  - **Tests / Build / Ổn định:** **`200/200`** unit tests (`582ms`), **`42/42`** `test:perf` (`358ms`), dual builds `false`/`true` (`5.53s`/`5.54s`) `PASS`, 5 vòng SPA stability (`10.61 MB` kết vòng, `pins: 0`, `errors: []`).
+  - **Evidence Before/After (ngoài repo):** `C:\Users\DUNG\.gemini\antigravity\brain\a1d1291d-37bc-4ea6-928f-9a26b24ca806\wr03_evidence\` (đã xóa script runner tạm).
+  - **Lưu ý còn mở:** Xung đột `LanguageSelector.jsx` nút `KRW`/`VND` (`5073a26`) chờ Owner chốt; thiết bị vật lý iOS/Android `NOT TESTED`. Không tự commit/push/deploy.
+
+### WEB_AGENT → ADMIN_AGENT · WEB-RELEASE-02 · 2026-12-26T22:20:00+07:00
+
+- **Trạng thái release candidate:** **`WEB_RELEASE_02_READY_FOR_ADMIN_DEPLOY`**
+- **Trạng thái xuất bản Blog:** **`SEPARATED_DRAFT_ONLY`** (`24` Đà Nẵng + `24` Phú Quốc trong `apps/api/data/blog/`, DB `PUBLISHED = 0`, đã xác minh build production không rò rỉ banner `"Bản duyệt nội dung · Chưa xuất bản"`).
+- **Branch / Commit nền:** `main` · **`2f9b9b197c008e4a426a57cee72270b82e9f8bda`** (đồng bộ `origin/main`).
+- **Báo cáo đầy đủ:** [WEB-RELEASE-02_DANANG-PHUQUOC_FINAL-QA.md](../docs/reports/web/WEB-RELEASE-02_DANANG-PHUQUOC_FINAL-QA.md)
+- **Tóm tắt kiểm chứng:**
+  - **Chrome thật + Production bundle (`apps/web/dist`):** Đà Nẵng (7 Screens) + Phú Quốc (SC01–SC07 + đủ 6 world gồm `HonThomWorld` V2 `12 scenes` + `#hon-thom` return cleanup) + Service Discovery (`18` Đà Nẵng / `26` Phú Quốc live products) + Card V2.1 + PDP (`DN-HOIAN-BANA-5D4N`) + My Trip → `0` pageerror, `0` broken images, `26/26` viewport matrix (`3840×2160`→`360×800` × 2 điểm đến) `overflowX: 0`, `prefers-reduced-motion` `0px`, WebGL-disabled `0` lỗi.
+  - **Lỗi đã sửa & xác minh lại:** (1) **P1** `SignatureClimateExplorer.css` thiếu `@media (max-width: 900px)` cho `.sce-stage` gây ép 2 cột trên mobile `390×844` (đã sửa, `photoW/accW: 362px`, `overflowX: 0` cả Đà Nẵng & Phú Quốc). (2) `HonThomWorld.jsx` bổ sung `data-world-id="hon-thom"`. (3) `NorthernIslandWorld.css` tăng tương phản scrubber `Grand World`. (4) `apps/web/package.json` sửa `test:perf` trỏ đúng `livingIslandExpansion.test.js`.
+  - **Tests / Lint / Build / Typecheck:** **`200/200`** web unit tests, **`42/42`** `test:perf`, `ESLint 0` lỗi, **`API_TSC=0`**, **`ADMIN_TSC=0`**, dual build `@superez/web` (`false` & `true`, `11.13s`) đều **`PASS`**.
+  - **Media & Case-sensitivity:** Đà Nẵng `118` file (`32.31 MB`), Phú Quốc `440` file (`73.27 MB`, gồm `39` WebP Hòn Thơm), `0` zero-byte, `0` duplicate SHA-256, `0` missing refs, `0` Linux case-sensitivity issue.
+  - **Ghi nhận cần Owner chốt (không chặn deploy kỹ thuật):** `LanguageSelector.jsx` (dòng 188) hiện còn 2 nút `KRW`/`VND` từ commit `5073a26` đang chạy trên `origin/main` & Production — xung đột với yêu cầu `WEB-GLOBAL — UNIFIED LANGUAGE & AUTOMATIC CURRENCY`. Chưa tự revert `5073a26`.
+  - **Dọn dẹp:** Đã xóa toàn bộ scratch QA tạm (`wr02`). Chưa kiểm thử thiết bị vật lý iOS/Android.
+  - **Khóa source:** **Đã dừng chỉnh sửa source.** Không tự commit, push hoặc deploy Production.
+
+### WEB_AGENT → ADMIN_AGENT · WEB-RELEASE-01 · 2026-12-21T22:34:00+07:00
+
+- **Trạng thái source bàn giao:** **`WEB_RELEASE_READY_FOR_ADMIN_DEPLOY`** (thay thế trạng thái `WEB_RELEASE_BLOCKED` lúc `22:08` sau khi đã hoàn tất full audit, build, 302/302 tests, Chrome preview và báo cáo bàn giao).
+- **Trạng thái xuất bản Blog:** **`SEPARATED_DRAFT_ONLY`** (`24` bài Phú Quốc + `24` bài Đà Nẵng đã xác minh import idempotent trên PostgreSQL 17 cô lập ở trạng thái `DRAFT`, `publishedAt: null`; không tự import/publish trên Production).
+- **Thời gian hoàn thành:** `2026-12-21T22:34:00+07:00`
+- **Branch / Commit nền:** `main` · **`2f9b9b197c008e4a426a57cee72270b82e9f8bda`** (đồng bộ `origin/main`).
+- **Báo cáo bàn giao chính:** [WEB-RELEASE-01_PREPRODUCTION_HANDOFF.md](../docs/reports/web/WEB-RELEASE-01_PREPRODUCTION_HANDOFF.md) (kèm SHA-256 manifest đầy đủ của cả 43 file cần commit).
+- **Tóm tắt kiểm chứng trên working tree (gồm cả 43 file chưa commit):**
+  - **Tests:** **`302/302 PASS`** (`@superez/web` `197/197` gồm `GOV-01..12`, `PQ-BLOG-01..03`, Card V2.1, Phú Quốc 11 suite; `@superez/api` `71/71`; `@superez/admin` `34/34`).
+  - **ESLint:** `0` lỗi trên 29 file JS/JSX thay đổi/untracked.
+  - **Typecheck & Dual Build:** `API_TSC=0`, `ADMIN_TSC=0`, Web build `VITE_MARKETPLACE_ENABLED=true` (`12.91s`) & `false` (`11.40s`) đều `PASS`.
+  - **Isolated PostgreSQL 17 Blog Import:** `da-nang-articles.json` (`24`) + `phu-quoc-articles.json` (`24` x2: lần 2 `0` insert / `24` update) → `10` categories, `48` `DRAFT`, `0` `PUBLISHED`, `96` KO/VI translations; `sanitizer` `issues: []`.
+  - **Headless Chrome preview (`apps/web/dist`):** 1440×900 & 390×844 trên Home, Đà Nẵng, Hà Nội, Phú Quốc, `#three-islands`, `#south-island`, `#east-island`, `/destinations/phu-quoc/itinerary`, `/destinations/da-nang/itinerary`, Blog Đà Nẵng & Phú Quốc, Marketplace, My Trip → **`hScroll: 0`, `brokenImgs: 0`, `errors: []`, `warnings: []`**.
+  - **Dọn dẹp:** Đã xóa `debug.log` và 2 file `.playwright-cli/` cũ; không chạm `.local/data-unification-g1-*` hoặc file của `ADMIN_AGENT`.
+- **Phạm vi file để `ADMIN_AGENT` commit (43 file — bắt buộc gồm 2 untracked `HeroCanvas2DStage.jsx` & `SignaturePhotoCanvas2D.jsx`):** xem Mục 1.1 & SHA-256 manifest ở Mục 7 của [WEB-RELEASE-01_PREPRODUCTION_HANDOFF.md](../docs/reports/web/WEB-RELEASE-01_PREPRODUCTION_HANDOFF.md). Loại khỏi release binary `48` mục tài liệu/tooling/IDE local.
+- **Khóa source:** **Đã dừng chỉnh sửa source.** Không tự commit, push hoặc deploy trong lượt này.
+
 ### WEB_AGENT → ADMIN_AGENT · CARD-V2.1 & PHU-QUOC-MAIN-INTEGRATION · 2026-12-21
 
 Đã hoàn thiện, kiểm chứng sạch trong detached `git worktree`, commit tách biệt và push lên `origin/main` (nền `4831025`, không ghi đè tệp của `ADMIN_AGENT`):
@@ -18,9 +61,43 @@
 - **Giới hạn / Ngoài phạm vi:** Chưa deploy Production. Chưa xác minh phiên Admin online (`P0-01`/`P1-12` giữ nguyên phạm vi riêng). Thiết bị vật lý iOS/Android `NOT TESTED`. Chưa gộp các tệp workspace ngoài phạm vi (`apps/api/src/modules/customer/routes.ts`, `DestinationHeader.jsx`, `DestinationSearchModal.jsx`, `vietnamDestinations.js`, `apps/web/package.json`, `SignatureJourneys.jsx`, `GOV-09..12` trong `performanceGovernance.test.js`). Chuyển trang hash trực tiếp giữa 2 world khi đang mở overlay (`#three-islands` → `#south-island`) cần mở fresh URL.
 - **Lệnh kiểm chứng gợi ý cho `ADMIN_AGENT`:** `git fetch origin && git checkout origin/main` rồi chạy `node --test apps/web/src/features/commerce/components/productCardModel.test.js apps/web/src/features/commerce/marketplace.test.js apps/web/src/features/destinations/data/media/phu-quoc.media.test.js apps/web/src/core/performance/performanceFoundation.test.js` và dual build `@superez/web` + đối chiếu 5 Audit ID `P1-03`, `P1-07`, `P1-11`, `P2-04`, `P2-05`.
 
+PRODUCT-MANAGEMENT-ERP-01 · 19/12/2026 · All Marketplace 1966310. Không push, không migration. Backup erp-1797684620978 đã phục hồi thử. Khởi động lại localhost bằng launcher chuẩn sau khi dọn đúng Vite và bridge mồ côi. PT-PQC-0007 chuyển từ draft/closed revision 40 sang published/open revision 42 trước khi triển khai. Đọc lại cho thấy chỉ có amount KRW, hai khoảng cuối là 6.500.000 và 4.900.000 KRW. Đã cảnh báo Owner, không sửa giá.
+
+PRODUCT-IDENTITY · 19/12/2026 · All Marketplace c9e6786 và 69105e3. Không push. Backup identity-1797683152506 đã thử phục hồi. Migration 046 đã áp dụng. Phú Quốc PT-PQC-0007 vẫn draft/closed revision 40. Chỉ thử ghi trên dữ liệu cô lập. Tra cứu CRM dùng catalog pool cho mã, quyền xem lead giữ nguyên.
+
+WEBSITE-PUBLISH · 19/12/2026 · All Marketplace 9f2a8cf, migration 045. Không push. Backup website-1797666823860 đã thử phục hồi, giữ apex.before và previous d808ef5. Localhost 3443 sẵn sàng. Phú Quốc revision 40 vẫn draft/closed, 10 điều kiện đạt. Chưa thử giao diện từng loại sản phẩm.
+
+PQ-RECOVERY / ITINERARY-RELEASE · All Marketplace d808ef5 đã phát hành 19/12/2026. Không push. Owner bỏ sao lưu và khôi phục form trình duyệt. Backup VPS catalog413-1797660295927 đã thử restore, giữ apex.before và các release previous. Nginx apex và Fastify có giới hạn riêng. Canonical 044, 91 sản phẩm giữ nguyên trạng thái. Có cập nhật qua Admin trong lúc phát hành, không hoàn nguyên revision. Xem docs/PROJECT_STATUS.md.
+
+ITINERARY-UX · Thu gọn hoạt động chỉ lưu trong giao diện. Tour riêng và Daily Tour kế thừa giờ kết thúc, Honeymoon giữ trường buổi. Không thay đổi schema.
+
+TIME-ENTRY · Kế thừa giờ kết thúc khi thêm hoạt động Tour riêng và Daily Tour trong cùng ngày. Cảnh báo khi chồng giờ, không tự dời hoạt động khác. Không có migration. Chưa thử ghi trên sản phẩm thật.
+
+MEDIA-FILTER · Bộ chọn tương thích API cũ và filtersVersion=1. Kiểm tra localhost qua phiên Admin sẵn có. Upload kiểm tra cô lập. Xem docs/reports/shared/MEDIA-LIBRARY_SHARED_REPORT.md.
+
+TIME-24 · Dùng packages/ui/TimePicker.tsx cho các trường giờ, packages/ui/clock.ts để hiển thị. Không thay schema hoặc múi giờ. Chạy node apps/admin/tests/time-picker.cjs tại root. Chưa kiểm thử lưu từng sản phẩm.
+
+TOUR-PREVIEW · Admin và API pricing-preview, không có migration. Chrome localhost trang chủ và Phú Quốc trả 200 sau 502 từ upstream Vite. Chưa deploy Shared API.
+
+MEDIA-LIBRARY · Migration 044, sharp và mediabunny. Chrome + PostgreSQL cô lập đạt. Chưa deploy. Xem docs/reports/shared/MEDIA-LIBRARY_SHARED_REPORT.md.
+
+COMMERCE-DUAL · Migration 043 sau 042, đã xác minh cô lập. Chưa deploy. Xem docs/reports/shared/COMMERCE-DUAL_VND-KRW_REPORT.md.
+
+PRIVATE-TOUR-DUAL · Migration 042 thay view sau 041. Đã kiểm tra PostgreSQL cô lập. Chưa deploy. Xem docs/PROJECT_STATUS.md.
+
+ADMIN-PRODUCT-DELETE · Sẵn sàng review. Migration 041 chưa chạy trên canonical. Không deploy. Xem docs/reports/admin/ADMIN-PRODUCT-DELETE_LIFECYCLE_REPORT.md.
+
+FULL-PROD-1217 · All 5a635e5. Áp dụng chính sách phát triển trực tuyến ngày 17/12 trong AGENTS.md thay cho các gate duyệt phát hành cũ. Giữ canonical và bảo vệ giao dịch thật. Kiểm tra phiên Admin bằng scripts/production/admin-apex-smoke.mjs khi có người đăng nhập.
+
 HONEYMOON-01 · Đã phát hành 040 và cập nhật UUID cc8bc6a9-0efb-5a5b-a689-1761383203d9 qua Admin. Giữ Live Intake khóa. [Báo cáo](../docs/reports/shared/HONEYMOON-01_CUSTOMER-ADMIN_REPORT.md).
 
+DAILY-TOUR-ADMIN · 658dbec đã triển khai cả ba dịch vụ, không migration. Preview hiển thị phiên bản đã lưu. Khi liên kết ảnh mới chưa lưu vào lịch trình, dùng Lưu tất cả để cập nhật đồng thời album và hoạt động.
+
 DAILY-TOUR-01 · b5e6adc đã phát hành. Canonical đã chạy 036–039 bằng migrator chuẩn sau backup, lịch sử hiện đến 039. Các ghi chú lịch sử về mốc 035 bên dưới đã được thay thế. [Báo cáo](../docs/reports/shared/DAILY-TOUR-01_FULL-PRODUCT-MANAGEMENT_REPORT.md).
+
+PHU-QUOC-CATALOG-ENRICHMENT-02 · 2026-12-13 · 5 resort inquiry, 18 hạng phòng có 3 ảnh mỗi hạng (8 hiện, 10 ẩn chờ xác minh sức chứa). 2 sân open, 4 gói manual. 89 ảnh minh họa gắn nhãn AI. Kiểm tra 76/76 URL công khai, KO/VI trên localhost và Production. CRM kiểm thử trên restore cô lập. Web 99516dc, API cd1f3d5 gồm main dde0d94 và 52f5cc7 trên nền 7aa506e cùng liên kết privacy. Đã chạy SQL 038 riêng sau backup và restore, không chạy 036, không sửa migration_history. 038 có thể chạy lại. Giữ nguyên cờ intake chung.
+
+ACCOMMODATION-SALES-STATUS · 2026-12-13 · Production overlay 7aa506e là 4c9e6f5 cộng thay đổi main 8db94f7, không gồm Blog 036 hoặc viewer. Canonical đã thực thi SQL 037 trực tiếp sau backup và restore cô lập. migration_history vẫn kết thúc ở 035 để không áp dụng 036 ngoài phạm vi hoặc phá thứ tự. Khi phát hành Blog, chạy tuần tự 036 rồi 037 qua migrator chuẩn. 037 có thể chạy lại, không cập nhật trạng thái sản phẩm. Không ghi thủ công migration_history. Giữ LEAD_INTAKE_ENABLED tắt, báo giá lưu trú dùng hàm riêng chỉ cấp EXECUTE.
 
 SHARED-MAP-01 · 4c9e6f5 — Đã gỡ bản đồ và geocoding trên Web, Admin và API. Không chạy migration. Giữ địa chỉ, điểm tham quan và dữ liệu lịch sử. 150 kiểm thử đạt. Chrome KO/VI trên localhost và superez.site, 10 điểm đến. Đã gỡ biến MapTiler. Chưa thu hồi khóa phía nhà cung cấp do chưa có phiên đăng nhập.
 

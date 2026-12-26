@@ -12,6 +12,9 @@ coverage/
 .local-postgres/
 .playwright-mcp/
 .playwright-cli/
+.serena/cache/
+.serena/memories/
+.serena/project.local.yml
 playwright-report/
 test-results/
 blob-report/
@@ -41,6 +44,11 @@ lerna-debug.log*
 # Editor & OS metadata
 .vscode/*
 !.vscode/extensions.json
+!.vscode/mcp.json
+.agents/skills/ui-ux-pro-max/
+.agents/skills/frontend-design/
+.agents/skills/web-design-guidelines/
+.agents/skills/vercel-react-best-practices/
 .idea/
 .DS_Store
 *.suo

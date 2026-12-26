@@ -4,6 +4,7 @@ import { validatePlainText } from './ContentValidation';
 import css from './contentEditor.module.css';
 
 interface ProductBasicInformationProps {
+  hideName?:boolean;
   activeLang: 'Vi' | 'Ko';
   config: CategoryContentConfig;
   name: string;
@@ -16,6 +17,7 @@ interface ProductBasicInformationProps {
 }
 
 export function ProductBasicInformation({
+  hideName=false,
   activeLang,
   config,
   name,
@@ -40,7 +42,7 @@ export function ProductBasicInformation({
         </h3>
       </div>
 
-      <label className={css.field} lang={isKo ? 'ko' : 'vi'}>
+      {!hideName&&<label className={css.field} lang={isKo ? 'ko' : 'vi'}>
         <div className={css.fieldTop}>
           <span className={css.fieldLabel}>
             {isKo
@@ -69,7 +71,7 @@ export function ProductBasicInformation({
             {nameError??t(nameCheck.errorVi!,nameCheck.errorKo??nameCheck.errorVi!)}
           </p>
         )}
-      </label>
+      </label>}
 
       <label className={css.field} lang={isKo ? 'ko' : 'vi'}>
         <div className={css.fieldTop}>

@@ -269,16 +269,15 @@ const LegacyItineraryStickyTimeline = ({ itinerariesData }) => {
 
     mm.add(
       {
-        isDesktop: '(min-width: 993px) and (min-height: 561px)',
-        isTablet: '(min-width: 769px) and (max-width: 992px) and (min-height: 561px)',
+        isDesktop: '(min-width: 993px)',
+        isTablet: '(min-width: 769px) and (max-width: 992px)',
         isMobile: '(max-width: 768px)',
-        isShortHeight: '(max-height: 560px)',
         reduceMotion: '(prefers-reduced-motion: reduce)'
       },
       (context) => {
-        const { isDesktop, isTablet, reduceMotion, isShortHeight } = context.conditions;
+        const { isDesktop, isTablet, reduceMotion } = context.conditions;
 
-        // In reduced motion or non-pinned layouts, sync SVG offset to activeDayIndex
+        // In reduced motion, sync SVG offset statically to activeDayIndex
         const initialRatio = totalDays > 1 ? activeDayIndex / (totalDays - 1) : 0;
         if (pathSvgRef.current) {
           pathSvgRef.current.style.strokeDashoffset = `${1 - initialRatio}`;
@@ -286,14 +285,12 @@ const LegacyItineraryStickyTimeline = ({ itinerariesData }) => {
 
         if (reduceMotion) return;
 
-        const pinDistance =
-          isDesktop && !isShortHeight
-            ? `+=${totalDays * 85}%`
-            : isTablet && !isShortHeight
-            ? `+=${totalDays * 65}%`
-            : null;
-
-        if (!pinDistance) return; // Natural flowing layout on mobile or constrained viewport height
+        // WEB-PERF-08: Preserve pinned sticky timeline & scroll-driven SVG path draw across Desktop, Tablet & Mobile
+        const pinDistance = isDesktop
+          ? `+=${totalDays * 85}%`
+          : isTablet
+          ? `+=${totalDays * 65}%`
+          : `+=${totalDays * 52}%`;
 
         const progressObj = { visualProgress: initialRatio };
 

@@ -809,7 +809,7 @@ export const HA_NOI_CONFIG = {
     timePhases: [
       {
         id: 'dawn',
-        time: '05:45 AM',
+        time: '05:45',
         title: 'Bình Minh Trên Hồ Hoàn Kiếm',
         titleKr: '호안끼엠 호수의 고요한 새벽 물안개',
         desc: 'Mặt hồ phẳng lặng mờ sương, tiếng chim hót và nhịp sống sớm bình dị của người Tràng An.',
@@ -820,7 +820,7 @@ export const HA_NOI_CONFIG = {
       },
       {
         id: 'noon',
-        time: '02:00 PM',
+        time: '14:00',
         title: 'Nắng Vàng Cổ Kính Văn Miếu & Phố Pháp',
         titleKr: '문묘와 프랑스 구역에 내리쬐는 오후의 황금빛 햇살',
         desc: 'Ánh nắng rọi qua tán cây cổ thụ, đổ dài trên những bức tường vàng thuộc địa trầm mặc.',
@@ -831,7 +831,7 @@ export const HA_NOI_CONFIG = {
       },
       {
         id: 'dusk',
-        time: '05:45 PM',
+        time: '17:45',
         title: 'Hoàng Hôn Hồ Tây Tĩnh Lặng',
         titleKr: '서호의 수면을 붉게 물들이는 감성적인 일몰',
         desc: 'Khói lam chiều mờ ảo bên chùa Trấn Quốc, gió hồ lộng mát giữa không gian bao la.',
@@ -842,7 +842,7 @@ export const HA_NOI_CONFIG = {
       },
       {
         id: 'night',
-        time: '08:30 PM',
+        time: '20:30',
         title: 'Đêm Phố Cổ Lung Linh Ánh Đèn Vàng',
         titleKr: '오페라 하우스와 구시가지의 매혹적인 밤풍경',
         desc: 'Ánh đèn vàng ấm áp thắp sáng những mái ngói rêu phong, tiếng nhạc jazz réo rắt bên quán nhỏ.',

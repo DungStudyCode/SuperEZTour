@@ -29,6 +29,7 @@ type Doc={destination:string;name:Pair;summary:Pair;overview:Pair;gallery:Photo[
 type Status='draft'|'published'|'unpublished';
 type RecordData={productTier?:string|null;productCode?:string;salesStatus?:string;id?:string;slug?:string;publication:Status;revision?:number;document:Doc};
 type Row={id:string;productCode?:string;revision:number;name:Pair;publication:Status;destination:string;coverId:string;holes:number;par:number;packages:number;minimum:number};
+import {dailyItems,appendText} from '../ProductReuse';
 const path='/catalog/golf',home='/products/golf',img=(id:string)=>'/api/v1/admin/catalog/media/'+id;
 const pair=(vi='',ko='')=>({vi,ko});
 const presets=[
@@ -210,7 +211,12 @@ function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
  const min=Math.min(...c.packages.filter(p=>p.active&&p.price.amount).map(p=>p.price.amount!));
  const info=t('Thông tin chung','기본 정보'),policy=t('Nội dung','내용');
  return <MediaScope.Provider value={{destination:d.destination,category:'golf',ids:d.gallery.map(x=>x.id)}}><div className="ag ag-editor">
- <ProductEditorHeader issues={checkPublication.loading?[]:invalid} openIssue={openIssue} home={home} title={d.name[l]||d.name.vi||d.name.ko||t('Thêm sân Golf','골프장 추가')}
+ <ProductEditorHeader searchName={d.name.vi||d.name.ko}
+   reuse={{items:dailyItems({excludes:c.commonExclusions,policies:c.servicePolicy}),append:items=>{
+     const added=appendText({},items);
+     c.commonExclusions.push(...added.excludes);
+     c.servicePolicy.push(...added.policies.map(x=>({title:x.title,description:x.body})));note()
+   }}} issues={checkPublication.loading?[]:invalid} openIssue={openIssue} home={home} title={d.name[l]||d.name.vi||d.name.ko||t('Thêm sân Golf','골프장 추가')}
     duplicate={row.id?home+'/new?copy='+row.id:undefined}
     draftValues={{document:row.document,productTier:row.productTier}} restoreDraft={raw=>{
       const values=JSON.parse(raw);
@@ -220,7 +226,7 @@ function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
     saveDisabled={!dirty&&!!row.id} save={()=>void save()} publishDisabled={checkPublication.loading||checkPublication.error||!!issues.length||!!invalid.length}
     onAction={a=>void save(false,a)}/>
  <div className="pe-layout">
- <ProductEditorNavigation customer={{name:d.name,summary:d.overview,cover:d.coverId&&img(d.coverId),
+ <ProductEditorNavigation customer={{category:'golf',record:row,name:d.name,summary:d.overview,cover:d.coverId&&img(d.coverId),
    price:currency=><MarketPreview currency={currency} values={c.packages.filter(p=>p.active).map(p=>({method:'automatic',manualKrw:null,...p.market,amount:p.price.amount}))}/>}} labels={tabs} active={tab} select={step} warnings={[...issues.map(([i])=>i),...invalid.map(issueTab)]}
    icons={icons.map(Icon=><Icon size={16}/>)}/>
  <fieldset disabled={busy}>

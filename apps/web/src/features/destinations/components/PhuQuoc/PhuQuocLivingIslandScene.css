@@ -733,8 +733,13 @@
   .pq-li__scroll-invite-text {
     white-space: normal;
     text-align: center;
-    max-width: 88vw;
+    max-width: 82vw;
     line-height: 1.38;
+  }
+
+  .pq-li__scroll-invite {
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    max-width: 82vw;
   }
 
   .pq-li__bottom-scrim {

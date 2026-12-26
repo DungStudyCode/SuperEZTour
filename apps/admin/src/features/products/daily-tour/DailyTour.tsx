@@ -27,6 +27,7 @@ import {AdminError} from '../../../api/client';
 import './dailyTourAdmin.css';
 
 type Data=Record<string,any>;
+import {dailyItems,appendDaily} from '../ProductReuse';
 const root='/catalog/daily-tours',home='/products/daily-tours';
 const pair=()=>({ko:'',vi:''}), uid=()=> 'd-'+crypto.randomUUID();
 const price=()=>({amount:null,method:'automatic',manualKrw:null});
@@ -308,7 +309,8 @@ export function DailyTourEditor({id}:{id?:string}){
     </div><span className={'da-pill '+record.publication}>{labels[record.publication]}</span>
   </div>;
   return <MediaScope.Provider value={{destination:doc.destination,category:'daily-tours',ids:doc.gallery.map((x:Data)=>x.id)}}><div className="daily-admin">
-    <ProductEditorHeader issues={checkPublication.loading?[]:invalid} openIssue={key=>setTab(issueTab(key))} draftValues={{document:record.document,productTier:record.productTier}} restoreDraft={raw=>{
+    <ProductEditorHeader searchName={doc.name.vi||doc.name.ko}
+      reuse={{items:dailyItems(tour),append:items=>set('document.dailyTour',appendDaily(tour,items))}} issues={checkPublication.loading?[]:invalid} openIssue={key=>setTab(issueTab(key))} draftValues={{document:record.document,productTier:record.productTier}} restoreDraft={raw=>{
       const values=JSON.parse(raw);
       setRecord({...record,document:values.document,productTier:values.productTier})
     }} saving={busy} saveError={error}
@@ -321,7 +323,7 @@ export function DailyTourEditor({id}:{id?:string}){
     {!!error&&<ErrorMessage error={error}/>}
     {notice&&<p className="da-notice" role="status">{notice}</p>}
     <div className="pe-layout">
-      <ProductEditorNavigation customer={{name:doc.name,summary:doc.summary,cover:doc.coverId&&media(doc.coverId),
+      <ProductEditorNavigation customer={{category:'daily-tours',record,days:tour.itinerary.length?[{title:doc.name,activities:tour.itinerary.map((a:Data)=>({time:a.time,title:a.title??pair()}))}]:[],name:doc.name,summary:doc.summary,cover:doc.coverId&&media(doc.coverId),
       price:currency=><MarketPreview currency={currency} values={tour.tiers.filter((v:Data)=>v.active&&v.role==='adult'&&v.price).map((v:Data)=>v.price)}/>}} labels={tabs} active={tab} warnings={[...issues,...invalid].map(issueTab)}
         icons={[FileText,Images,Route,Wallet,CarFront,ListChecks,Lock,Globe].map(Icon=><Icon size={16}/>)}
         select={i=>{setTab(i);setNotice('')}}/>

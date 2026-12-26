@@ -19,7 +19,7 @@ function SavedTour({ item, remove, tr, locale }) {
     && selection.surchargeIds.every(id=>config.surcharges.some(option=>option.id===id && option.selectable));
   const {config,result,loading,error} = usePublicTourPricing(item.slug,available,current =>
     partySize >= (current.minGuests ?? 1) && partySize <= (current.maxGuests ?? 1000) && allowedOptions(current)
-      ? JSON.stringify(selection) : null);
+      ? JSON.stringify(selection) : null, locale);
   const largeGroup = config && partySize > Math.min(config.maxGuests ?? 1000, 1000) && allowedOptions(config);
   const canConsult = available && !error && (result || largeGroup);
   const options = config && product.data && privateTourConsultation(product.data,selection,config,'private-tour-trip-builder');

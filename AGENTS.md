@@ -41,13 +41,25 @@ ChatGPT Lead phân tích, lên kế hoạch, giao việc và review. `WEB_LEAD` 
 
 Entry point development duy nhất là `https://localhost:3443/`. Customer, Marketplace và Admin dùng Shared API cùng origin. Start bằng `./scripts/local/start-development.ps1`, stop bằng `./scripts/local/stop-development.ps1`. Cổng Vite chỉ phục vụ gateway và HMR. Launcher fail-closed khi TLS hoặc Shared API không đạt. Backend engineering và test dùng PostgreSQL/media cô lập, giữ riêng khỏi Local DB/media lịch sử và canonical.
 
-Trước khi phát hành tính năng, kiểm thử production build với cấu hình phát hành thực tế. Nếu có feature flag, kiểm tra cả trạng thái bật và tắt. Dùng `./scripts/production/deploy.sh` trên máy release và chỉ triển khai khi được Owner cấp quyền.
+### Chính sách triển khai phát triển trực tuyến từ 2026-12-17
+
+Theo Product Owner, `https://superez.site` là môi trường phát triển trực tuyến cho đến khi Owner quyết định vận hành kinh doanh chính thức. Khi Owner yêu cầu deploy, tự chạy [quy trình All](docs/operations/DEPLOYMENT.md) với Marketplace cho Customer, Admin, API, thay đổi database và media cần thiết. Yêu cầu deploy đã bao gồm quyền truy cập môi trường để thực hiện và xác minh. Không xin lại phê duyệt nghiệp vụ cho Marketplace, Catalog, Wave 02, G4 hoặc các gate phát hành cũ. Quy định này thay thế các yêu cầu duyệt phát hành cũ trong tài liệu và handoff.
+
+Giữ một nguồn canonical qua Shared API. Kiểm tra backup và restore, build theo cấu hình thực tế và cả hai trạng thái cờ, DryRun, migration, bảo mật, phân quyền, health, ViVu và rollback. Dừng nếu dữ liệu xung đột hoặc có nguy cơ mất dữ liệu. Deploy không tự xóa dữ liệu cũ, đưa demo lên hệ thống, bật thanh toán hoặc giao dịch thật.
 
 - [Chỉ mục tài liệu](docs/README.md)
 - [ADMIN_AGENT](.agents/ADMIN_AGENT.md) · [WEB_AGENT](.agents/WEB_AGENT.md)
 - [Kiến trúc](docs/architecture/SYSTEM_ARCHITECTURE.md) · [Database](docs/architecture/DATABASE_ARCHITECTURE.md) · [Nghiệp vụ](docs/BUSINESS_RULES.md)
 - [Bảo mật](docs/SECURITY.md) · [Thiết kế](docs/DESIGN_SYSTEM.md) · [Phát triển và runtime](docs/guidelines/DEVELOPMENT.md)
 - [Quyết định](docs/decisions/ADR.md) · [Trạng thái](docs/PROJECT_STATUS.md) · [Roadmap](docs/ROADMAP.md)
+
+## UI/UX và kiểm tra trực quan
+
+- Dùng lại Design System, component và icon hiện có. Thiết kế có bản sắc, tránh mẫu AI đại trà. Ưu tiên tiếng Hàn, hỗ trợ đầy đủ KO/VI. Customer thể hiện du lịch cao cấp, giàu chất điện ảnh. Admin rõ ràng, chuyên nghiệp, ít thao tác.
+- Phân cấp chữ và điểm nhấn rõ, bố cục cân đối. Nhất quán khoảng cách, căn chỉnh, màu, bo góc. Tiết chế gradient, kính mờ, bóng và chuyển động. Đảm bảo tương phản, bàn phím, hiệu năng, hỗ trợ giảm chuyển động và các trạng thái hover, focus, active, disabled, loading, empty, error.
+- Nạp theo nhu cầu từ `.agents/skills/<tên>/SKILL.md`. Chọn `frontend-design` cho định hướng, `ui-ux-pro-max` cho tra cứu, `web-design-guidelines` khi review hoặc `vercel-react-best-practices` cho React. Chỉ đọc quy tắc liên quan. Dùng chung một bản cho các Agent, cài bằng `node scripts/local/install-design-skills.mjs`.
+- Sau mỗi thay đổi UI, mở localhost và xem ảnh chụp thật trong phạm vi bị ảnh hưởng. Kiểm tra các chiều rộng liên quan trong 375, 390, 768, 1024, 1440, 1920 px. Đổi KO/VI, thử bàn phím, thao tác chính, kiểm tra console, ảnh, tràn chữ, lệch, cắt nội dung, chồng lấn và khoảng trắng. Khi liên quan kiểm tra dropdown, drawer, modal, sticky, z-index, cuộn, GSAP, Three.js và WebGL.
+- Sửa lỗi trong phạm vi và kiểm tra lại. Ghi rõ phần chưa xác minh. Build thành công chưa đủ để nghiệm thu. Không tự cập nhật baseline, không dùng hồ sơ trình duyệt cá nhân. Mỗi lượt chọn một browser tool. Xem [hướng dẫn QA localhost](.agents/plugins/superez-dev-tooling/skills/playwright-localhost-qa/SKILL.md).
 
 ## GLOBAL PRODUCT CONSISTENCY & DEVELOPMENT STANDARDS
 
@@ -78,6 +90,16 @@ Trước khi phát hành tính năng, kiểm thử production build với cấu 
 10. **Trở ngại.** Với 401/403, 500/502, thiếu phiên, API cũ, migration, automation, dữ liệu hoặc quyền, nêu nguyên nhân đã xác định, tự xử lý trong quyền, tiếp tục phần độc lập và chỉ nhờ Owner khi cần.
 11. **Báo cáo.** Nêu trạng thái, thay đổi, môi trường và phiên bản, luồng thực tế, PASS/FAIL, bằng chứng, ảnh UI, URL nếu có, phần chưa xác minh và tác động DB, dữ liệu, deployment.
 12. **Ngoài UI.** Kiểm chứng tài liệu, cấu hình và công cụ bằng phương pháp phù hợp. Chỉ miễn trình duyệt khi không liên quan UI, vẫn kiểm tra nghiệp vụ bị ảnh hưởng.
+
+## Shared AI Tooling & Token Optimization
+
+Áp dụng chung cho mọi Agent (cấu hình dùng chung tại `.agents/plugins/superez-dev-tooling/`, `.serena/project.yml`, `.playwright/cli.config.json`, thiết lập máy mới bằng `./scripts/local/bootstrap-ai-tooling.ps1`):
+
+- **RTK:** Ưu tiên RTK cho lệnh terminal hỗ trợ (Git, build, test, lint); tự động qua hook `.agents/plugins/superez-dev-tooling/hooks.json`. Khi cần raw output để debug, dùng `$env:RTK_RAW='1'; <lệnh>` hoặc `rtk proxy <lệnh>`.
+- **Serena MCP:** Ưu tiên `get_symbols_overview`, `find_symbol`, `find_referencing_symbols` để đọc/sửa theo symbol thay vì đọc toàn file.
+- **Context7 CLI (`ctx7`):** Chỉ truy vấn tài liệu thư viện ngoài khi cần, luôn gắn `--tag <version>` khớp `package.json` thực tế; cấm gửi mã nguồn nội bộ, `.env`, secrets hoặc credentials ra ngoài.
+- **Playwright CLI (`playwright-cli`):** Dùng cho kiểm thử UI localhost; luôn tách phiên bằng `-s=<agent-task>`, đóng đúng phiên của mình, không ghi dữ liệu thật/tạo lead/booking hoặc đụng production.
+- Chỉ nạp skills và công cụ MCP cần thiết. Có thể dùng công cụ mặc định khi cần.
 
 ## AUTONOMOUS EXECUTION
 
@@ -136,16 +158,23 @@ Giữ nguyên quy định **MANDATORY END-TO-END VERIFICATION & DEFINITION OF DO
 12. Tóm tắt kết quả xác minh và dẫn đến bằng chứng. Không sao chép toàn bộ source, log hoặc test output vào Markdown.
 13. Phối hợp theo ownership và chốt single writer trước khi sửa tài liệu chung. Dùng [PROJECT_SYNC_SUMMARY](.agents/templates/PROJECT_SYNC_SUMMARY.md) cho thay đổi đường dẫn hoặc quy tắc ảnh hưởng liên nhóm.
 
-### Artifact Retention Policy
+### PROJECT CLEANUP & HYGIENE
 
-- **Quy định Screenshot & Visual Evidence (áp dụng cho cả WEB_AGENT và ADMIN_AGENT):**
+Quy định lâu dài cho tất cả Agent và mọi task hiện tại, tương lai trong toàn dự án Super EZ Tour. Mỗi Agent chịu trách nhiệm dọn phạm vi mình thực hiện. Với tài nguyên chung, kiểm tra Task Registry và handoff, thống nhất một người phụ trách giữa Web và Admin trước khi sửa hoặc xóa. Không làm gián đoạn task hoặc runtime đang hoạt động.
+
+- Trước khi tạo mới, tìm và ưu tiên tái sử dụng component, icon, asset, utility và dependency hiện có. Duy trì một implementation cho mỗi chức năng. Chỉ thêm thư mục, tài liệu, báo cáo hoặc dependency khi thực sự cần thiết.
+- Tách source demo, mock data, fixture và mã thử nghiệm khỏi các điểm vào và dependency của bản phát hành. Kiểm tra để các nội dung này không lọt vào production bundle.
+- Sau mỗi task, rà soát và loại bỏ import, biến, hàm, component, CSS không sử dụng, `console.log` dùng để debug và mã cũ đã được thay thế hoàn toàn. Chỉ gỡ asset trùng lặp hoặc không còn dùng sau khi xác minh.
+
+- **Ảnh chụp và bằng chứng giao diện (Artifact Retention Policy)**
   - Không tự động lưu screenshot vào repository sau mỗi nhiệm vụ.
   - Chỉ chụp screenshot khi Product Owner yêu cầu hoặc thực sự cần xác minh UI.
   - Ưu tiên lưu screenshot và video tạm ngoài repository (ví dụ thư mục scratch ngoài repo).
-  - Dọn tài nguyên kiểm thử tạm sau khi hoàn thành nhiệm vụ.
   - Không commit screenshot nghiệm thu nếu chưa được Product Owner yêu cầu.
-- Khi đóng task, giữ báo cáo cuối và bằng chứng bắt buộc. Dọn screenshot, video, trace, Playwright results, test media, build tạm, cache và bản trùng đã hết vòng đời.
-- Kiểm tra cả tracked, untracked và ignored. Đối chiếu tham chiếu trong báo cáo, dependency, file ownership và runtime trước khi xóa. Cập nhật liên kết bị ảnh hưởng trong cùng lượt.
+- Khi đóng task, giữ báo cáo cuối và bằng chứng bắt buộc. Dọn file tạm, screenshot test, video, trace, kết quả Playwright, test media, log, build artifact, cache và bản trùng đã hết vòng đời.
+- Kiểm tra cả tracked, untracked và ignored. Trước khi xóa, xác minh đường dẫn, nguồn tạo, chủ sở hữu, tham chiếu trong báo cáo, dependency và cách sử dụng lúc chạy, đặc biệt là dynamic import, route, media và component dùng chung. Giữ lại nếu chưa xác minh được. Trạng thái Git, tên tệp hoặc tuổi tệp riêng lẻ không đủ để kết luận có thể xóa.
+- Không dùng `git reset --hard` hoặc `git clean -fd` để dọn dự án. Không tự ý xóa database, migration, dữ liệu nghiệp vụ, media người dùng, cấu hình môi trường hay thay đổi chưa commit của người khác.
+- Sau khi dọn, kiểm tra lại phạm vi thay đổi, cập nhật liên kết bị ảnh hưởng, chạy build, typecheck và test liên quan, xác minh các luồng bị tác động. Báo ngắn gọn trong hội thoại những gì đã dọn, dung lượng tiết kiệm nếu đo được, kết quả kiểm tra và phần chưa thể xác minh. Không tạo báo cáo dọn dẹp riêng.
 - Giữ product media, source assets, dữ liệu đang dùng và bằng chứng bảo mật/forensic. Phối hợp ADMIN_AGENT trước khi thay đổi bộ lưu giữ DATA-UNIFICATION-01. Bảo vệ backup, release candidate, certificate, device enrollment, checkpoint, rollback artifacts và Local DB/media đến khi G4 được duyệt riêng.
 
 Kiểm tra chủ process và cổng trước khi khởi động, dừng hoặc restart. Không dừng runtime của agent khác và không kill hàng loạt. Phối hợp nếu cần outage trên runtime dùng chung. `WEB_AGENT` sở hữu phát triển Database, Schema, API và Business Logic cho tính năng sản phẩm; `ADMIN_AGENT` quản lý phạm vi hạ tầng, migration và release candidate của `DATA-UNIFICATION-01` — phối hợp trước khi chạm migration hoặc DB dùng chung. Chỉ dùng dữ liệu synthetic và disposable database đã xác minh cho kiểm thử phá hủy. Giữ secrets, credentials và PII ngoài tài liệu. Commit, push, deploy, production access và chuyển worktree cần chỉ thị riêng của Product Owner.

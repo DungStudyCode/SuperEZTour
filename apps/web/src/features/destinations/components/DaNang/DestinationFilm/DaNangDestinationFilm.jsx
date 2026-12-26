@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLanguage } from '../../../../../context/LanguageContext';
 import { getLenis } from '../../../../../utils/lenisManager';
+import { getResponsiveCinematicProfile } from '../../../../../core/performance';
 import { DA_NANG_STORY_COPY, DA_NANG_STORY_MEDIA } from './daNangFilm.data';
 import { DESTINATION_FACT_ICONS, VietnamFlightMotif } from './DestinationFilmIcons';
 import './DaNangDestinationFilm.css';
@@ -56,8 +57,8 @@ const HOLIDAY_FOCAL_POSITIONS = Object.freeze({
   relaxation: '50% 48%',
 });
 
-const FLOW_MEDIA_QUERY =
-  '(max-width: 1024px), (max-height: 619px), (prefers-reduced-motion: reduce)';
+// WEB-PERF-08: Universal Responsive Cinematic Standard — ONLY prefers-reduced-motion enters static flow
+const FLOW_MEDIA_QUERY = '(prefers-reduced-motion: reduce)';
 
 const getInitialFlowMode = () => {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -377,7 +378,7 @@ const DaNangDestinationFilm = () => {
           id: 'da-nang-destination-film',
           trigger: sectionRef.current,
           start: 'top top',
-          end: `+=${TOTAL_TIMELINE_VH}%`,
+          end: () => `+=${getResponsiveCinematicProfile().scalePinVh(TOTAL_TIMELINE_VH, 420)}%`,
           pin: true,
           pinSpacing: true,
           scrub: 0.45,

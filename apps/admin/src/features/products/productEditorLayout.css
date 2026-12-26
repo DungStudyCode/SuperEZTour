@@ -94,3 +94,14 @@ header.pe-header.pe-header .pe-actions button.pe-primary{background:#dc303f;colo
  .pe-layout>.pe-customer{grid-column:1/-1;order:2}
  .pe-customer>img,.pe-empty{max-height:240px}
 }
+.pe-customer details{border-top:1px solid var(--line);padding:12px 0;margin-top:8px}
+.pe-customer summary{cursor:pointer;font-weight:600}
+.pe-customer time{display:inline-block;min-width:42px;color:#66758c;font-size:12px}
+.pe-full{display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:#172743;font-weight:600;border:1px solid var(--line);border-radius:9px;margin-top:14px;padding:9px}
+.pe-library :is(select,input[type=search]){max-width:100%;width:100%}
+.pe-library label{overflow-wrap:anywhere;white-space:pre-wrap;padding:10px;border:1px solid #e0e5ee;border-radius:9px}
+.pe-library label:has(:checked){background:#f2fbf7;border-color:#13866a}
+.pe-library.pe-library label{display:flex;align-items:center;gap:12px;cursor:pointer}
+.pe-library.pe-library label input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;min-height:18px;accent-color:#13866a}
+.pe-library label span{display:block;min-width:0}
+.pe-library label [lang]{line-height:1.45;color:#536681}

@@ -791,6 +791,54 @@
   }
 }
 
+@media (max-width: 390px) {
+  .dest-header-container {
+    padding-inline: 0.65rem;
+    gap: 0.35rem;
+  }
+  .dest-logo-img {
+    height: 26px;
+  }
+  .dest-header-actions {
+    gap: 0.3rem;
+  }
+  .dest-header-actions .dest-header-trip {
+    background: transparent !important;
+    box-shadow: none !important;
+    border-color: transparent !important;
+    min-width: 34px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+  .dest-mobile-toggle {
+    min-width: 38px !important;
+    width: 38px !important;
+    height: 38px !important;
+  }
+}
+
+@media (max-width: 350px) {
+  .dest-header-container {
+    padding-inline: 0.5rem;
+    gap: 0.25rem;
+  }
+  .dest-logo-img {
+    height: 24px;
+  }
+  .dest-header-actions .dest-header-trip {
+    display: none;
+  }
+  .dest-header-brand {
+    font-size: 0.85rem;
+  }
+  .dest-header .se-lang-selector__trigger {
+    padding-inline: 0.45rem;
+    gap: 0.2rem;
+    font-size: 0.78rem;
+  }
+}
+
 /* ==========================================================================
    DA NANG — 3-GROUP EDITORIAL NAVBAR (SCOPED TO da-nang)
    Left: Brand · Center: Discover, Itinerary, Blog · Right: My Trip, KO/VI, CTA

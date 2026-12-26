@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { computeOptimalCanvasSize } from '../../../../core/performance';
 
 /**
  * NatureElementEffects — Tailored atmospheric & interactive physics canvas
@@ -92,12 +93,19 @@ const NatureElementEffects = ({
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       width = Math.max(1, Math.round(rect.width));
       height = Math.max(1, Math.round(rect.height));
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const sized = computeOptimalCanvasSize(width, height, {
+        maxDpr: 1.5,
+        maxPixels: 2_200_000,
+        maxSide: 2560,
+        minWidth: 1,
+        minHeight: 1,
+      });
+      dpr = sized.dpr;
+      canvas.width = sized.width;
+      canvas.height = sized.height;
+      ctx.setTransform(sized.width / width, 0, 0, sized.height / height, 0, 0);
     };
 
     resize();

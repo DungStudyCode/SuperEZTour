@@ -463,7 +463,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
 
   return (
     <MediaScope.Provider value={{destination:fields.destination,category:'accommodation',ids:[...gallery,...videos].map(x=>x.assetId||x.url.match(/[a-f0-9]{64}/)?.[0]||'')}}><div className={css.workspace}>
-      <ProductEditorHeader issues={['name','summary','overview'].filter(key=>
+      <ProductEditorHeader searchName={fields.nameVi||fields.nameKo} reuse={{items:content,kinds:['policy','highlight'],append:items=>setContent([...content,...items])}} issues={['name','summary','overview'].filter(key=>
         !fields[(key+'Vi') as 'nameVi'|'summaryVi'|'overviewVi'].trim()||!fields[(key+'Ko') as 'nameKo'|'summaryKo'|'overviewKo'].trim())}
         openIssue={key=>setActiveModule(['cover','cover-alt','media'].includes(key)?'media':key==='pricing'?'rates':'info')}
         draftValues={{fields,extended,rooms,content,albumOrder,gallery,videos,placements,coverChoice}} restoreDraft={raw=>{
@@ -495,7 +495,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
 
       {/* Two-Column Workspace */}
       <div className="pe-layout">
-        <ProductEditorNavigation customer={{name:{vi:fields.nameVi,ko:fields.nameKo},summary:{vi:fields.summaryVi,ko:fields.summaryKo},
+        <ProductEditorNavigation customer={{category:'accommodation',record,name:{vi:fields.nameVi,ko:fields.nameKo},summary:{vi:fields.summaryVi,ko:fields.summaryKo},
           cover:effectiveCover?adminMediaUrl(effectiveCover):null}} labels={navItems.map(x=>x.label)} active={navItems.findIndex(x=>x.id===activeModule)}
           icons={navItems.map(({icon:Icon})=><Icon size={16}/>)} select={i=>setActiveModule(navItems[i].id)}
           warnings={navItems.flatMap((x,i)=>x.id==='media'&&!effectiveCover||i===0&&(!fields.nameVi||!fields.nameKo||!fields.destination)?[i]:[])}/>

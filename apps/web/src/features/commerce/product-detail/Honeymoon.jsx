@@ -162,7 +162,7 @@ export default function Honeymoon({product,locale:l,tr,place,openNewConsultation
     return <div className="hm-buy hm-fields" data-lenis-prevent>
       {mobile&&<button className="hm-close" aria-label={tr('닫기','Đóng')} onClick={()=>sheet.current.close()}><X/></button>}
       <h3>{tr('예약 내역','Gói đã chọn')}</h3>
-      <ProductTierBadge tier={chosen?.packageTier??product.productTier} locale={l}/><div className="hm-line"><strong>{text(chosen?.label)}</strong><b>{from}</b></div>
+      <div className="hm-line"><strong>{text(chosen?.label)}</strong><b>{from}</b></div>
       <p>{guests} · {duration}</p>
       <p>{parts([chosen?.lodging,chosen?.room]).join(' · ')}</p>
       <label>{label('date')}<input type="date" required min={seoulToday(new Date())} value={serviceDate} onChange={e=>date(e.target.value)}/></label>
@@ -328,7 +328,7 @@ export default function Honeymoon({product,locale:l,tr,place,openNewConsultation
       <h2>{i?tr('자주 묻는 질문','Câu hỏi thường gặp'):tr('이용 안내','Chính sách')}</h2>
       {rows.map((x,j)=><Disclosure key={j} title={text(x.title||x.question)} body={text(x.body||x.answer)}/>)}</div>)}</section>
     </div><aside>{panel()}</aside></div>
-    {!preview&&<div className="hm-bar"><span><ProductTierBadge tier={chosen?.packageTier??product.productTier} locale={l}/><strong style={{display:"block"}}>{total}</strong></span><button onClick={()=>sheet.current.showModal()}>{canBook?tr('예약 요청','Đặt gói'):contact}</button></div>}
+    {!preview&&<div className="hm-bar"><span><strong style={{display:"block"}}>{total}</strong></span><button onClick={()=>sheet.current.showModal()}>{canBook?tr('예약 요청','Đặt gói'):contact}</button></div>}
     <dialog className="hm-sheet" ref={sheet} aria-label={packageTitle}>{panel(true)}</dialog>
     <dialog className="hm-request" ref={formDialog} data-lenis-prevent aria-label={label(action==='trip'?'trip':'cta')}>
       <button className="hm-close" aria-label={tr('닫기','Đóng')} onClick={()=>formDialog.current.close()}><X/></button>

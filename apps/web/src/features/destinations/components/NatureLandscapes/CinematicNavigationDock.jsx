@@ -54,8 +54,12 @@ const CinematicNavigationDock = forwardRef(function CinematicNavigationDock(
   const [activePulseSeq, setActivePulseSeq] = useState(0);
   const prevActiveRef = useRef(activeIndex);
   const visibleRef = useRef(false);
+  const touchPreviewTimerRef = useRef(0);
+  const touchDismissTimerRef = useRef(0);
+  const longPressOpenedRef = useRef(false);
 
-  const canHoverPreview = viewportMode === 'desktop';
+  // EF-26 — Universal Scene Preview available across Mouse, Touch (press-and-hold), and Keyboard Focus
+  const canShowPreview = items.some((it) => Boolean(it?.previewSrc));
 
   // Imperative 60fps DOM handle driven directly by ScrollTrigger (zero React re-renders!)
   useImperativeHandle(
@@ -166,10 +170,10 @@ const CinematicNavigationDock = forwardRef(function CinematicNavigationDock(
     };
   }, [syncActivePill]);
 
-  // Compute clamped horizontal center for Hover Scene Preview card above dock
+  // Compute clamped horizontal center for Scene Preview card above dock (Desktop, Tablet & Mobile)
   const openPreviewFor = useCallback(
     (idx) => {
-      if (!canHoverPreview || idx === activeIndex) {
+      if (!canShowPreview || idx === activeIndex || !items[idx]?.previewSrc) {
         setHoveredIdx(null);
         return;
       }
@@ -179,18 +183,31 @@ const CinematicNavigationDock = forwardRef(function CinematicNavigationDock(
         const dockRect = dockEl.getBoundingClientRect();
         const btnRect = btnEl.getBoundingClientRect();
         const rawCenter = btnRect.left - dockRect.left + btnRect.width / 2;
-        const halfPreview = 112; // 204px thumb + 10px frame padding = 214px -> ~107..112px half width
-        const minX = halfPreview + 6;
+        const halfPreview = dockRect.width < 480 ? 84 : 112;
+        const minX = Math.min(halfPreview + 6, dockRect.width / 2);
         const maxX = Math.max(minX, dockRect.width - halfPreview - 6);
         setPreviewCenterX(Math.max(minX, Math.min(maxX, rawCenter)));
       }
       setHoveredIdx(idx);
     },
-    [canHoverPreview, activeIndex]
+    [canShowPreview, activeIndex, items]
   );
 
+  const clearTouchTimers = useCallback(() => {
+    if (touchPreviewTimerRef.current) {
+      window.clearTimeout(touchPreviewTimerRef.current);
+      touchPreviewTimerRef.current = 0;
+    }
+    if (touchDismissTimerRef.current) {
+      window.clearTimeout(touchDismissTimerRef.current);
+      touchDismissTimerRef.current = 0;
+    }
+  }, []);
+
+  useEffect(() => clearTouchTimers, [clearTouchTimers]);
+
   const previewItem =
-    canHoverPreview && hoveredIdx !== null && hoveredIdx !== activeIndex
+    canShowPreview && hoveredIdx !== null && hoveredIdx !== activeIndex
       ? items[hoveredIdx]
       : null;
 
@@ -206,8 +223,8 @@ const CinematicNavigationDock = forwardRef(function CinematicNavigationDock(
       data-viewport-mode={viewportMode}
       onMouseLeave={() => setHoveredIdx(null)}
     >
-      {/* Desktop Hover / Focus 16:9 Scene Preview Popover (zero duplicate assets) */}
-      {canHoverPreview && (
+      {/* Universal Hover / Focus / Touch Long-Press 16:9 Scene Preview Popover (zero duplicate assets) */}
+      {canShowPreview && (
         <div
           className={`cnd-preview${previewItem ? ' is-open' : ''}`}
           style={{ left: `${previewCenterX}px` }}
@@ -289,7 +306,40 @@ const CinematicNavigationDock = forwardRef(function CinematicNavigationDock(
                 onMouseEnter={() => openPreviewFor(idx)}
                 onFocus={() => openPreviewFor(idx)}
                 onBlur={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
+                onPointerDown={(e) => {
+                  if (e.pointerType !== 'touch') return;
+                  clearTouchTimers();
+                  longPressOpenedRef.current = false;
+                  if (idx === activeIndex || !item.previewSrc) return;
+                  touchPreviewTimerRef.current = window.setTimeout(() => {
+                    longPressOpenedRef.current = true;
+                    openPreviewFor(idx);
+                    touchDismissTimerRef.current = window.setTimeout(() => {
+                      setHoveredIdx(null);
+                    }, 2200);
+                  }, 240);
+                }}
+                onPointerUp={() => {
+                  if (touchPreviewTimerRef.current) {
+                    window.clearTimeout(touchPreviewTimerRef.current);
+                    touchPreviewTimerRef.current = 0;
+                  }
+                }}
+                onPointerCancel={() => {
+                  clearTouchTimers();
+                  setHoveredIdx(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setHoveredIdx(null);
+                  }
+                }}
                 onClick={() => {
+                  clearTouchTimers();
+                  if (longPressOpenedRef.current) {
+                    longPressOpenedRef.current = false;
+                    return;
+                  }
                   setHoveredIdx(null);
                   onSelectItem?.(idx);
                 }}

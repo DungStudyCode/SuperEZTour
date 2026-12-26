@@ -9,6 +9,7 @@ import {EditorLifecycleActions} from './Lifecycle';
 import {Modal} from '../../ui/components';
 import {useSession} from '../../app/session';
 import './productEditorLayout.css';
+import {ProductReuse,type ReuseProps} from './ProductReuse';
 
 // Only the editable document goes into a new draft. Identity and status come from the new editor.
 export function useCopySource(id?:string){
@@ -24,6 +25,7 @@ export function copyDocument<T extends {name:{vi:string;ko:string}}>(source:T){
 }
 
 type Props={
+ reuse?:ReuseProps; searchName?:string;
  record:RecordState; title:string; home:string; dirty:boolean; disabled:boolean;
  back?:()=>void; listState?:unknown; preview?:string|(()=>void); save:()=>void;
  archive?:()=>void; duplicate?:string; saveDisabled?:boolean; publishDisabled?:boolean; inquiry?:boolean; displayOnly?:boolean;
@@ -206,6 +208,7 @@ export function ProductEditorHeader(props:Props){
    <h1 title={title}>{title}</h1><div><ProductIdentity record={record}/><ProductTierBadge tier={record.productTier} locale={locale}/><WebsiteBadges record={record}/></div>
   </div>
   <div className="pe-actions">
+   <ProductReuse category={home.split('/').at(-1)!} id={record.id} name={dirty||!record.id?props.searchName??'':''} disabled={disabled||archived} reuse={props.reuse}/>
    {!!issues.length&&<>
     <button type="button" disabled={disabled} onClick={()=>setShowIssues(true)}>
      <AlertCircle size={15}/>{t('Cần bổ sung','확인 필요')} ({issues.length})
@@ -241,7 +244,10 @@ function SectionIcon({label}:{label:string}){
  /bao gồm|포함/i.test(label)?ListChecks:Layers;
  return <Icon size={15}/>
 }
+import {productPreviewUrl} from './drafts';
 type PreviewData={
+ category:string;record?:RecordState|null;
+ days?:{title:{ko:string;vi:string};activities:{time?:string|null;title:{ko:string;vi:string}}[]}[];
  name:{vi?:string;ko?:string};summary?:{vi?:string;ko?:string};cover?:string|null;
  price?:(currency:'KRW'|'VND')=>ReactNode; detail?:ReactNode;
 };
@@ -250,6 +256,10 @@ function EditorPreview({data}:{data:PreviewData}){
  const [lang,language]=useState<'ko'|'vi'>(locale);
  const [currency,money]=useState<'KRW'|'VND'>('KRW');
  const [closed,collapse]=useState(false);
+ const record=data.record;
+ const url=record?.id?record.publication==='published'&&record.slug?
+   '/marketplace/products/'+encodeURIComponent(record.slug)+'?lang='+lang+'&currency='+currency:
+   productPreviewUrl(data.category,record.id,lang)+'&currency='+currency:'';
  const Icon=closed?PanelRightOpen:PanelRightClose;
  return <aside className="pe-customer" data-closed={closed} aria-label={t('Xem trước','미리보기')}>
   <div className="pe-tools">{!closed&&<><strong>{t('Xem trước','미리보기')}</strong>
@@ -261,6 +271,11 @@ function EditorPreview({data}:{data:PreviewData}){
     {data.price&&<div className="pe-cost">{data.price(currency)}<button type="button" onClick={()=>money(currency==='KRW'?'VND':'KRW')}>{currency} ⇄</button></div>}
     <p>{data.summary?.[lang]||t('Thiếu mô tả','설명 없음')+' · '+lang.toUpperCase()}</p>
     {data.detail}
+    {data.days?.map((day,index)=><details key={index} open={index===0}>
+      <summary>{lang==='vi'?'Ngày '+(index+1):(index+1)+'일차'} · {day.title[lang]}</summary>
+      {day.activities.map((activity,i)=><p key={i}><time>{activity.time}</time> {activity.title[lang]}</p>)}
+    </details>)}
+    {url&&<a className="pe-full" href={url+'&view=editor'} target="_blank" rel="noopener noreferrer"><Eye size={15}/>{t('Xem toàn bộ bản đã lưu','저장본 전체 보기')}</a>}
    </section></>}
  </aside>
 }

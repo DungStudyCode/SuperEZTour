@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Menu, X, Phone, ArrowUpRight, ChevronRight } from 'lucide-react';
 import BrandLogo from '../../../../components/common/BrandLogo/BrandLogo';
+import LanguageSelector from '../../../../components/common/LanguageSelector/LanguageSelector';
 import {
   SIGNATURE_DESTINATION_ICONS,
   SignatureDestinationIcon,
@@ -849,33 +850,11 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
               label={tripLabelDesktop}
             />
 
-            <div
-              className="dest-header-lang-switcher"
-              role="group"
-              aria-label={t('common.switchLangAria', 'Language selection')}
-            >
-              <button
-                type="button"
-                className={`dest-lang-btn ${isKorean ? 'is-active' : ''}`}
-                onClick={() => handleLanguageChange('ko')}
-                title={t('common.langKorean', '한국어')}
-                aria-pressed={isKorean}
-                aria-label="한국어 (Korean)"
-              >
-                KO
-              </button>
-              <span className="dest-lang-divider" aria-hidden="true">/</span>
-              <button
-                type="button"
-                className={`dest-lang-btn ${!isKorean ? 'is-active' : ''}`}
-                onClick={() => handleLanguageChange('vi')}
-                title={t('common.langVietnamese', 'Tiếng Việt')}
-                aria-pressed={!isKorean}
-                aria-label="Tiếng Việt (Vietnamese)"
-              >
-                VI
-              </button>
-            </div>
+            <LanguageSelector
+              variant="destination"
+              idPrefix="dest-header"
+              onSelectLanguage={handleLanguageChange}
+            />
 
             {showHotline && (
               <a
@@ -975,26 +954,13 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
 
           <div className="dest-mobile-lang-wrap">
             <span className="dest-mobile-lang-label">
-              {isKorean ? '언어 선택 (Language)' : 'Ngôn ngữ hiển thị'}:
+              {isKorean ? '언어 선택' : 'Ngôn ngữ'}:
             </span>
-            <div className="dest-mobile-lang-pills">
-              <button
-                type="button"
-                className={`dest-mobile-lang-btn ${isKorean ? 'is-active' : ''}`}
-                onClick={() => handleLanguageChange('ko')}
-                aria-pressed={isKorean}
-              >
-                한국어
-              </button>
-              <button
-                type="button"
-                className={`dest-mobile-lang-btn ${!isKorean ? 'is-active' : ''}`}
-                onClick={() => handleLanguageChange('vi')}
-                aria-pressed={!isKorean}
-              >
-                Tiếng Việt
-              </button>
-            </div>
+            <LanguageSelector
+              variant="inline"
+              idPrefix="dest-mobile"
+              onSelectLanguage={handleLanguageChange}
+            />
           </div>
 
           <nav

@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Sparkles, Compass, ShieldCheck, ArrowDown, ChevronRight } from 'lucide-react';
 import { getDaNangMediaSrc } from '../../data/media/da-nang.media';
 import {
+  bindScrollDrivenParallax,
   getResponsiveImageProps,
   releaseResponsiveImageListeners,
   useRenderingTier,
@@ -84,21 +85,16 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
     priority: reducedMotion,
   });
 
-  // Subtle Mouse Parallax inside Cabin (Desktop only, when near top)
+  // EF-19 — Universal Cabin Multi-Plane Parallax (Mouse, Pen, Touch & Scroll-Driven — preserves exact cabin design)
   useEffect(() => {
-    const handleMouseMove = (e) => {
-      if (window.scrollY > 200) return;
-      if (window.innerWidth <= 768) return;
+    if (reducedMotion) return undefined;
 
-      const { innerWidth, innerHeight } = window;
-      const xNorm = (e.clientX / innerWidth - 0.5) * 2;
-      const yNorm = (e.clientY / innerHeight - 0.5) * 2;
-
+    const applyCabinOffset = (xNorm, yNorm, duration = 1.1) => {
       if (journeyContainerRef.current) {
         gsap.to(journeyContainerRef.current, {
           x: xNorm * 10,
           y: yNorm * 7,
-          duration: 1.4,
+          duration,
           ease: 'power1.out',
           overwrite: 'auto',
         });
@@ -107,56 +103,120 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
         gsap.to(cabinFrameRef.current, {
           x: xNorm * -4,
           y: yNorm * -3,
-          duration: 1.4,
+          duration,
           ease: 'power1.out',
           overwrite: 'auto',
         });
       }
     };
 
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-    };
-  }, []);
+    const settleCabin = () => applyCabinOffset(0, 0, 0.9);
 
-  // Magnetic Hover for CTAs (Desktop only)
+    const handlePointerMove = (e) => {
+      if (window.scrollY > 240) return;
+      const { innerWidth, innerHeight } = window;
+      if (!innerWidth || !innerHeight) return;
+      const xNorm = Math.max(-1, Math.min(1, (e.clientX / innerWidth - 0.5) * 2));
+      const yNorm = Math.max(-1, Math.min(1, (e.clientY / innerHeight - 0.5) * 2));
+      applyCabinOffset(xNorm, yNorm, e.pointerType === 'touch' ? 0.55 : 1.4);
+    };
+
+    const handlePointerEnd = (e) => {
+      if (e.pointerType === 'touch') settleCabin();
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerdown', handlePointerMove, { passive: true });
+    window.addEventListener('pointerup', handlePointerEnd, { passive: true });
+    window.addEventListener('pointercancel', handlePointerEnd, { passive: true });
+
+    const unbindScroll = bindScrollDrivenParallax({
+      targetEl: containerRef.current,
+      disabled: reducedMotion,
+      onUpdate: ({ nx, ny }) => {
+        if (window.scrollY <= 360) {
+          applyCabinOffset(nx * 0.85, ny * 0.85, 0.65);
+        }
+      },
+      onSettle: settleCabin,
+      settleDelayMs: 280,
+    });
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerdown', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerEnd);
+      window.removeEventListener('pointercancel', handlePointerEnd);
+      unbindScroll();
+    };
+  }, [reducedMotion]);
+
+  // Universal Magnetic / Tactile / Keyboard Focus Feedback for Cabin CTAs
   useEffect(() => {
-    if (window.innerWidth <= 768) return;
+    if (reducedMotion) return undefined;
 
     const setupMagnetic = (el) => {
       if (!el) return () => {};
+      let touchPressed = false;
 
       const handleMove = (e) => {
+        if (e.pointerType === 'touch') return;
         const rect = el.getBoundingClientRect();
         const relX = e.clientX - (rect.left + rect.width / 2);
         const relY = e.clientY - (rect.top + rect.height / 2);
 
         gsap.to(el, {
-          x: relX * 0.22,
-          y: relY * 0.22,
+          x: Math.max(-8, Math.min(8, relX * 0.22)),
+          y: Math.max(-6, Math.min(6, relY * 0.22)),
           duration: 0.35,
           ease: 'power2.out',
           overwrite: 'auto',
         });
       };
 
+      const handleDown = (e) => {
+        if (e.pointerType !== 'touch') return;
+        touchPressed = true;
+        gsap.to(el, { scale: 0.965, y: 1.5, duration: 0.14, ease: 'power2.out', overwrite: 'auto' });
+      };
+
       const handleLeave = () => {
+        touchPressed = false;
         gsap.to(el, {
           x: 0,
           y: 0,
-          duration: 0.65,
-          ease: 'elastic.out(1.1, 0.45)',
+          scale: 1,
+          duration: 0.55,
+          ease: 'power3.out',
           overwrite: 'auto',
         });
       };
 
-      el.addEventListener('mousemove', handleMove);
-      el.addEventListener('mouseleave', handleLeave);
+      const handleUp = () => {
+        if (touchPressed) handleLeave();
+      };
+
+      const handleFocus = () => {
+        if (typeof el.matches === 'function' && !el.matches(':focus-visible')) return;
+        gsap.to(el, { y: -2, scale: 1.018, duration: 0.28, ease: 'power2.out', overwrite: 'auto' });
+      };
+
+      el.addEventListener('pointermove', handleMove, { passive: true });
+      el.addEventListener('pointerleave', handleLeave, { passive: true });
+      el.addEventListener('pointerdown', handleDown, { passive: true });
+      el.addEventListener('pointerup', handleUp, { passive: true });
+      el.addEventListener('pointercancel', handleUp, { passive: true });
+      el.addEventListener('focus', handleFocus, { passive: true });
+      el.addEventListener('blur', handleLeave, { passive: true });
 
       return () => {
-        el.removeEventListener('mousemove', handleMove);
-        el.removeEventListener('mouseleave', handleLeave);
+        el.removeEventListener('pointermove', handleMove);
+        el.removeEventListener('pointerleave', handleLeave);
+        el.removeEventListener('pointerdown', handleDown);
+        el.removeEventListener('pointerup', handleUp);
+        el.removeEventListener('pointercancel', handleUp);
+        el.removeEventListener('focus', handleFocus);
+        el.removeEventListener('blur', handleLeave);
       };
     };
 
@@ -167,7 +227,7 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
       cleanup1();
       cleanup2();
     };
-  }, []);
+  }, [reducedMotion]);
 
   // Verified Number Count-up (Runs exactly once per session)
   const triggerCountUp = () => {

@@ -71,7 +71,7 @@ export function ProductContentEditor({
       <div className={css.editorCol}>
         <div className={css.basicPair}>{(['Ko','Vi'] as const).map(lang=>{
           const korean=lang==='Ko';
-          return <ProductBasicInformation key={lang}
+          return <ProductBasicInformation key={lang} hideName={category==='accommodation'}
           activeLang={lang}
           config={config}
           name={korean ? fields.nameKo : fields.nameVi}

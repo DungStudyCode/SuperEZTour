@@ -441,3 +441,41 @@ flowchart LR
 TO-BE thiết kế một Shared My Trip Store theo origin, store nhiều chuyến và configuration tagged theo 10 Catalog IDs. Catalog UUID/revision là dữ liệu xác minh sản phẩm; pricing revision đến từ backend estimate riêng. Saved Tour import có kiểm lại eligibility và marker chống nhân đôi. Intake versioned chuyển một snapshot nhiều điểm đến và nhiều dòng vào một lead CRM hiện có, hoặc nhận yêu cầu chung không có dòng. [Contract và field mapping](../features/MY_TRIP.md#mt-02--data-contract-freeze--ready_for_review).
 
 AS-IS kiểm lại ngày 2026-12-07 qua PostgreSQL READ ONLY: image `superez-api:20261207-hyatt-demo`, canonical cluster `7709921036448056681`, 27 migration đến 027, chưa có 028 và chưa có view `published_closed_accommodation`. Source 028 có thay đổi publication constraint và view; My Trip không dùng hai thay đổi đó làm dependency. G4 và Accommodation Wave 02 LOCKED.
+
+---
+
+## 6. Permanent Frontend Performance & Universal Experience Standard (`WEB-PERF-01`–`11` · `WEB_PERF_PROGRAM_CLOSED_IN_VERIFIED_SCOPE`)
+
+Officially locked on **2026-12-19** upon Product Owner closure of `WEB-PERF-06` → `WEB-PERF-11` (see [Final Acceptance Report](../reports/web/WEB-PERF-11_FINAL_ACCEPTANCE_REPORT.md) and [Development Guidelines](../guidelines/DEVELOPMENT.md#5-customer-web-performance-governance-mandatory--web-perf-0111-permanent-standard)).
+
+### 6.1 Mandatory Product Standard
+
+> **ONE WEBSITE. ONE DESIGN. ONE EXPERIENCE. ALL DEVICES. ALL SCREEN SIZES. ALL EFFECTS. ALL INPUT METHODS.**
+
+- **Accessibility First:** Respect `prefers-reduced-motion: reduce` (the **only** condition allowed to switch an animated scene to static mode).
+- **Zero Desktop-Only Effects:** Never design cinematic or interactive effects exclusively for Desktop/Laptop and degrade Mobile/Tablet into static layouts.
+- **Zero Hardware / Viewport / Input Effect Removal:** Never remove or disable effects based on CPU, GPU, RAM, WebGL availability, viewport size, DPR, network speed, or touchscreen/coarse pointer. Adapt framing, render resolution, renderer backend, and touch/keyboard input equivalence instead.
+
+### 6.2 Mandatory Shared Architecture Primitives (`apps/web/src/core/performance/`)
+
+Every future Page, Scene, Destination Screen (including `WEB-PQ-05` Phú Quốc SC05 onward), and Animated Component **must** inherit the locked shared performance stack:
+
+1. `AdaptiveRenderingEngine` (bidirectional FPS recovery, hardware/tier quality scaling without feature removal)
+2. `ResponsiveCinematicContract` (adaptive framing/pin/travel profiles across Desktop, Ultrawide, Tablet, Mobile Portrait & Landscape)
+3. `UniversalRendererContract` (`webgl → canvas2d → css-gpu` failover, zero-Three.js Canvas 2D fallback, live `webglcontextlost` recovery with hysteresis & progress snapshot)
+4. `UniversalInputContract` (Pointer Events + Mouse/Trackpad/Touch/Stylus/Keyboard/Hybrid live switching + `pointercancel` cleanup)
+5. `SmartLoadingShell` (lightweight brand loading shell, zero fake percentage)
+6. `CriticalResourceReadiness` (above-the-fold readiness states `LOADING` / `READY` / `DEGRADED` / `ERROR` with soft timeout)
+7. `ViewportSceneController` (`DORMANT` → `LOOKAHEAD` → `ACTIVE` progressive scene lifecycle & hash deep-link hydration)
+8. `ProgressiveScenePreloader` (deduplicated lookahead chunk & media preloading without premature React mounting)
+9. `AnimationLifecycleManager` (`createManagedRafLoop` with `0/sec` offscreen rAF, route cleanup `cleanupDetachedRouteAnimations`, WebGL slot tracking)
+10. `ResponsiveImage` (`getResponsiveImageProps` / `<ResponsiveImage />` with explicit dimensions and density `srcSet`)
+11. `SectionErrorBoundary` (isolated per-section fault containment)
+12. `Canvas Pixel Budget` (`computeOptimalCanvasSize` capping 4K/Ultrawide/high-DPR fill-rate safely without clipping)
+13. Permanent Automated Guardrails **`GOV-01`..`GOV-12`** (`npm --workspace @superez/web run test:perf`)
+
+### 6.3 Closure Baseline & Known Scope Boundaries (2026-12-19)
+
+- **Effect Parity (`EF-01`..`EF-57`):** `56/57 FULL (98.2%)` (`53` `VERIFIED FULL` + `3` `OWNER APPROVED` Responsive Equivalence: `EF-02`, `EF-03`, `EF-41`), `1/57 PARTIAL` (`EF-55`: `4/5` active Admin Preview Wrappers verified; `1/5` legacy `/marketplace/admin-preview/catalog/:productId` tracked in Admin Functional Backlog as `KNOWN LIMITATION`), `0 DISABLED`, `0 STATIC`, `0 BROKEN`, `0 NOT TESTED` (effect groups).
+- **Verified Engineering Evidence:** `93/93` Automated Tests PASS, `3/3` Production Builds PASS, `32/32` Viewport Matrix PASS, `30.22-minute` continuous soak PASS (`ΔNodes = 0`, `ΔListeners = 0`, `0` orphan pin-spacer, `0` pageerror), `49/49` live WebGL failover recovery PASS, Cross-Browser verification PASS (Chrome 159, Edge 159, Firefox 144.0.2, Playwright WebKit 26.0).
+- **Remaining Physical-Device Verification:** Real iPhone/iPad Safari, physical Android Chrome, and physical 4K/Ultrawide hardware monitors remain `NOT TESTED`.

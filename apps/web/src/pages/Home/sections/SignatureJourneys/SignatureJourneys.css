@@ -737,8 +737,6 @@
 }
 
 @media (max-width: 767px) {
-  .sig-photo-webgl-overlay,
-  .sig-card-glare,
   .sig-tour-card::before {
     display: none !important;
   }

@@ -1,6 +1,6 @@
 import { enqueue, dispatchMail, maintainAccounts } from './delivery.ts';
 ﻿import { randomUUID } from 'node:crypto';
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { transaction } from '../../database/pool.ts';
 import { ApiError } from '../../shared/errors.ts';

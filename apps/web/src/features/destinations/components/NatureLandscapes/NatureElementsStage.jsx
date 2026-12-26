@@ -955,11 +955,10 @@ const NatureElementsStage = ({
     [applyOceanSplitDOM, scheduleOceanSplitFrame, markExplored]
   );
 
-  // Desktop Mouse Follow: tracks pointer X automatically inside Ocean comparison area without clicking/dragging
+  // EF-25 — Universal Ocean Follow & Drag: Mouse/Pen follow works at any viewport width (Hybrid-safe)
   const handleOceanStagePointerMove = useCallback(
     (e) => {
-      if (e.pointerType !== 'mouse') return;
-      if (viewportMode !== 'desktop') return;
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
       if (isPinned && s2Phase !== 'interactive') return;
       // Never trigger mouse-follow while hovering navigation, credits, or other UI controls
       if (
@@ -971,25 +970,50 @@ const NatureElementsStage = ({
       }
       updateOceanSplitFromClientX(e.clientX, { immediate: false });
     },
-    [viewportMode, isPinned, s2Phase, updateOceanSplitFromClientX]
+    [isPinned, s2Phase, updateOceanSplitFromClientX]
   );
+
+  // Intent-locked Touch Drag so horizontal swipe controls Ocean comparison WITHOUT blocking vertical scroll
+  const oceanTouchOriginRef = useRef(null);
 
   useEffect(() => {
     if (!isDraggingSplit) return undefined;
     const onMove = (e) => {
-      const x = e.touches ? e.touches[0].clientX : e.clientX;
-      updateOceanSplitFromClientX(x, { immediate: true });
+      const pt = e.touches ? e.touches[0] : e;
+      if (!pt) return;
+      const origin = oceanTouchOriginRef.current;
+      if (origin && (e.pointerType === 'touch' || e.touches)) {
+        const dx = Math.abs(pt.clientX - origin.x);
+        const dy = Math.abs(pt.clientY - origin.y);
+        // Yield cleanly to vertical page scroll if user is scrolling vertically
+        if (!origin.locked && dy > 10 && dy > dx * 1.15) {
+          oceanTouchOriginRef.current = null;
+          setIsDraggingSplit(false);
+          return;
+        }
+        if (dx > 6 && dx >= dy) {
+          origin.locked = true;
+        }
+      }
+      updateOceanSplitFromClientX(pt.clientX, { immediate: true });
     };
-    const onUp = () => setIsDraggingSplit(false);
+    const onUp = () => {
+      oceanTouchOriginRef.current = null;
+      setIsDraggingSplit(false);
+    };
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     window.addEventListener('touchmove', onMove, { passive: true });
     window.addEventListener('touchend', onUp);
+    window.addEventListener('touchcancel', onUp);
     return () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       window.removeEventListener('touchmove', onMove);
       window.removeEventListener('touchend', onUp);
+      window.removeEventListener('touchcancel', onUp);
     };
   }, [isDraggingSplit, updateOceanSplitFromClientX]);
 
@@ -1571,14 +1595,15 @@ const NatureElementsStage = ({
           <div
             className="snl-v2-ocean-stage"
             data-no-stage-swipe="true"
+            style={{ touchAction: 'pan-y' }}
             onPointerMove={handleOceanStagePointerMove}
             onPointerDown={(e) => {
-              if (e.pointerType === 'mouse' && viewportMode === 'desktop') {
+              if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
                 updateOceanSplitFromClientX(e.clientX, { immediate: false });
                 return;
               }
+              oceanTouchOriginRef.current = { x: e.clientX, y: e.clientY, locked: false };
               setIsDraggingSplit(true);
-              updateOceanSplitFromClientX(e.clientX, { immediate: true });
             }}
           >
             <span
@@ -1609,7 +1634,8 @@ const NatureElementsStage = ({
                 aria-valuenow={Math.round(effectiveOceanSplit * 100)}
                 onPointerDown={(e) => {
                   e.stopPropagation();
-                  if (e.pointerType !== 'mouse' || viewportMode !== 'desktop') {
+                  if (e.pointerType !== 'mouse') {
+                    oceanTouchOriginRef.current = { x: e.clientX, y: e.clientY, locked: true };
                     setIsDraggingSplit(true);
                   }
                 }}

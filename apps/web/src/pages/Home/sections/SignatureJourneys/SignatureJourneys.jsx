@@ -18,11 +18,12 @@ import { catalogPaths, useCatalog } from '../../../Marketplace/catalogClient';
 import { basisLabel, destinations, formatCatalogDuration, formats, mediaUrl } from '../../../Marketplace/marketplaceData';
 import { marketplaceCategoryPath, marketplaceEnabled, productDetailPath } from '../../../Marketplace/paths';
 import { useMagnetic } from '../HeroBanner/useMagnetic';
-import { lazyWithRetry, useRenderingTier } from '../../../../core/performance';
+import { RENDERER_KINDS, lazyWithRetry, useUniversalRenderer } from '../../../../core/performance';
 import PremiumProductCard from '../../../../features/commerce/components/PremiumProductCard';
 import './SignatureJourneys.css';
 
 const SignaturePhotoWebGL = lazyWithRetry(() => import('./SignaturePhotoWebGL'));
+const SignaturePhotoCanvas2D = lazyWithRetry(() => import('./SignaturePhotoCanvas2D'));
 
 if (typeof window !== 'undefined' && gsap) {
   gsap.registerPlugin(ScrollTrigger, SplitText, Flip);
@@ -117,31 +118,22 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
       ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
       : false
   );
-  const [isDesktop, setIsDesktop] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
-  );
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     const mqMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const mqDesktop = window.matchMedia('(min-width: 768px)');
     const onMotion = (e) => setPrefersReducedMotion(e.matches);
-    const onDesktop = (e) => {
-      setIsDesktop(e.matches);
-      if (!e.matches) setActiveCard(null);
-    };
     setPrefersReducedMotion(mqMotion.matches);
-    setIsDesktop(mqDesktop.matches);
     mqMotion.addEventListener?.('change', onMotion);
-    mqDesktop.addEventListener?.('change', onDesktop);
     return () => {
       mqMotion.removeEventListener?.('change', onMotion);
-      mqDesktop.removeEventListener?.('change', onDesktop);
     };
   }, []);
 
-  const renderingTier = useRenderingTier();
-  const isInteractive = isDesktop && !prefersReducedMotion;
+  const sigRenderer = useUniversalRenderer({
+    ownerId: 'home-sig-photo',
+  });
+  const isInteractive = !prefersReducedMotion;
 
   const catalogRequest = useCatalog(marketplaceEnabled ? catalogPaths.featured({
     placement: 'homepage',
@@ -274,7 +266,7 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
     if (!cards.length) return;
     hasRevealedCardsRef.current = true;
 
-    const imgs = gridRef.current.querySelectorAll('.sig-card-img');
+    const imgs = gridRef.current.querySelectorAll('.ppc-img, .sig-card-img');
     const tl = gsap.timeline();
     tl.fromTo(
       cards,
@@ -468,7 +460,7 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
       setActiveCard(null);
 
       const gridEl = gridRef.current;
-      if (!gridEl || prefersReducedMotion || window.innerWidth <= 640) {
+      if (!gridEl || prefersReducedMotion) {
         if (gridEl) gsap.set(gridEl, { clearProps: 'height' });
         pendingFlipRef.current = null;
         setActiveStyle(nextStyle);
@@ -548,7 +540,7 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
 
     const enteringCards = cards.filter((c) => !pending.prevIds.has(c.dataset.flipId));
     const enteringImgs = enteringCards
-      .map((c) => c.querySelector('.sig-card-img'))
+      .map((c) => c.querySelector('.ppc-img, .sig-card-img'))
       .filter(Boolean);
 
     // 2. Smooth FLIP transition for surviving cards + cinematic mask reveal for newly entering cards
@@ -633,7 +625,7 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
       cardEl.style.setProperty('--shadow-y', `${(14 - cny * 5).toFixed(1)}px`);
 
       // S03: Image-frame parallax + WebGL depth pointer
-      const mediaEl = cardEl.querySelector('.sig-card-media');
+      const mediaEl = cardEl.querySelector('.ppc-media, .sig-card-media');
       if (!mediaEl) return;
       const mRect = mediaEl.getBoundingClientRect();
       const px = Math.max(0, Math.min(1, (e.clientX - mRect.left) / mRect.width));
@@ -683,7 +675,7 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
     cardEl.style.setProperty('--shadow-x', '0px');
     cardEl.style.setProperty('--shadow-y', '12px');
 
-    const mediaEl = cardEl.querySelector('.sig-card-media');
+    const mediaEl = cardEl.querySelector('.ppc-media, .sig-card-media');
     if (mediaEl) {
       gsap.to(mediaEl, {
         '--img-x': '0px',
@@ -873,14 +865,28 @@ const SignatureJourneys = ({ onOpenQuoteModal }) => {
             )}
           </div>
 
-          {/* S03 — Single-Renderer WebGL Depth-Map Photography Overlay (HIGH tier desktop only, lazy-loaded when visible) */}
-          {isInteractive && isSectionVisible && renderingTier.canUseWebGL && (
+          {/* S03 — Universal Depth-Map & Studio Lighting Overlay (strictly ONE renderer: WebGL or zero-Three.js Canvas 2D) */}
+          {isInteractive && isSectionVisible && sigRenderer.rendererKind === RENDERER_KINDS.WEBGL && (
             <Suspense fallback={null}>
               <SignaturePhotoWebGL
                 activeCard={activeCard}
                 pointerRef={pointerRef}
                 isSectionVisible={isSectionVisible}
                 prefersReducedMotion={prefersReducedMotion}
+                savedProgressRef={sigRenderer.savedProgressRef}
+                onFailover={sigRenderer.reportFailover}
+                onRestored={sigRenderer.reportRestored}
+              />
+            </Suspense>
+          )}
+          {isInteractive && isSectionVisible && sigRenderer.rendererKind === RENDERER_KINDS.CANVAS_2D && (
+            <Suspense fallback={null}>
+              <SignaturePhotoCanvas2D
+                activeCard={activeCard}
+                pointerRef={pointerRef}
+                isSectionVisible={isSectionVisible}
+                prefersReducedMotion={prefersReducedMotion}
+                savedProgressRef={sigRenderer.savedProgressRef}
               />
             </Suspense>
           )}

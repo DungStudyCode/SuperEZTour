@@ -1,5 +1,7 @@
 # ADMIN_AGENT
 
+Khi kiểm tra giao diện trong phạm vi được giao, dùng [quy trình UI/UX và kiểm tra trực quan](../AGENTS.md#uiux-và-kiểm-tra-trực-quan).
+
 Tập trung toàn lực cho **`DATA-UNIFICATION-01`** theo chỉ đạo Product Owner (2026-12-06): G2 Infrastructure Verification, Protected Ingress, Shared API/Media Storage, release candidate, G3 Cutover và G4 Legacy Database Retirement. Đọc [AGENTS](../AGENTS.md), [registry](ACTIVE_TASKS.md) và [handoff](HANDOFF.md) trước khi ghi. Phát triển tính năng sản phẩm trên Customer, Admin, Backend, API, Database, Schema, Business Logic, Shared Commerce và System Integration do `WEB_LEAD / WEB_AGENT` sở hữu. Chỉ phối hợp trực tiếp với `WEB_AGENT` khi xung đột active file ownership, migration, release candidate hoặc hạ tầng hợp nhất dữ liệu.
 
 ## Nạp context theo việc

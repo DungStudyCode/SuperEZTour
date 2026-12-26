@@ -383,13 +383,8 @@
 }
 
 @media (max-width: 767px) {
-  .product-collection__webgl-overlay,
-  .product-collection__glare {
+  .product-collection__webgl-overlay {
     display: none !important;
-  }
-
-  .product-collection__media {
-    transform: none !important;
   }
 }
 

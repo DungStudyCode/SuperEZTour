@@ -188,15 +188,20 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Show speech bubble gently after 3.5s and auto-collapse cleanly after 9s
+  // Show speech bubble gently after load and auto-collapse cleanly once per session
+  // Compact auto-collapsing duration on mobile so it never lingers or annoys
   useEffect(() => {
     if (bubbleDismissed || panelOpen) return undefined;
+    const isCompactViewport = typeof window !== 'undefined' && window.innerWidth <= 640;
+    const showDelayMs = isCompactViewport ? 2200 : 3500;
+    const hideDelayMs = isCompactViewport ? 7200 : 12500;
     const showTimer = window.setTimeout(() => {
       setShowBubble(true);
-    }, 3500);
+    }, showDelayMs);
     const hideTimer = window.setTimeout(() => {
       setShowBubble(false);
-    }, 12500);
+      setBubbleDismissed(true);
+    }, hideDelayMs);
     return () => {
       window.clearTimeout(showTimer);
       window.clearTimeout(hideTimer);

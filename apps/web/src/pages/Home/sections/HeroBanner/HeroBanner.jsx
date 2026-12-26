@@ -9,8 +9,10 @@ import { BRAND_CONFIG } from '../../../../constants/brand.config';
 import { VIETNAM_DESTINATIONS } from '../../../../data/vietnamDestinations';
 import BrandLogo from '../../../../components/common/BrandLogo/BrandLogo';
 import {
+  RENDERER_KINDS,
+  bindScrollDrivenParallax,
   lazyWithRetry,
-  useRenderingTier,
+  useUniversalRenderer,
   getResponsiveImageProps,
   selectVariantForViewport,
   releaseResponsiveImageListeners,
@@ -19,6 +21,7 @@ import { useMagnetic } from './useMagnetic';
 import './HeroBanner.css';
 
 const HeroWebGLStage = lazyWithRetry(() => import('./HeroWebGLStage'));
+const HeroCanvas2DStage = lazyWithRetry(() => import('./HeroCanvas2DStage'));
 
 /**
  * Editorial KO/VI copy for the 10 Vietnam Destination hero slides.
@@ -299,8 +302,11 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
   const nextBtnRef = useMagnetic({ strength: 0.3, maxOffset: 6, disabled: prefersReducedMotion });
 
   const navigate = useNavigate();
-  const { t, isKorean } = useLanguage();
-  const renderingTier = useRenderingTier();
+  const { t, isKorean, siteMedia={} } = useLanguage();
+  const heroRenderer = useUniversalRenderer({
+    ownerId: 'home-hero-stage',
+  });
+  const renderingTier = heroRenderer.renderingTier;
 
   // Build 11 slides: 01 Brand Banner + 10 Vietnam Destinations
   const heroSlides = useMemo(() => {
@@ -312,7 +318,7 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
       destId: '',
       nameKr: 'SUPER EZ TOUR',
       nameVi: 'SUPER EZ TOUR',
-      image: BRAND_CONFIG.brandBanner,
+      image: siteMedia.homepage || BRAND_CONFIG.brandBanner,
       mascot: BRAND_CONFIG.mascot,
       scrollTarget: '#why-us',
     };
@@ -335,7 +341,7 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
         descVi: copy.descVi || dest.stripDescVi,
         ctaKr: copy.ctaKr || `${dest.nameKr} 둘러보기`,
         ctaVi: copy.ctaVi || `Khám phá ${dest.nameVi}`,
-        image: copy.imageSrc || upgradeHeroImageUrl(dest.image),
+        image: siteMedia['destination:'+dest.id] || copy.imageSrc || upgradeHeroImageUrl(dest.image),
         objectPosition: copy.objectPosition || dest.objectPosition || 'center center',
         mobileObjectPosition: copy.mobileObjectPosition || copy.objectPosition || 'center center',
         overlayStrength: copy.overlayStrength ?? 0.52,
@@ -350,7 +356,7 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
     }).filter(Boolean);
 
     return [brandSlide, ...destinationSlides];
-  }, []);
+  }, [siteMedia]);
 
   const destinationQuickItems = useMemo(
     () => heroSlides.slice(1).map((slide, idx) => ({ slide, slideIndex: idx + 1 })),
@@ -457,16 +463,9 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
     return () => observer.disconnect();
   }, [pauseAutoplay, resumeAutoplay]);
 
-  // H01 — Mouse-driven parallax tracker (drives both WebGL stage & Brand Banner depth planes)
-  const handleCarouselPointerMove = useCallback((event) => {
-    if (prefersReducedMotion || window.innerWidth < 768) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2; // -1..1
-    const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2; // -1..1
+  // H01 / EF-11 — Universal Multi-Plane Parallax (Mouse, Pen, Touch & Scroll-Driven)
+  const applyBrandParallax = useCallback((nx, ny) => {
     mouseRef.current = { x: nx, y: ny };
-
-    // Apply multi-plane 3D parallax to Brand Banner showcase when active
     if (activeIndex === 0 && sectionRef.current) {
       const artwork = sectionRef.current.querySelector('.swiper-slide-active .brand-artwork-frame');
       const mascot = sectionRef.current.querySelector('.swiper-slide-active .brand-slide-mascot');
@@ -492,7 +491,16 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
         });
       }
     }
-  }, [activeIndex, prefersReducedMotion]);
+  }, [activeIndex]);
+
+  const handleCarouselPointerMove = useCallback((event) => {
+    if (prefersReducedMotion) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2));
+    const ny = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - 0.5) * 2));
+    applyBrandParallax(nx, ny);
+  }, [applyBrandParallax, prefersReducedMotion]);
 
   const handleCarouselPointerLeave = useCallback(() => {
     mouseRef.current = { x: 0, y: 0 };
@@ -512,6 +520,18 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
       }
     }
   }, []);
+
+  // Scroll-driven depth parallax for Touch & Keyboard users (zero offscreen rAF, settles automatically)
+  useEffect(() => {
+    if (prefersReducedMotion || !sectionRef.current) return undefined;
+    return bindScrollDrivenParallax({
+      targetEl: sectionRef.current,
+      disabled: prefersReducedMotion,
+      onUpdate: ({ nx, ny }) => applyBrandParallax(nx * 0.75, ny * 0.75),
+      onSettle: handleCarouselPointerLeave,
+      settleDelayMs: 320,
+    });
+  }, [prefersReducedMotion, applyBrandParallax, handleCarouselPointerLeave]);
 
   // H03 — Choreographed GSAP Cinematic Typography Timeline on every slide change
   useEffect(() => {
@@ -690,8 +710,17 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
     };
   }, []);
 
-  const shouldLoadHeroWebGL =
-    renderingTier.canUseWebGL && !prefersReducedMotion && activeIndex > 0;
+  const showUniversalHeroStage = !prefersReducedMotion && activeIndex > 0;
+  const useHeroWebGL =
+    showUniversalHeroStage && heroRenderer.rendererKind === RENDERER_KINDS.WEBGL;
+  const useHeroCanvas2D =
+    showUniversalHeroStage && heroRenderer.rendererKind === RENDERER_KINDS.CANVAS_2D;
+
+  useEffect(() => {
+    if (!showUniversalHeroStage) {
+      setWebglActive(false);
+    }
+  }, [showUniversalHeroStage]);
 
   return (
     <section
@@ -702,11 +731,14 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
       {/* Center-Stage Carousel Wrapper with Mouse Depth Parallax */}
       <div
         className="hero-carousel-wrapper"
+        onPointerDown={handleCarouselPointerMove}
         onPointerMove={handleCarouselPointerMove}
+        onPointerUp={handleCarouselPointerLeave}
+        onPointerCancel={handleCarouselPointerLeave}
         onPointerLeave={handleCarouselPointerLeave}
       >
-        {/* H01 + H02 Single-Renderer WebGL Stage (lazy-loaded on HIGH tier desktop destination slides only) */}
-        {shouldLoadHeroWebGL && (
+        {/* H01 + H02 Universal Renderer Stage — strictly ONE renderer (WebGL or zero-Three.js Canvas 2D) */}
+        {useHeroWebGL && (
           <Suspense fallback={null}>
             <HeroWebGLStage
               slides={heroSlides}
@@ -715,6 +747,23 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
               mouseRef={mouseRef}
               isHeroVisible={isHeroVisible}
               prefersReducedMotion={prefersReducedMotion}
+              savedProgressRef={heroRenderer.savedProgressRef}
+              onReadyChange={setWebglActive}
+              onFailover={heroRenderer.reportFailover}
+              onRestored={heroRenderer.reportRestored}
+            />
+          </Suspense>
+        )}
+        {useHeroCanvas2D && (
+          <Suspense fallback={null}>
+            <HeroCanvas2DStage
+              slides={heroSlides}
+              activeIndex={activeIndex}
+              direction={direction}
+              mouseRef={mouseRef}
+              isHeroVisible={isHeroVisible}
+              prefersReducedMotion={prefersReducedMotion}
+              savedProgressRef={heroRenderer.savedProgressRef}
               onReadyChange={setWebglActive}
             />
           </Suspense>

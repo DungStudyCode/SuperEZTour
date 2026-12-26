@@ -210,7 +210,8 @@ export function MediaBrowser({onSupport,mode,kind,galleryItems,onChooseGalleryIt
         !invalidDate&&query.data?.items.map(asset=>{
           const index=selected.findIndex(s=>s.id===asset.id);
           return <article key={asset.id} className="ml-asset">
-            <button type="button" className="ml-tile" aria-label={asset.filename} aria-pressed={index>=0||focus?.id===asset.id} onClick={()=>choose(asset)}>
+            <button type="button" className="ml-tile" aria-label={asset.filename} aria-pressed={index>=0||focus?.id===asset.id} onClick={()=>choose(asset)}
+              onDoubleClick={()=>{if(mode==='single'&&!busy&&!filters.trash&&onChooseAssets){onChooseAssets([asset]);close?.()}}}>
               <Thumb asset={asset}/><span>{asset.filename}</span>
               <small>{isVideo(asset)?'Video':asset.width+' × '+asset.height} · {formatBytes(asset.bytes)}</small>
               {index>=0&&<b>{index+1}</b>}

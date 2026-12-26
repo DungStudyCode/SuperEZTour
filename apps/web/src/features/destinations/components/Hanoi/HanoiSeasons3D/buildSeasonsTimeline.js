@@ -51,16 +51,16 @@ export const buildSeasonsTimeline = ({
 
   mm.add(
     {
-      isDesktop: '(min-width: 993px) and (min-height: 580px)',
-      isTablet: '(min-width: 769px) and (max-width: 992px) and (min-height: 580px)',
-      isMobileOrShort: '(max-width: 768px), (max-height: 579px)',
+      isDesktop: '(min-width: 993px)',
+      isTablet: '(min-width: 769px) and (max-width: 992px)',
+      isMobile: '(max-width: 768px)',
       reduceMotion: '(prefers-reduced-motion: reduce)'
     },
     (context) => {
-      const { isDesktop, isTablet, isMobileOrShort, reduceMotion } = context.conditions;
+      const { isDesktop, isTablet, reduceMotion } = context.conditions;
 
-      // Mobile, Short Viewports, or Reduced Motion: Natural Document Flow (No Pinning)
-      if (reduceMotion || isMobileOrShort || (!isDesktop && !isTablet)) {
+      // WEB-PERF-08: ONLY prefers-reduced-motion renders static flow; ALL screen sizes run 4-season transformation
+      if (reduceMotion) {
         slideEls.forEach((slide, idx) => {
           if (slide) {
             gsap.set(slide, { autoAlpha: 1, clearProps: 'zIndex,visibility,opacity' });

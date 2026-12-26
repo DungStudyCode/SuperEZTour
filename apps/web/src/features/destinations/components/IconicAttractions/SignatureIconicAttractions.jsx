@@ -8,6 +8,7 @@ import React, {
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLanguage } from '../../../../context/LanguageContext';
+import { getResponsiveCinematicProfile } from '../../../../core/performance';
 import { getLenis } from '../../../../utils/lenisManager';
 import {
   DA_NANG_ATTRACTIONS_UI,
@@ -47,9 +48,9 @@ const TABLET_SPOTLIGHT_SCROLL_VH = 390;
 
 function detectViewportMode(reducedMotion) {
   if (typeof window === 'undefined') return 'desktop';
+  // WEB-PERF-08: ONLY prefers-reduced-motion enters flow; mobile & tablet run full responsive pinned Spotlight
   if (reducedMotion) return 'flow';
-  if (window.innerWidth <= 767) return 'flow';
-  if (window.innerWidth <= 1024) return 'tablet';
+  if (window.innerWidth <= 1024 || window.innerHeight <= 520) return 'tablet';
   return 'desktop';
 }
 
@@ -187,20 +188,20 @@ export default function SignatureIconicAttractions() {
         },
       });
 
-      // 2. Scene 01 — Iconic Destinations (Pinned on Desktop/Tablet, Flow on Mobile/Reduced)
+      // 2. Scene 01 — Iconic Destinations (Pinned across Desktop, Tablet & Mobile; Flow ONLY on Reduced Motion)
       if (isPinnedMode) {
-        const scrollVh =
-          viewportMode === 'desktop'
-            ? DESKTOP_SPOTLIGHT_SCROLL_VH
-            : TABLET_SPOTLIGHT_SCROLL_VH;
-
         // Initialize slide 0 cleanly before first scroll event
         spotlightSceneRef.current?.applyProgress({ activeIdx: 0, localP: 0.34 });
 
         spotlightTriggerRef.current = ScrollTrigger.create({
           trigger: pinEl,
           start: 'top top',
-          end: () => `+=${Math.round((window.innerHeight * scrollVh) / 100)}`,
+          end: () =>
+            `+=${Math.round(
+              (window.innerHeight *
+                getResponsiveCinematicProfile().scalePinVh(DESKTOP_SPOTLIGHT_SCROLL_VH, 260)) /
+                100
+            )}`,
           pin: true,
           pinSpacing: true,
           scrub: true,

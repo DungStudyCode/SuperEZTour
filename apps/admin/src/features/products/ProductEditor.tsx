@@ -388,7 +388,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
   const guestIssue=tour?validateGuestRange(pricing.minGuests,pricing.maxGuests).field:undefined;
   const activeSection=sections.find(([id])=>id===section);
   return <MediaScope.Provider value={{destination:fields.destination,category:category,ids:[...gallery,...videos].map(x=>x.assetId||x.url.match(/[a-f0-9]{64}/)?.[0]||'')}}><div className={css.tourWorkspace}>
-    <ProductEditorHeader openIssue={openWebsiteIssue}
+    <ProductEditorHeader searchName={fields.nameVi||fields.nameKo} reuse={{items:content,append:items=>setContent([...content,...items])}} openIssue={openWebsiteIssue}
       issues={[...(!fields.nameKo.trim()||!fields.nameVi.trim()?['name']:[]),
         ...(!fields.summaryKo.trim()||!fields.summaryVi.trim()?['summary']:[]),
         ...(!fields.overviewKo.trim()||!fields.overviewVi.trim()?['overview']:[]),
@@ -430,7 +430,8 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
         t('Bạn có thể thử lưu lại. Dữ liệu đang nhập được giữ nguyên.','다시 저장할 수 있습니다. 입력한 내용은 유지됩니다.')}
     </p>}
     <div className="pe-layout">
-    <ProductEditorNavigation customer={{name:{vi:fields.nameVi,ko:fields.nameKo},summary:{vi:fields.summaryVi,ko:fields.summaryKo},
+    <ProductEditorNavigation customer={{category,record,days:itinerary.days.map(day=>({title:{vi:day.titleVi,ko:day.titleKo},
+        activities:day.activities.map(a=>({time:a.startTime,title:{vi:a.titleVi,ko:a.titleKo}}))})),name:{vi:fields.nameVi,ko:fields.nameKo},summary:{vi:fields.summaryVi,ko:fields.summaryKo},
       cover:overviewCover?adminMediaUrl(overviewCover):null,detail:tour&&pricing.mode==='quote-only'?t('Liên hệ tư vấn','상담 문의'):undefined,
       price:tour?(pricing.mode==='quote-only'||guestIssue?undefined:currency=><PendingTourPrice pricing={pricing} currency={currency}/>):marketSale?currency=><MarketPreview currency={currency} values={[marketSale]}/>:undefined}} labels={sections.map(([,vi,ko])=>t(vi,ko))}
       active={sections.findIndex(([key])=>key===section)} select={i=>setSection(sections[i][0])}

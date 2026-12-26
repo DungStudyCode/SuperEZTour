@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import {
   acquireWebGLSlot,
+  computeOptimalCanvasSize,
   createManagedRafLoop,
   getRenderingState,
   releaseWebGLSlot,
@@ -176,7 +177,10 @@ const SignaturePhotoWebGL = ({
   pointerRef,
   isSectionVisible,
   prefersReducedMotion,
+  savedProgressRef,
   onWebGLStatus,
+  onFailover,
+  onRestored,
 }) => {
   const canvasRef = useRef(null);
   const [ready, setReady] = useState(false);
@@ -197,15 +201,17 @@ const SignaturePhotoWebGL = ({
     smoothLight: { x: 0.5, y: 0.5 },
   });
 
-  // Initialize ONE WebGLRenderer on HIGH-tier desktop when reduced-motion is off
+  // Initialize ONE WebGLRenderer when Universal Renderer Contract selects WebGL
   useEffect(() => {
     const canvas = canvasRef.current;
     const rendering = getRenderingState();
     if (!canvas || prefersReducedMotion || !rendering.canUseWebGL || typeof window === 'undefined') {
       return undefined;
     }
-    if (window.innerWidth < 768) return undefined;
-    if (!acquireWebGLSlot('home-sig-photo-webgl')) return undefined;
+    if (!acquireWebGLSlot('home-sig-photo-webgl')) {
+      onFailover?.('creation-failed', { id: gpuRef.current.currentId, hover: 0.5 });
+      return undefined;
+    }
 
     const st = gpuRef.current;
     st.disposed = false;
@@ -222,6 +228,7 @@ const SignaturePhotoWebGL = ({
     } catch {
       releaseWebGLSlot('home-sig-photo-webgl');
       onWebGLStatus?.(false);
+      onFailover?.('creation-failed', { id: st.currentId, hover: 0.5 });
       return undefined;
     }
 
@@ -231,10 +238,16 @@ const SignaturePhotoWebGL = ({
 
     const handleContextLost = (e) => {
       e.preventDefault();
+      const snapshot = {
+        id: st.currentId,
+        hover: st.material?.uniforms?.uHover?.value ?? 0.5,
+      };
       setReady(false);
       onWebGLStatus?.(false);
+      onFailover?.('context-lost', snapshot);
     };
     const handleContextRestored = () => {
+      onRestored?.();
       if (!st.disposed) {
         setReady(true);
         onWebGLStatus?.(true);
@@ -325,6 +338,14 @@ const SignaturePhotoWebGL = ({
     st.currentId = id;
 
     if (rect.width > 0 && rect.height > 0) {
+      const sized = computeOptimalCanvasSize(rect.width, rect.height, {
+        maxDpr: getRenderingState().maxDpr || 1.5,
+        maxPixels: 2_600_000,
+        maxSide: 2560,
+        minWidth: 160,
+        minHeight: 160,
+      });
+      st.renderer.setPixelRatio(sized.dpr);
       st.renderer.setSize(rect.width, rect.height, false);
     }
 
@@ -332,6 +353,10 @@ const SignaturePhotoWebGL = ({
       if (st.disposed || st.currentId !== id || !st.material) return;
       st.material.uniforms.uTexture.value = entry.photoTex;
       st.material.uniforms.uDepthMap.value = entry.depthTex || st.fallbackDepth;
+      const saved = savedProgressRef?.current;
+      if (saved && saved.id === id && typeof saved.hover === 'number') {
+        st.material.uniforms.uHover.value = Math.min(1, Math.max(0, saved.hover));
+      }
       st.hoverTween = gsap.to(st.material.uniforms.uHover, {
         value: 1,
         duration: 0.34,
@@ -415,6 +440,7 @@ const SignaturePhotoWebGL = ({
   return (
     <div
       className={`sig-photo-webgl-overlay ${activeCard && ready ? 'is-active' : ''}`}
+      data-renderer="webgl"
       style={style}
       aria-hidden="true"
     >

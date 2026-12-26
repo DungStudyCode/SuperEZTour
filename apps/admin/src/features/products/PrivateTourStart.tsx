@@ -96,10 +96,10 @@ export function PrivateTourStart({category='private-tours',close,listContext}:{c
     <div className={css.drawerBody}>{formContent}</div>
   </Modal>;
   return <div className={css.tourEditor}>
-    <ProductEditorHeader issues={issues} draftValues={draft} restoreDraft={restore} saving={busy} saveError={error} title={title} record={{productTier}} home={'/products/'+category} listState={listState} dirty={dirty} disabled={busy}
+    <ProductEditorHeader searchName={input.name} issues={issues} draftValues={draft} restoreDraft={restore} saving={busy} saveError={error} title={title} record={{productTier}} home={'/products/'+category} listState={listState} dirty={dirty} disabled={busy}
       save={()=>document.querySelector<HTMLFormElement>('#private-start')?.requestSubmit()}/>
     <div className="pe-layout">
-      <ProductEditorNavigation customer={{name:{[nameLocale]:input.name}}} labels={[t('Thông tin cơ bản','기본 정보')]}
+      <ProductEditorNavigation customer={{category,name:{[nameLocale]:input.name}}} labels={[t('Thông tin cơ bản','기본 정보')]}
         active={0} warnings={issues.length?[0]:[]} select={()=>document.querySelector<HTMLInputElement>('#private-start [name=name]')?.focus()}/>
       <Panel title={t('Thông tin cơ bản','기본 정보')}>{formContent}</Panel>
     </div>

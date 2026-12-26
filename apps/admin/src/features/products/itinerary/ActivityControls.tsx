@@ -89,6 +89,6 @@ export function ActivityPhotos({ids,src,onChange,disabled}:{
     <img src={src(id)} loading="lazy" alt={t('Ảnh ','사진 ')+(i+1)}/>
     <button type="button" disabled={disabled||i===0} aria-label={t('Đưa ảnh lên trước ','사진 앞으로 ')+(i+1)} onClick={()=>move(i,i-1)}>←</button>
     <button type="button" disabled={disabled||i===ids.length-1} aria-label={t('Đưa ảnh ra sau ','사진 뒤로 ')+(i+1)} onClick={()=>move(i,i+1)}>→</button>
-    <button type="button" disabled={disabled} aria-label={t('Gỡ ảnh ','사진 제외 ')+(i+1)} onClick={()=>onChange(ids.filter(x=>x!==id))}>×</button>
+    <button type="button" disabled={disabled} aria-label={t('Gỡ ảnh ','사진 제외 ')+(i+1)} onClick={()=>{if(confirm(t('Gỡ ảnh này khỏi mục đang nhập?','이 항목에서 사진을 제외할까요?')))onChange(ids.filter(x=>x!==id))}}>×</button>
   </div>)}</div>;
 }

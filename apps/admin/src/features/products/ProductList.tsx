@@ -15,7 +15,7 @@ import {adminMediaUrl} from './MediaLibrary';
 import {DuplicateTourDialog} from './DuplicateTourDialog';
 import {ProductIdentity} from './WebsiteControls';
 import {Lifecycle,DeleteProduct} from './Lifecycle';
-import type {InventoryItem,InventoryPage} from './drafts';
+import {productPreviewUrl,type InventoryItem,type InventoryPage} from './drafts';
 import {places,downloadWorkbook} from './gridTools';
 import './productGrid.css';
 
@@ -52,7 +52,7 @@ function editorState(r:GridRow,key:string){
 }
 function preview(r:GridRow,lang:string){
  const k=r.grid.kind;
- return '/marketplace/admin-preview/'+(k==='private-tours'?'':k==='honeymoon'||productRegistry[k]?.editor==='catalog'?'catalog/':k+'/')+r.id+'?lang='+lang+(k==='honeymoon'?'&category=honeymoon':'');
+ return productPreviewUrl(k,r.id,lang);
 }
 export function ProductList(){
  const {category=''}=useParams(),{state}=useSession();

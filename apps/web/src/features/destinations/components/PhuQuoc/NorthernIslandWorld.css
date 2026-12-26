@@ -826,8 +826,13 @@
 .ni-gw-scrubber {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   max-width: 560px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(6, 18, 28, 0.72);
+  border: 1px solid rgba(255, 246, 230, 0.16);
+  backdrop-filter: blur(8px);
 }
 
 .ni-gw-phases {
@@ -842,13 +847,15 @@
   padding: 0;
   text-align: left;
   cursor: pointer;
-  color: rgba(255, 250, 240, 0.78);
-  text-shadow: 0 1px 6px rgba(4, 10, 18, 0.85);
+  color: rgba(255, 250, 240, 0.72);
+  opacity: 0.85;
+  text-shadow: 0 1px 4px rgba(4, 10, 18, 0.9);
   font-family: var(--font-primary);
 }
 
 .ni-gw-phases button.ni-gw-phase-item.is-active {
-  color: #fff6e6;
+  color: #f6e0b3;
+  opacity: 1;
 }
 
 .ni-gw-range {

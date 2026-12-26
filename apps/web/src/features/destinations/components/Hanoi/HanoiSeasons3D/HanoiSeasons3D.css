@@ -334,7 +334,8 @@
 /* ==========================================================================
    MOBILE & CONSTRAINED VIEWPORTS — NATURAL DOCUMENT FLOW (UNPINNED)
    ========================================================================== */
-@media (max-width: 768px), (max-height: 579px) {
+/* WEB-PERF-08: Static unpinned flow reserved strictly for prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
   .hanoi-seasons-scene {
     height: auto !important;
     min-height: auto !important;

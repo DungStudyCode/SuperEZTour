@@ -190,11 +190,27 @@
 @media (max-width: 768px) {
   .how-it-works-steps {
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 36px;
   }
 
   .how-it-works-steps::before {
-    display: none;
+    display: block;
+    top: 41px;
+    bottom: 84px;
+    left: 50%;
+    right: auto;
+    width: 0;
+    height: auto;
+    border-top: none;
+    border-left: 1.5px dashed #C7D8EA;
+    transform: translateX(-50%) scaleY(var(--line-scale, 1));
+    transform-origin: top center;
+  }
+
+  .how-step-item {
+    background-color: var(--home-bg, #FFFFFF);
+    padding-top: 2px;
+    padding-bottom: 10px;
   }
 }
 

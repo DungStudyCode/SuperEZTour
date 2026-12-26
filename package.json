@@ -11,6 +11,10 @@
     "packages/*"
   ],
   "scripts": {
+    "ui:check": "eslint apps/web/src apps/admin/src scripts/validation/ui*.mjs && stylelint \"apps/{admin,web}/src/**/*.css\"",
+    "ui:test": "playwright test -c scripts/validation/ui.config.mjs --project=layout",
+    "ui:visual": "playwright test -c scripts/validation/ui.config.mjs --project=visual",
+    "ui:a11y": "playwright test -c scripts/validation/ui.config.mjs --project=a11y",
     "dev:web": "npm run dev --workspace @superez/web",
     "dev:api": "npm run dev --workspace @superez/api",
     "build:web": "npm run build --workspace @superez/web",
@@ -24,5 +28,13 @@
     "migrate:api": "npm run migrate --workspace @superez/api",
     "migrate:api:prod": "npm run migrate:prod --workspace @superez/api",
     "deploy:dry-run": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deployment/deploy.ps1 -DryRun"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.57.0",
+    "@typescript-eslint/parser": "8.76.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "stylelint": "17.16.0"
   }
 }

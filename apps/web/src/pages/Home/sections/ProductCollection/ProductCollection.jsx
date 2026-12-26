@@ -109,17 +109,38 @@ function CategoryTile({
     }
   };
 
+  const handlePointerDown = (e) => {
+    if (!isInteractive3D || e.pointerType !== 'touch') return;
+    if (mediaRef.current) {
+      onTileEnter(category, mediaRef.current, e);
+    }
+  };
+
   const handlePointerMove = (e) => {
-    if (!isInteractive3D || e.pointerType === 'touch') return;
+    if (!isInteractive3D) return;
     if (mediaRef.current) {
       onTileMove(category, mediaRef.current, e);
     }
   };
 
-  const handlePointerLeave = (e) => {
-    if (!isInteractive3D || e.pointerType === 'touch') return;
+  const handlePointerLeave = () => {
+    if (!isInteractive3D) return;
     if (mediaRef.current) {
       onTileLeave(category, mediaRef.current);
+    }
+  };
+
+  const handleFocus = (e) => {
+    if (!isInteractive3D) return;
+    if (typeof e.currentTarget.matches === 'function' && !e.currentTarget.matches(':focus-visible')) {
+      return;
+    }
+    if (mediaRef.current) {
+      const rect = mediaRef.current.getBoundingClientRect();
+      onTileEnter(category, mediaRef.current, {
+        clientX: rect.left + rect.width * 0.58,
+        clientY: rect.top + rect.height * 0.36,
+      });
     }
   };
 
@@ -150,8 +171,13 @@ function CategoryTile({
 
   const pointerProps = {
     onPointerEnter: handlePointerEnter,
+    onPointerDown: handlePointerDown,
     onPointerMove: handlePointerMove,
+    onPointerUp: handlePointerLeave,
+    onPointerCancel: handlePointerLeave,
     onPointerLeave: handlePointerLeave,
+    onFocus: handleFocus,
+    onBlur: handlePointerLeave,
   };
 
   return (
@@ -191,30 +217,19 @@ export default function ProductCollection() {
       ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
       : false
   );
-  const [isDesktop, setIsDesktop] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
-  );
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     const mqMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const mqDesktop = window.matchMedia('(min-width: 768px)');
-
     const onMotionChange = (e) => setPrefersReducedMotion(e.matches);
-    const onDesktopChange = (e) => setIsDesktop(e.matches);
-
     setPrefersReducedMotion(mqMotion.matches);
-    setIsDesktop(mqDesktop.matches);
-
     mqMotion.addEventListener?.('change', onMotionChange);
-    mqDesktop.addEventListener?.('change', onDesktopChange);
     return () => {
       mqMotion.removeEventListener?.('change', onMotionChange);
-      mqDesktop.removeEventListener?.('change', onDesktopChange);
     };
   }, []);
 
-  const isInteractive3D = isDesktop && !prefersReducedMotion;
+  const isInteractive3D = !prefersReducedMotion;
 
   // P01 — Cinematic Image Reveal (GSAP Timeline + ScrollTrigger, one-shot)
   useEffect(() => {

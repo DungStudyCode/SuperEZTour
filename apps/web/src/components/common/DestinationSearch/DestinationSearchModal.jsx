@@ -10,7 +10,7 @@ const DestinationSearchModal = ({ isOpen, onClose, onOpenQuoteModal }) => {
   const [selectedComingSoon, setSelectedComingSoon] = useState(null);
   const inputRef = useRef(null);
   const navigate = useNavigate();
-  const { t, isKorean } = useLanguage();
+  const { t, isKorean, siteMedia={} } = useLanguage();
 
   useEffect(() => {
     if (isOpen) {
@@ -146,7 +146,7 @@ const DestinationSearchModal = ({ isOpen, onClose, onOpenQuoteModal }) => {
                   onClick={() => handleSelectDestination(dest)}
                 >
                   <div className="card-thumb-wrap">
-                    <img src={dest.image} alt={destTitle} className="card-thumb" />
+                    <img src={siteMedia['destination:'+dest.id]||dest.image} alt={destTitle} className="card-thumb" />
                   </div>
 
                   <div className="card-info">

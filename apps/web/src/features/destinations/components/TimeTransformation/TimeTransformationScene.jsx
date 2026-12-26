@@ -10,7 +10,7 @@ gsap.registerPlugin(ScrollTrigger);
 const TIME_PHASES = [
   {
     id: 'dawn',
-    time: '05:30 AM',
+    time: '05:30',
     title: 'Bình Minh Trên Biển Mỹ Khê',
     titleKr: '미케 비치 해변의 황홀한 여명',
     desc: 'Ánh dương hồng cam rạng rỡ trải dài trên bờ cát mịn nguyên sơ.',
@@ -21,7 +21,7 @@ const TIME_PHASES = [
   },
   {
     id: 'noon',
-    time: '12:00 PM',
+    time: '12:00',
     title: 'Đại Dương Ngọc Bích Bán Đảo Sơn Trà',
     titleKr: '손짜 반도 에메랄드빛 바다와 열대 자연',
     desc: 'Bầu trời xanh thẳm, làn nước trong vắt và thiên nhiên trác tuyệt nhiệt đới.',
@@ -32,7 +32,7 @@ const TIME_PHASES = [
   },
   {
     id: 'dusk',
-    time: '05:45 PM',
+    time: '17:45',
     title: 'Hoàng Hôn Trên Đỉnh Đèo Hải Vân',
     titleKr: '하이반 고개 정상에서 마주하는 붉은 일몰',
     desc: 'Sắc vàng óng ánh ôm trọn vịnh Lăng Cô và non xanh kỳ vĩ.',
@@ -43,7 +43,7 @@ const TIME_PHASES = [
   },
   {
     id: 'night',
-    time: '09:00 PM',
+    time: '21:00',
     title: 'Đêm Huyền Ảo Cầu Rồng & Phố Cổ Hội An',
     titleKr: '한강 용다리 야경과 호이안 천년의 등불',
     desc: 'Cầu Rồng phun lửa rực rỡ và muôn ngàn ngọn hoa đăng lấp lánh trên sông Hoài.',
