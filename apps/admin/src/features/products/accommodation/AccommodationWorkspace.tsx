@@ -462,7 +462,19 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
 
   return (
     <MediaScope.Provider value={{destination:fields.destination,category:'accommodation',ids:[...gallery,...videos].map(x=>x.assetId||x.url.match(/[a-f0-9]{64}/)?.[0]||'')}}><div className={css.workspace}>
-      <ProductEditorHeader home="/products/accommodation" back={handleBack} title={displayTitle}
+      <ProductEditorHeader draftValues={{fields,extended,rooms,content,albumOrder,gallery,videos,placements,coverChoice}} restoreDraft={raw=>{
+      const values=JSON.parse(raw);
+      setFields(values.fields);
+      setExtended(values.extended);
+      setRooms(values.rooms);
+      setContent(values.content);
+      setAlbumOrder(values.albumOrder);
+      setGallery(values.gallery);
+      setVideos(values.videos);
+      setPlacements(values.placements);
+      setCoverChoice(values.coverChoice);
+    }} saving={busy} saveError={error}
+    home="/products/accommodation" back={handleBack} title={displayTitle}
         record={{...record,productTier:fields.productTier}} inquiry displayOnly={extended.mediaRightsStatus==='demo-licensed'} dirty={dirty}
         notice={savedNotice?t('Đã lưu thay đổi','변경사항이 저장되었습니다'):undefined}
         preview={record&&!dirty?'/admin/products/accommodation/'+record.id+'/preview?lang='+locale:undefined}

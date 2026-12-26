@@ -368,7 +368,22 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
   const sections=allSections.filter(([key])=>key==='serviceDetails'?!tour:tour||key==='program'&&timed||key==='finance'&&marketSale||!['program','finance'].includes(key));
   const activeSection=sections.find(([id])=>id===section);
   return <MediaScope.Provider value={{destination:fields.destination,category:category,ids:[...gallery,...videos].map(x=>x.assetId||x.url.match(/[a-f0-9]{64}/)?.[0]||'')}}><div className={css.tourWorkspace}>
-    <ProductEditorHeader home={'/products/'+category} listState={location.state}
+    <ProductEditorHeader draftValues={{fields,marketSale,content,itinerary,pricing,coverChoice,albumOrder,gallery,videos,placements,tourStyles,additionalDestinations}} restoreDraft={raw=>{
+      const values=JSON.parse(raw);
+      setFields(values.fields);
+      setMarketSale(values.marketSale);
+      setContent(values.content);
+      setItinerary(values.itinerary);
+      setPricing(values.pricing);
+      setCoverChoice(values.coverChoice);
+      setAlbumOrder(values.albumOrder);
+      setGallery(values.gallery);
+      setVideos(values.videos);
+      setPlacements(values.placements);
+      setTourStyles(values.tourStyles);
+      setAdditionalDestinations(values.additionalDestinations);
+    }} saving={busy} saveError={error}
+    home={'/products/'+category} listState={location.state}
       title={t(fields.nameVi||fields.nameKo,fields.nameKo||fields.nameVi)||categoryName(category)}
       archive={tour?()=>setArchive(true):undefined} publishDisabled={tour&&!visibility?.isEligibleToPublish}
       record={{...record,productTier:fields.productTier}} dirty={dirty} disabled={saveBlocked} inquiry={tour?pricing.mode==='quote-only':record?.priceMode==='quote-only'||!productRegistry[category].priced}

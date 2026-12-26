@@ -260,7 +260,8 @@ export default function PrivateTourPricingPanel({ product, locale, tr, onPricing
               {taxText && <small>{taxText}</small>}
             </span>
             <strong className="pa3-summary-value" aria-live="polite">{contactRequired ? contactPrice : hasTotal
-              ? money(result.total,config.currency,locale) : quoteOnly ? tr('별도 견적', 'Báo giá riêng') : '—'}</strong>
+              ? money(result.total,config.currency,locale) : quoteOnly ? tr('별도 견적', 'Báo giá riêng')
+              : loading ? tr('요금 확인 중…', 'Đang tính giá…') : tr('선택 확인', 'Kiểm tra lựa chọn')}</strong>
             {hasTotal && <ChevronDown size={16} className="tour-pricing-total-arrow" aria-hidden="true" />}
           </summary>
           {hasTotal && <PriceBreakdown config={config} result={result} tr={tr} locale={locale} format={format} />}

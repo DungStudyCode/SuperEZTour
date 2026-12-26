@@ -239,6 +239,26 @@ export function HoneymoonEditor({id}:{id?:string}){
    }
    update('gallery',gallery);if(!d.coverId)update('coverId',gallery[0]?.id||'');
  }
+ function openIssue(path:string){
+   const p=path.replace(/^document[.]/,'');
+   mark(p);
+   const index=Number(p.split('.')[1])||0;
+   if(p.startsWith('days.')){setDay(index);panels.expand()}
+   if(p.startsWith('experiences.'))expand(index);
+   if(p.startsWith('gallery.'))editPhoto(d.gallery[index]?.id||'');
+   if(p.startsWith('stays.'))editStay(d.stays[index]?.key||'');
+   change(tabFor(p));
+   requestAnimationFrame(()=>{
+     const key=CSS.escape(p);
+     const target=document.querySelector<HTMLElement>(
+       '.hm-admin [name="'+key+'"],.hm-admin [name^="'+key+'."][aria-invalid=true]')??
+       document.querySelector<HTMLElement>('.hm-admin [name^="'+key+'."]');
+     if(!target)return;
+     target.closest('details')?.setAttribute('open','');
+     target.focus();
+     target.scrollIntoView({block:'center'});
+   });
+ }
  async function save(publication=record.publication,salesStatus=record.salesStatus){
    lock(true);report(null);mark('');tell('');
    try{
@@ -259,11 +279,7 @@ export function HoneymoonEditor({id}:{id?:string}){
    }catch(e){
      if(e instanceof RangeError){tell(t('Nội dung quá dài. Rút gọn mô tả hoặc giảm số ảnh trong album.','내용이 너무 깁니다. 설명이나 앨범 사진 수를 줄여 주세요.'));return}
      report(e);if(e instanceof AdminError&&e.fields.length){
-     const p=e.fields[0].path.replace(/^document[.]/,'');mark(p);if(p.startsWith('days.')){setDay(Number(p.split('.')[1])||0);panels.expand()}
-     if(p.startsWith('experiences.'))expand(Number(p.split('.')[1]));
-     if(p.startsWith('gallery.'))editPhoto(d.gallery[Number(p.split('.')[1])]?.id||'');
-     change(tabFor(p));tell(t('Kiểm tra mục đã đánh dấu và nội dung KO/VI.','표시된 항목과 번역을 확인하세요.'));
-     requestAnimationFrame(()=>document.querySelector<HTMLElement>('.hm-admin [aria-invalid=true]')?.focus());
+     openIssue(e.fields[0].path);tell(t('Kiểm tra mục đã đánh dấu và nội dung KO/VI.','표시된 항목과 번역을 확인하세요.'));
    }}finally{lock(false)}
  }
  if(source&&query.error)return <ErrorMessage error={query.error}/>;
@@ -345,7 +361,11 @@ export function HoneymoonEditor({id}:{id?:string}){
  const completion=Math.round(100*steps.filter(i=>!warnings.includes(i)).length/steps.length);
 
  return <MediaScope.Provider value={{destination:d.destination,category:'honeymoon',ids:d.gallery.map((x:Data)=>x.id)}}><div className="daily-admin hm-admin">
- <ProductEditorHeader title={d.name[locale]||d.name.vi||d.name.ko||t('Gói mới','새 패키지')} home={home} record={record}
+ <ProductEditorHeader draftValues={record.legacy?undefined:{document:record.document,productTier:record.productTier}} restoreDraft={raw=>{
+      const values=JSON.parse(raw);
+      setRecord({...record,document:values.document,productTier:values.productTier});edit(true)
+    }} saving={busy} saveError={error}
+    title={d.name[locale]||d.name.vi||d.name.ko||t('Gói mới','새 패키지')} home={home} record={record}
   duplicate={id&&!record.legacy?home+'/new?copy='+id:undefined}
   preview={id&&!record.legacy?preview(id,locale):undefined} dirty={dirty} disabled={busy} saveDisabled={!dirty}
   publishDisabled={checkPublication.loading||checkPublication.error||!!invalid.length} save={()=>void save()} inquiry={!!d.quoteOnly}
@@ -370,7 +390,7 @@ export function HoneymoonEditor({id}:{id?:string}){
    </div>
    <div className="he-tools"><h3>{t('Hoàn thiện nội dung','콘텐츠 완성도')} · {completion}%</h3><progress max={100} value={completion}/></div>
    <div className="he-checks">{steps.map(i=><button key={i} onClick={()=>change(i)}>{warnings.includes(i)?<AlertCircle color="#b45309"/>:<CheckCircle2 color="#087564"/>}{tabs[i]}<span>{warnings.includes(i)?t('Cần bổ sung','확인 필요'):t('Đã nhập','입력 완료')}</span></button>)}</div>
-   <PublicationChecklist check={checkPublication} open={k=>change(tabFor(k))}/>
+   <PublicationChecklist check={checkPublication} open={openIssue}/>
  </>}
  {tab===0&&<><TierPicker value={record.productTier} onChange={v=>update('productTier',v)}/><div className="he-box">{bi('name',t('Tên gói','상품명'))}
  <div className="he-grid">
@@ -518,9 +538,14 @@ export function HoneymoonEditor({id}:{id?:string}){
  <label>{t('Gói nghỉ dưỡng','패키지')}<select value={config.stayId||''} onChange={e=>setTest({...test,stayId:e.target.value,upgradeIds:test.upgradeIds.filter((k:string)=>(stays.find((x:Data)=>x.key===e.target.value)?.services?.[k]||'extra')==='extra')})}>{stays.map((x:Data)=><option key={x.key} value={x.key}>{display(x.label)}</option>)}</select></label>
  <label>{t('Tiền tệ','통화')}<select value={test.currency} onChange={e=>setTest({...test,currency:e.target.value})}><option>KRW</option><option>VND</option></select></label>
  <label>{t('Ngày khởi hành','출발일')}<input type="date" value={test.serviceDate||''} onChange={e=>setTest({...test,serviceDate:e.target.value})}/></label>
- {extras.filter((x:Data)=>available(x)!=='unavailable').map((x:Data)=><label key={x.upgradeKey}><input type="checkbox" disabled={available(x)==='included'} checked={available(x)==='included'||config.upgradeIds.includes(x.upgradeKey)} onChange={e=>setTest({...test,upgradeIds:e.target.checked?[...config.upgradeIds,x.upgradeKey]:config.upgradeIds.filter((k:string)=>k!==x.upgradeKey)})}/>{display(x.title)}</label>)}
- <div className="hc-summary">{t('Tổng dự kiến cho 2 người','2인 예상 총액')}
- {result?.testKey===testKey&&result?(result.error?<button onClick={simulate}>{t('Kiểm tra lại','다시 확인')} · {result.error}</button>:<><small>{result.baseAmount.toLocaleString()} + {result.seasonAmount.toLocaleString()} {result.upgrades.map((u:Data)=>' + '+u.amount.toLocaleString())}</small><strong>{result.total.toLocaleString()} {result.currency}</strong></>):'—'}</div>
+ {extras.filter((x:Data)=>available(x)!=='unavailable').map((x:Data)=><label key={x.upgradeKey}><input type="checkbox" disabled={available(x)==='included'} checked={available(x)==='included'||config.upgradeIds.includes(x.upgradeKey)} onChange={e=>setTest({...test,upgradeIds:e.target.checked?[...config.upgradeIds,x.upgradeKey]:config.upgradeIds.filter((k:string)=>k!==x.upgradeKey)})}/>{display(x.title)} · {available(x)==='included'?t('Đã gồm','포함'):t('Cộng thêm','추가 요금')}</label>)}
+ <div className="hc-summary">{t('Tổng dự kiến cho 2 người','2인 예상 총액')} · {current?.nights??d.nights} {t('đêm','박')}
+ {result?.testKey===testKey&&result?(result.error?<button onClick={simulate}>{t('Kiểm tra lại giá','요금 다시 확인')}</button>:
+ [result,result.alternate].filter(Boolean).map((price:Data)=><div key={price.currency}>
+ <small>{t('Giá gốc','기본 요금')} {price.baseAmount.toLocaleString()}
+ {price.seasonAmount!==0&&<> · {t('Theo mùa','시즌')} {price.seasonAmount.toLocaleString()}</>}
+ {price.upgrades.map((u:Data)=>' + '+u.amount.toLocaleString())}</small>
+ <strong>{price.total.toLocaleString()} {price.currency}</strong></div>)):'—'}</div>
  {record.slug&&<a href={'/marketplace/products/'+record.slug} target="_blank" rel="noreferrer">{t('Xem sản phẩm','상품 보기')}</a>}</aside>
  </div>}
  {tab===0&&<>{['occasions'].map(k=><div key={k}>{rows(k,t('Dịp đặc biệt','여행 목적'),()=>({key:'opt-'+crypto.randomUUID(),label:pair()}),p=><>{field(p+'.label.ko','한국어')}{field(p+'.label.vi','Tiếng Việt')}</>)}
@@ -533,6 +558,6 @@ export function HoneymoonEditor({id}:{id?:string}){
  <details className="he-box"><summary>{t('Nhãn biểu mẫu KO/VI','상담 양식 문구')}</summary>{Object.keys(fresh().document.labels).map(k=>bi('labels.'+k,fresh().document.labels[k][locale]))}</details></>}
  {tab===6&&<><label>{t('Giá vốn · VND','원가 · VND')}<input type="number" min="0" value={d.costVnd??''} onChange={e=>update('costVnd',e.target.value===''?null:Number(e.target.value))}/></label>{field('supplier',t('Nhà cung cấp','공급업체'))}{field('internal',t('Ghi chú điều hành','운영 메모'),'textarea')}</>}
  {tab===7&&<> <WebsiteChannels homepage value={d.placements||[]} change={p=>update('placements',p)} locked={busy}/>
- <PublicationChecklist check={checkPublication} open={key=>change(tabFor(key))}/></>}
+ <PublicationChecklist check={checkPublication} open={openIssue}/></>}
  </fieldset></div></div></MediaScope.Provider>
 }

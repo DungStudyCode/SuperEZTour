@@ -17,3 +17,24 @@ test('Honeymoon keeps plain descriptions and sanitizes formatted KO/VI content',
   assert.throws(()=>parse('a'.repeat(5001)));
   assert.throws(()=>honeymoonDocument({...draft,name:{ko:safe}},false));
 });
+
+test('Honeymoon draft accepts nights before itinerary without creating days or stays',()=>{
+  const saved=honeymoonDocument({...draft,nights:3},false);
+  assert.equal(saved.nights,3);
+  assert.deepEqual(saved.days,[]);
+  assert.deepEqual(saved.stays,[]);
+  assert.throws(()=>honeymoonDocument(saved,true),(error:unknown)=>{
+    assert.ok(error instanceof Error&&'fields' in error&&Array.isArray(error.fields));
+    const paths=error.fields.map(field=>field.path);
+    for(const path of ['days','nights','name','subtitle','gallery','faq','overview','experiences']){
+      assert.ok(paths.includes(path),path);
+    }
+    assert.equal(paths.length,new Set(paths).size);
+    return true;
+  });
+  for(const nights of [-1,1.5,31]){
+    assert.throws(()=>honeymoonDocument({...draft,nights},false),{
+      status:422,fields:[{path:'nights',code:'INVALID_HONEYMOON'}]
+    });
+  }
+});

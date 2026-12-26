@@ -85,6 +85,7 @@ export function ProductBasicInformation({
         </div>
         <textarea
           className={css.textArea}
+          name={isKo?'summary.ko':'summary.vi'}
           maxLength={config.summaryMax}
           disabled={locked}
           placeholder={isKo ? config.summaryHintKo : config.summaryHintVi}

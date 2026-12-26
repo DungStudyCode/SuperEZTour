@@ -61,8 +61,10 @@ export async function discover(path, signal) {
   const prices=new Map();
   if (['daily-tours','honeymoon'].includes(category)) params.delete('category');
   const items = [];
+  // Keep one extra page indicator without fetching 50 full cards for the default eight.
+  const batchSize = page === 1 && limit === 8 && !category && !target && !params.has('unit') ? 12 : 50;
   for (let batch = 1; batch <= 9999; batch++) {
-    const data = await readCatalog(catalogPaths.products({...Object.fromEntries(params), page:batch, limit:50}), signal);
+    const data = await readCatalog(catalogPaths.products({...Object.fromEntries(params), page:batch, limit:batchSize}), signal);
     for (const product of data.items) {
       const id = marketCategory(product);
       if (category ? id !== category : !marketCategories.some(c => c.id === id)) continue;

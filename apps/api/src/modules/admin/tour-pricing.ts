@@ -452,7 +452,7 @@ export const pricingPreviewSchema = {
   },
 };
 
-export const pricingPreviewResult = {
+const singlePreview = {
   type: 'object',
   additionalProperties: false,
   required: ['reference', 'mode', 'unit', 'each', 'total', 'breakdown'],
@@ -485,6 +485,11 @@ export const pricingPreviewResult = {
       },
     },
   },
+};
+
+export const pricingPreviewResult = {
+  ...singlePreview,
+  properties:{...singlePreview.properties,alternate:singlePreview},
 };
 
 export function previewPricing(

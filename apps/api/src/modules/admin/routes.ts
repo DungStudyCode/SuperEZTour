@@ -362,7 +362,17 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
         pricing:TourPricing;currency?:TourPricing['currency'];guests:number;children?:{ruleId:string;count:number}[];
         departureDate?:string|null;packageId?:string|null;surchargeIds?:string[];
       };
-      return previewPricing(marketPricing(pricing,currency??pricing.currency,await currencyPolicy(pool)),guests,{children,departureDate,packageId,surchargeIds});
+      const policy=await currencyPolicy(pool);
+      const calculate=(market:TourPricing['currency'])=>previewPricing(
+        marketPricing(pricing,market,policy),guests,{children,departureDate,packageId,surchargeIds});
+      const primary=currency??pricing.currency;
+      const preview=calculate(primary);
+      try{
+        return {...preview,alternate:calculate(primary==='KRW'?'VND':'KRW')};
+      }catch(error){
+        if(error instanceof ApiError&&error.status===422)return preview;
+        throw error;
+      }
     },productBytes.pricing);
     route('POST','/catalog/tours','admin',{body:createTourSchema},{201:recordSchema},async(request,reply,actor)=>{
       const result=await inside(request,actor!,true,(db,current)=>startPrivateTour(db,current.id,request.body as TourStart));

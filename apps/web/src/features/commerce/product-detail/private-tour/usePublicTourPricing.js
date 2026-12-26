@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 async function readPricing(url, signal, body) {
   const response = await fetch(url, {
-    signal,
+    signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
     cache: 'no-store',
     ...(body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }),
   });
@@ -26,6 +26,7 @@ export function usePublicTourPricing(slug, enabled, createSelection, locale) {
   const [estimate, setEstimate] = useState(null);
   const [retryAt, setRetryAt] = useState(0);
   const [seconds, setSeconds] = useState(0);
+  const requestedConfig = useRef(null);
   const refreshingRevision = useRef(false);
   const query = "?currency="+displayCurrency(locale);
   const url = '/api/v1/catalog/products/' + encodeURIComponent(slug) + '/pricing';
@@ -84,6 +85,7 @@ export function usePublicTourPricing(slug, enabled, createSelection, locale) {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
+        requestedConfig.current = configurationKey;
         const data = await readPricing(url + '/estimate'+query, controller.signal, body);
         if (controller.signal.aborted) return;
         if (data.revision !== config.revision) {
@@ -102,12 +104,12 @@ export function usePublicTourPricing(slug, enabled, createSelection, locale) {
         if (error.status === 429) setRetryAt(error.retryAt);
         setEstimate({ key: estimateKey, error });
       }
-    }, 350);
+    }, requestedConfig.current === configurationKey ? 350 : 0);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, url, body, config, estimateKey, retryAt]);
+  }, [query, url, body, config, configurationKey, estimateKey, retryAt]);
 
   const current = estimate?.key === estimateKey && !retryAt ? estimate : null;
   const configError = configIsCurrent ? configuration?.error : null;

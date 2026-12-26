@@ -29,6 +29,7 @@ type PreviewBreakdown = {
 };
 
 type PreviewResult = {
+  alternate?:PreviewResult;
   reference: number | null;
   mode: 'fixed' | 'starting' | 'quote-only';
   unit: 'person' | 'group' | null;
@@ -134,7 +135,9 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
     () => childRules.reduce((sum, rule) => sum + (childCounts[rule.id] ?? 0), 0),
     [childRules, childCounts]
   );
-  const testAdults = Math.min(max, Math.max(totalChildren > 0 ? 0 : min, guests ?? min));
+  const minAdults = Math.max(0, min - totalChildren);
+  const maxAdults = Math.max(0, max - totalChildren);
+  const testAdults = Math.min(maxAdults, Math.max(minAdults, guests ?? minAdults));
 
   const money = (amount: number) =>
     new Intl.NumberFormat(locale === 'ko' ? 'ko-KR' : 'vi-VN', {
@@ -245,7 +248,7 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
   useEffect(() => {
     setPreview(undefined);
     setFailure(undefined);
-    if (previewPayload.mode === 'quote-only') {
+    if (previewPayload.mode === 'quote-only' || totalChildren > max) {
       setPending(false);
       return;
     }
@@ -278,7 +281,7 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
       active = false;
       clearTimeout(timer);
     };
-  }, [api, previewCurrency, policy, previewPayload, testAdults, childCounts, departureDate, selectedPackageId, selectedSurcharges, childRules]);
+  }, [api, previewCurrency, policy, previewPayload, testAdults, totalChildren, max, childCounts, departureDate, selectedPackageId, selectedSurcharges, childRules]);
 
   const updateChildRules = (next: ChildPricingRule[]) => change({ ...value, childRules: next });
   const updateSurcharges = (next: PricingSurcharge[]) => change({ ...value, surcharges: next });
@@ -1314,8 +1317,8 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
                     onChange={(e) => setGuests(Number(e.target.value))}
                   >
                     {Array.from(
-                      { length: max - (totalChildren > 0 ? 0 : min) + 1 },
-                      (_, idx) => (totalChildren > 0 ? 0 : min) + idx
+                      { length: maxAdults - minAdults + 1 },
+                      (_, idx) => minAdults + idx
                     ).map((g) => (
                       <option key={g} value={g}>
                         {g}
@@ -1350,7 +1353,7 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
                           onChange={(e) =>
                             setChildCounts({
                               ...childCounts,
-                              [rule.id]: Math.max(0, Math.min(max, Number(e.target.value) || 0)),
+                              [rule.id]: Math.max(0, Math.min(max - totalChildren + (childCounts[rule.id] ?? 0), Math.trunc(Number(e.target.value)) || 0)),
                             })
                           }
                         />
@@ -1411,6 +1414,8 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
                     '왼쪽의 겹치는 연령/시즌/할증 설정을 먼저 수정해 주세요.'
                   )}
                 </p>
+              ) : totalChildren > max ? (
+                t('Giảm số trẻ em để không vượt giới hạn đoàn.', '최대 인원에 맞게 아동 수를 줄여 주세요.')
               ) : pending ? (
                 t('Đang tính…', '계산 중…')
               ) : failure ? (
@@ -1471,7 +1476,15 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
                   </div>
                   <div className={css.breakdownTotalRow}>
                     <dt>{t('Tổng giá tour', '총 요금')}</dt>
-                    <dd>{money(preview.total)}</dd>
+                    <dd>{money(preview.total)} · {previewCurrency}</dd>
+                  </div>
+                  {preview.alternate?.total!=null&&<div className={css.breakdownTotalRow}>
+                    <dt>{previewCurrency==='KRW'?'VND':'KRW'}</dt>
+                    <dd>{numberFmt.format(preview.alternate.total)}</dd>
+                  </div>}
+                  <div className={css.breakdownRow}>
+                    <dt>{t('Đơn vị giá','요금 단위')}</dt>
+                    <dd>{preview.unit==='group'?t('Đoàn','단체'):t('Khách','인')}</dd>
                   </div>
                 </dl>
               )}

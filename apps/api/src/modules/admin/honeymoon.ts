@@ -82,9 +82,17 @@ export async function savePackage(db:PoolClient,actor:string,raw:unknown){
       cover?prefix+cover.id:null,cover?.alt.ko||null,cover?.alt.vi||null,d.days.length*1440||null,d.nights,publicPackage(d,await currencyPolicy(db)).marketPrices?.VND??d.price?.amount??null,!!d.price||Object.hasOwn(input,'price'),tierPatch(x)]);
   const previous=await db.query('SELECT id,asset_id,url,position,kind,alt_ko,alt_vi,caption_ko,caption_vi FROM superez_catalog.product_media WHERE product_id=$1 ORDER BY position',[id]);
   await db.query('INSERT INTO superez_catalog.honeymoon_management(product_id,document,original_gallery) VALUES($1,$2,$3) ON CONFLICT(product_id) DO UPDATE SET document=excluded.document',[id,document,JSON.stringify(previous.rows)]);
+  const unchanged=previous.rows.length===d.gallery.length&&d.gallery.every((asset,i)=>{
+    const old=previous.rows[i];
+    return old.position===i&&old.kind==='image'&&old.asset_id===asset.id&&old.url===prefix+asset.id
+      &&old.alt_ko===(asset.alt.ko||d.name.ko)&&old.alt_vi===(asset.alt.vi||d.name.vi)
+      &&old.caption_ko===(asset.caption.ko||null)&&old.caption_vi===(asset.caption.vi||null);
+  });
+  if(!unchanged){
   await db.query('DELETE FROM superez_catalog.product_media WHERE product_id=$1',[id]);
   for(const [i,a] of d.gallery.entries())await db.query(`INSERT INTO superez_catalog.product_media(id,product_id,kind,url,alt_ko,alt_vi,position,asset_id,caption_ko,caption_vi)
     VALUES($1,$2,'image',$3,$4,$5,$6,$7,$8,$9)`,[previous.rows.find(r=>r.asset_id===a.id)?.id??randomUUID(),id,prefix+a.id,a.alt.ko||d.name.ko,a.alt.vi||d.name.vi,i,a.id,a.caption.ko||null,a.caption.vi||null]);
+  }
   await db.query("DELETE FROM superez_catalog.product_placements WHERE product_id=$1 AND placement IN ('marketplace','destination','homepage') AND NOT (placement=ANY($2::text[]))",[id,document.placements]);
   for(const place of document.placements)await db.query('INSERT INTO superez_catalog.product_placements(product_id,placement,position) SELECT $1,$2,0 WHERE NOT EXISTS (SELECT 1 FROM superez_catalog.product_placements WHERE product_id=$1 AND placement=$2)',[id,place]);
   await db.query('INSERT INTO superez_catalog.admin_product_audit(product_id,revision,actor_id,action) VALUES($1,$2,$3,$4)',[id,saved.revision,actor,!x.id?'created':publication==='published'?'published':'updated']);
@@ -99,5 +107,13 @@ export async function simulatePackage(db:DB,body:unknown){
     experiences:Array.isArray(d.experiences)?d.experiences.map(x=>({...object(x),image:''})):d.experiences
   },false),policy=await currencyPolicy(db);
   validatePackagePrices(h,policy);
-  return packageEstimate(publicPackage(h,policy),object(input.configuration));
+  const offer=publicPackage(h,policy),config=object(input.configuration);
+  const primary=packageEstimate(offer,config);
+  try{
+    const currency=primary.currency==='KRW'?'VND':'KRW';
+    return {...primary,alternate:packageEstimate(offer,{...config,currency})};
+  }catch(error){
+    if(error instanceof ApiError&&error.status===422)return primary;
+    throw error;
+  }
 }

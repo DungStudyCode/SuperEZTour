@@ -307,7 +307,11 @@ export function DailyTourEditor({id}:{id?:string}){
     </div><span className={'da-pill '+record.publication}>{labels[record.publication]}</span>
   </div>;
   return <MediaScope.Provider value={{destination:doc.destination,category:'daily-tours',ids:doc.gallery.map((x:Data)=>x.id)}}><div className="daily-admin">
-    <ProductEditorHeader home={home} title={doc.name[locale]||doc.name.vi||doc.name.ko||t('Daily Tour mới','새 데일리 투어')}
+    <ProductEditorHeader draftValues={{document:record.document,productTier:record.productTier}} restoreDraft={raw=>{
+      const values=JSON.parse(raw);
+      setRecord({...record,document:values.document,productTier:values.productTier})
+    }} saving={busy} saveError={error}
+    home={home} title={doc.name[locale]||doc.name.vi||doc.name.ko||t('Daily Tour mới','새 데일리 투어')}
       publishDisabled={checkPublication.loading||checkPublication.error||!!invalid.length} duplicate={id?home+'/new?copy='+id:undefined}
       record={record} disabled={busy} dirty={dirty} preview={id?preview(id,locale):undefined}
       saveDisabled={!dirty&&!!id} save={()=>void save(record.publication)}

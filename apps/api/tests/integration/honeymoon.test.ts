@@ -27,7 +27,7 @@ test('Shared Catalog editors, tiers, lifecycle, Honeymoon CRM and replay',async 
  const name='hm_'+randomUUID().replaceAll('-',''),role='sez_it_'+name.slice(3,19)+'_runtime';
  await control.query('CREATE DATABASE '+name);
  await control.query('CREATE ROLE '+role+' LOGIN');
- if(process.env.HM_DISPOSABLE_PORT){
+ if(process.env.HM_DISPOSABLE_PORT||process.env.PGPASSWORD){
    assert.match(process.env.PGPASSWORD!,/^[a-f0-9]{32}$/);
    await control.query("ALTER ROLE "+role+" PASSWORD '"+process.env.PGPASSWORD+"'");
  }
@@ -110,10 +110,37 @@ test('Shared Catalog editors, tiers, lifecycle, Honeymoon CRM and replay',async 
     coverId:image,gallery:[{id:image,alt:t,caption:t,concept:true,credit:'Studio'}],experiences:[{title:t,description:t,image}],
     includes:[t],excludes:[t],policies:[{title:t,body:t}],faq:[{question:t,answer:t}],stays:[opt],occasions:[opt],staysDefault:'villa',occasionsDefault:'villa',
     maxLength:1000,labels:Object.fromEntries('date help stay occasion notes placeholder cta trip quote'.split(' ').map(k=>[k,t])),supplier:'SECRET',internal:'SECRET'};
+  await context.test('incomplete honeymoon draft saves, reloads and rejects stale or incomplete publication',async()=>{
+    const initial=await transaction(runtime,db=>savePackage(db,actor,{
+      document:{...d,name:{ko:'draft',vi:'draft'},days:[],nights:3,stays:[],staysDefault:'',quoteOnly:true},
+      publication:'draft',salesStatus:'closed'
+    }));
+    const reload=await packageRead(runtime,initial.id);
+    assert.equal(reload.document.nights,3);
+    assert.deepEqual(reload.document.days,[]);
+    assert.deepEqual(reload.document.stays,[]);
+    await assert.rejects(transaction(runtime,db=>savePackage(db,actor,{...reload,publication:'published'})),{status:422});
+    const times:number[]=[];
+    let latest=reload;
+    for(let i=0;i<20;i++){
+      const start=performance.now();
+      latest=await transaction(runtime,db=>savePackage(db,actor,{...latest,document:{...latest.document,internal:'edit-'+i}}));
+      times.push(performance.now()-start);
+    }
+    context.diagnostic('Honeymoon transaction p95 ms '+times.sort((a,b)=>a-b)[18].toFixed(1));
+    await assert.rejects(transaction(runtime,db=>savePackage(db,actor,reload)),{code:'STALE_REVISION'});
+    assert.equal((await packageRead(runtime,initial.id)).document.internal,'edit-19');
+    await transaction(runtime,db=>savePackage(db,actor,{...latest,document:{...latest.document,internal:''}}));
+    assert.equal((await packageRead(runtime,initial.id)).document.internal,'');
+  });
   const create={document:{...d,quoteOnly:true},publication:'published',salesStatus:'open'};
   const saved=await transaction(runtime,db=>savePackage(db,actor,create));
   await assert.rejects(transaction(runtime,db=>savePackage(db,actor,create)));
+  const mediaVersion=async()=>(await pool.query('SELECT id,xmin::text FROM superez_catalog.product_media WHERE product_id=$1',[saved.id])).rows;
+  const beforeText=await mediaVersion();
+  assert.equal(beforeText.length,1);
   const edited=await transaction(runtime,db=>savePackage(db,actor,{...saved,document:{...d,subtitle:{...t,vi:'Chuyến đi'}}}));
+  assert.deepEqual(await mediaVersion(),beforeText);
   assert.equal(edited.id,saved.id);assert.ok(edited.revision>saved.revision);
   await assert.rejects(transaction(runtime,db=>savePackage(db,actor,saved)),{code:'STALE_REVISION'});
   assert.doesNotMatch(JSON.stringify(await packageRead(runtime,edited.id,true)),/SECRET/);
@@ -148,7 +175,10 @@ test('Shared Catalog editors, tiers, lifecycle, Honeymoon CRM and replay',async 
     seasons:[{from:'2030-01-01',to:'2030-01-07',price:sale(200000,10000)}],
     experiences:[{...d.experiences[0],optional:true,upgradeKey:'spa',upgradePrice:sale(400000,20000)}]};
   const preview={document:{price:commercial.price,stays:commercial.stays},configuration:{stayId:'suite',currency:'KRW'}};
-  assert.equal((await simulatePackage(runtime,preview)).total,890000);
+  const dual=await simulatePackage(runtime,preview);
+  assert.equal(dual.total,890000);
+  assert.ok('alternate' in dual);
+  assert.equal(dual.alternate.total,16000000);
   await assert.rejects(simulatePackage(runtime,{...preview,document:{...commercial,seasons:[...commercial.seasons,...commercial.seasons]}}));
   await assert.rejects(simulatePackage(runtime,{...preview,configuration:{...preview.configuration,upgradeIds:['unknown']}}));
   const offers={...commercial,costVnd:1234567,videos:[{url:'https://youtu.be/abcdefghijk',title:t}],price:sale(16500000,890000),stays:[

@@ -4,7 +4,7 @@ import {sanitizeRichText} from '../admin/rich-text-sanitizer.ts';
 import {salePrices,type SalePrice} from '@superez/contracts/marketplace';
 import {currencyPolicy,validateSale} from './currency.ts';
 import {ApiError} from '../../shared/errors.ts';
-import {key,list,number,object,pair,text} from './daily-tour.ts';
+import {key,list,number,object,pair as readPair,text} from './daily-tour.ts';
 import type {PoolClient} from 'pg';
 
 export function fail(path:string):never{
@@ -21,7 +21,7 @@ function date(raw:unknown,path:string){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(Date.parse(value))||new Date(value).toISOString().slice(0,10)!==value)fail(path);
   return value;
 }
-function packageOverview(value:unknown,live:boolean){
+function packageOverview(value:unknown){
   const source=object(value??{});
   function localized(language:'ko'|'vi'){
     const raw=source[language],path='overview.'+language;
@@ -32,15 +32,31 @@ function packageOverview(value:unknown,live:boolean){
     return safe;
   }
   const ko=localized('ko'),vi=localized('vi');
-  if(live&&(!ko||!vi))fail('overview');
   return {ko,vi};
 }
 
 export function honeymoonDocument(raw:unknown,live=true){
+  try{
+    return parseHoneymoon(raw,live);
+  }catch(error){
+    if(error instanceof ApiError && error.fields.some(field=>field.code==='INVALID_DAILY_TOUR')){
+      throw new ApiError(error.status,error.code,error.fields.map(field=>
+        field.code==='INVALID_DAILY_TOUR'?{...field,code:'INVALID_HONEYMOON'}:field));
+    }
+    throw error;
+  }
+}
+function parseHoneymoon(raw:unknown,live:boolean){
   const d=object(raw);
+  const missing=new Set<string>();
+  function pair(value:unknown,path:string,required=false,max=500){
+    const result=readPair(value,path,false,max);
+    if(required&&(!result.ko||!result.vi))missing.add(path);
+    return result;
+  }
   function rows<T>(data:unknown,path:string,parse:(x:Record<string,unknown>,p:string)=>T,min=0,max=40){
     const values=list(data,path,max);
-    if(live&&values.length<min)fail(path);
+    if(live&&values.length<min)missing.add(path);
     return values.map((v,i)=>parse(object(v),path+'.'+i));
   }
   function choice(raw:unknown,path:string,options:string[]){
@@ -57,7 +73,7 @@ export function honeymoonDocument(raw:unknown,live=true){
     const id=text(x.id,p);
     if(!/^[a-f0-9]{64}$/.test(id))fail(p);
     const credit=text(x.credit,p+'.credit',500);
-    if(live&&!credit)fail(p+'.credit');
+    if(live&&!credit)missing.add(p+'.credit');
     return {id,credit,concept:x.concept===true,source:url(x.source,p+'.source'),license:url(x.license,p+'.license'),
       alt:pair(x.alt,p+'.alt',live),caption:pair(x.caption,p+'.caption',live)};
   },1);
@@ -65,7 +81,8 @@ export function honeymoonDocument(raw:unknown,live=true){
   if(ids.size!==gallery.length)fail('gallery');
   function image(v:unknown,p:string,required=false){
     const id=text(v,p);
-    if((id||required&&live)&&!ids.has(id))fail(p);
+    if(id&&!ids.has(id))fail(p);
+    if(!id&&required&&live)missing.add(p);
     return id;
   }
   function images(v:unknown,p:string){return [...new Set(list(v,p,12).map(id=>image(id,p,true)))].filter(Boolean)}
@@ -95,11 +112,14 @@ export function honeymoonDocument(raw:unknown,live=true){
         benefits:pair(x.benefits,p+'.benefits'),price:sale(x.price)}:{})}),1);
     if(new Set(opts.map(v=>v.key)).size!==opts.length)fail(name);
     const value=text(d[name+'Default'],name+'Default');
-    if((value||live)&&!opts.some(v=>v.key===value&&v.active!==false))fail(name+'Default');
+    if(!value&&live)missing.add(name+'Default');
+    if(value&&!opts.some(v=>v.key===value&&v.active!==false))fail(name+'Default');
     return {opts,value};
   }
   const stays=options('stays'),occasions=options('occasions');
-  return {
+  const overview=packageOverview(d.overview);
+  if(live&&(!overview.ko||!overview.vi))missing.add('overview');
+  const result={
     price:sale(d.price),quoteOnly:d.quoteOnly===true?true:undefined,
     seasons:rows(d.seasons,'seasons',(x,p)=>{
       const from=date(x.from,p+'.from'),to=date(x.to,p+'.to');
@@ -112,9 +132,9 @@ export function honeymoonDocument(raw:unknown,live=true){
     },0,10),
     vacationType:pair(d.vacationType,'vacationType'),
     destination:key(d.destination,'destination'),name:pair(d.name,'name',live,180),summary:pair(d.summary,'summary',live),
-    overview:packageOverview(d.overview,live),subtitle:pair(d.subtitle,'subtitle',live),
+    overview,subtitle:pair(d.subtitle,'subtitle',live),
     highlights:copy('highlights'),gallery,coverId:image(d.coverId,'coverId',true),days,
-    nights:number(d.nights,'nights',0,Math.max(0,days.length)),
+    nights:number(d.nights,'nights',0,30),
     experiences:rows(d.experiences,'experiences',(x,p)=>({
       title:translated(x,p,'title'),description:translated(x,p,'description'),image:image(x.image,p+'.image',true),optional:x.optional===true,active:x.active!==false,conditions:pair(x.conditions,p+'.conditions'),
       unit:pair(x.unit,p+'.unit'),
@@ -127,6 +147,10 @@ export function honeymoonDocument(raw:unknown,live=true){
     maxLength:number(d.maxLength,'maxLength',1,1000),
     labels:Object.fromEntries(['date','help','stay','occasion','notes','placeholder','cta','trip','quote'].map(k=>[k,translated(object(d.labels),'labels',k)]))
   };
+  if(live&&result.nights>days.length)missing.add('nights');
+  if(missing.size)throw new ApiError(422,'VALIDATION_FAILED',
+    Array.from(missing,path=>({path,code:'INVALID_HONEYMOON'})));
+  return result;
 }
 export async function readHoneymoon(db:Pick<PoolClient,'query'>,id:string,revision:number){
   const {rows:[r]}=await db.query(`SELECT h.document,p.revision FROM superez_catalog.honeymoon_management h

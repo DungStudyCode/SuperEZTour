@@ -1,14 +1,12 @@
 import { marketCategory } from '@superez/contracts/marketplace';
 import { useEffect } from 'react';
+import { lazyWithRetry } from '../../core/performance';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import Header from '../../components/layout/Header/Header';
 import { useConsultation } from '../../context/ConsultationContext';
 import { useLanguage } from '../../context/LanguageContext';
 import ProductDetailFoundation from '../../features/commerce/product-detail/ProductDetailFoundation';
-import GolfExperience from '../../features/commerce/product-detail/golf/GolfExperience';
-import Honeymoon from '../../features/commerce/product-detail/Honeymoon';
-import DailyTourExperience from '../../features/commerce/product-detail/daily-tour/DailyTourExperience';
 import getAccommodationExperience from '../../features/commerce/product-detail/accommodation/AccommodationExperience';
 import getPrivateTourExperience from '../../features/commerce/product-detail/private-tour/PrivateTourExperience';
 import { productPlaceLabel, basisLabel, mediaUrl } from './marketplaceData';
@@ -17,6 +15,10 @@ import { catalogPaths, useCatalog } from './catalogClient';
 import { CatalogImage, CatalogState } from './CatalogState';
 import { marketplacePath, productDetailPath } from './paths';
 import './Marketplace.css';
+
+const GolfExperience = lazyWithRetry(() => import('../../features/commerce/product-detail/golf/GolfExperience'));
+const Honeymoon = lazyWithRetry(() => import('../../features/commerce/product-detail/Honeymoon'));
+const DailyTourExperience = lazyWithRetry(() => import('../../features/commerce/product-detail/daily-tour/DailyTourExperience'));
 
 export default function ProductDetail() {
   const { slug } = useParams();
@@ -32,8 +34,9 @@ export default function ProductDetail() {
   const tr = (ko, vi) => isKorean ? ko : vi;
   const detail = useCatalog(catalogPaths.detail(slug));
   const categories = useCatalog(catalogPaths.categories);
-  const related = useCatalog(detail.data ? catalogPaths.related(slug) : null);
-  const primaryDestination = detail.data?.destinationIds?.[0];
+  const standalone = detail.data && (detail.data.honeymoon || marketCategory(detail.data) === 'daily-tours');
+  const related = useCatalog(detail.data && !standalone && detail.data.categoryId !== 'golf' ? catalogPaths.related(slug) : null);
+  const primaryDestination = !standalone && detail.data?.destinationIds?.[0];
   const destinationCatalog = useCatalog(primaryDestination ? catalogPaths.products({ destination: primaryDestination }) : null);
   const product = detail.data;
   const categoryName = categories.data?.items.find(item => item.id === marketCategory(product))?.name[locale];

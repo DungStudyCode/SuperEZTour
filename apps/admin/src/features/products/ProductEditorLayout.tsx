@@ -5,6 +5,7 @@ import {ArrowLeft,AlertCircle,Ellipsis,Eye,Globe,Save} from 'lucide-react';
 import {useLocale} from '../../app/locale';
 import {ProductIdentity,WebsiteBadges,type RecordState,type Action} from './WebsiteControls';
 import {EditorLifecycleActions} from './Lifecycle';
+import {useSession} from '../../app/session';
 import './productEditorLayout.css';
 
 // Only the editable document goes into a new draft. Identity and status come from the new editor.
@@ -25,6 +26,7 @@ type Props={
  back?:()=>void; listState?:unknown; preview?:string|(()=>void); save:()=>void;
  archive?:()=>void; duplicate?:string; saveDisabled?:boolean; publishDisabled?:boolean; inquiry?:boolean; displayOnly?:boolean;
  onAction?:(a:Action)=>void; extra?:ReactNode; notice?:ReactNode;
+ draftValues?:unknown; restoreDraft?:(raw:string)=>void; saving?:boolean; saveError?:unknown;
 };
 function View({target,saved=false}:{target:Props['preview'];saved?:boolean}){
  const {t}=useLocale();
@@ -69,7 +71,80 @@ export function useUnsavedProductWarning(dirty:boolean){
   },[dirty]);
 }
 
+function useDraftStatus(props:Props){
+ const {record,dirty,disabled,saveDisabled,saving,saveError,save}=props;
+ const {t,locale}=useLocale();
+ const {state}=useSession();
+ const key=state.kind==='ready'&&record.id&&Number.isInteger(record.revision)&&props.draftValues
+   ? JSON.stringify(['product-recovery-v1',state.identity.id,record.id,record.revision]):'';
+ const snapshot=dirty&&key?JSON.stringify(props.draftValues):null;
+ const [backup,setBackup]=useState<{key:string;raw:string}>();
+ const [storageError,setStorageError]=useState(false);
+ useLayoutEffect(()=>{
+   if(!key)return;
+   try{
+     const raw=sessionStorage.getItem(key);
+     setBackup(raw?{key,raw}:undefined);
+   }catch{setStorageError(true)}
+ },[key]);
+ useEffect(()=>{
+   if(!snapshot||!key)return;
+   try{
+     sessionStorage.setItem(key,snapshot);
+     setBackup(undefined);
+     setStorageError(false);
+   }catch{setStorageError(true)}
+ },[key,snapshot]);
+ const editedKey=useRef('');
+ useEffect(()=>{
+   if(dirty)editedKey.current=key;
+   else if(key&&editedKey.current===key){
+     try{sessionStorage.removeItem(key);setBackup(undefined)}catch{setStorageError(true)}
+     editedKey.current='';
+   }
+ },[dirty,key]);
+ const lastKey=useRef(key);
+ const wasSaving=useRef(false);
+ const latest=useRef(save);
+ const attempted=useRef<string|null>(null);
+ const previous=useRef(record);
+ const [last,setLast]=useState<{id:string;time:Date}>();
+ useLayoutEffect(()=>{latest.current=save},[save]);
+ useEffect(()=>{
+   const before=previous.current;
+   previous.current=record;
+   const oldKey=lastKey.current;
+   lastKey.current=key;
+   const confirmed=wasSaving.current&&!saving&&!saveError;
+   wasSaving.current=!!saving;
+   if(confirmed&&record.id&&record.id===before.id&&(record.revision??0)>(before.revision??0)&&!dirty){
+     if(oldKey)try{sessionStorage.removeItem(oldKey)}catch{setStorageError(true)}
+     setLast({id:record.id,time:new Date()});
+   }
+ },[record,dirty,key,saving,saveError]);
+ useEffect(()=>{
+   if(!snapshot){attempted.current=null;return}
+   if(record.publication!=='draft'||disabled||saveDisabled||saving||saveError||snapshot===attempted.current)return;
+   const timer=window.setTimeout(()=>{
+     attempted.current=snapshot;
+     latest.current();
+   },1500);
+   return ()=>window.clearTimeout(timer);
+ },[key,record.publication,snapshot,disabled,saveDisabled,saving,saveError]);
+ const status=saving?t('Đang lưu…','저장 중…'):dirty&&saveError?t('Lỗi lưu','저장 실패'):
+   dirty?t('Chưa lưu','저장 전'):last&&last.id===record.id?t('Đã lưu','저장됨'):props.notice;
+ if(backup&&backup.key===key&&!dirty&&props.restoreDraft)return <>
+   <button type="button" disabled={disabled} onClick={()=>{
+     try{props.restoreDraft?.(backup.raw);setBackup(undefined)}catch{setStorageError(true)}
+   }}>{t('Khôi phục thay đổi','변경 복구')}</button>
+   <button type="button" disabled={disabled} onClick={()=>{
+     try{sessionStorage.removeItem(key);setBackup(undefined)}catch{setStorageError(true)}
+   }}>{t('Bỏ bản tạm','임시본 삭제')}</button>
+ </>;
+ return <>{status}{storageError&&dirty&&t(' · Không thể sao lưu trong tab',' · 탭 백업 불가')}{last&&last.id===record.id&&<> · {last.time.toLocaleTimeString(locale)}</>}</>;
+}
 export function ProductEditorHeader(props:Props){
+ const status=useDraftStatus(props);
  const {t,locale}=useLocale(),ref=useRef<HTMLElement>(null);
  const {record,title,home,dirty,disabled,preview,back,save,onAction,inquiry,displayOnly}=props;
  const published=record.publication==='published',archived=record.publication==='archived';
@@ -83,7 +158,7 @@ export function ProductEditorHeader(props:Props){
  return <header ref={ref} className="pe-header">
   <div className="pe-title"><div>{back?<button type="button" onClick={back}>{label}</button>:
     <Link to={home} state={props.listState} onClick={e=>{if(dirty&&!confirm(t('Bỏ thay đổi chưa lưu?','저장하지 않은 변경 사항을 취소할까요?')))e.preventDefault()}}>{label}</Link>}
-    <small role="status">{dirty?t('Chưa lưu','저장 전'):props.notice}</small></div>
+    <small role="status">{status}</small></div>
    <h1 title={title}>{title}</h1><div><ProductIdentity record={record}/><ProductTierBadge tier={record.productTier} locale={locale}/><WebsiteBadges record={record}/></div>
   </div>
   <div className="pe-actions">

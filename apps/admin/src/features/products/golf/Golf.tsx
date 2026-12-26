@@ -208,6 +208,10 @@ function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
  return <MediaScope.Provider value={{destination:d.destination,category:'golf',ids:d.gallery.map(x=>x.id)}}><div className="ag ag-editor">
  <ProductEditorHeader home={home} title={d.name[l]||d.name.vi||d.name.ko||t('Thêm sân Golf','골프장 추가')}
     duplicate={row.id?home+'/new?copy='+row.id:undefined}
+    draftValues={{document:row.document,productTier:row.productTier}} restoreDraft={raw=>{
+      const values=JSON.parse(raw);
+      set({...row,document:values.document,productTier:values.productTier});mark(true)
+    }} saving={busy} saveError={error}
     record={row} disabled={busy} dirty={dirty} preview={row.id?preview(row.id,l):undefined}
     saveDisabled={!dirty&&!!row.id} save={()=>void save()} publishDisabled={checkPublication.loading||checkPublication.error||!!issues.length||!!invalid.length}
     onAction={a=>void save(false,a)}/>

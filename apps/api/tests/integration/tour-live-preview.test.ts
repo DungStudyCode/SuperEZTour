@@ -6,7 +6,7 @@ import {migrate} from '../../src/database/migrate.ts';
 import {buildApp} from '../../src/app.ts';
 import {bootstrap} from '../../src/modules/admin/bootstrap.ts';
 import {testConfig} from '../fixtures/setup.ts';
-test('Unsaved tier prices in both markets through Chrome and Pricing Engine',async()=>{
+test('Chrome product draft autosave, recovery and dual-market tour pricing',async()=>{
  const port=Number(process.env.PREVIEW_DISPOSABLE_PORT);
  assert.ok(Number.isInteger(port)&&port>1024);
  const config={host:'127.0.0.1',port,database:'dual_test',user:'dual_test'};
@@ -20,7 +20,7 @@ test('Unsaved tier prices in both markets through Chrome and Pricing Engine',asy
  try{
   await migrate(pool);
   const origin='http://127.0.0.1:4302',email='synthetic@example.test',password=randomUUID()+'Aa1!';
-  await bootstrap(pool,email,'Synthetic',password);
+  const actor=await bootstrap(pool,email,'Synthetic',password);
   const api=app=await buildApp({...testConfig(undefined,{ADMIN_ENABLED:'true',ADMIN_ORIGIN:origin,
     ADMIN_SECURITY_KEY:randomBytes(32).toString('hex'),CATALOG_ENABLED:'true',ADMIN_CATALOG_ENABLED:'true',OPENAPI_ENABLED:'false'}),adminLeads:{connectionString:`postgresql://dual_test@127.0.0.1:${port}/${database}`,key:randomBytes(32)}},{pool,logStream:{write(){}}});
   let cookie='',csrf='';
@@ -38,7 +38,7 @@ test('Unsaved tier prices in both markets through Chrome and Pricing Engine',asy
   const browserPage=async()=>{
     const {chromium}=await import('playwright');
     browser=await chromium.launch({channel:'chrome'});
-    const page=await browser.newPage();
+    const page=await browser.newPage({serviceWorkers:'block'});
     page.setDefaultTimeout(4500);
     await page.route('**/*',async route=>{
       const req=route.request(),url=new URL(req.url()),path=url.pathname;
@@ -54,7 +54,9 @@ test('Unsaved tier prices in both markets through Chrome and Pricing Engine',asy
       }
       const isAdmin=path.startsWith('/admin/');
       const file=isAdmin?path.slice(6):path;
-      const root=new URL(isAdmin?'../../../admin/dist/':'../../../web/dist/',import.meta.url);
+      const surface=isAdmin?'admin':'web';
+      const root=new URL(process.env.ADMIN_TEST_DIST==='isolated'
+        ? '../../../../.local/uxv2-'+surface+'/' : '../../../'+surface+'/dist/',import.meta.url);
       if(req.isNavigationRequest()||/^\/assets\/[a-zA-Z0-9_.-]+\.(css|js)$/.test(file)){
         const {fileURLToPath}=await import('node:url');
         return route.fulfill({path:fileURLToPath(new URL(req.isNavigationRequest()?'index.html':file.slice(1),root))});
@@ -69,6 +71,71 @@ test('Unsaved tier prices in both markets through Chrome and Pricing Engine',asy
   const page=await browserPage();
 
   try{
+   const {dailyFixture}=await import('../fixtures/daily-tour.ts');
+   const image='a'.repeat(64);
+   await pool.query("INSERT INTO superez_catalog.media_assets(id,mime,width,height,byte_size,filename,created_by) VALUES($1,'image/png',100,100,100,$2,$3)",[image,image+'.png',actor]);
+   for(const category of ['honeymoon','golf','daily-tours','attraction-tickets','private-transport','local-guides','spa-wellness','cruises','dining','experiences','accommodation']){
+     const specialized=['honeymoon','daily-tours','golf'].includes(category);
+     const name={vi:'Initial '+category,ko:'초기 '+category};
+     let key=randomUUID() as string;
+     if(specialized){
+       const document=category==='daily-tours'?{...dailyFixture(),name}:category==='golf'?
+         {destination:'phu-quoc',name,course:{packages:[],facilities:[]},gallery:[],placements:[]}:
+         {destination:'phu-quoc',name,nights:3,maxLength:1000,labels:{},quoteOnly:true};
+       key=(await request(admin+category,{publication:'draft',salesStatus:'inquiry',document})).json().id;
+     }else{
+       await pool.query("INSERT INTO superez_catalog.products(id,category_id,slug,primary_destination_id,name_vi,name_ko) VALUES($1,$2,$3,'phu-quoc',$4,$5)",[key,category,'test-'+category,name.vi,name.ko]);
+     }
+     await page.goto('https://qa.invalid/admin/products/'+category+'/'+key);
+     if(category!=='accommodation'){
+       const tab=category==='honeymoon'?'Thông tin & phân loại':specialized?'Thông tin chung':'Nội dung giới thiệu';
+       await page.locator('.pe-nav button').filter({hasText:tab}).first().click();
+     }
+     const field=page.locator('input').filter({visible:true});
+     await page.waitForFunction(value=>Array.from(document.querySelectorAll('input')).some(el=>el.value===value),name.vi);
+     const index=await field.evaluateAll((nodes,value)=>nodes.findIndex(el=>(el as HTMLInputElement).value===value),name.vi);
+     assert.ok(index>=0,category);
+     await field.nth(index).fill('Updated '+category);
+     await page.locator('.pe-header [role=status]').filter({hasText:'Đã lưu'}).waitFor();
+     const row=(await pool.query('SELECT name_vi,publication FROM superez_catalog.products WHERE id=$1',[key])).rows[0];
+     assert.deepEqual(row,{name_vi:'Updated '+category,publication:'draft'});
+     const reload=(await request(admin+(specialized?category:'drafts')+'/'+key)).json();
+     assert.equal(specialized?reload.document.name.vi:reload.nameVi,row.name_vi);
+     if(category==='honeymoon'){
+       assert.equal(reload.document.nights,3);
+       assert.equal(reload.document.days.length,0);
+       await page.locator('.pe-nav button').first().click();
+       await page.getByRole('button',{name:'Tóm tắt VI và KO'}).first().click();
+       await page.waitForFunction(()=>document.activeElement?.getAttribute('name')?.startsWith('summary.'));
+     }
+     console.info('Chrome draft',category);
+   }
+   const copy={ko:'둘만의 여행',vi:'Kỳ nghỉ riêng'},option={key:'villa',label:copy};
+   const day={title:copy,summary:copy,images:[image],activities:[{title:copy,description:copy,period:'arrival',images:[]}]};
+   const live=(await request(admin+'honeymoon',{publication:'published',salesStatus:'open',document:{
+     destination:'phu-quoc',name:copy,summary:copy,subtitle:copy,overview:copy,highlights:[copy],days:[day,day],nights:1,
+     price:{method:'manual',source:'VND',amount:15100000,manualKrw:849000},
+     coverId:image,gallery:[{id:image,alt:copy,caption:copy,concept:true,credit:'Studio'}],
+     experiences:[{title:copy,description:copy,image}],includes:[copy],excludes:[copy],
+     policies:[{title:copy,body:copy}],faq:[{question:copy,answer:copy}],stays:[option],occasions:[option],
+     staysDefault:'villa',occasionsDefault:'villa',maxLength:1000,
+     labels:Object.fromEntries('date help stay occasion notes placeholder cta trip quote'.split(' ').map(k=>[k,copy]))
+   }})).json();
+   await page.goto('https://qa.invalid/admin/products/honeymoon/'+live.id);
+   await page.locator('.pe-nav button').nth(1).click();
+   await page.locator('[name="name.vi"]').fill('Trọn gói cho hai người');
+   await page.waitForTimeout(1900);
+   assert.equal((await request(admin+'honeymoon/'+live.id)).json().revision,live.revision);
+   await page.locator('.pe-header').getByRole('button',{name:'Lưu thay đổi'}).click();
+   await page.locator('.pe-header [role=status]').filter({hasText:'Đã lưu'}).waitFor();
+   const updated=(await request(admin+'honeymoon/'+live.id)).json();
+   assert.equal(updated.document.name.vi,'Trọn gói cho hai người');
+   for(const language of ['vi','ko']){
+     await page.goto('https://qa.invalid/marketplace/products/'+live.slug+'?lang='+language);
+     await page.getByText(updated.document.name[language],{exact:true}).first().waitFor();
+     await page.waitForFunction(expected=>Array.from(document.querySelectorAll('.hm-total b')).some(
+       node=>node.textContent?.replace(/[^0-9]/g,'')===expected),language==='vi'?'15100000':'849000');
+   }
    const id=randomUUID();
    await pool.query("INSERT INTO superez_catalog.products(id,category_id,slug,primary_destination_id,name_vi,name_ko) VALUES($1,'private-tours','preview-qa','phu-quoc','QA','QA')",[id]);
    const rows=[[2,3,420000,7000000],[4,5,360000,6000000],[6,8,320000,5500000],[9,12,300000,5000000]];
@@ -80,6 +147,7 @@ test('Unsaved tier prices in both markets through Chrome and Pricing Engine',asy
        for(const guests of [from,to]){
          const result=(await request(path,{pricing,guests,currency})).json();
          assert.equal(result.total,guests*(currency==='KRW'?krw:vnd));
+         assert.equal(result.alternate.total,guests*(currency==='KRW'?vnd:krw));
        }
      }
    }
@@ -94,6 +162,34 @@ test('Unsaved tier prices in both markets through Chrome and Pricing Engine',asy
    assert.equal(bad.statusCode,422);
    assert.ok(bad.json().error.fields.some((f:any)=>f.path.startsWith('pricing.tiers.0')));
    await page.goto('https://qa.invalid/admin/products/private-tours/'+id);
+   const classification=page.getByText('Thông tin & phân loại',{exact:true}).first();
+   await classification.click();
+   const name=page.locator('#cls-name-vi');
+   const patch=(r:import('playwright').Response)=>r.request().method()==='PATCH'&&r.url().endsWith('/drafts/'+id);
+   const times:number[]=[];
+   for(let i=0;i<20;i++){
+     const start=performance.now();
+     const done=page.waitForResponse(patch);
+     await name.fill('Draft '+i);
+     if(i>0)await page.getByRole('button',{name:'Lưu nháp',exact:true}).first().click();
+     const res=await done;
+     assert.equal(res.status(),200,await res.text().then(s=>s.slice(0,120)));
+     await page.locator('.pe-header [role=status]').filter({hasText:'Đã lưu'}).waitFor();
+     if(i>0)times.push(performance.now()-start);
+     else console.info('Autosave ms',Math.round(performance.now()-start));
+   }
+   console.info('Manual text save p95 ms',Math.round(times.sort((a,b)=>a-b)[Math.ceil(times.length*.95)-1]));
+   assert.equal((await pool.query('SELECT name_vi FROM superez_catalog.products WHERE id=$1',[id])).rows[0].name_vi,'Draft 19');
+   await page.route('**/drafts/'+id,route=>route.request().method()==='PATCH'?route.abort('internetdisconnected'):route.fallback());
+   await name.fill('Offline edit');
+   await page.locator('.pe-header [role=status]').filter({hasText:'Lỗi lưu'}).waitFor();
+   await page.unroute('**/drafts/'+id);
+   await page.reload();
+   await page.getByRole('button',{name:'Khôi phục thay đổi'}).click();
+   await classification.click();
+   assert.equal(await name.inputValue(),'Offline edit');
+   await page.locator('.pe-header [role=status]').filter({hasText:'Đã lưu'}).waitFor();
+   assert.equal((await pool.query('SELECT name_vi FROM superez_catalog.products WHERE id=$1',[id])).rows[0].name_vi,'Offline edit');
    await page.getByText('Quản lý giá',{exact:true}).first().click();
    await page.getByText('Giá theo số lượng khách',{exact:true}).first().click();
    for(const [i,[from,to,krw,vnd]] of rows.entries()){
