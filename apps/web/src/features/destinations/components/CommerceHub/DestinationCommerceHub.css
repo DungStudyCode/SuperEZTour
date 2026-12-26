@@ -161,6 +161,27 @@
   cursor: pointer;
 }
 
+@media (max-width: 767px) {
+  .dch-search-box {
+    height: 48px;
+    padding: 0 0.7rem 0 0.85rem;
+  }
+
+  .dch-search-box__input {
+    font-size: 0.88rem;
+  }
+
+  .dch-search-box__input::placeholder {
+    font-size: 0.84rem;
+    text-overflow: ellipsis;
+  }
+
+  .dch-search-box__clear {
+    width: 36px;
+    height: 36px;
+  }
+}
+
 .dch-quick-chips {
   display: flex;
   flex-wrap: wrap;

@@ -604,14 +604,25 @@
   margin-top: 0.2rem;
 }
 
+.portal-mobile-champagne-rule {
+  display: none;
+}
+
 .portal-swipe-indicator {
   display: none;
 }
 
 /* --------------------------------------------------------------------------
-   Responsive Styling (Tablets & Mobile — WEB-DN-MOBILE-01 Sticky GPU Engine)
+   Responsive Styling (Phones ONLY <= 767px — preserves Tablet 768px+ & Desktop 100%)
    -------------------------------------------------------------------------- */
-@media (max-width: 768px) {
+@media (max-width: 767px) {
+  .portal-mobile-champagne-rule {
+    display: block;
+    width: 48px;
+    height: 1.5px;
+    margin: 0.65rem auto 0.9rem;
+    background: linear-gradient(90deg, transparent, #E4B75B, transparent);
+  }
   /* Allow position: sticky inside Da Nang discovery without breaking horizontal clip */
   .dest-theme-da-nang.dest-engine-discovery {
     overflow-x: clip;
@@ -931,7 +942,7 @@
    Height-Aware Responsive System (Viewport Height <= 850px, <= 700px)
    Guarantees all Hero content, CTAs and Stats Strip fit within pinned viewport
    -------------------------------------------------------------------------- */
-@media (min-width: 769px) and (max-height: 850px) {
+@media (min-width: 768px) and (max-height: 850px) {
   .portal-content-layer {
     padding: 2.5rem 0 1.5rem;
   }
@@ -984,7 +995,7 @@
   }
 }
 
-@media (min-width: 769px) and (max-height: 700px) {
+@media (min-width: 768px) and (max-height: 700px) {
   .portal-content-layer {
     padding: 1.25rem 0 1rem;
   }

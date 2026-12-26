@@ -1107,6 +1107,21 @@
   }
 }
 
+@media (max-width: 767px) {
+  .stj-page {
+    padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .stj-prose {
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  .stj-prose p {
+    margin-bottom: 1.15rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   .stj-page *,

@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { Suspense, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ErrorBoundary from '../../../../components/common/ErrorBoundary/ErrorBoundary';
 import DestinationHeader from '../DestinationHeader/DestinationHeader';
@@ -8,6 +8,11 @@ import ScrollHoldSection from './ScrollHoldSection';
 import { getDestinationItineraryPath } from '../../data/destinationRoutes.config';
 import { getDaNangMediaSrc } from '../../data/media/da-nang.media';
 import { lazyWithRetry, ViewportSceneController } from '../../../../core/performance';
+import { useIsDaNangMobile } from './mobile/useIsDaNangMobile';
+
+// Dedicated lazy-loaded Mobile Experience (SC02-SC07) — NEVER loaded or mounted on Desktop/Tablet
+const loadDaNangMobileDiscovery = () => import('./mobile/DaNangMobileDiscovery');
+const DaNangMobileDiscovery = lazyWithRetry(loadDaNangMobileDiscovery);
 
 // Strictly Discovery-only lazy chunks — ZERO Commerce / Pricing / Catalog Host imported on this route
 const loadDestinationFilm = () => import('./DestinationFilm/DaNangDestinationFilm');
@@ -57,6 +62,7 @@ const PRELOAD_ATTRACTIONS_IMAGES = Object.freeze([
  */
 const DaNangDiscoveryPage = ({ destination, onOpenConsultModal }) => {
   const navigate = useNavigate();
+  const isDaNangMobile = useIsDaNangMobile();
   const itineraryPath = getDestinationItineraryPath(destination?.id || 'da-nang');
 
   const handleGoToTripDesigner = useCallback(() => {
@@ -84,7 +90,14 @@ const DaNangDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         </div>
       </ErrorBoundary>
 
-      {/* 02. Discover — Signature Destination Film (WEB-UX-10 · PA4 5-Scene Master Scroll Timeline) */}
+      {/* Dedicated Mobile SC02-SC07 Experience (<= 767px / phone landscape) — ZERO double-mount */}
+      {isDaNangMobile ? (
+        <Suspense fallback={<div style={{ minHeight: '60vh', background: '#061426' }} />}>
+          <DaNangMobileDiscovery destination={destination} />
+        </Suspense>
+      ) : (
+        <>
+          {/* 02. Discover — Signature Destination Film (WEB-UX-10 · PA4 5-Scene Master Scroll Timeline) */}
       <ViewportSceneController
         id="discover"
         minHeight="100vh"
@@ -224,6 +237,8 @@ const DaNangDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       >
         <SharedSignatureBrandEnding id="final-cta" />
       </ViewportSceneController>
+        </>
+      )}
     </div>
   );
 };

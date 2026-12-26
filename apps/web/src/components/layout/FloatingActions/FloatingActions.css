@@ -33,6 +33,17 @@ html[data-dn-intro-active="true"] .seza-floating-root > * {
   pointer-events: none !important;
 }
 
+/* WEB-DN-MOBILE-V2: Lift Floating Actions cleanly above the compact Mobile Chapter Dock (zero overlap) */
+@media (max-width: 767px) {
+  html[data-dn-mobile-dock-visible="true"] .seza-floating-root {
+    margin-top: -66px;
+  }
+
+  html[data-dn-mobile-dock-visible="true"] .seza-speech-bubble {
+    max-width: min(192px, calc(100vw - 102px));
+  }
+}
+
 .seza-floating-root > * {
   pointer-events: auto;
 }

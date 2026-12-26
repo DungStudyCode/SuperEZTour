@@ -13,7 +13,7 @@ import './AirplanePortalScene.css';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const MOBILE_MEDIA_QUERY = '(max-width: 768px)';
+const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
 
 const clamp01 = (v) => (v <= 0 ? 0 : v >= 1 ? 1 : v);
 const rangeProgress = (p, start, end) => clamp01((p - start) / Math.max(0.0001, end - start));
@@ -1042,6 +1042,8 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
                   </span>
                 ))}
               </h1>
+
+              <span className="portal-mobile-champagne-rule" aria-hidden="true" />
 
               <p className="portal-hero-tagline" ref={taglineRef}>
                 {heroData?.subtitle || 'Beyond the Ordinary.'}
