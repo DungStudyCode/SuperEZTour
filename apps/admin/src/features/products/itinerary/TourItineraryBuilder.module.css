@@ -1,4 +1,6 @@
 .builder {
+  container-type: inline-size;
+  min-width: 0;
   display: grid;
   gap: 16px;
 }
@@ -93,14 +95,13 @@
 
 .columns {
   display: grid;
-  grid-template-columns: minmax(210px, 25%) minmax(0, 75%);
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
 
 .dayListPanel {
-  position: sticky;
-  top: 16px;
+  min-width: 0;
   display: grid;
   gap: 10px;
   padding: 12px;
@@ -123,6 +124,11 @@
 
 .dayItems {
   display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(140px, 1fr);
+  overflow-x: auto;
+  min-width: 0;
+  padding-bottom: 4px;
   gap: 6px;
 }
 
@@ -141,8 +147,9 @@
 }
 
 .dayCard[data-active="true"] {
-  border-color: var(--brand, #a84116);
-  background: rgba(168, 65, 22, 0.06);
+  border-color: #1c3255;
+  background: #1c3255;
+  color: white;
 }
 
 .dayCard[data-excess="true"] {
@@ -493,7 +500,14 @@
   text-align: center;
 }
 
-@media (max-width: 960px) {
+.dayCard[data-active="true"] :is(.dayLabel,.dayTitlePreview,.dayMetaLine) { color: white }
+.dayListPanel { grid-template-columns: minmax(0,1fr) }
+.timeSlotList {display:flex;flex-wrap:wrap;gap:6px}
+@container (max-width: 620px) {
+  .activityTimeRow {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .activityTimeRow > :last-child {grid-column:1/-1}
+}
+@container (max-width: 490px) {
   .columns {
     grid-template-columns: 1fr;
   }

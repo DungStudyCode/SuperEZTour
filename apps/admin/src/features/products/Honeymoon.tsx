@@ -215,7 +215,7 @@ export function HoneymoonEditor({id}:{id?:string}){
            {(timeline||story)&&<button title={t('Nhân bản','복제')} onClick={()=>add(i)}><Copy/></button>}
            <button title={t('Xóa','삭제')} onClick={()=>{if(confirm(t('Xóa mục này?','삭제할까요?')))changeRows(indices.filter(j=>j!==i))}}><Trash2/></button>
          </div>
-         {timeline&&<div className="he-body" {...panels.body(p)}>{!panels.closed.has(p)&&render(p,x,i)}</div>}
+         {timeline&&<div className="he-body" {...panels.body(p,busy?undefined:()=>add())}>{!panels.closed.has(p)&&render(p,x,i)}</div>}
          {story&&expanded===i&&<div className="he-body">{render(p,x,i)}</div>}
        </div>;
      })}

@@ -9,7 +9,7 @@ import {migrate} from '../../src/database/migrate.ts';
 import {buildApp} from '../../src/app.ts';
 import {bootstrap} from '../../src/modules/admin/bootstrap.ts';
 import {testConfig} from '../fixtures/setup.ts';
-for(const scenario of ['special','couple','catalog','services','trips','food','media','latency','validation','recovery','create','lodging','drafts'])test('Chrome product editor '+scenario,async()=>{
+for(const scenario of ['special','couple','catalog','services','trips','food','entry','media','actions','latency','validation','recovery','create','lodging','drafts'])test('Chrome product editor '+scenario,async()=>{
  const port=Number(process.env.PREVIEW_DISPOSABLE_PORT);
  assert.ok(Number.isInteger(port)&&port>1024);
  const config={host:'127.0.0.1',port,database:'dual_test',user:'dual_test'};
@@ -68,7 +68,7 @@ for(const scenario of ['special','couple','catalog','services','trips','food','m
       const surface=isAdmin?'admin':'web';
       const root=new URL(process.env.ADMIN_TEST_DIST==='isolated'
         ? '../../../../.local/uxv2-'+surface+'/' : '../../../'+surface+'/dist/',import.meta.url);
-      if(req.isNavigationRequest()||/^\/assets\/[a-zA-Z0-9_.-]+\.(css|js|png|svg|webp)$/.test(file)){
+      if(req.isNavigationRequest()||/^\/assets\/(?:brand\/)?[a-zA-Z0-9_.-]+\.(css|js|png|svg|webp)$/.test(file)){
         const {fileURLToPath}=await import('node:url');
         return route.fulfill({path:fileURLToPath(new URL(req.isNavigationRequest()?'index.html':file.slice(1),root))});
       }
@@ -89,6 +89,61 @@ for(const scenario of ['special','couple','catalog','services','trips','food','m
    const png=await sharp({create:{width:1200,height:800,channels:3,background:'#087f81'}}).png().toBuffer();
    const image=(await request(admin+'media',{filename:'cover.png',data:png.toString('base64')})).json().id;
    const daily=()=>JSON.parse(JSON.stringify(dailyFixture()).replaceAll('a'.repeat(64),image));
+   if(scenario==='entry'){
+     await page.setViewportSize({width:1366,height:900});
+     await page.goto('https://qa.invalid/admin/products/private-tours/new');
+     await page.locator('#private-start [name=name]').fill('Phú Quốc • Hành trình Nam đảo');
+     await page.locator('[name=destination]').selectOption('phu-quoc');
+     await page.locator('[name=hours]').fill('8');
+     await page.locator('.pe-header').getByRole('button',{name:'Lưu nháp'}).click();
+     await page.waitForURL(/private-tours\/[a-f0-9-]{36}$/);
+     const key=page.url().split('/').at(-1);
+     await page.locator('.pe-nav button').filter({hasText:'Lịch trình'}).click();
+     const field=(name:string)=>page.locator('[data-itinerary-field="itinerary.days.0.'+name+'"]');
+     await field('titleVi').fill('Khám phá Nam đảo');
+     await field('titleKo').fill('푸꾸옥 남부 탐방');
+     await page.locator('.act-add').first().click();
+     await field('activities.0.titleVi').fill('Ăn sáng tại resort');
+     await field('activities.0.titleKo').fill('리조트 조식');
+     await field('activities.0.titleKo').press('Control+Enter');
+     await field('activities.1.titleVi').fill('Cáp treo Hòn Thơm');
+     await field('activities.1.titleKo').fill('혼똠 케이블카');
+     await page.locator('.pe-header [role=status]').filter({hasText:'Đã lưu'}).waitFor({timeout:7000});
+     for(const width of [390,768,1024,1366,1920]){
+       await page.setViewportSize({width,height:900});
+       await field('activities.1.titleVi').scrollIntoViewIfNeeded();
+       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Tour entry '+width);
+       if(process.env.EDITOR_SCREENSHOTS==='1')await page.screenshot({path:join(tmpdir(),'studio-tour-'+width+'.png')});
+     }
+     await page.reload();
+     await page.locator('.pe-customer').getByText('Cáp treo Hòn Thơm',{exact:false}).waitFor();
+     const saved=(await request(admin+'drafts/'+key)).json();
+     assert.equal(saved.itinerary.days[0].activities[1].titleKo,'혼똠 케이블카');
+     return;
+   }
+   if(scenario==='actions'){
+     for(const batch of [false,true]){
+       const draft=await browserPage();
+       await draft.goto('https://qa.invalid/admin/products/honeymoon/new');
+       await draft.locator('.pe-nav button').filter({hasText:'Lịch trình'}).click();
+       await draft.evaluate(()=>{
+         const count=()=>{document.body.dataset.actions=String(Number(document.body.dataset.actions||0)+1)};
+         document.addEventListener('click',count,true);
+         document.addEventListener('input',count,true);
+       });
+       if(batch){
+         await draft.getByLabel('Tổng số ngày').click();
+         await draft.keyboard.type('5');
+         await draft.getByRole('button',{name:'Tạo các ngày còn thiếu'}).click();
+       }else for(let index=0;index<5;index++)await draft.getByRole('button',{name:'Thêm ngày',exact:true}).click();
+       assert.equal(await draft.locator('.he-day').count(),5);
+       const actions=Number(await draft.locator('body').getAttribute('data-actions'));
+       console.info(batch?'Batch days':'Single days',actions);
+       assert.equal(actions,batch?3:5);
+       await draft.close();
+     }
+     return;
+   }
    if(scenario==='media'){
      await page.goto('https://qa.invalid/admin/products/honeymoon/new');
      const tab=(name:string)=>page.locator('.pe-nav button').filter({hasText:name}).click();
@@ -117,12 +172,18 @@ for(const scenario of ['special','couple','catalog','services','trips','food','m
      const pick=page.locator('[data-pick="days.0.activities.0.images"]');
      await pick.locator('..').locator('summary').click({timeout:6000});
      await pick.locator('button').first().click();
+     await page.locator('[name="days.0.activities.0.title.vi"]').fill('Đón tại sân bay');
+     await page.locator('[name="days.0.activities.0.title.ko"]').fill('공항 픽업');
+     await page.locator('[name="days.0.activities.0.title.ko"]').press('Control+Enter');
+     await page.locator('[name="days.0.activities.1.title.vi"]').waitFor();
+     if(process.env.EDITOR_SCREENSHOTS==='1')await page.screenshot({path:join(tmpdir(),'studio-itinerary.png')});
      await page.locator('.pe-header').getByRole('button',{name:'Lưu nháp'}).click();
      await page.waitForURL(/honeymoon\/[a-f0-9-]{36}$/,{timeout:7000});
      await page.reload();
      await page.locator('.pe-customer img').waitFor();
      const record=(await request(admin+'honeymoon/'+page.url().split('/').at(-1))).json();
      assert.equal(record.document.days.length,5);
+     assert.equal(record.document.days[0].activities.length,2);
      assert.equal(record.document.gallery.length,2);
      assert.equal(record.document.coverId,next?.split('/').at(-1));
      assert.deepEqual(record.document.days[0].activities[0].images,[record.document.coverId]);
@@ -322,7 +383,7 @@ for(const scenario of ['special','couple','catalog','services','trips','food','m
            await preview.getByRole('button',{name:locale.toUpperCase(),exact:true}).click();
            if(category==='honeymoon'&&locale==='ko')await preview.locator('.pe-cost button').click();
            const href=await preview.locator('.pe-full').getAttribute('href');
-           assert.ok(href?.startsWith('/marketplace/products/'+slug+'?lang='+locale));
+           assert.ok(href&&href.startsWith('/marketplace/products/'+slug+'?lang='+locale));
            assert.ok(href.includes('&view=editor'));
            await customer.goto('https://qa.invalid'+href);
            await customer.waitForFunction(lang=>document.documentElement.lang===lang,locale,{timeout:6000});

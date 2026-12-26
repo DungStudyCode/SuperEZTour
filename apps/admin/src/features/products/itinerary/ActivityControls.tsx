@@ -33,7 +33,15 @@ export function useActivityPanels(){
   });
   const expand=useCallback(()=>setClosed(previous=>previous.size ? new Set<string>() : previous),[]);
   return {closed,fold,added,expand,
-    body:(key:string)=>({id:id(key),hidden:closed.has(key),'data-activity-body':''})};
+    body:(key:string,add?:()=>void)=>({id:id(key),hidden:closed.has(key),'data-activity-body':'',
+      onKeyDown:(event:React.KeyboardEvent<HTMLDivElement>)=>{
+        if(!add||event.defaultPrevented||event.repeat||event.nativeEvent.isComposing||
+          event.key!=='Enter'||!(event.ctrlKey||event.metaKey)||
+          !event.currentTarget.contains(event.target as Node))return;
+        event.preventDefault();
+        add();
+      }
+    })};
 }
 type Panels=ReturnType<typeof useActivityPanels>;
 
@@ -51,8 +59,8 @@ export function ActivityActions({panels,keys,add,disabled,bottom=false}:{
         <ChevronsUp size={15}/>{t('Thu gọn tất cả','모두 접기')}
       </button>
     </>}
-    <button className="act-add" type="button" disabled={disabled} onClick={add}>
-      <Plus size={16}/>{t('Thêm hoạt động','활동 추가')}
+    <button className="act-add" title="Ctrl / ⌘ + Enter" type="button" disabled={disabled} onClick={add}>
+      <Plus size={16}/>{t('Thêm hoạt động','활동 추가')}{bottom&&<kbd>Ctrl ↵</kbd>}
     </button>
   </div>;
 }

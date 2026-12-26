@@ -716,7 +716,7 @@ export function TourItineraryBuilder({
                         </div>
                       </div>
 
-                      <div {...panels.body(act.id)}>
+                      <div {...panels.body(act.id,handleAddActivity)}>
                       <div className={css.activityTimeRow}>
                         <label className={css.field}>
                           {t('Giờ bắt đầu', '시작 시간')}

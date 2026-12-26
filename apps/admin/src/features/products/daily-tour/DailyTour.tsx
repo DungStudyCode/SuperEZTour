@@ -231,7 +231,7 @@ export function DailyTourEditor({id}:{id?:string}){
             const values=[...items];values.splice(i+1,0,{...structuredClone(item),key:uid()});set(path,values);
           }}><Copy size={15}/>{t('Nhân bản','복제')}</button>}
           <button type="button" className="da-danger" onClick={()=>remove(item,i)} aria-label={t('Xóa','삭제')}><Trash2 size={15}/></button>
-        </div>{timeline?<div {...panels.body(item.key)}>{render(path+'.'+i,item)}</div>:render(path+'.'+i,item)}
+        </div>{timeline?<div {...panels.body(item.key,busy?undefined:add)}>{render(path+'.'+i,item)}</div>:render(path+'.'+i,item)}
       </div>)}
       {timeline?<ActivityActions bottom panels={panels} keys={keys} add={add} disabled={busy}/>:!gallery&&items.length>1&&<button type="button" onClick={add}>+ {t('Thêm','추가')}</button>}
     </section>;
