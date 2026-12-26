@@ -17,8 +17,20 @@
   height: 82px;
   z-index: 950;
   pointer-events: none;
-  will-change: transform;
+  will-change: transform, opacity;
+  transition: opacity 0.28s ease, visibility 0.28s ease;
   font-family: var(--font-primary);
+}
+
+/* WEB-DN-MOBILE-01: Temporarily hide Floating Actions & Back To Top during Da Nang SC01 mobile intro */
+html[data-dn-intro-active="true"] .seza-floating-root {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none !important;
+}
+
+html[data-dn-intro-active="true"] .seza-floating-root > * {
+  pointer-events: none !important;
 }
 
 .seza-floating-root > * {

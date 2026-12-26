@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Sparkles, Compass, ShieldCheck, ArrowDown, ChevronRight } from 'lucide-react';
@@ -13,7 +13,16 @@ import './AirplanePortalScene.css';
 
 gsap.registerPlugin(ScrollTrigger);
 
+const MOBILE_MEDIA_QUERY = '(max-width: 768px)';
+
+const clamp01 = (v) => (v <= 0 ? 0 : v >= 1 ? 1 : v);
+const rangeProgress = (p, start, end) => clamp01((p - start) / Math.max(0.0001, end - start));
+const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+const lerp = (a, b, t) => a + (b - a) * t;
+
 const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
+  const trackRef = useRef(null);
   const containerRef = useRef(null);
   const cabinFrameRef = useRef(null);
   const portalMaskRef = useRef(null);
@@ -26,6 +35,7 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
   const stage4Ref = useRef(null);
   const transitFogRef = useRef(null);
   const ambientLightRef = useRef(null);
+  const vignetteRef = useRef(null);
 
   // Cloud parallax layers
   const cloudLayer1Ref = useRef(null);
@@ -50,8 +60,28 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
   const scrollIndicatorRef = useRef(null);
 
   const hasCountedUpRef = useRef(false);
+  const isMobileStickyActiveRef = useRef(false);
+
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia(MOBILE_MEDIA_QUERY).matches
+      : false
+  );
 
   const { reducedMotion } = useRenderingTier();
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+    const mq = window.matchMedia(MOBILE_MEDIA_QUERY);
+    const onChange = (e) => setIsMobileViewport(e.matches);
+    setIsMobileViewport(mq.matches);
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', onChange);
+      return () => mq.removeEventListener('change', onChange);
+    }
+    mq.addListener(onChange);
+    return () => mq.removeListener(onChange);
+  }, []);
 
   // Dynamic Title splitting for Vietnamese accent-safe Text Mask Reveal
   const heroTitle = heroData?.title || 'ĐÀ NẴNG';
@@ -74,22 +104,34 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
   });
   const stage2ImgProps = getResponsiveImageProps(stageImages.stage2, {
     preset: 'hero',
-    priority: false,
+    priority: isMobileViewport && !reducedMotion,
   });
   const stage3ImgProps = getResponsiveImageProps(stageImages.stage3, {
     preset: 'hero',
-    priority: false,
+    priority: isMobileViewport && !reducedMotion,
   });
   const stage4ImgProps = getResponsiveImageProps(stageImages.stage4, {
     preset: 'hero',
-    priority: reducedMotion,
+    priority: reducedMotion || isMobileViewport,
   });
+
+  // Pre-decode all 4 SC01 stage images on mount so zero decode hitch occurs during swipe
+  useEffect(() => {
+    const imgs = containerRef.current?.querySelectorAll('img.portal-bg-img');
+    if (!imgs || imgs.length === 0) return;
+    imgs.forEach((img) => {
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {});
+      }
+    });
+  }, [stageImages.stage1, stageImages.stage2, stageImages.stage3, stageImages.stage4]);
 
   // EF-19 — Universal Cabin Multi-Plane Parallax (Mouse, Pen, Touch & Scroll-Driven — preserves exact cabin design)
   useEffect(() => {
     if (reducedMotion) return undefined;
 
     const applyCabinOffset = (xNorm, yNorm, duration = 1.1) => {
+      if (isMobileStickyActiveRef.current) return;
       if (journeyContainerRef.current) {
         gsap.to(journeyContainerRef.current, {
           x: xNorm * 10,
@@ -113,7 +155,7 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
     const settleCabin = () => applyCabinOffset(0, 0, 0.9);
 
     const handlePointerMove = (e) => {
-      if (window.scrollY > 240) return;
+      if (isMobileStickyActiveRef.current || window.scrollY > 240) return;
       const { innerWidth, innerHeight } = window;
       if (!innerWidth || !innerHeight) return;
       const xNorm = Math.max(-1, Math.min(1, (e.clientX / innerWidth - 0.5) * 2));
@@ -134,7 +176,7 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
       targetEl: containerRef.current,
       disabled: reducedMotion,
       onUpdate: ({ nx, ny }) => {
-        if (window.scrollY <= 360) {
+        if (!isMobileStickyActiveRef.current && window.scrollY <= 360) {
           applyCabinOffset(nx * 0.85, ny * 0.85, 0.65);
         }
       },
@@ -298,11 +340,249 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
     });
   };
 
-  // Master GSAP ScrollTrigger Scrubbing Timeline (useLayoutEffect prevents post-paint pin CLS; static arrived hero on reduced-motion)
+  // Master Scroll Controller:
+  // - Desktop (> 768px): Original GSAP ScrollTrigger pin + clip-path timeline (untouched)
+  // - Mobile (<= 768px): WEB-DN-MOBILE-01 Native CSS sticky track + 1:1 rAF GPU compositor engine
   useLayoutEffect(() => {
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+    const setIntroHidden = (hide) => {
+      if (typeof document === 'undefined') return;
+      if (hide) {
+        document.documentElement.setAttribute('data-dn-intro-active', 'true');
+      } else {
+        document.documentElement.removeAttribute('data-dn-intro-active');
+      }
+    };
+
+    // MOBILE GPU STICKY ENGINE (zero pin-spacer white band, zero scrub lag, zero blur, zero animated clip-path)
+    if (isMobileViewport && !prefersReducedMotion) {
+      isMobileStickyActiveRef.current = true;
+      const trackEl = trackRef.current;
+      const cabinEl = cabinFrameRef.current;
+      const journeyEl = journeyContainerRef.current;
+      const s1 = stage1Ref.current;
+      const s2 = stage2Ref.current;
+      const s3 = stage3Ref.current;
+      const s4 = stage4Ref.current;
+      const fogEl = transitFogRef.current;
+      const lightEl = ambientLightRef.current;
+      const vigEl = vignetteRef.current;
+      const promptEl = scrollIndicatorRef.current;
+      const contentEl = contentLayerRef.current;
+      const badgesEl = badgesRef.current;
+      const wordsEls = titleWordsRef.current.filter(Boolean);
+      const taglineEl = taglineRef.current;
+      const leadEl = leadRef.current;
+      const cta1El = ctaPrimaryRef.current;
+      const cta2El = ctaGhostRef.current;
+      const statsEl = quickStatsRef.current;
+      const statColEls = statColsRef.current.filter(Boolean);
+      const statDivEls = statDividersRef.current.filter(Boolean);
+
+      // Clear any residual GSAP inline styles from desktop mode
+      if (portalMaskRef.current) {
+        portalMaskRef.current.style.clipPath = 'none';
+      }
+      if (journeyEl) {
+        journeyEl.style.transform = 'translate3d(0, 0, 0)';
+      }
+
+      const applyReveal = (el, t, dy = 18) => {
+        if (!el) return;
+        const e = easeOutCubic(t);
+        el.style.opacity = e.toFixed(3);
+        el.style.transform = `translate3d(0, ${(dy * (1 - e)).toFixed(2)}px, 0)`;
+      };
+
+      let lastIntroHidden = null;
+      const applyMobileFrame = (p) => {
+        // 0.00 - 0.10: Fade scroll prompt out cleanly so it never lingers mid-scene
+        if (promptEl) {
+          const promptFade = 1 - rangeProgress(p, 0.0, 0.09);
+          promptEl.style.opacity = promptFade.toFixed(3);
+          promptEl.style.transform = `translate3d(-50%, ${((1 - promptFade) * 18).toFixed(1)}px, 0)`;
+          promptEl.style.pointerEvents = promptFade > 0.05 ? 'auto' : 'none';
+        }
+
+        // Toggle FloatingActions & Back To Top cleanly (hide during intro, restore at p >= 0.85)
+        const shouldHideFloating = p < 0.85;
+        if (shouldHideFloating !== lastIntroHidden) {
+          lastIntroHidden = shouldHideFloating;
+          setIntroHidden(shouldHideFloating);
+        }
+
+        // Cabin oval window scale:
+        // 0.00-0.15: steady full window (1.00 -> 1.03)
+        // 0.15-0.40: camera approaches window (1.03 -> 1.38)
+        // 0.40-0.70: continuous expansion past viewport edges (1.38 -> 4.65)
+        if (cabinEl) {
+          let scale;
+          let opacity;
+          if (p <= 0.15) {
+            scale = lerp(1.0, 1.03, rangeProgress(p, 0, 0.15));
+            opacity = 1;
+          } else if (p <= 0.40) {
+            const t = easeInOutCubic(rangeProgress(p, 0.15, 0.40));
+            scale = lerp(1.03, 1.38, t);
+            opacity = 1;
+          } else if (p <= 0.70) {
+            const t = easeInOutCubic(rangeProgress(p, 0.40, 0.70));
+            scale = lerp(1.38, 4.65, t);
+            opacity = 1 - rangeProgress(p, 0.56, 0.69);
+          } else {
+            scale = 4.65;
+            opacity = 0;
+          }
+          cabinEl.style.transform = `scale3d(${scale.toFixed(3)}, ${scale.toFixed(3)}, 1)`;
+          cabinEl.style.opacity = opacity.toFixed(3);
+          cabinEl.style.visibility = opacity <= 0.005 ? 'hidden' : 'visible';
+        }
+
+        // Stage 1: Vivid My Khe Coastline (0.00 -> 0.36)
+        if (s1) {
+          const o = p <= 0.24 ? 1 : 1 - easeInOutCubic(rangeProgress(p, 0.24, 0.36));
+          const sc = lerp(1.0, 1.12, rangeProgress(p, 0, 0.36));
+          s1.style.opacity = o.toFixed(3);
+          s1.style.transform = `scale3d(${sc.toFixed(3)}, ${sc.toFixed(3)}, 1)`;
+          s1.style.visibility = o <= 0.005 ? 'hidden' : 'visible';
+        }
+
+        // Stage 2: Hai Van / Ba Na Mountains & Clouds (0.22 -> 0.54)
+        if (s2) {
+          const fadeIn = easeOutCubic(rangeProgress(p, 0.22, 0.34));
+          const fadeOut = easeInOutCubic(rangeProgress(p, 0.42, 0.54));
+          const o = p < 0.42 ? fadeIn : 1 - fadeOut;
+          const sc = lerp(1.12, 1.02, rangeProgress(p, 0.22, 0.54));
+          s2.style.opacity = o.toFixed(3);
+          s2.style.transform = `scale3d(${sc.toFixed(3)}, ${sc.toFixed(3)}, 1)`;
+          s2.style.visibility = o <= 0.005 ? 'hidden' : 'visible';
+        }
+
+        // Stage 3: Golden Bridge Discovery (0.40 -> 0.77)
+        if (s3) {
+          const fadeIn = easeOutCubic(rangeProgress(p, 0.40, 0.52));
+          const fadeOut = easeInOutCubic(rangeProgress(p, 0.67, 0.76));
+          const o = p < 0.67 ? fadeIn : 1 - fadeOut;
+          const sc = lerp(1.1, 1.02, rangeProgress(p, 0.40, 0.76));
+          s3.style.opacity = o.toFixed(3);
+          s3.style.transform = `scale3d(${sc.toFixed(3)}, ${sc.toFixed(3)}, 1)`;
+          s3.style.visibility = o <= 0.005 ? 'hidden' : 'visible';
+        }
+
+        // Stage 4: Fullscreen Da Nang Bay Reveal & Hold (0.67 -> 1.00)
+        if (s4) {
+          const fadeIn = easeOutCubic(rangeProgress(p, 0.67, 0.77));
+          const sc =
+            p <= 0.85
+              ? lerp(1.06, 1.0, easeOutCubic(rangeProgress(p, 0.67, 0.85)))
+              : lerp(1.0, 1.045, rangeProgress(p, 0.85, 1.0));
+          s4.style.opacity = fadeIn.toFixed(3);
+          s4.style.transform = `scale3d(${sc.toFixed(3)}, ${sc.toFixed(3)}, 1)`;
+          s4.style.visibility = fadeIn <= 0.005 ? 'hidden' : 'visible';
+        }
+
+        // Subtle atmospheric pulse during stage crossfades (no blur filter!)
+        if (fogEl) {
+          const pulse1 = Math.sin(rangeProgress(p, 0.22, 0.35) * Math.PI) * 0.45;
+          const pulse2 = Math.sin(rangeProgress(p, 0.40, 0.53) * Math.PI) * 0.38;
+          fogEl.style.opacity = Math.max(pulse1, pulse2).toFixed(3);
+        }
+
+        // Keep ocean/bridge vivid during intro (0.06), darken smoothly behind hero text at 0.69-0.84
+        if (vigEl) {
+          const vo = lerp(0.06, 0.86, easeOutCubic(rangeProgress(p, 0.69, 0.84)));
+          vigEl.style.opacity = vo.toFixed(3);
+        }
+
+        if (lightEl) {
+          lightEl.style.opacity = lerp(0, 0.6, rangeProgress(p, 0.70, 0.86)).toFixed(3);
+        }
+
+        // Hero content layer: non-interactive until revealed
+        if (contentEl) {
+          const cVisible = p >= 0.70;
+          contentEl.style.visibility = cVisible ? 'visible' : 'hidden';
+          contentEl.style.pointerEvents = p >= 0.82 ? 'auto' : 'none';
+        }
+
+        // Crisp pure GPU transform+opacity hero choreography (0.71 -> 0.85, hold 0.85 -> 1.00)
+        applyReveal(badgesEl, rangeProgress(p, 0.71, 0.77), 14);
+        wordsEls.forEach((wordEl, idx) => {
+          const st = 0.72 + idx * 0.015;
+          const t = easeOutCubic(rangeProgress(p, st, st + 0.07));
+          wordEl.style.opacity = t.toFixed(3);
+          wordEl.style.transform = `translate3d(0, ${(36 * (1 - t)).toFixed(1)}px, 0)`;
+          wordEl.style.filter = 'none';
+        });
+        applyReveal(taglineEl, rangeProgress(p, 0.75, 0.81), 14);
+        if (taglineEl) taglineEl.style.filter = 'none';
+        applyReveal(leadEl, rangeProgress(p, 0.77, 0.82), 12);
+        applyReveal(cta1El, rangeProgress(p, 0.78, 0.835), 14);
+        applyReveal(cta2El, rangeProgress(p, 0.79, 0.845), 14);
+
+        const statsT = rangeProgress(p, 0.80, 0.855);
+        applyReveal(statsEl, statsT, 16);
+        if (statsT > 0.05) triggerCountUp();
+        statColEls.forEach((col, i) => {
+          applyReveal(col, rangeProgress(p, 0.805 + i * 0.006, 0.85 + i * 0.006), 10);
+        });
+        statDivEls.forEach((div) => {
+          div.style.opacity = statsT.toFixed(3);
+          div.style.transform = `scaleY(${statsT.toFixed(3)})`;
+        });
+      };
+
+      const computeProgress = () => {
+        if (!trackEl) return 0;
+        const rect = trackEl.getBoundingClientRect();
+        const viewH = window.innerHeight || document.documentElement.clientHeight || 1;
+        const maxScroll = Math.max(1, rect.height - viewH);
+        return clamp01(-rect.top / maxScroll);
+      };
+
+      let rafId = null;
+      const scheduleUpdate = () => {
+        if (rafId !== null) return;
+        rafId = window.requestAnimationFrame(() => {
+          rafId = null;
+          applyMobileFrame(computeProgress());
+        });
+      };
+
+      // Apply exact initial frame synchronously (handles mid-scene refresh cleanly!)
+      applyMobileFrame(computeProgress());
+
+      window.addEventListener('scroll', scheduleUpdate, { passive: true });
+      window.addEventListener('resize', scheduleUpdate, { passive: true });
+      window.addEventListener('orientationchange', scheduleUpdate, { passive: true });
+
+      const containerEl = containerRef.current;
+      return () => {
+        isMobileStickyActiveRef.current = false;
+        setIntroHidden(false);
+        if (rafId !== null) window.cancelAnimationFrame(rafId);
+        window.removeEventListener('scroll', scheduleUpdate);
+        window.removeEventListener('resize', scheduleUpdate);
+        window.removeEventListener('orientationchange', scheduleUpdate);
+        // Reset inline styles cleanly if switching back to desktop viewport
+        [cabinEl, s1, s2, s3, s4, fogEl, lightEl, vigEl, promptEl, contentEl, badgesEl, taglineEl, leadEl, cta1El, cta2El, statsEl, ...wordsEls, ...statColEls, ...statDivEls].forEach((el) => {
+          if (el) {
+            el.style.transform = '';
+            el.style.opacity = '';
+            el.style.visibility = '';
+            el.style.pointerEvents = '';
+            el.style.filter = '';
+          }
+        });
+        releaseResponsiveImageListeners(containerEl);
+      };
+    }
+
+    isMobileStickyActiveRef.current = false;
+    setIntroHidden(false);
 
     const ctx = gsap.context(() => {
       const fullClip = 'ellipse(160% 160% at 50% 50%)';
@@ -329,39 +609,23 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
         return;
       }
 
-      const isMobile = window.innerWidth <= 768;
-
-      // Responsive ellipse geometries for the window reveal
-      const initialClip = isMobile
-        ? 'ellipse(125px 185px at 50% 48%)'
-        : 'ellipse(170px 240px at 50% 48%)';
-      const stage1Clip = isMobile
-        ? 'ellipse(135px 200px at 50% 48%)'
-        : 'ellipse(180px 255px at 50% 48%)';
-      const stage2Clip = isMobile
-        ? 'ellipse(240px 340px at 50% 49%)'
-        : 'ellipse(360px 480px at 50% 49%)';
-      const stage2HoldClip = isMobile
-        ? 'ellipse(320px 420px at 50% 49%)'
-        : 'ellipse(460px 580px at 50% 49%)';
-      const stage3Clip = isMobile
-        ? 'ellipse(600px 750px at 50% 50%)'
-        : 'ellipse(850px 1000px at 50% 50%)';
+      // Desktop (> 768px) ellipse geometries (preserved bit-for-bit)
+      const initialClip = 'ellipse(170px 240px at 50% 48%)';
+      const stage1Clip = 'ellipse(180px 255px at 50% 48%)';
+      const stage2Clip = 'ellipse(360px 480px at 50% 49%)';
+      const stage2HoldClip = 'ellipse(460px 580px at 50% 49%)';
+      const stage3Clip = 'ellipse(850px 1000px at 50% 50%)';
 
       // Set initial state
       gsap.set(portalMaskRef.current, { clipPath: initialClip });
 
       // Master Timeline:
       // Desktop: 550vh Intro + 200vh Hero Pin = +=750%
-      // Mobile: 300vh Intro + 120vh Hero Pin = +=420%
-      // Total 100 duration units:
-      // - 0.0 -> 72.0: Intro Journey to Da Nang (Coast -> Mountains -> Bridge -> Fullscreen)
-      // - 72.0 -> 100.0: Dedicated Hero Cinematic Pin (Grand Reveal & >40% Cinematic Hold)
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: containerRef.current,
           start: 'top top',
-          end: isMobile ? '+=420%' : '+=750%',
+          end: '+=750%',
           pin: true,
           scrub: 2,
           anticipatePin: 1,
@@ -662,18 +926,29 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
 
     const containerEl = containerRef.current;
     return () => {
+      setIntroHidden(false);
       releaseResponsiveImageListeners(containerEl);
       ctx.revert();
     };
-  }, []);
+  }, [isMobileViewport, reducedMotion]);
 
   const scrollToNext = () => {
     const nextEl = document.getElementById('discover');
     if (nextEl) nextEl.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const scrollActionText =
+    heroData?.scrollPrompt?.action || 'Cuộn để bắt đầu hành trình';
+  const displayedScrollAction = isMobileViewport
+    ? scrollActionText.replace(/cuộn chuột/gi, 'Vuốt lên')
+    : scrollActionText;
+
   return (
-    <section className="portal-scene" ref={containerRef} id="hero-portal">
+    <div
+      className={`portal-scene-track${reducedMotion ? ' is-reduced-motion' : ''}`}
+      ref={trackRef}
+    >
+      <section className="portal-scene" ref={containerRef} id="hero-portal">
       {/* 3D Depth View (Seen through airplane window, expanding to fullscreen) */}
       <div className="portal-viewport" ref={portalMaskRef}>
         {/* Layered Cinematic Journey Container */}
@@ -728,7 +1003,7 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
           {/* Ambient Warm Sunlight Drift for Hero Section */}
           <div className="portal-ambient-light" ref={ambientLightRef} />
 
-          <div className="portal-vignette" />
+          <div className="portal-vignette" ref={vignetteRef} />
         </div>
 
         {/* Floating Clouds Layer 1 */}
@@ -854,16 +1129,18 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
           <span className="portal-scroll-title">
             {heroData?.scrollPrompt?.title || 'Đà Nẵng đang chờ bạn.'}
           </span>
-          <span className="portal-scroll-sub">
-            {heroData?.scrollPrompt?.action || 'Cuộn để bắt đầu hành trình'}
-          </span>
+          <span className="portal-scroll-sub">{displayedScrollAction}</span>
         </div>
         <div className="portal-mouse-icon" aria-hidden="true">
           <div className="portal-mouse-wheel" />
         </div>
+        <div className="portal-swipe-indicator" aria-hidden="true">
+          <div className="portal-swipe-dot" />
+        </div>
         <ArrowDown size={14} className="portal-arrow-pulse" />
       </div>
     </section>
+    </div>
   );
 };
 
