@@ -1,7 +1,7 @@
 import {ProductTierBadge} from '@superez/contracts/tier-badge';
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
-import {ArrowLeft,AlertCircle,Ellipsis,Eye,Globe,Save} from 'lucide-react';
+import {LayoutGrid,Tag,Route,BookOpen,ListChecks,PanelRightClose,PanelRightOpen,CheckCircle2,Layers,ImageIcon,ArrowLeft,AlertCircle,Ellipsis,Eye,Globe,Save} from 'lucide-react';
 import {useLocale} from '../../app/locale';
 import {AdminError} from '../../api/client';
 import {focusPublicationField,publicationLabel,ProductIdentity,WebsiteBadges,type RecordState,type Action} from './WebsiteControls';
@@ -234,15 +234,50 @@ export function ProductEditorHeader(props:Props){
   </div>
  </header>
 }
-export function ProductEditorNavigation({labels,active,select,warnings=[],icons=[]}:{
+function SectionIcon({label}:{label:string}){
+ const Icon=/giá|요금|가격/i.test(label)?Tag:/ảnh|미디어|이미지/i.test(label)?ImageIcon:
+ /lịch trình|일정/i.test(label)?Route:/website|웹사이트/i.test(label)?Globe:
+ /tổng quan|개요/i.test(label)?LayoutGrid:/chính sách|정책/i.test(label)?BookOpen:
+ /bao gồm|포함/i.test(label)?ListChecks:Layers;
+ return <Icon size={15}/>
+}
+type PreviewData={
+ name:{vi?:string;ko?:string};summary?:{vi?:string;ko?:string};cover?:string|null;
+ price?:(currency:'KRW'|'VND')=>ReactNode; detail?:ReactNode;
+};
+function EditorPreview({data}:{data:PreviewData}){
+ const {locale,t}=useLocale();
+ const [lang,language]=useState<'ko'|'vi'>(locale);
+ const [currency,money]=useState<'KRW'|'VND'>('KRW');
+ const [closed,collapse]=useState(false);
+ const Icon=closed?PanelRightOpen:PanelRightClose;
+ return <aside className="pe-customer" data-closed={closed} aria-label={t('Xem trước','미리보기')}>
+  <div className="pe-tools">{!closed&&<><strong>{t('Xem trước','미리보기')}</strong>
+   <div>{(['ko','vi'] as const).map(l=><button type="button" aria-pressed={lang===l} key={l} onClick={()=>language(l)}>{l.toUpperCase()}</button>)}</div></>}
+   <button type="button" aria-expanded={!closed} aria-label={closed?t('Mở xem trước','미리보기 열기'):t('Thu gọn','접기')} onClick={()=>collapse(!closed)}><Icon size={17}/></button>
+  </div>
+  {!closed&&<>{data.cover?<img src={data.cover} alt=""/>:<div className="pe-empty"><ImageIcon size={28}/>{t('Chưa có ảnh bìa','대표 이미지 없음')}</div>}
+   <section lang={lang}><strong>{data.name[lang]||t('Thiếu tên','이름 없음')+' · '+lang.toUpperCase()}</strong>
+    {data.price&&<div className="pe-cost">{data.price(currency)}<button type="button" onClick={()=>money(currency==='KRW'?'VND':'KRW')}>{currency} ⇄</button></div>}
+    <p>{data.summary?.[lang]||t('Thiếu mô tả','설명 없음')+' · '+lang.toUpperCase()}</p>
+    {data.detail}
+   </section></>}
+ </aside>
+}
+export function ProductEditorNavigation({labels,active,select,warnings=[],icons=[],customer}:{
+ customer:PreviewData;
  labels:string[];active:number;select:(index:number)=>void;warnings?:number[];icons?:ReactNode[];
 }){
  const {t}=useLocale();
- return <nav className="pe-nav" aria-label={t('Nhóm chỉnh sửa','편집 항목')}>{labels.map((label,i)=>
+ const count=labels.filter((_,i)=>!warnings.includes(i)).length;
+ return <><EditorPreview data={customer}/><nav className="pe-nav" aria-label={t('Nhóm chỉnh sửa','편집 항목')}><div className="pe-progress"><b>{t('Không có cảnh báo','경고 없음')}</b><b>{count}/{labels.length}</b><progress value={count} max={labels.length}/></div>{labels.map((label,i)=>
   <button key={i} type="button" aria-pressed={active===i} onClick={e=>{
     const main=e.currentTarget.parentElement?.nextElementSibling;
-    select(i);requestAnimationFrame(()=>main?.scrollIntoView({block:'start'}));
-  }}>{icons[i]}{label}{warnings.includes(i)&&<AlertCircle size={15} aria-label={t('Cần kiểm tra','확인 필요')}/>}</button>)}</nav>
+    select(i);requestAnimationFrame(()=>{
+      const header=main?.parentElement?.parentElement?.querySelector('.pe-header');
+      if(main&&header)window.scrollBy({top:main.getBoundingClientRect().top-header.getBoundingClientRect().bottom-12});
+    });
+  }}>{icons[i]??<SectionIcon label={label}/>}{label}{warnings.includes(i)?<AlertCircle size={15} aria-label={t('Cần kiểm tra','확인 필요')}/>:<CheckCircle2 className="pe-ok" size={14}/>}</button>)}</nav></>
 }
 
 export function BilingualFields({path,label,long,field}:{

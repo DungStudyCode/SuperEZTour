@@ -3,7 +3,7 @@ import {useNewProductBackup,ProductEditorHeader,ProductEditorNavigation,copyDocu
 import {WebsiteChannels,PublicationChecklist,usePublicationCheck} from '../WebsiteControls';
 import {MediaScope} from '../media/mediaQuery';
 
-import {MarketFields,type Market} from '../MarketPricing';
+import {MarketPreview,MarketFields,type Market} from '../MarketPricing';
 import {ArrowLeft,ArrowRight,Car,ChevronDown,ChevronRight,CheckCircle2,Club,Copy,Eye,EyeOff,FileText,Flag,Footprints,Globe,House,Images,Info,LayoutGrid,LockKeyhole,MapPin,Maximize2,Moon,Pencil,Plus,RefreshCw,Save,Search,Shirt,ShoppingBag,ShowerHead,Star,Tags,Trash2,Utensils,X} from 'lucide-react';
 import {useEffect,useState,useRef} from 'react';
 import {Link,useNavigate,useLocation} from 'react-router-dom';
@@ -220,7 +220,8 @@ function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
     saveDisabled={!dirty&&!!row.id} save={()=>void save()} publishDisabled={checkPublication.loading||checkPublication.error||!!issues.length||!!invalid.length}
     onAction={a=>void save(false,a)}/>
  <div className="pe-layout">
- <ProductEditorNavigation labels={tabs} active={tab} select={step} warnings={[...issues.map(([i])=>i),...invalid.map(issueTab)]}
+ <ProductEditorNavigation customer={{name:d.name,summary:d.overview,cover:d.coverId&&img(d.coverId),
+   price:currency=><MarketPreview currency={currency} values={c.packages.filter(p=>p.active).map(p=>({method:'automatic',manualKrw:null,...p.market,amount:p.price.amount}))}/>}} labels={tabs} active={tab} select={step} warnings={[...issues.map(([i])=>i),...invalid.map(issueTab)]}
    icons={icons.map(Icon=><Icon size={16}/>)}/>
  <fieldset disabled={busy}>
  {tab===0&&<div className="ag-overview"><TierPicker value={row.productTier} onChange={v=>{row.productTier=v;note()}}/>

@@ -23,6 +23,12 @@ function margin(sale:number|null,cost:number|null){
 function Amount({value,change,label,required=false}:{value:number|null;change:(n:number|null)=>void;label:string;required?:boolean}){
  return <label>{label}<input inputMode="numeric" required={required} aria-invalid={required&&!value||Number(value)>2147483647} value={value==null?'':value.toLocaleString('ko-KR')} onChange={e=>{const digits=e.target.value.replace(/\D/g,'');change(digits?Number(digits):null)}}/></label>
 }
+export function MarketPreview({values,currency}:{values:SalePrice[];currency:'KRW'|'VND'}){
+ const {api}=useSession(),{t,locale}=useLocale();
+ const query=useQuery({queryKey:['catalog-currency'],queryFn:({signal})=>api.get<{policy:CurrencyPolicy|null}>('/catalog/currency','golf',signal)});
+ const amounts=values.map(value=>salePrices(value,query.data?.policy??null)[currency]).filter((n):n is number=>n!=null);
+ return <span>{amounts.length?(values.length>1?t('Từ ','최저 '):'')+Math.min(...amounts).toLocaleString(locale)+' '+currency:t('Chưa có giá','요금 미등록')}</span>
+}
 export function MarketFields({value,change,cost=null}:{value:SalePrice;change:(v:SalePrice)=>void;cost?:number|null}){
  const {api}=useSession(),{t}=useLocale();
  const query=useQuery({queryKey:['catalog-currency'],queryFn:({signal})=>api.get<{policy:CurrencyPolicy|null}>('/catalog/currency','golf',signal)});

@@ -373,7 +373,8 @@ export function HoneymoonEditor({id}:{id?:string}){
   onAction={a=>void save(a==='hide'?'unpublished':'published',a==='hide'||a==='pause'?'closed':paid?'open':'inquiry')}/>
  {record.legacy&&<p className="da-notice">{t('Gói hiện có. Lưu để thay nội dung và album bằng gói Honeymoon mới trên cùng đường dẫn.','기존 상품입니다. 저장하면 같은 주소의 상품 내용과 앨범이 교체됩니다.')}</p>}{!!error&&<ErrorMessage error={error}/>}{notice&&<p role="status" className="da-notice">{notice}</p>}
  <div className="pe-layout">
- <ProductEditorNavigation labels={order.map(i=>tabs[i])} active={order.indexOf(tab)} select={i=>change(order[i])} warnings={warnings.map(i=>order.indexOf(i))}/>
+ <ProductEditorNavigation customer={{name:d.name,summary:d.summary,cover:d.coverId&&media(d.coverId),detail:duration,
+   price:d.quoteOnly?undefined:currency=>minimum(currency)}} labels={order.map(i=>tabs[i])} active={order.indexOf(tab)} select={i=>change(order[i])} warnings={warnings.map(i=>order.indexOf(i))}/>
  <fieldset className="daily-panel" disabled={busy}><h2>{tabs[tab]}</h2>
  {tab===8&&<>
    <div className="he-summary">

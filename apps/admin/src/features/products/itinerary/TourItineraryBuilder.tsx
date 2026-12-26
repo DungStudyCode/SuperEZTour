@@ -230,7 +230,7 @@ export function TourItineraryBuilder({
   };
 
   const handleDeleteActivity = (actIndex: number) => {
-    if (locked) return;
+    if (locked || !window.confirm(t('Xóa hoạt động này và nội dung đã nhập?', '이 활동과 입력한 내용을 삭제할까요?'))) return;
     updateActiveDay((day) => ({
       ...day,
       activities: day.activities.filter((_, idx) => idx !== actIndex),

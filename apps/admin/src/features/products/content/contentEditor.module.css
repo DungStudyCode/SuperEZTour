@@ -1,15 +1,22 @@
 /* ==========================================================================
    Shared Product Content Editor V2 — Light Theme Admin Design System
-   Two-column layout: 65% Editor | 35% Sticky Preview & Completeness
+   Responsive bilingual editing inside the shared product workspace
    ========================================================================== */
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
 
+.basicPair {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));
+  gap:12px;
+}
+.basicPair > section {min-width:0}
+.basicPair :is(input,textarea):placeholder-shown {border-color:#c98525}
 .editorCol {
   min-width: 0;
   display: grid;
@@ -20,8 +27,7 @@
   min-width: 0;
   display: grid;
   gap: 16px;
-  position: sticky;
-  top: 72px;
+  position: static;
 }
 
 /* C02 — Language Switcher Bar */

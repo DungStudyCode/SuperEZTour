@@ -68,7 +68,7 @@ for(const scenario of ['special','catalog','services','latency','validation','re
       const surface=isAdmin?'admin':'web';
       const root=new URL(process.env.ADMIN_TEST_DIST==='isolated'
         ? '../../../../.local/uxv2-'+surface+'/' : '../../../'+surface+'/dist/',import.meta.url);
-      if(req.isNavigationRequest()||/^\/assets\/[a-zA-Z0-9_.-]+\.(css|js)$/.test(file)){
+      if(req.isNavigationRequest()||/^\/assets\/[a-zA-Z0-9_.-]+\.(css|js|png|svg|webp)$/.test(file)){
         const {fileURLToPath}=await import('node:url');
         return route.fulfill({path:fileURLToPath(new URL(req.isNavigationRequest()?'index.html':file.slice(1),root))});
       }
@@ -113,9 +113,9 @@ for(const scenario of ['special','catalog','services','latency','validation','re
      return;
    }
    if(scenario==='validation'){
-     for(const category of ['honeymoon','golf','daily-tours','accommodation','experiences']){
+     for(const category of ['honeymoon','golf','daily-tours','accommodation','experiences','private-tours','attraction-tickets','cruises','local-guides','spa-wellness','private-transport','dining']){
        await page.goto('https://qa.invalid/admin/products/'+category+'/new');
-       const starter=category==='experiences';
+       const starter=!['honeymoon','golf','daily-tours','accommodation'].includes(category);
        if(starter)await page.locator('#private-start [name=name]').fill('Test');
        else{
          await page.locator('.pe-header').getByRole('button',{name:/Cần bổ sung/}).click();
@@ -203,6 +203,30 @@ for(const scenario of ['special','catalog','services','latency','validation','re
          await picker.waitFor();
        }
        await open();
+       const preview=page.locator('.pe-customer');
+       for(const width of [1920,1366,1024,768,390]){
+         await page.setViewportSize({width,height:900});
+         await preview.waitFor();
+         const spill=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+         assert.ok(spill<=1,category+' overflow '+width+' by '+spill);
+         if(process.env.EDITOR_SCREENSHOTS==='1'&&['private-tours','honeymoon'].includes(category))
+           await page.screenshot({path:join(tmpdir(),'studio-'+category+'-'+width+'.png')});
+       }
+       await page.setViewportSize({width:1366,height:900});
+       for(const label of ['KO','VI']){
+         await preview.getByRole('button',{name:label,exact:true}).click();
+         assert.equal(await preview.locator('section').getAttribute('lang'),label.toLowerCase());
+       }
+       if(await preview.locator('.pe-cost').count()){
+         const toggle=preview.locator('.pe-cost button');
+         await toggle.click();
+         assert.match(await toggle.innerText(),/VND/);
+         await toggle.click();
+         assert.match(await toggle.innerText(),/KRW/);
+       }
+       await preview.locator('[aria-expanded=true]').click();
+       assert.equal(await preview.locator('section').count(),0);
+       await preview.locator('[aria-expanded=false]').click();
        for(const tier of ['PREMIUM','SIGNATURE',null]){
          await picker.getByRole('button',{name:tier?new RegExp('EZ '+tier):/Chưa phân hạng/}).first().click();
          await page.locator('.pe-header').getByRole('button',{name:'Lưu thay đổi'}).click();

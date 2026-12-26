@@ -495,7 +495,8 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
 
       {/* Two-Column Workspace */}
       <div className="pe-layout">
-        <ProductEditorNavigation labels={navItems.map(x=>x.label)} active={navItems.findIndex(x=>x.id===activeModule)}
+        <ProductEditorNavigation customer={{name:{vi:fields.nameVi,ko:fields.nameKo},summary:{vi:fields.summaryVi,ko:fields.summaryKo},
+          cover:effectiveCover?adminMediaUrl(effectiveCover):null}} labels={navItems.map(x=>x.label)} active={navItems.findIndex(x=>x.id===activeModule)}
           icons={navItems.map(({icon:Icon})=><Icon size={16}/>)} select={i=>setActiveModule(navItems[i].id)}
           warnings={navItems.flatMap((x,i)=>x.id==='media'&&!effectiveCover||i===0&&(!fields.nameVi||!fields.nameKo||!fields.destination)?[i]:[])}/>
 

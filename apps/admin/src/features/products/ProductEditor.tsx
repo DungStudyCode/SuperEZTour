@@ -1,4 +1,4 @@
-import {MarketFields} from './MarketPricing';
+import {MarketPreview,MarketFields} from './MarketPricing';
 import {productRegistry} from '@superez/contracts/marketplace';
 import {TierPicker} from './TierPicker';
 import {ProductEditorHeader,ProductEditorNavigation,useUnsavedProductWarning} from './ProductEditorLayout';
@@ -38,6 +38,22 @@ import {PrivateTourStart} from './PrivateTourStart';
 import {DuplicateTourDialog} from './DuplicateTourDialog';
 import {AccommodationWorkspace} from './accommodation/AccommodationWorkspace';
 import type {CatalogDraft,TourItinerary,TourPricing} from './drafts';
+import {liveTourPricing} from './drafts';
+
+function PendingTourPrice({pricing,currency}:{pricing:TourPricing;currency:'KRW'|'VND'}){
+  const {t}=useLocale();
+  const [settled,setSettled]=useState(pricing);
+  useEffect(()=>{
+    const timer=setTimeout(()=>setSettled(pricing),450);
+    return ()=>clearTimeout(timer);
+  },[pricing]);
+  if(settled!==pricing)return <span>{t('Đang nhập…','입력 중…')}</span>;
+  const value=liveTourPricing(pricing);
+  if(value.mode==='tiered'&&(!value.tiers.length||value.tiers.some(tier=>!tier.amount||tier.to<tier.from))||
+    value.mode==='fixed'&&!value.fixed||value.mode==='group'&&!value.groupAmount)
+    return <span>{t('Chưa đủ giá','요금 입력 필요')}</span>;
+  return <TourWebsitePrice pricing={pricing} currency={currency}/>;
+}
 import css from './products.module.css';
 
 
@@ -414,7 +430,9 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
         t('Bạn có thể thử lưu lại. Dữ liệu đang nhập được giữ nguyên.','다시 저장할 수 있습니다. 입력한 내용은 유지됩니다.')}
     </p>}
     <div className="pe-layout">
-    <ProductEditorNavigation labels={sections.map(([,vi,ko])=>t(vi,ko))}
+    <ProductEditorNavigation customer={{name:{vi:fields.nameVi,ko:fields.nameKo},summary:{vi:fields.summaryVi,ko:fields.summaryKo},
+      cover:overviewCover?adminMediaUrl(overviewCover):null,detail:tour&&pricing.mode==='quote-only'?t('Liên hệ tư vấn','상담 문의'):undefined,
+      price:tour?(pricing.mode==='quote-only'||guestIssue?undefined:currency=><PendingTourPrice pricing={pricing} currency={currency}/>):marketSale?currency=><MarketPreview currency={currency} values={[marketSale]}/>:undefined}} labels={sections.map(([,vi,ko])=>t(vi,ko))}
       active={sections.findIndex(([key])=>key===section)} select={i=>setSection(sections[i][0])}
       warnings={!tour?sections.flatMap(([key],i)=>key==='intro'&&(!fields.nameVi||!fields.nameKo)||key==='media'&&!overviewCover||key==='program'&&itineraryIssues.length?[i]:[]):[!fields.nameVi||!fields.nameKo||validationMessage?1:-1,pricingIssues.length?2:-1,
         !overviewCover?3:-1,introIssues&&Object.keys(introIssues).length?4:-1,itineraryIssues.length?5:-1]}/>

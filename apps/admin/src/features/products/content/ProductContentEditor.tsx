@@ -67,25 +67,23 @@ export function ProductContentEditor({
 
   return (
     <div className={css.layout} data-content-category={category}>
-      {/* Left Column (65%): Language Switcher + Basic Info + Rich Text Overview + Highlights */}
-      <div className={css.editorCol}>
-        <ContentLanguageSwitcher
-          activeLang={activeLang}
-          onChange={setActiveLang}
-          completeness={completeness}
-        />
 
-        <ProductBasicInformation
-          activeLang={activeLang}
+      <div className={css.editorCol}>
+        <div className={css.basicPair}>{(['Ko','Vi'] as const).map(lang=>{
+          const korean=lang==='Ko';
+          return <ProductBasicInformation key={lang}
+          activeLang={lang}
           config={config}
-          name={isKo ? fields.nameKo : fields.nameVi}
-          summary={isKo ? fields.summaryKo : fields.summaryVi}
-          nameError={message('name'+activeLang)}
-          summaryError={message('summary'+activeLang)}
+          name={korean ? fields.nameKo : fields.nameVi}
+          summary={korean ? fields.summaryKo : fields.summaryVi}
+          nameError={message('name'+lang)}
+          summaryError={message('summary'+lang)}
           locked={locked}
-          onNameChange={(val) => onFieldsChange(isKo ? { nameKo: val } : { nameVi: val })}
-          onSummaryChange={(val) => onFieldsChange(isKo ? { summaryKo: val } : { summaryVi: val })}
+          onNameChange={(val) => onFieldsChange(korean ? { nameKo: val } : { nameVi: val })}
+          onSummaryChange={(val) => onFieldsChange(korean ? { summaryKo: val } : { summaryVi: val })}
         />
+        })}</div>
+        <ContentLanguageSwitcher activeLang={activeLang} onChange={setActiveLang} completeness={completeness}/>
 
         <section className={css.card} aria-label={t('Mô tả chi tiết', '상세 설명')}>
           <div className={css.cardHead}>
@@ -115,7 +113,7 @@ export function ProductContentEditor({
         />
       </div>
 
-      {/* Right Column (35%): Sticky Content Completeness + Live Customer Preview */}
+
       <aside className={css.previewCol}>
         <ContentCompletenessPanel completeness={completeness} />
         <ContentLivePreview fields={fields} highlights={highlights} defaultLang="Ko" />

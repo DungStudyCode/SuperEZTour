@@ -8,7 +8,7 @@ import {MediaScope} from '../media/mediaQuery';
 import {formatClock} from '../../../../../../packages/ui/clock';
 import {TimePicker} from '../../../../../../packages/ui/TimePicker';
 
-import {MarketFields} from '../MarketPricing';
+import {MarketPreview,MarketFields} from '../MarketPricing';
 import {useRef} from 'react';
 import {useSearchParams} from 'react-router-dom';
 import {useQueryClient} from '@tanstack/react-query';
@@ -321,7 +321,8 @@ export function DailyTourEditor({id}:{id?:string}){
     {!!error&&<ErrorMessage error={error}/>}
     {notice&&<p className="da-notice" role="status">{notice}</p>}
     <div className="pe-layout">
-      <ProductEditorNavigation labels={tabs} active={tab} warnings={[...issues,...invalid].map(issueTab)}
+      <ProductEditorNavigation customer={{name:doc.name,summary:doc.summary,cover:doc.coverId&&media(doc.coverId),
+      price:currency=><MarketPreview currency={currency} values={tour.tiers.filter((v:Data)=>v.active&&v.role==='adult'&&v.price).map((v:Data)=>v.price)}/>}} labels={tabs} active={tab} warnings={[...issues,...invalid].map(issueTab)}
         icons={[FileText,Images,Route,Wallet,CarFront,ListChecks,Lock,Globe].map(Icon=><Icon size={16}/>)}
         select={i=>{setTab(i);setNotice('')}}/>
       <fieldset disabled={busy} className="daily-panel"><h2>{tabs[tab]}</h2>
