@@ -34,6 +34,7 @@ import { adminMediaUrl } from '../MediaLibrary';
 import { ProductContentEditor } from '../content/ProductContentEditor';
 import { AccommodationMediaWorkspace } from './AccommodationMediaWorkspace';
 import type { MediaAsset, MediaImageItem, MediaVideoItem, VideoInputFields } from '../media/types';
+import {DuplicateTourDialog} from '../DuplicateTourDialog';
 import type { CatalogContent, CatalogDraft } from '../drafts';
 import sharedCss from '../products.module.css';
 import css from './AccommodationWorkspace.module.css';
@@ -174,6 +175,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
   const [placementsBaseline, setPlacementsBaseline] = useState<string[]>(() => existing?.placements ?? ['marketplace','destination']);
 
   // UI state
+  const [duplicating,setDuplicating]=useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -463,7 +465,8 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
 
   return (
     <MediaScope.Provider value={{destination:fields.destination,category:'accommodation',ids:[...gallery,...videos].map(x=>x.assetId||x.url.match(/[a-f0-9]{64}/)?.[0]||'')}}><div className={css.workspace}>
-      <ProductEditorHeader searchName={fields.nameVi||fields.nameKo} reuse={{items:content,kinds:['policy','highlight'],append:items=>setContent([...content,...items])}} issues={['name','summary','overview'].filter(key=>
+      {duplicating&&record&&<DuplicateTourDialog source={record} listContext={gridLocation.state} close={()=>setDuplicating(false)}/>}
+      <ProductEditorHeader extra={record&&record.publication!=='archived'&&<button type="button" disabled={locked||dirty} onClick={()=>setDuplicating(true)}>{t('Nhân bản sản phẩm','상품 복제')}</button>} searchName={fields.nameVi||fields.nameKo} reuse={{items:content,kinds:['policy','highlight'],append:items=>setContent([...content,...items])}} issues={['name','summary','overview'].filter(key=>
         !fields[(key+'Vi') as 'nameVi'|'summaryVi'|'overviewVi'].trim()||!fields[(key+'Ko') as 'nameKo'|'summaryKo'|'overviewKo'].trim())}
         openIssue={key=>setActiveModule(['cover','cover-alt','media'].includes(key)?'media':key==='pricing'?'rates':'info')}
         draftValues={{fields,extended,rooms,content,albumOrder,gallery,videos,placements,coverChoice}} restoreDraft={raw=>{

@@ -4,7 +4,7 @@ import {useSession} from '../../app/session';
 
 import {productRegistry as previewRegistry} from '@superez/contracts/marketplace';
 export function productPreviewUrl(k:string,id:string,lang:string){
- return '/marketplace/admin-preview/'+(k==='private-tours'?'':k==='honeymoon'||previewRegistry[k]?.editor==='catalog'?'catalog/':k+'/')+id+'?lang='+lang+(k==='honeymoon'?'&category=honeymoon':'');
+ return '/marketplace/admin-preview/'+(k==='private-tours'||previewRegistry[k]?.editor==='catalog'?'':k==='honeymoon'?'catalog/':k+'/')+id+'?lang='+lang+(k==='honeymoon'?'&category=honeymoon':'');
 }
 export type CatalogContent={
   id:string;kind:'highlight'|'included'|'excluded'|'section'|'policy'|'faq';

@@ -106,7 +106,7 @@ function Calculator({tour}:{tour:Data}){
 
 export function DailyTourEditor({id}:{id?:string}){
   const {api}=useSession(),{locale,t}=useLocale(),navigate=useNavigate(),destinations=useCatalogDestinations(),client=useQueryClient(),labels=useLabels();
-  const [params]=useSearchParams(),copy=!id?params.get('copy'):null,source=id||copy;
+  const [params]=useSearchParams(),copy=!id?params.get('copy'):null,source=id||copy,omit=params.get('omit')??'';
  const gridLocation=useGridLocation();
   const newBackup=useNewProductBackup(home);
   const [record,setRecord]=useState<Data>(fresh),[baseline,setBaseline]=useState<Data>(fresh),[tab,setTab]=useState<number>(gridLocation.state?.tab??0),[busy,setBusy]=useState(false),[error,setError]=useState<unknown>(),[issues,setIssues]=useState<string[]>([]);
@@ -123,9 +123,13 @@ export function DailyTourEditor({id}:{id?:string}){
     if(copy){
       const d=next.document;
       d.name={ko:d.name.ko+' (복사)',vi:d.name.vi+' (bản sao)'};
-      setRecord({...fresh(),document:d});
+      const skip=omit.split(',');
+      if(skip.includes('story'))Object.assign(d,{summary:pair(),overview:pair()});
+      if(skip.includes('policy'))Object.assign(d.dailyTour,{includes:[],excludes:[],policies:[],faq:[]});
+      if(skip.includes('days'))d.dailyTour.itinerary=[];
+      setRecord({...fresh(),productTier:next.productTier,document:d});
     }else{setRecord(next);setBaseline(next)}
-  },[source,query.data,copy]);
+  },[source,query.data,copy,omit]);
 
   const dirty=JSON.stringify(record)!==JSON.stringify(baseline);
   useEffect(()=>{const handler=(e:BeforeUnloadEvent)=>{if(dirty){e.preventDefault();e.returnValue=''}};window.addEventListener('beforeunload',handler);return ()=>window.removeEventListener('beforeunload',handler)},[dirty]);

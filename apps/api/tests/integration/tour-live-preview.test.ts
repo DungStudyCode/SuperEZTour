@@ -9,7 +9,7 @@ import {migrate} from '../../src/database/migrate.ts';
 import {buildApp} from '../../src/app.ts';
 import {bootstrap} from '../../src/modules/admin/bootstrap.ts';
 import {testConfig} from '../fixtures/setup.ts';
-for(const scenario of ['special','couple','catalog','services','trips','food','entry','media','actions','latency','validation','recovery','create','lodging','drafts'])test('Chrome product editor '+scenario,async()=>{
+for(const scenario of ['special','golf','daily','couple','catalog','services','trips','food','entry','media','actions','latency','validation','recovery','create','lodging','drafts'])test('Chrome product editor '+scenario,async()=>{
  const port=Number(process.env.PREVIEW_DISPOSABLE_PORT);
  assert.ok(Number.isInteger(port)&&port>1024);
  const config={host:'127.0.0.1',port,database:'dual_test',user:'dual_test'};
@@ -105,7 +105,9 @@ for(const scenario of ['special','couple','catalog','services','trips','food','e
      await page.locator('.act-add').first().click();
      await field('activities.0.titleVi').fill('Ăn sáng tại resort');
      await field('activities.0.titleKo').fill('리조트 조식');
-     await field('activities.0.titleKo').press('Control+Enter');
+     await page.locator('.pe-header [role=status]').filter({hasText:'Đã lưu'}).waitFor({timeout:6500});
+     assert.ok(await field('activities.0.titleKo').evaluate(el=>document.activeElement===el));
+     await page.keyboard.press('Control+Enter');
      await field('activities.1.titleVi').fill('Cáp treo Hòn Thơm');
      await field('activities.1.titleKo').fill('혼똠 케이블카');
      await page.locator('.pe-header [role=status]').filter({hasText:'Đã lưu'}).waitFor({timeout:7000});
@@ -304,7 +306,7 @@ for(const scenario of ['special','couple','catalog','services','trips','food','e
      }
      return {key,name,specialized};
    }
-   if(['special','couple','catalog','services','trips','food'].includes(scenario)){
+   if(['special','golf','daily','couple','catalog','services','trips','food'].includes(scenario)){
      const t={vi:'Dịch vụ',ko:'서비스'},opt={key:'villa',label:t},day={title:t,summary:t,activities:[{title:t,description:t,period:'arrival'}]};
      const market={amount:500000,method:'manual',manualKrw:31000,source:'VND',version:0};
      const special:Record<string,unknown>={
@@ -317,7 +319,7 @@ for(const scenario of ['special','couple','catalog','services','trips','food','e
          maxLength:1000,labels:Object.fromEntries('date help stay occasion notes placeholder cta trip quote'.split(' ').map(k=>[k,t]))}
      };
      const customer=await browserPage();
-     for(const category of scenario==='couple'?['honeymoon']:scenario==='special'?['private-tours','daily-tours','golf']:scenario==='catalog'?['accommodation','attraction-tickets']:scenario==='trips'?['private-transport','local-guides']:scenario==='food'?['dining','experiences']:['spa-wellness','cruises']){
+     for(const category of scenario==='couple'?['honeymoon']:scenario==='special'?['private-tours']:scenario==='daily'?['daily-tours']:scenario==='golf'?['golf']:scenario==='catalog'?['accommodation','attraction-tickets']:scenario==='trips'?['private-transport','local-guides']:scenario==='food'?['dining','experiences']:['spa-wellness','cruises']){
        const {key:id}=await createInEditor(category);
        const endpoint=admin+(special[category]?category:'drafts')+'/'+id;
        const initial=(await request(endpoint)).json();
@@ -334,6 +336,19 @@ for(const scenario of ['special','couple','catalog','services','trips','food','e
        }
        const slug=(await request(endpoint)).json().slug;
        await page.goto('https://qa.invalid/admin/products/'+category+'/'+id);
+       const draftUrl=await page.locator('.pe-full').getAttribute('href');
+       assert.ok(draftUrl?.startsWith('/marketplace/admin-preview/'));
+       await customer.goto('https://qa.invalid'+draftUrl);
+       await customer.locator('h1').first().waitFor({timeout:6500});
+       if(['attraction-tickets','cruises'].includes(category)){
+         await customer.waitForFunction(()=>document.querySelector('#product-config p')?.textContent?.replace(/[^0-9]/g,'').includes('31000'));
+       }
+       if(process.env.EDITOR_SCREENSHOTS==='1'&&['attraction-tickets','private-tours','honeymoon'].includes(category)){
+         await customer.waitForFunction(()=>Array.from(document.images).some(img=>img.naturalWidth>0),undefined,{timeout:5000});
+         await customer.locator('h1').first().evaluate(async el=>{await Promise.allSettled(el.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished))});
+         assert.ok((await customer.locator('h1').first().innerText()).trim());
+         await customer.screenshot({path:join(tmpdir(),'studio-draft-'+category+'.png')});
+       }
        await page.locator('.pe-header .pe-primary').click({timeout:6000});
        await page.locator('.pe-header a[href*="/marketplace/products/"]').waitFor({timeout:8000});
        const before=(await pool.query('SELECT sales_status,product_code FROM superez_catalog.products WHERE id=$1',[id])).rows[0];
@@ -400,21 +415,51 @@ for(const scenario of ['special','couple','catalog','services','trips','food','e
            else assert.equal(await customer.getByText(/^EZ (PREMIUM|SIGNATURE)$/).count(),0);
          }
        }
-       if(category==='private-tours'){
+       if(!special[category]){
          await page.locator('.pe-menu summary').click();
          await page.getByRole('button',{name:'Nhân bản sản phẩm'}).click();
          const dialog=page.getByRole('dialog');
-         await dialog.getByLabel('Lịch trình',{exact:true}).uncheck();
-         await dialog.getByLabel('Giá và phụ thu',{exact:true}).uncheck();
-         if(process.env.EDITOR_SCREENSHOTS==='1')await page.screenshot({path:join(tmpdir(),'studio-duplicate.png')});
+         if(category==='private-tours'){
+           await dialog.getByLabel('Lịch trình',{exact:true}).uncheck();
+           await dialog.getByLabel('Giá và phụ thu',{exact:true}).uncheck();
+         }else await dialog.getByLabel(/Quyền lợi/).uncheck();
+         if(category==='private-tours'&&process.env.EDITOR_SCREENSHOTS==='1')await page.screenshot({path:join(tmpdir(),'studio-duplicate.png')});
          await dialog.getByRole('button',{name:'Tạo bản sao'}).click();
-         await page.waitForURL(url=>url.pathname.includes('private-tours/')&&!url.pathname.endsWith(id),{timeout:7000});
+         await page.waitForURL(url=>url.pathname.includes(category+'/')&&!url.pathname.endsWith(id),{timeout:7000});
          const copyId=page.url().split('/').at(-1);
          const clone=(await request(admin+'drafts/'+copyId)).json();
          assert.equal(clone.publication,'draft');
          assert.notEqual(clone.productCode,before.product_code);
          assert.equal(clone.content.some((item:{kind:string})=>item.kind==='section'),false);
-         assert.equal((await pool.query('SELECT 1 FROM superez_catalog.product_content WHERE product_id=$1',[id])).rowCount,1);
+         assert.equal(clone.category,category);
+         assert.equal(clone.coverUrl,'/api/v1/catalog/media/'+image);
+         if(category==='private-tours')assert.equal((await pool.query('SELECT 1 FROM superez_catalog.product_content WHERE product_id=$1',[id])).rowCount,1);
+         if(category==='accommodation')assert.equal(clone.accommodation.profile.mediaRightsStatus,'demo-licensed');
+         if(['cruises','attraction-tickets'].includes(category)){
+           assert.equal(clone.marketSale.manualKrw,31000);
+           assert.equal(clone.marketSale.amount,500000);
+         }
+       }
+       if(special[category]){
+         await page.locator('.pe-menu summary').click();
+         await page.getByRole('button',{name:'Nhân bản sản phẩm'}).click();
+         const dialog=page.getByRole('dialog');
+         await dialog.getByLabel('Mô tả và tổng quan').uncheck();
+         await dialog.getByRole('button',{name:'Tạo bản sao'}).click();
+         await page.waitForURL(url=>url.searchParams.get('copy')===id);
+         await page.locator('.pe-header [role=status]').filter({hasText:'Đã lưu tạm'}).waitFor();
+         if(category==='honeymoon')await page.locator('.pe-nav button').nth(1).click();
+         const name=page.locator(category==='daily-tours'?'[data-field="document.name.vi"] input':'input[name="name.vi"]');
+         await name.fill('Bản sao riêng '+category);
+         await page.reload();
+         if(category==='honeymoon')await page.locator('.pe-nav button').nth(1).click();
+         await page.waitForFunction(value=>Array.from(document.querySelectorAll('input')).some(el=>el.value===value),'Bản sao riêng '+category);
+         await page.locator('.pe-header').getByRole('button',{name:'Lưu nháp'}).click();
+         await page.waitForURL(url=>!url.search&&url.pathname.includes(category+'/')&&!url.pathname.endsWith(id)&&!url.pathname.endsWith('new'));
+         const saved=(await request(admin+category+'/'+page.url().split('/').at(-1))).json();
+         assert.equal(saved.publication,'draft');
+         assert.equal(saved.document.summary.vi,'');
+         assert.equal(saved.document.coverId,image);
        }
        if(category==='honeymoon'){
          await page.goto('https://qa.invalid/admin/products/honeymoon/new');

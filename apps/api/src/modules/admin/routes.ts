@@ -30,7 +30,7 @@ import { audit, csrfFor, digest, displayName, employeeDto, findIdentity, identit
 import type { Employee, Identity } from './store.ts';
 import type { InventoryQuery } from './catalog-drafts.ts';
 import { lifecycleSchema, archiveTours, bulkArchiveResult, bulkArchiveSchema, checkSlugAvailability, createDraft, createSchema, createTourSchema, destinationsSchema, startPrivateTour, inventoryParams, inventorySchema, listCatalogDestinations, listInventory, listDrafts, listSchema, pageSchema, productParams, publishProduct, publishSchema, readDraft, recordSchema, revisionSchema, slugAvailabilityParams, slugAvailabilityResult, unpublishProduct, updateDraft, updateSchema } from './catalog-drafts.ts';
-import { setProductSales, duplicatePrivateTour, setAccommodationSales, setPrivateTourSales, tourSalesSchema } from './catalog-drafts.ts';
+import { setProductSales, duplicateEditorDraft, setAccommodationSales, setPrivateTourSales, tourSalesSchema } from './catalog-drafts.ts';
 import { readAccommodationPreview, readTourPreview, readTourWebsiteStatus, websiteStatusSchema } from './catalog-drafts.ts';
 import type { DraftInput } from './catalog-drafts.ts';
 import {maxUploadBytes,mediaKey,prepareMedia,readDisplay,readThumbnail,saveMedia} from '../catalog/media-storage.ts';
@@ -425,10 +425,10 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
         return inside(request,actor!,true,(db,current)=>
           updateApprovedCatalogPreview(db,id(request),current.id,request.body));
       },productBytes.copy);
-    route('POST','/catalog/tours/:productId/duplicate','admin',{params:productParams,body:{...revisionSchema,properties:{...revisionSchema.properties,pricing:{type:'boolean'},itinerary:{type:'boolean'},content:{type:'boolean'}}}},{201:recordSchema},
+    for(const scope of ['tours','products'])route('POST','/catalog/'+scope+'/:productId/duplicate','admin',{params:productParams,body:{...revisionSchema,properties:{...revisionSchema.properties,pricing:{type:'boolean'},itinerary:{type:'boolean'},content:{type:'boolean'},rooms:{type:'boolean'}}}},{201:recordSchema},
       async(request,reply,actor)=>{
         const {revision,...options}=request.body as {revision:number;pricing?:boolean;itinerary?:boolean;content?:boolean};
-        const draft=await inside(request,actor!,true,(db,current)=>duplicatePrivateTour(db,current.id,id(request),revision,options));
+        const draft=await inside(request,actor!,true,(db,current)=>duplicateEditorDraft(db,current.id,id(request),revision,options,scope==='tours'));
         return reply.code(201).send(draft);
       });
     route('POST','/catalog/accommodation/:productId/sales','admin',{params:productParams,body:tourSalesSchema},{200:recordSchema},

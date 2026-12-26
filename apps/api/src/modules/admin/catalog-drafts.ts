@@ -1,4 +1,4 @@
-import {productRegistry} from '@superez/contracts/marketplace';
+import {productRegistry,salePrices} from '@superez/contracts/marketplace';
 import {tierSchema,type ProductTier} from '@superez/contracts/marketplace';
 import {checkedTier,retainPackageTiers} from '../catalog/product-tiers.ts';
 import {canonicalizeVideoUrl} from '../catalog/video-url.ts';
@@ -401,20 +401,34 @@ export async function startPrivateTour(db:PoolClient,actor:string,input:TourStar
     destination:input.destination,nameVi:input.locale==='vi'?name:null,nameKo:input.locale==='ko'?name:null,
     summaryVi:null,summaryKo:null,serviceFormat:input.format,durationMinutes:minutes},id);
 }
-export async function duplicatePrivateTour(db:PoolClient,actor:string,sourceId:string,revision:number,
-  options:{pricing?:boolean;itinerary?:boolean;content?:boolean}={}){
+export async function duplicateEditorDraft(db:PoolClient,actor:string,sourceId:string,revision:number,
+  options:{pricing?:boolean;itinerary?:boolean;content?:boolean;rooms?:boolean}={},tourOnly=false){
+  const {rows:[source]}=await db.query<Row>(`SELECT ${columns} FROM superez_catalog.products
+    WHERE id=$1 AND revision=$2 AND NOT illustrative AND publication<>'archived'
+      AND NOT EXISTS (SELECT 1 FROM superez_catalog.daily_tour_management WHERE product_id=$1)
+      AND NOT EXISTS (SELECT 1 FROM superez_catalog.honeymoon_management WHERE product_id=$1) FOR UPDATE`,[sourceId,revision]);
+  if(!source)throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
+  const category=source.category_id;
+  if((tourOnly&&category!=='private-tours')||!['tour','catalog','stay'].includes(productRegistry[category]?.editor))
+    throw new ApiError(404,'NOT_FOUND');
+  if(category==='experiences'&&/(^|-)(honeymoon|daily-tour|day-tour)(-|$)/i.test(source.slug))
+    throw new ApiError(422,'INVALID_CATALOG_PRODUCT');
+  return copyDraft(db,actor,sourceId,revision,category,options);
+}
+async function copyDraft(db:PoolClient,actor:string,sourceId:string,revision:number,category:string,
+  options:{pricing?:boolean;itinerary?:boolean;content?:boolean;rooms?:boolean}){
   const {pricing=true,itinerary=true,content=true}=options;
   const id=randomUUID();
   const {rows:[row]}=await db.query<Row>(`INSERT INTO superez_catalog.products
     (id,category_id,slug,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,overview_ko,overview_vi,
-      service_format,duration_minutes,duration_nights,service_mode,cover_url,cover_alt_ko,cover_alt_vi,price_mode,price_amount,price_unit,price_group_size,price_currency,includes_hoi_an)
+      service_format,duration_minutes,duration_nights,service_mode,cover_url,cover_alt_ko,cover_alt_vi,price_mode,price_amount,price_unit,price_group_size,price_currency,includes_hoi_an,product_tier)
     SELECT $3,category_id,$4,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,overview_ko,overview_vi,
       service_format,duration_minutes,duration_nights,service_mode,cover_url,cover_alt_ko,cover_alt_vi,
       CASE WHEN $5 THEN price_mode ELSE 'quote-only' END,
       CASE WHEN $5 THEN price_amount END,CASE WHEN $5 THEN price_unit END,
-      CASE WHEN $5 THEN price_group_size END,price_currency,includes_hoi_an
-    FROM superez_catalog.products WHERE id=$1 AND revision=$2 AND category_id='private-tours' AND ${editable}
-    RETURNING ${columns}`,[sourceId,revision,id,'tour-'+id,pricing]);
+      CASE WHEN $5 THEN price_group_size END,price_currency,includes_hoi_an,product_tier
+    FROM superez_catalog.products WHERE id=$1 AND revision=$2 AND category_id=$6 AND NOT illustrative
+    RETURNING ${columns}`,[sourceId,revision,id,(category==='private-tours'?'tour':category)+'-'+id,pricing,category]);
   if(!row)throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
 
   const ids=[sourceId,id];
@@ -430,7 +444,18 @@ export async function duplicatePrivateTour(db:PoolClient,actor:string,sourceId:s
     SELECT $2,style FROM superez_catalog.product_styles WHERE product_id=$1`,ids);
   await db.query(`INSERT INTO superez_catalog.product_destinations(product_id,destination_id)
     SELECT $2,destination_id FROM superez_catalog.product_destinations WHERE product_id=$1`,ids);
-  if(pricing)await db.query(`INSERT INTO superez_catalog.private_tour_pricing(product_id,currency,configuration)
+  if(category==='accommodation'){
+    await db.query(`INSERT INTO superez_catalog.accommodation_profiles(product_id,profile)
+      SELECT $2,profile FROM superez_catalog.accommodation_profiles WHERE product_id=$1`,ids);
+    if(options.rooms)await db.query(`INSERT INTO superez_catalog.accommodation_rooms(product_id,id,position,details)
+      SELECT $2,new_id,position,jsonb_set(details,'{id}',to_jsonb(new_id))
+      FROM (SELECT gen_random_uuid() AS new_id,position,details FROM superez_catalog.accommodation_rooms WHERE product_id=$1) rooms`,ids);
+  }
+  if(pricing&&['cruises','attraction-tickets'].includes(category))
+    await db.query(`INSERT INTO superez_catalog.market_prices(product_id,package_key,method,manual_krw,sale_vnd,source_currency,actor_id)
+      SELECT $2,package_key,method,manual_krw,sale_vnd,source_currency,$3 FROM superez_catalog.market_prices
+      WHERE product_id=$1 AND package_key=''`,[...ids,actor]);
+  if(pricing&&category==='private-tours')await db.query(`INSERT INTO superez_catalog.private_tour_pricing(product_id,currency,configuration)
     SELECT $2,currency,configuration FROM superez_catalog.private_tour_pricing WHERE product_id=$1`,ids);
   if(itinerary)await db.query(`INSERT INTO superez_catalog.private_tour_itinerary(product_id,days)
     SELECT $2,days FROM superez_catalog.private_tour_itinerary WHERE product_id=$1`,ids);
@@ -1130,8 +1155,14 @@ export async function readPublishedAccommodation(db:Pick<PoolClient,'query'>,id:
 }
 
 export async function readTourPreview(db:Pick<PoolClient,'query'>,id:string){
-  const record=await readDraft(db,id);
-  if(record.category!=='private-tours'||!('pricing' in record))throw new ApiError(404,'NOT_FOUND');
+  const draft=await readDraft(db,id);
+  if(draft.publication==='archived')throw new ApiError(404,'NOT_FOUND');
+  const catalog=productRegistry[draft.category]?.editor==='catalog';
+  if(!catalog&&draft.category!=='private-tours')throw new ApiError(404,'NOT_FOUND');
+  const record='pricing' in draft?draft:{...draft,pricing:null,styles:[],additionalDestinations:[],
+    priceCurrency:'VND',priceAmount:null,priceUnit:null,priceMode:'quote-only',itinerary:'itinerary' in draft?draft.itinerary:null};
+  const sale='marketSale' in draft?draft.marketSale:null;
+  const market=sale?salePrices(sale,await currencyPolicy(db)):null;
   const pair=(ko:string|null,vi:string|null)=>({ko:ko??'',vi:vi??''});
   const {rows:[cover]}=await db.query<{cover_alt_ko:string|null;cover_alt_vi:string|null}>(
     'SELECT cover_alt_ko,cover_alt_vi FROM superez_catalog.products WHERE id=$1',[id]);
@@ -1141,6 +1172,7 @@ export async function readTourPreview(db:Pick<PoolClient,'query'>,id:string){
   }));
   return {
     id:record.id,slug:record.slug,categoryId:record.category,publication:record.publication,
+    productCode:record.productCode,productTier:record.productTier,revision:record.revision,
     name:pair(record.nameKo,record.nameVi),summary:pair(record.summaryKo,record.summaryVi),
     overview:pair(protectedMedia(record.overviewKo),protectedMedia(record.overviewVi)),
     cover:{url:protectedMedia(record.coverUrl),alt:pair(cover.cover_alt_ko,cover.cover_alt_vi)},
@@ -1148,7 +1180,9 @@ export async function readTourPreview(db:Pick<PoolClient,'query'>,id:string){
     secondaryDestinationIds:(record.additionalDestinations??[]).filter((key:string)=>key==='hoi-an'),
     serviceFormat:record.serviceFormat,serviceMode:record.serviceMode,durationMinutes:record.durationMinutes,durationNights:record.durationNights,
     styles:record.styles??[],minGuests:record.pricing?.minGuests??null,maxGuests:record.pricing?.maxGuests??null,
-    price:{amount:record.priceAmount??null,currency:record.priceCurrency??'KRW',unit:record.priceUnit??null,mode:record.priceMode??'quote-only'},
+    price:market?.VND?{amount:market.VND,currency:'VND',marketPrices:market,
+      unit:record.category==='cruises'?'person-cruise':'ticket',mode:'fixed'}:
+      {amount:record.priceAmount??null,currency:record.priceCurrency??'KRW',unit:record.priceUnit??null,mode:record.priceMode??'quote-only'},
     salesStatus:record.salesStatus,illustrative:false,
     media:orderPreviewMedia(record.mediaOrder,media(record.gallery,'image'),media(record.videos,'video')),
     content:record.content.map((item:Content)=>({id:item.id,kind:item.kind,heading:item.headingKo===null?null:pair(item.headingKo,item.headingVi),

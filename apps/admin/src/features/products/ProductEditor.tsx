@@ -417,7 +417,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
       record={{...record,productTier:fields.productTier}} dirty={dirty} disabled={saveBlocked} inquiry={tour?pricing.mode==='quote-only':record?.priceMode==='quote-only'||!productRegistry[category].priced}
       preview={record?()=>setPreview(true):undefined}
       save={()=>document.querySelector<HTMLFormElement>('#product-editor-form')?.requestSubmit()}
-      extra={tour&&record&&record.publication!=='archived'&&<button type="button" disabled={busy||dirty}
+      extra={record&&record.publication!=='archived'&&<button type="button" disabled={busy||dirty}
         onClick={()=>setDuplicating(true)}>{t('Nhân bản sản phẩm','상품 복제')}</button>}
       onAction={record?action=>{
         if(action==='hide')setPublishAction('unpublish');

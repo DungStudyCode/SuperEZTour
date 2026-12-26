@@ -1,9 +1,10 @@
+import {productRegistry} from '@superez/contracts/marketplace';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import ProductDetailFoundation from '../../features/commerce/product-detail/ProductDetailFoundation';
 import getPrivateTourExperience from '../../features/commerce/product-detail/private-tour/PrivateTourExperience';
 import { CatalogImage } from './CatalogState';
-import { marketSummary, basisLabel, mediaUrl, productPlaceLabel } from './marketplaceData';
+import { formatCatalogPriceAmount, marketSummary, basisLabel, mediaUrl, productPlaceLabel } from './marketplaceData';
 import './Marketplace.css';
 
 const resolvePreviewMedia = url => /^\/api\/v1\/admin\/catalog\/media\/[a-f0-9]{64}$/.test(url) ? url : mediaUrl(url);
@@ -12,9 +13,12 @@ const PreviewImage = props => <CatalogImage {...props} resolve={resolvePreviewMe
 
 function PreviewPricing({ product, locale, tr }) {
   const summary = marketSummary(product,locale);
+  const saved=product.price;
+  const amount=['fixed','starting'].includes(saved.mode)&&productRegistry[product.categoryId]?.priced
+    ?formatCatalogPriceAmount(saved,locale,product.id):null;
   return <aside id="product-config" className="pd-config">
     <h2>{tr('저장된 요금', 'Giá đã lưu')}</h2>
-    <p>{summary.primaryText} {summary.basisText}</p>
+    <p>{amount??summary.primaryText} {amount&&saved.unit?'/ '+basisLabel(saved,locale):summary.basisText}</p>
   </aside>;
 }
 
@@ -45,7 +49,7 @@ export default function AdminTourPreview() {
   },[productId]);
   const state=response?.productId===productId?response:null;
   const product=state?.data;
-  const back='/admin/products/private-tours/'+encodeURIComponent(productId);
+  const back='/admin/products/'+product?.categoryId+'/'+encodeURIComponent(productId);
   if(!product)return <main className="market"><div className="market-wrap pd-missing">
     <p role="status">{!state?tr('미리보기 불러오는 중…','Đang tải bản xem trước…')
       :[401,403].includes(state.status)?tr('관리자 권한이 필요합니다.','Cần quyền Admin để xem bản này.')
@@ -61,7 +65,7 @@ export default function AdminTourPreview() {
       <Link to="?lang=vi" aria-current={locale==='vi'?'page':undefined}>VI</Link>
     </header>
     <ProductDetailFoundation key={product.id} product={product} locale={locale} tr={tr}
-      returnTo={back} listSearch="" categoryName={tr('프라이빗 투어','Tour riêng')}
+      returnTo={back} listSearch="" categoryName={productRegistry[product.categoryId]?.name[locale]}
       place={productPlaceLabel(product,locale)} related={noRelated} Image={PreviewImage} resolveMedia={resolvePreviewMedia}
       formatPriceBasis={basisLabel} preview
       experience={{...experience,ConfigurationPanel:PreviewPricing,sections:experience.sections.filter(section=>section.id!=='pdp-consultation')}}/>

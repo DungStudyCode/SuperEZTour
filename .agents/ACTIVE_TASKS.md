@@ -1,6 +1,6 @@
 # Active Tasks
 
-WEB_AGENT · ADMIN-UX-V2-PHASE-02 · IN_PROGRESS · HYBRID · fd6f04b · Chrome isolated 12/12 tier, preview, reload, autosave. Pending full product lifecycle, renderer, media, duplication, UX metrics. No canonical writes.
+WEB_AGENT · ADMIN-UX-V2-PHASE-02 · PARTIALLY_VERIFIED · HYBRID · Isolated Chrome, Fastify inject and PG17. 12/12 create, draft preview, publish, tier update/clear, reload, KO/VI Customer and copy. Pending gateway, exhaustive field coverage and full UX benchmarks. No canonical writes.
 
 WEB_AGENT · ADMIN-UX-V2-PHASE-01 · PARTIALLY_VERIFIED · HYBRID · 06b8a63 trên origin/main. Chrome → Fastify inject → PostgreSQL cô lập → PDP KO/VI, thêm/đổi/xóa Product Tier và autosave tên 12/12, Tour riêng p95 lưu tay 100 ms, autosave 1573 ms, offline và xung đột 409 hai phiên. Còn tạo mới và validation từng trường trên toàn bộ loại, ma trận giá và timeout gateway >100 s. Không deploy hoặc migration canonical.
 

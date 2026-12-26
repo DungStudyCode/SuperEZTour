@@ -1,6 +1,6 @@
 import {ProductTierBadge} from '@superez/contracts/tier-badge';
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
-import {Link,useSearchParams} from 'react-router-dom';
+import {Link,useSearchParams,useNavigate} from 'react-router-dom';
 import {LayoutGrid,Tag,Route,BookOpen,ListChecks,PanelRightClose,PanelRightOpen,CheckCircle2,Layers,ImageIcon,ArrowLeft,AlertCircle,Ellipsis,Eye,Globe,Save} from 'lucide-react';
 import {useLocale} from '../../app/locale';
 import {AdminError} from '../../api/client';
@@ -39,14 +39,38 @@ function View({target,saved=false}:{target:Props['preview'];saved?:boolean}){
  return typeof target==='function'?<button type="button" onClick={target}>{label}</button>:
  target?<a href={target} target="_blank" rel="noopener noreferrer">{label}</a>:null;
 }
+export function useCopyOmissions(){
+ const [params]=useSearchParams();
+ return params.get('omit')??'';
+}
+function CopySelection({path,close}:{path:string;close:()=>void}){
+ const {t}=useLocale(),navigate=useNavigate();
+ const [omit,setOmit]=useState<string[]>([]);
+ const golf=path.includes('/golf/');
+ const options=[
+   ['story',t('Mô tả và tổng quan','요약 및 소개')],
+   ['policy',t('Quyền lợi và chính sách','혜택 및 정책')],
+   golf?['packages',t('Gói dịch vụ và giá','패키지 및 요금')]:['days',t('Lịch trình','일정')]
+ ];
+ return <Modal title={t('Nhân bản sản phẩm','상품 복제')} close={close}
+   description={t('Giữ thông tin cơ bản và ảnh. Chọn nội dung mang sang bản nháp mới.','기본 정보와 사진 외에 새 초안에 포함할 내용을 선택하세요.')}>
+   <div className="pe-library stack">
+    {options.map(([key,label])=><label key={key}><input type="checkbox" checked={!omit.includes(key)}
+       onChange={e=>setOmit(e.target.checked?omit.filter(k=>k!==key):[...omit,key])}/>{label}</label>)}
+    <button type="button" className="primary" onClick={()=>{close();navigate(path+'&omit='+omit.join(',')+'&attempt='+crypto.randomUUID())}}>
+      {t('Tạo bản sao','사본 만들기')}</button>
+   </div>
+ </Modal>
+}
 function ProductActionMenu({props,href}:{props:Props;href:string}){
  const {t}=useLocale(),ref=useRef<HTMLDetailsElement>(null);
  const {record,dirty,disabled,onAction,extra,preview,inquiry,displayOnly}=props;
  const [message,setMessage]=useState('');
+ const [copying,copy]=useState(false);
  const active=['open','inquiry'].includes(record.salesStatus||'');
  const locked=disabled||dirty;
  if(!record.id)return null;
- return <details ref={ref} className="pe-menu" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}}
+ return <><details ref={ref} className="pe-menu" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}}
    onKeyDown={e=>{if(e.key==='Escape'){e.currentTarget.open=false;e.currentTarget.querySelector('summary')?.focus()}}}>
   <summary aria-label={t('Thao tác sản phẩm','상품 작업')} onClick={()=>setMessage('')}><Ellipsis size={19}/></summary>
   <div onClick={e=>{if((e.target as Element).closest('button:not([data-copy]),a')&&ref.current)ref.current.open=false}}>
@@ -55,7 +79,7 @@ function ProductActionMenu({props,href}:{props:Props;href:string}){
     catch{setMessage(t('Không thể sao chép','복사 실패'))}
    }}>{message||t('Sao chép liên kết','링크 복사')}</button>}
    {href&&preview&&<View target={preview} saved/>}
-   {props.duplicate&&!locked&&<Link to={props.duplicate}>{t('Nhân bản sản phẩm','상품 복제')}</Link>}
+   {props.duplicate&&!locked&&<button type="button" onClick={()=>copy(true)}>{t('Nhân bản sản phẩm','상품 복제')}</button>}
    {extra}
    {record.publication==='published'&&onAction&&<>
     {!displayOnly&&<button type="button" disabled={locked} onClick={()=>onAction(active?'pause':'resume')}>
@@ -66,6 +90,7 @@ function ProductActionMenu({props,href}:{props:Props;href:string}){
    <EditorLifecycleActions id={record.id} archive={!props.archive&&record.publication==='draft'} disabled={locked}/>
   </div>
  </details>
+ {copying&&props.duplicate&&<CopySelection path={props.duplicate} close={()=>copy(false)}/>}</>
 }
 export function useUnsavedProductWarning(dirty:boolean){
   useEffect(()=>{
@@ -81,7 +106,10 @@ export function useUnsavedProductWarning(dirty:boolean){
 export function useNewProductBackup(home:string){
  const {state}=useSession();
  const copy=useCopySource();
- const key=state.kind==='ready'&&!copy?JSON.stringify(['new-product-v1',state.identity.id,home]):'';
+ const [params]=useSearchParams();
+ const attempt=params.get('attempt');
+ const key=state.kind==='ready'?copy?attempt?JSON.stringify(['product-copy-v1',state.identity.id,home,copy,attempt]):'':
+   JSON.stringify(['new-product-v1',state.identity.id,home]):'';
  function clear(){
    if(key)try{sessionStorage.removeItem(key)}catch{/* Storage may be unavailable. */}
  }
@@ -95,6 +123,7 @@ export function useDraftStatus(props:Props){
  const key=!props.draftValues?'':!record.id?fresh.key:state.kind==='ready'&&Number.isInteger(record.revision)
    ? JSON.stringify(['product-recovery-v1',state.identity.id,record.id,record.revision]):'';
  const snapshot=dirty&&key?JSON.stringify(props.draftValues):null;
+ const attemptedCopy=useRef('');
  const [backup,setBackup]=useState<{key:string;raw:string}>();
  const [storageError,setStorageError]=useState(false);
  const [conflict,setConflict]=useState<{key:string;raw:string}>();
@@ -118,6 +147,14 @@ export function useDraftStatus(props:Props){
  useEffect(()=>{
    if(!snapshot||!key)return;
    try{
+     if(key.startsWith('["product-copy-v1"')&&attemptedCopy.current!==key){
+       attemptedCopy.current=key;
+       const prior=sessionStorage.getItem(key);
+       if(prior&&prior!==snapshot&&props.restoreDraft){
+         props.restoreDraft(prior);
+         return;
+       }
+     }
      sessionStorage.setItem(key,snapshot);
      setBackup(undefined);
      setStorageError(false);
@@ -134,6 +171,7 @@ export function useDraftStatus(props:Props){
  const lastKey=useRef(key);
  const wasSaving=useRef(false);
  const latest=useRef(save);
+ const caret=useRef<{el:HTMLInputElement|HTMLTextAreaElement,start:number|null,end:number|null}|null>(null);
  const attempted=useRef<string|null>(null);
  const previous=useRef(record);
  const [last,setLast]=useState<{id:string;time:Date}>();
@@ -145,6 +183,13 @@ export function useDraftStatus(props:Props){
    lastKey.current=key;
    const confirmed=wasSaving.current&&!saving&&!saveError;
    wasSaving.current=!!saving;
+   const target=caret.current;
+   if(!saving)caret.current=null;
+   if(confirmed&&target&&document.activeElement===document.body&&target.el.isConnected&&!target.el.matches(':disabled')){
+     const {el,start,end}=target;
+     el.focus({preventScroll:true});
+     if(start!==null&&end!==null)el.setSelectionRange(start,end);
+   }
    if(confirmed&&record.id&&record.id===before.id&&(record.revision??0)>(before.revision??0)&&!dirty){
      if(oldKey)try{
        sessionStorage.removeItem(oldKey);
@@ -158,6 +203,9 @@ export function useDraftStatus(props:Props){
    if(!record.id||record.publication!=='draft'||disabled||saveDisabled||saving||saveError||snapshot===attempted.current)return;
    const timer=window.setTimeout(()=>{
      attempted.current=snapshot;
+     const el=document.activeElement;
+     caret.current=(el instanceof HTMLInputElement||el instanceof HTMLTextAreaElement)&&el.closest('.pe-layout')
+       ?{el,start:el.selectionStart,end:el.selectionEnd}:null;
      latest.current();
    },1500);
    return ()=>window.clearTimeout(timer);
@@ -249,7 +297,7 @@ type PreviewData={
  category:string;record?:RecordState|null;
  days?:{title:{ko:string;vi:string};activities:{time?:string|null;title:{ko:string;vi:string}}[]}[];
  name:{vi?:string;ko?:string};summary?:{vi?:string;ko?:string};cover?:string|null;
- price?:(currency:'KRW'|'VND')=>ReactNode; detail?:ReactNode;
+ price?:(currency:'KRW'|'VND',lang:'ko'|'vi')=>ReactNode; detail?:ReactNode|((lang:'ko'|'vi')=>ReactNode);
 };
 function EditorPreview({data}:{data:PreviewData}){
  const {locale,t}=useLocale();
@@ -268,9 +316,9 @@ function EditorPreview({data}:{data:PreviewData}){
   </div>
   {!closed&&<>{data.cover?<img src={data.cover} alt=""/>:<div className="pe-empty"><ImageIcon size={28}/>{t('Chưa có ảnh bìa','대표 이미지 없음')}</div>}
    <section lang={lang}><strong>{data.name[lang]||t('Thiếu tên','이름 없음')+' · '+lang.toUpperCase()}</strong>
-    {data.price&&<div className="pe-cost">{data.price(currency)}<button type="button" onClick={()=>money(currency==='KRW'?'VND':'KRW')}>{currency} ⇄</button></div>}
+    {data.price&&<div className="pe-cost">{data.price(currency,lang)}<button type="button" onClick={()=>money(currency==='KRW'?'VND':'KRW')}>{currency} ⇄</button></div>}
     <p>{data.summary?.[lang]||t('Thiếu mô tả','설명 없음')+' · '+lang.toUpperCase()}</p>
-    {data.detail}
+    {typeof data.detail==='function'?data.detail(lang):data.detail}
     {data.days?.map((day,index)=><details key={index} open={index===0}>
       <summary>{lang==='vi'?'Ngày '+(index+1):(index+1)+'일차'} · {day.title[lang]}</summary>
       {day.activities.map((activity,i)=><p key={i}><time>{activity.time}</time> {activity.title[lang]}</p>)}

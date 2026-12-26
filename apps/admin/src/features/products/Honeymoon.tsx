@@ -7,7 +7,7 @@ import {TourContentGroups} from './TourContentGroups';
 import type {CatalogContent} from './drafts';
 import {Modal} from '../../ui/components';
 import {Pencil,Calculator,GripVertical,Copy,Trash2,ChevronDown,ArrowUp,ArrowDown,Star,Expand,Plus,CheckCircle2,AlertCircle} from 'lucide-react';
-import {BilingualFields,useNewProductBackup,ProductEditorHeader,ProductEditorNavigation,copyDocument,useCopySource} from './ProductEditorLayout';
+import {BilingualFields,useNewProductBackup,ProductEditorHeader,ProductEditorNavigation,copyDocument,useCopyOmissions,useCopySource} from './ProductEditorLayout';
 import {useLocation as useGridLocation} from 'react-router-dom';
 import {WebsiteChannels,PublicationChecklist,usePublicationCheck} from './WebsiteControls';
 import {ActivityPhotos,ActivityActions,ActivityToggle,useActivityPanels} from './itinerary/ActivityControls';
@@ -69,14 +69,21 @@ export function HoneymoonEditor({id}:{id?:string}){
  const gridLocation=useGridLocation();
  const [record,setRecord]=useState<Data>(fresh),[tab,change]=useState<number>(gridLocation.state?.tab===5?0:gridLocation.state?.tab??8),[busy,lock]=useState(false),[dirty,edit]=useState(false),[error,report]=useState<unknown>(),[issue,mark]=useState(''),[notice,tell]=useState('');
   const newBackup=useNewProductBackup(home);
- const copy=useCopySource(id),source=id||copy;
+ const copy=useCopySource(id),source=id||copy,omit=useCopyOmissions();
  const query=useQuery({queryKey:['honeymoon',source],enabled:!!source,refetchOnWindowFocus:false,queryFn:({signal})=>api.get<Data>(root+'/'+source,'honeymoon',signal)});
  useEffect(()=>{
    if(!query.data||dirty)return;
    const data=query.data.legacy?{...query.data,document:{...fresh().document,...query.data.document}}:query.data;
-   if(copy){setRecord({...fresh(),document:copyDocument(data.document)});edit(true)}
+   if(copy){
+     const document=copyDocument<Data & {name:{ko:string;vi:string}}>(data.document);
+     const skip=omit.split(',');
+     if(skip.includes('story'))Object.assign(document,{summary:pair(),overview:pair(),highlights:[],subtitle:pair()});
+     if(skip.includes('policy'))Object.assign(document,{includes:[],excludes:[],policies:[],faq:[]});
+     if(skip.includes('days'))Object.assign(document,{days:[],nights:0});
+     setRecord({...fresh(),productTier:data.productTier,document});edit(true)
+   }
    else setRecord(data);
- },[query.data,dirty,copy]);
+ },[query.data,dirty,copy,omit]);
  useEffect(()=>{const warn=(e:BeforeUnloadEvent)=>{if(dirty){e.preventDefault();e.returnValue=''}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[dirty]);
  const d=record.document;
  const [test,setTest]=useState<Data>({currency:'KRW',upgradeIds:[]});
@@ -90,9 +97,9 @@ export function HoneymoonEditor({id}:{id?:string}){
  const current=stays.find((s:Data)=>s.key===test.stayId)??stays.find((s:Data)=>s.key===d.staysDefault)??stays[0];
  const extras=d.experiences.filter((x:Data)=>x.upgradePrice&&x.active!==false);
  const available=(x:Data)=>current?.services?.[x.upgradeKey]??'extra';
- function minimum(code:'KRW'|'VND'){
-   const amounts=stays.map((x:Data)=>salePrices(x.price||d.price||blank,policy.data?.policy??null)[code]).filter(Boolean);
-   return amounts.length?Math.min(...amounts).toLocaleString()+' '+code:'—';
+ function minimum(code:'KRW'|'VND',language=locale){
+   const amounts=(stays.length?stays:[{}]).map((x:Data)=>salePrices(x.price||d.price||blank,policy.data?.policy??null)[code]).filter(Boolean);
+   return amounts.length?Math.min(...amounts).toLocaleString(language==='vi'?'vi-VN':'ko-KR')+' '+code:language==='vi'?'Chưa có giá':'요금 미등록';
  }
  const config={...test,upgradeIds:test.upgradeIds.filter((k:string)=>extras.some((x:Data)=>x.upgradeKey===k&&available(x)==='extra')),stayId:current?.key};
  const priceDraft=useMemo(()=>({stays:d.stays,experiences:d.experiences,seasons:d.seasons,price:d.price}),[d]);
@@ -385,8 +392,8 @@ export function HoneymoonEditor({id}:{id?:string}){
   onAction={a=>void save(a==='hide'?'unpublished':'published',a==='hide'||a==='pause'?'closed':paid?'open':'inquiry')}/>
  {record.legacy&&<p className="da-notice">{t('Gói hiện có. Lưu để thay nội dung và album bằng gói Honeymoon mới trên cùng đường dẫn.','기존 상품입니다. 저장하면 같은 주소의 상품 내용과 앨범이 교체됩니다.')}</p>}{!!error&&<ErrorMessage error={error}/>}{notice&&<p role="status" className="da-notice">{notice}</p>}
  <div className="pe-layout">
- <ProductEditorNavigation customer={{category:'honeymoon',record,days:d.days.map((x:Data)=>({title:x.title,activities:x.activities.map((a:Data)=>({title:a.title,time:a.time}))})),name:d.name,summary:d.summary,cover:d.coverId&&media(d.coverId),detail:duration,
-   price:d.quoteOnly?undefined:currency=>minimum(currency)}} labels={order.map(i=>tabs[i])} active={order.indexOf(tab)} select={i=>change(order[i])} warnings={warnings.map(i=>order.indexOf(i))}/>
+ <ProductEditorNavigation customer={{category:'honeymoon',record,days:d.days.map((x:Data)=>({title:x.title,activities:x.activities.map((a:Data)=>({title:a.title,time:a.time}))})),name:d.name,summary:d.summary,cover:d.coverId&&media(d.coverId),detail:lang=>lang==='ko'?`${d.nights}박 ${d.days.length}일 · 2인${d.quoteOnly?' · 견적':''}`:`${d.days.length} ngày ${d.nights} đêm · 2 người${d.quoteOnly?' · Báo giá':''}`,
+   price:d.quoteOnly?undefined:(currency,lang)=>minimum(currency,lang)}} labels={order.map(i=>tabs[i])} active={order.indexOf(tab)} select={i=>change(order[i])} warnings={warnings.map(i=>order.indexOf(i))}/>
  <fieldset className="daily-panel" disabled={busy}><h2>{tabs[tab]}</h2>
  {tab===8&&<>
    <div className="he-summary">

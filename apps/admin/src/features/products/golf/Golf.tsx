@@ -1,5 +1,5 @@
 import {TierPicker} from '../TierPicker';
-import {useNewProductBackup,ProductEditorHeader,ProductEditorNavigation,copyDocument,useCopySource} from '../ProductEditorLayout';
+import {useNewProductBackup,ProductEditorHeader,ProductEditorNavigation,copyDocument,useCopyOmissions,useCopySource} from '../ProductEditorLayout';
 import {WebsiteChannels,PublicationChecklist,usePublicationCheck} from '../WebsiteControls';
 import {MediaScope} from '../media/mediaQuery';
 
@@ -60,10 +60,15 @@ export function GolfEditor({id}:{id?:string}){
  return <Editor initial={data.data??fresh()}/>
 }
 function GolfCopy({source}:{source:RecordData}){
+ const omit=useCopyOmissions();
  const [initial]=useState(()=>{
    const document=copyDocument(source.document);
+   const skip=omit.split(',');
+   if(skip.includes('story'))Object.assign(document,{summary:pair(),overview:pair()});
+   if(skip.includes('policy'))Object.assign(document.course,{servicePolicy:[],commonExclusions:[]});
+   if(skip.includes('packages'))document.course.packages=[];
    for(const deal of document.course.packages){deal.key=uid();if(deal.market)deal.market.version=0}
-   return {...fresh(),document};
+   return {...fresh(),productTier:source.productTier,document};
  });
  return <Editor initial={initial} copied/>
 }
