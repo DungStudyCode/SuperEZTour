@@ -13,10 +13,10 @@ export function StateView({kind,message,retry,retryLabel='Thử lại'}:{kind:'l
  const Icon=kind==='loading'?LoaderCircle:kind==='empty'?Inbox:CircleAlert;
  return <div className={styles.state} role={kind==='error'?'alert':'status'}><Icon size={24}/><p>{message??(kind==='loading'?'Đang tải…':kind==='empty'?'Chưa có dữ liệu.':'Không thể tải dữ liệu.')}</p>{retry&&<button onClick={retry}>{retryLabel}</button>}</div>;
 }
-export function Modal({title,description,close,children,drawer=false,closeLabel='Đóng'}:{title:string;description:string;close:()=>void;children:ReactNode;drawer?:boolean;closeLabel?:string}){
+export function Modal({title,description,close,children,restoreFocus,drawer=false,closeLabel='Đóng'}:{title:string;description:string;close:()=>void;children:ReactNode;restoreFocus?:()=>boolean;drawer?:boolean;closeLabel?:string}){
  const [opener]=useState(()=>document.activeElement);
  return <Dialog.Root open onOpenChange={open=>{if(!open)close();}}><Dialog.Portal><Dialog.Overlay className={styles.overlay}/><Dialog.Content className={drawer?styles.drawer:styles.dialog}
-   onCloseAutoFocus={event=>{event.preventDefault();if(opener instanceof HTMLElement&&opener.isConnected&&opener!==document.body)opener.focus();else document.getElementById('main-content')?.focus();}}>
+   onCloseAutoFocus={event=>{event.preventDefault();if(restoreFocus?.())return;if(opener instanceof HTMLElement&&opener.isConnected&&opener!==document.body)opener.focus();else document.getElementById('main-content')?.focus();}}>
    <div className={styles.dialogHead}><div><Dialog.Title className={styles.dialogTitle}>{title}</Dialog.Title><Dialog.Description className={styles.dialogDescription}>{description}</Dialog.Description></div>
    <Dialog.Close asChild><button type="button" className="icon" aria-label={closeLabel}><X size={20}/></button></Dialog.Close></div>
    {children}

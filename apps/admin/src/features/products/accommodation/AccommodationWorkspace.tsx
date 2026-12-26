@@ -1,5 +1,5 @@
 import {TierPicker} from '../TierPicker';
-import {ProductEditorHeader,ProductEditorNavigation} from '../ProductEditorLayout';
+import {useNewProductBackup,ProductEditorHeader,ProductEditorNavigation} from '../ProductEditorLayout';
 import {useLocation as useGridLocation} from 'react-router-dom';
 import {WebsiteChannels,WebsiteChecks} from '../WebsiteControls';
 import {MediaScope} from '../media/mediaQuery';
@@ -107,6 +107,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
 
  const gridLocation=useGridLocation();
   const [activeModule, setActiveModule] = useState<ModuleId>(gridLocation.state?.module??'info');
+  const newBackup=useNewProductBackup('/products/accommodation');
   const [record, setRecord] = useState<CatalogDraft | undefined>(existing);
 
   // Core persisted Catalog fields
@@ -349,7 +350,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
       cache.setQueryData(['catalog-draft', state.kind === 'ready' ? state.identity.id : null, result.data.id], result.data);
       void cache.invalidateQueries({ queryKey: ['catalog-drafts'] });
       void cache.invalidateQueries({ queryKey: ['catalog-inventory'] });
-      if (!record) navigate('/products/accommodation/' + result.data.id, { replace: true });
+      if (!record){newBackup.clear(); navigate('/products/accommodation/' + result.data.id, { replace: true });}
     } catch (cause) {
       setError(cause);
       setArchiveConfirm(false);
@@ -462,7 +463,10 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
 
   return (
     <MediaScope.Provider value={{destination:fields.destination,category:'accommodation',ids:[...gallery,...videos].map(x=>x.assetId||x.url.match(/[a-f0-9]{64}/)?.[0]||'')}}><div className={css.workspace}>
-      <ProductEditorHeader draftValues={{fields,extended,rooms,content,albumOrder,gallery,videos,placements,coverChoice}} restoreDraft={raw=>{
+      <ProductEditorHeader issues={['name','summary','overview'].filter(key=>
+        !fields[(key+'Vi') as 'nameVi'|'summaryVi'|'overviewVi'].trim()||!fields[(key+'Ko') as 'nameKo'|'summaryKo'|'overviewKo'].trim())}
+        openIssue={key=>setActiveModule(['cover','cover-alt','media'].includes(key)?'media':key==='pricing'?'rates':'info')}
+        draftValues={{fields,extended,rooms,content,albumOrder,gallery,videos,placements,coverChoice}} restoreDraft={raw=>{
       const values=JSON.parse(raw);
       setFields(values.fields);
       setExtended(values.extended);
@@ -516,7 +520,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
                 <label className={css.field}>
                   {t('Tên khách sạn / resort (KO) *','호텔 / 리조트명 (KO) *')}
                   <input disabled={locked}
-                    aria-invalid={!fields.nameKo.trim()}
+                    name="name.ko" aria-invalid={!fields.nameKo.trim()}
                     value={fields.nameKo}
                     onChange={e=>setFields(prev=>({...prev,nameKo:e.target.value}))}/>
                   {!fields.nameKo.trim()&&<small role="alert">{t('Cần bổ sung để công khai.','공개에 필요한 항목입니다.')}</small>}
@@ -525,7 +529,7 @@ export function AccommodationWorkspace({ existing }: { existing?: CatalogDraft }
                   {t('Tên khách sạn / resort (VI) *', '호텔 / 리조트명 (VI) *')}
                   <input
                     disabled={locked}
-                    aria-invalid={!fields.nameVi.trim()}
+                    name="name.vi" aria-invalid={!fields.nameVi.trim()}
                     value={fields.nameVi}
                     placeholder={t('VD: InterContinental Danang Sun Peninsula Resort', '예: 인터컨티넨탈 다낭 리조트')}
                     onChange={e => setFields(prev => ({ ...prev, nameVi: e.target.value }))}

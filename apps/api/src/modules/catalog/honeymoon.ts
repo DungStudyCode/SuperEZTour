@@ -119,6 +119,8 @@ function parseHoneymoon(raw:unknown,live:boolean){
   const stays=options('stays'),occasions=options('occasions');
   const overview=packageOverview(d.overview);
   if(live&&(!overview.ko||!overview.vi))missing.add('overview');
+  const missingDestination=live&&!d.destination;
+  if(missingDestination)missing.add('destination');
   const result={
     price:sale(d.price),quoteOnly:d.quoteOnly===true?true:undefined,
     seasons:rows(d.seasons,'seasons',(x,p)=>{
@@ -131,7 +133,7 @@ function parseHoneymoon(raw:unknown,live:boolean){
       try{return {url:canonicalizeVideoUrl(text(x.url,p+'.url',300)),title}}catch{fail(p+'.url')}
     },0,10),
     vacationType:pair(d.vacationType,'vacationType'),
-    destination:key(d.destination,'destination'),name:pair(d.name,'name',live,180),summary:pair(d.summary,'summary',live),
+    destination:missingDestination?'':key(d.destination,'destination'),name:pair(d.name,'name',live,180),summary:pair(d.summary,'summary',live),
     overview,subtitle:pair(d.subtitle,'subtitle',live),
     highlights:copy('highlights'),gallery,coverId:image(d.coverId,'coverId',true),days,
     nights:number(d.nights,'nights',0,30),

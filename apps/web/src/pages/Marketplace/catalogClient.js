@@ -88,6 +88,7 @@ export function useCatalog(path) {
   const retry = useCallback(() => setAttempt(value => value + 1), []);
   const [refreshTick, setRefreshTick] = useState(0);
   const lastFetchedAtRef = useRef(0);
+  const inFlight = useRef(false);
 
   const key = useMemo(() => ({ path, attempt }), [path, attempt]);
 
@@ -95,20 +96,25 @@ export function useCatalog(path) {
   useEffect(() => {
     if (!key.path) return undefined;
     const controller = new AbortController();
+    inFlight.current = true;
     const put = result => {
       if (!controller.signal.aborted) {
+        inFlight.current = false;
         lastFetchedAtRef.current = Date.now();
         setState({ key, ...result });
       }
     };
-    discover(key.path, controller.signal)
+    // Bound the whole listing, including additional pages for market filters.
+    const deadline = AbortSignal.timeout(12000);
+    discover(key.path, AbortSignal.any([controller.signal, deadline]))
       .then(data => put({ data, error: undefined }))
       .catch(error => {
-        if (error?.name !== 'AbortError') {
-          put({ error, data: undefined });
-        }
+        if (!controller.signal.aborted) put({ error, data: undefined });
       });
-    return () => controller.abort();
+    return () => {
+      inFlight.current = false;
+      controller.abort();
+    };
   }, [key, refreshTick]);
 
   // Automatically revalidate when user returns to the tab after Admin Portal updates
@@ -116,7 +122,7 @@ export function useCatalog(path) {
     if (!path || typeof window === 'undefined') return undefined;
     const triggerRevalidate = () => {
       if (document.visibilityState && document.visibilityState !== 'visible') return;
-      if (Date.now() - lastFetchedAtRef.current < REVALIDATE_MIN_INTERVAL_MS) return;
+      if (inFlight.current || Date.now() - lastFetchedAtRef.current < REVALIDATE_MIN_INTERVAL_MS) return;
       setRefreshTick(value => value + 1);
     };
     window.addEventListener('focus', triggerRevalidate);

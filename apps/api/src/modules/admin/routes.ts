@@ -1,4 +1,5 @@
 import {gridActionSchema,gridResultSchema,changeInventory} from './catalog-drafts.ts';
+import {publicationIssuePaths} from './publication-issues.ts';
 import {prepareGolf} from './golf.ts';
 import {prepareDaily} from './daily-tour.ts';
 import {preparePackage,simulatePackage} from './honeymoon.ts';
@@ -286,7 +287,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
         }catch(error){
           if(!(error instanceof ApiError)||error.status!==422)throw error;
           const issues=error.fields.map(field=>field.path);
-          return {revision:0,links:{},issues:issues.length?issues:['document'],checks:[]};
+          return {revision:0,links:{},issues:publicationIssuePaths(kind,document,issues),checks:[]};
         }
       }),productBytes.itinerary);
     route('POST','/catalog/products/:productId/sales','admin',{params:productParams,body:tourSalesSchema},{200:recordSchema},

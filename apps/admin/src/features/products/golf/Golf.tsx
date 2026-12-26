@@ -1,5 +1,5 @@
 import {TierPicker} from '../TierPicker';
-import {ProductEditorHeader,ProductEditorNavigation,copyDocument,useCopySource} from '../ProductEditorLayout';
+import {useNewProductBackup,ProductEditorHeader,ProductEditorNavigation,copyDocument,useCopySource} from '../ProductEditorLayout';
 import {WebsiteChannels,PublicationChecklist,usePublicationCheck} from '../WebsiteControls';
 import {MediaScope} from '../media/mediaQuery';
 
@@ -79,6 +79,7 @@ function part(target:RecordData,source:RecordData,tab:number){
 function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
  const {api}=useSession(),{locale:l,t}=useLocale(),go=useNavigate(),cache=useQueryClient();
  const location=useLocation();
+  const newBackup=useNewProductBackup(home);
  const [row,set]=useState(()=>structuredClone(initial)),[tab,step]=useState<number>(location.state?.tab??0),[busy,lock]=useState(false),[message,say]=useState(''),[error,report]=useState<unknown>();
  const [dirty,mark]=useState(copied),[profits,calc]=useState<(number|null)[]>([]);
  const d=row.document,c=d.course,f=c.facts,loc=c.location;
@@ -117,7 +118,7 @@ function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
    if(keys.some(k=>['gallery','cover','coverId','media'].includes(k)))return 1;
    if(keys.includes('facilities'))return 2;
    if(keys.some(k=>['packages','price','market','cost'].includes(k)))return 3;
-   if(keys.some(k=>['policies','policy','faq'].includes(k)))return 4;
+   if(keys.some(k=>['policies','policy','faq','commonExclusions','servicePolicy'].includes(k)))return 4;
    if(keys.some(k=>['placements','publication','salesStatus'].includes(k)))return 5;
    if(['translation','document','number','text','list','key'].includes(path))return issues[0]?.[0]??0;
    return 0;
@@ -158,7 +159,7 @@ function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
      set(next);mark(JSON.stringify(next)!==JSON.stringify(data));say(t('Đã lưu sản phẩm','저장되었습니다'));
      cache.setQueryData(['golf',data.id],data);
      void cache.invalidateQueries({queryKey:['catalog-inventory']});
-     if(!row.id)go(home+'/'+data.id,{replace:true,state:{tab}});
+     if(!row.id){newBackup.clear();go(home+'/'+data.id,{replace:true,state:{tab}});}
    }catch(e){
      if(e instanceof AdminError&&e.status===422&&e.fields.length)openIssue(e.fields[0].path);
      report(e);
@@ -178,17 +179,20 @@ function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
    }
  }
  function bi(label:string,value:Pair,long=false,required=false){
+   const path=value===d.name?'name':value===d.overview?'overview':value===f.terrain?'facts.terrain':value===loc.address?'location.address':
+     c.packages.some(p=>p.title===value)?'packages.'+c.packages.findIndex(p=>p.title===value)+'.title':
+     c.facilities.some(item=>item.title===value)?'facilities.'+c.facilities.findIndex(item=>item.title===value)+'.title':undefined;
    const Field=long?'textarea':'input';
    return <div className="ag-grid">{(['vi','ko'] as const).map(k=>{
      const invalid=required&&(checked||live)&&!value[k].trim();
-     return <label key={k}><span>{label} <i>{k.toUpperCase()}</i></span><Field value={value[k]} aria-invalid={invalid} onChange={e=>{
+     return <label key={k}><span>{label} <i>{k.toUpperCase()}</i></span><Field name={path&&path+'.'+k} value={value[k]} aria-invalid={invalid} onChange={e=>{
        value[k]=e.target.value;note()
      }}/>{invalid&&<em>{needed}</em>}</label>
    })}</div>
  }
  function amount(label:string,value:number|null,update:(v:number|null)=>void,max:number){
    const bad=value!==null&&(!Number.isInteger(value)||value<1||value>max)||label==='Par'&&!value&&(checked||live);
-   return <label>{label}<input type="number" min={1} max={max} value={value??''} aria-invalid={bad} onChange={e=>{update(e.target.value===''?null:Number(e.target.value));note()}}/>{bad&&<em>{t('Nhập số nguyên','정수 입력')} 1–{max}</em>}</label>
+   return <label>{label}<input name={label==='Par'?'facts.par':undefined} type="number" min={1} max={max} value={value??''} aria-invalid={bad} onChange={e=>{update(e.target.value===''?null:Number(e.target.value));note()}}/>{bad&&<em>{t('Nhập số nguyên','정수 입력')} 1–{max}</em>}</label>
  }
  function order<T>(array:T[],i:number,remove?:()=>void){
    function move(n:number){const [v]=array.splice(i,1);array.splice(i+n,0,v);note()}
@@ -206,7 +210,7 @@ function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
  const min=Math.min(...c.packages.filter(p=>p.active&&p.price.amount).map(p=>p.price.amount!));
  const info=t('Thông tin chung','기본 정보'),policy=t('Nội dung','내용');
  return <MediaScope.Provider value={{destination:d.destination,category:'golf',ids:d.gallery.map(x=>x.id)}}><div className="ag ag-editor">
- <ProductEditorHeader home={home} title={d.name[l]||d.name.vi||d.name.ko||t('Thêm sân Golf','골프장 추가')}
+ <ProductEditorHeader issues={checkPublication.loading?[]:invalid} openIssue={openIssue} home={home} title={d.name[l]||d.name.vi||d.name.ko||t('Thêm sân Golf','골프장 추가')}
     duplicate={row.id?home+'/new?copy='+row.id:undefined}
     draftValues={{document:row.document,productTier:row.productTier}} restoreDraft={raw=>{
       const values=JSON.parse(raw);
@@ -221,8 +225,8 @@ function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
  <fieldset disabled={busy}>
  {tab===0&&<div className="ag-overview"><TierPicker value={row.productTier} onChange={v=>{row.productTier=v;note()}}/>
  <div><section><h3><Flag/>{t('Hồ sơ sân Golf','골프장 정보')}</h3>{bi(t('Tên sân','골프장명'),d.name,false,true)}
- <div className="ag-grid"><label>{t('Điểm đến','지역')}<select aria-invalid={checked&&!d.destination} value={d.destination} onChange={e=>{d.destination=e.target.value;note()}}><option value="">{t('Chọn điểm đến','지역 선택')}</option><Destinations/></select>{checked&&!d.destination&&<em>{needed}</em>}</label>
- <div className="ag-grid"><label>{t('Số hố','홀 수')}<select aria-invalid={!f.holes&&(checked||live)} value={f.holes||''} onChange={e=>{f.holes=Number(e.target.value)||null;note()}}><option value="">—</option><option>9</option><option>18</option></select></label>
+ <div className="ag-grid"><label>{t('Điểm đến','지역')}<select name="destination" aria-invalid={checked&&!d.destination} value={d.destination} onChange={e=>{d.destination=e.target.value;note()}}><option value="">{t('Chọn điểm đến','지역 선택')}</option><Destinations/></select>{checked&&!d.destination&&<em>{needed}</em>}</label>
+ <div className="ag-grid"><label>{t('Số hố','홀 수')}<select name="facts.holes" aria-invalid={!f.holes&&(checked||live)} value={f.holes||''} onChange={e=>{f.holes=Number(e.target.value)||null;note()}}><option value="">—</option><option>9</option><option>18</option></select></label>
  {amount('Par',f.par,n=>f.par=n,200)}</div></div>
  {bi(t('Địa hình','지형'),f.terrain,false,true)}
  <div className="ag-grid">{amount(t('Chiều dài (m)','길이 (m)'),f.lengthMeters,n=>f.lengthMeters=n,50000)}{amount(t('Năm mở cửa','개장 연도'),f.openedYear,n=>f.openedYear=n,2200)}</div>

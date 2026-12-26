@@ -3,8 +3,10 @@ import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {ArrowLeft,AlertCircle,Ellipsis,Eye,Globe,Save} from 'lucide-react';
 import {useLocale} from '../../app/locale';
-import {ProductIdentity,WebsiteBadges,type RecordState,type Action} from './WebsiteControls';
+import {AdminError} from '../../api/client';
+import {focusPublicationField,publicationLabel,ProductIdentity,WebsiteBadges,type RecordState,type Action} from './WebsiteControls';
 import {EditorLifecycleActions} from './Lifecycle';
+import {Modal} from '../../ui/components';
 import {useSession} from '../../app/session';
 import './productEditorLayout.css';
 
@@ -26,6 +28,7 @@ type Props={
  back?:()=>void; listState?:unknown; preview?:string|(()=>void); save:()=>void;
  archive?:()=>void; duplicate?:string; saveDisabled?:boolean; publishDisabled?:boolean; inquiry?:boolean; displayOnly?:boolean;
  onAction?:(a:Action)=>void; extra?:ReactNode; notice?:ReactNode;
+ issues?:string[]; openIssue?:(key:string)=>void;
  draftValues?:unknown; restoreDraft?:(raw:string)=>void; saving?:boolean; saveError?:unknown;
 };
 function View({target,saved=false}:{target:Props['preview'];saved?:boolean}){
@@ -71,22 +74,45 @@ export function useUnsavedProductWarning(dirty:boolean){
   },[dirty]);
 }
 
-function useDraftStatus(props:Props){
+// A new product has no server revision. Keep the unfinished input in this tab
+// until creation is acknowledged, without issuing a second POST on reload.
+export function useNewProductBackup(home:string){
+ const {state}=useSession();
+ const copy=useCopySource();
+ const key=state.kind==='ready'&&!copy?JSON.stringify(['new-product-v1',state.identity.id,home]):'';
+ function clear(){
+   if(key)try{sessionStorage.removeItem(key)}catch{/* Storage may be unavailable. */}
+ }
+ return {key,clear};
+}
+export function useDraftStatus(props:Props){
  const {record,dirty,disabled,saveDisabled,saving,saveError,save}=props;
  const {t,locale}=useLocale();
  const {state}=useSession();
- const key=state.kind==='ready'&&record.id&&Number.isInteger(record.revision)&&props.draftValues
+ const fresh=useNewProductBackup(props.home);
+ const key=!props.draftValues?'':!record.id?fresh.key:state.kind==='ready'&&Number.isInteger(record.revision)
    ? JSON.stringify(['product-recovery-v1',state.identity.id,record.id,record.revision]):'';
  const snapshot=dirty&&key?JSON.stringify(props.draftValues):null;
  const [backup,setBackup]=useState<{key:string;raw:string}>();
  const [storageError,setStorageError]=useState(false);
+ const [conflict,setConflict]=useState<{key:string;raw:string}>();
+ const [viewConflict,setViewConflict]=useState(false);
  useLayoutEffect(()=>{
    if(!key)return;
    try{
+     setConflict(undefined);
+     setViewConflict(false);
+     if(record.id&&state.kind==='ready'){
+       const prefix=JSON.stringify(['product-recovery-v1',state.identity.id,record.id]).slice(0,-1)+',';
+       const older=Object.keys(sessionStorage).filter(k=>k.startsWith(prefix)&&k!==key)
+         .sort((a,b)=>Number(b.slice(prefix.length,-1))-Number(a.slice(prefix.length,-1)))[0];
+       const stale=older&&sessionStorage.getItem(older);
+       if(stale)setConflict({key:older,raw:JSON.stringify(JSON.parse(stale),null,2)});
+     }
      const raw=sessionStorage.getItem(key);
      setBackup(raw?{key,raw}:undefined);
    }catch{setStorageError(true)}
- },[key]);
+ },[key,record.id,state]);
  useEffect(()=>{
    if(!snapshot||!key)return;
    try{
@@ -118,20 +144,24 @@ function useDraftStatus(props:Props){
    const confirmed=wasSaving.current&&!saving&&!saveError;
    wasSaving.current=!!saving;
    if(confirmed&&record.id&&record.id===before.id&&(record.revision??0)>(before.revision??0)&&!dirty){
-     if(oldKey)try{sessionStorage.removeItem(oldKey)}catch{setStorageError(true)}
+     if(oldKey)try{
+       sessionStorage.removeItem(oldKey);
+       setConflict(value=>value?.key===oldKey?undefined:value);
+     }catch{setStorageError(true)}
      setLast({id:record.id,time:new Date()});
    }
  },[record,dirty,key,saving,saveError]);
  useEffect(()=>{
    if(!snapshot){attempted.current=null;return}
-   if(record.publication!=='draft'||disabled||saveDisabled||saving||saveError||snapshot===attempted.current)return;
+   if(!record.id||record.publication!=='draft'||disabled||saveDisabled||saving||saveError||snapshot===attempted.current)return;
    const timer=window.setTimeout(()=>{
      attempted.current=snapshot;
      latest.current();
    },1500);
    return ()=>window.clearTimeout(timer);
- },[key,record.publication,snapshot,disabled,saveDisabled,saving,saveError]);
+ },[key,record.id,record.publication,snapshot,disabled,saveDisabled,saving,saveError]);
  const status=saving?t('Đang lưu…','저장 중…'):dirty&&saveError?t('Lỗi lưu','저장 실패'):
+   dirty&&!record.id&&key&&!storageError?t('Đã lưu tạm trong tab','탭에 임시 저장됨'):
    dirty?t('Chưa lưu','저장 전'):last&&last.id===record.id?t('Đã lưu','저장됨'):props.notice;
  if(backup&&backup.key===key&&!dirty&&props.restoreDraft)return <>
    <button type="button" disabled={disabled} onClick={()=>{
@@ -141,10 +171,24 @@ function useDraftStatus(props:Props){
      try{sessionStorage.removeItem(key);setBackup(undefined)}catch{setStorageError(true)}
    }}>{t('Bỏ bản tạm','임시본 삭제')}</button>
  </>;
- return <>{status}{storageError&&dirty&&t(' · Không thể sao lưu trong tab',' · 탭 백업 불가')}{last&&last.id===record.id&&<> · {last.time.toLocaleTimeString(locale)}</>}</>;
+ return <>{status}{conflict&&<>
+   <button type="button" onClick={()=>setViewConflict(!viewConflict)}>{t('Xem bản xung đột','충돌한 변경 보기')}</button>
+   {viewConflict&&<Modal title={t('Bản xung đột','충돌한 변경')} close={()=>setViewConflict(false)}
+     description={t('Phiên bản đã thay đổi. Sao chép nội dung cần giữ trước khi bỏ bản tạm.','버전이 변경되었습니다. 임시본을 삭제하기 전에 필요한 내용을 복사하세요.')}>
+     <textarea rows={14} style={{width:'100%'}} readOnly aria-label={t('Thay đổi chưa lưu','저장하지 않은 변경')} value={conflict.raw}/>
+     <button type="button" onClick={()=>{
+       if(!confirm(t('Bỏ bản tạm cũ?','이전 임시본을 삭제할까요?')))return;
+       try{sessionStorage.removeItem(conflict.key);setConflict(undefined)}catch{setStorageError(true)}
+     }}>{t('Bỏ bản tạm cũ','이전 임시본 삭제')}</button>
+   </Modal>}
+ </>}{storageError&&dirty&&t(' · Không thể sao lưu trong tab',' · 탭 백업 불가')}{last&&last.id===record.id&&<> · {last.time.toLocaleTimeString(locale)}</>}</>;
 }
 export function ProductEditorHeader(props:Props){
  const status=useDraftStatus(props);
+ const pendingIssue=useRef<string>();
+ const [showIssues,setShowIssues]=useState(false);
+ const issues=[...new Set([...(props.issues??[]),...(props.saveError instanceof AdminError?
+   props.saveError.fields.map(field=>field.path):[])])];
  const {t,locale}=useLocale(),ref=useRef<HTMLElement>(null);
  const {record,title,home,dirty,disabled,preview,back,save,onAction,inquiry,displayOnly}=props;
  const published=record.publication==='published',archived=record.publication==='archived';
@@ -162,6 +206,26 @@ export function ProductEditorHeader(props:Props){
    <h1 title={title}>{title}</h1><div><ProductIdentity record={record}/><ProductTierBadge tier={record.productTier} locale={locale}/><WebsiteBadges record={record}/></div>
   </div>
   <div className="pe-actions">
+   {!!issues.length&&<>
+    <button type="button" disabled={disabled} onClick={()=>setShowIssues(true)}>
+     <AlertCircle size={15}/>{t('Cần bổ sung','확인 필요')} ({issues.length})
+    </button>
+    {showIssues&&<Modal title={t('Cần bổ sung','확인 필요')} close={()=>setShowIssues(false)}
+      restoreFocus={()=>{
+        const key=pendingIssue.current;
+        pendingIssue.current=undefined;
+        if(!key)return false;
+        props.openIssue?.(key);
+        focusPublicationField(key);
+        return true;
+      }}
+      description={t('Chọn một mục để sửa.','수정할 항목을 선택하세요.')}>
+      <div className="stack">{issues.map(key=><button key={key} type="button" onClick={()=>{
+        pendingIssue.current=key;
+        setShowIssues(false);
+      }}>{t(...publicationLabel(key))}</button>)}</div>
+    </Modal>}
+   </>}
    {href?<a href={href} target="_blank" rel="noopener noreferrer"><Eye size={15}/>{t('Xem sản phẩm','상품 보기')}</a>:<View target={preview}/>}
    <button type="button" disabled={archived||disabled||props.saveDisabled} onClick={save}><Save size={15}/>{!record.id||record.publication==='draft'?t('Lưu nháp','초안 저장'):t('Lưu thay đổi','변경 저장')}</button>
    {!published&&!archived&&onAction&&<button type="button" className="pe-primary" disabled={disabled||props.publishDisabled} onClick={()=>onAction('publish')}><Globe size={15}/>

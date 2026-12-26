@@ -7,7 +7,7 @@ import {TourContentGroups} from './TourContentGroups';
 import type {CatalogContent} from './drafts';
 import {Modal} from '../../ui/components';
 import {Pencil,Calculator,GripVertical,Copy,Trash2,ChevronDown,ArrowUp,ArrowDown,Star,Expand,Plus,CheckCircle2,AlertCircle} from 'lucide-react';
-import {BilingualFields,ProductEditorHeader,ProductEditorNavigation,copyDocument,useCopySource} from './ProductEditorLayout';
+import {BilingualFields,useNewProductBackup,ProductEditorHeader,ProductEditorNavigation,copyDocument,useCopySource} from './ProductEditorLayout';
 import {useLocation as useGridLocation} from 'react-router-dom';
 import {WebsiteChannels,PublicationChecklist,usePublicationCheck} from './WebsiteControls';
 import {ActivityPhotos,ActivityActions,ActivityToggle,useActivityPanels} from './itinerary/ActivityControls';
@@ -66,6 +66,7 @@ export function HoneymoonEditor({id}:{id?:string}){
  const {api}=useSession(),{t,locale}=useLocale(),nav=useNavigate(),dest=useCatalogDestinations(),choices:Data=useChoices(),client=useQueryClient();
  const gridLocation=useGridLocation();
  const [record,setRecord]=useState<Data>(fresh),[tab,change]=useState<number>(gridLocation.state?.tab===5?0:gridLocation.state?.tab??8),[busy,lock]=useState(false),[dirty,edit]=useState(false),[error,report]=useState<unknown>(),[issue,mark]=useState(''),[notice,tell]=useState('');
+  const newBackup=useNewProductBackup(home);
  const copy=useCopySource(id),source=id||copy;
  const query=useQuery({queryKey:['honeymoon',source],enabled:!!source,refetchOnWindowFocus:false,queryFn:({signal})=>api.get<Data>(root+'/'+source,'honeymoon',signal)});
  useEffect(()=>{
@@ -275,7 +276,7 @@ export function HoneymoonEditor({id}:{id?:string}){
      const {data}=await api.write<Data>(root,'honeymoon',{...record,document:documentForApi,publication,salesStatus});
      client.setQueryData(['honeymoon',data.id],data);void client.invalidateQueries({queryKey:['honeymoon'],exact:true});
      void client.invalidateQueries({queryKey:['catalog-inventory']});
-     setRecord(data);edit(false);tell(t('Đã lưu','저장됨'));if(!id)nav(home+'/'+data.id,{replace:true});
+     setRecord(data);edit(false);tell(t('Đã lưu','저장됨'));if(!id){newBackup.clear();nav(home+'/'+data.id,{replace:true});}
    }catch(e){
      if(e instanceof RangeError){tell(t('Nội dung quá dài. Rút gọn mô tả hoặc giảm số ảnh trong album.','내용이 너무 깁니다. 설명이나 앨범 사진 수를 줄여 주세요.'));return}
      report(e);if(e instanceof AdminError&&e.fields.length){
@@ -361,7 +362,7 @@ export function HoneymoonEditor({id}:{id?:string}){
  const completion=Math.round(100*steps.filter(i=>!warnings.includes(i)).length/steps.length);
 
  return <MediaScope.Provider value={{destination:d.destination,category:'honeymoon',ids:d.gallery.map((x:Data)=>x.id)}}><div className="daily-admin hm-admin">
- <ProductEditorHeader draftValues={record.legacy?undefined:{document:record.document,productTier:record.productTier}} restoreDraft={raw=>{
+ <ProductEditorHeader issues={invalid} openIssue={openIssue} draftValues={record.legacy?undefined:{document:record.document,productTier:record.productTier}} restoreDraft={raw=>{
       const values=JSON.parse(raw);
       setRecord({...record,document:values.document,productTier:values.productTier});edit(true)
     }} saving={busy} saveError={error}

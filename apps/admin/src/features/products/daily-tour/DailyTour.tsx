@@ -1,5 +1,5 @@
 import {TierPicker} from '../TierPicker';
-import {BilingualFields,ProductEditorHeader,ProductEditorNavigation} from '../ProductEditorLayout';
+import {BilingualFields,useNewProductBackup,ProductEditorHeader,ProductEditorNavigation} from '../ProductEditorLayout';
 import {useLocation as useGridLocation} from 'react-router-dom';
 import {WebsiteChannels,PublicationChecklist,usePublicationCheck} from '../WebsiteControls';
 import {ActivityPhotos,ActivityActions,ActivityToggle,useActivityPanels} from '../itinerary/ActivityControls';
@@ -107,6 +107,7 @@ export function DailyTourEditor({id}:{id?:string}){
   const {api}=useSession(),{locale,t}=useLocale(),navigate=useNavigate(),destinations=useCatalogDestinations(),client=useQueryClient(),labels=useLabels();
   const [params]=useSearchParams(),copy=!id?params.get('copy'):null,source=id||copy;
  const gridLocation=useGridLocation();
+  const newBackup=useNewProductBackup(home);
   const [record,setRecord]=useState<Data>(fresh),[baseline,setBaseline]=useState<Data>(fresh),[tab,setTab]=useState<number>(gridLocation.state?.tab??0),[busy,setBusy]=useState(false),[error,setError]=useState<unknown>(),[issues,setIssues]=useState<string[]>([]);
   const [notice,setNotice]=useState('');
   const panels=useActivityPanels();
@@ -175,7 +176,7 @@ export function DailyTourEditor({id}:{id?:string}){
     const earlier=row?.[2]==='time'&&!!limits?.startError;
     const reversed=row?row[2]==='endTime'&&!!limits?.endError:type==='time'&&path.endsWith('.endTime')&&!!value&&!!tour.startTime&&value<=tour.startTime;
     const invalid=earlier||reversed||fieldError(path)||(type==='number'&&value!=null&&(value<0||!Number.isInteger(value)));
-    return <label className={invalid?'invalid':''} key={path}>{label}{options?<select aria-invalid={invalid} value={value??''} onChange={e=>set(path,e.target.value)}>{options.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>:
+    return <label data-field={path} className={invalid?'invalid':''} key={path}>{label}{options?<select aria-invalid={invalid} value={value??''} onChange={e=>set(path,e.target.value)}>{options.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>:
       type==='time'?<TimePicker locale={locale} allowed={row?.[2]==="time"?limits?.startAllowed:limits?.endAllowed} aria-invalid={invalid} value={value??''} onValueChange={time=>set(path,time)}/>:
       type==='checkbox'?<input type="checkbox" checked={!!value} onChange={e=>set(path,e.target.checked)}/>:
       type==='textarea'?<textarea aria-invalid={invalid} value={value??''} onChange={e=>set(path,e.target.value)} rows={3}/>:
@@ -288,7 +289,7 @@ export function DailyTourEditor({id}:{id?:string}){
       setBaseline(data);
       setRecord(partial&&id?mergeTab({...record,revision:data.revision},data,tab):data);
       setNotice(t('Đã lưu','저장 완료')+' · '+(partial&&id?tabs[tab]:data.document.name[locale]));
-      if(!id)navigate(home+'/'+data.id,{replace:true});
+      if(!id){newBackup.clear();navigate(home+'/'+data.id,{replace:true});}
     }catch(e){
       setError(e);
       if(e instanceof AdminError&&e.fields.length){
@@ -307,7 +308,7 @@ export function DailyTourEditor({id}:{id?:string}){
     </div><span className={'da-pill '+record.publication}>{labels[record.publication]}</span>
   </div>;
   return <MediaScope.Provider value={{destination:doc.destination,category:'daily-tours',ids:doc.gallery.map((x:Data)=>x.id)}}><div className="daily-admin">
-    <ProductEditorHeader draftValues={{document:record.document,productTier:record.productTier}} restoreDraft={raw=>{
+    <ProductEditorHeader issues={checkPublication.loading?[]:invalid} openIssue={key=>setTab(issueTab(key))} draftValues={{document:record.document,productTier:record.productTier}} restoreDraft={raw=>{
       const values=JSON.parse(raw);
       setRecord({...record,document:values.document,productTier:values.productTier})
     }} saving={busy} saveError={error}

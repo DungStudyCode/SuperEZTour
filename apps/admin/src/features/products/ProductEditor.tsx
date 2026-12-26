@@ -346,10 +346,12 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     fields={fields} additionalDestinations={additionalDestinations} styles={tourStyles} contentItems={content} placements={placements}
     publication={record?.publication??'draft'} salesStatus={record?.salesStatus} open={setSection}/>;
   function openWebsiteIssue(key:string){
-    if(['cover','cover-alt','media'].includes(key))setSection('media');
-    else if(key==='pricing'&&marketSale)setSection('finance');
+    if(['cover','cover-alt','media'].includes(key)||key.startsWith('gallery'))setSection('media');
+    else if(['pricing.minGuests','pricing.maxGuests'].includes(key))setSection('classification');
+    else if(key.startsWith('pricing.')||key==='marketSale')setSection('finance');
+    else if(key==='destination'||key.startsWith('duration')||key==='slug')setSection('classification');
+    else if(key==='pricing'&&(tour||marketSale))setSection('finance');
     else if(key.startsWith('itinerary')&&timed)setSection('program');
-    else if(key==='duration')setSection('classification');
     else setSection('intro');
   }
   const readinessInput={
@@ -366,9 +368,19 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     ['policy','Chính sách & FAQ','정책 및 FAQ'],['website','Hiển thị website','웹사이트 표시'],
   ] as const;
   const sections=allSections.filter(([key])=>key==='serviceDetails'?!tour:tour||key==='program'&&timed||key==='finance'&&marketSale||!['program','finance'].includes(key));
+  const durationIssue=tour?validateDurationInputs(fields.serviceFormat,fields.durationMinutes,fields.durationNights).field:undefined;
+  const guestIssue=tour?validateGuestRange(pricing.minGuests,pricing.maxGuests).field:undefined;
   const activeSection=sections.find(([id])=>id===section);
   return <MediaScope.Provider value={{destination:fields.destination,category:category,ids:[...gallery,...videos].map(x=>x.assetId||x.url.match(/[a-f0-9]{64}/)?.[0]||'')}}><div className={css.tourWorkspace}>
-    <ProductEditorHeader draftValues={{fields,marketSale,content,itinerary,pricing,coverChoice,albumOrder,gallery,videos,placements,tourStyles,additionalDestinations}} restoreDraft={raw=>{
+    <ProductEditorHeader openIssue={openWebsiteIssue}
+      issues={[...(!fields.nameKo.trim()||!fields.nameVi.trim()?['name']:[]),
+        ...(!fields.summaryKo.trim()||!fields.summaryVi.trim()?['summary']:[]),
+        ...(!fields.overviewKo.trim()||!fields.overviewVi.trim()?['overview']:[]),
+        ...(!fields.destination?['destination']:[]),
+        ...(durationIssue?[durationIssue]:[]),...(guestIssue?['pricing.'+guestIssue]:[]),
+        ...itineraryIssues.map(field=>field.path),...Object.keys(introIssues??{}),
+        ...(!overviewCover?['cover']:[]),...(!dirty?websiteStatus.data?.issues??[]:[])]}
+      draftValues={{fields,marketSale,content,itinerary,pricing,coverChoice,albumOrder,gallery,videos,placements,tourStyles,additionalDestinations}} restoreDraft={raw=>{
       const values=JSON.parse(raw);
       setFields(values.fields);
       setMarketSale(values.marketSale);

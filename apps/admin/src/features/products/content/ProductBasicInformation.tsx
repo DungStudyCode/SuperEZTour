@@ -56,6 +56,7 @@ export function ProductBasicInformation({
         <input
           type="text"
           className={css.textInput}
+          name={isKo?'name.ko':'name.vi'}
           maxLength={config.nameMax}
           disabled={locked}
           placeholder={isKo ? config.namePlaceholderKo : config.namePlaceholderVi}
