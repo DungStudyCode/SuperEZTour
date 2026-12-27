@@ -469,9 +469,16 @@
   .header-lang-switch { padding-inline-end: 1px; }
 }
 @media (max-width: 360px) {
+  /* PQ06-02: Zero logo/icon overlap on 320px–360px phones while keeping ALL 4 actions clickable */
+  .site-header .header-main-container { padding-inline: 8px; column-gap: 4px; }
   .site-header .se-brand-logo--navbar { gap: 3px; }
-  .site-header .se-brand-logo__mascot { height: 24px; }
-  .site-header .se-brand-logo__wordmark { font-size: .69rem; }
+  .site-header .se-brand-logo__mascot { height: 22px; }
+  .site-header .se-brand-logo__wordmark { font-size: .65rem; letter-spacing: 0.01em; }
+  .site-header .header-actions { gap: 0; }
+  .site-header .header-utility-trigger { min-width: 36px; width: 36px; padding-inline: 0; }
+  .site-header .header-lang-switch .header-utility-trigger { width: auto; min-width: 44px; padding-inline: 4px; gap: 2px; font-size: .78rem; }
+  .site-header .header-lang-switch { padding-inline-end: 2px; }
+  .site-header .mobile-hamburger-btn { width: 36px; min-width: 36px; padding-inline: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .site-header :is(.nav-link, .header-utility-trigger, .nav-chevron, .mobile-hamburger-btn) { transition: none; }

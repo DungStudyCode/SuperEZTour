@@ -777,6 +777,7 @@
   }
 
   /* PQ04-13: Subtle mobile-only opening identity crest (fades out cleanly before final PHU QUOC wordmark) */
+  /* PQ06-06: Enhanced subtle contrast for SC01 white typography over bright sky (no full-image dark overlay) */
   .pq-li__mobile-crest {
     position: absolute;
     top: calc(74px + env(safe-area-inset-top, 0px));
@@ -789,15 +790,17 @@
     gap: 0.18rem;
     pointer-events: none;
     text-align: center;
-    text-shadow: 0 2px 16px rgba(6, 30, 44, 0.56);
+    text-shadow:
+      0 2px 12px rgba(6, 30, 44, 0.72),
+      0 6px 28px rgba(6, 30, 44, 0.48);
   }
 
   .pq-li__mobile-crest-kicker {
-    font-size: 0.66rem;
+    font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.28em;
     text-indent: 0.28em;
-    color: rgba(255, 249, 236, 0.94);
+    color: #fffdf8;
     text-transform: uppercase;
   }
 

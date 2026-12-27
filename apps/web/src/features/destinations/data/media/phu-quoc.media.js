@@ -1119,6 +1119,25 @@ export const PHU_QUOC_MEDIA_REGISTRY = createDestinationMediaRegistry({
       },
       aiArtwork: false,
     },
+    'north-safari-flamingo-mob': {
+      filename: 'phu-quoc-north-safari-flamingo-mob.webp',
+      variants: { 768: 'phu-quoc-north-safari-flamingo-mob-768w.webp' },
+      width: 1080,
+      height: 1080,
+      category: 'north',
+      alt: {
+        ko: '노을빛 물가에 모인 홍학 무리 근접 사진 (종 참고 사진)',
+        vi: 'Cận cảnh đàn hồng hạc dưới ánh nắng chiều bên mặt nước tự nhiên (ảnh tham khảo loài)',
+      },
+      defaultPosition: '50% 38%',
+      credit: {
+        author: 'Wikimedia Commons contributor',
+        license: 'CC0',
+        source: 'Wikimedia Commons · Flamingo close-up.jpg',
+        isAiReconstructed: false,
+      },
+      aiArtwork: false,
+    },
     'north-gw-canal-real': {
       filename: 'phu-quoc-north-gw-canal-real.webp',
       variants: {

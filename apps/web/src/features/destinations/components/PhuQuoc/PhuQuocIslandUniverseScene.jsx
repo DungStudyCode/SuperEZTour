@@ -303,10 +303,14 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
 
   const handleReturnToMap = useCallback(() => {
     clearTimer();
-    lastAppliedHashRef.current = '#island-wonders';
-    if (typeof window !== 'undefined' && window.location.hash !== '#island-wonders') {
-      // replaceState clears #hon-thom without triggering DestinationHeader's hash scroll-to-0% reset
-      window.history.replaceState(null, '', `${location.pathname}${location.search}#island-wonders`);
+    lastAppliedHashRef.current = '';
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('superez:cancel-anchor-settle'));
+      if (window.location.hash) {
+        // PQ06-01: Clear world hash completely on return to map so subsequent Back #2 from Services/PDP
+        // restores the exact SC06 scrollAnchor instead of getting trapped at #island-wonders!
+        window.history.replaceState(null, '', `${location.pathname}${location.search}`);
+      }
     }
     const instant = Boolean(reducedMotion);
     const nextToken = transitionTokenRef.current + 1;
@@ -357,6 +361,9 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
 
   const handleExitToGateway = useCallback(() => {
     clearTimer();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('superez:cancel-anchor-settle'));
+    }
     setHasInteracted(true);
     writePhuQuocSession({
       visitedIds: state.visitedIds,

@@ -315,8 +315,8 @@
   text-indent: 0.14em;
   color: #ffffff;
   text-shadow:
-    0 6px 32px rgba(8, 38, 60, 0.42),
-    0 2px 12px rgba(8, 92, 108, 0.28);
+    0 4px 18px rgba(4, 24, 38, 0.68),
+    0 2px 6px rgba(4, 24, 38, 0.45);
 }
 
 .pq-blue__surface-lead {
@@ -327,8 +327,8 @@
   font-weight: 600;
   line-height: 1.54;
   text-shadow:
-    0 2px 16px rgba(5, 28, 46, 0.72),
-    0 1px 4px rgba(5, 28, 46, 0.55);
+    0 2px 14px rgba(3, 20, 34, 0.88),
+    0 1px 4px rgba(3, 20, 34, 0.72);
   text-wrap: balance;
 }
 
@@ -341,7 +341,9 @@
   font-size: clamp(0.78rem, 0.94vw, 0.88rem);
   font-weight: 600;
   letter-spacing: 0.04em;
-  text-shadow: 0 2px 12px rgba(6, 28, 44, 0.58);
+  text-shadow:
+    0 2px 12px rgba(4, 22, 36, 0.86),
+    0 1px 3px rgba(4, 22, 36, 0.7);
 }
 
 .pq-blue__dive-line {

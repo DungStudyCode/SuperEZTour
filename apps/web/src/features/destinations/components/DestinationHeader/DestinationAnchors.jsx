@@ -50,6 +50,32 @@ function getSectionAnchorElement(sectionId) {
   return el;
 }
 
+const PHU_QUOC_WORLD_HASHES = new Set([
+  'north-island',
+  'west-coast',
+  'east-island',
+  'south-island',
+  'hon-thom',
+  'three-islands',
+  'island-taste',
+]);
+
+function hasPhuQuocSavedMobileAnchor() {
+  if (typeof window === 'undefined' || window.innerWidth > 767) return false;
+  if (window.location.pathname !== '/destinations/phu-quoc') return false;
+  try {
+    const raw = window.sessionStorage.getItem('superez_pq_discovery_v1');
+    if (!raw) return false;
+    const saved = JSON.parse(raw);
+    return Boolean(
+      (saved?.scrollAnchor && typeof saved.scrollAnchor.scrollY === 'number' && saved.scrollAnchor.scrollY > 40) ||
+      (typeof saved?.lastScrollY === 'number' && saved.lastScrollY > 40)
+    );
+  } catch {
+    return false;
+  }
+}
+
 export default function DestinationAnchors() {
   const location = useLocation();
   const settleTimersRef = useRef([]);
@@ -79,9 +105,11 @@ export default function DestinationAnchors() {
     };
     window.addEventListener('wheel', onUserScrollIntent, { passive: true });
     window.addEventListener('touchstart', onUserScrollIntent, { passive: true });
+    window.addEventListener('superez:cancel-anchor-settle', onUserScrollIntent);
     return () => {
       window.removeEventListener('wheel', onUserScrollIntent);
       window.removeEventListener('touchstart', onUserScrollIntent);
+      window.removeEventListener('superez:cancel-anchor-settle', onUserScrollIntent);
     };
   }, [clearSettleTimers]);
 
@@ -225,9 +253,14 @@ export default function DestinationAnchors() {
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
 
-    const applyLocationHash = () => {
+    const applyLocationHash = (event) => {
       const rawHash = readSectionHash();
+      clearSettleTimers();
       if (!rawHash) {
+        // PQ06-01: Do not yank back to top on Phu Quoc Mobile when restoring a saved SC06/SC07 scrollAnchor
+        if (event?.type === 'popstate' && hasPhuQuocSavedMobileAnchor()) {
+          return;
+        }
         const reducedMotion = isReducedMotionPreferred();
         const lenis = getLenis();
         if (lenis && typeof lenis.scrollTo === 'function') {
@@ -238,6 +271,19 @@ export default function DestinationAnchors() {
         } else {
           window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
         }
+        return;
+      }
+
+      // PQ06-01: Phu Quoc world overlays manage their own Map Hold scroll; reveal SC05 without locking outer scroll
+      if (
+        window.location.pathname === '/destinations/phu-quoc' &&
+        PHU_QUOC_WORLD_HASHES.has(rawHash)
+      ) {
+        window.dispatchEvent(
+          new CustomEvent('superez:reveal-destination-sections', {
+            detail: { targetId: 'island-wonders' },
+          })
+        );
         return;
       }
 
@@ -254,16 +300,27 @@ export default function DestinationAnchors() {
     const initialHash = readSectionHash();
     let initialTimer = null;
     if (initialHash) {
-      initialTimer = window.setTimeout(() => {
-        const matched = scrollToSection(initialHash, { immediate: true });
-        if (!matched) {
-          window.history.replaceState(
-            window.history.state,
-            '',
-            `${window.location.pathname}${window.location.search}`
-          );
-        }
-      }, 180);
+      if (
+        window.location.pathname === '/destinations/phu-quoc' &&
+        PHU_QUOC_WORLD_HASHES.has(initialHash)
+      ) {
+        window.dispatchEvent(
+          new CustomEvent('superez:reveal-destination-sections', {
+            detail: { targetId: 'island-wonders' },
+          })
+        );
+      } else {
+        initialTimer = window.setTimeout(() => {
+          const matched = scrollToSection(initialHash, { immediate: true });
+          if (!matched) {
+            window.history.replaceState(
+              window.history.state,
+              '',
+              `${window.location.pathname}${window.location.search}`
+            );
+          }
+        }, 180);
+      }
     }
 
     window.addEventListener('popstate', applyLocationHash);
@@ -276,7 +333,7 @@ export default function DestinationAnchors() {
       window.removeEventListener('popstate', applyLocationHash);
       window.removeEventListener('hashchange', applyLocationHash);
     };
-  }, [location.pathname, location.hash, scrollToSection]);
+  }, [location.pathname, location.hash, scrollToSection, clearSettleTimers]);
 
   return null;
 }

@@ -116,13 +116,22 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       window.history.scrollRestoration = 'manual';
     }
 
-    const hasHash = Boolean(window.location.hash && window.location.hash !== '#hero');
     const saved = readPhuQuocSession();
     const anchor = saved.scrollAnchor;
+    const rawHash = window.location.hash;
+    // PQ06-01: Ignore stale #island-wonders hash when returning to a saved SC06/SC07 scrollAnchor
+    const isStaleMapHash =
+      rawHash === '#island-wonders' &&
+      anchor &&
+      (anchor.sceneId === 'commerce-gateway' || anchor.sceneId === 'final-cta');
+    if (isStaleMapHash) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    }
+    const hasRealHash = Boolean(rawHash && rawHash !== '#hero' && !isStaleMapHash);
     const hasSavedPos =
       (anchor && typeof anchor.scrollY === 'number' && anchor.scrollY > 40) ||
       (typeof saved.lastScrollY === 'number' && saved.lastScrollY > 40);
-    const shouldRestore = !hasHash && !saved.returningFromWorld && hasSavedPos;
+    const shouldRestore = !hasRealHash && !saved.returningFromWorld && hasSavedPos;
 
     let restoring = shouldRestore;
     let settleGuardUntil = shouldRestore ? Date.now() + 2600 : 0;
@@ -149,6 +158,7 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
     };
 
     if (shouldRestore) {
+      window.dispatchEvent(new CustomEvent('superez:cancel-anchor-settle'));
       const targetScene =
         anchor?.sceneId && anchor.sceneId !== 'hero'
           ? anchor.sceneId
@@ -226,6 +236,18 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         }
       };
 
+      // PQ06-01: Cancel restoration immediately if guest actively scrolls or touches
+      const cancelOnUserIntent = () => {
+        if (!done) {
+          done = true;
+          restoring = false;
+          settleGuardUntil = 0;
+          if (timerId !== null) window.clearTimeout(timerId);
+          if (ro) ro.disconnect();
+          window.removeEventListener('superez:scene-mounted', onSceneMounted);
+        }
+      };
+
       const ro =
         typeof ResizeObserver !== 'undefined'
           ? new ResizeObserver(() => {
@@ -237,6 +259,8 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
           : null;
       if (ro && document.body) ro.observe(document.body);
       window.addEventListener('superez:scene-mounted', onSceneMounted);
+      window.addEventListener('wheel', cancelOnUserIntent, { passive: true, once: true });
+      window.addEventListener('touchstart', cancelOnUserIntent, { passive: true, once: true });
       timerId = window.setTimeout(applyScroll, 80);
 
       restoreCleanup = () => {
@@ -245,6 +269,8 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         if (timerId !== null) window.clearTimeout(timerId);
         if (ro) ro.disconnect();
         window.removeEventListener('superez:scene-mounted', onSceneMounted);
+        window.removeEventListener('wheel', cancelOnUserIntent);
+        window.removeEventListener('touchstart', cancelOnUserIntent);
       };
     }
 
@@ -390,7 +416,7 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       <ViewportSceneController
         id="island-wonders"
         minHeight="120vh"
-        mobileMinHeight="280svh"
+        mobileMinHeight="420svh"
         reducedMotionMinHeight="100vh"
         background="#062840"
         tone="dark"
@@ -412,7 +438,7 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       <ViewportSceneController
         id="commerce-gateway"
         minHeight="95vh"
-        mobileMinHeight="85vh"
+        mobileMinHeight="190svh"
         reducedMotionMinHeight="75vh"
         background="#F5EFE1"
         tone="light"
@@ -431,7 +457,7 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       <ViewportSceneController
         id="final-cta"
         minHeight="100vh"
-        mobileMinHeight="85vh"
+        mobileMinHeight="200svh"
         reducedMotionMinHeight="80vh"
         background="#051122"
         tone="dark"

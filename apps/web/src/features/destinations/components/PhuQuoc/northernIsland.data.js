@@ -24,6 +24,7 @@ export const NORTHERN_ISLAND_MEDIA_KEYS = Object.freeze({
   safariZebra: 'north-safari-zebra-real',
   safariLion: 'north-safari-lion-real',
   safariFlamingo: 'north-safari-flamingo-real',
+  safariFlamingoMob: 'north-safari-flamingo-mob',
   safariElephant: 'north-safari-elephant-real',
   vwGateway: 'north-vw-overview-real',
   vwAdventure: 'north-vinwonders',
@@ -248,7 +249,9 @@ export const NORTHERN_ISLAND_SAFARI_ANIMALS = Object.freeze([
   {
     id: 'flamingo',
     mediaKey: NORTHERN_ISLAND_MEDIA_KEYS.safariFlamingo,
+    mobileMediaKey: NORTHERN_ISLAND_MEDIA_KEYS.safariFlamingoMob,
     objectPosition: '50% 56%',
+    mobileObjectPosition: '50% 38%',
     cameraMotion: { scale: 1.04, x: 0, y: 6 },
     ko: {
       label: '홍학',

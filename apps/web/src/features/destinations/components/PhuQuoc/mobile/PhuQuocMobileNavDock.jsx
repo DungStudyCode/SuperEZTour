@@ -41,6 +41,7 @@ export default function PhuQuocMobileNavDock({ onOpenConsultModal }) {
   const [progress, setProgress] = useState(0);
   const [worldOpen, setWorldOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [scrollDirHidden, setScrollDirHidden] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -65,10 +66,25 @@ export default function PhuQuocMobileNavDock({ onOpenConsultModal }) {
   useEffect(() => {
     if (!isMobile || typeof window === 'undefined') return undefined;
     let rafId = null;
+    let lastY = Math.max(0, window.scrollY || 0);
+    let accum = 0;
     const update = () => {
       rafId = null;
       const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       const y = Math.max(0, window.scrollY || 0);
+      const dy = y - lastY;
+      lastY = y;
+      // PQ06-04: Adaptive dock auto-hide when scrolling down to read (prevents covering postcards/climate/content).
+      // Smoothly reappears on deliberate upward scroll (>= 10px) or near bottom, zero flicker.
+      if (Math.abs(dy) > 1) {
+        if ((dy > 0 && accum < 0) || (dy < 0 && accum > 0)) accum = 0;
+        accum += dy;
+        if (accum > 28 && y > 180) {
+          setScrollDirHidden(true);
+        } else if (accum < -16 || y < 120) {
+          setScrollDirHidden(false);
+        }
+      }
       setProgress(Math.min(1, y / docH));
       setWorldOpen(
         Boolean(
@@ -113,7 +129,8 @@ export default function PhuQuocMobileNavDock({ onOpenConsultModal }) {
   if (!isMobile) return null;
 
   const activeChapter = PQ_CHAPTERS.find((c) => c.id === activeId) || PQ_CHAPTERS[0];
-  const isHidden = activeId === 'hero' || activeId === 'final-cta' || worldOpen;
+  const isHidden =
+    activeId === 'hero' || activeId === 'final-cta' || worldOpen || (scrollDirHidden && !sheetOpen);
 
   const jumpTo = (id) => {
     setSheetOpen(false);

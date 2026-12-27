@@ -287,6 +287,17 @@ const NorthernIslandWorld = ({
   const copy = NORTHERN_ISLAND_COPY[locale] || NORTHERN_ISLAND_COPY.ko;
   const { reducedMotion, tier, maxDpr } = useRenderingTier();
   const isCompact = tier === 'LITE';
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 767 : false
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsMobileViewport(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
 
   const stageRootRef = useRef(null);
   const scrollRef = useRef(null);
@@ -634,9 +645,9 @@ const NorthernIslandWorld = ({
   const activeAnimal =
     NORTHERN_ISLAND_SAFARI_ANIMALS.find((a) => a.id === activeAnimalId) ||
     NORTHERN_ISLAND_SAFARI_ANIMALS[0];
-  // PQ04-03: Photo ALWAYS matches selected animal tab from frame 0 (never show rhino behind giraffe!)
-  const safariBgKey = activeAnimal.mediaKey;
-  const safariBgPos = activeAnimal.objectPosition;
+  // PQ04-03 + PQ06-05: Photo ALWAYS matches selected animal tab from frame 0; use clean mobile portrait variant on <=767px regardless of GPU tier
+  const safariBgKey = isMobileViewport && activeAnimal.mobileMediaKey ? activeAnimal.mobileMediaKey : activeAnimal.mediaKey;
+  const safariBgPos = isMobileViewport && activeAnimal.mobileObjectPosition ? activeAnimal.mobileObjectPosition : activeAnimal.objectPosition;
   const gateOpen = safariAnimalLocked ? 1 : safariGateOpen;
 
   const effectiveWonderIdx = wonderIdx;
