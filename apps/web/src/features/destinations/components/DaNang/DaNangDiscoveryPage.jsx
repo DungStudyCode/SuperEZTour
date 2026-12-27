@@ -93,7 +93,10 @@ const DaNangDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       {/* Dedicated Mobile SC02-SC07 Experience (<= 767px / phone landscape) — ZERO double-mount */}
       {isDaNangMobile ? (
         <Suspense fallback={<div style={{ minHeight: '60vh', background: '#061426' }} />}>
-          <DaNangMobileDiscovery destination={destination} />
+          <DaNangMobileDiscovery
+            destination={destination}
+            onOpenConsultModal={onOpenConsultModal}
+          />
         </Suspense>
       ) : (
         <>

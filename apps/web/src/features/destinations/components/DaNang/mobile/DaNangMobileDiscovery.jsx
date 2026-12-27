@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import ErrorBoundary from '../../../../../components/common/ErrorBoundary/ErrorBoundary';
 import { useLanguage } from '../../../../../context/LanguageContext';
 import DaNangMobileNavDock from './DaNangMobileNavDock';
@@ -15,10 +15,17 @@ import './DaNangMobileDiscovery.css';
  * Mounted ONLY when `useIsDaNangMobile()` is true (<= 767px or phone landscape).
  * Desktop & Tablet NEVER load or mount this chunk!
  */
-export default function DaNangMobileDiscovery({ destination }) {
+export default function DaNangMobileDiscovery({ destination, onOpenConsultModal }) {
   const { isKorean } = useLanguage();
   const lang = isKorean ? 'ko' : 'vi';
   const destinationId = destination?.id || 'da-nang';
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-dn-mobile-experience', 'true');
+    return () => {
+      document.documentElement.removeAttribute('data-dn-mobile-experience');
+    };
+  }, []);
 
   return (
     <div className="dn-mob-experience">
@@ -58,7 +65,11 @@ export default function DaNangMobileDiscovery({ destination }) {
         </div>
       </ErrorBoundary>
 
-      <DaNangMobileNavDock isKorean={isKorean} destinationId={destinationId} />
+      <DaNangMobileNavDock
+        isKorean={isKorean}
+        destinationId={destinationId}
+        onOpenConsultModal={onOpenConsultModal}
+      />
     </div>
   );
 }

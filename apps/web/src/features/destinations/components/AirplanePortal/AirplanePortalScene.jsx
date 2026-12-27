@@ -399,16 +399,16 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
 
       let lastIntroHidden = null;
       const applyMobileFrame = (p) => {
-        // 0.00 - 0.10: Fade scroll prompt out cleanly so it never lingers mid-scene
+        // 0.00 - 0.13: Keep swipe cue crisp on entry, fade smoothly as camera zooms into window
         if (promptEl) {
-          const promptFade = 1 - rangeProgress(p, 0.0, 0.09);
+          const promptFade = 1 - rangeProgress(p, 0.06, 0.13);
           promptEl.style.opacity = promptFade.toFixed(3);
           promptEl.style.transform = `translate3d(-50%, ${((1 - promptFade) * 18).toFixed(1)}px, 0)`;
           promptEl.style.pointerEvents = promptFade > 0.05 ? 'auto' : 'none';
         }
 
-        // Toggle FloatingActions & Back To Top cleanly (hide during intro, restore at p >= 0.85)
-        const shouldHideFloating = p < 0.85;
+        // Hide FloatingActions throughout entire SC01 so hero stats hold completely clean
+        const shouldHideFloating = p < 0.99;
         if (shouldHideFloating !== lastIntroHidden) {
           lastIntroHidden = shouldHideFloating;
           setIntroHidden(shouldHideFloating);
@@ -441,21 +441,21 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
           cabinEl.style.visibility = opacity <= 0.005 ? 'hidden' : 'visible';
         }
 
-        // Stage 1: Vivid My Khe Coastline (0.00 -> 0.36)
+        // Stage 1: Vivid My Khe Coastline (0.00 -> 0.36, zero ghosting before 0.24)
         if (s1) {
-          const o = p <= 0.24 ? 1 : 1 - easeInOutCubic(rangeProgress(p, 0.24, 0.36));
+          const o = p <= 0.25 ? 1 : 1 - easeInOutCubic(rangeProgress(p, 0.25, 0.36));
           const sc = lerp(1.0, 1.12, rangeProgress(p, 0, 0.36));
           s1.style.opacity = o.toFixed(3);
           s1.style.transform = `scale3d(${sc.toFixed(3)}, ${sc.toFixed(3)}, 1)`;
           s1.style.visibility = o <= 0.005 ? 'hidden' : 'visible';
         }
 
-        // Stage 2: Hai Van / Ba Na Mountains & Clouds (0.22 -> 0.54)
+        // Stage 2: Hai Van / Ba Na Mountains & Clouds (strictly hidden below 0.24!)
         if (s2) {
-          const fadeIn = easeOutCubic(rangeProgress(p, 0.22, 0.34));
+          const fadeIn = p < 0.24 ? 0 : easeOutCubic(rangeProgress(p, 0.24, 0.35));
           const fadeOut = easeInOutCubic(rangeProgress(p, 0.42, 0.54));
           const o = p < 0.42 ? fadeIn : 1 - fadeOut;
-          const sc = lerp(1.12, 1.02, rangeProgress(p, 0.22, 0.54));
+          const sc = lerp(1.12, 1.02, rangeProgress(p, 0.24, 0.54));
           s2.style.opacity = o.toFixed(3);
           s2.style.transform = `scale3d(${sc.toFixed(3)}, ${sc.toFixed(3)}, 1)`;
           s2.style.visibility = o <= 0.005 ? 'hidden' : 'visible';
@@ -508,26 +508,26 @@ const AirplanePortalScene = ({ heroData, onPrimaryAction }) => {
           contentEl.style.pointerEvents = p >= 0.82 ? 'auto' : 'none';
         }
 
-        // Crisp pure GPU transform+opacity hero choreography (0.71 -> 0.85, hold 0.85 -> 1.00)
-        applyReveal(badgesEl, rangeProgress(p, 0.71, 0.77), 14);
+        // Complete Hero reveal cleanly by 0.82 so 0.82 -> 1.00 is a pure readable hold
+        applyReveal(badgesEl, rangeProgress(p, 0.69, 0.74), 12);
         wordsEls.forEach((wordEl, idx) => {
-          const st = 0.72 + idx * 0.015;
-          const t = easeOutCubic(rangeProgress(p, st, st + 0.07));
+          const st = 0.70 + idx * 0.012;
+          const t = easeOutCubic(rangeProgress(p, st, st + 0.06));
           wordEl.style.opacity = t.toFixed(3);
-          wordEl.style.transform = `translate3d(0, ${(36 * (1 - t)).toFixed(1)}px, 0)`;
+          wordEl.style.transform = `translate3d(0, ${(32 * (1 - t)).toFixed(1)}px, 0)`;
           wordEl.style.filter = 'none';
         });
-        applyReveal(taglineEl, rangeProgress(p, 0.75, 0.81), 14);
+        applyReveal(taglineEl, rangeProgress(p, 0.72, 0.77), 12);
         if (taglineEl) taglineEl.style.filter = 'none';
-        applyReveal(leadEl, rangeProgress(p, 0.77, 0.82), 12);
-        applyReveal(cta1El, rangeProgress(p, 0.78, 0.835), 14);
-        applyReveal(cta2El, rangeProgress(p, 0.79, 0.845), 14);
+        applyReveal(leadEl, rangeProgress(p, 0.74, 0.78), 10);
+        applyReveal(cta1El, rangeProgress(p, 0.75, 0.795), 12);
+        applyReveal(cta2El, rangeProgress(p, 0.76, 0.805), 12);
 
-        const statsT = rangeProgress(p, 0.80, 0.855);
-        applyReveal(statsEl, statsT, 16);
+        const statsT = rangeProgress(p, 0.765, 0.815);
+        applyReveal(statsEl, statsT, 14);
         if (statsT > 0.05) triggerCountUp();
         statColEls.forEach((col, i) => {
-          applyReveal(col, rangeProgress(p, 0.805 + i * 0.006, 0.85 + i * 0.006), 10);
+          applyReveal(col, rangeProgress(p, 0.77 + i * 0.005, 0.81 + i * 0.005), 8);
         });
         statDivEls.forEach((div) => {
           div.style.opacity = statsT.toFixed(3);

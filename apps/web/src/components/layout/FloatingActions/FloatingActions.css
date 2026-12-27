@@ -33,8 +33,18 @@ html[data-dn-intro-active="true"] .seza-floating-root > * {
   pointer-events: none !important;
 }
 
-/* WEB-DN-MOBILE-V2: Lift Floating Actions cleanly above the compact Mobile Chapter Dock (zero overlap) */
+/* WEB-DN-MOBILE-V2.1: Use unified single bottom bar inside Da Nang Mobile experience (zero 3-layer clutter) */
 @media (max-width: 767px) {
+  html[data-dn-mobile-experience="true"] .seza-floating-root {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none !important;
+  }
+
+  html[data-dn-mobile-experience="true"] .seza-floating-root > * {
+    pointer-events: none !important;
+  }
+
   html[data-dn-mobile-dock-visible="true"] .seza-floating-root {
     margin-top: -66px;
   }

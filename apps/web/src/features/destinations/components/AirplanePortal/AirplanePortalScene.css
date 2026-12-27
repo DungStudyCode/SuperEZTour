@@ -681,6 +681,19 @@
     will-change: transform, opacity;
   }
 
+  /* WEB-DN-MOBILE-V2.1: Lock non-active stages hidden on initial paint so zero ghosting occurs at p=0 */
+  .portal-layer-stage1 {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .portal-layer-stage2,
+  .portal-layer-stage3,
+  .portal-layer-stage4 {
+    opacity: 0;
+    visibility: hidden;
+  }
+
   .portal-img-stage1 {
     object-position: 48% 58%;
   }

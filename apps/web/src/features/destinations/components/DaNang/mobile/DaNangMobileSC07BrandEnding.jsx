@@ -1,12 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowUp } from 'lucide-react';
 import { BRAND_CONFIG, companyInfo } from '../../../../../constants/brand.config';
 import { getDestinationItineraryPath } from '../../../data/destinationRoutes.config';
 
 /**
- * WEB-DN-MOBILE-V2 — SC07 Dedicated Vertical Brand Ending for Da Nang Mobile.
- * Immediately legible (no blank starry screen at 0%), crisp mascot & logo, no legacy footer.
+ * WEB-DN-MOBILE-V2.1 — SC07 Pure Vertical Brand Finale for Da Nang Mobile.
+ * EXACTLY ONE official Zizi mascot (no floating duplicate, no dock clutter!).
  */
 export default function DaNangMobileSC07BrandEnding({ lang = 'vi', destinationId = 'da-nang' }) {
   const isKo = lang === 'ko';
@@ -21,7 +21,8 @@ export default function DaNangMobileSC07BrandEnding({ lang = 'vi', destinationId
         <p className="dnm-eyebrow">SUPER EZ TOUR · {isKo ? '다낭' : 'ĐÀ NẴNG'}</p>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', margin: '18px 0' }}>
+      <div className="dnm-sc07-center">
+        <div className="dnm-sc07-orbit" aria-hidden="true" />
         <img
           src={BRAND_CONFIG.mascot}
           alt={isKo ? 'Super EZ Tour 공식 마스코트' : 'Biểu tượng chính thức Super EZ Tour'}
@@ -32,7 +33,7 @@ export default function DaNangMobileSC07BrandEnding({ lang = 'vi', destinationId
           SUPER <span>EZ</span> TOUR
         </h2>
         <div className="dnm-divider dnm-divider--center" />
-        <p className="dnm-body" style={{ color: 'rgba(255,255,255,0.88)', maxWidth: 300 }}>
+        <p className="dnm-body" style={{ color: 'rgba(255,255,255,0.88)', maxWidth: 290 }}>
           {isKo
             ? '100% 단독 투어 · 다른 팀과 합류 없이'
             : 'Tour riêng 100% · Không ghép đoàn.'}
@@ -43,6 +44,14 @@ export default function DaNangMobileSC07BrandEnding({ lang = 'vi', destinationId
             <ArrowRight size={18} aria-hidden="true" />
           </Link>
         </div>
+        <button
+          type="button"
+          className="dnm-sc07-top-link"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          <ArrowUp size={14} aria-hidden="true" />
+          <span>{isKo ? '처음으로 돌아가기' : 'Về đầu hành trình'}</span>
+        </button>
       </div>
 
       <footer className="dnm-sc07-legal">
