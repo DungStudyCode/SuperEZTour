@@ -1,6 +1,6 @@
 export const CONSULTATION_SCHEMA_VERSION = 1;
 
-export const CONTACT_METHODS = Object.freeze(['phone', 'email', 'kakao']);
+export const CONTACT_METHODS = Object.freeze(['phone', 'email', 'kakao', 'whatsapp']);
 
 export const KNOWN_DESTINATIONS = Object.freeze([
   'ha-noi',
@@ -67,6 +67,12 @@ const seoulDatePartsFormatter = new Intl.DateTimeFormat('en', {
   month: '2-digit',
   day: '2-digit',
 });
+
+export function normalizeConsultationPhone(raw) {
+  const number = typeof raw === 'string' ? raw.trim().replace(/[ -]/g,'') : '';
+  if (/^(?:\+84|0)[35789]\d{8}$/.test(number)) return number.replace(/^0/,'+84');
+  return normalizeKoreanMobile(raw);
+}
 
 export function normalizeKoreanMobile(raw) {
   if (typeof raw !== 'string') return null;

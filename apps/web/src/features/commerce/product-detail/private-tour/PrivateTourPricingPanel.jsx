@@ -272,7 +272,7 @@ export default function PrivateTourPricingPanel({ product, locale, tr, onPricing
       </button>}
       {!missing && config && <>
         <button type="button" className="pa3-cta-primary" disabled={!validConversion}
-          onClick={() => openNewConsultation(privateTourConsultation(product,conversionSelection,config,'private-tour-pdp'))}>
+          onClick={() => openNewConsultation(privateTourConsultation(product,conversionSelection,config,'private-tour-pdp',result))}>
           {tr('상담 요청', 'Yêu cầu tư vấn')} <ArrowRight size={17} aria-hidden="true" />
         </button>
         <button type="button" className="pa3-cta-secondary" disabled={!validConversion || saveStatus === 'saving'} onClick={saveTrip}>

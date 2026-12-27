@@ -29,3 +29,18 @@ test('public stay details exclude draft rooms, hidden rooms and private fields',
   assert.deepEqual(result?.rooms,[]);
   assert.equal(JSON.stringify(result).includes('private'),false);
 });
+
+test('incomplete and reversed stay dates cannot reach storage',async()=>{
+  const app=Fastify();
+  let calls=0;
+  registerStayQuotes(app,{query:async()=>{calls++;return {rows:[]}}} as unknown as Pool,new Set(['https://localhost:3443']));
+  try{
+    for(const checkOut of [undefined,'2027-01-01','2027-01-02','2027-02-30']){
+      const response=await app.inject({url:'/api/v1/catalog/products/resort/stay-quote',method:'POST',
+        headers:{origin:'https://localhost:3443'},payload:{name:'Guest',email:'qa@example.invalid',adults:2,children:0,roomId:null,
+        notes:'',locale:'ko',version:'stay-quote-v1',consent:true,attempt:'00000000-0000-4000-8000-000000000003',checkIn:'2027-01-02',checkOut}});
+      assert.ok(response.statusCode>=400);
+    }
+    assert.equal(calls,0);
+  }finally{await app.close()}
+});

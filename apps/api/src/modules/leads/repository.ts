@@ -52,6 +52,9 @@ export async function persistLead(pool: Pool, input: LeadRequest, attempt: strin
       const { adults }=trip.guests;
       try {
         const estimate=estimateTourPricing(marketPricing(configuration,input.privateTour.currency ?? (entry.locale==="ko"?"KRW":"VND"),await currencyPolicy(db)),{adults,childAges,departureDate,packageId,surchargeIds},true);
+        if ((input.privateTour.observedRevision!==undefined && product.revision!==input.privateTour.observedRevision)
+          || (input.privateTour.observedTotal!==undefined && estimate.total!==input.privateTour.observedTotal))
+          throw new ApiError(422,'ESTIMATE_CHANGED');
         tourSnapshot={
           categoryId:'private-tours',destinationId:input.destinationId,productTier:product.product_tier,
           packageTier:configuration.packages?.find(p=>p.id===packageId)?.packageTier??null,

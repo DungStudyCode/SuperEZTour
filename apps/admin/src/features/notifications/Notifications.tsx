@@ -41,7 +41,10 @@ export function NotificationProvider({children}:{children:ReactNode}) {
  const announcedAt=useRef('');
  const channelRef=useRef<BroadcastChannel|null>(null);
  useEffect(()=>{
-   const refresh=()=>void cache.invalidateQueries({queryKey:cacheKey});
+   const refresh=()=>{
+     void cache.invalidateQueries({queryKey:cacheKey});
+     void cache.invalidateQueries({queryKey:['leads']});
+   };
    const reconcile=()=>{
      refresh();
      if(consultant&&!document.hidden)void cache.invalidateQueries({queryKey:['lead'],refetchType:'active'});

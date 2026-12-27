@@ -1,3 +1,4 @@
+import {unifiedTestPolicy} from '../../../../services/consultationIntake';
 import StayQuote from '../accommodation/StayQuote';
 import {displayCurrency,formattedMoney,estimateContext} from '../../displayCurrency.js';
 import { catalogPaths,useCatalog } from '../../../../pages/Marketplace/catalogClient';
@@ -55,11 +56,11 @@ export default function GolfRequest({product, locale, tr, openNewConsultation, s
         items:[{itemId:crypto.randomUUID(),productId:product.id,categoryId:'golf',destinationId,
           configuration:config,quantity:1,observedProductRevision:product.revision,estimate:{...estimate,...estimateContext(locale,product.id,selected.key)}}],
       } : undefined;
-      if (available && golfSnapshot && destinationId === 'phu-quoc') {
+      if (!unifiedTestPolicy() && available && golfSnapshot && destinationId === 'phu-quoc') {
         setInquiry({trip:golfSnapshot, summary:specialRequests});
         return;
       }
-      openNewConsultation({destinationId,source:'direct',golfRequest:true,golfSnapshot,departureDate:serviceDate,travelers:String(players),specialRequests,
+      openNewConsultation({destinationId,source:'direct',productName:product.name,golfRequest:true,golfSnapshot,departureDate:serviceDate,travelers:String(players),specialRequests,
         tripSnapshot:{destinationId,departureDate:serviceDate,guests:{adults:players,children:0}}});
       return;
     }

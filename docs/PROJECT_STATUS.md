@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+**CONSULTATION-02 · PARTIALLY_VERIFIED · 27/12/2026.** Chrome qua gateway QA cô lập đã xác minh tư vấn chung, 10 PDP và My Trip tới PostgreSQL, CRM và thông báo nội bộ. Chưa phủ hết tổ hợp sửa dịch vụ, reload PDP và thay đổi giá. Migration 050 chỉ chạy ở QA. Live Intake giữ nguyên, chưa deploy.
+
 **PRODUCT-CATEGORY-CLEANUP-02 · PARTIALLY_VERIFIED** · Phạm vi Phase 02 còn 10 loại. Chrome qua gateway cô lập đạt 8 nhóm trước khi siết phân loại hoạt động nửa ngày. Đã chạy lại nhóm retired trên Chrome sau thay đổi.
 
 **ADMIN-UX-V2-PHASE-01 · PARTIALLY_VERIFIED** · 06b8a63 trên origin/main. Chrome → Fastify inject → PostgreSQL cô lập → PDP KO/VI, thêm/đổi/xóa Product Tier và autosave tên 12/12, Tour riêng p95 lưu tay 100 ms, autosave 1573 ms, offline và xung đột 409 hai phiên. Còn tạo mới và validation từng trường trên toàn bộ loại, ma trận giá và timeout gateway >100 s. Không deploy hoặc migration canonical.

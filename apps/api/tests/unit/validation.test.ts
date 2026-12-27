@@ -158,3 +158,26 @@ test('disabled intake rejects before JSON parse; production docs stay absent', a
   assert.equal(result.json().error.code, 'INTAKE_UNAVAILABLE');
   assert.equal((await app.inject('/docs/json')).statusCode, 404);
 });
+
+test('general consultations preserve preferences and enforce enabled channels',()=>{
+  const body=synthetic();
+  body.entry={locale:'ko',source:'consult-navbar',route:'/marketplace'};
+  body.destinationId='phu-quoc';
+  body.traveler.contact={method:'whatsapp',value:'+84987654321'};
+  body.trip.preferences={attractionIds:[],culinaryIds:[],budget:{maximum:500000,currency:'KRW'},services:['cruises'],interests:['family']};
+  assert.throws(()=>normalize(body),/VALIDATION_FAILED/);
+  const enabled=testConfig(undefined,{LEAD_ALLOWED_CONTACT_METHODS:'kakao,whatsapp'});
+  assert.deepEqual(canonicalize(body,enabled).trip.preferences,body.trip.preferences);
+  body.traveler.contact.value='123';
+  assert.throws(()=>canonicalize(body,enabled),/VALIDATION_FAILED/);
+  body.traveler.contact={method:'kakao',value:'travel_qa'};
+  assert.equal(canonicalize(body,enabled).traveler.contact.method,'kakao');
+  body.entry.route='https://example.invalid/';
+  assert.throws(()=>canonicalize(body,enabled),/VALIDATION_FAILED/);
+});
+
+test('Vietnam mobile is normalized without changing Korean mobile validation',()=>{
+  const body=synthetic();
+  body.traveler.contact={method:'phone',value:'090 000 0001'};
+  assert.equal(normalize(body).traveler.contact.value,'+84900000001');
+});

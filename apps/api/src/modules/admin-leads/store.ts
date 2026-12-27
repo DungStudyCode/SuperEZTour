@@ -13,14 +13,14 @@ export const actorPredicate=`SELECT e.id,e.role FROM superez_admin.employees e J
   AND s.idle_until>clock_timestamp() AND s.absolute_until>clock_timestamp()`;
 export const scopedCte=`WITH actor AS (${actorPredicate}), scoped AS (
   SELECT l.id,l.public_reference,l.status,l.destination_id,l.assignee_id,l.record_version,l.received_at,l.updated_at,
-    l.closed_at,l.closure_reason,l.departure_date,l.duration_days,l.adults,l.children,l.locale,l.itinerary_id,l.preferences
+    l.source,l.entry_route,l.closed_at,l.closure_reason,l.departure_date,l.duration_days,l.adults,l.children,l.locale,l.itinerary_id,l.preferences
   FROM superez_leads.leads l JOIN actor a ON (a.role='ADMIN' OR l.assignee_id=a.id))`;
 const maskedColumns=`l.id,l.public_reference,l.status,l.destination_id,l.assignee_id,l.record_version,l.adults,l.children,
   ${stamp('l.received_at')} AS received_at,p.customer_name,p.contact_value,p.contact_method`;
 export const maskedJoin='LEFT JOIN superez_leads.lead_private p ON p.lead_id=l.id';
 export const summaryColumns=maskedColumns;
 export const detailColumns=`${maskedColumns},${stamp('l.updated_at')} AS updated_at,${stamp('l.closed_at')} AS closed_at,
-  l.closure_reason,l.departure_date::text,l.duration_days,l.locale,l.itinerary_id,l.preferences,
+  l.source,l.entry_route,l.closure_reason,l.departure_date::text,l.duration_days,l.locale,l.itinerary_id,l.preferences,
   coalesce(char_length(p.special_requests)>0,false) AS has_special_requests,
   c.policy_version,${stamp('c.accepted_at')} AS accepted_at,c.locale AS consent_locale`;
 export const detailJoin=maskedJoin+' LEFT JOIN superez_leads.consent_receipts c ON c.lead_id=l.id';
@@ -32,16 +32,18 @@ export function summary(l:Row) {
 export function detail(l:Row,p:Principal) {
   const choices=(key:string)=>Array.isArray(l.preferences?.[key])
     ? l.preferences[key].filter((item:unknown)=>typeof item==='string'&&/^[a-z0-9-]{1,80}$/.test(item)).slice(0,16):[];
-  return {...summary(l),mutationTag:etag(l.record_version),updatedAt:l.updated_at,closureReason:l.closure_reason,closedAt:l.closed_at,
+  return {...summary(l),source:l.source,entryRoute:l.entry_route,mutationTag:etag(l.record_version),updatedAt:l.updated_at,closureReason:l.closure_reason,closedAt:l.closed_at,
     departureDate:l.departure_date,durationDays:l.duration_days,adults:l.adults,children:l.children,locale:l.locale,itineraryId:l.itinerary_id,
-    preferences:{...(l.preferences?.desiredTier&&{desiredTier:l.preferences.desiredTier}),attractionIds:choices('attractionIds'),culinaryIds:choices('culinaryIds')},
+    preferences:{...(l.preferences?.budget&&{budget:l.preferences.budget}),
+      ...(l.preferences?.services&&{services:choices('services')}),...(l.preferences?.interests&&{interests:choices('interests')}),
+      ...(l.preferences?.desiredTier&&{desiredTier:l.preferences.desiredTier}),attractionIds:choices('attractionIds'),culinaryIds:choices('culinaryIds')},
     ...(l.preferences?.accommodation ? {accommodation:{
       productId:l.preferences.accommodation.productId,productCode:l.preferences.accommodation.productCode,
       revision:l.preferences.accommodation.revision,roomId:l.preferences.accommodation.roomId,
       ...(l.preferences.accommodation.categoryId==='accommodation'?{
         categoryId:'accommodation',destinationId:l.preferences.accommodation.destinationId,
         nameKo:l.preferences.accommodation.nameKo,nameVi:l.preferences.accommodation.nameVi,
-        productTier:l.preferences.accommodation.productTier,roomNameVi:l.preferences.accommodation.roomNameVi,
+        productTier:l.preferences.accommodation.productTier,roomNameVi:l.preferences.accommodation.roomNameVi,checkIn:l.preferences.accommodation.checkIn,checkOut:l.preferences.accommodation.checkOut,
         estimateState:'QUOTE_REQUIRED'
       }:l.stayDetails)
     }} : {}),

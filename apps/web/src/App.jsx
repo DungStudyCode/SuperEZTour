@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useMatch } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation, useMatch } from 'react-router-dom';
 import ErrorBoundary from './components/common/ErrorBoundary/ErrorBoundary';
 import { LanguageProvider } from './context/LanguageContext';
 import { ConsultationProvider, useConsultation } from './context/ConsultationContext';
@@ -99,6 +99,20 @@ function CustomerOverlays() {
   </>;
 }
 
+function ConsultationPage() {
+  const {openNewConsultation,modalOpen}=useConsultation();
+  const navigate=useNavigate();
+  const opened=React.useRef(false);
+  useEffect(()=>{
+    if (!opened.current) {
+      opened.current=true;
+      openNewConsultation({source:'consultation'});
+    } else if (modalOpen) opened.current=2;
+    else if (opened.current===2) navigate('/',{replace:true});
+  },[modalOpen,navigate,openNewConsultation]);
+  return null;
+}
+
 function AppContent() {
   useEffect(() => {
     const stopMonitor = startFpsHealthMonitor();
@@ -112,6 +126,7 @@ function AppContent() {
           <Suspense fallback={<RouteLoadingFallback />}>
             <Routes>
               <Route path="/" element={<HomeRoute />} />
+              <Route path="/consultation" element={<ConsultationPage />} />
               <Route path="/blog" element={<ErrorBoundary isolated><BlogListingPage destinationMode={false} /></ErrorBoundary>} />
               <Route path="/blog/:slug" element={<ErrorBoundary isolated><BlogArticleDetailPage destinationMode={false} /></ErrorBoundary>} />
               <Route path="/my-trip" element={<MyTrip />} />

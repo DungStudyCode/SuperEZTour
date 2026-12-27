@@ -8,6 +8,7 @@ import {
   KNOWN_DESTINATIONS,
   isValidCalendarDate,
   normalizeKoreanMobile,
+  normalizeConsultationPhone,
   seoulToday,
 } from '@superez/contracts';
 import type { Config, ContactMethod } from '../../config/env.ts';
@@ -19,7 +20,7 @@ export { normalizeKoreanMobile };
 
 // Request shape is enforced by the versioned route JSON Schema before domain validation.
 export interface LeadRequest {
-  privateTour?: { currency?:"KRW"|"VND"; productId:string; slug:string; childAges:number[]; packageId:string|null; surchargeIds:string[] };
+  privateTour?: { observedRevision?:number; observedTotal?:number|null; currency?:"KRW"|"VND"; productId:string; slug:string; childAges:number[]; packageId:string|null; surchargeIds:string[] };
   schemaVersion: 1 | 2;
   myTrip?: MyTripRequest;
   requestId: string;
@@ -31,7 +32,7 @@ export interface LeadRequest {
     duration: { status: 'undecided' | 'fixed'; days: number | null };
     guests: { adults: number; children: number };
     itineraryId: string | null;
-    preferences: { desiredTier?:import('@superez/contracts/marketplace').ProductTier|'ADVICE'; attractionIds: string[]; culinaryIds: string[] };
+    preferences: { budget?:{currency:"KRW"|"VND";maximum:number};interests?:string[];services?:string[]; desiredTier?:import('@superez/contracts/marketplace').ProductTier|'ADVICE'; attractionIds: string[]; culinaryIds: string[] };
     specialRequests: string | null;
   };
   privacy: { policyVersion: string; accepted: true };
@@ -59,7 +60,7 @@ export function canonicalize(input: LeadRequest, policy: Pick<Config, 'policy' |
     if (!input.myTrip || !knownDestinations.has(input.destinationId)) add('destinationId', 'UNKNOWN_DESTINATION');
     if(input.entry.source==='catalog-pdp'){
       const item=input.myTrip?.items[0];
-      if(!item||input.myTrip?.items.length!==1||productRegistry[item.categoryId]?.editor!=='catalog'||
+      if(!item||input.myTrip?.items.length!==1||!['catalog','stay'].includes(productRegistry[item.categoryId]?.editor)||
         item.destinationId!==input.destinationId||input.myTrip.requestKind!=='SERVICES'||
         !/^\/marketplace\/products\/[a-z][a-z0-9-]{0,79}$/.test(input.entry.route))add('entry','INVALID_ENTRY_ROUTE');
     }else if(input.entry.source==='honeymoon-pdp'){
@@ -86,6 +87,9 @@ export function canonicalize(input: LeadRequest, policy: Pick<Config, 'policy' |
     if (source === 'private-tour-pdp' ? route !== '/marketplace/products/'+input.privateTour.slug
       : !['/destinations/da-nang','/destinations/ha-noi','/destinations/hanoi'].includes(route)) add('entry.route', 'INVALID_ENTRY_ROUTE');
     if (input.trip.guests.children !== input.privateTour.childAges.length) add('trip.guests', 'INVALID_GUESTS');
+  } else if (input.entry.source.startsWith('consult-')) {
+    if (!knownDestinations.has(input.destinationId)) add('destinationId','UNKNOWN_DESTINATION');
+    if (!/^consult-[a-z0-9-]{1,48}$/.test(input.entry.source) || !/^\/(?:[a-z0-9-]+\/)*[a-z0-9-]*$/.test(input.entry.route)) add('entry','INVALID_ENTRY_ROUTE');
   } else {
     if (input.destinationId !== 'ha-noi') add('destinationId', knownDestinations.has(input.destinationId) ? 'DESTINATION_DISABLED' : 'UNKNOWN_DESTINATION');
     if (!sources.has(input.entry.source)) add('entry.source', 'INVALID_SOURCE');
@@ -96,9 +100,11 @@ export function canonicalize(input: LeadRequest, policy: Pick<Config, 'policy' |
   if (!name || name.length > 100 || /\p{Cc}/u.test(input.traveler.name)) add('traveler.name', 'INVALID_NAME');
   const { method } = input.traveler.contact;
   const rawValue = input.traveler.contact.value.trim();
-  const value = method === 'phone' ? normalizeKoreanMobile(rawValue) : rawValue;
-  if (!policy.methods.has(method) || method === 'kakao') add('traveler.contact.method', 'CONTACT_METHOD_DISABLED');
+  const value = method === 'phone' ? normalizeConsultationPhone(rawValue) : rawValue;
+  if (!policy.methods.has(method)) add('traveler.contact.method', 'CONTACT_METHOD_DISABLED');
   if (method === 'phone' && !value) add('traveler.contact.value', 'INVALID_KOREAN_PHONE');
+  if (method === 'whatsapp' && !/^\+[1-9]\d{7,14}$/.test(rawValue)) add('traveler.contact.value','INVALID_PHONE');
+  if (method === 'kakao' && !/^[\p{L}\p{N}_.-]{2,100}$/u.test(rawValue)) add('traveler.contact.value','INVALID_CONTACT');
   if (method === 'email' && (!/^[^\s@]+@[^\s@]+$/.test(rawValue) || /\p{Cc}/u.test(rawValue))) add('traveler.contact.value', 'INVALID_EMAIL');
   if (input.privacy.policyVersion !== policy.policy || input.privacy.accepted !== true) add('privacy.policyVersion', 'INVALID_POLICY');
   const { departure, duration, guests, preferences, itineraryId } = input.trip;
@@ -118,6 +124,9 @@ export function canonicalize(input: LeadRequest, policy: Pick<Config, 'policy' |
     trip: {
       ...input.trip,
       preferences: {
+        ...(preferences.budget&&{budget:preferences.budget}),
+        ...(preferences.interests&&{interests:preferences.interests}),
+        ...(preferences.services&&{services:preferences.services}),
         ...(preferences.desiredTier&&{desiredTier:preferences.desiredTier}),
         attractionIds: [...new Set(preferences.attractionIds)].sort(),
         culinaryIds: [...new Set(preferences.culinaryIds)].sort(),

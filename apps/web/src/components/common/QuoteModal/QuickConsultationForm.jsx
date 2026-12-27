@@ -1,400 +1,721 @@
-import {tierKeys} from '@superez/contracts/marketplace';
-import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Baby, Mail, MapPin, MessageCircle, Minus, Phone, Plus, UserRound, X } from 'lucide-react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { ArrowRight, CalendarDays, Check, Users, X } from 'lucide-react';
+import { useCustomerAccount } from '../../../features/customer-account/CustomerAccount';
+import { getVerifiedCustomerContact } from '../../../features/customer-account/customerApi';
+import { selectCurrency } from '../../../features/commerce/displayCurrency';
+import { marketCategories } from '@superez/contracts/marketplace';
 import { useConsultation } from '../../../context/ConsultationContext';
 import { useLanguage } from '../../../context/LanguageContext';
-import { VIETNAM_DESTINATIONS } from '../../../data/vietnamDestinations';
-import {
-  consultationConfig, normalizeKoreanMobile, notesLimit, seoulToday,
-  technicalLimit, unavailableCopy, validateConsultation,
-} from './consultationModel';
+import { VIETNAM_DESTINATIONS as places } from '../../../data/vietnamDestinations';
+import { seoulToday, validateConsultation } from './consultationModel';
 import { locksDraft, retryable } from '../../../services/consultationAttempts';
 import QuickConsultationReceipt from './QuickConsultationReceipt';
-import { mapSubmissionFields, submissionCopy } from './quickSubmissionCopy';
+import { submissionCopy } from './quickSubmissionCopy';
+import island from './P3.jpg';
+import coast from './D1.jpg';
+import hue from './D6.jpg';
 import './QuickConsultationForm.css';
 
-const unavailable = { verified: { phone: false, email: false, kakao: false } };
-const durationPresets = [3, 4, 5, 6];
-const contactIcons = { phone: Phone, email: Mail, kakao: MessageCircle };
-const guestIcons = { adults: UserRound, children: Baby };
-
-function displayDate(date, language) {
-  if (!date) return '';
-  const [year, month, day] = date.split('-');
-  return language === 'ko' ? `${year}년 ${Number(month)}월 ${Number(day)}일` : `${year}/${month}/${day}`;
-}
-
-function displayDuration(days, language) {
-  return language === 'ko' ? `${days - 1}박 ${days}일` : `${days} ngày ${days - 1} đêm`;
-}
-
-const copy = {
-  ko: {
-    title: '프라이빗 투어 상담', intro: '일정이 정해지지 않아도 괜찮아요. 원하시는 여행을 알려 주세요.',
-    country: '베트남', destinationLabel: '여행 목적지', plan: '여행 계획',
-    date: '출발 예정일', unsure: '아직 미정', exact: '날짜 선택', duration: '여행 기간',
-    custom: '직접 입력', customDays: '여행 일수', dateHint: '연 · 월 · 일',
-    undecided: '미정', guests: '여행 인원', adults: '성인', children: '아동', add: '추가', remove: '줄이기',
-    contact: '연락 정보', name: '성함', methods: '연락 방법', phone: '휴대전화', email: '이메일', kakao: '카카오톡',
-    phoneHint: '한국 휴대전화 번호', phoneFormats: '010 또는 +82 형식으로 입력할 수 있습니다.',
-    notes: '추가 요청사항', optional: '선택', availability: '온라인 상담 신청을 준비 중입니다.',
-    notesHint: '예: 한국어 가이드, 가족 여행, 전용 차량', privacy: '개인정보 수집 및 이용 안내',
-    privacyText: '개인정보 안내가 준비 중입니다. 입력 내용은 이 브라우저 세션의 메모리에만 남으며 전송되지 않습니다.',
-    sensitive: '여권, 결제 정보 등 민감한 정보는 입력하지 마세요.', submit: '상담 신청하기', close: '상담 창 닫기',
-    discard: '작성 내용 지우기', discardQuestion: '작성 중인 내용을 지울까요?', keep: '기존 내용 유지',
-    conflict: '선택한 일정이 작성 중인 내용과 달라요.', apply: '선택한 일정 적용', crop: '세로 크롭',
-    errors: {
-      date: '오늘 이후의 출발 예정일을 선택해 주세요.', duration: '여행 기간을 일 단위로 입력해 주세요.',
-      guests: '성인 1명 이상과 올바른 아동 인원을 입력해 주세요.', name: '올바른 성함을 입력해 주세요.',
-      phone: '010으로 시작하는 한국 휴대전화 번호를 입력해 주세요.', email: '올바른 이메일 주소를 입력해 주세요.',
-      kakao: '카카오톡 ID를 확인해 주세요.', method: '연락 방법을 선택해 주세요.', notes: '추가 요청사항을 줄여 주세요.',
-    },
-  },
-  vi: {
-    title: 'Tư vấn tour riêng', intro: 'Bạn có thể chưa chốt lịch. Hãy cho chúng tôi biết chuyến đi bạn mong muốn.',
-    country: 'Việt Nam', destinationLabel: 'Điểm đến', plan: 'Kế hoạch chuyến đi',
-    date: 'Ngày khởi hành dự kiến', unsure: 'Chưa chốt ngày', exact: 'Chọn ngày cụ thể', duration: 'Thời lượng',
-    custom: 'Tùy chỉnh', customDays: 'Số ngày đi', dateHint: 'Năm / tháng / ngày',
-    undecided: 'Chưa chốt', guests: 'Số khách', adults: 'Người lớn', children: 'Trẻ em', add: 'Tăng', remove: 'Giảm',
-    contact: 'Thông tin liên hệ', name: 'Họ và tên', methods: 'Cách liên hệ', phone: 'Điện thoại', email: 'Email', kakao: 'KakaoTalk',
-    phoneHint: 'Số di động Hàn Quốc', phoneFormats: 'Có thể nhập số điện thoại Hàn Quốc theo định dạng 010 hoặc +82.',
-    notes: 'Yêu cầu thêm', optional: 'tùy chọn', availability: 'Tính năng gửi yêu cầu tư vấn đang được chuẩn bị.',
-    notesHint: 'Ví dụ: Hướng dẫn tiếng Hàn, đi cùng gia đình, xe riêng', privacy: 'Thông tin về thu thập và sử dụng dữ liệu',
-    privacyText: 'Thông tin quyền riêng tư đang được chuẩn bị. Dữ liệu nhập chỉ nằm trong bộ nhớ phiên trình duyệt và chưa được gửi đi.',
-    sensitive: 'Vui lòng tránh nhập thông tin hộ chiếu, thanh toán hoặc dữ liệu nhạy cảm.',
-    submit: 'Gửi yêu cầu tư vấn', close: 'Đóng form tư vấn', discard: 'Bỏ bản nháp',
-    discardQuestion: 'Bạn muốn xóa nội dung đang nhập?', keep: 'Giữ nội dung',
-    conflict: 'Lịch trình vừa chọn khác với bản nháp.', apply: 'Áp dụng lịch trình mới', crop: 'Cắt khung dọc',
-    errors: {
-      date: 'Chọn ngày khởi hành từ hôm nay trở đi.', duration: 'Nhập số ngày đi hợp lệ.',
-      guests: 'Chọn ít nhất một người lớn và số trẻ em hợp lệ.', name: 'Nhập họ và tên hợp lệ.',
-      phone: 'Nhập số di động Hàn Quốc đầu 010.', email: 'Nhập địa chỉ email hợp lệ.',
-      kakao: 'Kiểm tra lại ID KakaoTalk.', method: 'Chọn một cách liên hệ.', notes: 'Rút ngắn yêu cầu thêm.',
-    },
-  },
+const photos = { 'phu-quoc': island, 'da-nang': coast, hue };
+const interests = {
+  rest: ['휴양', 'Nghỉ dưỡng'],
+  discover: ['관광', 'Khám phá'],
+  family: ['가족 여행', 'Gia đình'],
+  honeymoon: ['허니문', 'Trăng mật'],
+  food: ['미식', 'Ẩm thực'],
+  photo: ['사진 촬영', 'Chụp ảnh'],
 };
+const methods = { kakao: 'KakaoTalk', email: 'Email', phone: '☎ +82 / +84', whatsapp: 'WhatsApp' };
+const cacheKey = () => 'sez.consult:' + location.pathname;
 
-function QuickConsultationDialog({ onClose, language, dirty, children, destinationId }) {
-  const photo = consultationConfig[destinationId]?.heroMedia;
-  const l = copy[language];
+export default function QuickConsultationForm({ onClose }) {
+  const { quickDraft: d, submission, quickPolicy: policy, newQuickInquiry } = useConsultation();
+  const { language, setLanguage, currency } = useLanguage();
+  const overlay = useRef(null);
+  useEffect(() => {
+    if (submission?.state === 'success') {
+      try {
+        sessionStorage.removeItem(cacheKey());
+      } catch {
+        /* storage disabled */
+      }
+    }
+  }, [submission?.state]);
   return (
-    <div className="hqc-overlay" onClick={(event) => {
-      if (event.target === event.currentTarget && !dirty) onClose();
-    }}>
-      <section className="hqc-dialog" data-photo={Boolean(photo)} role="dialog" aria-modal="true" aria-labelledby="hqc-title" aria-describedby="hqc-intro" lang={language}>
-        {photo && <figure className="hqc-photo">
-          <picture>
-            <source media="(min-width: 761px)" srcSet={photo.mobileSrc} />
-            <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt={photo.alt[language]} />
-          </picture>
-          <figcaption>
-            <span>Your journey.<br />Your Hanoi.</span>
-            <small><a href={photo.sourceUrl} target="_blank" rel="noreferrer">{photo.author}</a> · <a href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a> · {l.crop}</small>
-          </figcaption>
-        </figure>}
-        <div className="hqc-panel">
-          <header className="hqc-header">
-            <span className="hqc-brand">SUPER EZ TOUR</span>
-            <button type="button" className="hqc-close" aria-label={l.close} onClick={onClose}><X size={21} /></button>
-          </header>
-          {children}
-        </div>
-      </section>
+    <div
+      className="sez-consult"
+      ref={overlay}
+      data-lenis-prevent
+      role="dialog"
+      aria-modal="true"
+      aria-label={language === 'ko' ? '여행 상담' : 'Tư vấn du lịch'}
+      lang={language}
+    >
+      <header>
+        <nav>
+          <div className="brand">
+            Super <i>EZ</i> Tour
+          </div>
+          <div className="line">
+            {d &&
+              !d?.tripRequest &&
+              !d?.catalogSnapshot &&
+              !d?.golfSnapshot &&
+              !d?.honeymoonSnapshot &&
+              !d?.dailyTourSnapshot &&
+              !d?.privateTour && (
+                <select
+                  aria-label={language === 'ko' ? '통화' : 'Tiền tệ'}
+                  value={currency}
+                  onChange={(e) => selectCurrency(e.target.value)}
+                >
+                  <option>KRW</option>
+                  <option>VND</option>
+                </select>
+              )}
+            <select
+              aria-label={language === 'ko' ? '언어' : 'Ngôn ngữ'}
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+            >
+              <option value="ko">KO</option>
+              <option value="vi">VI</option>
+            </select>
+            <button type="button" onClick={onClose} aria-label={language === 'ko' ? '닫기' : 'Đóng'}>
+              <X size={20} />
+            </button>
+          </div>
+        </nav>
+      </header>
+      {submission?.state === 'success' ? (
+        <article className="receipt">
+          <QuickConsultationReceipt
+            receipt={submission.receipt}
+            language={language}
+            close={onClose}
+            newInquiry={newQuickInquiry}
+          />
+        </article>
+      ) : (
+        d && <Editor key={d.requestId} {...{ d, policy, submission, overlay, onClose }} />
+      )}
     </div>
   );
 }
 
-export default function QuickConsultationForm({ onClose }) {
-  const { language } = useLanguage();
-  const { showQuickReceipt, submission, quickDraft, newQuickInquiry, continueFromDrawer } = useConsultation();
-  const picker = useRef(null);
-  useEffect(() => { if (!quickDraft && !showQuickReceipt) picker.current?.focus(); }, [quickDraft, showQuickReceipt]);
-  if (!quickDraft && !showQuickReceipt) {
-    const l = copy[language];
-    return <QuickConsultationDialog onClose={onClose} language={language} dirty={false}>
-      <div className="hqc-scroll" data-lenis-prevent>
-        <h2 id="hqc-title">{l.title}</h2>
-        <p className="hqc-intro" id="hqc-intro">{l.intro}</p>
-        <label>{l.destinationLabel}
-          <select id="hqc-destination-picker" ref={picker} defaultValue="" onChange={event => {
-            if (event.target.value) continueFromDrawer({ destinationId: event.target.value });
-          }}>
-            <option disabled value="">{language === 'ko' ? '여행지를 선택해 주세요' : 'Chọn điểm đến'}</option>
-            {VIETNAM_DESTINATIONS.map(d => <option key={d.id} value={d.id}>
-              {language === 'ko' ? d.nameKr : d.nameVi || d.name}
-            </option>)}
-          </select>
-        </label>
-      </div>
-    </QuickConsultationDialog>;
-  }
-  if (!showQuickReceipt) return <QuickConsultationEditor key={quickDraft.requestId} onClose={onClose} />;
-  return <QuickConsultationDialog onClose={onClose} language={language} destinationId={quickDraft?.destinationId} dirty={false}>
-    <QuickConsultationReceipt receipt={submission.receipt} language={language} close={onClose} newInquiry={newQuickInquiry} />
-  </QuickConsultationDialog>;
-}
-
-function QuickConsultationEditor({ onClose }) {
-  const { language } = useLanguage();
-  const { quickDraft: draft, editQuick, discardQuick, resolveQuickConflict, quickPolicy, submission, submitQuick, retryQuick, newQuickInquiry } = useConsultation();
-  const l = copy[language];
-  const feedback = submissionCopy[language];
-  const bookingTitle=draft.honeymoonSnapshot?.items?.[0]?.configuration?.packageRequest
-    ? (language==='ko'?'패키지 예약 요청':'Gửi yêu cầu đặt gói') : '';
-  const methods = quickPolicy ? ['phone', 'email'].filter((method) => quickPolicy.verified[method]) : ['phone', 'email'];
-  const destination = VIETNAM_DESTINATIONS.find(({ id }) => id === draft.destinationId);
-  const destinationName = language === 'ko' ? destination?.nameKr : destination?.nameVi;
-  const [editingCustomDuration, setEditingCustomDuration] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [status, setStatus] = useState(null);
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [clock, setClock] = useState(Date.now);
-  const heading = useRef(null);
-  const form = useRef(null);
-  const focusErrors = useRef(false);
-  const statusPanel = useRef(null);
-  const production = import.meta.env.PROD;
-  const state = quickPolicy ? submission?.state : null;
-  const locked = locksDraft(submission?.state);
-  const retryDeadline = state === 'limited' ? submission.retryAt : 0;
-  const remaining = Math.max(0, Math.ceil(((retryDeadline || 0) - clock) / 1000));
-  const today = seoulToday();
-  const dateExact = draft.departure.status === 'exact';
-  const durationFixed = draft.duration.status === 'fixed';
-  const durationCustom = durationFixed && (editingCustomDuration || !durationPresets.includes(draft.duration.days));
-  const durationValue = durationCustom ? 'custom' : durationFixed ? String(draft.duration.days) : 'undecided';
-  const formattedDate = displayDate(draft.departure.date, language);
-  const normalizedPhone = draft.method === 'phone' ? normalizeKoreanMobile(draft.phone) : null;
-
-  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
+function Editor({ d, policy, submission, overlay, onClose }) {
+  const { language: lang, currency } = useLanguage();
+  const profile = useCustomerAccount()?.profile;
+  const tr = (ko, vi) => (lang === 'ko' ? ko : vi);
+  const { editQuick: set, submitQuick, retryQuick, resolveQuickConflict, discardQuick } = useConsultation();
+  const [step, go] = useState(0),
+    [warning, warn] = useState('');
+  const [selected, select] = useState(() => d.tripRequest?.items.map((x) => x.itemId) || []);
+  const base = useRef(d.fullTrip || d.tripRequest);
+  const snapshot =
+    d.tripRequest || d.catalogSnapshot || d.honeymoonSnapshot || d.dailyTourSnapshot || d.golfSnapshot;
+  const product = !!(snapshot || d.privateTour),
+    trip = !!base.current;
+  const stay =
+    d.catalogSnapshot?.items[0]?.categoryId === 'accommodation' ? d.catalogSnapshot.items[0] : null;
+  const current = places.find((p) => p.id === d.destinationId);
+  const name = (p) => (lang === 'ko' ? p?.nameKr : p?.nameVi);
+  const prefs = d.preferences;
+  const changePref = (k, v) => set('preferences', { ...prefs, [k]: v });
+  const day = d.departure.date,
+    days = d.duration.days;
+  const dayLabel = day || tr('날짜 미정', 'Chưa chốt ngày');
+  const titles = product
+    ? [tr('선택한 서비스', 'Dịch vụ đã chọn')]
+    : [
+        tr('어디로 떠나고 싶으세요?', 'Bạn muốn đi đâu?'),
+        tr('어떤 여행을 원하세요?', 'Bạn thích chuyến đi thế nào?'),
+      ];
+  titles.push(
+    tr('연락처를 알려 주세요', 'Thông tin liên hệ'),
+    tr('신청 내용을 확인해 주세요', 'Kiểm tra yêu cầu'),
+  );
+  const labels = [
+    tr('여행', 'Chuyến đi'),
+    ...(product ? [] : [tr('취향', 'Sở thích')]),
+    tr('연락처', 'Liên hệ'),
+    tr('확인', 'Xác nhận'),
+  ];
+  const review = step === titles.length - 1,
+    contact = step === titles.length - 2;
+  const state = submission?.state,
+    locked = locksDraft(state);
+  const stale = submission?.fields?.some((f) =>
+    ['ESTIMATE_CHANGED', 'PRODUCT_CHANGED', 'TOUR_UNAVAILABLE'].includes(f.code),
+  );
+  const errors = validateConsultation(d, policy || { verified: { kakao: true, whatsapp: true } });
+  const money = (amount, unit) =>
+    new Intl.NumberFormat(lang === 'ko' ? 'ko-KR' : 'vi-VN', { style: 'currency', currency: unit }).format(
+      amount,
+    );
+  const items = snapshot?.items || [],
+    totals = {},
+    quotes = items.filter((x) => !x.estimate).length;
+  for (const { estimate: e } of items) if (e) totals[e.currency] = (totals[e.currency] || 0) + e.amount;
+  if (d.privateTour?.observedTotal != null) totals[d.privateTour.currency] = d.privateTour.observedTotal;
+  const panel = useRef(null);
+  const owner = useRef(d.accountId || null);
   useEffect(() => {
-    if (!retryDeadline) return;
-    const update = () => setClock(Date.now());
-    update();
-    const timer = setInterval(() => {
-      update();
-      if (Date.now() >= retryDeadline) clearInterval(timer);
-    }, 500);
-    return () => clearInterval(timer);
-  }, [retryDeadline]);
-  useEffect(() => {
-    if (state === 'validation') {
-      const fields = mapSubmissionFields(submission.fields, { method: draft.method });
-      focusErrors.current = !!Object.keys(fields).length;
-      setErrors(fields);
-    }
-    if (state) {
-      statusPanel.current?.focus({ preventScroll: true });
-      statusPanel.current?.scrollIntoView({ block: 'nearest' });
-    }
-  }, [state, submission, draft.method]);
-  useEffect(() => {
-    if (!focusErrors.current) return;
-    focusErrors.current = false;
-    const field = form.current?.querySelector('[aria-invalid=true]:not(:disabled)');
-    field?.focus({ preventScroll: true });
-    field?.scrollIntoView({ block: 'nearest' });
-  }, [errors]);
-
-  function change(key, value, error = key) {
-    editQuick(key, value);
-    setStatus(null);
-    setErrors(({ [error]: previous, ...remaining }) => remaining);
-  }
-
-  function submit(event) {
-    event.preventDefault();
-    if (production || draft.pending || locked) return;
-    if (!quickPolicy) {
-      const fields = validateConsultation(draft, consultationConfig[draft.destinationId] ?? unavailable);
-      focusErrors.current = !!Object.keys(fields).length;
-      setErrors(fields);
-      if (!focusErrors.current) setStatus('unavailable');
+    const account = getVerifiedCustomerContact();
+    if (owner.current && account?.id !== owner.current) {
+      onClose();
       return;
     }
-    const result = submitQuick(language);
-    focusErrors.current = result.status === 'invalid';
-    setErrors(result.errors || {});
-    if (result.status === 'unavailable' && draft.acceptedPolicy !== quickPolicy.policyVersion) {
-      focusErrors.current = true;
-      setErrors({ consent: 'consentError' });
-    } else if (result.status === 'unavailable') {
-      focusErrors.current = true;
-      setErrors({ contact: 'contactMethod' });
+    if (!profile?.id || account?.id !== profile.id || owner.current) return;
+    owner.current = account.id;
+    if (!d.edited.name && account.name) set('name', account.name);
+    if (!d.edited.email && account.email) set('email', account.email);
+    if (!d.edited.phone && account.phone) set('phone', account.phone);
+    if (
+      !d.edited.method &&
+      !d.edited.kakao &&
+      !d.edited.whatsapp &&
+      !d.edited.phone &&
+      !d.edited.email &&
+      account.email &&
+      policy?.verified.email
+    )
+      set('method', 'email');
+  }, [profile, d.edited, onClose, policy, set]);
+  useEffect(() => {
+    overlay.current.scrollTop = 0;
+    panel.current?.focus({ preventScroll: true });
+  }, [step, overlay]);
+  useEffect(() => {
+    if (product || !d.entry) return;
+    const { destinationId, guests, departure, duration } = d;
+    const { budget, interests, services } = d.preferences;
+    const preferences = { budget, interests, services };
+    try {
+      sessionStorage.setItem(
+        cacheKey(),
+        JSON.stringify({ destinationId, guests, departure, duration, preferences }),
+      );
+    } catch {
+      /* storage disabled */
     }
+  }, [d, product]);
+  function toggle(item) {
+    const ids = selected.includes(item.itemId)
+      ? selected.filter((x) => x !== item.itemId)
+      : [...selected, item.itemId];
+    select(ids);
+    try {
+      sessionStorage.setItem(
+        'sez.consult.items:' + base.current.tripId,
+        JSON.stringify({
+          excluded: base.current.items.map((x) => x.itemId).filter((id) => !ids.includes(id)),
+        }),
+      );
+    } catch {
+      /* optional storage */
+    }
+    const chosen = base.current.items.filter((x) => ids.includes(x.itemId));
+    const destinations = [...new Set(chosen.map((x) => x.destinationId))];
+    if (destinations.length) set('destinationId', destinations[0]);
+    set('tripRequest', { ...base.current, items: chosen, destinationIds: destinations });
   }
-
-  const invalid = (field) => ({
-    'aria-invalid': !!errors[field],
-    'aria-describedby': errors[field] ? `hqc-error-${field}` : undefined,
-  });
-  const error = (field) => errors[field] &&
-    <span className="hqc-error" role="alert" id={`hqc-error-${field}`}>{l.errors[errors[field]] || feedback[errors[field]]}</span>;
-
+  function next(e) {
+    e.preventDefault();
+    if (locked || stale) return;
+    if (
+      stay &&
+      (Boolean(day) !== Boolean(stay.configuration.checkOut) || (day && day >= stay.configuration.checkOut))
+    ) {
+      warn(tr('체크인과 체크아웃 날짜를 확인하세요', 'Kiểm tra ngày nhận và trả phòng'));
+      go(0);
+      return;
+    }
+    if (errors.date || errors.duration || errors.guests) {
+      warn(tr('여행 정보를 확인해 주세요', 'Kiểm tra ngày và số khách'));
+      go(0);
+      return;
+    }
+    if (trip && base.current.items.length && !selected.length) {
+      warn(tr('서비스를 선택하세요', 'Chọn dịch vụ'));
+      return;
+    }
+    if (contact && (errors.name || errors.contact || errors.notes)) {
+      warn(tr('이름과 연락처를 확인하세요', 'Kiểm tra tên và liên hệ'));
+      return;
+    }
+    warn('');
+    if (!review) {
+      go(step + 1);
+      return;
+    }
+    if (submitQuick(lang).status !== 'pending') warn(tr('신청 내용을 확인하세요', 'Kiểm tra lại yêu cầu'));
+  }
+  function chips(k, choices) {
+    const values = prefs[k] || [];
+    return (
+      <div className="group">
+        {choices.map(([id, label]) => {
+          const on = values.includes(id);
+          return (
+            <button
+              key={id}
+              type="button"
+              className={on ? 'on' : ''}
+              aria-pressed={on}
+              onClick={() => changePref(k, on ? values.filter((x) => x !== id) : [...values, id])}
+            >
+              {on && <Check size={14} />}
+              {label}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+  const summary = (
+    <div className="ticket">
+      <small>{tr('나의 여행 요약', 'Tóm tắt chuyến đi')}</small>
+      <h3>{name(current)}</h3>
+      <div className="line">
+        <CalendarDays size={17} />
+        {dayLabel} {days && ' · ' + days + tr('일', ' ngày')}
+      </div>
+      <div className="line">
+        <Users size={17} />
+        {tr('성인', 'Người lớn')} {d.guests.adults} · {tr('아동', 'Trẻ em')} {d.guests.children}
+      </div>
+      {Object.entries(totals).map(([unit, n]) => (
+        <div className="dash" key={unit}>
+          {tr('예상 금액', 'Tạm tính')} <strong>{money(n, unit)}</strong>
+        </div>
+      ))}
+      {quotes > 0 && (
+        <small>
+          {quotes} · {tr('별도 견적', 'Cần báo giá riêng')}
+        </small>
+      )}
+      {prefs.budget && (
+        <p className="dash">
+          <small>
+            {tr('예산', 'Ngân sách')} ≤ {money(prefs.budget.maximum, prefs.budget.currency)}
+          </small>
+        </p>
+      )}
+    </div>
+  );
   return (
-    <QuickConsultationDialog onClose={onClose} language={language} destinationId={draft.destinationId} dirty={locked || !!Object.keys(draft.edited).length}>
-          <div className="hqc-scroll" data-lenis-prevent>
-            <h2 id="hqc-title" ref={heading} tabIndex={-1} data-initial-focus>{bookingTitle||l.title}</h2>
-            <p id="hqc-intro" className="hqc-intro">{l.intro}</p>
-            <p className="hqc-destination"><MapPin size={16} aria-hidden="true" /><span>{l.destinationLabel}</span><strong>{destinationName}, {l.country}</strong></p>
-            <p className="hqc-availability" role="status">{quickPolicy ? feedback.testing : l.availability}</p>
-            {draft.pending && <div className="hqc-notice">
-              <p>{l.conflict}</p>
-              <button type="button" onClick={() => resolveQuickConflict(false)}>{l.keep}</button>{' '}
-              <button type="button" onClick={() => { setEditingCustomDuration(false); resolveQuickConflict(true); }}>{l.apply}</button>
-            </div>}
-            <form ref={form} onSubmit={submit} noValidate>
-              {draft.catalogSummary&&<p>{draft.catalogSummary}</p>}
-              <fieldset className="hqc-attempt-fields"  disabled={locked} aria-busy={state === 'submitting'}>
-               {!draft.catalogProductId&&!draft.privateTour&&!draft.honeymoonSnapshot&&!draft.golfSnapshot&&!draft.dailyTourSnapshot&&
-                <label className="hqc-field">{language==='ko'?'희망 서비스 등급':'Phân hạng mong muốn'}
-                  <select value={draft.preferences.desiredTier??''} onChange={e=>change('preferences',{...draft.preferences,desiredTier:e.target.value||undefined})}>
-                    <option value="">—</option>{tierKeys.map(v=><option key={v} value={v}>EZ {v}</option>)}
-                    <option value="ADVICE">{language==='ko'?'상담이 필요합니다':'Cần tư vấn thêm'}</option>
-                  </select>
-                </label>}
-              {draft.tourDisplay && <p>{draft.tourDisplay.name?.[language]} · {draft.tourDisplay.options?.[language]}</p>}
-              {draft.honeymoonSnapshot ? <div className="hqc-notice"><strong>{language==='ko'?'성인 2명':'2 người lớn'}</strong><p>{draft.honeymoonDisplay.join(' · ')}</p></div> : <fieldset disabled={Boolean(draft.privateTour)}>
-                <legend>{l.plan}</legend>
-                <div className="hqc-grid hqc-plan-grid">
-                  <div className="hqc-field">
-                    <span className="hqc-label" id="hqc-date-label">{l.date}</span>
-                    <div className="hqc-segments" role="radiogroup" aria-labelledby="hqc-date-label">
-                      {['undecided', 'exact'].map((mode) => (
-                        <label key={mode}><input type="radio" name="hqc-date-mode" value={mode} checked={draft.departure.status === mode}
-                          onChange={() => change('departure', { status: mode, date: null }, 'date')} />
-                          <span>{mode === 'exact' ? l.exact : l.unsure}</span>
-                        </label>
-                      ))}
-                    </div>
-                    {dateExact && <>
-                      <label className="hqc-date-value" htmlFor="hqc-date">{formattedDate || l.dateHint}</label>
-                      <input id="hqc-date" type="date" min={today} value={draft.departure.date ?? ''}
-                        aria-label={l.date}
-                        onChange={(event) => change('departure', { status: 'exact', date: event.target.value || null }, 'date')} {...invalid('date')} />
-                      {error('date')}
-                    </>}
-                  </div>
-                  <div className="hqc-field">
-                    <label htmlFor="hqc-duration">{l.duration}</label>
-                    <select id="hqc-duration" value={durationValue} onChange={(event) => {
-                      const value = event.target.value;
-                      setEditingCustomDuration(value === 'custom');
-                      change('duration', value === 'undecided'
-                        ? { status: 'undecided', days: null }
-                        : { status: 'fixed', days: value === 'custom' ? null : Number(value) });
-                    }}>
-                      <option value="undecided">{l.undecided}</option>
-                      {durationPresets.map((days) => <option key={days} value={days}>{displayDuration(days, language)}</option>)}
-                      <option value="custom">{l.custom}</option>
-                    </select>
-                    {durationCustom && <>
-                      <label htmlFor="hqc-duration-custom">{l.customDays}</label>
-                      <input id="hqc-duration-custom" type="number" inputMode="numeric" min="1" max={technicalLimit} step="1"
-                        value={draft.duration.days ?? ''} {...invalid('duration')}
-                        onChange={(event) => change('duration', { status: 'fixed', days: Number.isFinite(event.target.valueAsNumber) ? event.target.valueAsNumber : null })} />
-                      {Number.isInteger(draft.duration.days) && draft.duration.days > 0 && draft.duration.days <= technicalLimit &&
-                        <small>{displayDuration(draft.duration.days, language)}</small>}
-                    </>}
-                    {error('duration')}
-                  </div>
-                </div>
-                <div className="hqc-grid hqc-guests" aria-label={l.guests} role="group">
-                  {Object.entries(guestIcons).map(([key, Icon]) => (
-                    <div className="hqc-counter" key={key}>
-                      <span id={`hqc-${key}-label`}><Icon size={15} aria-hidden="true" />{l[key]}</span>
-                      <div role="group" aria-labelledby={`hqc-${key}-label`}>
-                        <button type="button" aria-label={`${l[key]} ${l.remove}`} disabled={draft.guests[key] <= (key === 'adults' ? 1 : 0)}
-                          onClick={() => change('guests', { ...draft.guests, [key]: draft.guests[key] - 1 })} {...invalid('guests')}><Minus size={16} /></button>
-                        <output aria-live="polite">{draft.guests[key]}</output>
-                        <button type="button" aria-label={`${l[key]} ${l.add}`} disabled={draft.guests[key] >= technicalLimit}
-                          onClick={() => change('guests', { ...draft.guests, [key]: draft.guests[key] + 1 })}><Plus size={16} /></button>
-                      </div>
-                    </div>
+    <main>
+      <aside>
+        <img
+          src={photos[current?.id] || current?.image || island}
+          alt=""
+          onError={(e) => {
+            e.currentTarget.src = island;
+          }}
+        />
+        <div>
+          <div className="tag">SUPER EZ · VIETNAM</div>
+          <h1 style={{ color: 'white' }}>
+            {trip
+              ? tr('한 번에 상담하는 내 여행', 'Một chuyến đi, một yêu cầu')
+              : product
+                ? tr('내가 고른 여행 상품', 'Tư vấn dịch vụ bạn chọn')
+                : tr('나만의 베트남 여행', 'Chuyến đi theo cách của bạn')}
+          </h1>
+          <p>
+            {tr(
+              '원하는 여행을 알려 주시면 맞춤 일정을 제안해 드립니다.',
+              'Chia sẻ vài điều bạn thích, chúng tôi sẽ gợi ý hành trình phù hợp.',
+            )}
+          </p>
+        </div>
+        {summary}
+      </aside>
+      <article>
+        <div className="line">
+          {labels.map((l, i) => (
+            <Fragment key={l}>
+              {i > 0 && <span className="bar" />}
+              <div
+                className={'step ' + (step === i ? 'active' : step > i ? 'done' : '')}
+                aria-current={step === i ? 'step' : undefined}
+              >
+                <i>{step > i ? '✓' : i + 1}</i>
+                {l}
+              </div>
+            </Fragment>
+          ))}
+        </div>
+        <h2 ref={panel} tabIndex={-1} data-initial-focus>
+          {titles[step]}
+        </h2>
+        {!policy && (
+          <div className="sub" role="status">
+            {tr('현재 온라인 신청을 받지 않습니다.', 'Hiện chưa tiếp nhận yêu cầu trực tuyến.')}
+          </div>
+        )}
+        <form onSubmit={next} onChange={() => warn('')}>
+          <fieldset disabled={locked}>
+            {step === 0 && !product && (
+              <>
+                <div className="places">
+                  {Object.entries(photos).map(([id, img]) => (
+                    <button
+                      type="button"
+                      className={'place ' + (d.destinationId === id ? 'on' : '')}
+                      key={id}
+                      onClick={() => set('destinationId', id)}
+                    >
+                      <img src={img} alt="" />
+                      {name(places.find((p) => p.id === id))}
+                      {d.destinationId === id && (
+                        <span>
+                          <Check size={15} />
+                        </span>
+                      )}
+                    </button>
                   ))}
                 </div>
-                {error('guests')}
-              </fieldset>}
-              <fieldset disabled={production}>
-                <legend>{l.contact}</legend>
-                <div className="hqc-grid hqc-contact-grid">
-                <div className="hqc-field">
-                  <label htmlFor="hqc-name">{l.name} <span aria-hidden="true">*</span></label>
-                  <input id="hqc-name" autoComplete="name" required maxLength={100} value={draft.name}
-                    onChange={(event) => change('name', event.target.value)} {...invalid('name')} />
-                  {error('name')}
-                </div>
-                <div className="hqc-field">
-                  <span className="hqc-label" id="hqc-method-label">{l.methods}</span>
-                  <div className="hqc-segments hqc-methods" role="radiogroup" aria-labelledby="hqc-method-label">
-                    {methods.map((method) => {
-                      const Icon = contactIcons[method];
-                      return <label key={method}><input type="radio" name="hqc-method" value={method} checked={draft.method === method}
-                        onChange={() => change('method', method, 'contact')} /><span><Icon size={15} aria-hidden="true" />{l[method]}</span></label>;
-                    })}
+                <select
+                  aria-label={tr('여행지', 'Điểm đến')}
+                  value={d.destinationId}
+                  onChange={(e) => set('destinationId', e.target.value)}
+                >
+                  {places.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {name(p)}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+            {product && (step === 0 || review) && (
+              <>
+                <p>
+                  {d.catalogSummary || d.tourDisplay?.name?.[lang]} {d.tourDisplay?.options?.[lang]}
+                </p>
+                {d.honeymoonDisplay?.join(' · ')}
+                {(trip && !review ? base.current.items : items).map((x) => (
+                  <div className="item line" key={x.itemId}>
+                    {trip && !review && (
+                      <input
+                        type="checkbox"
+                        aria-label={d.tripNames?.[x.itemId]}
+                        checked={selected.includes(x.itemId)}
+                        onChange={() => toggle(x)}
+                      />
+                    )}
+                    <div className="grow">
+                      <b>
+                        {d.tripNames?.[x.itemId] ||
+                          d.productName?.[lang] ||
+                          marketCategories.find((c) => c.id === x.categoryId)?.name[lang] ||
+                          name(current)}
+                      </b>
+                      <div>
+                        {x.configuration.serviceDate ||
+                          x.configuration.departureDate ||
+                          [x.configuration.checkIn, x.configuration.checkOut]
+                            .filter(Boolean)
+                            .join(' – ')}{' '}
+                        · {tr('수량', 'SL')} {x.quantity}
+                        {x.configuration.cabinCount && (
+                          <>
+                            {' '}
+                            · {x.configuration.cabinCount} {tr('객실', 'cabin')}
+                          </>
+                        )}
+                        {x.configuration.players && <> · {x.configuration.players} golfer</>}
+                        {x.configuration.preferredTimeWindow && <> · {x.configuration.preferredTimeWindow}</>}
+                        {x.configuration.time && <> · {x.configuration.time}</>}
+                      </div>
+                    </div>
+                    {trip && !review && d.editService && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          d.editService(x.itemId);
+                        }}
+                      >
+                        {tr('수정', 'Sửa')}
+                      </button>
+                    )}
+                    <strong>
+                      {x.estimate
+                        ? money(x.estimate.amount, x.estimate.currency)
+                        : tr('별도 견적', 'Cần báo giá')}
+                    </strong>
                   </div>
-                </div>
-                </div>
-                <div className="hqc-field">
-                  <label className="hqc-contact-label" htmlFor="hqc-contact"><span>{draft.method === 'phone' ? l.phoneHint : l[draft.method]} <span aria-hidden="true">*</span></span>
-                    {draft.method === 'phone' && <span className="hqc-country-code">KR +82</span>}
+                ))}
+                {!review && (
+                  <button type="button" onClick={onClose}>
+                    {tr('선택 수정', 'Sửa lựa chọn')}
+                  </button>
+                )}
+              </>
+            )}
+            {step === 0 && (!product || trip || stay) && (
+              <div className="grid">
+                <div>
+                  <label htmlFor="depart">
+                    {stay ? tr('체크인', 'Nhận phòng') : tr('출발일 · 선택', 'Ngày đi · tùy chọn')}
                   </label>
-                    <input key={draft.method} id="hqc-contact" type={draft.method === 'phone' ? 'tel' : draft.method === 'email' ? 'email' : 'text'}
-                      inputMode={draft.method === 'phone' ? 'tel' : draft.method === 'email' ? 'email' : 'text'}
-                      autoComplete={draft.method === 'phone' ? 'tel' : draft.method === 'email' ? 'email' : 'off'}
-                      placeholder={draft.method === 'phone' ? '+82 10 1234 5678' : undefined} required
-                      maxLength={draft.method === 'email' ? 254 : 100} value={draft[draft.method]}
-                      onChange={(event) => change(draft.method, event.target.value, 'contact')} {...invalid('contact')}
-                      aria-describedby={[draft.method === 'phone' && 'hqc-phone-formats', errors.contact && 'hqc-error-contact'].filter(Boolean).join(' ') || undefined} />
-                  {draft.method === 'phone' && <small id="hqc-phone-formats">{l.phoneFormats}{normalizedPhone && <bdi className="hqc-phone-preview"> · {normalizedPhone}</bdi>}</small>}
-                  {error('contact')}
+                  <input
+                    id="depart"
+                    type="date"
+                    min={seoulToday()}
+                    value={day || ''}
+                    onChange={(e) => {
+                      const date = e.target.value || null;
+                      set('departure', { date, status: date ? 'exact' : 'undecided' });
+                      if (stay)
+                        set('catalogSnapshot', {
+                          ...snapshot,
+                          items: [{ ...stay, configuration: { ...stay.configuration, checkIn: date } }],
+                        });
+                    }}
+                  />
                 </div>
-              </fieldset>
-              <fieldset disabled={production}>
-                <legend><label htmlFor="hqc-notes">{l.notes} <small>({l.optional})</small></label></legend>
-                <div className="hqc-field">
-                  <textarea id="hqc-notes" rows={2} maxLength={notesLimit} placeholder={l.notesHint} value={draft.notes}
-                    onChange={(event) => change('notes', event.target.value)} {...invalid('notes')}
-                    aria-describedby={errors.notes ? 'hqc-sensitive hqc-error-notes' : 'hqc-sensitive'} />
-                  <small id="hqc-sensitive">{l.sensitive}</small>
-                  {error('notes')}
+                {stay ? (
+                  <div>
+                    <label htmlFor="checkout">{tr('체크아웃', 'Trả phòng')}</label>
+                    <input
+                      id="checkout"
+                      type="date"
+                      min={day || seoulToday()}
+                      value={stay.configuration.checkOut || ''}
+                      onChange={(e) =>
+                        set('catalogSnapshot', {
+                          ...snapshot,
+                          items: [
+                            {
+                              ...stay,
+                              configuration: { ...stay.configuration, checkOut: e.target.value || null },
+                            },
+                          ],
+                        })
+                      }
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label htmlFor="days">{tr('여행 기간', 'Thời lượng')}</label>
+                    <input
+                      id="days"
+                      type="number"
+                      placeholder={tr('기간 미정', 'Chưa rõ số ngày')}
+                      min={1}
+                      max={999}
+                      value={days ?? ''}
+                      onChange={(e) =>
+                        set('duration', {
+                          days: Number(e.target.value) || null,
+                          status: e.target.value ? 'fixed' : 'undecided',
+                        })
+                      }
+                    />
+                  </div>
+                )}
+                {['adults', 'children'].map((k, i) => (
+                  <div key={k}>
+                    <div className="label">{i ? tr('아동', 'Trẻ em') : tr('성인', 'Người lớn')}</div>
+                    <div className="row counter">
+                      {[-1, 1].map((n) => (
+                        <Fragment key={n}>
+                          {n === 1 && <b>{d.guests[k]}</b>}
+                          <button
+                            type="button"
+                            disabled={d.guests[k] + n < 1 - i || d.guests[k] + n > 999}
+                            onClick={() => set('guests', { ...d.guests, [k]: d.guests[k] + n })}
+                          >
+                            {n < 0 ? '−' : '+'}
+                          </button>
+                        </Fragment>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {!product && step === 1 && (
+              <>
+                <div className="label">{tr('여행 스타일', 'Sở thích')}</div>
+                {chips(
+                  'interests',
+                  Object.entries(interests).map(([k, v]) => [k, tr(...v)]),
+                )}
+                <div className="label">{tr('필요한 서비스', 'Dịch vụ cần tư vấn')}</div>
+                {chips(
+                  'services',
+                  marketCategories.map((c) => [c.id, c.name[lang]]),
+                )}
+                <label htmlFor="budget">
+                  {tr('최대 예산', 'Ngân sách tối đa')} · {currency}
+                </label>
+                <input
+                  id="budget"
+                  type="number"
+                  min="1"
+                  max="1000000000"
+                  placeholder={tr('미정', 'Chưa xác định')}
+                  value={prefs.budget?.currency === currency ? prefs.budget.maximum : ''}
+                  onChange={(e) =>
+                    changePref(
+                      'budget',
+                      e.target.value ? { currency, maximum: Number(e.target.value) } : undefined,
+                    )
+                  }
+                />
+              </>
+            )}
+            {contact && (
+              <fieldset disabled={!policy}>
+                <label htmlFor="hqc-name">{tr('이름', 'Họ tên')} *</label>
+                <input
+                  id="hqc-name"
+                  required
+                  autoComplete="name"
+                  maxLength={100}
+                  value={d.name}
+                  onChange={(e) => set('name', e.target.value)}
+                />
+                <div className="label">{tr('연락 방법', 'Kênh liên hệ')}</div>
+                <div className="group">
+                  {Object.entries(methods).map(([k, label]) => (
+                    <button
+                      type="button"
+                      key={k}
+                      disabled={policy && !policy.verified[k]}
+                      className={d.method === k ? 'on' : ''}
+                      onClick={() => set('method', k)}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
+                <label htmlFor="hqc-contact">{methods[d.method]} *</label>
+                <input
+                  id="hqc-contact"
+                  required
+                  type={d.method === 'email' ? 'email' : 'text'}
+                  value={d[d.method] || ''}
+                  placeholder={{ kakao: 'KakaoTalk ID', whatsapp: '+84…', phone: lang==='ko'?'010…':'+84…' }[d.method]}
+                  onChange={(e) => set(d.method, e.target.value)}
+                />
+                {d[d.method] && errors.contact && (
+                  <small role="alert">{tr('연락처를 확인하세요', 'Kiểm tra liên hệ')}</small>
+                )}
+                {(!d.quoteChannel || stay) && (
+                  <>
+                    <label htmlFor="notes">{tr('추가 요청사항', 'Yêu cầu thêm')}</label>
+                    <textarea
+                      id="notes"
+                      rows={3}
+                      maxLength={stay ? 500 : 1000}
+                      value={d.notes}
+                      onChange={(e) => set('notes', e.target.value)}
+                    />
+                  </>
+                )}
               </fieldset>
-              <div className="hqc-privacy">
-                <strong>{l.privacy}</strong>
-                <p>{quickPolicy ? feedback.testing : l.privacyText}</p>
-                {quickPolicy && <>
-                  <label className="hqc-consent">
-                    <input type="checkbox" checked={draft.acceptedPolicy === quickPolicy.policyVersion}
-                      onChange={(event) => change('acceptedPolicy', event.target.checked ? quickPolicy.policyVersion : null, 'consent')}
-                      {...invalid('consent')} />
-                    {feedback.consent}
-                  </label>
-                  {error('consent')}
-                </>}
+            )}
+            {review && (
+              <>
+                {summary}
+                <p>
+                  {[
+                    ...(prefs.interests || []).map((k) => tr(...interests[k])),
+                    ...marketCategories
+                      .filter((c) => prefs.services?.includes(c.id))
+                      .map((c) => c.name[lang]),
+                  ].join(' · ')}
+                </p>
+                <p>
+                  {d.name} · {methods[d.method]} · {d[d.method]}
+                </p>
+                <p>{d.notes}</p>
+                <small>
+                  {tr(
+                    '예상 금액은 확정 견적이 아닙니다.',
+                    'Giá tạm tính có thể thay đổi khi xác nhận báo giá.',
+                  )}
+                </small>
+                <label className="line">
+                  <input
+                    required
+                    type="checkbox"
+                    checked={!!d.acceptedPolicy}
+                    onChange={(e) => set('acceptedPolicy', e.target.checked ? policy?.policyVersion : null)}
+                  />
+                  {tr(
+                    '상담을 위한 개인정보 수집 및 이용에 동의합니다.',
+                    'Tôi đồng ý cho sử dụng thông tin cá nhân để tư vấn.',
+                  )}
+                </label>
+              </>
+            )}
+            {d.pending && (
+              <div className="group">
+                {[true, false].map((x) => (
+                  <button key={String(x)} type="button" onClick={() => resolveQuickConflict(x)}>
+                    {x ? tr('변경 적용', 'Áp dụng thay đổi') : tr('기존 선택 유지', 'Giữ lựa chọn')}
+                  </button>
+                ))}
               </div>
-              </fieldset>
-              <div className="hqc-actions">
-                <button className="hqc-submit" type="submit" disabled={production || locked || !!draft.pending || !quickPolicy}>
-                  {state === 'submitting' ? feedback.submitting : bookingTitle||l.submit}<ArrowRight size={18} aria-hidden="true" />
-                </button>
-                {state && <div className="hqc-notice" ref={statusPanel} tabIndex={-1} role={state === 'submitting' ? 'status' : 'alert'}>
-                  {feedback[state]}
-                  {state === 'limited' && remaining > 0 && <p aria-live="off">{feedback.wait}: {remaining}s</p>}
-                  {submission.requestId && ['conflict', 'rejected'].includes(state) && <p><code>{submission.requestId}</code></p>}
-                  {retryable.has(state) && <button type="button" onClick={retryQuick} disabled={remaining > 0}>{feedback.retry}</button>}
-                </div>}
-                {status && <p className="hqc-notice" role="alert">{unavailableCopy[language]}</p>}
-                {state !== 'submitting' && (confirmDiscard ? <div className="hqc-notice">
-                  <p>{locked ? feedback.duplicate : l.discardQuestion}</p>
-                  <button type="button" onClick={locked ? newQuickInquiry : discardQuick}>{locked ? feedback.fresh : l.discard}</button>{' '}
-                  <button type="button" onClick={() => setConfirmDiscard(false)}>{l.keep}</button>
-                </div> : <button className="hqc-discard" type="button" onClick={() => setConfirmDiscard(true)}>
-                  {locked ? feedback.newInquiry : l.discard}
-                </button>)}
-              </div>
-            </form>
-          </div>
-    </QuickConsultationDialog>
+            )}
+            {review && d.quoteChannel && (
+              <a href="/privacy" target="_blank" rel="noreferrer">
+                {tr('개인정보 처리방침', 'Chính sách bảo mật')}
+              </a>
+            )}
+            {warning && <p role="alert">{warning}</p>}
+            <div className="foot">
+              <button type="button" onClick={() => (step ? go(step - 1) : onClose())}>
+                {step ? tr('이전', 'Quay lại') : tr('닫기', 'Đóng')}
+              </button>
+              <button className="cta" disabled={stale || !!d.pending || (!policy && (contact || review))}>
+                {review ? tr('상담 신청', 'Gửi yêu cầu') : tr('다음', 'Tiếp tục')}
+                <ArrowRight size={16} />
+              </button>
+            </div>
+          </fieldset>
+        </form>
+        {stale ? (
+          <p role="alert">
+            {tr(
+              '가격 또는 상품이 변경되었습니다. 상품에서 다시 확인해 주세요.',
+              'Giá hoặc dịch vụ đã thay đổi. Hãy quay lại sản phẩm và xác nhận lựa chọn mới.',
+            )}
+          </p>
+        ) : (
+          state && (
+            <p role="status">
+              {submissionCopy[lang][state] ||
+                tr('선택과 가격을 다시 확인하세요', 'Vui lòng kiểm tra lại lựa chọn và giá')}
+            </p>
+          )
+        )}
+        {retryable.has(state) && <button onClick={retryQuick}>{tr('재시도', 'Thử lại')}</button>}
+        {state !== 'submitting' && (
+          <button
+            className="plain"
+            onClick={() => {
+              if (confirm(tr('작성 내용을 삭제할까요?', 'Bỏ bản nháp?'))) {
+                try {
+                  sessionStorage.removeItem(cacheKey());
+                } catch {
+                  /* storage disabled */
+                }
+                discardQuick();
+              }
+            }}
+          >
+            {tr('초기화', 'Bỏ bản nháp')}
+          </button>
+        )}
+      </article>
+    </main>
   );
 }

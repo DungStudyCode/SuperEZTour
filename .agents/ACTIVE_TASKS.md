@@ -1,6 +1,10 @@
 # Active Tasks
 
-WEB_AGENT · ADMIN-UX-V2-PHASE-02 · PARTIALLY_VERIFIED · HYBRID · 12/12 Chrome, isolated Nginx TLS, API and PostgreSQL 17. UI create, publish and KO/VI PDP. Summary and overview CRUD. Unsaved title in 12 Customer renderers and itinerary for private tours and honeymoon. Pending exhaustive business field CRUD. Measured actions 31→31 and 95→81, below target. No canonical writes.
+WEB_AGENT · CONSULTATION-02 · PARTIALLY_VERIFIED · HYBRID · consultation modal, My Trip adapter, lead contracts/API, CRM, notification refresh and isolated QA. No canonical writes.
+
+WEB_AGENT · PRODUCT-CATEGORY-CLEANUP-02 · PARTIALLY_VERIFIED · HYBRID · contracts, Admin and public catalog surfaces, QA, AGENTS.md. Preserve legacy tour storage and destination content.
+
+WEB_AGENT · ADMIN-UX-V2-PHASE-02 · PARTIALLY_VERIFIED · HYBRID · Current scope 10 types per PRODUCT-CATEGORY-CLEANUP-02. Historical evidence 12/12 Chrome, isolated Nginx TLS, API and PostgreSQL 17. UI create, publish and KO/VI PDP. Summary and overview CRUD. Unsaved title in 12 Customer renderers and itinerary for private tours and honeymoon. Pending exhaustive business field CRUD. Measured actions 31→31 and 95→81, below target. No canonical writes.
 
 WEB_AGENT · ADMIN-UX-V2-PHASE-01 · PARTIALLY_VERIFIED · HYBRID · 06b8a63 trên origin/main. Chrome → Fastify inject → PostgreSQL cô lập → PDP KO/VI, thêm/đổi/xóa Product Tier và autosave tên 12/12, Tour riêng p95 lưu tay 100 ms, autosave 1573 ms, offline và xung đột 409 hai phiên. Còn tạo mới và validation từng trường trên toàn bộ loại, ma trận giá và timeout gateway >100 s. Không deploy hoặc migration canonical.
 

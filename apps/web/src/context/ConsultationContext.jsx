@@ -84,7 +84,12 @@ export const ConsultationProvider = ({ children }) => {
   const triggerRef = useRef(null);
 
   const startQuick = useCallback((legacy, options = {}) => {
-    const id = options.catalogProductId ? 'catalog:'+options.catalogProductId : options.honeymoonSnapshot ? 'honeymoon:'+options.honeymoonSnapshot.items[0].productId : options.privateTour ? `tour:${options.privateTour.productId}:${legacy.source}` : legacy.destinationId;
+    if(!legacy.destinationId){
+      let saved;
+      try { saved=JSON.parse(sessionStorage.getItem('sez.consult:'+location.pathname)||'null'); } catch { /* private browsing */ }
+      legacy={...legacy,destinationId:resolveCanonicalDestinationId(saved?.destinationId)||'phu-quoc'};
+    }
+    const id = options.dailyTourSnapshot||options.golfSnapshot ? 'service:'+window.location.pathname : options.tripRequest ? 'trip:'+options.tripRequest.tripId : options.catalogProductId ? 'catalog:'+options.catalogProductId : options.honeymoonSnapshot ? 'honeymoon:'+options.honeymoonSnapshot.items[0].productId : options.privateTour ? `tour:${options.privateTour.productId}:${legacy.source}` : legacy.destinationId;
     if (!id) {
       setQuickId(null);
       setQuickEntry(null);
@@ -98,10 +103,53 @@ export const ConsultationProvider = ({ children }) => {
         ? rawRoute.replace(/\/itinerary$/, '')
         : rawRoute;
     const seed = quickSeed({ ...legacy, route: normalizedRoute }, options);
+    const account=getVerifiedCustomerContact();
+    seed.accountId=account?.id;
+    if(options.productName)seed.productName=options.productName;
+    seed.name=account?.name||'';
+    seed.email=account?.email||'';
+    seed.phone=account?.phone||'';
+    const channels=syntheticPolicy(seed,{...seed.entry,destinationId:seed.destinationId})?.verified;
+    seed.method=channels&&!channels.kakao?(channels.phone?'phone':'email'):seed.email?'email':seed.phone?'phone':'kakao';
+    if(options.tripRequest){
+      seed.editService=options.editService;
+      seed.tripRequest=options.tripRequest;
+      seed.fullTrip=options.tripRequest;
+      const items=options.tripRequest.items;
+      if(items.length){
+        try{
+          const restored=JSON.parse(sessionStorage.getItem('sez.consult.items:'+options.tripRequest.tripId)||'null');
+          const chosen=items.filter(item=>!restored?.excluded?.includes(item.itemId));
+          if(chosen.length&&chosen.length!==items.length){
+            const destinationIds=[...new Set(chosen.map(x=>x.destinationId))];
+            seed.destinationId=destinationIds[0];
+            seed.tripRequest={...options.tripRequest,destinationIds,items:chosen};
+          }
+        }catch{/* optional storage */}
+      }
+      seed.tripNames=options.tripNames;
+      seed.entry.source='my-trip';
+    }
+    if(!options.tripRequest&&!options.catalogSnapshot&&!options.privateTour&&!options.honeymoonSnapshot&&!options.golfSnapshot&&!options.dailyTourSnapshot){
+      try {
+        const saved=JSON.parse(sessionStorage.getItem('sez.consult:'+rawRoute)||'null');
+        if(saved?.destinationId===seed.destinationId&&!options.itinerary&&!options.tripSnapshot){
+          if(Number.isInteger(saved.guests?.adults)&&Number.isInteger(saved.guests?.children))seed.guests=saved.guests;
+          if(isValidCalendarDate(saved.departure?.date))seed.departure=saved.departure;
+          if(Number.isInteger(saved.duration?.days))seed.duration=saved.duration;
+          const pref=saved.preferences;
+          if(Array.isArray(pref?.interests))seed.preferences.interests=pref.interests.filter(x=>['rest','discover','family','honeymoon','food','photo'].includes(x));
+          if(Array.isArray(pref?.services))seed.preferences.services=pref.services.filter(x=>typeof x==='string');
+          if(Number.isSafeInteger(pref?.budget?.maximum)&&['KRW','VND'].includes(pref.budget.currency))seed.preferences.budget=pref.budget;
+        }
+      } catch { /* storage is optional */ }
+    }
     setQuickEntry({ destinationId: legacy.destinationId, ...seed.entry,
-      ...(options.privateTour || options.honeymoonSnapshot || options.catalogSnapshot ? { tourOptions: options } : {}) });
+      ...(options.tripRequest || options.golfSnapshot || options.dailyTourSnapshot || options.privateTour || options.honeymoonSnapshot || options.catalogSnapshot ? { tourOptions: options } : {}) });
     if (attempts.canEdit(id)) {
-      setQuickDrafts((previous) => ({ ...previous, [id]: options.catalogProductId || options.privateTour || options.golfSnapshot || options.dailyTourSnapshot || options.honeymoonSnapshot ? seed : resumeQuickDraft(previous[id], seed, options) }));
+      // A fresh product selection supersedes only a definitively rejected validation.
+      attempts.clearValidation(id);
+      setQuickDrafts((previous) => ({ ...previous, [id]: options.tripRequest || options.catalogProductId || options.privateTour || options.golfSnapshot || options.dailyTourSnapshot || options.honeymoonSnapshot ? seed : resumeQuickDraft(previous[id]?.accountId===seed.accountId?previous[id]:null, seed, options) }));
     }
     setQuickId(id);
   }, [attempts]);
@@ -134,6 +182,7 @@ export const ConsultationProvider = ({ children }) => {
     if (!quickEntry || quickEntry.route !== window.location.pathname || !attempts.reset(quickId)) return;
     const { tourOptions, ...entry } = quickEntry;
     const seed = quickSeed({ ...draft, ...entry, specialRequests: '', sessionId: crypto.randomUUID() }, tourOptions);
+    if(seed.quoteChannel)seed.method='email';
     setQuickDrafts((previous) => ({ ...previous, [quickId]: seed }));
   }, [quickId, quickEntry, draft, attempts]);
 
@@ -144,13 +193,13 @@ export const ConsultationProvider = ({ children }) => {
     catalogSnapshot:quickEntry.tourOptions?.catalogSnapshot, catalogProductId:quickEntry.tourOptions?.catalogProductId,
     destinationId: quickEntry.destinationId, entry: quickEntry, privateTour: quickEntry.tourOptions?.privateTour, honeymoonSnapshot:quickEntry.tourOptions?.honeymoonSnapshot,
   }, quickEntry);
-  const canSendHere = !!quickPolicy && quickEntry.route === window.location.pathname;
+  const canSendHere = !!quickPolicy && (quickEntry.route === window.location.pathname || quickEntry.route+'/itinerary'===window.location.pathname);
 
   const submitQuick = useCallback((locale) => {
     if (!canSendHere || !attempts.canEdit(quickId) || quickDraft.pending) return { status: 'unavailable' };
     const result = buildConsultationPayload(quickDraft, { config: quickPolicy, locale });
     if (result.status === 'valid') {
-      attempts.submit(quickId, result.payload, getVerifiedCustomerContact()?.id ?? 'guest');
+      attempts.submit(quickId, result.payload, getVerifiedCustomerContact()?.id ?? 'guest',quickDraft.quoteChannel);
       return { status: 'pending' };
     }
     return result;

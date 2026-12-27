@@ -1,3 +1,4 @@
+import {unifiedTestPolicy} from '../../../../services/consultationIntake';
 import {useLanguage} from '../../../../context/LanguageContext';
 import {CalendarDays,ChevronDown,Plus,Minus,MessageCircle,BookmarkPlus,NotebookPen} from 'lucide-react';
 import StayQuote from '../accommodation/StayQuote';
@@ -50,7 +51,12 @@ export default function DailyTourRequest({product,tour,locale,tr,openNewConsulta
           itemId:item.id,productId:item.productId,categoryId:item.categoryId,destinationId:item.destinationId,configuration:item.configuration,
           quantity:1,observedProductRevision:product.revision,estimate:current?.total!=null?{amount:current.total,currency,pricingRevision:product.revision,rateRevision:current.rateRevision}:null,
         }]};
-        setInquiry({trip:snapshot,summary:[product.name[locale],date, ...current.lines.map(line=>line.title[locale]+' × '+line.quantity+' · '+money(line.amount)),current.total==null?tr('추가 요금 상담 필요','Phụ phí cần tư vấn'):money(current.total),hotel,notes].filter(Boolean).join('\n')});
+        const summary=[product.name[locale],date, ...current.lines.map(line=>line.title[locale]+' × '+line.quantity+' · '+money(line.amount)),current.total==null?tr('추가 요금 상담 필요','Phụ phí cần tư vấn'):money(current.total),hotel,notes].filter(Boolean).join('\n');
+        if(unifiedTestPolicy()){
+          openNewConsultation({source:'direct',destinationId:item.destinationId,productName:product.name,dailyTourSnapshot:snapshot,specialRequests:summary,
+            tripSnapshot:{destinationId:item.destinationId,departureDate:date,guests:{adults:tour.tiers.filter(t=>t.role==='adult').reduce((a,t)=>a+counts[t.key],0),
+              children:tour.tiers.filter(t=>t.role!=='adult').reduce((a,t)=>a+counts[t.key],0)}}});
+        }else setInquiry({trip:snapshot,summary});
         setState('');return;
       }
       const saved=await saveItemToActiveTrip(item,tr('새 여행','Chuyến đi mới'));

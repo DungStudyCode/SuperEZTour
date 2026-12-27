@@ -1,3 +1,4 @@
+import {productRegistry} from '@superez/contracts/marketplace';
 import {ProductTierBadge} from '@superez/contracts/tier-badge';
 import {Link} from 'react-router-dom';
 import {useLocale} from '../../app/locale';
@@ -12,6 +13,7 @@ import {closureReasons,dateTime,destinations,statusLabel} from '../../ui/format'
 import {Disclosure} from './Disclosure';
 import {Notes,History} from './Records';
 import style from './leads.module.css';
+const interestLabels:Record<string,[string,string]>={rest:['Nghỉ dưỡng','휴양'],discover:['Khám phá','관광'],family:['Gia đình','가족 여행'],honeymoon:['Trăng mật','허니문'],food:['Ẩm thực','미식'],photo:['Chụp ảnh','사진 촬영']};
 const optionLabels = {
   ticketTypeId:['Loại vé','티켓 종류'],ageBandId:['Nhóm tuổi','연령대'],slotId:['Khung giờ','시간대'],
   sailingId:['Chuyến tàu','운항편'],cabinTypeId:['Loại cabin','객실 유형'],cabinCount:['Số cabin','객실 수'],
@@ -102,8 +104,12 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
  <div><Badge status={lead.status}/>{state.kind==='ready' && state.identity.role==='ADMIN' && 'customerId' in lead && typeof lead.customerId==='string' && lead.customerId && <Link to={'/customers/'+encodeURIComponent(lead.customerId)}>{t("Hồ sơ khách hàng","고객 프로필")}</Link>}</div>
  <div className={style.actions}>{lead.permissions.assign&&choice('assignment','Phân công')}{lead.permissions.changeStatus&&next(lead.status)&&next(lead.status)!=='CLOSED'&&choice('status','Chuyển trạng thái')}{lead.permissions.changeStatus&&choice('close','Đóng lead')}{lead.permissions.reopen&&choice('reopen','Mở lại lead')}</div>
  <div className={style.tabs} aria-label="Nội dung lead">{(['summary','notes','activity'] as const).map((value,i)=><button key={value} aria-pressed={tab===value} onClick={()=>{if(value!==tab&&discard()){setDraft(false);setFlow(undefined);setTab(value);}}}>{['Tổng quan','Ghi chú','Hoạt động'][i]}</button>)}</div>
- {tab==='summary'&&<><div className={style.summary}><section><h3>Khách hàng</h3><dl><dt>Họ tên</dt><dd>{lead.nameMasked??'—'}</dd><dt>Liên hệ</dt><dd>{lead.contactMasked??'—'}</dd><dt>Ngôn ngữ</dt><dd>{lead.locale==='ko'?'Tiếng Hàn':'Tiếng Việt'}</dd><dt>Đồng ý lưu dữ liệu</dt><dd>{lead.consent?dateTime(lead.consent.acceptedAt):'—'}</dd></dl></section>
+ {tab==='summary'&&<><div className={style.summary}><section><h3>Khách hàng</h3><dl><dt>Họ tên</dt><dd>{lead.nameMasked??'—'}</dd><dt>{t('Liên hệ','연락처')} · {lead.contactMethod==='whatsapp'?'WhatsApp':lead.contactMethod==='kakao'?'KakaoTalk':lead.contactMethod}</dt><dd>{lead.contactMasked??'—'}</dd><dt>Ngôn ngữ</dt><dd>{lead.locale==='ko'?'Tiếng Hàn':'Tiếng Việt'}</dd><dt>Đồng ý lưu dữ liệu</dt><dd>{lead.consent?dateTime(lead.consent.acceptedAt):'—'}</dd></dl></section>
  <section><h3>Chuyến đi</h3><dl><dt>Điểm đến</dt><dd>{destinations[lead.destination]??lead.destination}</dd><dt>Ngày đi</dt><dd>{lead.departureDate??'Chưa chốt'}</dd><dt>Số ngày</dt><dd>{lead.durationDays??'Chưa chốt'}</dd><dt>Khách</dt><dd>{lead.adults} người lớn · {lead.children} trẻ em</dd> {lead.preferences.desiredTier&&<><dt>Hạng mong muốn</dt><dd>{lead.preferences.desiredTier==='ADVICE'?'Cần tư vấn thêm':<ProductTierBadge tier={lead.preferences.desiredTier} locale={lead.locale}/>}</dd></>}<dt>Sở thích</dt><dd>{[...lead.preferences.attractionIds,...lead.preferences.culinaryIds].join(', ')||'—'}</dd><dt>Phân công</dt><dd>{lead.assigneeId?'Đã phân công':'Chưa phân công'}</dd></dl></section></div>
+  {lead.source&&<p>{t('Nguồn','접수 경로')} · {lead.source} · {lead.entryRoute}</p>}
+ {lead.preferences.budget&&<p>{t('Ngân sách tối đa','최대 예산')} · {lead.preferences.budget.maximum.toLocaleString()} {lead.preferences.budget.currency}</p>}
+ {lead.preferences.interests?.length ? <p>{t('Sở thích','관심사')} · {lead.preferences.interests.map(id=>interestLabels[id]?t(...interestLabels[id]):id).join(', ')}</p>:null}
+ {lead.preferences.services?.length ? <p>{t('Dịch vụ','서비스')} · {lead.preferences.services.map(id=>productRegistry[id]?t(productRegistry[id].name.vi,productRegistry[id].name.ko):id).join(', ')}</p>:null}
  {lead.accommodation&&<section>
    <h3>{t('Yêu cầu lưu trú','숙박 문의')}</h3>
    <strong>{lead.accommodation.productCode} {lead.accommodation.name}</strong>
@@ -111,6 +117,7 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
      <p lang="vi">{lead.accommodation.nameVi}</p>
      <p lang="ko">{lead.accommodation.nameKo}</p>
      <p>{lead.accommodation.destinationId} · {t('Liên hệ báo giá','견적 문의')}</p>
+     {lead.accommodation.checkIn&&<p>{lead.accommodation.checkIn} – {lead.accommodation.checkOut}</p>}
      {lead.accommodation.roomNameVi&&<p>{lead.accommodation.roomNameVi}</p>}
    </>}
    <ProductTierBadge tier={lead.accommodation.productTier}/>
@@ -118,7 +125,7 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
    {lead.accommodation.roomId&&<p>{t('Hạng phòng','객실 유형')} · {lead.accommodation.roomId}</p>}
  </section>}
  {lead.myTrip&&<section><h3>Yêu cầu chuyến đi tại thời điểm gửi</h3>
- <p>{lead.myTrip.requestKind==='GENERAL'?'Tư vấn chung':'Tư vấn dịch vụ'} · {dateTime(lead.myTrip.capturedAt)}</p>
+ <p>{lead.myTrip.requestKind==='GENERAL'?t('Tư vấn chung','일반 상담'):t('Tư vấn dịch vụ · Giá tạm tính','서비스 상담 · 예상 금액')} · {dateTime(lead.myTrip.capturedAt)}</p>
  {lead.myTrip.destinationIds.map(id=><div key={id}>
    <h4>{destinations[id]??id}{id===lead.myTrip?.primaryDestinationId?' · Điểm đến chính':''}</h4>
    <ul>{lead.myTrip?.items.filter(item=>item.destinationId===id).map(item=><li key={item.itemId}>

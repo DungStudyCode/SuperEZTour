@@ -21,6 +21,8 @@
         "childAges": { "type": "array", "maxItems": 999, "items": { "type": "integer", "minimum": 0, "maximum": 17 } },
         "packageId": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9_-]{1,64}$" },
         "currency": { "type": "string", "enum": ["KRW", "VND"] },
+        "observedRevision": {"type":"integer","minimum":1},
+        "observedTotal": {"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},
         "surchargeIds": { "type": "array", "maxItems": 20, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" } }
       }
     },
@@ -92,7 +94,7 @@
               "enum": [
                 "phone",
                 "email",
-                "kakao"
+                "kakao", "whatsapp"
               ]
             },
             "value": {
@@ -213,7 +215,10 @@
             "culinaryIds"
           ],
           "properties": {
-            "desiredTier": {"enum":["COMFORT","PREMIUM","SIGNATURE","ADVICE"]},
+            "budget": {"type":"object","additionalProperties":false,"required":["currency","maximum"],"properties":{"currency":{"enum":["KRW","VND"]},"maximum":{"type":"integer","minimum":1,"maximum":1000000000}}},
+      "interests": {"type":"array","maxItems":6,"uniqueItems":true,"items":{"enum":["rest","discover","family","honeymoon","food","photo"]}},
+      "services": {"type":"array","uniqueItems":true,"maxItems":10,"items":{"enum":["private-tours","golf","daily-tours","honeymoon","attraction-tickets","cruises","accommodation","private-transport","spa-wellness","local-guides"]}},
+      "desiredTier": {"enum":["COMFORT","PREMIUM","SIGNATURE","ADVICE"]},
             "attractionIds": {
               "type": "array",
               "maxItems": 16,

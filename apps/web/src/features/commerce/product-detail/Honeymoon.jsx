@@ -196,7 +196,7 @@ export default function Honeymoon({product,locale:l,tr,place,openNewConsultation
         const actual=chosen?.packageTier??product.productTier;
         const display=[product.productCode,actual&&'EZ '+actual,action==='book'?booking:contact,h.name[l],amount&&money(amount),...result?.upgrades?.map(x=>text(x.title))||[],c.serviceDate||tr('날짜 미정','Chưa chọn ngày'),h.stays.find(o=>o.key===c.stayId).label[l],h.occasions.find(o=>o.key===c.occasionId).label[l],c.coupleNotes].filter(Boolean);
         formDialog.current.close();
-        openNewConsultation({source:'honeymoon-pdp',destinationId,travelers:'2',departureDate:c.serviceDate,
+        openNewConsultation({productName:product.name,source:'honeymoon-pdp',destinationId,travelers:'2',departureDate:c.serviceDate,
           tripSnapshot:{destinationId,guests:{adults:2,children:0},duration:{days:h.days.length},departureDate:c.serviceDate},
           honeymoonDisplay:display,honeymoonSnapshot:{tripId:crypto.randomUUID(),destinationIds:[destinationId],requestKind:'SERVICES',items:[{
             itemId:item.id,productId:item.productId,categoryId:item.categoryId,destinationId,configuration:item.configuration,quantity:1,estimate:amount?{amount,currency,pricingRevision:product.revision,...estimateContext(l,product.id)}:null,observedProductRevision:product.revision

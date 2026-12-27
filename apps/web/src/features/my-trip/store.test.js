@@ -96,3 +96,11 @@ for(const categoryId of ['cruises','private-transport','spa-wellness','local-gui
     if(categoryId==='local-guides')assert.equal(actual.groupSize,4);
   });
 }
+
+test('per-person cruises retain the adult count for pricing without inventing child ages',()=>{
+  const cruise={categoryId:'cruises',price:{unit:'person-cruise'}};
+  const selection=serviceSelection(cruise,{adults:3,children:0});
+  assert.deepEqual(selection.configuration.occupancy,[{adults:3,childAges:[]}]);
+  assert.equal(selection.configuration.cabinCount,1);
+  assert.equal(serviceSelection(cruise,{adults:2,children:1}).configuration.occupancy,undefined);
+});

@@ -1,4 +1,4 @@
-export function privateTourConsultation(product, selection, config, source) {
+export function privateTourConsultation(product, selection, config, source, estimate) {
   const destinationId = product.destinationIds[0];
   const pkg = config.packages.find(item => item.id === selection.packageId);
   const options = config.surcharges.filter(item => selection.surchargeIds.includes(item.id));
@@ -8,7 +8,8 @@ export function privateTourConsultation(product, selection, config, source) {
     source,
     destinationId,
     privateTour: {
-      currency: config.currency, productId: product.id, slug: product.slug, childAges: selection.childAges,
+      observedRevision: product.revision, ...(estimate && {observedTotal:estimate.total}),
+      currency: estimate?.currency || config.currency, productId: product.id, slug: product.slug, childAges: selection.childAges,
       packageId: selection.packageId ?? null, surchargeIds: selection.surchargeIds,
     },
     tourDisplay: {

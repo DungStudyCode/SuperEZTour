@@ -123,6 +123,12 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
          configuration.holes!==course.facts.holes)reject(path,'INVALID_CONFIGURATION');
       estimate=estimateGolf(course,selected.key,configuration.players,product.revision);
       golf={packageId:selected.key,title:selected.title,price:selected.price};
+    } else if (item.categoryId==='accommodation') {
+      if (configuration.ratePlanId || Boolean(configuration.checkIn)!==Boolean(configuration.checkOut)) reject(path,'INVALID_CONFIGURATION');
+      if (configuration.roomTypeId) {
+        const room=await db.query("SELECT 1 FROM superez_catalog.accommodation_rooms WHERE product_id=$1 AND id::text=$2 AND details->>'status'='visible'",[item.productId,configuration.roomTypeId]);
+        if (!room.rowCount) reject(path,'OPTION_NOT_VERIFIED');
+      }
     } else if (Object.entries(tripFields[item.categoryId]).some(([key, type]) =>
       (type === 'option' || type === 'options' && key !== 'dietaryRestrictionCodes') &&
       Boolean(Array.isArray(configuration[key]) ? configuration[key].length : configuration[key]))) {

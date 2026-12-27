@@ -149,3 +149,20 @@ test('intake is Hanoi-only and fails closed on build, source, and policy', () =>
   assert.equal(syntheticPolicy(draft, { ...entry, source: 'navbar' }, env), null);
   assert.equal(syntheticPolicy(draft, entry, { ...env, VITE_HANOI_SYNTHETIC_CONTACT_METHODS: 'kakao' }), null);
 });
+
+test('uncertain network failure retains only the opaque retry key through reload',async t=>{
+  const store=new Map();
+  const prev=Object.getOwnPropertyDescriptor(globalThis,'sessionStorage');
+  t.after(()=>{if(prev)Object.defineProperty(globalThis,'sessionStorage',prev);else delete globalThis.sessionStorage});
+  Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{
+    setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)
+  }});
+  const keys=[];
+  const mount=()=>createConsultationAttempts({publish(){},accepted(){},key:()=>String(keys.length+1),
+    transport: async attempt=>{keys.push(attempt.key);return {state:keys.length===1?'unknown':'success'}}});
+  await mount().submit('general',{name:'private'});
+  assert.deepEqual([...store.values()],['1']);
+  await mount().submit('general',{name:'private'});
+  assert.deepEqual(keys,['1','1']);
+  assert.equal(store.size,0);
+});

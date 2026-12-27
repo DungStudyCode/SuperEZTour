@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { isIPv4 } from 'node:net';
 
 const local = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
-export const contactMethods = ['phone', 'email', 'kakao'] as const;
+export const contactMethods = ['phone', 'email', 'kakao', 'whatsapp'] as const;
 export type ContactMethod = typeof contactMethods[number];
 
 export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
@@ -115,8 +115,8 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
   if ((prod && (intake || docs || policy.startsWith('synthetic-'))) || ((intake || docs) && !local.has(host))) {
     throw new Error('Intake/docs mode is prohibited for this environment or binding');
   }
-  if (intake && (!/^synthetic-[a-z0-9-]{1,60}$/.test(policy) || !methods.size || digestKey.length < 32 || methods.has('kakao'))) {
-    throw new Error('Enabled synthetic intake requires policy, phone/email and a digest key of at least 32 characters');
+  if (intake && (!/^synthetic-[a-z0-9-]{1,60}$/.test(policy) || !methods.size || digestKey.length < 32 || (mode !== 'test' && (methods.has('kakao') || methods.has('whatsapp'))))) {
+    throw new Error('Enabled synthetic intake requires policy, allowed contacts and a digest key of at least 32 characters');
   }
   const urlKey = migration ? 'MIGRATION_DATABASE_URL' : 'DATABASE_URL';
   const connectionString = env[urlKey];

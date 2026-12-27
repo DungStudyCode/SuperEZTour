@@ -2,6 +2,7 @@ import {
   CONSULTATION_SCHEMA_VERSION,
   isValidCalendarDate,
   normalizeKoreanMobile,
+  normalizeConsultationPhone,
   seoulToday,
 } from '@superez/contracts';
 import { VIETNAM_DESTINATIONS } from '../../../data/vietnamDestinations.js';
@@ -59,14 +60,14 @@ export const unavailableCopy = {
 export const technicalLimit = 999;
 export const notesLimit = 1000;
 export const enabledMethods = (config) => [
-  ...(config.verified.kakao ? ['kakao'] : []), 'phone', 'email',
+  ...(config.verified.kakao ? ['kakao'] : []), 'phone', 'email', ...(config.verified.whatsapp?['whatsapp']:[]),
 ];
 
 const integer = (value, min) => Number.isInteger(value) && value >= min && value <= technicalLimit;
 const validDate = (date, today) => Boolean(date && date >= today && isValidCalendarDate(date));
 
 function contactValue(draft) {
-  if (draft.method === 'phone') return normalizeKoreanMobile(draft.phone);
+  if (draft.method === 'phone') return normalizeConsultationPhone(draft.phone);
   return draft[draft.method]?.trim() || '';
 }
 
@@ -83,6 +84,8 @@ export function validateConsultation(draft, config, today = seoulToday()) {
   else if (draft.method === 'phone' && !value) errors.contact = 'phone';
   else if (draft.method === 'email' && (!/^[^\s@]+@[^\s@]+$/.test(value) || value.length > 254)) errors.contact = 'email';
   else if (draft.method === 'kakao' && (!value || value.length > 100 || /\p{Cc}/u.test(value))) errors.contact = 'kakao';
+  if(draft.method==='whatsapp'&&!/^\+[1-9]\d{7,14}$/.test(value)) errors.contact='whatsapp';
+  if(draft.method==='kakao'&&!/^[\p{L}\p{N}_.-]{2,100}$/u.test(value))errors.contact='kakao';
   if (draft.notes.length > notesLimit) errors.notes = 'notes';
   return errors;
 }
@@ -93,7 +96,7 @@ export function buildConsultationPayload(draft, { config, locale, today }) {
   if (!config.policyVersion || draft.acceptedPolicy !== config.policyVersion || !config.verified[draft.method]) {
     return { status: 'unavailable' };
   }
-  const myTrip=draft.catalogSnapshot || draft.honeymoonSnapshot || draft.golfSnapshot || draft.dailyTourSnapshot;
+  const myTrip=draft.tripRequest || draft.catalogSnapshot || draft.honeymoonSnapshot || draft.golfSnapshot || draft.dailyTourSnapshot;
   return {
     status: 'valid',
     payload: {
@@ -102,7 +105,7 @@ export function buildConsultationPayload(draft, { config, locale, today }) {
       ...(myTrip ? {myTrip} : {}),
       requestId: draft.requestId,
       destinationId: draft.destinationId,
-      entry: { ...draft.entry, locale },
+      entry: { ...draft.entry, locale, ...(config.unified&&!myTrip&&!draft.privateTour?{source:'consult-'+draft.entry.source}: {}) },
       traveler: { name: draft.name.trim().normalize('NFC'), contact: { method: draft.method, value: contactValue(draft) } },
       trip: {
         departure: draft.departure.status === 'exact' ? draft.departure : { status: 'undecided', date: null },
@@ -129,14 +132,16 @@ export function quickSeed(legacy, options = {}) {
     : { adults: legacyAdults && integer(legacyAdults, 1) ? legacyAdults : 2, children: 0 };
   const ids = (values) => Array.isArray(values) ? values.filter((id) => typeof id === 'string' && /^[a-z0-9-]+$/.test(id)) : [];
   return {
+    ...(options.quoteChannel&&{quoteChannel:options.quoteChannel,catalogSummary:options.catalogSummary}),
     requestId: legacy.sessionId, destinationId: legacy.destinationId,
+    ...(options.tripRequest ? {tripRequest:options.tripRequest,tripNames:options.tripNames,editService:options.editService}:{}),
     ...(options.honeymoonSnapshot ? {honeymoonSnapshot:options.honeymoonSnapshot,honeymoonDisplay:options.honeymoonDisplay} : {}),
     ...(options.golfSnapshot ? {golfSnapshot:options.golfSnapshot} : {}),
     ...(options.catalogProductId ? {catalogProductId:options.catalogProductId,catalogSnapshot:options.catalogSnapshot,catalogSummary:options.catalogSummary} : {}),
     ...(options.dailyTourSnapshot ? {dailyTourSnapshot:options.dailyTourSnapshot} : {}),
     entry: { source: options.catalogSnapshot ? 'catalog-pdp' : options.honeymoonSnapshot ? (legacy.source==='my-trip'?'my-trip':'honeymoon-pdp') : options.dailyTourSnapshot ? 'daily-tour-pdp' : options.golfSnapshot ? 'golf-pdp' : legacy.source, route: legacy.route },
     latestSource: legacy.source,
-    departure: (legacy.source === 'trip-builder' || options.catalogProductId || options.honeymoonSnapshot || options.privateTour || options.golfSnapshot || options.dailyTourSnapshot) && snapshot?.departureDate
+    departure: (legacy.source === 'trip-builder' || options.tripRequest || options.catalogProductId || options.honeymoonSnapshot || options.privateTour || options.golfSnapshot || options.dailyTourSnapshot) && snapshot?.departureDate
       ? { status: 'exact', date: snapshot.departureDate } : { status: 'undecided', date: null },
     duration: integer(days, 1) ? { status: 'fixed', days } : { status: 'undecided', days: null },
     guests, name: '', method: consultationConfig[legacy.destinationId]?.verified.kakao ? 'kakao' : 'phone',

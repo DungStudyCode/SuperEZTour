@@ -1,3 +1,4 @@
+import {isValidCalendarDate} from '@superez/contracts';
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { ApiError } from '../../shared/errors.ts';
@@ -13,6 +14,7 @@ interface StayQuote {
   notes: string;
   consent: true;
   version: string;
+  checkIn?:string; checkOut?:string;
   attempt: string;
 }
 
@@ -31,7 +33,7 @@ export function registerStayQuotes(app:FastifyInstance,pool:Pool,quoteOrigins:Re
     config:{rateLimit:{max:5,timeWindow:60000}},
     schema:{
       params:{type:'object',required:['slug'],properties:{slug:{type:'string',pattern:'^[a-z][a-z0-9-]{0,79}$'}}},
-      body:{type:'object',additionalProperties:false,required:Object.keys(fields),properties:fields},
+      body:{type:'object',additionalProperties:false,required:Object.keys(fields),properties:{...fields,checkIn:{type:"string",maxLength:10},checkOut:{type:"string",maxLength:10}}},
     },
     onRequest:async request=>{
       const origin=request.headers.origin;
@@ -40,11 +42,14 @@ export function registerStayQuotes(app:FastifyInstance,pool:Pool,quoteOrigins:Re
     },
   },async request=>{
     const b=request.body;
+    if((b.checkIn!==undefined||b.checkOut!==undefined)&&
+      (!b.checkIn||!b.checkOut||!isValidCalendarDate(b.checkIn)||!isValidCalendarDate(b.checkOut)||b.checkIn>=b.checkOut))
+      throw new ApiError(422,'VALIDATION_FAILED');
     if(!b.name.trim()||/\p{Cc}/u.test(b.name+b.email)||b.notes.includes('\0'))throw new ApiError(422,'VALIDATION_FAILED');
     try {
       const {rows:[row]}=await pool.query<{reference:string|null}>(
-        'SELECT superez_catalog.request_stay_quote($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) AS reference',
-        [request.params.slug,b.roomId,b.locale,b.name.trim(),b.email.trim(),b.adults,b.children,b.notes.trim(),b.version,b.attempt]);
+        'SELECT superez_catalog.request_stay_quote($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) AS reference',
+        [request.params.slug,b.roomId,b.locale,b.name.trim(),b.email.trim(),b.adults,b.children,b.notes.trim(),b.version,b.attempt,b.checkIn??null,b.checkOut??null]);
       if(!row?.reference)throw new ApiError(409,'INQUIRY_UNAVAILABLE');
       return {reference:row.reference};
     } catch(error) {

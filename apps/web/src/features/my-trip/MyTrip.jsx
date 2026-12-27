@@ -878,19 +878,8 @@ export default function MyTrip() {
         locale={locale}
         tr={tr}
         enabled={canConsult}
+        editService={setConfigModalItemId}
         refresh={() => setRefresh((value) => value + 1)}
-        onOpenGeneralConsultation={() =>
-          trip.items.length===1&&trip.items[0].configuration?.stayId&&checks[trip.items[0].id]?.result?.stay?
-          openNewConsultation({
-            source:'my-trip',destinationId:trip.items[0].destinationId,
-            tripSnapshot:{destinationId:trip.items[0].destinationId,departureDate:trip.items[0].configuration.serviceDate,guests:{adults:2,children:0}},
-            honeymoonDisplay:[trip.items[0].displaySnapshot.name[locale],checks[trip.items[0].id].result.stay[locale],...(checks[trip.items[0].id].result.breakdown?.upgrades.map(u=>u.title[locale])||[]),checks[trip.items[0].id].result.occasion[locale],trip.items[0].configuration.serviceDate,trip.items[0].configuration.coupleNotes].filter(Boolean),
-            honeymoonSnapshot:{tripId:trip.id,destinationIds:[trip.items[0].destinationId],requestKind:'SERVICES',items:trip.items.map(({id,productId,categoryId,destinationId,configuration,observedProductRevision})=>({itemId:id,productId,categoryId,destinationId,configuration,observedProductRevision,quantity:1,estimate:checks[id].result.money?{...checks[id].result.money,displayCurrency:targetCurrency,pricingRevision:checks[id].result.pricingRevision}:null}))}
-          }):openNewConsultation({
-            source: 'my-trip',
-            destinationId: trip.primaryDestinationId || 'da-nang',
-          })
-        }
       />
     </>
   );
