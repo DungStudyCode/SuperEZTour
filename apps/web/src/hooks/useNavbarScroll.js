@@ -64,6 +64,12 @@ export function useNavbarScroll({ pauseHide = false } = {}) {
   const pauseHideRef = useRef(pauseHide);
   pauseHideRef.current = pauseHide;
 
+  const syncRootHiddenAttr = useCallback((hidden) => {
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.dataset.navbarHidden = hidden ? 'true' : 'false';
+    }
+  }, []);
+
   const setHiddenStable = useCallback((nextHidden, force = false) => {
     if (isHiddenRef.current === nextHidden) return;
     const now = Date.now();
@@ -72,8 +78,9 @@ export function useNavbarScroll({ pauseHide = false } = {}) {
     }
     isHiddenRef.current = nextHidden;
     lastHiddenFlipAtRef.current = now;
+    syncRootHiddenAttr(nextHidden);
     setIsHidden(nextHidden);
-  }, []);
+  }, [syncRootHiddenAttr]);
 
   const suppressAutoHide = useCallback((durationMs = 1400) => {
     suppressHideUntilRef.current = Math.max(
@@ -98,6 +105,7 @@ export function useNavbarScroll({ pauseHide = false } = {}) {
     let pendingDirectionUpdate = false;
     lastYRef.current = readCurrentScrollY();
     directionAccumRef.current = 0;
+    syncRootHiddenAttr(false);
     setHiddenStable(false, true);
 
     const syncScrollState = (updateDirection = true) => {
@@ -192,8 +200,11 @@ export function useNavbarScroll({ pauseHide = false } = {}) {
         boundLenis.off('scroll', onScroll);
       }
       if (resizeObserver) resizeObserver.disconnect();
+      if (typeof document !== 'undefined' && document.documentElement) {
+        delete document.documentElement.dataset.navbarHidden;
+      }
     };
-  }, [location.pathname, location.search, setHiddenStable]);
+  }, [location.pathname, location.search, setHiddenStable, syncRootHiddenAttr]);
 
   return { isScrolled, isHidden, scrollProgress, suppressAutoHide };
 }
