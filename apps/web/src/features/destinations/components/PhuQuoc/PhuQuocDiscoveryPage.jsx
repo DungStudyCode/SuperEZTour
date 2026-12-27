@@ -2,6 +2,7 @@ import React, { useCallback, useEffect } from 'react';
 import DestinationHeader from '../DestinationHeader/DestinationHeader';
 import PhuQuocLivingIslandScene from './PhuQuocLivingIslandScene';
 import PhuQuocMobileNavDock from './mobile/PhuQuocMobileNavDock';
+import { readPhuQuocSession, writePhuQuocSession } from './phuQuocSessionState';
 import { scheduleScrollTriggerRefresh } from '../DaNang/ViewportLazySection';
 import { getPhuQuocMediaSrc } from '../../data/media/phu-quoc.media';
 import {
@@ -101,6 +102,96 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
     return () => window.removeEventListener('hashchange', ensureUniverseMounted);
   }, []);
 
+  // PQ04-06: Exact scroll position & scene persistence across Services / Product Detail -> Back
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const isMobilePq = () => window.matchMedia('(max-width: 767px)').matches;
+    const hasHash = Boolean(window.location.hash && window.location.hash !== '#hero');
+    const saved = readPhuQuocSession();
+    const shouldRestore =
+      isMobilePq() &&
+      !hasHash &&
+      !saved.returningFromWorld &&
+      typeof saved.lastScrollY === 'number' &&
+      saved.lastScrollY > 40;
+
+    let restoring = shouldRestore;
+    let restoreCleanup = () => {};
+
+    if (shouldRestore) {
+      const targetY = saved.lastScrollY;
+      const targetScene = saved.lastSceneId || 'island-wonders';
+      window.dispatchEvent(
+        new CustomEvent('superez:reveal-destination-sections', {
+          detail: { targetId: targetScene },
+        })
+      );
+      let done = false;
+      let attempts = 0;
+      let timerId = null;
+      const applyScroll = () => {
+        if (done) return;
+        attempts += 1;
+        const maxScroll = Math.max(
+          0,
+          document.documentElement.scrollHeight - window.innerHeight
+        );
+        if (maxScroll >= targetY - 24 || attempts >= 28) {
+          const clamped = Math.min(targetY, maxScroll);
+          window.scrollTo({ top: clamped, behavior: 'instant' });
+          done = true;
+          restoring = false;
+          if (ro) ro.disconnect();
+          return;
+        }
+        timerId = window.setTimeout(applyScroll, 70);
+      };
+      const ro =
+        typeof ResizeObserver !== 'undefined'
+          ? new ResizeObserver(() => {
+              if (!done) applyScroll();
+            })
+          : null;
+      if (ro && document.body) ro.observe(document.body);
+      timerId = window.setTimeout(applyScroll, 90);
+      restoreCleanup = () => {
+        done = true;
+        restoring = false;
+        if (timerId !== null) window.clearTimeout(timerId);
+        if (ro) ro.disconnect();
+      };
+    }
+
+    let rafId = null;
+    const persistScroll = () => {
+      rafId = null;
+      if (restoring || !isMobilePq()) return;
+      const y = Math.round(window.scrollY || 0);
+      if (y <= 40) return;
+      let sceneId = 'hero';
+      const probe = window.innerHeight * 0.35;
+      for (const id of PHU_QUOC_SCENE_ORDER) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= probe) sceneId = id;
+      }
+      writePhuQuocSession({ lastScrollY: y, lastSceneId: sceneId });
+    };
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(persistScroll);
+    };
+    const onPageHide = () => persistScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      restoreCleanup();
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, []);
+
   return (
     <div
       className="dest-engine dest-engine-immersive dest-engine-discovery dest-theme-phu-quoc"
@@ -127,8 +218,8 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         reducedMotionMinHeight="80vh"
         background="#F5EFE1"
         tone="light"
-        lookaheadMargin="1600px 0px"
-        mountMargin="750px 0px"
+        lookaheadMargin="2200px 0px"
+        mountMargin="1400px 0px"
         preloadChunk={loadIslandPostcards}
         preloadImages={PRELOAD_POSTCARD_IMAGES}
         sceneOrder={PHU_QUOC_SCENE_ORDER}
@@ -147,8 +238,8 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         reducedMotionMinHeight="80vh"
         background="#F5EFE1"
         tone="light"
-        lookaheadMargin="1600px 0px"
-        mountMargin="750px 0px"
+        lookaheadMargin="2200px 0px"
+        mountMargin="1400px 0px"
         preloadChunk={loadTropicalClimate}
         preloadImages={PRELOAD_CLIMATE_IMAGES}
         sceneOrder={PHU_QUOC_SCENE_ORDER}
@@ -167,8 +258,8 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         reducedMotionMinHeight="80vh"
         background="#086878"
         tone="dark"
-        lookaheadMargin="1600px 0px"
-        mountMargin="750px 0px"
+        lookaheadMargin="2200px 0px"
+        mountMargin="1400px 0px"
         preloadChunk={loadIntoTheBlue}
         preloadImages={PRELOAD_INTO_THE_BLUE_IMAGES}
         sceneOrder={PHU_QUOC_SCENE_ORDER}
@@ -199,8 +290,8 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         reducedMotionMinHeight="100vh"
         background="#062840"
         tone="dark"
-        lookaheadMargin="1600px 0px"
-        mountMargin="750px 0px"
+        lookaheadMargin="2200px 0px"
+        mountMargin="1400px 0px"
         preloadChunk={loadIslandUniverse}
         preloadImages={PRELOAD_EXPLORE_TASTE_IMAGES}
         sceneOrder={PHU_QUOC_SCENE_ORDER}
@@ -221,8 +312,8 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         reducedMotionMinHeight="75vh"
         background="#F5EFE1"
         tone="light"
-        lookaheadMargin="1500px 0px"
-        mountMargin="750px 0px"
+        lookaheadMargin="2000px 0px"
+        mountMargin="1300px 0px"
         preloadChunk={loadCommerceGateway}
         sceneOrder={PHU_QUOC_SCENE_ORDER}
         onMount={handleSceneMounted}
@@ -240,8 +331,8 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         reducedMotionMinHeight="80vh"
         background="#051122"
         tone="dark"
-        lookaheadMargin="1400px 0px"
-        mountMargin="650px 0px"
+        lookaheadMargin="1800px 0px"
+        mountMargin="1200px 0px"
         preloadChunk={loadBrandEnding}
         sceneOrder={PHU_QUOC_SCENE_ORDER}
         onMount={handleSceneMounted}

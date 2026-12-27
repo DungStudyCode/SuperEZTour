@@ -30,7 +30,14 @@ test('PQ-SESSION-01: preserves 6/6 visited worlds, climate, postcard, and chapte
     recordVisitedWorld(id);
   }
   recordWorldChapterProgress('hon-thom', 'coaster', 0.54);
-  writePhuQuocSession({ activePostcardIndex: 2, climateMonth: 8, climateTab: 'seasons', returningFromWorld: true });
+  writePhuQuocSession({
+    activePostcardIndex: 2,
+    climateMonth: 8,
+    climateTab: 'seasons',
+    returningFromWorld: true,
+    lastScrollY: 4820,
+    lastSceneId: 'commerce-gateway',
+  });
 
   const s = readPhuQuocSession();
   assert.equal(s.visitedIds.length, 6);
@@ -41,6 +48,8 @@ test('PQ-SESSION-01: preserves 6/6 visited worlds, climate, postcard, and chapte
   assert.equal(s.climateMonth, 8);
   assert.equal(s.climateTab, 'seasons');
   assert.equal(s.returningFromWorld, true);
+  assert.equal(s.lastScrollY, 4820);
+  assert.equal(s.lastSceneId, 'commerce-gateway');
 });
 
 test('PQ-SESSION-02: sanitizes invalid IDs, out-of-range values, and corrupted JSON safely', () => {
@@ -56,6 +65,8 @@ test('PQ-SESSION-02: sanitizes invalid IDs, out-of-range values, and corrupted J
       climateMonth: 13,
       climateTab: 'invalid',
       mapScrollProgress: 5,
+      lastScrollY: -200,
+      lastSceneId: 42,
     })
   );
   const s = readPhuQuocSession();
@@ -64,6 +75,8 @@ test('PQ-SESSION-02: sanitizes invalid IDs, out-of-range values, and corrupted J
   assert.equal(s.climateMonth, null);
   assert.equal(s.climateTab, 'weather');
   assert.equal(s.mapScrollProgress, null);
+  assert.equal(s.lastScrollY, null);
+  assert.equal(s.lastSceneId, null);
 });
 
 test('PQ-SESSION-03: personalized journey mapping covers all 6 canonical worlds with KO/VI copy', () => {

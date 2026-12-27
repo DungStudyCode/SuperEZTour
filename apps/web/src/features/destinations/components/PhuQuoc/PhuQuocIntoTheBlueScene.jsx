@@ -35,18 +35,23 @@ const AFFORDANCE_POSITIONS = Object.freeze({
   'ocean-experiences': { left: '68%', top: '72%' },
 });
 
-// Mobile strict phase gating: ZERO hotspot appears while giant BLUE title is visible (0.30-0.55)
+// Mobile strict phase gating:
+// - 0.00-0.65: Diving & giant BLUE title (ZERO hotspots)
+// - 0.66-0.82: Interactive ocean hotspots strictly below headline
+// - 0.82-1.00: ALL hotspots hidden before finale CTAs appear (ZERO hotspot-over-CTA overlap!)
+const MOBILE_MARKER_MAX = 0.82;
 const MOBILE_MARKER_THRESHOLDS = Object.freeze({
-  'coral-kingdom': 0.68,
-  'marine-life': 0.70,
-  'ocean-conservation': 0.72,
-  'ocean-experiences': 0.75,
+  'coral-kingdom': 0.66,
+  'marine-life': 0.68,
+  'ocean-conservation': 0.70,
+  'ocean-experiences': 0.72,
 });
 
 function getScopedMarkerIds(progress, { isStatic = false, isMobile = false } = {}) {
   if (!isMobile) return getRevealedMarkerIds(progress, { isStatic });
   if (isStatic) return Object.keys(MOBILE_MARKER_THRESHOLDS);
   const p = Math.max(0, Math.min(1, Number(progress) || 0));
+  if (p >= MOBILE_MARKER_MAX) return [];
   return Object.entries(MOBILE_MARKER_THRESHOLDS)
     .filter(([, threshold]) => p >= threshold)
     .map(([id]) => id);

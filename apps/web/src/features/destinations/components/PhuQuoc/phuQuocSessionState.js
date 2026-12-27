@@ -32,6 +32,8 @@ export function createEmptySessionState() {
     lastVisitedWorldId: null,
     previewWorldId: null,
     mapScrollProgress: null,
+    lastScrollY: null,
+    lastSceneId: null,
     activePostcardIndex: 0,
     climateMonth: null,
     climateTab: 'weather',
@@ -106,6 +108,11 @@ function sanitizeSessionState(raw) {
     lastVisitedWorldId: lastVisited,
     previewWorldId: previewId,
     mapScrollProgress: mapProgress,
+    lastScrollY:
+      typeof raw.lastScrollY === 'number' && Number.isFinite(raw.lastScrollY) && raw.lastScrollY >= 0
+        ? raw.lastScrollY
+        : null,
+    lastSceneId: typeof raw.lastSceneId === 'string' ? raw.lastSceneId : null,
     activePostcardIndex: postcardIdx,
     climateMonth,
     climateTab,

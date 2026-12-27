@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { readPhuQuocSession, recordWorldChapterProgress } from './phuQuocSessionState';
 import MobileWorldNav from './mobile/MobileWorldNav';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
@@ -226,9 +227,25 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
       const maxOffset = Math.max(0, el.offsetHeight - scroller.clientHeight);
       const top = Math.max(0, Math.round(trackStart + maxOffset * clamp01(ratio)));
       scroller.scrollTo({ top, behavior: reducedMotion ? 'auto' : 'smooth' });
+      setActiveChapter(id);
+      recordWorldChapterProgress(EAST_ISLAND_WORLD_ID, id, 0);
     },
     [reducedMotion]
   );
+
+  // PQ04-07: Persist & restore last viewed chapter inside East Island
+  useEffect(() => {
+    if (activeChapter) recordWorldChapterProgress(EAST_ISLAND_WORLD_ID, activeChapter, 0);
+  }, [activeChapter]);
+
+  useEffect(() => {
+    const saved = readPhuQuocSession().worldProgress?.[EAST_ISLAND_WORLD_ID]?.chapterId;
+    if (!saved || saved === EAST_ISLAND_CHAPTERS[0].id) return undefined;
+    const tid = window.setTimeout(() => {
+      if (trackRefs.current[saved]) scrollToChapter(saved, 0);
+    }, 160);
+    return () => window.clearTimeout(tid);
+  }, [scrollToChapter]);
 
   const handlePrevChapter = useCallback(() => {
     const idx = EAST_ISLAND_CHAPTERS.findIndex((c) => c.id === activeChapter);
@@ -746,8 +763,10 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
                     </button>
                   </div>
 
-                  <div className="ei-ch03-guides">
-                    <h4>{copy.ch03.guideTitle}</h4>
+                  <details className="ei-ch03-guides" open={!isCompact}>
+                    <summary className="ei-ch03-guides-toggle">
+                      <h4>{copy.ch03.guideTitle}</h4>
+                    </summary>
                     <dl className="ei-guide-grid">
                       {copy.ch03.guides.map((g) => (
                         <div key={g.k}>
@@ -756,7 +775,7 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
                         </div>
                       ))}
                     </dl>
-                  </div>
+                  </details>
                 </div>
               </div>
             </section>

@@ -254,6 +254,16 @@ export function assignEditorialLayoutRole(index, totalCount) {
   return 'trio';
 }
 
+// PQ04-10: Intentional Phu Quoc service priority order (Private -> Daily -> Tickets -> Stay -> Golf -> Honeymoon)
+export const DEFAULT_PQ_CATEGORY_ORDER = Object.freeze([
+  'private-tours',
+  'daily-tours',
+  'attraction-tickets',
+  'accommodation',
+  'golf',
+  'honeymoon',
+]);
+
 /**
  * Derives the live ordered list of Phu Quoc service categories from canonical API items.
  * Never fabricates missing categories, counts, prices, or ratings.
@@ -266,7 +276,13 @@ export function buildPhuQuocGatewayCategories(rawItems, { isMarketplaceEnabled =
     if (id) presentIds.add(id);
   }
 
-  const activeCanonical = marketCategories.filter((cat) => presentIds.has(cat.id));
+  const rank = (id) => {
+    const idx = DEFAULT_PQ_CATEGORY_ORDER.indexOf(id);
+    return idx === -1 ? 999 : idx;
+  };
+  const activeCanonical = marketCategories
+    .filter((cat) => presentIds.has(cat.id))
+    .sort((a, b) => rank(a.id) - rank(b.id));
   const total = activeCanonical.length;
 
   return activeCanonical.map((cat, index) => {

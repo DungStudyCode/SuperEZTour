@@ -782,29 +782,34 @@
 }
 
 @media (max-width: 767px) {
-  /* WEB-PQ-MOBILE-V2.2: Tighter unified composition — dominant postcard + compact selector cleanly above dock */
+  /* WEB-PQ-MOBILE-04 (PQ04-08): Prominent 4:3 active postcard (~300px+ tall on 390×844) + tight selector */
   .pq-pc__inner {
-    padding: 3.6rem 0 calc(4.8rem + env(safe-area-inset-bottom, 0px));
-    gap: 0.55rem;
+    padding: 3.4rem 0 calc(4.6rem + env(safe-area-inset-bottom, 0px));
+    gap: 0.42rem;
     justify-content: center;
   }
 
   .pq-pc__header {
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.1rem;
   }
 
   .pq-pc__stage {
-    max-height: 46svh;
-    min-height: 240px;
+    max-height: 54svh;
+    min-height: 308px;
   }
 
   .pq-pc__card {
-    width: min(88vw, 356px);
+    width: min(92vw, 366px);
+  }
+
+  .pq-pc__card-media {
+    aspect-ratio: 4 / 3;
+    min-height: 256px;
   }
 
   .pq-pc__story-panel {
-    margin-top: 0.15rem;
-    padding: 0 16px;
+    margin-top: 0.1rem;
+    padding: 0 14px;
   }
 }
 
@@ -814,7 +819,12 @@
   }
 
   .pq-pc__card {
-    width: min(86vw, 340px);
+    width: min(92vw, 356px);
+  }
+
+  .pq-pc__card-media {
+    aspect-ratio: 4 / 3;
+    min-height: 236px;
   }
 
   .pq-pc__card-stamp-code {

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { readPhuQuocSession, recordWorldChapterProgress } from './phuQuocSessionState';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -209,9 +210,25 @@ const HonThomWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway }) 
       const maxOffset = Math.max(0, el.offsetHeight - scroller.clientHeight);
       const top = Math.max(0, Math.round(trackStart + maxOffset * clamp01(ratio)));
       scroller.scrollTo({ top, behavior: instant || reducedMotion ? 'auto' : 'smooth' });
+      setActiveNavId(id);
+      recordWorldChapterProgress('hon-thom', id, 0);
     },
     [reducedMotion]
   );
+
+  // PQ04-07: Persist & restore last viewed chapter inside Hon Thom
+  useEffect(() => {
+    if (activeNavId) recordWorldChapterProgress('hon-thom', activeNavId, 0);
+  }, [activeNavId]);
+
+  useEffect(() => {
+    const saved = readPhuQuocSession().worldProgress?.['hon-thom']?.chapterId;
+    if (!saved || saved === 'arrival') return undefined;
+    const tid = window.setTimeout(() => {
+      if (trackRefs.current[saved]) scrollToScene(saved, 0, true);
+    }, 180);
+    return () => window.clearTimeout(tid);
+  }, [scrollToScene]);
 
   const filteredAquaRides = useMemo(
     () => AQUA_RIDES.filter((r) => r.group === aquaGroupId),

@@ -143,8 +143,8 @@ export const NORTHERN_ISLAND_SAFARI_ANIMALS = Object.freeze([
   {
     id: 'tiger',
     mediaKey: NORTHERN_ISLAND_MEDIA_KEYS.safariTiger,
-    objectPosition: '42% 38%',
-    cameraMotion: { scale: 1.09, x: -10, y: 0 },
+    objectPosition: '14% 34%',
+    cameraMotion: { scale: 1.04, x: 0, y: 0 },
     ko: {
       label: '벵골호랑이',
       title: '벵골호랑이 (Bengal Tiger)',
@@ -170,8 +170,8 @@ export const NORTHERN_ISLAND_SAFARI_ANIMALS = Object.freeze([
     id: 'rhino',
     mediaKey: NORTHERN_ISLAND_MEDIA_KEYS.safariRhinoPortrait,
     habitatMediaKey: NORTHERN_ISLAND_MEDIA_KEYS.safariRhinosHabitat,
-    objectPosition: '46% 42%',
-    cameraMotion: { scale: 1.05, x: 8, y: -4 },
+    objectPosition: '50% 48%',
+    cameraMotion: { scale: 1.03, x: 0, y: 0 },
     ko: {
       label: '흰코뿔소',
       title: '흰코뿔소 (White Rhinoceros)',
@@ -196,8 +196,8 @@ export const NORTHERN_ISLAND_SAFARI_ANIMALS = Object.freeze([
   {
     id: 'zebra',
     mediaKey: NORTHERN_ISLAND_MEDIA_KEYS.safariZebra,
-    objectPosition: '50% 42%',
-    cameraMotion: { scale: 1.07, x: -6, y: 4 },
+    objectPosition: '78% 58%',
+    cameraMotion: { scale: 1.03, x: 0, y: 0 },
     ko: {
       label: '얼룩말',
       title: '평원얼룩말 (Plains Zebra)',
@@ -222,8 +222,8 @@ export const NORTHERN_ISLAND_SAFARI_ANIMALS = Object.freeze([
   {
     id: 'lion',
     mediaKey: NORTHERN_ISLAND_MEDIA_KEYS.safariLion,
-    objectPosition: '36% 42%',
-    cameraMotion: { scale: 1.08, x: 10, y: -6 },
+    objectPosition: '14% 38%',
+    cameraMotion: { scale: 1.04, x: 0, y: 0 },
     ko: {
       label: '사자',
       title: '아프리카 사자 (African Lion)',

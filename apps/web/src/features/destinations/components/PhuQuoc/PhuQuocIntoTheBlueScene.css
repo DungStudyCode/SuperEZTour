@@ -922,8 +922,10 @@
 
   .pq-blue__editorial-note--coral,
   .pq-blue__editorial-note--living {
-    left: 50%;
-    transform: translateX(-50%);
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    transform: none;
     top: clamp(6.4rem, 15vh, 7.6rem);
     width: min(540px, 88vw);
     text-align: center;
@@ -975,10 +977,16 @@
     opacity: 0.86;
   }
 
-  /* WEB-PQ-MOBILE-03B: Keep ocean affordances strictly below center BLUE title & 44px touch targets */
+  /* WEB-PQ-MOBILE-03B / PQ04-01: Strictly non-interactive when hidden & positioned clear of CTAs */
   .pq-blue__aff {
     min-width: 44px;
     min-height: 44px;
+  }
+
+  .pq-blue__aff:not(.is-revealed) {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
   }
 
   .pq-blue__aff--marine-life {

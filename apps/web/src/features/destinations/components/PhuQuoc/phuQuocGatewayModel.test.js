@@ -76,7 +76,7 @@ test('PQ-GW-01: Strictly excludes deleted, archived, unpublished, illustrative, 
   const cats = buildPhuQuocGatewayCategories(polluted, { isMarketplaceEnabled: true });
   assert.deepEqual(
     cats.map((c) => c.id),
-    ['private-tours', 'golf', 'daily-tours', 'honeymoon', 'accommodation']
+    ['private-tours', 'daily-tours', 'accommodation', 'golf', 'honeymoon']
   );
   // Every rendered category has valid KO/VI names and registered Phu Quoc media
   for (const cat of cats) {

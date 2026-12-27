@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { readPhuQuocSession, recordWorldChapterProgress } from './phuQuocSessionState';
 import MobileWorldNav from './mobile/MobileWorldNav';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
@@ -144,9 +145,16 @@ const ThreeIslandsWorld = ({
       const maxOff = Math.max(0, el.offsetHeight - scroller.clientHeight);
       const top = Math.max(0, Math.round(start + maxOff * clamp01(ratio)));
       scroller.scrollTo({ top, behavior: instant || reducedMotion ? 'auto' : 'smooth' });
+      setActiveChapter(id);
+      recordWorldChapterProgress(THREE_ISLANDS_WORLD_ID, id, 0);
     },
     [reducedMotion]
   );
+
+  // PQ04-07: Persist last viewed chapter inside Three Islands
+  useEffect(() => {
+    if (activeChapter) recordWorldChapterProgress(THREE_ISLANDS_WORLD_ID, activeChapter, 0);
+  }, [activeChapter]);
 
   const jumpToIslandChapter = useCallback(
     (islandId) => {
@@ -159,10 +167,17 @@ const ThreeIslandsWorld = ({
 
   // Focus matching island when arriving from a legacy alias (`hon-mong-tay`, `hon-gam-ghi`, `hon-may-rut`)
   useEffect(() => {
-    if (!initialSection) return undefined;
-    const t = window.setTimeout(() => jumpToIslandChapter(initialSection), 200);
+    if (initialSection) {
+      const t = window.setTimeout(() => jumpToIslandChapter(initialSection), 200);
+      return () => window.clearTimeout(t);
+    }
+    const saved = readPhuQuocSession().worldProgress?.[THREE_ISLANDS_WORLD_ID]?.chapterId;
+    if (!saved || saved === THREE_ISLANDS_CHAPTERS[0].id) return undefined;
+    const t = window.setTimeout(() => {
+      if (trackRefs.current[saved]) scrollToChapter(saved, 0, true);
+    }, 200);
     return () => window.clearTimeout(t);
-  }, [initialSection, jumpToIslandChapter]);
+  }, [initialSection, jumpToIslandChapter, scrollToChapter]);
 
   // CH07 mosaic reveal via IntersectionObserver
   useEffect(() => {

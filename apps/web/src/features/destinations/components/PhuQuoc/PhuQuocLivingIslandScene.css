@@ -19,6 +19,10 @@
   isolation: isolate;
 }
 
+.pq-li__mobile-crest {
+  display: none;
+}
+
 .pq-li__stage {
   position: relative;
   width: 100%;
@@ -740,6 +744,41 @@
   .pq-li__scroll-invite {
     bottom: calc(44px + env(safe-area-inset-bottom, 0px));
     max-width: 84vw;
+  }
+
+  /* PQ04-13: Subtle mobile-only opening identity crest (fades out cleanly before final PHU QUOC wordmark) */
+  .pq-li__mobile-crest {
+    position: absolute;
+    top: calc(74px + env(safe-area-inset-top, 0px));
+    left: 0;
+    right: 0;
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.18rem;
+    pointer-events: none;
+    text-align: center;
+    text-shadow: 0 2px 16px rgba(6, 30, 44, 0.56);
+  }
+
+  .pq-li__mobile-crest-kicker {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    text-indent: 0.28em;
+    color: rgba(255, 249, 236, 0.94);
+    text-transform: uppercase;
+  }
+
+  .pq-li__mobile-crest-title {
+    font-family: var(--font-primary);
+    font-size: clamp(1.95rem, 8.8vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-indent: 0.14em;
+    line-height: 1;
+    color: #fffdf8;
   }
 
   /* WEB-PQ-MOBILE-V2: Feather top & side edges of expanding landscape cutout on portrait phones

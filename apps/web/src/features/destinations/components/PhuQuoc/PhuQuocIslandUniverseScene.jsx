@@ -132,7 +132,7 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
 
   useEffect(() => {
     if (hasWorldDeepLink || !initialSessionRef.current?.returningFromWorld) return;
-    writePhuQuocSession({ returningFromWorld: false });
+    writePhuQuocSession({ returningFromWorld: false, lastScrollY: null, lastSceneId: null });
     const jumpToHold = () => {
       const spEl = pinSectionRef.current?.closest('.pin-spacer');
       if (!spEl) return;

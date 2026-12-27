@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { readPhuQuocSession, recordWorldChapterProgress } from './phuQuocSessionState';
 import MobileWorldNav from './mobile/MobileWorldNav';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
@@ -608,9 +609,24 @@ const NorthernIslandWorld = ({
       const targetY = Math.round(trackStart + (reducedMotion || isMobile ? 0 : travel * frac));
       scroller.scrollTo({ top: targetY, behavior: reducedMotion ? 'auto' : 'smooth' });
       setActiveNavId(id);
+      recordWorldChapterProgress('bac-dao', id, 0);
     },
     [reducedMotion]
   );
+
+  // PQ04-07: Persist & restore last viewed chapter inside Northern Island
+  useEffect(() => {
+    if (activeNavId) recordWorldChapterProgress('bac-dao', activeNavId, 0);
+  }, [activeNavId]);
+
+  useEffect(() => {
+    const saved = readPhuQuocSession().worldProgress?.['bac-dao']?.chapterId;
+    if (!saved || saved === 'opening') return undefined;
+    const tid = window.setTimeout(() => {
+      if (trackRefs.current[saved]) jumpToChapter(saved, 0);
+    }, 160);
+    return () => window.clearTimeout(tid);
+  }, [jumpToChapter]);
 
   // Discrete derived selections (zero per-pixel React re-render!)
   const activeForest = NORTHERN_ISLAND_FOREST_ITEMS[wildIdx] || NORTHERN_ISLAND_FOREST_ITEMS[0];
@@ -618,12 +634,9 @@ const NorthernIslandWorld = ({
   const activeAnimal =
     NORTHERN_ISLAND_SAFARI_ANIMALS.find((a) => a.id === activeAnimalId) ||
     NORTHERN_ISLAND_SAFARI_ANIMALS[0];
-  const safariBgKey = safariAnimalLocked || safariShowAnimals
-    ? activeAnimal.mediaKey
-    : NORTHERN_ISLAND_MEDIA_KEYS.safariRhinosHabitat;
-  const safariBgPos = safariAnimalLocked || safariShowAnimals
-    ? activeAnimal.objectPosition
-    : '50% 52%';
+  // PQ04-03: Photo ALWAYS matches selected animal tab from frame 0 (never show rhino behind giraffe!)
+  const safariBgKey = activeAnimal.mediaKey;
+  const safariBgPos = activeAnimal.objectPosition;
   const gateOpen = safariAnimalLocked ? 1 : safariGateOpen;
 
   const effectiveWonderIdx = wonderIdx;

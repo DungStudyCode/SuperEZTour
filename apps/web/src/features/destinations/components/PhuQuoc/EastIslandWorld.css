@@ -511,7 +511,72 @@
   border: 1px solid rgba(244, 238, 226, 0.16);
   backdrop-filter: blur(8px);
 }
+.ei-ch03-guides-toggle {
+  list-style: none;
+  cursor: pointer;
+}
+.ei-ch03-guides-toggle::-webkit-details-marker { display: none; }
 .ei-ch03-guides h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #f3c882; font-weight: 400; }
+.ei-ch03-guides:not([open]) h4 { margin-bottom: 0; }
+@media (max-width: 767px) {
+  /* PQ04-09: Show waterfall/stream hero clearly on mobile — no clipping, no leaf wall, collapsed tips */
+  .ei-leaf-curtain {
+    display: none;
+  }
+  .ei-forest-scrim {
+    background: linear-gradient(180deg, rgba(16, 40, 30, 0.38) 0%, rgba(16, 40, 30, 0.04) 46%, rgba(16, 40, 30, 0.72) 100%);
+  }
+  .ei-ch03-overlay {
+    padding: 16px 14px 18px;
+  }
+  .ei-ch03-bottom {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+  .ei-ch03-stage-card {
+    padding: 12px 14px;
+    background: rgba(16, 40, 30, 0.68);
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .ei-stage-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+    max-width: 100%;
+  }
+  .ei-stage-pills::-webkit-scrollbar { display: none; }
+  .ei-stage-pill { white-space: nowrap; flex-shrink: 0; }
+  .ei-ch03-guides {
+    padding: 10px 14px;
+    background: rgba(16, 40, 30, 0.74);
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .ei-ch03-guides-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ei-ch03-guides-toggle::after {
+    content: '+';
+    font-size: 15px;
+    color: #f3c882;
+    line-height: 1;
+  }
+  .ei-ch03-guides[open] .ei-ch03-guides-toggle::after {
+    content: '−';
+  }
+  .ei-ch03-guides[open] .ei-guide-grid {
+    margin-top: 8px;
+  }
+}
 .ei-guide-grid { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
 .ei-guide-grid dt { font-size: 11px; color: #9ad1a7; letter-spacing: 0.06em; }
 .ei-guide-grid dd { margin: 2px 0 0; font-size: 12px; line-height: 1.38; color: rgba(244, 238, 226, 0.9); }

@@ -933,6 +933,29 @@
     z-index: 0;
   }
 
+  /* PQ04-04: Dedicated 50svh landscape-friendly Safari showcase so ALL 7 animals keep full face & body */
+  .ni-safari > .ni-safari-cam {
+    height: 50svh;
+    margin-bottom: -50svh;
+    top: 52px;
+    transform: none !important;
+  }
+
+  .ni-safari > .ni-safari-cam img {
+    transform: none !important;
+  }
+
+  .ni-safari > .ni-scene-content {
+    padding-top: 54svh;
+    background: linear-gradient(
+      180deg,
+      rgba(6, 18, 30, 0) 0%,
+      rgba(6, 18, 30, 0) 44svh,
+      rgba(6, 18, 30, 0.88) 54svh,
+      rgba(6, 18, 30, 0.98) 100%
+    );
+  }
+
   /* Hide wide horizontal gate doors on portrait mobile so real Safari wildlife photo shines clear on arrival */
   .ni-safari-gate-left,
   .ni-safari-gate-right {

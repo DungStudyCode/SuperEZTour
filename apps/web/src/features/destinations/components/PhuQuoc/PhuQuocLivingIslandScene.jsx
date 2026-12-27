@@ -213,6 +213,7 @@ const PhuQuocLivingIslandScene = ({ destination, onOpenConsultModal }) => {
   const palmCanopyRef = useRef(null);
   const palmLeftRef = useRef(null);
   const palmRightRef = useRef(null);
+  const mobileCrestRef = useRef(null);
   const scrollInviteRef = useRef(null);
   const whisper1Ref = useRef(null);
   const whisper2Ref = useRef(null);
@@ -443,6 +444,7 @@ const PhuQuocLivingIslandScene = ({ destination, onOpenConsultModal }) => {
       gsap.set(palmCanopyRef.current, { yPercent: 0, scale: 1.02, opacity: 1 });
       gsap.set(palmLeftRef.current, { xPercent: 0, yPercent: 0, scale: 1.02, rotation: 0, opacity: 1 });
       gsap.set(palmRightRef.current, { xPercent: 0, yPercent: 0, scale: 1.02, rotation: 0, opacity: 1 });
+      gsap.set(mobileCrestRef.current, { opacity: 1, y: 0 });
       gsap.set(scrollInviteRef.current, { opacity: 1, y: 0 });
       gsap.set([whisper1Ref.current, whisper2Ref.current, whisper3Ref.current], { opacity: 0, y: 16 });
 
@@ -589,6 +591,7 @@ const PhuQuocLivingIslandScene = ({ destination, onOpenConsultModal }) => {
         .to(palmRightRef.current, { xPercent: 5, scale: 1.06, duration: 14, ease: 'none' }, 0)
         .to(palmCanopyRef.current, { yPercent: -5, scale: 1.06, duration: 14, ease: 'none' }, 0)
         .to(whisper1Ref.current, { opacity: 1, y: 0, duration: 4.5, ease: 'power2.out' }, 2.5)
+        .to(mobileCrestRef.current, { opacity: 0, y: -12, duration: 7.5, ease: 'power2.in' }, 8)
         .to(scrollInviteRef.current, { opacity: 0, y: 16, duration: 6.5, ease: 'power2.in' }, 6.5)
         .to(whisper1Ref.current, { opacity: 0, y: -12, duration: 4, ease: 'power1.in' }, 11);
 
@@ -851,6 +854,11 @@ const PhuQuocLivingIslandScene = ({ destination, onOpenConsultModal }) => {
             </p>
 
             {/* Opening Scroll Cue (00–13%) */}
+            <div className="pq-li__mobile-crest" ref={mobileCrestRef} aria-hidden="true">
+              <span className="pq-li__mobile-crest-kicker">{living.eyebrow}</span>
+              <span className="pq-li__mobile-crest-title">{living.displayTitle}</span>
+            </div>
+
             <div className="pq-li__scroll-invite" ref={scrollInviteRef}>
               <span className="pq-li__scroll-invite-text">{living.scrollInvite}</span>
               <span className="pq-li__scroll-line" aria-hidden="true" />

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { readPhuQuocSession, recordWorldChapterProgress } from './phuQuocSessionState';
 import MobileWorldNav from './mobile/MobileWorldNav';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
@@ -202,6 +203,8 @@ const SouthIslandWorld = ({
       const scroller = scrollerRef.current;
       const el = trackRefs.current[id];
       if (!scroller || !el) return;
+      setActiveChapter(id);
+      recordWorldChapterProgress(SOUTH_ISLAND_WORLD_ID, id, 0);
       const sTop = scroller.getBoundingClientRect().top;
       const trackStart = el.getBoundingClientRect().top - sTop + scroller.scrollTop;
       const maxOffset = Math.max(0, el.offsetHeight - scroller.clientHeight);
@@ -210,6 +213,48 @@ const SouthIslandWorld = ({
     },
     [reducedMotion]
   );
+
+  // PQ04-05: Deterministic active-chapter resolver on scroll (prevents ScrollTrigger pin overlap bug like 06 -> 05)
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return undefined;
+    let rafId = null;
+    const syncActive = () => {
+      rafId = null;
+      const probe = scroller.getBoundingClientRect().top + 96;
+      let current = SOUTH_CHAPTERS[0].id;
+      for (const ch of SOUTH_CHAPTERS) {
+        const el = trackRefs.current[ch.id];
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= probe) {
+          current = ch.id;
+        }
+      }
+      setActiveChapter((prev) => (prev === current ? prev : current));
+      recordWorldChapterProgress(SOUTH_ISLAND_WORLD_ID, current, 0);
+    };
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(syncActive);
+    };
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      scroller.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
+  // PQ04-07: Restore last viewed chapter when re-entering South Island in same session
+  useEffect(() => {
+    const saved = readPhuQuocSession().worldProgress?.[SOUTH_ISLAND_WORLD_ID]?.chapterId;
+    if (!saved || saved === SOUTH_CHAPTERS[0].id) return undefined;
+    const tid = window.setTimeout(() => {
+      if (trackRefs.current[saved]) {
+        scrollToChapter(saved, 0, true);
+      }
+    }, 120);
+    return () => window.clearTimeout(tid);
+  }, [scrollToChapter]);
 
   // Unified GSAP ScrollTrigger choreography (scrub: true — zero sluggish lag, zero wheel trap!)
   useEffect(() => {
@@ -487,7 +532,7 @@ const SouthIslandWorld = ({
         activeId={activeChapter}
         progress={Math.max(0, SOUTH_CHAPTERS.findIndex((c) => c.id === activeChapter)) / Math.max(1, SOUTH_CHAPTERS.length - 1)}
         onReturnToMap={onReturnToMap}
-        onSelectChapter={(ch) => scrollToChapter(ch.id, 0.04)}
+        onSelectChapter={(ch) => scrollToChapter(ch.id, 0.04, true)}
         onExitToGateway={onExitToGateway}
       />
       <header className={`si-topbar ${periodClass}`}>

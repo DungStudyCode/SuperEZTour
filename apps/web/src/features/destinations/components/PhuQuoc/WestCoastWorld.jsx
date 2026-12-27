@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { readPhuQuocSession, recordWorldChapterProgress } from './phuQuocSessionState';
 import MobileWorldNav from './mobile/MobileWorldNav';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
@@ -327,14 +328,27 @@ const WestCoastWorld = ({
       const targetTop = Math.max(0, Math.round(start + travel * (reducedMotion ? 0 : frac)));
       scroller.scrollTo({ top: targetTop, behavior: reducedMotion ? 'auto' : 'smooth' });
       setActiveId(id);
+      recordWorldChapterProgress(WEST_COAST_WORLD_ID, id, 0);
     },
     [reducedMotion]
   );
 
-  // Support legacy `#island-taste` deep-link straight to World 02 culinary gallery
+  // PQ04-07: Persist last viewed chapter inside West Coast
+  useEffect(() => {
+    if (activeId) recordWorldChapterProgress(WEST_COAST_WORLD_ID, activeId, 0);
+  }, [activeId]);
+
+  // Support legacy `#island-taste` deep-link straight to World 02 culinary gallery (else restore saved chapter)
   useEffect(() => {
     if (initialSection === 'culinary') {
       const timer = window.setTimeout(() => scrollToSection('culinary', 0.14), 160);
+      return () => window.clearTimeout(timer);
+    }
+    const saved = readPhuQuocSession().worldProgress?.[WEST_COAST_WORLD_ID]?.chapterId;
+    if (saved && saved !== 'west-coast') {
+      const timer = window.setTimeout(() => {
+        if (trackRefs.current[saved]) scrollToSection(saved, 0);
+      }, 160);
       return () => window.clearTimeout(timer);
     }
     if (scrollerRef.current) scrollerRef.current.scrollTop = 0;

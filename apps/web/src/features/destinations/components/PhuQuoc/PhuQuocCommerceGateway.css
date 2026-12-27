@@ -659,10 +659,10 @@ html[data-pq-mobile-experience="true"] .pq-gw__for-you {
 
   .pq-gw__card-plinth {
     margin: auto 10px 10px;
-    padding: 11px 14px;
+    padding: 9px 12px;
     max-width: none !important;
-    background: rgba(250, 246, 236, 0.9);
-    border-radius: 14px;
+    background: rgba(250, 246, 236, 0.88);
+    border-radius: 13px;
   }
 
   .pq-gw__card:active {
@@ -670,14 +670,14 @@ html[data-pq-mobile-experience="true"] .pq-gw__for-you {
   }
 
   .pq-gw__card-title {
-    font-size: 19px;
-    margin-bottom: 4px;
+    font-size: 18px;
+    margin-bottom: 3px;
   }
 
   .pq-gw__card-desc {
-    font-size: 12.8px;
-    line-height: 1.42;
-    margin-bottom: 8px;
+    font-size: 12.2px;
+    line-height: 1.38;
+    margin-bottom: 6px;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
