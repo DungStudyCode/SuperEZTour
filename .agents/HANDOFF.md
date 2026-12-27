@@ -1,5 +1,9 @@
 # Handoff
 
+### WEB_AGENT → PRODUCT_OWNER · CONSULTATION-E2E-FINAL · PARTIALLY_VERIFIED
+
+12 luồng Chrome đến COMPLETE, thêm kiểm tra retry, Notification, thay dịch vụ, grants và rollback 051–053. Đã dừng QA. Chưa có demo Admin CRM và hồ sơ 04 riêng. Xem [báo cáo tổng hợp](../docs/reports/shared/BOOKING-01_SERVICE-CONFIRMATION_REPORT.md). Không deploy.
+
 ### WEB_AGENT → PRODUCT_OWNER / ADMIN_AGENT · WEB-RELEASE-03 · 2026-12-26T22:50:00+07:00
 
 - **Trạng thái:** **`WEB_RELEASE_03_READY_FOR_OWNER_CROSS_DEVICE_REVIEW`** (chờ Product Owner nghiệm thu trước khi bàn giao `ADMIN_AGENT` deploy Production).

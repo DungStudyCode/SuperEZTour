@@ -119,12 +119,14 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
        ...item.dailyTour?.lines?.map(x=>x.title[locale]+' × '+x.quantity)??[],
        config.occupancy?.map(x=>x.adults+' + '+x.childAges.length).join(', ')
      ].filter(Boolean).join(' · ');
-     return {...item,packageName:{ko:description('ko'),vi:description('vi')}};
-   }):tour?[{...tour,quantity:1,configuration:{departureDate:tour.departureDate},
+     // Legacy catalog records share the experiences storage category.
+     const categoryId=item.honeymoon?'honeymoon':item.dailyTour?'daily-tours':item.categoryId;
+     return {...item,categoryId,packageName:{ko:description('ko'),vi:description('vi')}};
+   }):tour?[{...tour,categoryId:'private-tours',quantity:1,configuration:{departureDate:tour.departureDate},
      packageName:{ko:[tour.package?.name.ko,...tour.surcharges.map(s=>s.name.ko)].filter(Boolean).join(' · '),
        vi:[tour.package?.name.vi,...tour.surcharges.map(s=>s.name.vi)].filter(Boolean).join(' · ')},
      estimate:tour.total===null?null:{currency:tour.currency,amount:tour.total}
-   }]:lead.accommodation?[{...lead.accommodation,
+   }]:lead.accommodation?[{...lead.accommodation,categoryId:'accommodation',
      name:{ko:lead.accommodation.nameKo||lead.accommodation.productId,vi:lead.accommodation.nameVi||lead.accommodation.productId},
      configuration:lead.accommodation,packageName:{ko:lead.accommodation.roomId||'',vi:lead.accommodation.roomNameVi||''}
    }]:[]

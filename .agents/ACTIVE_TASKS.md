@@ -1,6 +1,8 @@
 # Active Tasks
 
-WEB_AGENT · BOOKING-01 · PARTIALLY_VERIFIED · SHARED · 105 đơn QA, phân công, CSV, đối soát, hủy, hết hạn và kết thúc chuyến đã kiểm tra. Còn thông báo đầu cuối và thay dịch vụ Catalog.
+WEB_AGENT · CONSULTATION-E2E-FINAL · PARTIALLY_VERIFIED · SHARED · 12 luồng Chrome đến COMPLETE. Còn demo Admin CRM, phạm vi 04 và xác minh runtime đích.
+
+WEB_AGENT · BOOKING-01 · PARTIALLY_VERIFIED · SHARED · 105 đơn QA, phân công, CSV, đối soát, hủy, hết hạn và kết thúc chuyến đã kiểm tra. Đã kiểm tra thông báo và thay dịch vụ Catalog trong CONSULTATION-E2E-FINAL.
 
 WEB_AGENT · GLOBAL-NAVBAR-REOPEN · PARTIALLY_VERIFIED · SHARED · CustomerLayout, Tư vấn và Chat. Chrome 3443 Guest KO/VI. Còn thiếu phiên Customer đăng nhập.
 

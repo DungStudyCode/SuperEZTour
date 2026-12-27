@@ -21,4 +21,6 @@ GRANT SELECT,UPDATE(staff_seen,staff_typing,reminder) ON superez_leads.chat TO s
 GRANT SELECT,INSERT ON superez_leads.chat_messages TO superez_admin_leads;
 GRANT EXECUTE ON FUNCTION superez_leads.chat_agent(uuid) TO superez_admin_leads;
 GRANT SELECT,INSERT,UPDATE,DELETE ON superez_leads.chat_templates TO superez_admin_leads;
+GRANT SELECT,INSERT ON superez_leads.quotation_events, superez_leads.booking_events,
+  superez_leads.quotation_internal, superez_leads.booking_internal TO superez_admin_leads;
 COMMIT;

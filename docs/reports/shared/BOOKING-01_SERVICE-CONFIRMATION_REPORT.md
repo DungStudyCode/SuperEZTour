@@ -1,6 +1,49 @@
 # BOOKING-01 · Quản lý đặt dịch vụ
 
-## PARTIALLY_VERIFIED
+## CONSULTATION-E2E-FINAL · 27/12/2026 · PARTIALLY_VERIFIED
+
+Nền 1816ba9. Hai phiên Chrome độc lập, nginx https://localhost:3444, Fastify 4437, PostgreSQL 55437. Đã dừng QA. Đường dẫn đã kiểm tra gồm /consultation, /marketplace/products/:slug, /my-trip, /consultation/chat, /admin/notifications, /admin/leads/:id và /admin/bookings. Bằng chứng nằm ở Downloads/BOOKING-01.
+
+Mỗi dòng dưới đây đã gửi từ form, mở thông báo để vào đúng Lead, tiếp nhận, chat hai chiều, gửi V1, yêu cầu sửa, đồng ý V2, tạo đơn, xác nhận dịch vụ, đối soát cọc, phát phiếu và thu đủ. Sau thu đủ vẫn là VOUCHER. Chỉ khi nhân viên xác nhận riêng, Customer và sự kiện DB mới cho thấy chuyến đã hoàn thành. Đã đối chiếu các tệp ui-<mã>.json, booking-<mã>.json, ảnh ui-<mã>-crm.jpg và bk-<mã>-complete.jpg.
+
+| Luồng | Mã bằng chứng | Chiều rộng | Tiền | Kết quả |
+|---|---|---:|---|---|
+| Tour riêng | closure-guest-vi-0 | 1366 | VND | COMPLETE |
+| Daily Tour | closure-guest-vi-1 | 1920 | VND | COMPLETE |
+| Honeymoon | closure-guest-vi-2 | 768 | VND | COMPLETE |
+| Golf | closure-guest-vi-3 | 390 | VND | COMPLETE |
+| Vé tham quan | closure-guest-vi-4 | 1366 | VND | COMPLETE |
+| Du thuyền | closure-guest-vi-5 | 1920 | VND | COMPLETE |
+| Lưu trú | closure-account-ko-6 | 1366 | KRW | COMPLETE |
+| Xe riêng | closure-account-ko-7 | 1920 | KRW | COMPLETE |
+| Spa | closure-account-ko-8 | 768 | KRW | COMPLETE |
+| HDV | closure-account-ko-9 | 390 | KRW | COMPLETE |
+| My Trip gồm Vé và Spa | closure-account-ko-trip | 1366 | KRW | COMPLETE |
+| Tư vấn chung | closure-guest-vi-general | 768 | VND | COMPLETE |
+
+Tài khoản thử được chuẩn bị bằng HTTP. Form tư vấn, Chat, báo giá và Booking dùng UI. Worker được gọi trực tiếp với outbox thật trong DB thử, không gửi ra ngoài. Nhân viên nhập giá thử và đổi ngày dịch vụ trên báo giá về ngày trước đó để kiểm tra kết thúc chuyến. Trường hợp chuyến tương lai xem booking-settled.json. Không suy rộng 12 lượt thành mọi tổ hợp tài khoản, ngôn ngữ và tiền tệ. Dữ liệu nhà cung cấp là tổng hợp.
+
+### Lỗi và kiểm tra lại
+
+- CONSULTATION-01/02 và 05. Lead của Daily Tour và Honeymoon có thể mang mã lưu trữ experiences. Lead Tour riêng và Lưu trú có cấu trúc khác My Trip. Chuẩn hóa loại khi tạo dòng báo giá từ CRM và dùng marketCategory khi chọn Catalog. Bốn lần chạy lại tới COMPLETE ghi nhận private-tours, daily-tours, honeymoon và accommodation trong booking-verified-guest-vi-{0,1,2,6}.json. Không sửa snapshot đã phát hành.
+- CONSULTATION-03/03A. Trước đây khi gateway lỗi mà trình duyệt vẫn online, Chat đợi thao tác thủ công. Đã bổ sung tối đa 3 lần thử sau đồng bộ thành công, giữ nguyên mã thao tác và cảnh báo khi tải lại lúc đang gửi. Chrome ngắt một request, thử offline, reconnect, hai tab, reload, gửi PNG và PDF. retry-final.json ghi đúng 2 tin văn bản và mỗi tệp 1 lần. Xem final-retry.jpg và final-retry-admin.jpg. Hàng đợi chỉ ở bộ nhớ, đóng cưỡng bức vẫn có thể mất tin chưa gửi.
+- CONSULTATION-04. Thử trực tiếp chức năng realtime hiện hữu và mở Lead từ Notification, xem final-notif.jpg. 24 lần đo từ bấm gửi đến khi phía kia thấy tin có trung vị 870,5 ms, p95 893 ms, cao nhất 894 ms. Chưa tìm thấy đặc tả hoặc hồ sơ nghiệm thu 04 riêng. Chưa đo tải đồng thời cao.
+- CONSULTATION-05 và BOOKING-01. Chuyển Tour riêng hết chỗ sang REQUOTE, tìm và thay bằng Golf từ Catalog thật của môi trường thử. V1/V2 giữ UUID ban đầu, V3 có UUID Golf mới và khách chấp nhận. Xem booking-replacement.json và bk-replacement-replacement.jpg.
+- BOOKING-01A. Chạy lại 105 dòng tổng hợp, 5 thẻ, 6 tab, lọc, 6 khóa sắp xếp hai chiều, chọn theo trang và chéo trang, phân công 2 Lead và CSV 105/15/2 dòng. DB còn 70 chưa phân công vì hai Lead đã có người phụ trách. Phân trang phía trình duyệt.
+- Security. Script cấp quyền cho role tạo sau migration thiếu quyền 052/053. Đã cập nhật hai script grants và thêm rollback 051 chặn sai thứ tự, dữ liệu Chat và outbox. Cụm riêng 55439 đã chạy 050 → 051 → 052 → 053, rollback ngược khi rỗng, áp dụng lại và chạy lặp. Kiểm tra SET ROLE và quyền của 4 role. Customer không có SELECT trên booking_internal, quotation_internal. Chưa chạy trọn ma trận Chrome với cấu hình role riêng của môi trường triển khai.
+- Build test hai giao diện, typecheck Admin/API, 15/15 kiểm thử liên quan đạt. Vite còn cảnh báo chunk lớn. So sánh Chrome với 5 demo có sẵn, ảnh demo-final-*.jpg. Thiếu SuperEZ-Admin-CRM.html nên chưa đối chiếu được riêng màn CRM. Chưa xác nhận đồng nhất mọi trạng thái giao diện.
+
+### Bằng chứng hồi quy được đọc lại
+
+Trong Downloads, CONSULTATION-03/edges.json, files.json và roles.json ghi nhận truy cập chéo 404, CSRF 403, ẩn ghi chú và chặn tệp khác phiên. CONSULTATION-05/controls.json, ui-controls.json và BOOKING-01/negative.json ghi nhận thao tác đồng thời 200/409, snapshot không đổi, media bị thu hồi trả 404, đổi nhân viên và chặn chấp nhận báo giá hết hạn. Các phép thử này không phải toàn bộ lượt chạy mới. Đọc lại bằng PyMuPDF hai báo giá multi-KRW/VND và hai voucher-multi/vi-many. Mỗi PDF 2 trang, ảnh 10+10 hoặc 9+6, không thấy chuỗi nội bộ đã đánh dấu hoặc chữ vượt khung trang. PDF Hàn có Malgun Gothic.
+
+### Trước khi phát hành
+
+- [ ] Bổ sung demo Admin CRM và đối chiếu phạm vi 04 với Owner. Xác nhận lại trạng thái lỗi, loading, empty và quyền trong môi trường tương đương đích.
+- [ ] Xác minh backup, restore, pool riêng, grants và RLS. Chạy 051 sau 050, tiếp theo 052 và 053. Khi đã có dữ liệu, bảo toàn lịch sử và dùng quy trình khôi phục đã duyệt.
+- [ ] Kiểm tra worker chạy nền, SSE, độ trễ và tài nguyên khi nhiều phiên hoạt động. Giữ Live Intake, Live Booking, Payment tắt cho tới khi được duyệt riêng. Không triển khai trong lượt này.
+
+## BOOKING-01 · Bằng chứng trước lượt tổng hợp
 
 Nền main bd4e4f3. Chỉ cho phép Booking ở chế độ test. Không triển khai, không thay đổi canonical, không phát sinh thanh toán hoặc liên hệ nhà cung cấp. Môi trường thử dùng hai phiên Chrome độc lập, nginx https://localhost:3444, Fastify 4437 và PostgreSQL disposable 55437. API và DB của từng kịch bản đã đóng. Đã dừng nginx QA và cụm PostgreSQL thử.
 
@@ -57,5 +100,3 @@ Các bằng chứng nằm tại Downloads/BOOKING-01 của máy kiểm thử. Đ
 | Kết thúc chuyến | Ngày dịch vụ đã qua, Admin xác nhận riêng. Customer, danh sách Admin và sự kiện COMPLETE khớp nhau. Xem bk-past-complete.jpg và bk-past-board.jpg. |
 
 Build test Admin và Customer đạt. Typecheck Admin và API không báo lỗi. 6/6 kiểm thử Booking đạt, có kiểm tra ngày trả phòng cuối cùng. Đã dừng gateway 3444 và PostgreSQL 55437.
-
-Giới hạn của hồ sơ tổng thể BOOKING-01 gồm thông báo mới chỉ đối chiếu ở DB trong lượt này và chưa chứng minh thay dịch vụ từ Catalog trong báo giá mới. Bảng phân trang phía trình duyệt trên tập đơn được phép đọc, chưa đo tải lớn hơn 105 đơn.

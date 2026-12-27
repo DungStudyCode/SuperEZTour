@@ -20,4 +20,6 @@ GRANT SELECT(status,destination_id) ON superez_leads.leads TO superez_consultati
 GRANT SELECT,UPDATE(customer_seen,customer_typing) ON superez_leads.chat TO superez_consultation_runtime;
 GRANT SELECT,INSERT ON superez_leads.chat_messages TO superez_consultation_runtime;
 GRANT EXECUTE ON FUNCTION superez_leads.chat_agent(uuid) TO superez_consultation_runtime;
+GRANT SELECT,INSERT ON superez_leads.quotation_events, superez_leads.booking_events TO superez_consultation_runtime;
+GRANT EXECUTE ON FUNCTION superez_leads.booking_party(uuid,text,uuid) TO superez_consultation_runtime;
 COMMIT;

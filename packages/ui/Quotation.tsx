@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {FileText,Printer,Send,X,Trash2,Search} from 'lucide-react';
 import './Quotation.css';
+import {marketCategory} from '../contracts/marketplace.js';
 import {BookingPanel} from './Booking';
 import type {Detail} from '../contracts/booking.d.ts';
 
@@ -18,7 +19,7 @@ function line(i:Item):Line{
  const c=i.configuration,p=i.estimate??i.price,qty=i.quantity||1;
  const unit=i.estimate?i.estimate.amount/qty:p?.amount||0;
  const opt=c?.packageId||c?.stayId||'';
- return {productId:i.productId||i.id||'',category:i.categoryId||'',revision:String(i.productRevision??i.revision??''),code:i.productCode||'',ko:i.name?.ko||'',vi:i.name?.vi||'',qty,
+ return {productId:i.productId||i.id||'',category:marketCategory(i)||'',revision:String(i.productRevision??i.revision??''),code:i.productCode||'',ko:i.name?.ko||'',vi:i.name?.vi||'',qty,
  image:/^\/(assets|api\/v1\/catalog\/media|media)\//.test(i.cover?.url||'')?i.cover!.url!:'',
  date:c?.departureDate||c?.serviceDate||c?.checkIn||'',end:c?.checkOut||'',option:i.packageName?.vi||opt,optionKo:i.packageName?.ko||opt,
  krw:p?.currency==='KRW'?Math.round(unit):0,vnd:p?.currency==='VND'?Math.round(unit):0,extraK:0,extraV:0};

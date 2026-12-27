@@ -77,6 +77,7 @@ export function Chat({seed,call,destination,customerName,active:visible=true,adm
  const [error,fail]=useState(''),[busy,wait]=useState(false),[lang,switchLang]=useState(replyKo),[mode,choose]=useState('text'),[more,page]=useState(false);
  const [file,attach]=useState<File>(),[tools,toggle]=useState(false);
  const feed=useRef<HTMLDivElement>(null),seen=useRef('0'),typing=useRef(0),seq=useRef(0),retry=useRef<Record<string,unknown>|null>(null);
+ const nextRetry=useRef(0),attempts=useRef(0);
  const pending=useRef(false),last=useRef(''),fileInput=useRef<HTMLInputElement>(null);
  const request=(args:Record<string,unknown>)=>call({ref:reference,...args});
  const offline=t('연결을 확인하고 다시 시도해 주세요.','Kiểm tra kết nối và thử lại.');
@@ -105,14 +106,22 @@ export function Chat({seed,call,destination,customerName,active:visible=true,adm
      payload.content=file.name;
      payload.file=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.readAsDataURL(file)});
     }
+    attempts.current=0;
     retry.current=payload;
    }
+   nextRetry.current=0;
    const result=await request(retry.current);
    seq.current++;apply(result);fail('');retry.current=null;attach(undefined);edit('');choose('text');typing.current=0;
   }catch(e){
    const code=(e as {status?:number}).status;
    if(code&&code>=400&&code<500&&code!==429){retry.current=null;fail(t('내용 또는 파일을 확인해 주세요.','Kiểm tra nội dung, tệp và quyền gửi.'))}
-   else fail(offline);
+   else{
+    // A gateway outage need not change navigator.onLine. Retry the same op
+    // only after a successful sync, with a bounded backoff.
+    if(retry.current&&code!==429&&attempts.current<3)
+     nextRetry.current=Date.now()+2000*2**attempts.current++;
+    fail(offline);
+   }
   }finally{pending.current=false;wait(false)}
  }
  useEffect(()=>{
@@ -124,7 +133,8 @@ export function Chat({seed,call,destination,customerName,active:visible=true,adm
     if(!document.hidden&&box&&box.scrollHeight-box.clientHeight-box.scrollTop<50&&last.current&&box.getBoundingClientRect().top<innerHeight&&box.getBoundingClientRect().bottom>0)seen.current=last.current;
     try{
      const r=await call({ref:reference,action:'sync',seen:seen.current,typing:typing.current>Date.now()});
-     if(active&&current===seq.current){apply(r);if(!retry.current)fail(x=>x===offline?'':x)}
+     if(active&&current===seq.current){apply(r);if(!retry.current)fail(x=>x===offline?'':x);
+      else if(nextRetry.current&&Date.now()>=nextRetry.current)void send()}
     }catch(e){
      if(active){if([401,403,404].includes(Number((e as {status?:number}).status))){openQuote(undefined);show([]);set({});last.current='';retry.current=null;edit('');attach(undefined);fail(t('접근 권한이 없습니다','Không có quyền truy cập'));return}fail(offline)}
     }
@@ -132,8 +142,14 @@ export function Chat({seed,call,destination,customerName,active:visible=true,adm
    if(active)timer=window.setTimeout(sync,document.hidden?4000:420);
   }
   const online=()=>{if(retry.current)void send()};
+  const warn=(event:BeforeUnloadEvent)=>{
+   if(!pending.current&&!retry.current)return;
+   event.preventDefault();
+   event.returnValue=true;
+  };
+  window.addEventListener('beforeunload',warn);
   window.addEventListener('online',online);void sync();
-  return()=>{active=false;clearTimeout(timer);window.removeEventListener('online',online)};
+  return()=>{active=false;clearTimeout(timer);window.removeEventListener('beforeunload',warn);window.removeEventListener('online',online)};
  },[reference,call,visible]);
  async function action(args:Record<string,unknown>){
   try{
