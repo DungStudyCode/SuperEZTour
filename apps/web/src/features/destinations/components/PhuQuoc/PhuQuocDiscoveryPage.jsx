@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect } from 'react';
 import DestinationHeader from '../DestinationHeader/DestinationHeader';
 import PhuQuocLivingIslandScene from './PhuQuocLivingIslandScene';
+import PhuQuocMobileNavDock from './mobile/PhuQuocMobileNavDock';
 import { scheduleScrollTriggerRefresh } from '../DaNang/ViewportLazySection';
 import { getPhuQuocMediaSrc } from '../../data/media/phu-quoc.media';
 import {
@@ -227,6 +228,9 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       >
         <SharedSignatureBrandEnding id="final-cta" />
       </ViewportSceneController>
+
+      {/* WEB-PQ-MOBILE-V2 — Unified Single Bottom Navigation Dock (<= 767px ONLY) */}
+      <PhuQuocMobileNavDock onOpenConsultModal={onOpenConsultModal} />
     </div>
   );
 };

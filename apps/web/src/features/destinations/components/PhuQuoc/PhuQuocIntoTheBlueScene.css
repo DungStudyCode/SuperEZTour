@@ -961,7 +961,12 @@
 
   .pq-blue__continue-link {
     margin-top: 0.55rem;
-    font-size: 0.82rem;
+    font-size: 0.84rem;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(6, 36, 52, 0.58);
+    border: 1px solid rgba(255, 253, 248, 0.28);
+    text-shadow: 0 1px 6px rgba(4, 24, 38, 0.72);
   }
 }
 

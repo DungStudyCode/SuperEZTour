@@ -665,10 +665,10 @@
 
 /* ═══ Responsive (2560 -> 390px) ═══ */
 @media (max-width: 1024px) {
-  .ti-world { --ti-topbar-h: 96px; }
-  .ti-topbar { grid-template-columns: auto auto; justify-content: space-between; }
-  .ti-nav-center { grid-column: 1 / -1; order: 3; width: 100%; }
-  .ti-chapter-nav { justify-content: flex-start; width: 100%; }
+  .ti-world { --ti-topbar-h: 102px; }
+  .ti-topbar { grid-template-columns: auto auto; justify-content: space-between; gap: 6px 10px; }
+  .ti-nav-center { grid-column: 1 / -1; order: 3; width: 100%; gap: 8px; }
+  .ti-chapter-nav { justify-content: flex-start; width: 100%; padding-right: 16px; }
   .ti-meta-row, .ti-ch05-spots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ti-act-stage, .ti-dish-card, .ti-ch04-topic-row { grid-template-columns: 1fr; }
   .ti-act-media, .ti-dish-img { min-height: 180px; max-height: 230px; aspect-ratio: auto; }

@@ -33,15 +33,17 @@ html[data-dn-intro-active="true"] .seza-floating-root > * {
   pointer-events: none !important;
 }
 
-/* WEB-DN-MOBILE-V2.1: Use unified single bottom bar inside Da Nang Mobile experience (zero 3-layer clutter) */
+/* WEB-DN-MOBILE-V2.1 / WEB-PQ-MOBILE-V2: Unified single bottom bar inside Mobile Discovery (zero 3-layer clutter) */
 @media (max-width: 767px) {
-  html[data-dn-mobile-experience="true"] .seza-floating-root {
+  html[data-dn-mobile-experience="true"] .seza-floating-root,
+  html[data-pq-mobile-experience="true"] .seza-floating-root {
     opacity: 0;
     visibility: hidden;
     pointer-events: none !important;
   }
 
-  html[data-dn-mobile-experience="true"] .seza-floating-root > * {
+  html[data-dn-mobile-experience="true"] .seza-floating-root > *,
+  html[data-pq-mobile-experience="true"] .seza-floating-root > * {
     pointer-events: none !important;
   }
 

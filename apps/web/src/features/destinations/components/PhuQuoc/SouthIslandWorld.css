@@ -735,10 +735,11 @@
 
 /* ═══ Responsive Parity (2560 -> 390px) ═══ */
 @media (max-width: 1024px) {
-  .si-topbar { grid-template-columns: auto auto; justify-content: space-between; }
-  .si-nav-center { grid-column: 1 / -1; order: 3; width: 100%; }
-  .si-chapter-links { justify-content: flex-start; width: 100%; }
-  .si-world { --si-topbar-h: 84px; }
+  .si-topbar { grid-template-columns: auto auto; justify-content: space-between; gap: 6px 10px; }
+  .si-nav-center { grid-column: 1 / -1; order: 3; width: 100%; gap: 10px; }
+  .si-journey-rail { margin-top: 6px; }
+  .si-chapter-links { justify-content: flex-start; width: 100%; padding-right: 16px; }
+  .si-world { --si-topbar-h: 94px; }
   .si-tl-item { grid-template-columns: 1fr; }
   .si-ch09 { justify-content: flex-start; overflow-y: auto; }
   .si-plate-focus { grid-template-columns: 1fr; }
@@ -746,6 +747,24 @@
   .si-dish-tray { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .si-ch02-strip, .si-town-strip { max-width: calc(100% - 28px); bottom: auto; top: auto; display: none; }
   .si-ch02-panel, .si-town-card { left: 14px; right: 14px; width: auto; bottom: 14px; }
+}
+
+@media (max-width: 767px) {
+  /* WEB-PQ-MOBILE-V2: Keep South Island opening headline crisp & readable from frame 0 on mobile */
+  .si-ch01-copy {
+    opacity: 1 !important;
+    transform: none !important;
+    padding: 20px 18px 28px;
+  }
+
+  .si-ch01-wash {
+    background: linear-gradient(180deg, rgba(8, 56, 78, 0.2) 0%, rgba(6, 40, 58, 0.28) 46%, rgba(4, 24, 38, 0.88) 100%);
+  }
+
+  .si-ch01-copy h1,
+  .si-ch01-copy p {
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.58);
+  }
 }
 
 @media (max-width: 720px) {

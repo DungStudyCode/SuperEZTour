@@ -738,8 +738,35 @@
   }
 
   .pq-li__scroll-invite {
-    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
-    max-width: 82vw;
+    bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+    max-width: 84vw;
+  }
+
+  /* WEB-PQ-MOBILE-V2: Feather top & side edges of expanding landscape cutout on portrait phones
+     so the island dissolves seamlessly into the sky & ocean backdrop (zero hard horizontal seam). */
+  .pq-li__island-cutout {
+    mask-image:
+      linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0, 0, 0, 0.55) 14%,
+        #000 26%,
+        #000 var(--cutout-clip-solid),
+        transparent var(--cutout-clip-fade)
+      ),
+      linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);
+    mask-composite: intersect;
+    -webkit-mask-image:
+      linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0, 0, 0, 0.55) 14%,
+        #000 26%,
+        #000 var(--cutout-clip-solid),
+        transparent var(--cutout-clip-fade)
+      ),
+      linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);
+    -webkit-mask-composite: source-in;
   }
 
   .pq-li__bottom-scrim {

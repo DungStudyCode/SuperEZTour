@@ -894,8 +894,8 @@
 /* ═══ Responsive Parity (2560 -> 390px) ═══ */
 @media (max-width: 1024px) {
   .ei-topbar { grid-template-columns: auto auto; justify-content: space-between; gap: 6px; }
-  .ei-progress-nav { grid-column: 1 / -1; order: 3; width: 100%; }
-  .ei-chapter-links { justify-content: flex-start; width: 100%; }
+  .ei-progress-nav { grid-column: 1 / -1; order: 3; width: 100%; gap: 7px; }
+  .ei-chapter-links { justify-content: flex-start; width: 100%; padding-right: 18px; }
   .ei-world { --ei-topbar-h: 82px; }
   .ei-ch04 { grid-template-columns: 1fr; overflow-y: auto; padding: 16px 20px 24px; gap: 14px; }
   .ei-pepper-stage { max-height: 36svh; aspect-ratio: 16 / 9; }

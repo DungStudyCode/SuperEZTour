@@ -923,8 +923,8 @@
 
 @media (max-width: 1024px) {
   .wc-topbar { grid-template-columns: auto auto; justify-content: space-between; gap: 6px; padding: 8px 14px; }
-  .wc-chronometer { grid-column: 1 / -1; order: 3; width: 100%; align-items: stretch; }
-  .wc-chrono-items { justify-content: flex-start; width: 100%; padding-bottom: 2px; }
+  .wc-chronometer { grid-column: 1 / -1; order: 3; width: 100%; align-items: stretch; gap: 4px; }
+  .wc-chrono-items { justify-content: flex-start; width: 100%; padding: 0 18px 2px 0; }
   .wc-tasting-detail-bar {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;

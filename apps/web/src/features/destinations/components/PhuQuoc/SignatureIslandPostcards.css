@@ -736,7 +736,7 @@
 
 @media (max-width: 900px) {
   .pq-pc__inner {
-    padding: 3.85rem 0 0.85rem;
+    padding: 3.85rem 0 calc(4.25rem + env(safe-area-inset-bottom, 0px));
     gap: 0.4rem;
   }
 

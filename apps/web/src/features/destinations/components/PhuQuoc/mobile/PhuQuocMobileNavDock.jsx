@@ -1,0 +1,223 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowUp, ChevronUp, Compass, MessageCircle, X } from 'lucide-react';
+import { useLanguage } from '../../../../../context/LanguageContext';
+import './PhuQuocMobileNavDock.css';
+
+const PQ_CHAPTERS = Object.freeze([
+  { id: 'hero', num: '01', ko: '진주 섬 오프닝', vi: 'Mở đầu đảo ngọc' },
+  { id: 'pearl-island', num: '02', ko: '네 장의 엽서', vi: 'Bưu thiếp đảo' },
+  { id: 'season', num: '03', ko: '계절과 기후', vi: 'Mùa đẹp nhất' },
+  { id: 'into-the-blue', num: '04', ko: '바다 속으로', vi: 'Lặn xuống biển xanh' },
+  { id: 'island-wonders', num: '05', ko: '푸꾸옥 지도', vi: 'Bản đồ khám phá' },
+  { id: 'commerce-gateway', num: '06', ko: '여행 상품', vi: 'Khám phá dịch vụ' },
+  { id: 'final-cta', num: '07', ko: '마무리', vi: 'Kết thúc hành trình' },
+]);
+
+const WORLD_OVERLAY_SELECTOR =
+  '.ni-world-stage, .wc-world-stage, .ei-world, .si-world, .ti-world, .ht-world';
+
+function findSectionElement(id) {
+  if (id === 'hero') return document.getElementById('hero');
+  if (id === 'pearl-island') return document.querySelector('#pearl-island, .pq-pc');
+  if (id === 'season') return document.querySelector('#season, .sig-climate, .ce-section, [data-scene="climate"]');
+  if (id === 'into-the-blue') return document.querySelector('#into-the-blue, .pq-blue');
+  if (id === 'island-wonders') return document.querySelector('#island-wonders, .pq-universe-root');
+  if (id === 'commerce-gateway') return document.querySelector('#commerce-gateway, .pq-gw');
+  if (id === 'final-cta') return document.querySelector('#final-cta, .sbe-ending, .sbe-stage');
+  return document.getElementById(id);
+}
+
+/**
+ * WEB-PQ-MOBILE-V2 — Unified Single Bottom Navigation Bar (Phu Quoc Tropical Identity)
+ * - Ocean Teal / Deep Navy / Sunset Gold / Pearl Sand palette (distinct from Da Nang).
+ * - Replaces 3 overlapping floating widgets with ONE sleek 48px bar:
+ *   [02/07 · Chapter ▾]  [Support]  [↑]
+ * - Auto-hides on SC01 (hero), SC07 (final-cta), and whenever any Island Universe world overlay is open.
+ */
+export default function PhuQuocMobileNavDock({ onOpenConsultModal }) {
+  const { isKorean } = useLanguage();
+  const isKo = isKorean;
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+  );
+  const [activeId, setActiveId] = useState('hero');
+  const [progress, setProgress] = useState(0);
+  const [worldOpen, setWorldOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => {
+      const mobile = mq.matches;
+      setIsMobile(mobile);
+      if (mobile) {
+        document.documentElement.dataset.pqMobileExperience = 'true';
+      } else {
+        delete document.documentElement.dataset.pqMobileExperience;
+      }
+    };
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => {
+      mq.removeEventListener?.('change', sync);
+      delete document.documentElement.dataset.pqMobileExperience;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isMobile || typeof window === 'undefined') return undefined;
+    let rafId = null;
+    const update = () => {
+      rafId = null;
+      const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const y = Math.max(0, window.scrollY || 0);
+      setProgress(Math.min(1, y / docH));
+      setWorldOpen(Boolean(document.querySelector(WORLD_OVERLAY_SELECTOR)));
+
+      const probeY = y + window.innerHeight * 0.45;
+      let current = 'hero';
+      for (const ch of PQ_CHAPTERS) {
+        const el = findSectionElement(ch.id);
+        if (!el) continue;
+        const box = el.closest('.pin-spacer') || el;
+        const top = box.getBoundingClientRect().top + y;
+        if (top <= probeY) current = ch.id;
+      }
+      setActiveId(current);
+    };
+    const schedule = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    const obs = new MutationObserver(schedule);
+    obs.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', schedule);
+      obs.disconnect();
+    };
+  }, [isMobile]);
+
+  if (!isMobile) return null;
+
+  const activeChapter = PQ_CHAPTERS.find((c) => c.id === activeId) || PQ_CHAPTERS[0];
+  const isHidden = activeId === 'hero' || activeId === 'final-cta' || worldOpen;
+
+  const jumpTo = (id) => {
+    setSheetOpen(false);
+    const el = findSectionElement(id);
+    if (!el) {
+      window.dispatchEvent(
+        new CustomEvent('superez:reveal-destination-sections', { detail: { targetId: id } })
+      );
+      window.setTimeout(() => {
+        const delayed = findSectionElement(id);
+        if (delayed) {
+          const box = delayed.closest('.pin-spacer') || delayed;
+          box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 260);
+      return;
+    }
+    const box = el.closest('.pin-spacer') || el;
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  return (
+    <>
+      <nav
+        className={`pqm-dock${isHidden ? ' is-hidden' : ''}`}
+        aria-label={isKo ? '푸꾸옥 여정 탐색' : 'Điều hướng hành trình Phú Quốc'}
+      >
+        <button
+          type="button"
+          className="pqm-dock-pill"
+          onClick={() => setSheetOpen(true)}
+          aria-expanded={sheetOpen}
+        >
+          <span className="pqm-dock-num">{activeChapter.num} / 07</span>
+          <span className="pqm-dock-label">{isKo ? activeChapter.ko : activeChapter.vi}</span>
+          <ChevronUp size={15} className="pqm-dock-chev" aria-hidden="true" />
+          <span className="pqm-dock-progress" aria-hidden="true">
+            <span style={{ transform: `scaleX(${progress.toFixed(3)})` }} />
+          </span>
+        </button>
+
+        {typeof onOpenConsultModal === 'function' && (
+          <button
+            type="button"
+            className="pqm-dock-icon pqm-dock-icon--teal"
+            onClick={() => onOpenConsultModal()}
+            aria-label={isKo ? '1:1 맞춤 상담' : 'Tư vấn riêng 1:1'}
+          >
+            <MessageCircle size={18} aria-hidden="true" />
+          </button>
+        )}
+
+        <button
+          type="button"
+          className="pqm-dock-icon"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label={isKo ? '맨 위로 이동' : 'Lên đầu trang'}
+        >
+          <ArrowUp size={18} aria-hidden="true" />
+        </button>
+      </nav>
+
+      {sheetOpen && (
+        <div
+          className="pqm-sheet-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={isKo ? '푸꾸옥 챕터 선택' : 'Chọn chương khám phá Phú Quốc'}
+          onClick={() => setSheetOpen(false)}
+        >
+          <div className="pqm-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="pqm-sheet-handle" />
+            <div className="pqm-sheet-head">
+              <div>
+                <span className="pqm-sheet-eyebrow">PHU QUOC · THE PEARL ISLAND</span>
+                <strong>{isKo ? '여정 챕터 바로가기' : 'Đi nhanh đến từng chương'}</strong>
+              </div>
+              <button
+                type="button"
+                className="pqm-sheet-close"
+                onClick={() => setSheetOpen(false)}
+                aria-label={isKo ? '닫기' : 'Đóng'}
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="pqm-sheet-list">
+              {PQ_CHAPTERS.map((ch) => (
+                <button
+                  key={ch.id}
+                  type="button"
+                  className={`pqm-sheet-item${ch.id === activeId ? ' is-active' : ''}`}
+                  onClick={() => jumpTo(ch.id)}
+                >
+                  <span className="pqm-sheet-num">{ch.num}</span>
+                  <span>{isKo ? ch.ko : ch.vi}</span>
+                </button>
+              ))}
+            </div>
+
+            <Link
+              to="/destinations/phu-quoc/itinerary"
+              className="pqm-sheet-cta"
+              onClick={() => setSheetOpen(false)}
+            >
+              <Compass size={17} aria-hidden="true" />
+              <span>{isKo ? '푸꾸옥 여행 상품 둘러보기' : 'Khám phá dịch vụ Phú Quốc'}</span>
+            </Link>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

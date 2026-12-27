@@ -393,16 +393,41 @@
 
 /* ═══ Responsive Parity (2560 -> 390px) ═══ */
 @media (max-width: 1024px) {
-  .ht-world { --ht-topbar-h: 88px; }
-  .ht-topbar { grid-template-columns: auto auto; justify-content: space-between; }
-  .ht-nav-center { grid-column: 1 / -1; order: 3; width: 100%; }
-  .ht-chapter-links { justify-content: flex-start; width: 100%; }
+  .ht-world { --ht-topbar-h: 98px; }
+  .ht-topbar { grid-template-columns: auto auto; justify-content: space-between; gap: 6px 10px; }
+  .ht-nav-center { grid-column: 1 / -1; order: 3; width: 100%; gap: 11px; }
+  .ht-journey-rail { margin-top: 6px; }
+  .ht-chapter-links { justify-content: flex-start; width: 100%; padding-right: 16px; }
   .ht-aqua-stage, .ht-dining-hero, .ht-guide-layout { grid-template-columns: 1fr; }
   .ht-guide-photo { position: relative; top: 0; }
   .ht-santo-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ht-dining-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ht-s05-cards { grid-template-columns: 1fr; }
   .ht-aqua-photo { max-height: 240px; }
+}
+
+@media (max-width: 767px) {
+  /* WEB-PQ-MOBILE-V2: Greet mobile customers immediately with crisp Hon Thom title & CTA on arrival */
+  .ht-s01-display {
+    top: 30%;
+    opacity: 1 !important;
+    clip-path: none !important;
+  }
+
+  .ht-s01-display strong {
+    font-size: clamp(28px, 9.6vw, 44px);
+    letter-spacing: 0.1em;
+  }
+
+  .ht-s01-copy {
+    opacity: 1 !important;
+    transform: none !important;
+    padding: 20px 18px 28px;
+  }
+
+  .ht-s01-scrim {
+    background: linear-gradient(180deg, rgba(7, 46, 70, 0.36) 0%, rgba(7, 40, 62, 0.22) 42%, rgba(7, 30, 48, 0.88) 100%);
+  }
 }
 
 @media (max-width: 720px) {

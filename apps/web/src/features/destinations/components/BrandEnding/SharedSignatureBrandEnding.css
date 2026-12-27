@@ -353,6 +353,19 @@
   line-height: 1.5;
   letter-spacing: 0.03em;
   color: rgba(247, 245, 239, 0.56);
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .sbe-legal-bar {
+    padding: 0.85rem 1rem calc(1.1rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sbe-legal-inner {
+    font-size: 0.72rem;
+    gap: 0.28rem 0.5rem;
+    padding: 0 0.25rem;
+  }
 }
 
 .sbe-legal-sep {
