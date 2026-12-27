@@ -376,7 +376,7 @@ const LivingIslandMap = ({
     <div
       ref={containerRef}
       className={`pq-living-map ${transitionState !== 'idle' ? `is-${transitionState}` : ''} ${emphasizedId ? 'has-focus' : ''
-        }`}
+        } ${previewWorldId ? 'has-preview' : ''}`}
       data-universe-map="ready"
       data-reveal-progress={revealProgress.toFixed(2)}
       style={{ opacity: mapExitFade }}
