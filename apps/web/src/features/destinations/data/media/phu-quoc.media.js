@@ -1138,6 +1138,44 @@ export const PHU_QUOC_MEDIA_REGISTRY = createDestinationMediaRegistry({
       },
       aiArtwork: false,
     },
+    'north-safari-zebra-mob': {
+      filename: 'phu-quoc-north-safari-zebra-mob.webp',
+      variants: { 768: 'phu-quoc-north-safari-zebra-mob-768w.webp' },
+      width: 1080,
+      height: 1080,
+      category: 'north',
+      alt: {
+        ko: '정면을 바라보며 고개를 든 평원얼룩말 초상 (종 참고 사진)',
+        vi: 'Chân dung ngựa vằn thảo nguyên ngẩng đầu rõ mặt và sọc dưới nắng tự nhiên (ảnh tham khảo loài)',
+      },
+      defaultPosition: '50% 20%',
+      credit: {
+        author: 'Hans Hillewaert',
+        license: 'CC BY-SA 3.0',
+        source: 'Wikimedia Commons · Equus quagga boehmi (portrait).jpg',
+        isAiReconstructed: false,
+      },
+      aiArtwork: false,
+    },
+    'north-safari-lion-mob': {
+      filename: 'phu-quoc-north-safari-lion-mob.webp',
+      variants: { 768: 'phu-quoc-north-safari-lion-mob-768w.webp' },
+      width: 960,
+      height: 960,
+      category: 'north',
+      alt: {
+        ko: '따뜻한 햇살 아래 풍성한 갈기를 드러낸 수컷 사자 (종 참고 사진)',
+        vi: 'Sư tử đực dưới ánh nắng vàng với bờm dày và gương mặt rõ nét (ảnh tham khảo loài)',
+      },
+      defaultPosition: '50% 22%',
+      credit: {
+        author: 'Kevin Pluck',
+        license: 'CC BY 2.0',
+        source: 'Wikimedia Commons · Lion waiting in Namibia.jpg',
+        isAiReconstructed: false,
+      },
+      aiArtwork: false,
+    },
     'north-gw-canal-real': {
       filename: 'phu-quoc-north-gw-canal-real.webp',
       variants: {

@@ -126,6 +126,15 @@ function sanitizeSessionState(raw) {
               Number.isFinite(raw.scrollAnchor.offsetRatio)
                 ? Math.max(0, Math.min(1, raw.scrollAnchor.offsetRatio))
                 : 0,
+            ...(typeof raw.scrollAnchor.offsetPx === 'number' &&
+            Number.isFinite(raw.scrollAnchor.offsetPx) &&
+            raw.scrollAnchor.offsetPx >= 0
+              ? { offsetPx: Math.round(raw.scrollAnchor.offsetPx) }
+              : {}),
+            ...(typeof raw.scrollAnchor.ctaTop === 'number' &&
+            Number.isFinite(raw.scrollAnchor.ctaTop)
+              ? { ctaTop: Math.round(raw.scrollAnchor.ctaTop) }
+              : {}),
             scrollY:
               typeof raw.scrollAnchor.scrollY === 'number' &&
               Number.isFinite(raw.scrollAnchor.scrollY) &&

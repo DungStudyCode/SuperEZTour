@@ -1020,6 +1020,30 @@
   }
 }
 
+/* PQ07-05: Strict 3-zone vertical separation on short mobile viewports (320x568, 360x640)
+ * Keeps >= 20px breathing room between depth indicator pill (bottom ~94px) and INTO THE BLUE headline (top 114px)! */
+@media (max-width: 767px) and (max-height: 700px) {
+  .pq-blue__mobile-depth {
+    top: calc(62px + env(safe-area-inset-top, 0px));
+  }
+
+  .pq-blue__surface-copy {
+    top: calc(114px + env(safe-area-inset-top, 0px));
+  }
+
+  .pq-blue__surface-title {
+    font-size: clamp(2.1rem, 10.5vw, 2.9rem);
+    line-height: 1.02;
+    margin-bottom: 0.45rem;
+  }
+
+  .pq-blue__surface-lead {
+    font-size: clamp(0.92rem, 3.7vw, 1.02rem);
+    line-height: 1.42;
+    margin-bottom: 0.9rem;
+  }
+}
+
 @media (min-width: 2200px) {
   .pq-blue__surface-copy {
     width: min(920px, 70vw);

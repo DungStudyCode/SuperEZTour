@@ -115,12 +115,27 @@ const LivingIslandMap = ({
 
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
+  const stageRef = useRef(null);
+  const svgRef = useRef(null);
   const revealRef = useRef(revealProgress);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [spotlightIdx, setSpotlightIdx] = useState(0);
   const [regionSheetOpen, setRegionSheetOpen] = useState(false);
+  const [isMobileMap, setIsMobileMap] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth <= 767
+  );
+  const [htmlPins, setHtmlPins] = useState([]);
   const dragRef = useRef({ active: false, startX: 0, startY: 0, origX: 0, origY: 0 });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsMobileMap(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
 
   // Sync map sheet open state to <html> so Global Mobile Nav Dock hides cleanly behind sheets
   useEffect(() => {
@@ -369,6 +384,68 @@ const LivingIslandMap = ({
     };
   }, [mapScale, pan.x, pan.y, previewWorldId, transitionState, transitionWorldId, zoom]);
 
+  // PQ07-03: Decouple mobile marker labels & hit-areas from SVG viewBox scaling
+  // Projects real SVG coastline anchor points directly into crisp HTML pixel space (always 12–14px font, >= 44×44px tap target!)
+  useEffect(() => {
+    if (!isMobileMap || typeof window === 'undefined') {
+      setHtmlPins([]);
+      return undefined;
+    }
+    const svg = svgRef.current;
+    const stage = stageRef.current;
+    if (!svg || !stage) return undefined;
+
+    const project = () => {
+      const ctm = svg.getScreenCTM();
+      const stageRect = stage.getBoundingClientRect();
+      if (!ctm || !stageRect.width || !stageRect.height) return;
+      const next = chapters
+        .map((ch) => {
+          const anchor = WORLD_MAP_ANCHORS[ch.id];
+          if (!anchor) return null;
+          const pt = svg.createSVGPoint();
+          pt.x = anchor.x;
+          pt.y = anchor.y;
+          const sp = pt.matrixTransform(ctm);
+          const x = sp.x - stageRect.left;
+          const y = sp.y - stageRect.top;
+          return {
+            id: ch.id,
+            code: ch.code,
+            label: (ch.copy[locale] || ch.copy.ko).name,
+            x: Number(x.toFixed(1)),
+            y: Number(y.toFixed(1)),
+            isIsland: anchor.group === 'southern-island',
+            align:
+              ch.id === 'hon-thom'
+                ? 'left'
+                : ch.id === 'cum-ba-dao'
+                  ? 'right'
+                  : anchor.labelAlign === 'end'
+                    ? 'left'
+                    : 'right',
+          };
+        })
+        .filter(Boolean);
+      setHtmlPins(next);
+    };
+
+    project();
+    const raf1 = window.requestAnimationFrame(project);
+    const t1 = window.setTimeout(project, 260);
+    const t2 = window.setTimeout(project, 720);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(project) : null;
+    ro?.observe(stage);
+    window.addEventListener('resize', project);
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      ro?.disconnect();
+      window.removeEventListener('resize', project);
+    };
+  }, [isMobileMap, chapters, locale, zoom, pan, revealProgress, previewWorldId, transitionState]);
+
   const mainViewBox = `${PHU_QUOC_MAP_VIEWBOX.x} ${PHU_QUOC_MAP_VIEWBOX.y} ${PHU_QUOC_MAP_VIEWBOX.w} ${PHU_QUOC_MAP_VIEWBOX.h}`;
   const insetViewBox = `${AN_THOI_INSET_VIEWBOX.x} ${AN_THOI_INSET_VIEWBOX.y} ${AN_THOI_INSET_VIEWBOX.w} ${AN_THOI_INSET_VIEWBOX.h}`;
 
@@ -552,9 +629,10 @@ const LivingIslandMap = ({
         </aside>
 
         {/* CENTER STAGE: Large Majestic Living Island Map (Real Wikimedia CC BY-SA 4.0) */}
-        <div className="pq-map-center-stage">
+        <div ref={stageRef} className="pq-map-center-stage">
           <div className="pq-map-camera" style={cameraStyle}>
             <svg
+              ref={svgRef}
               className="pq-map-svg"
               viewBox={mainViewBox}
               role="img"
@@ -839,6 +917,40 @@ const LivingIslandMap = ({
               </g>
             </svg>
           </div>
+
+          {/* PQ07-03: Crisp viewBox-independent HTML pins & labels strictly on Mobile <= 767px */}
+          {isMobileMap && htmlPins.length > 0 && transitionState === 'idle' && mapChromeOpacity > 0.2 ? (
+            <div className="pq-map-html-overlay" aria-label={ui.title}>
+              {htmlPins.map((pin) => {
+                const isFocused = emphasizedId === pin.id;
+                const isVisited = visitedIds.includes(pin.id);
+                return (
+                  <div
+                    key={`html-pin-${pin.id}`}
+                    data-world-id={pin.id}
+                    className={`pq-map-html-pin is-align-${pin.align}${isFocused ? ' is-preview' : ''}${isVisited ? ' is-visited' : ''}${pin.isIsland ? ' is-island' : ''}`}
+                    style={{
+                      left: `${pin.x}px`,
+                      top: `${pin.y}px`,
+                      opacity: mapChromeOpacity,
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className="pq-map-html-btn"
+                      aria-label={`${pin.label}${isVisited ? ` (${ui.visitedBadge})` : ''}`}
+                      onClick={(e) => handleTargetClick(pin.id, e)}
+                    >
+                      <span className="pq-map-html-btn-inner">
+                        <span className="pq-map-html-dot" aria-hidden="true">{pin.code}</span>
+                        <span className="pq-map-html-label">{pin.label}</span>
+                      </span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
 
           {/* Subtle Compact Onboarding Hint Pill right under map (stops on first interaction!) */}
           {onboardingActive ? (

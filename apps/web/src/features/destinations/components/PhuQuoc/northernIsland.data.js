@@ -22,7 +22,9 @@ export const NORTHERN_ISLAND_MEDIA_KEYS = Object.freeze({
   safariGiraffe: 'north-safari-giraffe-real',
   safariTiger: 'north-safari-tiger-real',
   safariZebra: 'north-safari-zebra-real',
+  safariZebraMob: 'north-safari-zebra-mob',
   safariLion: 'north-safari-lion-real',
+  safariLionMob: 'north-safari-lion-mob',
   safariFlamingo: 'north-safari-flamingo-real',
   safariFlamingoMob: 'north-safari-flamingo-mob',
   safariElephant: 'north-safari-elephant-real',
@@ -197,7 +199,9 @@ export const NORTHERN_ISLAND_SAFARI_ANIMALS = Object.freeze([
   {
     id: 'zebra',
     mediaKey: NORTHERN_ISLAND_MEDIA_KEYS.safariZebra,
+    mobileMediaKey: NORTHERN_ISLAND_MEDIA_KEYS.safariZebraMob,
     objectPosition: '72% 52%',
+    mobileObjectPosition: '50% 20%',
     cameraMotion: { scale: 1.03, x: 0, y: 0 },
     ko: {
       label: '얼룩말',
@@ -223,7 +227,9 @@ export const NORTHERN_ISLAND_SAFARI_ANIMALS = Object.freeze([
   {
     id: 'lion',
     mediaKey: NORTHERN_ISLAND_MEDIA_KEYS.safariLion,
+    mobileMediaKey: NORTHERN_ISLAND_MEDIA_KEYS.safariLionMob,
     objectPosition: '14% 38%',
+    mobileObjectPosition: '50% 22%',
     cameraMotion: { scale: 1.04, x: 0, y: 0 },
     ko: {
       label: '사자',

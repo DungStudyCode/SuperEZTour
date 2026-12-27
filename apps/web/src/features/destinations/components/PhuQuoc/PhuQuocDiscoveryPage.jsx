@@ -141,12 +141,29 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       document.querySelector(`[data-pq-chapter="${id}"]`) || document.getElementById(id);
 
     const resolveAnchorTargetY = (savedAnchor, fallbackY) => {
+      if (savedAnchor?.sceneId === 'commerce-gateway' && typeof savedAnchor.ctaTop === 'number') {
+        const cta = document.querySelector('.pq-gw__primary-cta');
+        if (cta) {
+          const absCta = cta.getBoundingClientRect().top + window.scrollY;
+          const byCta = Math.round(absCta - savedAnchor.ctaTop);
+          if (Math.abs(byCta - (fallbackY || 0)) <= 1200) {
+            return byCta;
+          }
+        }
+      }
       if (savedAnchor?.sceneId && savedAnchor.sceneId !== 'hero') {
         const el = findSceneEl(savedAnchor.sceneId);
         if (el) {
           const sp = el.closest('.pin-spacer') || el;
           const top = sp.getBoundingClientRect().top + window.scrollY;
           const h = Math.max(1, sp.getBoundingClientRect().height || sp.scrollHeight);
+          // PQ07-01: Prefer exact pixel offsetPx from scene top when present (immune to ±16px height drift)
+          if (typeof savedAnchor.offsetPx === 'number' && Number.isFinite(savedAnchor.offsetPx)) {
+            const byPx = Math.round(top + Math.max(0, Math.min(h, savedAnchor.offsetPx)));
+            if (Math.abs(byPx - (fallbackY || 0)) <= Math.max(600, h * 0.45)) {
+              return byPx;
+            }
+          }
           const byAnchor = Math.round(top + (savedAnchor.offsetRatio || 0) * h);
           if (Math.abs(byAnchor - (fallbackY || 0)) <= Math.max(600, h * 0.45)) {
             return byAnchor;
@@ -203,21 +220,28 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         const clamped = Math.max(0, Math.min(desiredY, maxScroll));
 
         if (maxScroll >= Math.min(desiredY, fallbackY) - 48 && hasLoadedScene) {
-          if (Math.abs(desiredY - lastComputedY) <= 8) {
+          if (Math.abs(desiredY - lastComputedY) <= 2) {
             stableCount += 1;
           } else {
             stableCount = 0;
             lastComputedY = desiredY;
           }
           forceScrollTo(clamped);
-          if (stableCount >= 2 || attempts >= 28) {
+          const targetIdx = PHU_QUOC_SCENE_ORDER.indexOf(targetScene);
+          const allUpstreamReady =
+            targetIdx <= 1 ||
+            PHU_QUOC_SCENE_ORDER.slice(1, targetIdx + 1).every((id) => {
+              const el = findSceneEl(id);
+              return el && el.getBoundingClientRect().height > 120;
+            });
+          if ((allUpstreamReady && stableCount >= 3) || attempts >= 32) {
             done = true;
             restoring = false;
             settleGuardUntil = Date.now() + 700;
             if (ro) ro.disconnect();
             return;
           }
-        } else if (attempts >= 40) {
+        } else if (attempts >= 44) {
           forceScrollTo(clamped);
           done = true;
           restoring = false;
@@ -283,6 +307,7 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       if (y <= 40) return;
       let sceneId = 'hero';
       let offsetRatio = 0;
+      let offsetPx = 0;
       const probe = window.innerHeight * 0.42;
       for (const id of PHU_QUOC_SCENE_ORDER) {
         const el = findSceneEl(id);
@@ -291,13 +316,16 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         const rect = sp.getBoundingClientRect();
         if (rect.height > 40 && rect.top <= probe && rect.bottom > window.innerHeight * 0.15) {
           sceneId = id;
+          offsetPx = Math.max(0, Math.round(-rect.top));
           offsetRatio = Math.max(0, Math.min(1, -rect.top / Math.max(1, rect.height)));
         }
       }
+      const ctaEl = sceneId === 'commerce-gateway' ? document.querySelector('.pq-gw__primary-cta') : null;
+      const ctaTop = ctaEl ? Math.round(ctaEl.getBoundingClientRect().top) : undefined;
       writePhuQuocSession({
         lastScrollY: y,
         lastSceneId: sceneId,
-        scrollAnchor: { sceneId, offsetRatio, scrollY: y },
+        scrollAnchor: ctaTop !== undefined ? { sceneId, offsetRatio, offsetPx, ctaTop, scrollY: y } : { sceneId, offsetRatio, offsetPx, scrollY: y },
       });
     };
     const onScroll = () => {
@@ -344,7 +372,7 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       <ViewportSceneController
         id="pearl-island"
         minHeight="100vh"
-        mobileMinHeight="90vh"
+        mobileMinHeight="400svh"
         reducedMotionMinHeight="80vh"
         background="#F5EFE1"
         tone="light"
@@ -364,7 +392,7 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       <ViewportSceneController
         id="season"
         minHeight="100vh"
-        mobileMinHeight="90vh"
+        mobileMinHeight="142svh"
         reducedMotionMinHeight="80vh"
         background="#F5EFE1"
         tone="light"
@@ -384,7 +412,7 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       <ViewportSceneController
         id="into-the-blue"
         minHeight="100vh"
-        mobileMinHeight="90vh"
+        mobileMinHeight="520svh"
         reducedMotionMinHeight="80vh"
         background="#086878"
         tone="dark"
@@ -438,7 +466,7 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       <ViewportSceneController
         id="commerce-gateway"
         minHeight="95vh"
-        mobileMinHeight="190svh"
+        mobileMinHeight="256svh"
         reducedMotionMinHeight="75vh"
         background="#F5EFE1"
         tone="light"
@@ -457,7 +485,7 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       <ViewportSceneController
         id="final-cta"
         minHeight="100vh"
-        mobileMinHeight="200svh"
+        mobileMinHeight="201svh"
         reducedMotionMinHeight="80vh"
         background="#051122"
         tone="dark"

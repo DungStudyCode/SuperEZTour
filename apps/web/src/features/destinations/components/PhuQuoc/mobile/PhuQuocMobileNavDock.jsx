@@ -129,6 +129,10 @@ export default function PhuQuocMobileNavDock({ onOpenConsultModal }) {
   if (!isMobile) return null;
 
   const activeChapter = PQ_CHAPTERS.find((c) => c.id === activeId) || PQ_CHAPTERS[0];
+  // PQ07-04: 3-state Smart Mobile Dock V2
+  // - HIDDEN on SC01, SC07, world overlays, sheets/modals, OR scrolling down
+  // - COMPACT (single >=44x44px chapter chip) when deliberately scrolling UP
+  // - EXPANDED (full bottom sheet: 7 chapters + support + back-to-top + Services CTA) on tap
   const isHidden =
     activeId === 'hero' || activeId === 'final-cta' || worldOpen || (scrollDirHidden && !sheetOpen);
 
@@ -155,41 +159,22 @@ export default function PhuQuocMobileNavDock({ onOpenConsultModal }) {
   return (
     <>
       <nav
-        className={`pqm-dock${isHidden ? ' is-hidden' : ''}`}
+        className={`pqm-dock pqm-dock--compact${isHidden ? ' is-hidden' : ''}`}
         aria-label={isKo ? '푸꾸옥 여정 탐색' : 'Điều hướng hành trình Phú Quốc'}
       >
         <button
           type="button"
-          className="pqm-dock-pill"
+          className="pqm-dock-compact"
           onClick={() => setSheetOpen(true)}
           aria-expanded={sheetOpen}
+          aria-label={isKo ? `챕터 ${activeChapter.num}/07 메뉴 열기` : `Mở menu chương ${activeChapter.num}/07`}
         >
-          <span className="pqm-dock-num">{activeChapter.num} / 07</span>
-          <span className="pqm-dock-label">{isKo ? activeChapter.ko : activeChapter.vi}</span>
-          <ChevronUp size={15} className="pqm-dock-chev" aria-hidden="true" />
+          <Compass size={15} className="pqm-dock-compact-icon" aria-hidden="true" />
+          <span className="pqm-dock-num">{activeChapter.num}/07</span>
+          <ChevronUp size={14} className="pqm-dock-chev" aria-hidden="true" />
           <span className="pqm-dock-progress" aria-hidden="true">
             <span style={{ transform: `scaleX(${progress.toFixed(3)})` }} />
           </span>
-        </button>
-
-        {typeof onOpenConsultModal === 'function' && (
-          <button
-            type="button"
-            className="pqm-dock-icon pqm-dock-icon--teal"
-            onClick={() => onOpenConsultModal()}
-            aria-label={isKo ? '1:1 맞춤 상담' : 'Tư vấn riêng 1:1'}
-          >
-            <MessageCircle size={18} aria-hidden="true" />
-          </button>
-        )}
-
-        <button
-          type="button"
-          className="pqm-dock-icon"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          aria-label={isKo ? '맨 위로 이동' : 'Lên đầu trang'}
-        >
-          <ArrowUp size={18} aria-hidden="true" />
         </button>
       </nav>
 
@@ -230,6 +215,33 @@ export default function PhuQuocMobileNavDock({ onOpenConsultModal }) {
                   <span>{isKo ? ch.ko : ch.vi}</span>
                 </button>
               ))}
+            </div>
+
+            <div className="pqm-sheet-actions">
+              {typeof onOpenConsultModal === 'function' && (
+                <button
+                  type="button"
+                  className="pqm-sheet-action"
+                  onClick={() => {
+                    setSheetOpen(false);
+                    onOpenConsultModal();
+                  }}
+                >
+                  <MessageCircle size={16} aria-hidden="true" />
+                  <span>{isKo ? '1:1 맞춤 상담' : 'Tư vấn riêng 1:1'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="pqm-sheet-action"
+                onClick={() => {
+                  setSheetOpen(false);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
+                <ArrowUp size={16} aria-hidden="true" />
+                <span>{isKo ? '맨 위로 이동' : 'Lên đầu trang'}</span>
+              </button>
             </div>
 
             <Link
