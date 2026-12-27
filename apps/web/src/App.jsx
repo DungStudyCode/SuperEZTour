@@ -1,7 +1,8 @@
-import React, { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation, useMatch } from 'react-router-dom';
 import ErrorBoundary from './components/common/ErrorBoundary/ErrorBoundary';
 import { LanguageProvider } from './context/LanguageContext';
+import Header from './components/layout/Header/Header';
 import { ConsultationProvider, useConsultation } from './context/ConsultationContext';
 import ChatPage, { ChatProvider, useChatWindow } from './features/customer-account/ChatPage';
 import { CustomerAccountProvider } from './features/customer-account/CustomerAccount';
@@ -23,6 +24,7 @@ const AdminCatalogPreview = lazyWithRetry(() => import('./pages/Marketplace/Admi
 const HomeRoute = lazyWithRetry(() => import('./pages/Home/HomeRoute'));
 const DestinationPage = lazyWithRetry(() => import('./features/destinations/DestinationPage'));
 const ExperienceDrawer = lazyWithRetry(() => import('./components/common/ExperienceDrawer/ExperienceDrawer'));
+const QuickConsultationForm = lazyWithRetry(() => import('./components/common/QuoteModal/QuickConsultationForm'));
 const QuoteModal = lazyWithRetry(() => import('./components/common/QuoteModal/QuoteModal'));
 const FloatingActions = lazyWithRetry(() => import('./components/layout/FloatingActions/FloatingActions'));
 const AccountWorkspace = lazyWithRetry(() => import('./features/customer-account/AccountWorkspace'));
@@ -60,6 +62,7 @@ function CustomerOverlays() {
   const { modalOpen, drawerOpen } = useConsultation();
   const [floatingReady, setFloatingReady] = useState(false);
   const chat = useChatWindow();
+  const consultationPage = useMatch('/consultation');
   const dailyPreview = useMatch('/marketplace/admin-preview/daily-tours/:productId');
   const golfPreview = useMatch('/marketplace/admin-preview/golf/:productId');
   const previewTour = useMatch('/marketplace/admin-preview/:productId');
@@ -97,22 +100,26 @@ function CustomerOverlays() {
   return <>
     {drawerOpen&&<ErrorBoundary isolated><Suspense fallback={null}><ExperienceDrawer /></Suspense></ErrorBoundary>}
     {modalOpen&&<ErrorBoundary isolated><Suspense fallback={null}><QuoteModal /></Suspense></ErrorBoundary>}
-    {floatingReady&&!chat?.visible&&<ErrorBoundary isolated><Suspense fallback={null}><FloatingActions /></Suspense></ErrorBoundary>}
+    {floatingReady&&!consultationPage&&!chat?.visible&&<ErrorBoundary isolated><Suspense fallback={null}><FloatingActions /></Suspense></ErrorBoundary>}
   </>;
 }
 
 function ConsultationPage() {
-  const {openNewConsultation,modalOpen}=useConsultation();
-  const navigate=useNavigate();
-  const opened=React.useRef(false);
-  useEffect(()=>{
-    if (!opened.current) {
-      opened.current=true;
-      openNewConsultation({source:'consultation'});
-    } else if (modalOpen) opened.current=2;
-    else if (opened.current===2) navigate('/',{replace:true});
-  },[modalOpen,navigate,openNewConsultation]);
-  return null;
+  const { openNewConsultation, quickDraft, pageActive, submission, modalOpen } = useConsultation();
+  const navigate = useNavigate();
+  const started = useRef(false);
+  const ready = pageActive && (!!quickDraft || submission?.state === 'success');
+  useEffect(() => {
+    if (modalOpen) return;
+    if (!started.current || !ready) {
+      started.current = true;
+      openNewConsultation({ source: 'consultation', page: true });
+    }
+  }, [modalOpen, openNewConsultation, ready]);
+  return <>
+    <Header onOpenQuoteModal={() => window.scrollTo({ top: 0, behavior: 'auto' })} />
+    {ready && !modalOpen && <QuickConsultationForm page onClose={() => navigate('/')} />}
+  </>;
 }
 
 function AppContent() {

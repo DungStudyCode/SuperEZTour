@@ -1,7 +1,15 @@
 .consultation-host {
   display: contents;
 }
-.sez-consult {
+.sez-consult-page {
+  display: flow-root;
+  min-height: calc(100dvh - var(--navbar-height-desktop, 82px));
+  padding-bottom: 24px;
+}
+@media (max-width: 640px) {
+  .sez-consult-page { min-height: calc(100dvh - var(--navbar-height-mobile, 64px)); }
+}
+.sez-consult:not(.sez-consult-page) {
   position: fixed;
   inset: 0;
   overflow: auto;

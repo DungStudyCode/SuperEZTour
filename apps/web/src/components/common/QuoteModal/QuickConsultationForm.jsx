@@ -28,7 +28,7 @@ const interests = {
 const methods = { kakao: 'KakaoTalk', email: 'Email', phone: '☎ +82 / +84', whatsapp: 'WhatsApp' };
 const cacheKey = () => 'sez.consult:' + location.pathname;
 
-export default function QuickConsultationForm({ onClose }) {
+export default function QuickConsultationForm({ onClose, page = false }) {
   const { quickDraft: d, submission, quickPolicy: policy, newQuickInquiry } = useConsultation();
   const { language, setLanguage, currency } = useLanguage();
   const overlay = useRef(null);
@@ -43,15 +43,13 @@ export default function QuickConsultationForm({ onClose }) {
   }, [submission?.state]);
   return (
     <div
-      className="sez-consult"
+      className={page ? 'sez-consult sez-consult-page' : 'sez-consult'}
       ref={overlay}
-      data-lenis-prevent
-      role="dialog"
-      aria-modal="true"
+      {...(!page && { 'data-lenis-prevent': true, role: 'dialog', 'aria-modal': true })}
       aria-label={language === 'ko' ? '여행 상담' : 'Tư vấn du lịch'}
       lang={language}
     >
-      <header>
+      {!page && <header>
         <nav>
           <div className="brand">
             Super <i>EZ</i> Tour
@@ -86,30 +84,33 @@ export default function QuickConsultationForm({ onClose }) {
             </button>
           </div>
         </nav>
-      </header>
+      </header>}
       {submission?.state === 'success' ? (
         <article className="receipt">
           <QuickConsultationReceipt
             receipt={submission.receipt}
             language={language}
             close={onClose}
+            embedded={!page}
             newInquiry={newQuickInquiry}
           />
         </article>
       ) : (
-        d && <Editor key={d.requestId} {...{ d, policy, submission, overlay, onClose }} />
+        d && <Editor key={d.requestId} {...{ d, policy, submission, overlay, onClose, page }} />
       )}
     </div>
   );
 }
 
-function Editor({ d, policy, submission, overlay, onClose }) {
+function Editor({ d, policy, submission, overlay, onClose, page }) {
   const { language: lang, currency } = useLanguage();
   const profile = useCustomerAccount()?.profile;
   const tr = (ko, vi) => (lang === 'ko' ? ko : vi);
   const { editQuick: set, submitQuick, retryQuick, resolveQuickConflict, discardQuick } = useConsultation();
-  const [step, go] = useState(0),
-    [warning, warn] = useState('');
+  const [modalStep, setModalStep] = useState(0);
+  const [warning, warn] = useState('');
+  const step = page ? (d.pageStep ?? 0) : modalStep;
+  const go = page ? value => set('pageStep', value) : setModalStep;
   const [selected, select] = useState(() => d.tripRequest?.items.map((x) => x.itemId) || []);
   const base = useRef(d.fullTrip || d.tripRequest);
   const snapshot =
@@ -121,6 +122,8 @@ function Editor({ d, policy, submission, overlay, onClose }) {
   const current = places.find((p) => p.id === d.destinationId);
   const name = (p) => (lang === 'ko' ? p?.nameKr : p?.nameVi);
   const prefs = d.preferences;
+  // A currency switch must not reinterpret an amount the customer already entered.
+  const budgetCurrency = page && prefs.budget ? prefs.budget.currency : currency;
   const changePref = (k, v) => set('preferences', { ...prefs, [k]: v });
   const day = d.departure.date,
     days = d.duration.days;
@@ -183,9 +186,10 @@ function Editor({ d, policy, submission, overlay, onClose }) {
       set('method', 'email');
   }, [profile, d.edited, onClose, policy, set]);
   useEffect(() => {
-    overlay.current.scrollTop = 0;
+    if (page) window.scrollTo(0, 0);
+    else overlay.current.scrollTop = 0;
     panel.current?.focus({ preventScroll: true });
-  }, [step, overlay]);
+  }, [step, overlay, page]);
   useEffect(() => {
     if (product || !d.entry) return;
     const { destinationId, guests, departure, duration } = d;
@@ -552,19 +556,22 @@ function Editor({ d, policy, submission, overlay, onClose }) {
                   marketCategories.map((c) => [c.id, c.name[lang]]),
                 )}
                 <label htmlFor="budget">
-                  {tr('최대 예산', 'Ngân sách tối đa')} · {currency}
+                  {tr('최대 예산', 'Ngân sách tối đa')} · {budgetCurrency}
                 </label>
+                {page && budgetCurrency !== currency && (
+                  <p>{tr('입력한 예산의 통화를 유지합니다. 새 통화로 입력하려면 금액을 지워 주세요.', 'Ngân sách giữ nguyên đơn vị đã nhập. Xóa số tiền để nhập theo đơn vị mới.')}</p>
+                )}
                 <input
                   id="budget"
                   type="number"
                   min="1"
                   max="1000000000"
                   placeholder={tr('미정', 'Chưa xác định')}
-                  value={prefs.budget?.currency === currency ? prefs.budget.maximum : ''}
+                  value={prefs.budget?.currency === budgetCurrency ? prefs.budget.maximum : ''}
                   onChange={(e) =>
                     changePref(
                       'budget',
-                      e.target.value ? { currency, maximum: Number(e.target.value) } : undefined,
+                      e.target.value ? { currency: budgetCurrency, maximum: Number(e.target.value) } : undefined,
                     )
                   }
                 />

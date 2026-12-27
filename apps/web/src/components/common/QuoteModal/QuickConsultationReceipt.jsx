@@ -19,7 +19,7 @@ const messages = {
   },
 };
 
-export default function QuickConsultationReceipt({ receipt, language, close, newInquiry }) {
+export default function QuickConsultationReceipt({ receipt, language, close, newInquiry, embedded = true }) {
   const l = {...messages[language],...(receipt.quote?(language==='ko'
     ?{flag:'SUPER EZ TOUR',detail:'상담 시 접수 번호를 알려 주세요.',fresh:'새 요청'}
     :{flag:'SUPER EZ TOUR',detail:'Giữ mã yêu cầu để trao đổi với tư vấn viên.',fresh:'Yêu cầu mới'}):{})};
@@ -53,7 +53,7 @@ export default function QuickConsultationReceipt({ receipt, language, close, new
       <button type="button" onClick={copy}><Copy size={16} aria-hidden="true" />{l.copy}</button>
       <span className="hqc-copy-status" role="status">{copyState ? l[copyState] : ''}</span>
     </div>
-    <button type="button" className="cta receipt-chat" onClick={() => { chat.open(receipt.reference); close(); }}>
+    <button type="button" className="cta receipt-chat" onClick={() => { chat.open(receipt.reference); if (embedded) close(); }}>
       <MessageCircle size={19} aria-hidden="true" />{language==='ko'?'상담사와 채팅하기':'Chat với tư vấn viên'}
     </button>
     <button className="hqc-submit" type="button" onClick={close}>{l.close}<ArrowRight size={18} aria-hidden="true" /></button>

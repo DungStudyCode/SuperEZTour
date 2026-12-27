@@ -89,7 +89,7 @@ export const ConsultationProvider = ({ children }) => {
       try { saved=JSON.parse(sessionStorage.getItem('sez.consult:'+location.pathname)||'null'); } catch { /* private browsing */ }
       legacy={...legacy,destinationId:resolveCanonicalDestinationId(saved?.destinationId)||'phu-quoc'};
     }
-    const id = options.dailyTourSnapshot||options.golfSnapshot ? 'service:'+window.location.pathname : options.tripRequest ? 'trip:'+options.tripRequest.tripId : options.catalogProductId ? 'catalog:'+options.catalogProductId : options.honeymoonSnapshot ? 'honeymoon:'+options.honeymoonSnapshot.items[0].productId : options.privateTour ? `tour:${options.privateTour.productId}:${legacy.source}` : legacy.destinationId;
+    const id = options.page ? 'page:consultation' : options.dailyTourSnapshot||options.golfSnapshot ? 'service:'+window.location.pathname : options.tripRequest ? 'trip:'+options.tripRequest.tripId : options.catalogProductId ? 'catalog:'+options.catalogProductId : options.honeymoonSnapshot ? 'honeymoon:'+options.honeymoonSnapshot.items[0].productId : options.privateTour ? `tour:${options.privateTour.productId}:${legacy.source}` : legacy.destinationId;
     if (!id) {
       setQuickId(null);
       setQuickEntry(null);
@@ -336,7 +336,7 @@ export const ConsultationProvider = ({ children }) => {
     setDraft(newDraft);
     setActiveTheme(null);
     setDrawerOpen(false);
-    setModalOpen(true);
+    setModalOpen(!options.page);
   }, [isKorean, getDestinationName, startQuick]);
 
   /**
@@ -436,6 +436,7 @@ export const ConsultationProvider = ({ children }) => {
 
   const value = useMemo(() => ({
     // State
+    pageActive: quickId === 'page:consultation',
     draft,
     modalOpen,
     drawerOpen,
@@ -460,6 +461,7 @@ export const ConsultationProvider = ({ children }) => {
     closeConsultation,
     closeDrawerOnly,
   }), [
+    quickId,
     draft,
     modalOpen,
     drawerOpen,

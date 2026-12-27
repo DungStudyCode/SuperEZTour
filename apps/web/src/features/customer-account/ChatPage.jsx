@@ -61,7 +61,8 @@ export function ChatProvider({ children }) {
           const { items } = await customerChat({ action: 'list' });
           if (active) badge(items.reduce((total, item) => total + item.unread, 0));
         } catch (error) {
-          if (active && [401, 403].includes(error.status)) badge(0);
+          if (active && [401, 403, 404].includes(error.status)) badge(0);
+          if (error.status === 404) return;
         }
       }
       if (active) timer = window.setTimeout(refresh, thread === null ? 6500 : 1800);

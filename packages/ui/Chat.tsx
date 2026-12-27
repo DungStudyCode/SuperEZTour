@@ -17,19 +17,26 @@ export async function customerChat(body:Record<string,unknown>):Promise<ChatResu
 export function Inbox({call,admin,ko,open,destination}:{open:(id:string)=>void}&Props){
  const [state,status]=useState('');
  const [loading,load]=useState(true);
+ const [unavailable,setUnavailable]=useState(false);
  const [items,set]=useState<Row[]>([]),[query,search]=useState(''),[only,filter]=useState(false),[error,fail]=useState(false);
  const t=labels(ko);
  useEffect(()=>{
   let active=true,timer:number;
   async function list(){
    try{if(!document.hidden){const r=await call({action:'list'});if(active){set(r.items||[]);load(false);fail(false)}}}
-   catch{if(active){set([]);load(false);fail(true)}}
+   catch(e){
+    if(active){
+     set([]);load(false);fail(true);
+     if(!admin&&(e as {status?:number}).status===404){setUnavailable(true);return}
+    }
+   }
    if(active)timer=window.setTimeout(list,2500);
   }
   void list();return()=>{active=false;clearTimeout(timer)};
- },[call]);
+ },[call,admin]);
  const states:Record<string,string>={NEW:t('신규','Mới'),CONTACTED:t('연락 완료','Đã liên hệ'),CONSULTING:t('상담 중','Đang tư vấn'),QUOTED:t('견적','Đã báo giá'),CONFIRMED:t('확정','Đã xác nhận'),CLOSED:t('종료','Đã đóng')};
  const rows=items.filter(x=>(!state||state===x.status)&&(!only||x.unread)&&x.ref.includes(query.toUpperCase()));
+ if(unavailable)return <section className="sez-inbox"><span role="status">{t('현재 상담 메시지를 이용할 수 없습니다. 잠시 후 다시 시도해 주세요.','Tin nhắn tư vấn hiện chưa khả dụng. Vui lòng thử lại sau.')}</span></section>;
  return <section className="sez-inbox">
  {!admin&&<strong><MessageCircle size={18}/> {t('상담 채팅','Hội thoại')} · {items.reduce((n,x)=>n+x.unread,0)}</strong>}
  <input type="search" value={query} placeholder={t('상담 번호','Tìm mã yêu cầu')} onChange={e=>search(e.target.value)}/>

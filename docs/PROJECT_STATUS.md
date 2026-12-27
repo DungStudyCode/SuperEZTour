@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+**CONSULTATION-03B · PARTIALLY_VERIFIED · 27/12/2026.** Trang Tư vấn dùng Header Customer chung. Chrome localhost:3443 KO/VI, Homepage và Tư vấn có cùng hình học Navbar ở 1366 và 390 px. Đã kiểm Marketplace, PDP, sticky, menu, bản nháp và modal nhúng. Shared API chat trả 404, chưa thử biên nhận mới do Live Intake tắt. Ảnh trong Downloads/CONSULTATION-03B. Không deploy.
+
 **CONSULTATION-03A · END_TO_END_VERIFIED · 27/12/2026 · UI trên QA cô lập.** Chrome qua gateway và PostgreSQL thử. Tư vấn chung KO/VI ở 1920, 1366, 768, 390 px, chat hai chiều trên 10 PDP và My Trip ở VI. Đã kiểm badge, thu gọn và mở lại, lịch sử tài khoản sau reload, liên kết notification tới Lead Detail. Ảnh và log trong Downloads/CONSULTATION-03A. Không sửa Backend, không deploy hoặc ghi canonical.
 
 **CONSULTATION-03 · PARTIALLY_VERIFIED · 27/12/2026.** Chat theo Lead qua gateway cô lập, Chrome khách và CRM, 10 PDP, tư vấn chung và My Trip, guest và tài khoản. 48 lượt đo hai chiều p95 879 ms. Chưa phủ toàn bộ tổ hợp KO/VI, role DB triển khai và khôi phục tin chưa gửi sau reload. Migration 051 chỉ ở QA. Không deploy.
