@@ -497,6 +497,8 @@ export function evaluateProductCompleteness(input: {
     overviewVi: string;
     overviewKo: string;
   };
+  structuredDays?: number;
+  itineraryExceedsDuration?: boolean;
   contentItems: CatalogContent[];
 }): ProductCompletenessSummary {
   const {
@@ -570,12 +572,12 @@ export function evaluateProductCompleteness(input: {
 
   // 5. Lịch trình
   const itinerary = contentItems.filter((item) => item.kind === 'section');
-  const itineraryValid =
-    itinerary.length > 0 &&
+  const itineraryCount = input.structuredDays || itinerary.length;
+  const itineraryValid = Boolean(input.structuredDays) || itinerary.length > 0 &&
     itinerary.every(
       (item) => nonEmpty(item.headingVi) && nonEmpty(item.headingKo) && nonEmpty(item.bodyVi) && nonEmpty(item.bodyKo)
     );
-  const programStatus: CompletenessStatus = itinerary.length === 0 ? 'unset' : itineraryValid ? 'complete' : 'incomplete';
+  const programStatus: CompletenessStatus = itineraryCount === 0 ? 'unset' : itineraryValid && !input.itineraryExceedsDuration ? 'complete' : 'incomplete';
 
   // 6. Dịch vụ đi kèm (chưa hỗ trợ trong API/Editor)
   const addonsStatus: CompletenessStatus = 'developing';
@@ -683,14 +685,14 @@ export function evaluateProductCompleteness(input: {
         programStatus === 'unset'
           ? 'Chưa có lịch trình'
           : programStatus === 'complete'
-            ? `${itinerary.length} phần lịch trình`
-            : `${itinerary.length} phần (thiếu song ngữ)`,
+            ? `${itineraryCount} phần lịch trình`
+            : input.itineraryExceedsDuration ? 'Số ngày vượt quá thời lượng tour' : `${itineraryCount} phần (thiếu song ngữ)`,
       detailKo:
         programStatus === 'unset'
           ? '일정 미등록'
           : programStatus === 'complete'
-            ? `일정 ${itinerary.length}개 완료`
-            : `일정 ${itinerary.length}개 (이중 언어 미완료)`,
+            ? `일정 ${itineraryCount}개 완료`
+            : input.itineraryExceedsDuration ? '일정이 투어 기간을 초과합니다' : `일정 ${itineraryCount}개 (이중 언어 미완료)`,
     },
     {
       id: 'addons',

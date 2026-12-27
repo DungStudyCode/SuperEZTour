@@ -1,3 +1,4 @@
+import useEditorPreview from './useEditorPreview';
 import {useParams,useSearchParams} from 'react-router-dom';
 import {useState,useEffect} from 'react';
 import DailyTourExperience from '../../features/commerce/product-detail/daily-tour/DailyTourExperience';
@@ -7,7 +8,8 @@ import Honeymoon from '../../features/commerce/product-detail/Honeymoon';
 export default function DailyTourPreview({honeymoon=false}){
   const Renderer=honeymoon?Honeymoon:DailyTourExperience;
   const {productId}=useParams(),[params,setParams]=useSearchParams();
-  const [data,set]=useState();
+  const [saved,set]=useState();
+  const data=useEditorPreview(productId,saved);
   const locale=params.get('lang')==='vi'?'vi':'ko';
   const tr=(ko,vi)=>locale==='ko'?ko:vi;
   useEffect(()=>{

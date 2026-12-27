@@ -327,7 +327,7 @@ export function DailyTourEditor({id}:{id?:string}){
     {!!error&&<ErrorMessage error={error}/>}
     {notice&&<p className="da-notice" role="status">{notice}</p>}
     <div className="pe-layout">
-      <ProductEditorNavigation customer={{category:'daily-tours',record,days:tour.itinerary.length?[{title:doc.name,activities:tour.itinerary.map((a:Data)=>({time:a.time,title:a.title??pair()}))}]:[],name:doc.name,summary:doc.summary,cover:doc.coverId&&media(doc.coverId),
+      <ProductEditorNavigation customer={{category:'daily-tours',record,days:tour.itinerary.length?[{title:doc.name,activities:tour.itinerary.map((a:Data)=>({time:a.time,description:a.description,title:a.title??pair()}))}]:[],name:doc.name,summary:doc.summary,overview:doc.overview,cover:doc.coverId&&media(doc.coverId),
       price:currency=><MarketPreview currency={currency} values={tour.tiers.filter((v:Data)=>v.active&&v.role==='adult'&&v.price).map((v:Data)=>v.price)}/>}} labels={tabs} active={tab} warnings={[...issues,...invalid].map(issueTab)}
         icons={[FileText,Images,Route,Wallet,CarFront,ListChecks,Lock,Globe].map(Icon=><Icon size={16}/>)}
         select={i=>{setTab(i);setNotice('')}}/>

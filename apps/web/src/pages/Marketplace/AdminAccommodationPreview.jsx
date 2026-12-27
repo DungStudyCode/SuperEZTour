@@ -1,3 +1,4 @@
+import useEditorPreview from './useEditorPreview';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import Header from '../../components/layout/Header/Header';
@@ -74,7 +75,7 @@ export default function AdminAccommodationPreview() {
   }, [productId]);
 
   const state = response?.productId === productId ? response : null;
-  const rawProduct = state?.data ?? null;
+  const rawProduct = useEditorPreview(productId,state?.data ?? null);
 
   const product = useMemo(() => {
     if (!rawProduct) return null;

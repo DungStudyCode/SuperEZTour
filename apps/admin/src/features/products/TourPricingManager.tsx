@@ -39,6 +39,7 @@ type PreviewResult = {
 };
 
 type Props = {
+  unconfigured?: boolean;
   value: TourPricing;
   change: (value: TourPricing) => void;
   locked: boolean;
@@ -62,7 +63,7 @@ const EMPTY_SURCHARGES: PricingSurcharge[] = [];
 const EMPTY_PACKAGES: ServicePackageTier[] = [];
 const EMPTY_SEASONS: SeasonalPriceRule[] = [];
 
-export function TourPricingManager({ value, change: onChange, locked, durationLabel, openClassification, issues }: Props) {
+export function TourPricingManager({ unconfigured, value, change: onChange, locked, durationLabel, openClassification, issues }: Props) {
   const { t, locale } = useLocale();
   const { api } = useSession();
   const formFields = useRef<HTMLDivElement>(null);
@@ -325,11 +326,11 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
                 ['quote-only', 'Liên hệ báo giá', '요금 문의'],
               ] as const
             ).map(([mode, vi, ko]) => (
-              <label key={mode} data-selected={value.mode === mode}>
+              <label key={mode} data-selected={!unconfigured && value.mode === mode}>
                 <input
                   type="radio"
                   name="tour-pricing-mode"
-                  checked={value.mode === mode}
+                  checked={!unconfigured && value.mode === mode}
                   onChange={() => change({ ...value, mode })}
                 />
                 {t(vi, ko)}
@@ -355,7 +356,7 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
 
           {value.mode === 'quote-only' ? (
             <p style={{ margin: 0, fontWeight: 600 }}>
-              {t('Sản phẩm hiển thị Liên hệ báo giá trên website.', '고객 웹사이트에 요금 문의 상태로 표시됩니다.')}
+              {unconfigured?t('Chọn cách tính giá hoặc Liên hệ báo giá để công khai.','공개하려면 요금 방식이나 요금 문의를 선택하세요.'):t('Sản phẩm hiển thị Liên hệ báo giá trên website.', '고객 웹사이트에 요금 문의 상태로 표시됩니다.')}
             </p>
           ) : (
             <>
@@ -1495,7 +1496,7 @@ export function TourPricingManager({ value, change: onChange, locked, durationLa
         <section className={css.pricingPanel}>
           <h3>{t('Giá hiển thị trên website', '웹사이트 표시 가격')}</h3>
           {value.mode === 'quote-only' ? (
-            <p className={css.pricingWebsite}>{t('Liên hệ báo giá', '요금 문의')}</p>
+            <p className={css.pricingWebsite}>{unconfigured?t('Chưa chọn cách tính giá','요금 방식 미선택'):t('Liên hệ báo giá', '요금 문의')}</p>
           ) : pending ? (
             <p className="muted">{t('Đang tính…','계산 중…')}</p>
           ) : preview?.reference == null ? (

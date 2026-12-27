@@ -231,7 +231,7 @@ function Editor({initial,copied=false}:{initial:RecordData;copied?:boolean}){
     saveDisabled={!dirty&&!!row.id} save={()=>void save()} publishDisabled={checkPublication.loading||checkPublication.error||!!issues.length||!!invalid.length}
     onAction={a=>void save(false,a)}/>
  <div className="pe-layout">
- <ProductEditorNavigation customer={{category:'golf',record:row,name:d.name,summary:d.overview,cover:d.coverId&&img(d.coverId),
+ <ProductEditorNavigation customer={{category:'golf',record:row,name:d.name,summary:d.summary,overview:d.overview,cover:d.coverId&&img(d.coverId),
    price:currency=><MarketPreview currency={currency} values={c.packages.filter(p=>p.active).map(p=>({method:'automatic',manualKrw:null,...p.market,amount:p.price.amount}))}/>}} labels={tabs} active={tab} select={step} warnings={[...issues.map(([i])=>i),...invalid.map(issueTab)]}
    icons={icons.map(Icon=><Icon size={16}/>)}/>
  <fieldset disabled={busy}>

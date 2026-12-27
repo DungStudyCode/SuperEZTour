@@ -156,7 +156,7 @@ test('evaluateProductCompleteness avoids false completion and isolates developin
   assert.equal(partial.items.find((i) => i.id === 'intro')?.status, 'incomplete');
   assert.equal(partial.items.find((i) => i.id === 'addons')?.status, 'developing');
 
-  const complete = evaluateProductCompleteness({
+  const configured: Parameters<typeof evaluateProductCompleteness>[0] = {
     destination: 'da-nang',
     serviceFormat: 'multi-day',
     durationMinutes: '7200',
@@ -169,7 +169,12 @@ test('evaluateProductCompleteness avoids false completion and isolates developin
     videos: [],
     fields: fullFields,
     contentItems: fullContent,
-  });
+  };
+  const complete = evaluateProductCompleteness(configured);
+  for (const exceeds of [false,true]) {
+    const structured = evaluateProductCompleteness({...configured,contentItems:[],structuredDays:2,itineraryExceedsDuration:exceeds});
+    assert.equal(structured.items.find(i=>i.id==='program')?.status,exceeds?'incomplete':'complete');
+  }
   assert.equal(complete.percent, 100);
   assert.equal(complete.completedCount, 7);
   assert.equal(complete.items.find((i) => i.id === 'addons')?.status, 'developing');

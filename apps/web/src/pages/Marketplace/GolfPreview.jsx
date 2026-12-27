@@ -1,3 +1,4 @@
+import useEditorPreview from './useEditorPreview';
 import {useParams,useSearchParams} from 'react-router-dom';
 import {useState,useEffect} from 'react';
 import GolfExperience from '../../features/commerce/product-detail/golf/GolfExperience';
@@ -5,7 +6,8 @@ import {productPlaceLabel} from './marketplaceData';
 
 export default function GolfPreview(){
   const {productId}=useParams(),[params]=useSearchParams();
-  const [data,set]=useState();
+  const [saved,set]=useState();
+  const data=useEditorPreview(productId,saved);
   const locale=params.get('lang')==='ko'?'ko':'vi';
   const tr=(ko,vi)=>locale==='ko'?ko:vi;
   useEffect(()=>{

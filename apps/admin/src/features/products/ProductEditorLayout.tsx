@@ -295,8 +295,8 @@ function SectionIcon({label}:{label:string}){
 import {productPreviewUrl} from './drafts';
 type PreviewData={
  category:string;record?:RecordState|null;
- days?:{title:{ko:string;vi:string};activities:{time?:string|null;title:{ko:string;vi:string}}[]}[];
- name:{vi?:string;ko?:string};summary?:{vi?:string;ko?:string};cover?:string|null;
+ days?:{id?:string;images?:string[];title:{ko:string;vi:string};summary?:{ko:string;vi:string};activities:{id?:string;images?:string[];period?:string;time?:string|null;end?:string|null;title:{ko:string;vi:string};description?:{ko:string;vi:string}}[]}[];
+ name:{vi?:string;ko?:string};summary?:{vi?:string;ko?:string};overview?:{vi?:string;ko?:string};cover?:string|null;
  price?:(currency:'KRW'|'VND',lang:'ko'|'vi')=>ReactNode; detail?:ReactNode|((lang:'ko'|'vi')=>ReactNode);
 };
 function EditorPreview({data}:{data:PreviewData}){
@@ -305,6 +305,19 @@ function EditorPreview({data}:{data:PreviewData}){
  const [currency,money]=useState<'KRW'|'VND'>('KRW');
  const [closed,collapse]=useState(false);
  const record=data.record;
+ const [live,showLive]=useState(false);
+ const frame=useRef<HTMLIFrameElement>(null);
+ const message=live&&!closed?JSON.stringify({type:'editor-copy',id:record?.id,name:data.name,summary:data.summary,overview:data.overview,days:data.days}):'';
+ useEffect(()=>{
+   if(!live||closed||!record?.id)return;
+   const send=()=>frame.current?.contentWindow?.postMessage(JSON.parse(message),location.origin);
+   function ready(event:MessageEvent){
+     if(event.origin===location.origin&&event.source===frame.current?.contentWindow&&event.data?.type==='editor-ready'&&event.data.id===record?.id)send();
+   }
+   window.addEventListener('message',ready);
+   send();
+   return ()=>window.removeEventListener('message',ready);
+ },[message,record?.id,live,closed,lang,currency]);
  const url=record?.id?record.publication==='published'&&record.slug?
    '/marketplace/products/'+encodeURIComponent(record.slug)+'?lang='+lang+'&currency='+currency:
    productPreviewUrl(data.category,record.id,lang)+'&currency='+currency:'';
@@ -323,6 +336,13 @@ function EditorPreview({data}:{data:PreviewData}){
       <summary>{lang==='vi'?'Ngày '+(index+1):(index+1)+'일차'} · {day.title[lang]}</summary>
       {day.activities.map((activity,i)=><p key={i}><time>{activity.time}</time> {activity.title[lang]}</p>)}
     </details>)}
+    {record?.id&&<>
+     <button type="button" className="pe-live-toggle" aria-expanded={live} onClick={()=>showLive(!live)}>
+       {t('Xem nội dung đang nhập','작성 중인 내용 보기')}
+     </button>
+     {live&&<iframe ref={frame} className="pe-live" title={t('Trang chi tiết khách hàng','고객 상세 페이지')}
+       src={productPreviewUrl(data.category,record.id,lang)+'&view=live&currency='+currency}/>}
+    </>}
     {url&&<a className="pe-full" href={url+'&view=editor'} target="_blank" rel="noopener noreferrer"><Eye size={15}/>{t('Xem toàn bộ bản đã lưu','저장본 전체 보기')}</a>}
    </section></>}
  </aside>
@@ -333,7 +353,7 @@ export function ProductEditorNavigation({labels,active,select,warnings=[],icons=
 }){
  const {t}=useLocale();
  const count=labels.filter((_,i)=>!warnings.includes(i)).length;
- return <><EditorPreview data={customer}/><nav className="pe-nav" aria-label={t('Nhóm chỉnh sửa','편집 항목')}><div className="pe-progress"><b>{t('Không có cảnh báo','경고 없음')}</b><b>{count}/{labels.length}</b><progress value={count} max={labels.length}/></div>{labels.map((label,i)=>
+ return <><EditorPreview data={customer}/><nav className="pe-nav" aria-label={t('Nhóm chỉnh sửa','편집 항목')}><div className="pe-progress"><b>{count===labels.length?t('Không có cảnh báo','경고 없음'):t('Mục đã đủ thông tin','입력 완료 항목')}</b><b>{count}/{labels.length}</b><progress value={count} max={labels.length}/></div>{labels.map((label,i)=>
   <button key={i} type="button" aria-pressed={active===i} onClick={e=>{
     const main=e.currentTarget.parentElement?.nextElementSibling;
     select(i);requestAnimationFrame(()=>{

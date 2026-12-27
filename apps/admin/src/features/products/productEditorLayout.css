@@ -97,6 +97,12 @@ header.pe-header.pe-header .pe-actions button.pe-primary{background:#dc303f;colo
 .pe-customer details{border-top:1px solid var(--line);padding:12px 0;margin-top:8px}
 .pe-customer summary{cursor:pointer;font-weight:600}
 .pe-customer time{display:inline-block;min-width:42px;color:#66758c;font-size:12px}
+@media(min-width:1180px){
+ .pe-layout:has(>.pe-customer .pe-live){grid-template-columns:clamp(175px,13vw,224px) minmax(0,1fr) clamp(300px,24vw,410px)}
+ .pe-customer .pe-live{zoom:.78;height:78vh}
+}
+.pe-customer .pe-live-toggle{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:white;color:inherit;cursor:pointer}
+.pe-live{width:100%;height:65vh;border:1px solid var(--line);border-radius:9px;margin-top:8px}
 .pe-full{display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:#172743;font-weight:600;border:1px solid var(--line);border-radius:9px;margin-top:14px;padding:9px}
 .pe-library :is(select,input[type=search]){max-width:100%;width:100%}
 .pe-library label{overflow-wrap:anywhere;white-space:pre-wrap;padding:10px;border:1px solid #e0e5ee;border-radius:9px}

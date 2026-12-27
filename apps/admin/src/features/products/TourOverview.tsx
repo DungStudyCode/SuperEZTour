@@ -76,6 +76,8 @@ type OverviewProps = {
   fields: OverviewFields;
   additionalDestinations?: string[];
   styles: string[];
+  structuredDays?: number;
+  itineraryExceedsDuration?: boolean;
   contentItems: CatalogContent[];
   placements: string[];
   publication: Publication;
@@ -114,7 +116,7 @@ export function TourOverview({
   fields,
   additionalDestinations = [],
   styles,
-  contentItems,
+  contentItems, structuredDays, itineraryExceedsDuration,
   placements,
   publication,
   salesStatus,
@@ -194,9 +196,9 @@ export function TourOverview({
         gallery,
         videos,
         fields,
-        contentItems,
+        contentItems, structuredDays, itineraryExceedsDuration,
       }),
-    [fields, styles, pricing, pricingDirty, hasSavedPricing, priceMode, priceAmount, cover, gallery, videos, contentItems]
+    [fields, styles, pricing, pricingDirty, hasSavedPricing, priceMode, priceAmount, cover, gallery, videos, contentItems, structuredDays, itineraryExceedsDuration]
   );
 
   const visibility = useMemo(
@@ -215,7 +217,7 @@ export function TourOverview({
         hasSavedPricing,
         savedPriceMode: priceMode,
         savedPriceAmount: priceAmount,
-        contentItems,
+        contentItems, hasStructuredItinerary:Boolean(structuredDays), itineraryExceedsDuration,
       }),
     [
       publication,
@@ -229,7 +231,7 @@ export function TourOverview({
       hasSavedPricing,
       priceMode,
       priceAmount,
-      contentItems,
+      contentItems, structuredDays, itineraryExceedsDuration,
     ]
   );
 

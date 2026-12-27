@@ -9,7 +9,8 @@ import {migrate} from '../../src/database/migrate.ts';
 import {buildApp} from '../../src/app.ts';
 import {bootstrap} from '../../src/modules/admin/bootstrap.ts';
 import {testConfig} from '../fixtures/setup.ts';
-for(const scenario of ['special','golf','daily','couple','catalog','services','trips','food','entry','media','actions','latency','validation','recovery','create','lodging','drafts'])test('Chrome product editor '+scenario,async()=>{
+const textCategories=['private-tours','honeymoon','golf','daily-tours','accommodation','attraction-tickets','cruises','private-transport','local-guides','spa-wellness','dining','experiences'];
+for(const scenario of [...textCategories.map(category=>'summary-'+category),'special','golf','daily','couple','catalog','services','trips','food','entry','media','actions','latency','validation','recovery','create','lodging','drafts'])test('Chrome product editor '+scenario,async()=>{
  const port=Number(process.env.PREVIEW_DISPOSABLE_PORT);
  assert.ok(Number.isInteger(port)&&port>1024);
  const config={host:'127.0.0.1',port,database:'dual_test',user:'dual_test'};
@@ -98,6 +99,13 @@ for(const scenario of ['special','golf','daily','couple','catalog','services','t
      await page.locator('.pe-header').getByRole('button',{name:'Lưu nháp'}).click();
      await page.waitForURL(/private-tours\/[a-f0-9-]{36}$/);
      const key=page.url().split('/').at(-1);
+     await page.locator('.pe-nav button').filter({hasText:'Quản lý giá'}).click();
+     assert.equal(await page.locator('[name=tour-pricing-mode]:checked').count(),0);
+     assert.equal(await page.locator('.pe-nav button[aria-pressed=true] [aria-label="Cần kiểm tra"]').count(),1);
+     assert.ok(!(await page.locator('.pe-progress').innerText()).includes('Không có cảnh báo'));
+     await page.getByLabel('Liên hệ báo giá',{exact:true}).click();
+     await page.locator('.pe-header [role=status]').filter({hasText:'Đã lưu'}).waitFor({timeout:6500});
+     assert.equal((await request(admin+'drafts/'+key)).json().priceMode,'quote-only');
      await page.locator('.pe-nav button').filter({hasText:'Lịch trình'}).click();
      const field=(name:string)=>page.locator('[data-itinerary-field="itinerary.days.0.'+name+'"]');
      await field('titleVi').fill('Khám phá Nam đảo');
@@ -360,6 +368,39 @@ for(const scenario of ['special','golf','daily','couple','catalog','services','t
          await picker.waitFor();
        }
        await open();
+       if(!special[category]&&!['private-tours','accommodation'].includes(category)){
+         await page.locator('.pe-nav button').filter({hasText:'Nội dung giới thiệu'}).click();
+       }
+       const originalName=(special[category] as {name:{vi:string}}|undefined)?.name.vi??'Test VI';
+       const baselineLive=(await request(endpoint)).json();
+       const nameInput=page.locator('input:visible');
+       const index=await nameInput.evaluateAll((els,v)=>els.findIndex(el=>(el as HTMLInputElement).value===v),originalName);
+       assert.ok(index>=0,category);
+       const input=nameInput.nth(index);
+       await page.locator('.pe-live-toggle').click();
+       const liveTitle=page.frameLocator('.pe-live').locator('h1').first();
+       await liveTitle.waitFor();
+       await input.fill('Bản chưa lưu '+category);
+       await page.frameLocator('.pe-live').locator('h1').filter({hasText:category}).first().waitFor();
+       assert.equal((await request(endpoint)).json().revision,baselineLive.revision);
+       assert.equal((await pool.query('select name_vi from superez_catalog.products where id=$1',[id])).rows[0].name_vi,originalName);
+       await input.fill(originalName);
+       if(category==='private-tours'||category==='honeymoon'){
+         await page.locator('.pe-nav button').filter({hasText:'Lịch trình'}).first().click();
+         const marker='Khám phá lúc hoàng hôn';
+         if(category==='private-tours'){
+           const set=async(k:string,v:string)=>page.locator('[data-itinerary-field="itinerary.days.0.'+k+'"]').fill(v);
+           await set('titleVi',marker);
+           await set('titleKo','노을');
+           await page.locator('.act-add').first().click();
+           await set('activities.0.titleVi','Nhìn ra biển');
+           await set('activities.0.titleKo','바다');
+         }else await page.locator('[name="days.0.title.vi"]').fill(marker);
+         await page.frameLocator('.pe-live').getByText(marker,{exact:false}).first().waitFor({state:'attached'});
+         assert.equal((await request(endpoint)).json().revision,baselineLive.revision);
+       }
+       await page.locator('.pe-live-toggle').click();
+       await open();
        const preview=page.locator('.pe-customer');
        for(const width of [1920,1366,1024,768,390]){
          await page.setViewportSize({width,height:900});
@@ -497,6 +538,30 @@ for(const scenario of ['special','golf','daily','couple','catalog','services','t
          assert.equal(saved.document.name.ko,'신혼 여행');
        }
        console.info('Tier create/update/clear',category);
+     }
+     return;
+   }
+   if(scenario.startsWith('summary-')){
+     const category=scenario.slice('summary-'.length);
+     const {key,specialized}=await createInEditor(category);
+     const tab=async()=>{
+       await page.reload();
+       await page.locator('.pe-nav button').first().waitFor();
+       if(category!=='accommodation')await page.locator('.pe-nav button').filter({hasText:['golf','daily-tours'].includes(category)?'Thông tin chung':'Nội dung giới thiệu'}).first().click();
+     };
+     const field=(l:string)=>page.locator(category==='daily-tours'?'[data-field="document.summary.'+l+'"] :is(input,textarea)':category==='golf'?'label:has-text("Tóm tắt"):has-text("'+l.toUpperCase()+'") input':'[name="summary.'+l+'"]').first();
+     await tab();
+     for(const step of ['A','B','']){
+       for(const l of ['vi','ko'])await field(l).fill(step?step+' '+category+' '+l:'');
+       await page.locator('.pe-header [role=status]').filter({hasText:'Đã lưu'}).waitFor({timeout:5500});
+       await tab();
+       const result=(await request(admin+(specialized?category:'drafts')+'/'+key)).json();
+       for(const l of ['vi','ko']){
+         const expected=step?step+' '+category+' '+l:'';
+         assert.equal(await field(l).inputValue(),expected);
+         assert.equal((specialized?result.document.summary?.[l]:result[l==='vi'?'summaryVi':'summaryKo'])||'',expected);
+       }
+       console.info('CRUD',category,step||'CLEAR');
      }
      return;
    }

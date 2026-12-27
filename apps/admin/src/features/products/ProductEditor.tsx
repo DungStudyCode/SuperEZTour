@@ -131,7 +131,10 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
     groupAmount:existing?.priceMode==='fixed'&&existing?.priceUnit==='group'?existing.priceAmount??null:null,tiers:[],
   });
   const [pricingBaseline,setPricingBaseline]=useState(pricing);
-  const pricingDirty=JSON.stringify(pricing)!==JSON.stringify(pricingBaseline);
+  const [modeChosen,chooseMode]=useState(false);
+  const needsMode=tour&&!record?.pricing&&!record?.priceMode;
+  const pricingDirty=(needsMode&&modeChosen)||JSON.stringify(pricing)!==JSON.stringify(pricingBaseline);
+  const unconfigured=needsMode&&!pricingDirty;
   const [content,setContent]=useState(()=>existing?.content??[]);
   const [contentBaseline,setContentBaseline]=useState(()=>JSON.stringify(content));
   const [itinerary,setItinerary]=useState<TourItinerary>(()=>hydrateItinerary(existing?.itinerary,tour?existing?.content:[],existing?.serviceFormat,existing?.durationMinutes));
@@ -300,6 +303,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
       const savedPricing=result.data.pricing??pricing;
       setPricing(savedPricing);
       setPricingBaseline(savedPricing);
+      chooseMode(false);
       setPlacementBaseline(placements);
       setStyleBaseline(tourStyles);
       const savedAdditional=result.data.additionalDestinations??additionalDestinations;
@@ -356,7 +360,8 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
       altKo:video.titleKo,altVi:video.titleVi,assetId:video.assetId,filename:video.filename,mime:video.mime,isPendingAdd:true,
     }]);
   };
-  const overview=<TourOverview cover={overviewCover} gallery={gallery} videos={videos}
+  const structuredDays=itinerary.days.filter(day=>day.titleVi.trim()&&day.titleKo.trim()).length;
+  const overview=<TourOverview structuredDays={structuredDays} itineraryExceedsDuration={itineraryExceedsDuration} cover={overviewCover} gallery={gallery} videos={videos}
     pricing={pricing} pricingDirty={pricingDirty} hasSavedPricing={Boolean(record?.pricing)}
     priceAmount={record?.priceAmount} priceCurrency={record?.priceCurrency} priceMode={record?.priceMode} priceUnit={record?.priceUnit}
     fields={fields} additionalDestinations={additionalDestinations} styles={tourStyles} contentItems={content} placements={placements}
@@ -373,10 +378,9 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
   const readinessInput={
     serviceFormat:fields.serviceFormat,durationMinutes:fields.durationMinutes,fields,cover:overviewCover,gallery,
     pricing,pricingDirty,hasSavedPricing:Boolean(record?.pricing),savedPriceMode:record?.priceMode,
-    savedPriceAmount:record?.priceAmount,contentItems:content,
+    savedPriceAmount:record?.priceAmount,contentItems:content,structuredDays,itineraryExceedsDuration,
   };
-  const visibility=record&&evaluateWebsiteVisibility({...readinessInput,publication:record.publication,salesStatus:record.salesStatus,placements,itineraryExceedsDuration,
-            hasStructuredItinerary:itinerary.days.some(day=>Boolean(day.titleVi.trim()&&day.titleKo.trim()))});
+  const visibility=record&&evaluateWebsiteVisibility({...readinessInput,publication:record.publication,salesStatus:record.salesStatus,placements,hasStructuredItinerary:structuredDays>0});
   const allSections=[
     ['general','Tổng quan','개요'],['classification','Thông tin & phân loại','정보 및 분류'],
     ['finance','Quản lý giá','가격 관리'],['media','Hình ảnh & Video','이미지 및 영상'],['intro','Nội dung giới thiệu','소개 콘텐츠'],
@@ -396,13 +400,14 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
         ...(durationIssue?[durationIssue]:[]),...(guestIssue?['pricing.'+guestIssue]:[]),
         ...itineraryIssues.map(field=>field.path),...Object.keys(introIssues??{}),
         ...(!overviewCover?['cover']:[]),...(!dirty?websiteStatus.data?.issues??[]:[])]}
-      draftValues={{fields,marketSale,content,itinerary,pricing,coverChoice,albumOrder,gallery,videos,placements,tourStyles,additionalDestinations}} restoreDraft={raw=>{
+      draftValues={{fields,marketSale,content,itinerary,pricing,modeChosen,coverChoice,albumOrder,gallery,videos,placements,tourStyles,additionalDestinations}} restoreDraft={raw=>{
       const values=JSON.parse(raw);
       setFields(values.fields);
       setMarketSale(values.marketSale);
       setContent(values.content);
       setItinerary(values.itinerary);
       setPricing(values.pricing);
+      chooseMode(Boolean(values.modeChosen));
       setCoverChoice(values.coverChoice);
       setAlbumOrder(values.albumOrder);
       setGallery(values.gallery);
@@ -430,13 +435,15 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
         t('Bạn có thể thử lưu lại. Dữ liệu đang nhập được giữ nguyên.','다시 저장할 수 있습니다. 입력한 내용은 유지됩니다.')}
     </p>}
     <div className="pe-layout">
-    <ProductEditorNavigation customer={{category,record,days:itinerary.days.map(day=>({title:{vi:day.titleVi,ko:day.titleKo},
-        activities:day.activities.map(a=>({time:a.startTime,title:{vi:a.titleVi,ko:a.titleKo}}))})),name:{vi:fields.nameVi,ko:fields.nameKo},summary:{vi:fields.summaryVi,ko:fields.summaryKo},
-      cover:overviewCover?adminMediaUrl(overviewCover):null,detail:tour&&pricing.mode==='quote-only'?t('Liên hệ tư vấn','상담 문의'):undefined,
+    <ProductEditorNavigation customer={{category,record,days:itinerary.days.map(day=>({id:day.id,title:{vi:day.titleVi,ko:day.titleKo},
+        summary:{vi:day.overviewVi,ko:day.overviewKo},activities:day.activities.map(a=>({id:a.id,time:a.startTime,end:a.endTime,description:{vi:a.descriptionVi,ko:a.descriptionKo},title:{vi:a.titleVi,ko:a.titleKo}}))})),name:{vi:fields.nameVi,ko:fields.nameKo},summary:{vi:fields.summaryVi,ko:fields.summaryKo},overview:{vi:fields.overviewVi,ko:fields.overviewKo},
+      cover:overviewCover?adminMediaUrl(overviewCover):null,detail:tour&&pricing.mode==='quote-only'?lang=>unconfigured?(lang==='vi'?'Chưa chọn cách tính giá':'요금 방식 미선택'):(lang==='vi'?'Liên hệ tư vấn':'상담 문의'):undefined,
       price:tour?(pricing.mode==='quote-only'||guestIssue?undefined:currency=><PendingTourPrice pricing={pricing} currency={currency}/>):marketSale?currency=><MarketPreview currency={currency} values={[marketSale]}/>:undefined}} labels={sections.map(([,vi,ko])=>t(vi,ko))}
       active={sections.findIndex(([key])=>key===section)} select={i=>setSection(sections[i][0])}
-      warnings={!tour?sections.flatMap(([key],i)=>key==='intro'&&(!fields.nameVi||!fields.nameKo)||key==='media'&&!overviewCover||key==='program'&&itineraryIssues.length?[i]:[]):[!fields.nameVi||!fields.nameKo||validationMessage?1:-1,pricingIssues.length?2:-1,
-        !overviewCover?3:-1,introIssues&&Object.keys(introIssues).length?4:-1,itineraryIssues.length?5:-1]}/>
+      warnings={!tour?sections.flatMap(([key],i)=>key==='intro'&&(!fields.nameVi||!fields.nameKo)||key==='media'&&!overviewCover||key==='program'&&itineraryIssues.length?[i]:[]):[!fields.nameVi||!fields.nameKo||validationMessage?1:-1,unconfigured||pricingIssues.length?2:-1,
+        !overviewCover?3:-1,
+        !fields.summaryVi.trim()||!fields.summaryKo.trim()||!fields.overviewVi.trim()||!fields.overviewKo.trim()||introIssues&&Object.keys(introIssues).length?4:-1,
+        itineraryIssues.length||itineraryExceedsDuration||(!structuredDays&&!content.some(item=>item.kind==='section'))?5:-1]}/>
     <div className={css.editorMain}>
     <Panel title={activeSection?t(activeSection[1],activeSection[2]):t('Thông tin sản phẩm','상품 정보')}>
       {record?.coverUrl&&!tour&&section==='general'&&
@@ -491,7 +498,8 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
           <legend>{t('Quản lý giá','가격 관리')}</legend>
           <MarketFields value={marketSale} change={next=>setMarketSale({...next,version:marketSale.version})}/>
         </fieldset>}
-        {tour&&section==='finance'&&<TourPricingManager value={pricing} issues={pricingIssues} change={next=>{
+        {tour&&section==='finance'&&<TourPricingManager unconfigured={unconfigured} value={pricing} issues={pricingIssues} change={next=>{
+          if(needsMode)chooseMode(true);
           setPricing(next);
           if(pricingIssues.length)setError(null);
         }} locked={locked}
@@ -536,7 +544,7 @@ function Editor({category,existing}:{category:CatalogDraft['category'];existing?
       description={record.productCode||record.slug} close={()=>setPreview(false)}>
       {tour&&<section aria-label={t('Giá xem trước','미리보기 요금')}>
         <h3>{t('Giá hiển thị trên website · Cấu hình hiện tại','웹사이트 표시 가격 · 현재 설정')}</h3>
-        {pricing.mode==='quote-only'?t('Liên hệ báo giá','요금 문의'):<>
+        {unconfigured?t('Chưa chọn cách tính giá','요금 방식 미선택'):pricing.mode==='quote-only'?t('Liên hệ báo giá','요금 문의'):<>
           <TourWebsitePrice pricing={pricing} currency="KRW"/>
           <TourWebsitePrice pricing={pricing} currency="VND"/>
         </>}
