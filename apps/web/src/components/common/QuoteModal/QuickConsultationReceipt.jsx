@@ -51,6 +51,7 @@ export default function QuickConsultationReceipt({ receipt, language, close, new
       <button type="button" onClick={copy}><Copy size={16} aria-hidden="true" />{l.copy}</button>
       <span className="hqc-copy-status" role="status">{copyState ? l[copyState] : ''}</span>
     </div>
+    <a className="hqc-submit" href={'/consultation/chat#'+receipt.reference}>{language==='ko'?'상담 채팅 시작':'Mở trò chuyện'}<ArrowRight size={18}/></a>
     <button className="hqc-submit" type="button" onClick={close}>{l.close}<ArrowRight size={18} aria-hidden="true" /></button>
     <button className="hqc-discard" type="button" onClick={newInquiry}>{l.fresh}</button>
   </div>;

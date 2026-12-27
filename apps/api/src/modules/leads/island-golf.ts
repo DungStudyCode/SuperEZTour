@@ -1,3 +1,4 @@
+import { guestHash } from './chat.ts';
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { ApiError } from '../../shared/errors.ts';
@@ -28,7 +29,7 @@ export function registerIslandGolfInquiries(app:FastifyInstance,pool:Pool,quoteO
       if(!origin||!quoteOrigins.has(origin))throw new ApiError(403,'INVALID_ORIGIN');
       requireBrowserOrigin(request,origin);
     },
-  }, async request=>{
+  },async (request,reply)=>{
     const {slug}=request.params;
     const {trip,locale,name,email,version,attempt}=request.body;
     const [item]=trip.items;
@@ -38,6 +39,7 @@ export function registerIslandGolfInquiries(app:FastifyInstance,pool:Pool,quoteO
        !item.configuration.packageId||JSON.stringify(item.configuration).includes('\\u0000'))throw new ApiError(422,'VALIDATION_FAILED');
     try {
       return await transaction(pool,async db=>{
+      await db.query("SELECT set_config('superez.chat_guest',$1,true)",[guestHash(request,reply)]);
         const snap=await snapshotMyTrip(db,trip,'phu-quoc',new Date(),'/marketplace/products/'+slug,locale);
         if(!snap.items[0]?.golf)throw new ApiError(422,'INVALID_CONFIGURATION');
         const {rows:[row]}=await db.query<{reference:string|null}>(

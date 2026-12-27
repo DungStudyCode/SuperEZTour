@@ -4,6 +4,11 @@ export async function grantManagedLeadRuntime(owner:Pool,name:string) {
   if(!/^(?:superez_(?:dev|test)_admin_leads_runtime|sez_it_[a-f0-9]{16}_leads)$/.test(name))throw Error('Unapproved runtime role');
   await owner.query(`
     GRANT USAGE ON SCHEMA superez_leads,superez_admin TO ${name};
+    GRANT SELECT(status,destination_id) ON superez_leads.leads TO ${name};
+    GRANT SELECT,UPDATE(staff_seen,staff_typing,reminder) ON superez_leads.chat TO ${name};
+    GRANT SELECT,INSERT ON superez_leads.chat_messages TO ${name};
+    GRANT EXECUTE ON FUNCTION superez_leads.chat_agent(uuid) TO ${name};
+    GRANT SELECT,INSERT,UPDATE,DELETE ON superez_leads.chat_templates TO ${name};
     GRANT SELECT (id,role,status,credential_generation) ON superez_admin.employees TO ${name};
     GRANT SELECT (id,employee_id,token_digest,restricted,credential_generation,revoked_at,idle_until,absolute_until)
       ON superez_admin.employee_sessions TO ${name};

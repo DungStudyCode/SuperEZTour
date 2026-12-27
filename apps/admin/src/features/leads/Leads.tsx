@@ -1,3 +1,5 @@
+import {useCallback} from 'react';
+import {Inbox,type ChatResult} from '../../../../../packages/ui/Chat';
 import {tierKeys} from '@superez/contracts/marketplace';
 import {useLocale} from '../../app/locale';
 import {useState} from 'react';
@@ -19,6 +21,7 @@ const keys=['tier','reference','status','destination','from','to','assignee','as
 export function LeadsPage(){
  const {t}=useLocale();
  const {api,state}=useSession(),{leadId}=useParams(),navigate=useNavigate(),[search,setSearch]=useSearchParams();
+ const chatCall=useCallback(async(payload:Record<string,unknown>)=>(await api.write<ChatResult>('/chat','lead_chat',payload)).data,[api]);
  const [pages,setPages]=useState<string[]>([]);
  const [validation,setValidation]=useState('');
  const allowed=state.kind==='ready'&&state.identity.role==='ADMIN';
@@ -37,7 +40,8 @@ export function LeadsPage(){
  helper.accessor('assigneeId',{header:'Phân công',cell:c=>c.getValue()?'Đã phân công':'Chưa phân công'}),
  ],getCoreRowModel:getCoreRowModel(),manualPagination:true,manualSorting:true,manualFiltering:true});
  return <><Heading title="Quản lý lead" subtitle={allowed?'Theo dõi và xử lý yêu cầu tư vấn.':'Các lead đang được giao cho bạn.'}/>
- <Panel title="Danh sách lead"><form key={keys.map(k=>shape[k]).join('|')} className={style.filters} onSubmit={e=>{
+ <Inbox admin call={chatCall} open={id=>navigate('/leads/'+id+query)}/>
+ <Panel title="Danh sách lead" ><form key={keys.map(k=>shape[k]).join('|')} className={style.filters} onSubmit={e=>{
   e.preventDefault();const data=new FormData(e.currentTarget);const params=new URLSearchParams();
   const ref=String(data.get('reference')??'').trim().toUpperCase();
   if(ref&&!/^[A-Z0-9][A-Z0-9._-]{1,39}$/.test(ref)){setValidation(t('Nhập mã lead hoặc mã sản phẩm.','상담 또는 상품 코드를 입력하세요.'));return;}

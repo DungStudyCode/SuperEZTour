@@ -12,6 +12,8 @@ const labels={
  UNASSIGNED:['Đã thu hồi phân công','Bạn không còn phụ trách Lead này.',UserMinus],
  STATUS:['Trạng thái đã đổi','Một Lead đã chuyển trạng thái.',RefreshCw],
  CLOSED:['Lead đã đóng','Một Lead đã được đóng.',Lock],
+ CHAT:['Tin nhắn mới','Khách hàng vừa gửi tin nhắn.',RefreshCw],
+ REMINDER:['Lịch nhắc tư vấn','Đã đến giờ chăm sóc khách hàng.',RefreshCw],
  REOPENED:['Lead đã mở lại','Một Lead đã được mở lại.',LockOpen],
 } as const;
 type Notice={id:string;kind:keyof typeof labels;createdAt:string;readAt:string|null;leadId:string|null};

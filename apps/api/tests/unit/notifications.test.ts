@@ -19,6 +19,11 @@ test('Notification reads, mutations and streams apply Admin authentication and o
     assert.equal(crossOrigin.statusCode,403);
     assert.equal(crossOrigin.json().error.code,'INVALID_ORIGIN');
   }
+  for(const [source,status] of [[origin,401],['http://127.0.0.1:3000',403]] as const){
+    const chat=await app.inject({method:'POST',url:'/api/v1/admin/chat',
+      headers:{origin:source,'content-type':'application/json'},payload:{action:'list'}});
+    assert.equal(chat.statusCode,status);
+  }
   const invalid=await app.inject({method:'POST',url:'/api/v1/admin/notifications/read-all',
     headers:{origin,'content-type':'application/json'},payload:{}});
   assert.equal(invalid.statusCode,401);

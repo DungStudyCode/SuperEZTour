@@ -1,3 +1,4 @@
+import { guestHash,registerChat } from './chat.ts';
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import type { Config } from '../../config/env.ts';
@@ -12,6 +13,7 @@ const receiptSchema = contract('receipt.schema');
 const requestSchema: Record<string, unknown> = { ...contract('request.schema'), examples: [contract('synthetic')] };
 
 export function registerLeadRoutes(app: FastifyInstance, pool: Pool, config: Config, now: () => Date, customer?: {pool:Pool;origin:string}) {
+  if(customer) registerChat(app,pool,customer.pool);
   const { privateTour: _privateTour, ...common } = requestSchema.properties as Record<string, unknown>;
   const v2 = { ...requestSchema, examples: [], properties: { ...common,
     schemaVersion: { type: 'integer', const: 2 }, myTrip: myTripSchema,
@@ -41,7 +43,7 @@ export function registerLeadRoutes(app: FastifyInstance, pool: Pool, config: Con
     },
   }, async (request, reply) => {
     const customerId = customer && await customerIdForLead(customer.pool,request);
-    const result = await createLead(pool, config, request.body, request.headers['idempotency-key'], now(), customerId);
+    const result = await createLead(pool, config, request.body, request.headers['idempotency-key'], now(), customerId, customerId?undefined:guestHash(request,reply));
     return reply.code(result.kind === 'created' ? 201 : 200).send(result.receipt);
   });
 }

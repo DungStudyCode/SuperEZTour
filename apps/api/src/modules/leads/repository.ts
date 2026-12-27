@@ -15,8 +15,9 @@ const receipt = (row: ReceiptRow) => ({
   reference: row.reference, receivedAt: row.received_at.toISOString(), status: 'received' as const,
 });
 
-export async function persistLead(pool: Pool, input: LeadRequest, attempt: string, digest: string, now: Date, customerId?:string) {
+export async function persistLead(pool: Pool, input: LeadRequest, attempt: string, digest: string, now: Date, customerId?:string, guest?:string) {
   return transaction(pool, async (db) => {
+    if(guest) await db.query("SELECT set_config('superez.chat_guest',$1,true)",[guest]);
     const scope = `public-consultation-v${input.schemaVersion}${customerId ? ":"+customerId : ""}`;
     // Serialize only equal attempt keys across processes. The unique constraint is the final invariant.
     await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`${scope}:${attempt}`]);

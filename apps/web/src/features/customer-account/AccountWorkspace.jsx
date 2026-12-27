@@ -232,6 +232,7 @@ export default function AccountWorkspace({ adapter }) {
     {state.kind === 'ready' ? <div className="ac-frame">
       <nav className="ac-nav" aria-label={t('계정 메뉴', 'Menu tài khoản')}>
         {tabs.map(([id, Icon, ko, vi]) => <NavLink end={id==='profile'} key={id} to={'/account/'+id}><Icon size={18} aria-hidden="true" />{t(ko,vi)}</NavLink>)}
+        <Link to="/consultation/chat">{t('상담 채팅','Hội thoại tư vấn')}</Link>
         <Link to="/my-trip"><BriefcaseBusiness size={18} aria-hidden="true" />{t('내 여행', 'Chuyến đi của tôi')}</Link>
       </nav>
       <div className="ac-content">

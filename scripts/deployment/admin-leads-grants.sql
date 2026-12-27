@@ -16,4 +16,9 @@ GRANT INSERT ON superez_admin.lead_security_audit TO superez_admin_leads;
 GRANT INSERT (lead_id, event_type, event_version, event_key, actor_id, previous_recipient_id, assigned_recipient_id)
   ON superez_leads.notification_outbox TO superez_admin_leads;
 GRANT USAGE ON SEQUENCE superez_leads.lead_activity_id_seq, superez_leads.notification_outbox_id_seq TO superez_admin_leads;
+GRANT SELECT(status,destination_id) ON superez_leads.leads TO superez_admin_leads;
+GRANT SELECT,UPDATE(staff_seen,staff_typing,reminder) ON superez_leads.chat TO superez_admin_leads;
+GRANT SELECT,INSERT ON superez_leads.chat_messages TO superez_admin_leads;
+GRANT EXECUTE ON FUNCTION superez_leads.chat_agent(uuid) TO superez_admin_leads;
+GRANT SELECT,INSERT,UPDATE,DELETE ON superez_leads.chat_templates TO superez_admin_leads;
 COMMIT;

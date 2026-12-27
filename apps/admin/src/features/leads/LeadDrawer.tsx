@@ -1,3 +1,5 @@
+import {useCallback} from 'react';
+import {Chat,type ChatResult} from '../../../../../packages/ui/Chat';
 import {productRegistry} from '@superez/contracts/marketplace';
 import {ProductTierBadge} from '@superez/contracts/tier-badge';
 import {Link} from 'react-router-dom';
@@ -77,6 +79,7 @@ function LeadAction({flow,lead,path,close,refresh}:{flow:WriteFlow;lead:Detail;p
 export function LeadDrawer({id,close}:{id:string;close:()=>void}){
  const {t}=useLocale();
  const {api,state}=useSession(),cache=useQueryClient();
+ const chatCall=useCallback(async(payload:Record<string,unknown>)=>(await api.write<ChatResult>('/chat','lead_chat',payload)).data,[api]);
  const path='/leads/'+item(id);
  const detail=useQuery({queryKey:['lead',state.kind==='ready'?state.identity.id:'',id],queryFn:({signal})=>api.get<Detail>(path,'lead_detail',signal)});
  const [tab,setTab]=useState<'summary'|'notes'|'activity'>('summary'),[flow,setFlow]=useState<Flow>(),[draft,setDraft]=useState(false);
@@ -103,6 +106,7 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
  {detail.isPending?<StateView kind="loading"/>:detail.isError?<div className="stack"><ErrorMessage error={detail.error}/><button onClick={()=>void detail.refetch()}>Tải lại</button></div>:lead&&<div className="stack">
  <div><Badge status={lead.status}/>{state.kind==='ready' && state.identity.role==='ADMIN' && 'customerId' in lead && typeof lead.customerId==='string' && lead.customerId && <Link to={'/customers/'+encodeURIComponent(lead.customerId)}>{t("Hồ sơ khách hàng","고객 프로필")}</Link>}</div>
  <div className={style.actions}>{lead.permissions.assign&&choice('assignment','Phân công')}{lead.permissions.changeStatus&&next(lead.status)&&next(lead.status)!=='CLOSED'&&choice('status','Chuyển trạng thái')}{lead.permissions.changeStatus&&choice('close','Đóng lead')}{lead.permissions.reopen&&choice('reopen','Mở lại lead')}</div>
+ <div className="sez-pair"><Chat key={id} admin reference={id} call={chatCall} ko={lead.locale==='ko'}/><div>
  <div className={style.tabs} aria-label="Nội dung lead">{(['summary','notes','activity'] as const).map((value,i)=><button key={value} aria-pressed={tab===value} onClick={()=>{if(value!==tab&&discard()){setDraft(false);setFlow(undefined);setTab(value);}}}>{['Tổng quan','Ghi chú','Hoạt động'][i]}</button>)}</div>
  {tab==='summary'&&<><div className={style.summary}><section><h3>Khách hàng</h3><dl><dt>Họ tên</dt><dd>{lead.nameMasked??'—'}</dd><dt>{t('Liên hệ','연락처')} · {lead.contactMethod==='whatsapp'?'WhatsApp':lead.contactMethod==='kakao'?'KakaoTalk':lead.contactMethod}</dt><dd>{lead.contactMasked??'—'}</dd><dt>Ngôn ngữ</dt><dd>{lead.locale==='ko'?'Tiếng Hàn':'Tiếng Việt'}</dd><dt>Đồng ý lưu dữ liệu</dt><dd>{lead.consent?dateTime(lead.consent.acceptedAt):'—'}</dd></dl></section>
  <section><h3>Chuyến đi</h3><dl><dt>Điểm đến</dt><dd>{destinations[lead.destination]??lead.destination}</dd><dt>Ngày đi</dt><dd>{lead.departureDate??'Chưa chốt'}</dd><dt>Số ngày</dt><dd>{lead.durationDays??'Chưa chốt'}</dd><dt>Khách</dt><dd>{lead.adults} người lớn · {lead.children} trẻ em</dd> {lead.preferences.desiredTier&&<><dt>Hạng mong muốn</dt><dd>{lead.preferences.desiredTier==='ADVICE'?'Cần tư vấn thêm':<ProductTierBadge tier={lead.preferences.desiredTier} locale={lead.locale}/>}</dd></>}<dt>Sở thích</dt><dd>{[...lead.preferences.attractionIds,...lead.preferences.culinaryIds].join(', ')||'—'}</dd><dt>Phân công</dt><dd>{lead.assigneeId?'Đã phân công':'Chưa phân công'}</dd></dl></section></div>
@@ -165,6 +169,7 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
  <div className={style.actions}>{lead.permissions.reveal&&choice('contact','Mở thông tin liên hệ')}{lead.permissions.reveal&&lead.hasSpecialRequests&&choice('special','Mở yêu cầu đặc biệt')}</div></>}
  {tab==='notes'&&<Notes path={path} canWrite={lead.permissions.addNote} dirty={setDraft} changed={()=>void cache.invalidateQueries({queryKey:['activity']})}/>}
  {tab==='activity'&&<History path={path}/>}
+ </div></div>
  {(flow==='contact'||flow==='special')&&<Disclosure key={lead.assigneeId+'|'+lead.mutationTag} path={path} contactMethod={lead.contactMethod} special={flow==='special'} close={()=>setFlow(undefined)}/>}
  {flow&&flow!=='contact'&&flow!=='special'&&<LeadAction flow={flow} lead={lead} path={path} close={()=>setFlow(undefined)} refresh={refresh}/>}
  </div>}

@@ -24,6 +24,7 @@ const DestinationPage = lazyWithRetry(() => import('./features/destinations/Dest
 const ExperienceDrawer = lazyWithRetry(() => import('./components/common/ExperienceDrawer/ExperienceDrawer'));
 const QuoteModal = lazyWithRetry(() => import('./components/common/QuoteModal/QuoteModal'));
 const FloatingActions = lazyWithRetry(() => import('./components/layout/FloatingActions/FloatingActions'));
+const ChatPage = lazyWithRetry(() => import('./features/customer-account/ChatPage'));
 const AccountWorkspace = lazyWithRetry(() => import('./features/customer-account/AccountWorkspace'));
 const MyTrip = lazyWithRetry(() => import('./features/my-trip/MyTrip'));
 const BlogListingPage = lazyWithRetry(() =>
@@ -58,6 +59,7 @@ function RouteLifecycleSweeper() {
 function CustomerOverlays() {
   const { modalOpen, drawerOpen } = useConsultation();
   const [floatingReady, setFloatingReady] = useState(false);
+  const chatPage = useMatch('/consultation/chat');
   const dailyPreview = useMatch('/marketplace/admin-preview/daily-tours/:productId');
   const golfPreview = useMatch('/marketplace/admin-preview/golf/:productId');
   const previewTour = useMatch('/marketplace/admin-preview/:productId');
@@ -91,7 +93,7 @@ function CustomerOverlays() {
     };
   }, []);
 
-  if (dailyPreview || golfPreview || previewTour || previewAcc || previewCatalog) return null;
+  if (chatPage || dailyPreview || golfPreview || previewTour || previewAcc || previewCatalog) return null;
   return <>
     {drawerOpen&&<ErrorBoundary isolated><Suspense fallback={null}><ExperienceDrawer /></Suspense></ErrorBoundary>}
     {modalOpen&&<ErrorBoundary isolated><Suspense fallback={null}><QuoteModal /></Suspense></ErrorBoundary>}
@@ -126,6 +128,7 @@ function AppContent() {
           <Suspense fallback={<RouteLoadingFallback />}>
             <Routes>
               <Route path="/" element={<HomeRoute />} />
+              <Route path="/consultation/chat" element={<ChatPage />} />
               <Route path="/consultation" element={<ConsultationPage />} />
               <Route path="/blog" element={<ErrorBoundary isolated><BlogListingPage destinationMode={false} /></ErrorBoundary>} />
               <Route path="/blog/:slug" element={<ErrorBoundary isolated><BlogArticleDetailPage destinationMode={false} /></ErrorBoundary>} />

@@ -1,0 +1,137 @@
+import {createHash,randomBytes} from 'node:crypto';
+import type {FastifyInstance,FastifyReply,FastifyRequest} from 'fastify';
+import type {Pool,PoolClient} from 'pg';
+import sharp from 'sharp';
+import {prepareMedia} from '../catalog/media-storage.ts';
+import {transaction} from '../../database/pool.ts';
+import {ApiError} from '../../shared/errors.ts';
+import {customerIdForLead,customerOrigin,requireBrowserOrigin} from '../customer/security.ts';
+import {lockedLead,scopedCte,actorParams} from '../admin-leads/store.ts';
+import {requireLeadPrincipal} from '../admin-leads/policy.ts';
+import type {LeadRoute} from '../admin-leads/routes.ts';
+
+export function guestHash(r:FastifyRequest,reply?:FastifyReply){
+ let token=r.headers.cookie?.match(/(?:^|;\s*)__Host-sezchat=([\w-]{43})(?:;|$)/)?.[1];
+ if(!token){
+  if(!reply)return;
+  token=randomBytes(32).toString('base64url');
+  const prior=reply.getHeader('set-cookie');
+  reply.header('set-cookie',[...(prior?[prior].flat().map(String):[]),'__Host-sezchat='+token+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=1209600']);
+ }
+ return createHash('sha256').update(token).digest('hex');
+}
+const body={type:'object',additionalProperties:false,properties:{
+ action:{type:'string',enum:['list','sync','send','file','template','remove','remind']},
+ ref:{type:'string',maxLength:60},op:{type:'string',format:'uuid'},kind:{type:'string',enum:['text','image','pdf','kakao','contact']},
+ content:{type:'string',maxLength:3000},file:{type:'string',maxLength:1398104},label:{type:'string',maxLength:60},
+ before:{type:'string',pattern:'^[0-9]{1,18}$'},seen:{type:'string',pattern:'^[0-9]{1,18}$'},typing:{type:'boolean'}
+},required:['action']};
+type Input={action:string;ref?:string;op?:string;kind?:string;content?:string;file?:string;label?:string;before?:string;seen?:string;typing?:boolean};
+function invalid():never{throw new ApiError(422,'INVALID_CHAT_MESSAGE')}
+const denied=():never=>{throw new ApiError(404,'LEAD_NOT_FOUND')};
+const budget=new Map<string,number[]>();
+function limit(key:string,max:number){
+ const now=Date.now();
+ if(budget.size>4096)for(const [k,v] of budget)if(v.at(-1)!<now-60000)budget.delete(k);
+ const times=(budget.get(key)||[]).filter(x=>x>now-60000);
+ if(times.length>=max||budget.size>8192)throw new ApiError(429,'RATE_LIMITED');
+ times.push(now);budget.set(key,times);
+}
+async function attachment(b:Input){
+ if(!b.file||!['pdf','image'].includes(b.kind||''))return invalid();
+ const data=Buffer.from(b.file,'base64');
+ if(data.length>1048576||!data.length)return invalid();
+ if(b.kind==='pdf'){
+  if(!data.subarray(0,5).equals(Buffer.from('%PDF-'))||!data.subarray(-1024).includes('%%EOF')||/\/(JavaScript|JS|OpenAction|Launch|EmbeddedFile|RichMedia)\b/i.test(data.toString('latin1')))return invalid();
+  return data;
+ }
+ try{
+  const upload=await prepareMedia(b.content||'image',b.file);
+  if(!upload.mime.startsWith('image/'))return invalid();
+  const image=sharp(upload.safe,{limitInputPixels:16000000});
+  if(!['jpeg','png','webp'].includes((await image.metadata()).format||''))return invalid();
+  const clean=await image.rotate().resize(1600,1600,{fit:'inside',withoutEnlargement:true}).jpeg({quality:80}).toBuffer();
+  if(clean.length<=1048576)return clean;
+ }catch{ /* Reject malformed or oversized images. */ }
+ return invalid();
+}
+async function conversation(db:PoolClient,id:string,status:string,b:Input,staff?:string){
+ const mine=staff?'staff':'customer',other=staff?'customer':'staff';
+ const text=b.content?.trim()||'';
+ if(text.includes('\0'))invalid();
+ const {rows:[chat]}=await db.query('SELECT * FROM superez_leads.chat WHERE lead_id=$1 FOR UPDATE',[id]);
+ if(!chat)return denied();
+ if(b.action==='file'){
+  const {rows:[file]}=await db.query("SELECT encode(attachment,'base64') AS file FROM superez_leads.chat_messages WHERE lead_id=$1 AND id=$2 AND kind IN ('pdf','image')",[id,b.before]);
+  return file||denied();
+ }
+ if(b.action==='send'){
+  if(status==='CLOSED')throw new ApiError(409,'CHAT_CLOSED');
+  if(!text||!b.op||!b.kind||(!staff&&b.kind==='contact')||(staff&&b.kind==='kakao')||(b.kind==='kakao'&&!/^[a-zA-Z0-9._-]{2,30}$/.test(text)))invalid();
+  limit((staff||id)+':send',40);
+  const data=['image','pdf'].includes(b.kind)?await attachment(b):null;
+  const result=await db.query(`INSERT INTO superez_leads.chat_messages(lead_id,op,staff,kind,content,attachment)
+   VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING RETURNING id`,[id,b.op,staff,b.kind,text,data]);
+  if(!result.rowCount){
+   const same=await db.query('SELECT 1 FROM superez_leads.chat_messages WHERE lead_id=$1 AND op=$2 AND staff IS NOT DISTINCT FROM $3 AND kind=$4 AND content=$5 AND attachment IS NOT DISTINCT FROM $6',[id,b.op,staff,b.kind,text,data]);
+   if(!same.rowCount)throw new ApiError(409,'IDEMPOTENCY_CONFLICT');
+  }
+ }else if(staff&&b.action==='remind'){
+  if(text&&!Number.isFinite(Date.parse(text)))invalid();
+  await db.query('UPDATE superez_leads.chat SET reminder=$2 WHERE lead_id=$1',[id,text||null]);
+  chat.reminder=text||null;
+ }else if(staff&&b.label&&b.action==='template'&&text){
+  await db.query('INSERT INTO superez_leads.chat_templates(staff,label,content) VALUES($1,$2,$3) ON CONFLICT(staff,label) DO UPDATE SET content=excluded.content',[staff,b.label,text]);
+ }else if(staff&&b.label&&b.action==='remove'){
+  await db.query('DELETE FROM superez_leads.chat_templates WHERE staff=$1 AND label=$2',[staff,b.label]);
+ }else if(b.action!=='sync')invalid();
+ if((b.seen&&BigInt(b.seen)>BigInt(chat[mine+'_seen']))||b.typing||b.action==='send'){
+  await db.query(`UPDATE superez_leads.chat SET ${mine}_seen=greatest(${mine}_seen, (SELECT id FROM superez_leads.chat_messages WHERE lead_id=$1 AND id=$2 AND ($4 OR kind<>'contact'))),
+   ${mine}_typing=CASE WHEN $3 THEN now()+interval '3 seconds' END WHERE lead_id=$1`,[id,b.seen,b.typing===true,!!staff]);
+ }
+ const messages=await db.query(`SELECT id,staff IS NOT NULL AS admin,sent,kind,content FROM superez_leads.chat_messages WHERE lead_id=$1 AND ($2 OR kind<>'contact') AND ($3::bigint IS NULL OR id<$3) ORDER BY id DESC LIMIT 40`,[id,!!staff,b.before]);
+ return {messages:messages.rows.reverse(),status,agent:(await db.query('SELECT superez_leads.chat_agent($1) AS name',[id])).rows[0].name,
+ typing:chat[other+'_typing']>new Date(),seen:chat[other+'_seen'],
+ ...(staff?{reminder:chat.reminder,templates:(await db.query('SELECT label,content FROM superez_leads.chat_templates WHERE staff=$1 ORDER BY label',[staff])).rows}:{})};
+}
+
+export function registerChat(app:FastifyInstance,pool:Pool,accounts:Pool){
+ app.post('/api/v1/customer/chat',{bodyLimit:1450000,config:{rateLimit:{max:480,timeWindow:60000}},schema:{body}},async(r,reply)=>{
+  reply.header('cache-control','private, no-store');
+  requireBrowserOrigin(r,customerOrigin(r));
+  const customer=await customerIdForLead(accounts,r);
+  const guest=guestHash(r),b=r.body as Input;
+  const ids=customer?(await accounts.query('SELECT lead_id FROM superez_customer.consultations WHERE customer_id=$1',[customer])).rows.map(x=>x.lead_id):[];
+  return transaction(pool,async db=>{
+   const rows=await db.query(`SELECT l.id,l.public_reference AS ref,l.status,l.destination_id AS destination,
+    (SELECT count(*)::integer FROM superez_leads.chat_messages m WHERE m.lead_id=l.id AND m.staff IS NOT NULL AND m.kind<>'contact' AND m.id>c.customer_seen) AS unread
+    FROM superez_leads.chat c JOIN superez_leads.leads l ON l.id=c.lead_id
+    WHERE ((c.guest_hash=$1 AND c.expires_at>now()) OR l.id=ANY($2::uuid[])) AND ($3::text IS NULL OR l.public_reference=$3)
+    ORDER BY l.received_at DESC LIMIT 100`,[guest,ids,b.action==='list'?null:b.ref||'']);
+   if(b.action==='list')return {items:rows.rows.map(({ref,destination,status,unread})=>({ref,destination,status,unread}))};
+   const lead=rows.rows[0];if(!lead)return denied();
+   const response=await conversation(db,lead.id,lead.status,b);
+   return {...response,destination:lead.destination};
+  });
+ });
+}
+export function registerStaffChat(route:LeadRoute,pool:Pool){
+ const response={200:{type:'object',additionalProperties:true}};
+ route('POST','/chat',{body},response,async(r,reply,p)=>{
+  reply.header('cache-control','private, no-store');
+  requireLeadPrincipal(p);limit(p.id,480);
+  const b=r.body as Input;
+  return transaction(pool,async db=>{
+   if(b.action==='list'){
+    const items=await db.query(`${scopedCte}
+      SELECT s.id,s.public_reference AS ref,s.status,c.reminder,count(*) FILTER(WHERE m.staff IS NULL AND m.id>c.staff_seen)::integer AS unread
+      FROM scoped s JOIN superez_leads.chat c ON c.lead_id=s.id LEFT JOIN superez_leads.chat_messages m ON m.lead_id=s.id
+      GROUP BY s.id,s.public_reference,s.status,c.reminder HAVING count(m.id)>0 OR c.reminder IS NOT NULL ORDER BY unread DESC,max(m.id) DESC NULLS LAST LIMIT 100`,actorParams(p));
+    return {items:items.rows};
+   }
+   if(!b.ref||!/^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.test(b.ref))return denied();
+   const lead=await lockedLead(db,p,b.ref);
+   return conversation(db,b.ref,lead.status,b,p.id);
+  });
+ });
+}

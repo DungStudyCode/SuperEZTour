@@ -1,0 +1,44 @@
+.sez-chat,.sez-inbox{--accent:#08796f;color:#17263d;background:white;border:1px solid #dfe6ed;border-radius:18px;font:14px/1.5 system-ui,sans-serif;overflow:hidden;text-align:left;box-shadow:0 8px 28px #10254d0a;min-width:0}
+.sez-chat{display:flex;flex-direction:column;height:min(710px,83dvh);width:min(100%,680px);margin:auto}
+.sez-staff{--accent:#245fc7}
+.sez-chat button,.sez-inbox button{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:white;border:1px solid #dde5eb;border-radius:18px;padding:7px 12px;font:inherit;color:inherit;cursor:pointer;min-height:34px}
+.sez-chat button:hover,.sez-inbox button:hover,.sez-inbox button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.sez-chat button:disabled{opacity:.56;cursor:default}
+.sez-chat header,.sez-chat footer,.sez-tools,.sez-inbox{display:flex;align-items:center;gap:8px;padding:12px;position:static;min-height:0;flex-shrink:0}
+.sez-chat header{background:linear-gradient(110deg,#effaf8,#fff);border-bottom:1px solid #e3ebef}
+.sez-chat header b,.sez-inbox b{display:grid;place-items:center;background:#d4f3ec;color:#085753;border-radius:50%;width:36px;height:36px}
+.sez-chat header div{flex:1;overflow-wrap:anywhere}
+.sez-chat small{display:block;color:#63758b;font-size:11px;margin:4px 0}
+.sez-chat .kakao{background:#ffe500;color:#292500;border:0;font-weight:700}
+.sez-ref{padding:10px 16px;font-size:12px;overflow-wrap:anywhere}
+.sez-feed{flex:1;min-height:0;overflow:auto;padding:14px;background:#f3f7fa;overscroll-behavior:contain}
+.sez-feed article{width:fit-content;max-width:84%;margin:0 0 14px;overflow-wrap:anywhere}
+.sez-feed article.out{margin-left:auto;text-align:right}
+.sez-feed article p{font:inherit;margin:0;white-space:pre-wrap;text-align:left;background:white;color:#17263d;padding:10px 14px;border-radius:4px 15px 15px 15px;box-shadow:0 2px 6px #2538500d}
+.sez-feed .out p{background:var(--accent);color:white;border-radius:15px 4px 15px 15px}
+.sez-feed .internal p{background:#fff1ca}
+.sez-tools{overflow:auto;white-space:nowrap;padding:6px 10px;font-size:12px}
+.sez-tools>*{flex-shrink:0}
+.sez-chat footer{background:white;border-top:1px solid #edf0f6}
+.sez-chat footer textarea{flex:1;min-width:0;font:inherit;color:inherit;background:#f6f8fa;resize:none;height:48px;border:1px solid #e3e9ed;border-radius:16px;padding:10px}
+.sez-chat footer .sez-send{background:var(--accent);color:white;border:none}
+.sez-chat>small{padding:0 14px}
+.sez-chat [role=alert]{color:#ac2841}
+.sez-inbox{flex-wrap:wrap;max-height:260px;overflow:auto;margin:12px auto}
+.sez-inbox strong{display:flex;align-items:center;gap:6px}
+.sez-inbox button{overflow-wrap:anywhere;font-size:12px}
+.sez-inbox input{min-width:0;max-width:100%;border:1px solid #dee4ea;border-radius:12px;padding:8px}
+.sez-chat-page{max-width:850px;margin:auto;padding:18px 12px;min-height:90dvh}
+@media(min-width:1050px){[role=dialog]:has(.sez-staff),dialog:has(.sez-staff){width:min(1180px,96vw);max-width:96vw}.sez-pair{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px}.sez-pair>.sez-chat{position:sticky;top:0;margin:0}.sez-pair>div{min-width:0}}
+@media(max-width:550px){.sez-chat header,.sez-chat footer{padding:9px;gap:5px}.sez-chat header b{display:none}.sez-chat header strong{font-size:13px}.sez-chat footer textarea{font-size:16px}.sez-chat{height:86dvh}.sez-chat-page{padding:6px}}
+
+.sez-chat.sez-staff{height:clamp(400px,calc(100dvh - 205px),740px)}
+.sez-pair,.sez-pair>div,.sez-chat header div{min-width:0}
+.drawer:has(.sez-staff) .dialogTitle{overflow-wrap:anywhere}
+@media(max-width:650px){.drawer:has(.sez-staff){padding:10px}.sez-chat.sez-staff{height:clamp(380px,calc(100dvh - 230px),675px)}.sez-chat .sez-tools{max-width:100%}.sez-chat .sez-tools button{font-size:12px}}
+
+.sez-chat-page nav{display:flex;align-items:center;justify-content:space-between;max-width:680px;margin:0 auto 9px}
+.sez-chat-page nav a{font-weight:800;color:#17263d;text-decoration:none}
+.sez-chat-page nav button,.sez-inbox select{background:white;color:#263148;border:1px solid #dbe3e8;border-radius:15px;padding:6px 12px}
+.sez-chat .sez-ref strong{color:#08796f}
+.sez-chat .sez-feed article button{white-space:normal;overflow-wrap:anywhere;max-width:100%}

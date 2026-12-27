@@ -1,5 +1,7 @@
 # Active Tasks
 
+WEB_AGENT · CONSULTATION-03 · PARTIALLY_VERIFIED · SHARED · lead chat, Customer/Admin UI, API, migration 051, isolated tests.
+
 WEB_AGENT · CONSULTATION-02 · PARTIALLY_VERIFIED · HYBRID · consultation modal, My Trip adapter, lead contracts/API, CRM, notification refresh and isolated QA. No canonical writes.
 
 WEB_AGENT · PRODUCT-CATEGORY-CLEANUP-02 · PARTIALLY_VERIFIED · HYBRID · contracts, Admin and public catalog surfaces, QA, AGENTS.md. Preserve legacy tour storage and destination content.

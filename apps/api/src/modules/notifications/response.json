@@ -12,7 +12,7 @@
         "required": ["id", "kind", "createdAt", "readAt", "leadId"],
         "properties": {
           "id": { "type": "string" },
-          "kind": { "enum": ["CREATED", "ASSIGNED", "UNASSIGNED", "STATUS", "CLOSED", "REOPENED"] },
+          "kind": { "enum": ["CREATED", "ASSIGNED", "UNASSIGNED", "STATUS", "CLOSED", "REOPENED", "CHAT", "REMINDER"] },
           "createdAt": { "type": "string" },
           "readAt": { "type": ["string", "null"] },
           "leadId": { "type": ["string", "null"] }

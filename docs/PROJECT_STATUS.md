@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+**CONSULTATION-03 · PARTIALLY_VERIFIED · 27/12/2026.** Chat theo Lead qua gateway cô lập, Chrome khách và CRM, 10 PDP, tư vấn chung và My Trip, guest và tài khoản. 48 lượt đo hai chiều p95 879 ms. Chưa phủ toàn bộ tổ hợp KO/VI, role DB triển khai và khôi phục tin chưa gửi sau reload. Migration 051 chỉ ở QA. Không deploy.
+
 **CONSULTATION-02 · PARTIALLY_VERIFIED · 27/12/2026.** Chrome qua gateway QA cô lập đã xác minh tư vấn chung, 10 PDP và My Trip tới PostgreSQL, CRM và thông báo nội bộ. Chưa phủ hết tổ hợp sửa dịch vụ, reload PDP và thay đổi giá. Migration 050 chỉ chạy ở QA. Live Intake giữ nguyên, chưa deploy.
 
 **PRODUCT-CATEGORY-CLEANUP-02 · PARTIALLY_VERIFIED** · Phạm vi Phase 02 còn 10 loại. Chrome qua gateway cô lập đạt 8 nhóm trước khi siết phân loại hoạt động nửa ngày. Đã chạy lại nhóm retired trên Chrome sau thay đổi.

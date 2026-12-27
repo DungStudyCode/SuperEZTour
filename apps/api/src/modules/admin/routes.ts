@@ -18,6 +18,7 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
+import { registerStaffChat } from '../leads/chat.ts';
 import { registerManagedLeadRoutes } from '../admin-leads/routes.ts';
 import { registerAdminBlogRoutes } from '../blog/routes.ts';
 import { registerNotifications } from '../notifications/routes.ts';
@@ -166,6 +167,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       && Boolean(readCookie(request.headers.cookie, sessionName(request)));
     // A busy Admin IP must still be able to revoke an existing session.
     if (sessionLifecycle) limit('session-lifecycle:' + request.ip, 30);
+    else if(route==='/api/v1/admin/chat')limit('chat:'+request.ip,600);
     else limit('all:' + request.ip, 180);
     if (request.method === 'GET' || request.method === 'HEAD') {
       if ((request.headers.origin && request.headers.origin !== expectedOrigin)
@@ -245,7 +247,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       if (mode === 'admin') requireAdmin(row);
       if (request.method !== 'GET' && request.method !== 'HEAD') checkCsrf(request, row);
       // Notification and open-drawer revalidation may run without user activity.
-      const passiveRead=request.method==='GET'&&(request.routeOptions.url?.startsWith('/api/v1/admin/notifications')
+      const passiveRead=(request.routeOptions.url==='/api/v1/admin/chat'&&['sync','list'].includes((request.body as {action:string}).action))||request.method==='GET'&&(request.routeOptions.url?.startsWith('/api/v1/admin/notifications')
         || request.routeOptions.url==='/api/v1/admin/leads/:leadId');
       if(!passiveRead)await touch(db, row.session_id, auth.sessionIdleSeconds);
     });
@@ -525,8 +527,9 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
       route(method,url,'self',input,response,(request,reply,identity)=>handler(request,reply,{
         id:identity!.id,role:identity!.role,sessionId:identity!.session_id,
         sessionDigest:scopedDigest(identity!.token, requestOrigins.get(request)),restricted:identity!.restricted,
-      }));
+      }),url==='/chat'?1450000:undefined);
     };
+    registerStaffChat(managedRoute,leads.pool);
     registerManagedLeadRoutes(managedRoute,leads.pool,leads.key,customerPool,pool);
     if (leads.notificationsEnabled) registerNotifications(app,managedRoute,leads.pool,leads.key);
   }

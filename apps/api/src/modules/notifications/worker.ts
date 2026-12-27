@@ -20,6 +20,8 @@ export async function deliverNotification(pool:Pool,onFailure?:(state:DeliveryFa
     try {
       await db.query(`INSERT INTO superez_admin.notifications (outbox_id,recipient_id,lead_id,kind)
         SELECT o.id,e.id,o.lead_id,CASE
+          WHEN o.event_type='lead.chat.v1' THEN 'CHAT'
+          WHEN o.event_type='lead.reminder.v1' THEN 'REMINDER'
           WHEN o.event_type='lead.created.v1' THEN 'CREATED'
           WHEN o.event_type='lead.assignment.v1' AND e.id=o.previous_recipient_id THEN 'UNASSIGNED'
           WHEN o.event_type='lead.assignment.v1' THEN 'ASSIGNED'
@@ -30,6 +32,8 @@ export async function deliverNotification(pool:Pool,onFailure?:(state:DeliveryFa
         JOIN superez_leads.leads l ON l.id=o.lead_id
         JOIN superez_admin.employees e ON e.status='ACTIVE' AND e.id IS DISTINCT FROM o.actor_id
         WHERE o.id=$1 AND o.event_version=1 AND (
+          (o.event_type IN ('lead.chat.v1','lead.reminder.v1') AND
+           (e.role='ADMIN' OR e.id=l.assignee_id) AND (o.event_type<>'lead.reminder.v1' OR l.status<>'CLOSED')) OR
           (o.event_type='lead.created.v1' AND e.role='ADMIN') OR
           (o.event_type='lead.assignment.v1' AND e.role='CONSULTANT' AND
             (e.id=o.previous_recipient_id OR (e.id=o.assigned_recipient_id AND e.id=l.assignee_id))) OR
