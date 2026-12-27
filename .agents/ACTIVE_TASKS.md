@@ -1,5 +1,7 @@
 # Active Tasks
 
+WEB_AGENT · CONSULTATION-05 · PARTIALLY_VERIFIED · SHARED · lead chat, CRM, packages/ui, quotation migration.
+
 WEB_AGENT · GLOBAL-CUSTOMER-NAVBAR-STANDARDIZATION-01 · PARTIALLY_VERIFIED · SHARED · Customer layout, destination anchors, AGENTS.md, Chrome 3443.
 
 WEB_AGENT · CONSULTATION-03B · PARTIALLY_VERIFIED · SHARED · Consultation route and draft lifecycle, AGENTS.md, visual QA on 3443.

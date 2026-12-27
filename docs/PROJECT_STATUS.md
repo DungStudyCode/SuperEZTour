@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+**CONSULTATION-05 · PARTIALLY_VERIFIED** — Báo giá trong Lead Detail và Chat, migration 052. Chrome qua gateway 3444 và PostgreSQL cô lập, 10 loại PDP + My Trip cho Guest và Account từ bước nhận Lead đến đồng ý V2. Yêu cầu đầu vào của ma trận tạo qua HTTP. Chưa xác minh toàn bộ thao tác nhập PDP và My Trip trên UI. Không deploy, không migration canonical.
+
 **GLOBAL-CUSTOMER-NAVBAR-STANDARDIZATION-01 · PARTIALLY_VERIFIED** — CustomerLayout dùng Header của Homepage. Chrome localhost:3443 KO/VI, Guest 390/768/1366/1920, 10 điểm đến và 6 loại PDP công khai. Chưa xác minh phiên đăng nhập và 4 loại thiếu PDP. Chat list HTTP 404. Bài layout chặn POST. Không deploy.
 
 **CONSULTATION-03B · PARTIALLY_VERIFIED · 27/12/2026.** Trang Tư vấn dùng Header Customer chung. Chrome localhost:3443 KO/VI, Homepage và Tư vấn có cùng hình học Navbar ở 1366 và 390 px. Đã kiểm Marketplace, PDP, sticky, menu, bản nháp và modal nhúng. Shared API chat trả 404, chưa thử biên nhận mới do Live Intake tắt. Ảnh trong Downloads/CONSULTATION-03B. Không deploy.

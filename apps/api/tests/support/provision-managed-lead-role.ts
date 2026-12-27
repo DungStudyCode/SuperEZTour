@@ -45,7 +45,10 @@ try {
     '046_product_identity.sql',
     '047_product_tiers.sql',
     '048_cruise_itinerary.sql',
-    '049_stay_inquiry_snapshot.sql');
+    '049_stay_inquiry_snapshot.sql',
+    '050_consultation_contact.sql',
+    '051_lead_chat.sql',
+    '052_quotations.sql');
   assert.deepEqual(applied,expected.slice(expected.length-applied.length));
   const {rows:history}=await owner.query('SELECT name FROM superez_leads.migration_history ORDER BY name');
   assert.deepEqual(history.map(row=>row.name),['001_lead_foundation.sql','002_admin_identity.sql',...expected]);

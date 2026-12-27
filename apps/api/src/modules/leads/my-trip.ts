@@ -67,8 +67,8 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
       if (day && !validDeparture(day, now)) reject(path, 'INVALID_DEPARTURE');
     }
     const { rows: [product] } = await db.query<{
-      sales_status:string;product_tier:string|null;product_code:string;priceAmount:number;priceUnit:string;priceMode:string;priceCurrency:string;content:Parameters<typeof readCourse>[0]; slug:string; name_ko: string; name_vi: string; revision: number; pricing_revision: number | null; configuration: TourPricing | null;
-    }>(`SELECT (SELECT product_tier FROM superez_catalog.products WHERE id=p.id) product_tier,p.sales_status,p.product_code,p.price_amount AS "priceAmount",p.price_unit AS "priceUnit",p.price_mode AS "priceMode",p.price_currency AS "priceCurrency",p.content,p.slug,p.name_ko,p.name_vi,p.revision,q.revision AS pricing_revision,q.configuration
+      cover_url:string; sales_status:string;product_tier:string|null;product_code:string;priceAmount:number;priceUnit:string;priceMode:string;priceCurrency:string;content:Parameters<typeof readCourse>[0]; slug:string; name_ko: string; name_vi: string; revision: number; pricing_revision: number | null; configuration: TourPricing | null;
+    }>(`SELECT (SELECT product_tier FROM superez_catalog.products WHERE id=p.id) product_tier,p.cover_url,p.sales_status,p.product_code,p.price_amount AS "priceAmount",p.price_unit AS "priceUnit",p.price_mode AS "priceMode",p.price_currency AS "priceCurrency",p.content,p.slug,p.name_ko,p.name_vi,p.revision,q.revision AS pricing_revision,q.configuration
       FROM superez_catalog.published_products p
       LEFT JOIN superez_catalog.public_private_tour_pricing q ON p.slug=q.slug AND p.revision=q.revision
       WHERE ${activePublished} AND p.id=$1 AND p.category_id=$2 AND $3=ANY(p.destination_ids)
@@ -159,7 +159,7 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
     const packageTier=h?.stays.find(s=>s.key===configuration.stayId)?.packageTier??
       course?.packages.find(p=>p.key===configuration.packageId)?.packageTier??tourPackage?.packageTier??null;
     const actualTier=packageTier??product.product_tier;
-    items.push({ productTier:product.product_tier,packageTier,actualTier,...(tourPackage&&{packageName:{vi:tourPackage.nameVi,ko:tourPackage.nameKo}}), ...(honeymoon&&{honeymoon}), ...(priceSnapshot && {priceSnapshot}), ...(dailyResult&&{dailyTour:dailyResult}), ...(golf && {golf}), itemId: item.itemId, productId: item.productId, productCode:product.product_code, categoryId: item.categoryId,
+    items.push({ cover:{url:product.cover_url}, productTier:product.product_tier,packageTier,actualTier,...(tourPackage&&{packageName:{vi:tourPackage.nameVi,ko:tourPackage.nameKo}}), ...(honeymoon&&{honeymoon}), ...(priceSnapshot && {priceSnapshot}), ...(dailyResult&&{dailyTour:dailyResult}), ...(golf && {golf}), itemId: item.itemId, productId: item.productId, productCode:product.product_code, categoryId: item.categoryId,
       destinationId: item.destinationId, quantity: item.quantity, configuration, productRevision: product.revision,
       name: { ko: product.name_ko, vi: product.name_vi }, estimate, estimateState: estimate ? 'VALID' : 'QUOTE_REQUIRED' });
   }

@@ -1,3 +1,4 @@
+import {quotations} from './quotations.ts';
 import {createHash,randomBytes} from 'node:crypto';
 import type {FastifyInstance,FastifyReply,FastifyRequest} from 'fastify';
 import type {Pool,PoolClient} from 'pg';
@@ -21,12 +22,13 @@ export function guestHash(r:FastifyRequest,reply?:FastifyReply){
  return createHash('sha256').update(token).digest('hex');
 }
 const body={type:'object',additionalProperties:false,properties:{
- action:{type:'string',enum:['list','sync','send','file','template','remove','remind']},
+ action:{type:'string',enum:['quotes','DRAFT','SENT','VIEWED','CHANGE_REQUESTED','ACCEPTED','CANCELLED','list','sync','send','file','template','remove','remind']},
+ revision:{type:'string',maxLength:36},version:{type:'integer',minimum:1},quote:{type:'object',additionalProperties:true},
  ref:{type:'string',maxLength:60},op:{type:'string',format:'uuid'},kind:{type:'string',enum:['text','image','pdf','kakao','contact']},
  content:{type:'string',maxLength:3000},file:{type:'string',maxLength:1398104},label:{type:'string',maxLength:60},
  before:{type:'string',pattern:'^[0-9]{1,18}$'},seen:{type:'string',pattern:'^[0-9]{1,18}$'},typing:{type:'boolean'}
 },required:['action']};
-type Input={action:string;ref?:string;op?:string;kind?:string;content?:string;file?:string;label?:string;before?:string;seen?:string;typing?:boolean};
+type Input={action:string;revision?:string;version?:number;quote?:unknown;ref?:string;op?:string;kind?:string;content?:string;file?:string;label?:string;before?:string;seen?:string;typing?:boolean};
 function invalid():never{throw new ApiError(422,'INVALID_CHAT_MESSAGE')}
 const denied=():never=>{throw new ApiError(404,'LEAD_NOT_FOUND')};
 const budget=new Map<string,number[]>();
@@ -55,12 +57,18 @@ async function attachment(b:Input){
  }catch{ /* Reject malformed or oversized images. */ }
  return invalid();
 }
-async function conversation(db:PoolClient,id:string,status:string,b:Input,staff?:string){
+async function conversation(db:PoolClient,id:string,status:string,b:Input,staff?:string,finance=false){
  const mine=staff?'staff':'customer',other=staff?'customer':'staff';
  const text=b.content?.trim()||'';
  if(text.includes('\0'))invalid();
  const {rows:[chat]}=await db.query('SELECT * FROM superez_leads.chat WHERE lead_id=$1 FOR UPDATE',[id]);
  if(!chat)return denied();
+ if(['quotes','DRAFT','SENT','VIEWED','CHANGE_REQUESTED','ACCEPTED','CANCELLED'].includes(b.action)){
+  if(!b.ref)invalid();
+  limit((staff||id)+':quote:'+id,60);
+  if(status==='CLOSED'&&!['quotes','VIEWED'].includes(b.action))throw new ApiError(409,'QUOTATION_CONFLICT');
+  return {quotations:await quotations(db,id,b,staff,finance)};
+ }
  if(b.action==='file'){
   const {rows:[file]}=await db.query("SELECT encode(attachment,'base64') AS file FROM superez_leads.chat_messages WHERE lead_id=$1 AND id=$2 AND kind IN ('pdf','image')",[id,b.before]);
   return file||denied();
@@ -130,8 +138,8 @@ export function registerStaffChat(route:LeadRoute,pool:Pool){
     return {items:items.rows};
    }
    if(!b.ref||!/^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.test(b.ref))return denied();
-   const lead=await lockedLead(db,p,b.ref);
-   return conversation(db,b.ref,lead.status,b,p.id);
+   const lead=await lockedLead(db,p,b.ref,'chat');
+   return conversation(db,b.ref,lead.status,b,p.id,p.role==='ADMIN');
   });
  });
 }

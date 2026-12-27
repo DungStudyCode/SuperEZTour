@@ -1,12 +1,13 @@
 import {useState,useEffect,useRef} from 'react';
 import {ArrowUp,Paperclip,MessageCircle,ChevronLeft,Copy} from 'lucide-react';
 import './Chat.css';
+import {Quotation,QuoteCard,type Ledger,type Seed} from './Quotation';
 
 type Call=(body:Record<string,unknown>)=>Promise<ChatResult>;
 type Row={id:string;ref:string;unread:number;status:string;destination?:string;reminder?:string};
 type Message={id:string;kind:string;content:string;sent:string;admin:boolean};
-export type ChatResult={destination?:string;messages?:Message[];items?:Row[];file?:string;agent?:string;status?:string;seen?:string;typing?:boolean;templates?:{label:string;content:string}[];reminder?:string};
-type Props={customerName?:string;replyKo?:boolean;active?:boolean;destination?:(id:string)=>string;call:Call;admin?:boolean;ko?:boolean};
+export type ChatResult={quotations?:Ledger;destination?:string;messages?:Message[];items?:Row[];file?:string;agent?:string;status?:string;seen?:string;typing?:boolean;templates?:{label:string;content:string}[];reminder?:string};
+type Props={seed?:Seed;customerName?:string;replyKo?:boolean;active?:boolean;destination?:(id:string)=>string;call:Call;admin?:boolean;ko?:boolean};
 const labels=(ko?:boolean)=>(kr:string,vi:string)=>ko?kr:vi;
 export async function customerChat(body:Record<string,unknown>):Promise<ChatResult>{
  const r=await fetch('/api/v1/customer/chat',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)});
@@ -61,8 +62,9 @@ const replies=[
  ['예약 가능 여부를 확인해 드릴게요.','Mình sẽ kiểm tra tình trạng còn chỗ.'],
  ['여행 날짜를 알려 주세요.','Bạn cho mình xin ngày đi nhé.']
 ];
-export function Chat({call,destination,customerName,active:visible=true,admin=false,ko=false,replyKo=ko,reference,back}:{reference:string;back?:()=>void}&Props){
+export function Chat({seed,call,destination,customerName,active:visible=true,admin=false,ko=false,replyKo=ko,reference,back}:{reference:string;back?:()=>void}&Props){
  const t=labels(ko);
+ const [quote,openQuote]=useState<number>();
  const [draft,edit]=useState(''),[data,set]=useState<ChatResult>({}),[messages,show]=useState<Message[]>([]);
  const [error,fail]=useState(''),[busy,wait]=useState(false),[lang,switchLang]=useState(replyKo),[mode,choose]=useState('text'),[more,page]=useState(false);
  const [file,attach]=useState<File>(),[tools,toggle]=useState(false);
@@ -116,7 +118,7 @@ export function Chat({call,destination,customerName,active:visible=true,admin=fa
      const r=await call({ref:reference,action:'sync',seen:seen.current,typing:typing.current>Date.now()});
      if(active&&current===seq.current){apply(r);if(!retry.current)fail(x=>x===offline?'':x)}
     }catch(e){
-     if(active){if([401,403,404].includes(Number((e as {status?:number}).status))){show([]);set({});last.current='';retry.current=null;edit('');attach(undefined);fail(t('접근 권한이 없습니다','Không có quyền truy cập'));return}fail(offline)}
+     if(active){if([401,403,404].includes(Number((e as {status?:number}).status))){openQuote(undefined);show([]);set({});last.current='';retry.current=null;edit('');attach(undefined);fail(t('접근 권한이 없습니다','Không có quyền truy cập'));return}fail(offline)}
     }
    }
    if(active)timer=window.setTimeout(sync,document.hidden?4000:420);
@@ -147,13 +149,15 @@ export function Chat({call,destination,customerName,active:visible=true,admin=fa
  const copy=(s:string)=>navigator.clipboard.writeText(s).catch(()=>fail(t('복사할 수 없습니다','Không thể sao chép')));
  return <section className={'sez-chat '+(admin?'sez-staff':'')} data-lenis-prevent>
  <header>{back&&<button aria-label={t('뒤로','Quay lại')} onClick={back}><ChevronLeft size={20}/></button>}<b>{title[0]}</b><div><strong>{title}</strong><small>{admin?(data.agent||t('배정 대기 중','Chưa phân công')):t('여행 상담','Tư vấn chuyến đi')}</small></div>
- <button className="kakao" disabled={locked} onClick={()=>{choose(admin?'contact':'kakao');attach(undefined);edit('')}}>KakaoTalk</button></header>
+ {admin&&<button onClick={()=>openQuote(0)}>{t('견적 작성','Tạo báo giá')}</button>}
+ {quote!==undefined&&<Quotation stamp={messages.filter(x=>x.kind==='quotation'&&x.admin!==admin).at(-1)?.id} host={admin?feed.current?.closest('[role="dialog"]'):null} seed={seed} initial={quote} request={request} admin={admin} ko={ko} close={()=>openQuote(undefined)}/>}
+ <button className="kakao"  disabled={locked} onClick={()=>{choose(admin?'contact':'kakao');attach(undefined);edit('')}}>KakaoTalk</button></header>
  {!admin&&<div className="sez-ref">{data.destination&&<strong>{destination?.(data.destination)} · </strong>}{reference}</div>}
  <div ref={feed} className="sez-feed" role="log">
  {more&&<button onClick={()=>action({action:'sync',before:messages[0]?.id})}>{t('이전 메시지','Tin trước')}</button>}
  {messages.map(x=><article key={x.id} className={x.kind==='contact'?'internal':x.admin===admin?'out':''}>
  <small>{x.kind==='contact'?t('카카오톡 · 내부 기록','KakaoTalk · Nội bộ'):x.admin?t('상담사','Nhân viên'):t('고객','Khách hàng')}</small>
- {['image','pdf'].includes(x.kind)?<button onClick={()=>action({action:'file',before:x.id,label:x.kind})}><Paperclip size={14}/> {x.content}</button>:<p>{x.kind==='kakao'&&'KakaoTalk ID · '}{x.content}</p>}
+ {x.kind==='quotation'?<QuoteCard content={x.content} ko={ko} open={openQuote}/>:['image','pdf'].includes(x.kind)?<button onClick={()=>action({action:'file',before:x.id,label:x.kind})}><Paperclip size={14}/> {x.content}</button>:<p>{x.kind==='kakao'&&'KakaoTalk ID · '}{x.content}</p>}
  {admin&&x.kind==='kakao'&&<button onClick={()=>copy(x.content)}><Copy size={14}/> ID</button>}
  <small>{new Date(x.sent).toLocaleString(ko?'ko-KR':'vi-VN',{dateStyle:'short',timeStyle:'short'})} {x.admin===admin&&x.kind!=='contact'&&(BigInt(data.seen||0)>=BigInt(x.id)?t('읽음','Đã đọc'):t('전송됨','Đã gửi'))}</small>
  </article>)}

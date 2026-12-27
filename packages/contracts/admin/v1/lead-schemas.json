@@ -1,5 +1,5 @@
 {
-  "chat": {"type":"object","anyOf":[{"required":["messages"],"properties":{"messages":{"type":"array"}}},{"required":["items"],"properties":{"items":{"type":"array"}}},{"required":["file"],"properties":{"file":{"type":"string"}}}]},
+  "chat": {"type":"object","anyOf":[{"required":["quotations"],"properties":{"quotations":{"type":"object","required":["versions","revision"],"properties":{"versions":{"type":"array"},"revision":{"type":"string"}}}}},{"required":["messages"],"properties":{"messages":{"type":"array"}}},{"required":["items"],"properties":{"items":{"type":"array"}}},{"required":["file"],"properties":{"file":{"type":"string"}}}]},
   "id": {
     "type": "object",
     "additionalProperties": false,

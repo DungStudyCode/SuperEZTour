@@ -59,11 +59,12 @@ export const noteDto=(n:Row)=>({id:n.id,authorId:n.author_id,body:n.body,created
 export const eventDto=(e:Row)=>({id:e.id,eventType:e.event_type,actorId:e.actor_id,fromStatus:e.from_status,toStatus:e.to_status,
   createdAt:e.created_at,reasonCode:e.metadata.reasonCode??null,oldAssigneeId:e.metadata.oldAssigneeId??null,assigneeId:e.metadata.assigneeId??null});
 
-export async function lockedLead(db:PoolClient,p:Principal,id:string){
+export async function lockedLead(db:PoolClient,p:Principal,id:string,mode:'update'|'chat'='update'){
   const {rows:[a]}=await db.query(actorPredicate,actorParams(p));
   if(!a) throw new ApiError(401,'SESSION_INVALID');
+  // Chat also locks its thread. Allow the customer notification FK to acquire KEY SHARE.
   const {rows:[l]}=await db.query(`SELECT id,status,assignee_id,record_version,updated_at,closure_previous_status,closure_reason
-    FROM superez_leads.leads WHERE id=$1 AND ($2='ADMIN' OR assignee_id=$3) FOR UPDATE`,[id,p.role,p.id]);
+    FROM superez_leads.leads WHERE id=$1 AND ($2='ADMIN' OR assignee_id=$3) FOR ${mode==='chat'?'NO KEY UPDATE':'UPDATE'}`,[id,p.role,p.id]);
   if(!l)throw new ApiError(404,'LEAD_NOT_FOUND');
   return l;
 }
