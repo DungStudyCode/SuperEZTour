@@ -1,10 +1,11 @@
 import {randomUUID,createHash} from 'node:crypto';
 import type {PoolClient} from 'pg';
 import type {Booking,Detail,ItemState,SupplierCheck} from '../../../../../packages/contracts/booking.d.ts';
+import {etag} from '../admin-leads/policy.ts';
 import {ApiError} from '../../shared/errors.ts';
 
 type Fields=Record<string,unknown>;
-type Quote={title?:string;totalK:number;totalV:number;expires:string;lines:{category:string;productId?:string;revision?:string;date?:string}[]};
+type Quote={title?:string;totalK:number;totalV:number;expires:string;lines:{category:string;productId?:string;revision?:string;date?:string;end?:string}[]};
 type Input={op?:string;version?:number;revision?:string;quote?:unknown;kind?:string};
 function reject():never{throw new ApiError(422,'INVALID_BOOKING')}
 function stale():never{throw new ApiError(409,'BOOKING_CONFLICT')}
@@ -47,7 +48,7 @@ export function transition(old:Booking|undefined,internal:Private,q:Quote,versio
     })),
     total:currency==='KRW'?q.totalK:q.totalV,paid:0,deposit:0,due:'',payments:[]} satisfies Booking;
  }
- if(!old)stale();
+ if(!old||old.status==='COMPLETED')stale();
  const b=structuredClone(old);
  const open=b.status==='CHECKING'||b.status==='ISSUE';
  const active=!['CANCEL_REQUESTED','CANCELLED','EXPIRED','REQUOTE'].includes(b.status);
@@ -104,6 +105,9 @@ export function transition(old:Booking|undefined,internal:Private,q:Quote,versio
  case 'CONFIRM':
   if(b.status!=='DEPOSIT'||b.paid<b.deposit||!b.items.every(x=>x.state==='BOOKED'))stale();
   b.status='CONFIRMED';break;
+ case 'COMPLETE':
+  if(b.status!=='VOUCHER'||b.paid!==b.total||b.report||q.lines.some(x=>(x.end||x.date||"")>new Date(now+7*3600000).toISOString().slice(0,10)))stale();
+  b.status='COMPLETED';break;
  case 'VOUCHER':
   if(b.status!=='CONFIRMED')stale();
   b.status='VOUCHER';b.voucher=new Date(now).toISOString();break;
@@ -170,7 +174,7 @@ export async function booking(db:PoolClient,id:string,input:Input,staff?:string,
  return {detail};
 }
 
-export async function bookings(db:PoolClient,leads:{id:string;ref:string;destination:string}[],admin:boolean){
+export async function bookings(db:PoolClient,leads:{id:string;ref:string;destination:string;assignee_id?:string;record_version?:number}[],admin:boolean){
  const ids=leads.map(x=>x.id);
  await db.query("SELECT set_config('superez.booking_scope',$1,true)",[ids.join(',')]);
  const {rows}=await db.query(`WITH latest AS (
@@ -183,10 +187,11 @@ export async function bookings(db:PoolClient,leads:{id:string;ref:string;destina
   const l=index.get(r.lead_id)!;
   const b:Booking=r.snapshot;
   const balance=['CANCELLED','REQUOTE','EXPIRED'].includes(b.status)?0:b.total-b.paid;
-  result.push({balance,reported:!!b.report,overdue:expired(b,Date.now()),code:b.code,status:b.status,total:b.total,paid:b.paid,version:b.version,currency:b.currency,ref:admin?l.id:l.ref,lead:l.ref,
+  result.push({...(admin?{assignee:l.assignee_id,tag:etag(l.record_version!)}:{}),
+    ready:b.items.filter(i=>i.state==='BOOKED'||i.state==='AVAILABLE'||i.state==='HELD'&&Date.parse(i.hold)>Date.now()).length,balance,reported:!!b.report,overdue:expired(b,Date.now()),code:b.code,status:b.status,total:b.total,paid:b.paid,version:b.version,currency:b.currency,ref:admin?l.id:l.ref,lead:l.ref,
     destination:l.destination,agent:r.agent||'',updated:r.at,name:b.party.name,guests:b.party.adults+b.party.children,due:b.due,
     count:b.items.length,title:b.title,categories:b.items.map(x=>x.category),
-    date:b.items.find(x=>x.date)?.date||''});
+    date:b.items.map(x=>x.date).filter(Boolean).sort()[0]||''});
  }
  return {bookings:result};
 }

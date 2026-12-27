@@ -35,10 +35,27 @@ Các bằng chứng nằm tại Downloads/BOOKING-01 của máy kiểm thử. Đ
 - Sửa thời điểm mở phiếu khi Lead Detail vừa gắn vào DOM. Chrome mở đúng mã từ danh sách Admin và Account, tải lại đường dẫn trực tiếp vẫn đúng đơn. Dùng drawer Lead Detail ngay trên /admin/bookings. Bằng chứng board.json, bk-board-drawer.jpg và bk-account-ko-trip-account.jpg.
 - Dashboard tách KRW/VND, loại đơn hủy, hết hạn và thay báo giá khỏi công nợ. Kiểm tra tìm mã, trạng thái, địa điểm, loại, nhân viên, sắp xếp công nợ và CSV theo bộ lọc bằng tài khoản Admin. Đã chuyển chuyên viên qua UI trong CRM. Hai lần PATCH 200, quyền truy cập hai phiên đổi từ 200/404 sang 404/200. Xem bk-board-assign-0.jpg và bk-board-assign-1.jpg.
 - Phiếu 15 dịch vụ KO và VI có 2 trang, lần lượt 9 và 6 dòng cùng ảnh. Tổng 464.000 KRW, đã thu 116.000 và 348.000 KRW. Kiểm tra chữ Hàn Malgun Gothic, tiếng Việt, giới hạn trang và chuỗi đánh dấu nội bộ. Xem voucher-multi.pdf và voucher-vi-many.pdf.
-- Đối chiếu 16 ảnh phiếu Customer/Admin KO/VI tại 1920, 1366, 768 và 390px, không tràn ngang theo visual.json. Bốn ảnh dashboard VI bk-board-dashboard-*.jpg và ảnh demo-0.jpg đến demo-7.jpg. Chưa có SuperEZ-Admin-Bookings.html để đối chiếu riêng BOOKING-01A. Dashboard hiện dựa vào yêu cầu văn bản và component Admin.
+- Đối chiếu 16 ảnh phiếu Customer/Admin KO/VI tại 1920, 1366, 768 và 390px, không tràn ngang theo visual.json. Bốn ảnh dashboard VI bk-board-dashboard-*.jpg và ảnh demo-0.jpg đến demo-7.jpg.
+
 - Cả 24 bộ bằng chứng đã đối chiếu lại theo mã, phiên bản và số tiền. Build test Admin và Customer, typecheck hai dự án đạt. Môi trường cô lập chỉ dùng cổng 3444.
 
-## Cần xác minh tiếp
+## Kiểm tra bổ sung từ 09e4bfc
 
-- Đối chiếu demo Admin khi có file, chạy bảng nhiều trang, lọc ngày, kiểm tra dashboard KO và công nợ trên tập dữ liệu nhiều trạng thái.
-- Kiểm tra E2E hết hạn, thu thiếu, điều chỉnh, RLS theo vai trò và thông báo nhận ở đầu cuối. Kiểm tra thay dịch vụ từ Catalog trong báo giá mới. Lệnh Chrome kiểm thử tài chính bổ sung bị hệ thống duyệt quyền tự động từ chối do hết tín dụng workspace. Chưa xác nhận toàn bộ trên bản cuối.
+Đã đọc và mở SuperEZ-Admin-Bookings.html bằng Chrome. Giữ sidebar, header, modal CRM và thao tác trên báo giá hiện hữu. Bổ sung thẻ tổng quan, tab, lịch khởi hành, lọc, sắp xếp, phân công theo phiên bản Lead, CSV và điều hướng trong chi tiết. Giao diện dùng component dự án nên khác demo ở khung drawer và cách trình bày dịch vụ.
+
+| Phạm vi | Bằng chứng trong Downloads/BOOKING-01 và kết quả |
+|---|---|
+| Admin | board-{vi,ko}{1920,1366,768,390}.jpg so với ref-admin-* và ref-detail-*. Chiều rộng tài liệu đúng viewport ở 8 lượt. |
+| Dữ liệu bảng | 105 bản ghi tổng hợp nạp trực tiếp PostgreSQL cô lập để thử danh sách. Các luồng tài chính bên dưới tạo riêng qua Customer và CRM. |
+| Lọc và sắp xếp | Chrome thử tên không dấu, tiền tệ, điểm đến, dịch vụ, trạng thái, nhân viên, từ ngày và đến ngày, 4 mức thu tiền. Thử hai chiều cập nhật, mã, ngày, tổng, đã thu và dư nợ. Tách tiền theo KRW/VND. |
+| Phân trang | 15/25/50/100 dòng. CSV toàn bảng 105 dòng, CSV chọn chéo trang 2 dòng ngoài tiêu đề. PostgreSQL xác nhận cả 2 Lead đổi người phụ trách. |
+| Thu nhiều lần | booking-multi.json. Thu thiếu, bù cọc, xác nhận, xuất phiếu và thu đủ 30.000 KRW vẫn VOUCHER. Trùng giao dịch 409, thu vượt 422, hủy khi còn tiền 409, hoàn thành trước chuyến 409. |
+| Hủy sau thu | booking-cancel.json và finance.json. Khách yêu cầu hủy, Admin đảo 1.000 KRW rồi hủy. RLS bắt buộc cho thấy 0 sự kiện ngoài phạm vi và 8 trong phạm vi. Kiểm tra DB thông báo thấy 8 CHAT và 1 CREATED. |
+| Tổng quan | Chrome kiểm tra 5 thẻ và 6 tab, gồm 45 cần xử lý, 15 chờ đối soát, 35 khởi hành trong tuần còn hiệu lực, 15 còn nợ, 75 đang xử lý và 70 chưa phân công. Mở lịch và xuất CSV 15 dòng bằng chọn cả trang. |
+| Quá hạn | API từ chối thu trễ 409. Sau EXPIRE trong CRM, ảnh bk-expiry-{a,c}{1920,1366,768,390}.jpg ghi nhận số dư 0 ở hai phía. Giữ nguyên tổng gốc 30.000 KRW. |
+| Đồng bộ | booking-settled.json. Mở lại qua mã Booking trong bảng Admin, CRM ghi nhận thu đủ và còn 0. Thay đổi đồng hồ trình duyệt không cho phép hoàn thành sớm trên máy chủ. |
+| Kết thúc chuyến | Ngày dịch vụ đã qua, Admin xác nhận riêng. Customer, danh sách Admin và sự kiện COMPLETE khớp nhau. Xem bk-past-complete.jpg và bk-past-board.jpg. |
+
+Build test Admin và Customer đạt. Typecheck Admin và API không báo lỗi. 6/6 kiểm thử Booking đạt, có kiểm tra ngày trả phòng cuối cùng. Đã dừng gateway 3444 và PostgreSQL 55437.
+
+Giới hạn của hồ sơ tổng thể BOOKING-01 gồm thông báo mới chỉ đối chiếu ở DB trong lượt này và chưa chứng minh thay dịch vụ từ Catalog trong báo giá mới. Bảng phân trang phía trình duyệt trên tập đơn được phép đọc, chưa đo tải lớn hơn 105 đơn.

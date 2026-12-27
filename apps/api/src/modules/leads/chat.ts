@@ -151,7 +151,7 @@ export function registerStaffChat(route:LeadRoute,pool:Pool,enabled=false){
   const b=r.body as Input;
   return transaction(pool,async db=>{
    if(b.action==='bookings'&&enabled){
-    const leads=await db.query(`${scopedCte} SELECT id,public_reference AS ref,destination_id AS destination FROM scoped`,actorParams(p));
+    const leads=await db.query(`${scopedCte} SELECT id,public_reference AS ref,destination_id AS destination,assignee_id,record_version FROM scoped`,actorParams(p));
     return bookings(db,leads.rows,true);
    }
    if(b.action==='list'){

@@ -1,6 +1,6 @@
 # Trạng thái dự án
 
-**[BOOKING-01](reports/shared/BOOKING-01_SERVICE-CONFIRMATION_REPORT.md) · PARTIALLY_VERIFIED** — 24 đơn cô lập, Guest VI và Account KO. Migration 053 thử nghiệm. Đã kiểm tra mở đơn từ Admin, chuyển nhân viên và PDF nhiều trang. Còn đối chiếu demo Admin và QA tài chính. Chưa bật Live Booking.
+**[BOOKING-01](reports/shared/BOOKING-01_SERVICE-CONFIRMATION_REPORT.md) · PARTIALLY_VERIFIED** — 24 đơn cô lập, Guest VI và Account KO. Migration 053 thử nghiệm. Đã kiểm tra mở đơn từ Admin, chuyển nhân viên và PDF nhiều trang. Đã đối chiếu demo Admin, kiểm tra 105 đơn, CSV, công nợ và xác nhận hoàn thành riêng. Còn kiểm chứng thông báo đầu cuối và thay dịch vụ Catalog. Chưa bật Live Booking.
 
 **GLOBAL-NAVBAR-REOPEN · PARTIALLY_VERIFIED** — My Trip, Tư vấn và Chat dùng Header của CustomerLayout. Đã đối chiếu Chrome Guest KO/VI tại localhost:3443, gồm mở trực tiếp, reload My Trip và điều hướng từ Homepage. Chưa xác minh phiên đăng nhập. API Chat trả 404 trên gateway này.
 

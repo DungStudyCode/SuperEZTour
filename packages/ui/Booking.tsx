@@ -6,6 +6,7 @@ import './Booking.css';
 
 type Call=(args:Record<string,unknown>)=>Promise<{detail?:Detail;bookings?:BookingRow[];messages?:{id:string;kind:string;content:string}[]}>;
 const words:Record<string,string[]>={
+ COMPLETED:['여행 완료','Hoàn thành'],COMPLETE:['여행 완료 처리','Hoàn thành chuyến đi'],
  CHECKING:['확인 중','Đang kiểm tra'],AVAILABLE:['가능','Có chỗ'],HELD:['임시 확보','Giữ chỗ'],BOOKED:['예약 완료','Đã đặt'],UNAVAILABLE:['마감','Hết chỗ'],
  ISSUE:['대안 협의','Cần trao đổi'],DEPOSIT:['입금 대기','Chờ đặt cọc'],CONFIRMED:['예약 확정','Đã xác nhận'],VOUCHER:['확인서 발행','Đã phát hành phiếu'],
  CANCEL_REQUESTED:['취소 요청','Yêu cầu hủy'],CANCELLED:['취소됨','Đã hủy'],REQUOTE:['재견적','Báo giá lại'],EXPIRED:['만료','Hết hạn'],
@@ -16,6 +17,7 @@ export const bookingLabel=(key:string,ko:boolean)=>words[key]?.[ko?0:1]||key;
 const money=(n:number,c:string)=>new Intl.NumberFormat(c==='KRW'?'ko-KR':'vi-VN',{currency:c,style:'currency',maximumFractionDigits:0}).format(n);
 const when=(s:string)=>new Date(s).toLocaleString();
 export function BookingPanel({call,admin,ko,quote,version,back,chat,refresh}:{call:Call;admin:boolean;ko:boolean;quote:Draft;version:number;back:()=>void;chat:()=>void;refresh:()=>void}){
+ const services=useRef<HTMLElement>(null),payments=useRef<HTMLDivElement>(null),history=useRef<HTMLDetailsElement>(null);
  const [alternate,showOther]=useState(false);
  const [data,set]=useState<Detail>(),[error,fail]=useState(false),[busy,lock]=useState(false),[currency,pick]=useState('KRW');
  const pending=useRef(false),op=useRef({key:'',id:''}),api=useRef(call);api.current=call;
@@ -73,16 +75,16 @@ export function BookingPanel({call,admin,ko,quote,version,back,chat,refresh}:{ca
   await write(command,values);
  };
  const other=unit==='KRW'?'VND':'KRW';
- const open=b&&['CHECKING','ISSUE'].includes(b.status),live=b&&!['EXPIRED','CANCELLED','REQUOTE','CANCEL_REQUESTED'].includes(b.status);
+ const open=b&&['CHECKING','ISSUE'].includes(b.status),live=b&&!['COMPLETED','EXPIRED','CANCELLED','REQUOTE','CANCEL_REQUESTED'].includes(b.status);
  const ready=b?.items.every(x=>['AVAILABLE','HELD','BOOKED'].includes(x.state)),booked=b?.items.every(x=>x.state==='BOOKED');
  const paid=b&&b.paid>=b.deposit&&b.deposit>0,late=b?.status==='DEPOSIT'&&!paid&&Date.parse(b.due)<=Date.now();
- const step=!b?0:b.status==='VOUCHER'?4:paid?3:b.deposit?2:1;
+ const step=!b?0:b.voucher?4:paid?3:b.deposit?2:1;
  const actions=(command:string,disabled=false)=><button data-command={command} className="qt-primary" disabled={busy||disabled}>{label(command)}</button>;
  return <main className="bk" data-version={version}>
  <div className="bk-tools"><button onClick={back}>{t('견적서','Báo giá')} · V{version}</button>
   {b&&<button type="button" aria-pressed={alternate} onClick={()=>showOther(!alternate)}>{unit} ⇄ {other}</button>}
  <button onClick={chat}><MessageCircle size={16}/> Chat</button>
- {b?.voucher&&!admin&&b.status==='VOUCHER'&&<button onClick={()=>window.print()}><Printer size={16}/> PDF</button>}</div>
+ {b?.voucher&&!admin&&['VOUCHER','COMPLETED'].includes(b.status)&&<button onClick={()=>window.print()}><Printer size={16}/> PDF</button>}</div>
  {error&&<p role="alert">{t('정보와 기한, 처리 상태를 확인하고 다시 시도해 주세요.','Kiểm tra dữ liệu, thời hạn và trạng thái trước khi thử lại.')}</p>}
  {!data&&!error&&<p role="status">…</p>}
  <div className="qt-hero" style={quote.lines[0]?.image?{backgroundImage:'linear-gradient(90deg,#072741ed,#07274188),url("'+quote.lines[0].image+'")',backgroundSize:'cover'}:undefined}><small>SUPER EZ TOUR · {b?.code||'V'+version}</small>
@@ -102,14 +104,19 @@ export function BookingPanel({call,admin,ko,quote,version,back,chat,refresh}:{ca
  {data&&!b&&admin&&<p>{t('고객 정보 대기','Chờ khách gửi thông tin')}</p>}
  {b&&data&&<div key={data.revision}>
  <p><strong>{b.party.name} · {b.party.contact}</strong><br/>{t('성인','Người lớn')} {b.party.adults} · {t('아동','Trẻ em')} {b.party.children}<br/>{b.party.members} {b.party.flight} {b.party.arrival&&when(b.party.arrival)} {b.party.notes}</p>
+ {admin&&<div className="bk-tools">
+ <button onClick={()=>services.current?.scrollIntoView({block:'center'})}>{t('서비스','Dịch vụ')} · {b.items.length}</button>
+ <button onClick={()=>payments.current?.scrollIntoView({block:'start'})}>{t('입금 내역','Thanh toán')}</button>
+ <button onClick={()=>{if(history.current){history.current.open=true;history.current.scrollIntoView({block:'start'})}}}>{t('처리 내역','Lịch sử')}</button>
+ </div>}
  {alternate&&<p className="bk-compare">{t('견적 비교','Đối chiếu báo giá')} · {money((other==='KRW'?quote.totalK:quote.totalV)!,other)}</p>}
- <div className="qt-total"><small>{t('결제 통화','Tiền thanh toán')} · {unit}</small><strong>{fmt(b.total)}</strong><p>{t('예약금','Cọc')} {fmt(b.deposit)} · {t('입금','Đã thu')} {fmt(b.paid)} · {t('잔액','Còn lại')} {fmt(b.total-b.paid)}</p>
+ <div className="qt-total" ref={payments}><small>{t('결제 통화','Tiền thanh toán')} · {unit}</small><strong>{fmt(b.total)}</strong><p>{t('예약금','Cọc')} {fmt(b.deposit)} · {t('입금','Đã thu')} {fmt(b.paid)} · {t('잔액','Còn lại')} {fmt(['CANCELLED','EXPIRED','REQUOTE'].includes(b.status)?0:b.total-b.paid)}</p>
  {b.due&&<span><Clock3 size={14}/>{when(b.due)}</span>} {late?label('EXPIRED'):b.report?t('입금 확인 중','Chờ đối soát'):paid?t('예약금 확인','Đủ cọc'):''}</div>
  {b.report?.proof&&admin&&<button onClick={chat}>{t('증빙 열기 · 채팅','Xem chứng từ trong Chat')} #{b.report.proof}</button>}
  {b.reason&&<p>{b.reason}</p>}
  {b.items.map((x,i)=>{
  const line=quote.lines[i],check=data.internal?.[x.id];
- return <section key={x.id}><div className="qt-row">{line.image&&<img alt="" src={line.image} onError={e=>e.currentTarget.hidden=true}/>}
+ return <section key={x.id} ref={i===0?services:undefined}><div className="qt-row">{line.image&&<img alt="" src={line.image} onError={e=>e.currentTarget.hidden=true}/>}
  <div><strong>{ko?line.ko:line.vi} × {line.qty}</strong><small>{ko?line.optionKo:line.option} {line.date} {line.end}</small></div>
  <div><strong>{label(x.state)}</strong><small>{x.hold&&when(x.hold)}</small>{fmt((unit==='KRW'?line.sumK:line.sumV)!)}</div></div>
  {admin&&<details><summary>{check?.supplier||label('ITEM')} · {check?.reference}</summary><form onSubmit={submit('ITEM',{item:x.id})}>
@@ -133,13 +140,14 @@ export function BookingPanel({call,admin,ko,quote,version,back,chat,refresh}:{ca
  {!admin&&<label>{t('입금 증빙 · 채팅에 첨부','Chứng từ · đính kèm vào Chat')}<input name="proof" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"/></label>}
  {actions(admin?'RECEIVE':'REPORT')}</form>}
  {b.payments.map(r=><div key={r.id}><p>{when(r.at)} · {r.ref} · {fmt(r.amount)}</p>
- {data.finance&&!r.reverse&&!b.payments.some(p=>p.reverse===r.id)&&<details><summary>{label('REVERSE')}</summary><form onSubmit={submit('REVERSE',{reverse:r.id})}><input required name="ref" placeholder={t('거래 번호','Mã giao dịch')}/><input required name="reason" placeholder={t('사유','Lý do')}/>{actions('REVERSE')}</form></details>}</div>)}
+ {data.finance&&b.status!=='COMPLETED'&&!r.reverse&&!b.payments.some(p=>p.reverse===r.id)&&<details><summary>{label('REVERSE')}</summary><form onSubmit={submit('REVERSE',{reverse:r.id})}><input required name="ref" placeholder={t('거래 번호','Mã giao dịch')}/><input required name="reason" placeholder={t('사유','Lý do')}/>{actions('REVERSE')}</form></details>}</div>)}
  {admin&&b.status==='DEPOSIT'&&<button disabled={!paid||!booked||busy} data-command="CONFIRM" onClick={()=>write('CONFIRM')}>{label('CONFIRM')}</button>}
  {admin&&b.status==='CONFIRMED'&&<button disabled={busy} data-command="VOUCHER" onClick={()=>write('VOUCHER')}>{label('VOUCHER')}</button>}
- {admin&&late&&<button disabled={busy} onClick={()=>write('EXPIRE')}>{label('EXPIRE')}</button>}
+ {admin&&b.status==='VOUCHER'&&b.paid===b.total&&!quote.lines.some(line=>(line.end||line.date)>new Date(Date.now()+7*3600000).toISOString().slice(0,10))&&<button disabled={busy} onClick={()=>confirm(t('여행이 종료되었나요?','Xác nhận chuyến đi đã kết thúc?'))&&write('COMPLETE')}>{label('COMPLETE')}</button>}
+ {admin&&late&&<button disabled={busy||!!b.paid||!!b.report} onClick={()=>write('EXPIRE')}>{label('EXPIRE')}</button>}
  {(live||admin&&b.status==='CANCEL_REQUESTED')&&<details><summary>{t('변경 및 취소','Thay đổi và hủy')}</summary>
- {(admin?['CANCEL',...(live&&!b.paid&&!b.voucher?['REQUOTE']:[])]:['CANCEL_REQUEST']).map(cmd=><form key={cmd} onSubmit={submit(cmd)}><input name="reason" required placeholder={t('사유','Lý do')}/>{actions(cmd)}</form>)}</details>}
- <details><summary>{t('처리 내역','Lịch sử xử lý')}</summary>{data.history.map((x,i)=><p key={i}>{when(x.at)} · {label(x.kind)}</p>)}</details></div>}
+ {(admin?['CANCEL',...(live&&!b.paid&&!b.voucher?['REQUOTE']:[])]:['CANCEL_REQUEST']).map(cmd=><form key={cmd} onSubmit={submit(cmd)}><input name="reason" required placeholder={t('사유','Lý do')}/>{actions(cmd,admin&&!!(b.paid||b.report))}</form>)}</details>}
+ <details ref={history}><summary>{t('처리 내역','Lịch sử xử lý')}</summary>{data.history.map((x,i)=><p key={i}>{when(x.at)} · {label(x.kind)}</p>)}</details></div>}
  </main>
 }
 export function BookingList({call,ko,open,manage,dashboard}:{dashboard?:(rows:BookingRow[])=>ReactNode;manage?:(row:BookingRow)=>void;call:Call;ko:boolean;open:(row:BookingRow)=>void}){

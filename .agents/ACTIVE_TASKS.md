@@ -1,6 +1,6 @@
 # Active Tasks
 
-WEB_AGENT · BOOKING-01 · PARTIALLY_VERIFIED · SHARED · 24 đơn thử tới Voucher. Đã xác minh drawer, phân công và PDF nhiều trang. Còn QA bổ sung và demo Admin.
+WEB_AGENT · BOOKING-01 · PARTIALLY_VERIFIED · SHARED · 105 đơn QA, phân công, CSV, đối soát, hủy, hết hạn và kết thúc chuyến đã kiểm tra. Còn thông báo đầu cuối và thay dịch vụ Catalog.
 
 WEB_AGENT · GLOBAL-NAVBAR-REOPEN · PARTIALLY_VERIFIED · SHARED · CustomerLayout, Tư vấn và Chat. Chrome 3443 Guest KO/VI. Còn thiếu phiên Customer đăng nhập.
 

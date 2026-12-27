@@ -77,3 +77,19 @@ test('booking retains item identity, settlement currency and original quote revi
  assert.equal(b.version,2);
  assert.throws(()=>transition(undefined,{},original,2,'CREATE',{currency:'KRW',adults:2,children:1,name:'Guest',contact:'Test'},false,false,Date.parse('2031-01-01')));
 });
+
+test('settlement does not close travel and completion respects the last checkout',()=>{
+ let b=ready();
+ b=step(b,'RECEIVE',{amount:b.deposit,ref:'DEP'});
+ b=step(step(b,'CONFIRM'),'VOUCHER');
+ assert.throws(()=>step(b,'COMPLETE'));
+ b=step(b,'RECEIVE',{amount:b.total-b.paid,ref:'REST'});
+ assert.equal(b.status,'VOUCHER');
+ const itinerary={...quote,lines:[{category:'spa'},{category:'golf',date:'2029-12-01',end:'2029-12-04'}]};
+ const finish=(at:number)=>transition(b,{},itinerary,2,'COMPLETE',{},true,true,at);
+ assert.throws(()=>finish(now));
+ b=finish(Date.parse('2029-12-05'));
+ assert.equal(b.status,'COMPLETED');
+ assert.throws(()=>step(b,'CANCEL',{reason:'late'}));
+ assert.throws(()=>step(b,'REVERSE',{reverse:b.payments[0].id,ref:'REV',reason:'late'}));
+});
