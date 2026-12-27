@@ -902,6 +902,93 @@
 }
 
 @media (max-width: 767px) {
+  /* Image-First -> Scroll-Reveal Editorial Chapters (show FULL photo first, glide content up as user scrolls) */
+  .ni-track-sm,
+  .ni-track-md,
+  .ni-track-lg,
+  .ni-track-xl {
+    height: auto !important;
+  }
+
+  .ni-sticky-scene {
+    position: relative;
+    display: block;
+    height: auto;
+    min-height: 100svh;
+    overflow: clip;
+  }
+
+  .ni-sticky-scene > .ni-wild-cam,
+  .ni-sticky-scene > .ni-safari-cam,
+  .ni-sticky-scene > .ni-wonders-portal,
+  .ni-sticky-scene > .ni-gw-cam,
+  .ni-sticky-scene > .ni-rach-cam,
+  .ni-sticky-scene > .ni-ganh-portal,
+  .ni-sticky-scene > .ni-culture-cam {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    height: 100svh;
+    margin-bottom: -100svh;
+    z-index: 0;
+  }
+
+  /* Hide wide horizontal gate doors on portrait mobile so real Safari wildlife photo shines clear on arrival */
+  .ni-safari-gate-left,
+  .ni-safari-gate-right {
+    display: none;
+  }
+
+  .ni-sticky-scene > .ni-scrim-bottom {
+    display: none;
+  }
+
+  .ni-sticky-scene > .ni-scene-content {
+    position: relative;
+    z-index: 7;
+    width: 100%;
+    padding: 66svh 16px 104px;
+    background: linear-gradient(
+      180deg,
+      rgba(6, 18, 30, 0) 0%,
+      rgba(6, 18, 30, 0) 48svh,
+      rgba(6, 18, 30, 0.56) 62svh,
+      rgba(6, 18, 30, 0.9) 76svh,
+      rgba(6, 18, 30, 0.96) 100%
+    );
+  }
+
+  /* Compact single-row horizontal scrollable realm pills so photo stays dominant */
+  .ni-wonders-pills,
+  .ni-interactive-pills {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 7px;
+    padding: 2px 2px 6px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ni-wonders-pills::-webkit-scrollbar,
+  .ni-interactive-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ni-wonders-pills button,
+  .ni-interactive-pills button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    background: rgba(6, 18, 30, 0.88);
+  }
+
+  .ni-wonders-pills button.is-active,
+  .ni-interactive-pills button.is-active {
+    background: rgba(18, 36, 52, 0.96);
+    border-color: #e7ad68;
+    color: #fff4df;
+  }
+
   /* Crisp editorial legibility over busy Safari/nature photography + balanced 2x2 cards */
   .ni-safari-thumb {
     background: rgba(6, 18, 30, 0.88);
