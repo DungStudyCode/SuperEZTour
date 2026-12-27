@@ -55,7 +55,8 @@
         "enum": [
           "all",
           "mine",
-          "unassigned"
+          "unassigned",
+          "overdue"
         ]
       },
       "sort": {
@@ -111,12 +112,17 @@
     "type": "object",
     "additionalProperties": false,
     "properties": {
+      "counts": {"type":"array","items":{"type":"integer"}},
       "items": {
         "type": "array",
         "items": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "agent": {"type":"string"},
+            "tripDate": {"type":"string"},
+            "source": {"type":"string"},
+            "estimate": {"type":"string"},
             "id": {
               "type": "string",
               "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"

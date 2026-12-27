@@ -93,3 +93,33 @@ test('settlement does not close travel and completion respects the last checkout
  assert.throws(()=>step(b,'CANCEL',{reason:'late'}));
  assert.throws(()=>step(b,'REVERSE',{reverse:b.payments[0].id,ref:'REV',reason:'late'}));
 });
+
+test('a pending transfer must be resolved before expiry or cancellation',()=>{
+ let b=step(ready(),'REPORT',{ref:'WAIT',amount:1000},false);
+ const late=Date.parse(due)+1;
+ assert.throws(()=>step(b,'EXPIRE',{},true,true,late));
+ assert.throws(()=>step(b,'CANCEL',{reason:'cancel'}));
+ assert.throws(()=>step(b,'RECEIVE',{ref:'WAIT',amount:1000},true,true,late));
+ b=step(b,'REJECT',{reason:'not received'},true,true,late);
+ assert.equal(step(b,'EXPIRE',{},true,true,late).status,'EXPIRED');
+ assert.equal(b.payments.length,0);
+});
+
+test('a reversed deposit invalidates the voucher but reversing only the balance does not',()=>{
+ let b=ready();
+ assert.throws(()=>step(b,'RECEIVE',{ref:'DEP',amount:b.deposit},true,false));
+ b=step(b,'RECEIVE',{ref:'DEP',amount:b.deposit});
+ b=step(step(b,'CONFIRM'),'VOUCHER');
+ b=step(b,'RECEIVE',{ref:'REST',amount:b.total-b.paid});
+ const reverse=(index:number)=>step(b,'REVERSE',{ref:'REV-'+index,reason:'correction',reverse:b.payments[index].id});
+ b=reverse(1);
+ assert.equal(b.status,'VOUCHER');
+ assert.ok(b.voucher);
+ assert.throws(()=>reverse(1));
+ assert.throws(()=>reverse(2));
+ b=reverse(0);
+ assert.equal(b.status,'DEPOSIT');
+ assert.equal(b.voucher,undefined);
+ assert.equal(b.payments.reduce((sum,p)=>sum+p.amount,0),0);
+ assert.equal(b.paid,0);
+});

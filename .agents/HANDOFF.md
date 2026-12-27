@@ -1,5 +1,9 @@
 # Handoff
 
+### WEB_AGENT → PRODUCT_OWNER · CONSULTATION-04 · QA cô lập
+
+Đã kiểm tra SSE, khôi phục tin, chuyển tài khoản, CRM KO/VI, tài chính và tải Docker. Đã dừng QA, chưa chứng nhận Production. Xem [báo cáo tổng hợp](../docs/reports/shared/BOOKING-01_SERVICE-CONFIRMATION_REPORT.md).
+
 ### WEB_AGENT → PRODUCT_OWNER · CONSULTATION-E2E-FINAL · PARTIALLY_VERIFIED
 
 12 luồng Chrome đến COMPLETE, thêm kiểm tra retry, Notification, thay dịch vụ, grants và rollback 051–053. Đã dừng QA. Chưa có demo Admin CRM và hồ sơ 04 riêng. Xem [báo cáo tổng hợp](../docs/reports/shared/BOOKING-01_SERVICE-CONFIRMATION_REPORT.md). Không deploy.

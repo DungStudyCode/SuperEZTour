@@ -529,7 +529,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
         sessionDigest:scopedDigest(identity!.token, requestOrigins.get(request)),restricted:identity!.restricted,
       }),url==='/chat'?1450000:undefined);
     };
-    registerStaffChat(managedRoute,leads.pool,bookingEnabled);
+    registerStaffChat(app,managedRoute,leads.pool,bookingEnabled);
     registerManagedLeadRoutes(managedRoute,leads.pool,leads.key,customerPool,pool);
     if (leads.notificationsEnabled) registerNotifications(app,managedRoute,leads.pool,leads.key);
   }

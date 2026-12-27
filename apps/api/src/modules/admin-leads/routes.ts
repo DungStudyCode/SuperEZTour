@@ -54,7 +54,10 @@ export function registerManagedLeadRoutes(route:LeadRoute,pool:Pool,key:Buffer,c
     // The CRM connection has no catalog grants. Resolve the exact code through the catalog pool.
     const productId=q.reference?(await catalogPool.query('SELECT id FROM superez_catalog.products WHERE lower(product_code)=lower($1)',[q.reference])).rows[0]?.id:null;
     const {rows}=await pool.query(`${scopedCte}
-      SELECT ${summaryColumns} FROM scoped l ${maskedJoin}
+      SELECT ${summaryColumns},l.source,l.departure_date::text AS trip_date,
+        superez_leads.chat_agent(l.id) AS agent,
+        l.preferences->'privateTour' AS tour,l.preferences->'myTrip'->'items' AS services
+      FROM scoped l ${maskedJoin}
       WHERE ($5::text IS NULL OR l.status=$5) AND ($6::text IS NULL OR l.destination_id=$6)
         AND ($7::text IS NULL OR l.public_reference=$7 OR EXISTS (
           SELECT 1 FROM jsonb_array_elements(
@@ -62,7 +65,9 @@ export function registerManagedLeadRoutes(route:LeadRoute,pool:Pool,key:Buffer,c
             jsonb_build_array(l.preferences->'privateTour')) item
           WHERE item->>'productId'=$15::text OR lower(item->>'productCode')=lower($7)))
         AND ($8::timestamptz IS NULL OR (l.received_at >= $8 AND l.received_at < $9))
-        AND ($10='all' OR ($10='mine' AND l.assignee_id=$1) OR ($10='unassigned' AND l.assignee_id IS NULL))
+        AND ($10='all' OR ($10='mine' AND l.assignee_id=$1) OR ($10='unassigned' AND l.assignee_id IS NULL)
+          OR ($10='overdue' AND l.status<>'CLOSED' AND EXISTS
+            (SELECT FROM superez_leads.chat WHERE lead_id=l.id AND reminder<now())))
         AND ($11::timestamptz IS NULL OR (l.received_at,l.id) ${comparison} ($11,$12::uuid))
         AND ($14::uuid IS NULL OR l.assignee_id=$14)
         AND ($16::text IS NULL OR l.preferences->>'desiredTier'=$16
@@ -71,7 +76,19 @@ export function registerManagedLeadRoutes(route:LeadRoute,pool:Pool,key:Buffer,c
       ORDER BY l.received_at ${direction},l.id ${direction} LIMIT $13`,
     [...actorParams(p),q.status??null,q.destination??null,q.reference??null,start,end,assigned,after?.stamp??null,after?.id??null,size+1,q.assigneeId??null,productId??null,q.tier??null]);
     const last=rows[size-1];
-    return {items:rows.slice(0,size).map(summary),nextCursor:rows.length>size?encodeCursor(key,scope,{stamp:last.received_at,id:last.id}):null};
+    const {rows:[counts]}=await pool.query(scopedCte+`
+      SELECT count(*)::int AS total,count(*) FILTER(WHERE assignee_id IS NULL)::int AS available,
+        count(*) FILTER(WHERE assignee_id=$1)::int AS mine,
+        count(*) FILTER(WHERE status<>'CLOSED' AND c.reminder<now())::int AS late
+      FROM scoped s LEFT JOIN superez_leads.chat c ON c.lead_id=s.id`,actorParams(p));
+    return {counts:[counts.total,counts.available,counts.mine,counts.late],items:rows.slice(0,size).map(l=>{
+      const prices=l.tour?[{amount:l.tour.total,currency:l.tour.currency}]:
+        Array.isArray(l.services)?l.services.map((i:{estimate?:unknown})=>i.estimate):[];
+      const complete=prices.length&&prices.every((v:{amount:number;currency:string})=>
+        v&&Number.isSafeInteger(v.amount)&&v.currency===prices[0].currency&&['KRW','VND'].includes(v.currency));
+      const estimate=complete?prices.reduce((sum:bigint,v:{amount:number})=>sum+BigInt(v.amount),0n).toLocaleString('en-US')+' '+prices[0].currency:'';
+      return {...summary(l),estimate,agent:l.agent||'',tripDate:l.trip_date||'',source:l.source};
+    }),nextCursor:rows.length>size?encodeCursor(key,scope,{stamp:last.received_at,id:last.id}):null};
   });
   route('GET','/leads/:leadId',params,{200:schema.detail},async (r,_reply,p)=>{
     requireLeadPrincipal(p);

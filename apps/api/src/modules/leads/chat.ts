@@ -1,3 +1,5 @@
+import {chatStreams} from './chat-stream.ts';
+import {readCookie} from '../customer/security.ts';
 import {booking,bookings} from './bookings.ts';
 import {quotations} from './quotations.ts';
 import {createHash,randomBytes} from 'node:crypto';
@@ -23,13 +25,13 @@ export function guestHash(r:FastifyRequest,reply?:FastifyReply){
  return createHash('sha256').update(token).digest('hex');
 }
 const body={type:'object',additionalProperties:false,properties:{
- action:{type:'string',enum:['booking','bookings','quotes','DRAFT','SENT','VIEWED','CHANGE_REQUESTED','ACCEPTED','CANCELLED','list','sync','send','file','template','remove','remind']},
- revision:{type:'string',maxLength:36},version:{type:'integer',minimum:1},quote:{type:'object',additionalProperties:true},
+ action:{type:'string',enum:['watch','booking','bookings','quotes','DRAFT','SENT','VIEWED','CHANGE_REQUESTED','ACCEPTED','CANCELLED','list','sync','send','file','template','remove','remind']},
+ owner:{type:'string',maxLength:64},revision:{type:'string',maxLength:36},version:{type:'integer',minimum:1},quote:{type:'object',additionalProperties:true},
  ref:{type:'string',maxLength:60},op:{type:'string',format:'uuid'},kind:{type:'string',enum:['text','image','pdf','kakao','contact']},
  content:{type:'string',maxLength:3000},file:{type:'string',maxLength:1398104},label:{type:'string',maxLength:60},
  before:{type:'string',pattern:'^[0-9]{1,18}$'},seen:{type:'string',pattern:'^[0-9]{1,18}$'},typing:{type:'boolean'}
 },required:['action']};
-type Input={action:string;revision?:string;version?:number;quote?:unknown;ref?:string;op?:string;kind?:string;content?:string;file?:string;label?:string;before?:string;seen?:string;typing?:boolean};
+type Input={action:string;owner?:string;revision?:string;version?:number;quote?:unknown;ref?:string;op?:string;kind?:string;content?:string;file?:string;label?:string;before?:string;seen?:string;typing?:boolean};
 // Specialized intake functions may return a previous receipt. Only link a new
 // conversation inserted by this transaction, never a supplied public reference.
 export async function linkNewInquiry(db:PoolClient,ref:string,customer?:string){
@@ -67,12 +69,20 @@ async function attachment(b:Input){
  }catch{ /* Reject malformed or oversized images. */ }
  return invalid();
 }
-async function conversation(db:PoolClient,id:string,status:string,b:Input,staff?:string,finance=false,enabled=false){
+function recovery(owner:string,ref:string){
+ const key=createHash('sha256').update(JSON.stringify(['chat-outbox',owner,ref])).digest('hex');
+ return {key,tag:createHash('sha256').update(key).digest('hex')};
+}
+async function conversation(db:PoolClient,id:string,status:string,b:Input,owner:string,staff?:string,finance=false,enabled=false){
  const mine=staff?'staff':'customer',other=staff?'customer':'staff';
  const text=b.content?.trim()||'';
  if(text.includes('\0'))invalid();
  const {rows:[chat]}=await db.query('SELECT * FROM superez_leads.chat WHERE lead_id=$1 FOR UPDATE',[id]);
  if(!chat)return denied();
+ const session=recovery(owner,id);
+ if(b.owner&&b.owner!==session.tag)throw new ApiError(401,'SESSION_CHANGED');
+ const changed=()=>db.query("SELECT pg_notify('sez_chat',$1)",[id]);
+ if(['SENT','VIEWED','CHANGE_REQUESTED','ACCEPTED','CANCELLED','template','remove','remind'].includes(b.action)||b.action==='booking'&&b.quote)await changed();
  if(b.action==='booking'){
   if(!enabled)return denied();
   limit((staff||id)+':booking:'+id,100);
@@ -110,22 +120,28 @@ async function conversation(db:PoolClient,id:string,status:string,b:Input,staff?
   await db.query('DELETE FROM superez_leads.chat_templates WHERE staff=$1 AND label=$2',[staff,b.label]);
  }else if(b.action!=='sync')invalid();
  if((b.seen&&BigInt(b.seen)>BigInt(chat[mine+'_seen']))||b.typing||b.action==='send'){
+  await changed();
   await db.query(`UPDATE superez_leads.chat SET ${mine}_seen=greatest(${mine}_seen, (SELECT id FROM superez_leads.chat_messages WHERE lead_id=$1 AND id=$2 AND ($4 OR kind<>'contact'))),
    ${mine}_typing=CASE WHEN $3 THEN now()+interval '3 seconds' END WHERE lead_id=$1`,[id,b.seen,b.typing===true,!!staff]);
  }
  const messages=await db.query(`SELECT id,staff IS NOT NULL AS admin,sent,kind,content FROM superez_leads.chat_messages WHERE lead_id=$1 AND ($2 OR kind<>'contact') AND ($3::bigint IS NULL OR id<$3) ORDER BY id DESC LIMIT 40`,[id,!!staff,b.before]);
- return {messages:messages.rows.reverse(),status,agent:(await db.query('SELECT superez_leads.chat_agent($1) AS name',[id])).rows[0].name,
+ return {...(b.action==='sync'?{recovery:session}:{}),messages:messages.rows.reverse(),status,agent:(await db.query('SELECT superez_leads.chat_agent($1) AS name',[id])).rows[0].name,
  typing:chat[other+'_typing']>new Date(),seen:chat[other+'_seen'],
  ...(staff?{reminder:chat.reminder,templates:(await db.query('SELECT label,content FROM superez_leads.chat_templates WHERE staff=$1 ORDER BY label',[staff])).rows}:{})};
 }
 
 export function registerChat(app:FastifyInstance,pool:Pool,accounts:Pool,enabled=false){
+ const watch=chatStreams(app,pool);
  app.post('/api/v1/customer/chat',{bodyLimit:1450000,config:{rateLimit:{max:480,timeWindow:60000}},schema:{body}},async(r,reply)=>{
   reply.header('cache-control','private, no-store');
   requireBrowserOrigin(r,customerOrigin(r));
   const customer=await customerIdForLead(accounts,r);
   const guest=guestHash(r),b=r.body as Input;
   const ids=customer?(await accounts.query('SELECT lead_id FROM superez_customer.consultations WHERE customer_id=$1',[customer])).rows.map(x=>x.lead_id):[];
+  if(b.action==='watch'){
+   const rows=await pool.query('SELECT lead_id AS id FROM superez_leads.chat WHERE (guest_hash=$1 AND expires_at>now()) OR lead_id=ANY($2::uuid[])',[guest,ids]);
+   return watch(reply,rows.rows);
+  }
   return transaction(pool,async db=>{
    const rows=await db.query(`SELECT l.id,l.public_reference AS ref,l.status,l.destination_id AS destination,
     (SELECT count(*)::integer FROM superez_leads.chat_messages m WHERE m.lead_id=l.id AND m.staff IS NOT NULL AND m.kind<>'contact' AND m.id>c.customer_seen) AS unread
@@ -135,7 +151,7 @@ export function registerChat(app:FastifyInstance,pool:Pool,accounts:Pool,enabled
    if(b.action==='bookings'&&enabled)return bookings(db,rows.rows,false);
    if(b.action==='list')return {items:rows.rows.map(({ref,destination,status,unread})=>({ref,destination,status,unread}))};
    const lead=rows.rows[0];if(!lead)return denied();
-   const response=await conversation(db,lead.id,lead.status,b,undefined,false,enabled);
+   const response=await conversation(db,lead.id,lead.status,b,customer?readCookie(r)!:guest!,undefined,false,enabled);
    if('detail' in response&&response.detail&&!response.detail.booking){
     response.detail.defaults=(await db.query('SELECT * FROM superez_leads.booking_party($1,$2,$3)',[lead.id,guest,customer])).rows[0];
    }
@@ -143,8 +159,14 @@ export function registerChat(app:FastifyInstance,pool:Pool,accounts:Pool,enabled
   });
  });
 }
-export function registerStaffChat(route:LeadRoute,pool:Pool,enabled=false){
+export function registerStaffChat(app:FastifyInstance,route:LeadRoute,pool:Pool,enabled=false){
  const response={200:{type:'object',additionalProperties:true}};
+ const watch=chatStreams(app,pool);
+ route('GET','/chat/stream',{}, {},async(_r,reply,p)=>{
+  requireLeadPrincipal(p);limit(p.id,480);
+  const rows=await pool.query(scopedCte+' SELECT id FROM scoped',actorParams(p));
+  return watch(reply,rows.rows);
+ });
  route('POST','/chat',{body},response,async(r,reply,p)=>{
   reply.header('cache-control','private, no-store');
   requireLeadPrincipal(p);limit(p.id,480);
@@ -163,7 +185,7 @@ export function registerStaffChat(route:LeadRoute,pool:Pool,enabled=false){
    }
    if(!b.ref||!/^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.test(b.ref))return denied();
    const lead=await lockedLead(db,p,b.ref,'chat');
-   return conversation(db,b.ref,lead.status,b,p.id,p.role==='ADMIN',enabled);
+   return conversation(db,b.ref,lead.status,b,p.sessionDigest,p.id,p.role==='ADMIN',enabled);
   });
  });
 }

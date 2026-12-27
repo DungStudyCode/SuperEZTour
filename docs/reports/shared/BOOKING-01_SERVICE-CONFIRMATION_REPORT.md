@@ -1,5 +1,42 @@
 # BOOKING-01 · Quản lý đặt dịch vụ
 
+## CONSULTATION-04 · Kiểm tra bổ sung từ 70d51dda
+
+### Kết quả mới
+
+- Đã mở 6 demo trong Downloads bằng Chrome, gồm SuperEZ-Admin-CRM/SuperEZ-Admin-CRM.html. CRM dùng lại khung Admin, bổ sung bốn thẻ theo phạm vi được cấp, lọc quá hẹn, tách tab hội thoại và bổ sung thông tin chuyến đi, nguồn, giá tạm tính. Chrome KO và VI kiểm tra 1920, 1366, 768, 390px không tràn ngang. Chuyển bốn thẻ trả số dòng đúng với dữ liệu thử và mở được hộp thư. Ảnh trước crm-before-*.jpg, sau crm4-*.jpg và tham chiếu demo-final-*.jpg ở Downloads/BOOKING-01. CRM vẫn hiển thị thông tin đã che, chưa đối chiếu mọi trạng thái của drawer với demo.
+- Chat Customer và Admin nhận tín hiệu SSE từ PostgreSQL LISTEN/NOTIFY. Server chỉ phát tín hiệu thay đổi, dữ liệu vẫn qua API kiểm quyền. Đo Chrome 3444 khi ép gián đoạn stream, phía khách vẫn nhận tin qua dự phòng. Sau khi SSE nối lại, 0 lần đồng bộ dư trong 4,3 giây. Stream có thời hạn 60 giây, trình duyệt đăng ký lại sau khi đóng.
+- Tin chưa gửi được mã hóa AES-GCM trong IndexedDB. Khóa phụ thuộc phiên và hội thoại, chỉ trả sau khi kiểm quyền. Bản ghi hết hạn sau 24 giờ và được dọn khi khôi phục. Chrome xác minh đóng tab offline và mở lại đúng hội thoại, tải lại cùng hai tab, 2 lượt gửi chỉ có 2 dòng DB. Khi xóa cookie, ô gửi bị khóa và không có dòng mới. Khi chuyển A → B, hàng đợi A không gửi và DB vẫn 0. Khôi phục đúng phiên A ghi 1 tin, hàng đợi về 0. Chưa kiểm tra đầy dung lượng IndexedDB. Nếu trình duyệt chặn lưu trữ, không bảo đảm khôi phục sau đóng tab. Phiên mới không giải mã được tin của phiên cũ.
+- Tài chính qua UI Chrome và API cô lập. Từ chối báo chuyển sai, nhận lại, thu thiếu 1.000 KRW, khóa xác nhận, giao dịch trùng 409, thu vượt 422, hủy khi còn tiền 409. Khách yêu cầu hủy, Admin đảo bút toán, số dư đã thu về 0 và hủy thành công. RLS thấy 0/10 sự kiện khi thiếu/có scope. Xem booking-finance4.json và finance4.json. Thêm regression cho báo chuyển chờ xử lý lúc quá hạn, quyền thu tiền và đảo từng khoản sau xuất phiếu. 17/17 kiểm thử đạt. Typecheck Admin/API không báo lỗi và build test hai ứng dụng đạt. Vite vẫn cảnh báo kích thước chunk.
+
+### Hiệu năng QA
+
+Chrome Customer và Admin, đo 10 giây chờ sau khi mở hội thoại. CPU là thời gian tiến trình Node chia thời gian thực, RSS là ảnh chụp tiến trình gồm cả công cụ kiểm thử. Mỗi lượt gửi 6 tin hai chiều. p95 theo thứ hạng gần nhất bằng giá trị lớn nhất ở mẫu nhỏ này.
+
+| Chỉ số | Trước | Sau |
+|---|---:|---:|
+| Request API mỗi giây khi chờ | 5,30 | 0 |
+| CPU theo một lõi | 7,04% | 2,98% |
+| RSS MiB | 217,18 | 233,27 |
+| Trung vị gửi tới hiển thị | 872,5 ms | 252,5 ms |
+| p95 | 908 ms | 271 ms |
+
+Nguồn crm-before.json và crm-final.json. RSS tăng 16,09 MiB. Chưa đủ dữ liệu để kết luận xu hướng bộ nhớ dài hạn.
+
+### Tải và tình trạng phát hành
+
+Mạng Docker nội bộ, Nginx → Fastify với role superez_consultation_runtime → PostgreSQL 17 và worker riêng dùng superez_admin_leads. Áp dụng schema cùng script cấp quyền. Tạo sẵn hội thoại tổng hợp, mỗi phiên HTTP độc lập đăng ký SSE, gửi một tin và đọc lại khi nhận sự kiện. RPS gồm cả thời gian chờ. Đỉnh kết nối tính cả truy vấn đo.
+
+| Phiên | Đọc lại đúng | Lỗi | p95 | Tối đa | RPS | Kết nối DB |
+|---:|---:|---:|---:|---:|---:|---:|
+| 10 | 10 | 0 | 118 ms | 118 ms | 4,8 | 13 |
+| 30 | 30 | 0 | 256 ms | 260 ms | 14,1 | 15 |
+| 50 | 50 | 0 | 393 ms | 395 ms | 23,0 | 17 |
+
+90 mã thao tác riêng trên 90 Lead, 90 outbox DELIVERED, 90 thông báo CHAT. Sau tải còn 3 kết nối gồm truy vấn đo. API 81,35 MiB, worker 32,61 MiB, PostgreSQL 99,02 MiB, Nginx 13,48 MiB sau tải. Đã dừng container, xóa mạng, cụm tmpfs, build tạm, media thử và dừng 3444/4437/55437.
+
+**Production readiness chưa xác nhận.** Docker chạy mã nguồn chế độ test với dependency gắn chỉ đọc và HTTP nội bộ. Chưa thử artifact phát hành, TLS đích, tải kéo dài hoặc 50 phiên Chrome thao tác toàn bộ hành trình. Trước phát hành cần kiểm tra proxy không buffer SSE, giới hạn kết nối, grants đích, backup/restore, worker và quan sát tài nguyên dài hạn. Không bật nghiệp vụ thật.
+
 ## CONSULTATION-E2E-FINAL · 27/12/2026 · PARTIALLY_VERIFIED
 
 Nền 1816ba9. Hai phiên Chrome độc lập, nginx https://localhost:3444, Fastify 4437, PostgreSQL 55437. Đã dừng QA. Đường dẫn đã kiểm tra gồm /consultation, /marketplace/products/:slug, /my-trip, /consultation/chat, /admin/notifications, /admin/leads/:id và /admin/bookings. Bằng chứng nằm ở Downloads/BOOKING-01.
@@ -26,12 +63,12 @@ Tài khoản thử được chuẩn bị bằng HTTP. Form tư vấn, Chat, báo
 ### Lỗi và kiểm tra lại
 
 - CONSULTATION-01/02 và 05. Lead của Daily Tour và Honeymoon có thể mang mã lưu trữ experiences. Lead Tour riêng và Lưu trú có cấu trúc khác My Trip. Chuẩn hóa loại khi tạo dòng báo giá từ CRM và dùng marketCategory khi chọn Catalog. Bốn lần chạy lại tới COMPLETE ghi nhận private-tours, daily-tours, honeymoon và accommodation trong booking-verified-guest-vi-{0,1,2,6}.json. Không sửa snapshot đã phát hành.
-- CONSULTATION-03/03A. Trước đây khi gateway lỗi mà trình duyệt vẫn online, Chat đợi thao tác thủ công. Đã bổ sung tối đa 3 lần thử sau đồng bộ thành công, giữ nguyên mã thao tác và cảnh báo khi tải lại lúc đang gửi. Chrome ngắt một request, thử offline, reconnect, hai tab, reload, gửi PNG và PDF. retry-final.json ghi đúng 2 tin văn bản và mỗi tệp 1 lần. Xem final-retry.jpg và final-retry-admin.jpg. Hàng đợi chỉ ở bộ nhớ, đóng cưỡng bức vẫn có thể mất tin chưa gửi.
-- CONSULTATION-04. Thử trực tiếp chức năng realtime hiện hữu và mở Lead từ Notification, xem final-notif.jpg. 24 lần đo từ bấm gửi đến khi phía kia thấy tin có trung vị 870,5 ms, p95 893 ms, cao nhất 894 ms. Chưa tìm thấy đặc tả hoặc hồ sơ nghiệm thu 04 riêng. Chưa đo tải đồng thời cao.
+- CONSULTATION-03/03A. Trước đây khi gateway lỗi mà trình duyệt vẫn online, Chat đợi thao tác thủ công. Đã bổ sung tối đa 3 lần thử sau đồng bộ thành công, giữ nguyên mã thao tác và cảnh báo khi tải lại lúc đang gửi. Chrome ngắt một request, thử offline, reconnect, hai tab, reload, gửi PNG và PDF. retry-final.json ghi đúng 2 tin văn bản và mỗi tệp 1 lần. Xem final-retry.jpg và final-retry-admin.jpg. Hàng đợi tại mốc này chỉ ở bộ nhớ, đã được thay thế ở lượt 04.
+- CONSULTATION-04. Thử trực tiếp chức năng realtime hiện hữu và mở Lead từ Notification, xem final-notif.jpg. 24 lần đo từ bấm gửi đến khi phía kia thấy tin có trung vị 870,5 ms, p95 893 ms, cao nhất 894 ms. Xem kết quả 04 mới ở đầu báo cáo.
 - CONSULTATION-05 và BOOKING-01. Chuyển Tour riêng hết chỗ sang REQUOTE, tìm và thay bằng Golf từ Catalog thật của môi trường thử. V1/V2 giữ UUID ban đầu, V3 có UUID Golf mới và khách chấp nhận. Xem booking-replacement.json và bk-replacement-replacement.jpg.
 - BOOKING-01A. Chạy lại 105 dòng tổng hợp, 5 thẻ, 6 tab, lọc, 6 khóa sắp xếp hai chiều, chọn theo trang và chéo trang, phân công 2 Lead và CSV 105/15/2 dòng. DB còn 70 chưa phân công vì hai Lead đã có người phụ trách. Phân trang phía trình duyệt.
 - Security. Script cấp quyền cho role tạo sau migration thiếu quyền 052/053. Đã cập nhật hai script grants và thêm rollback 051 chặn sai thứ tự, dữ liệu Chat và outbox. Cụm riêng 55439 đã chạy 050 → 051 → 052 → 053, rollback ngược khi rỗng, áp dụng lại và chạy lặp. Kiểm tra SET ROLE và quyền của 4 role. Customer không có SELECT trên booking_internal, quotation_internal. Chưa chạy trọn ma trận Chrome với cấu hình role riêng của môi trường triển khai.
-- Build test hai giao diện, typecheck Admin/API, 15/15 kiểm thử liên quan đạt. Vite còn cảnh báo chunk lớn. So sánh Chrome với 5 demo có sẵn, ảnh demo-final-*.jpg. Thiếu SuperEZ-Admin-CRM.html nên chưa đối chiếu được riêng màn CRM. Chưa xác nhận đồng nhất mọi trạng thái giao diện.
+- Build test hai giao diện, typecheck Admin/API, 15/15 kiểm thử liên quan đạt. Vite còn cảnh báo chunk lớn. So sánh Chrome với 5 demo có sẵn, ảnh demo-final-*.jpg. Đã đối chiếu bổ sung demo CRM ở lượt 04. Chưa xác nhận đồng nhất mọi trạng thái giao diện.
 
 ### Bằng chứng hồi quy được đọc lại
 
@@ -39,9 +76,9 @@ Trong Downloads, CONSULTATION-03/edges.json, files.json và roles.json ghi nhậ
 
 ### Trước khi phát hành
 
-- [ ] Bổ sung demo Admin CRM và đối chiếu phạm vi 04 với Owner. Xác nhận lại trạng thái lỗi, loading, empty và quyền trong môi trường tương đương đích.
+- [ ] Xác nhận lại trạng thái lỗi, loading, empty và quyền trong môi trường tương đương đích.
 - [ ] Xác minh backup, restore, pool riêng, grants và RLS. Chạy 051 sau 050, tiếp theo 052 và 053. Khi đã có dữ liệu, bảo toàn lịch sử và dùng quy trình khôi phục đã duyệt.
-- [ ] Kiểm tra worker chạy nền, SSE, độ trễ và tài nguyên khi nhiều phiên hoạt động. Giữ Live Intake, Live Booking, Payment tắt cho tới khi được duyệt riêng. Không triển khai trong lượt này.
+- [ ] Kiểm tra worker chạy nền và SSE khi chịu tải kéo dài ở staging. Giữ Live Intake, Live Booking, Payment tắt cho tới khi được duyệt riêng. Không triển khai trong lượt này.
 
 ## BOOKING-01 · Bằng chứng trước lượt tổng hợp
 

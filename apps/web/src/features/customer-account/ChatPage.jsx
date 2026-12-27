@@ -1,3 +1,4 @@
+import {subscribeChat} from '../../../../../packages/ui/chatStream';
 import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MessageCircle, Minus, X } from 'lucide-react';
@@ -58,7 +59,7 @@ export function ChatProvider({ children }) {
       badge(0);
     }
     previous.current = identity;
-    let active = true, timer;
+    let active = true;
     async function refresh() {
       if (!document.hidden && (thread !== null || document.querySelector('.header-messages'))) {
         try {
@@ -69,10 +70,10 @@ export function ChatProvider({ children }) {
           if (error.status === 404) return;
         }
       }
-      if (active) timer = window.setTimeout(refresh, thread === null ? 6500 : 1800);
+
     }
-    void refresh();
-    return () => { active = false; clearTimeout(timer); };
+    const off = subscribeChat(false, refresh,thread||"");
+    return () => { active = false; off(); };
   }, [identity, thread, visible]);
   useEffect(() => {
     const el = dialog.current;

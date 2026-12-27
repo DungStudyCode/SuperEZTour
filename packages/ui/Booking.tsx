@@ -1,3 +1,4 @@
+import {subscribeChat} from './chatStream';
 import {useEffect,useRef,useState,type ReactNode,type FormEvent} from 'react';
 import {Printer,CheckCircle2,Clock3,MessageCircle} from 'lucide-react';
 import type {Detail,BookingRow} from '../contracts/booking.d.ts';
@@ -33,7 +34,7 @@ export function BookingPanel({call,admin,ko,quote,version,back,chat,refresh}:{ca
     if(live&&seq===stamp&&!pending.current)set(prev=>prev?.revision===r.detail?.revision?prev:r.detail);
    }catch{if(live){fail(true);set(undefined)}}
   }
-  void read();const timer=setInterval(read,3500);return()=>{live=false;clearInterval(timer)};
+  const off=subscribeChat(admin,read);return()=>{live=false;off()};
  },[version]);
  const b=data?.booking,unit=b?.currency||currency,fmt=(n:number)=>money(n,unit);
  const write=async(command:string,values:Record<string,unknown>={})=>{
@@ -155,7 +156,7 @@ export function BookingList({call,ko,open,manage,dashboard}:{dashboard?:(rows:Bo
  const t=(k:string,v:string)=>ko?k:v;
  useEffect(()=>{let live=true;async function load(){
  try{const r=await call({action:'bookings'});if(!r.bookings)throw Error();if(live){set(r.bookings);fail(false)}}catch{if(live){set(undefined);fail(true)}}}
- void load();const id=setInterval(load,10000);return()=>{live=false;clearInterval(id)}},[call]);
+ const off=subscribeChat(false,load);return()=>{live=false;off()}},[call]);
  const control=(key:string)=>({value:filters[key]||'',onChange:(e:{target:{value:string}})=>{update({...filters,[key]:e.target.value});go(0)}});
  if(!items)return <p role="status">{error?t('불러오지 못했습니다','Không tải được đơn'):'…'}</p>;
  const rows=items.filter(r=>(!filters.search||[r.code,r.name,r.lead,r.title,'V'+r.version].join(' ').toLowerCase().includes(filters.search.toLowerCase()))

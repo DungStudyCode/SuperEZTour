@@ -1,3 +1,5 @@
+import {subscribeChat} from './chatStream';
+import {enqueue,restore,removePending,type Recovery} from './chatOutbox';
 import {useState,useEffect,useRef} from 'react';
 import {ArrowUp,Paperclip,MessageCircle,ChevronLeft,Copy} from 'lucide-react';
 import './Chat.css';
@@ -8,7 +10,7 @@ import {Quotation,QuoteCard,type Ledger,type Seed} from './Quotation';
 type Call=(body:Record<string,unknown>)=>Promise<ChatResult>;
 type Row={id:string;ref:string;unread:number;status:string;destination?:string;reminder?:string};
 type Message={id:string;kind:string;content:string;sent:string;admin:boolean};
-export type ChatResult={detail?:Detail;bookings?:BookingRow[];quotations?:Ledger;destination?:string;messages?:Message[];items?:Row[];file?:string;agent?:string;status?:string;seen?:string;typing?:boolean;templates?:{label:string;content:string}[];reminder?:string};
+export type ChatResult={recovery?:Recovery;detail?:Detail;bookings?:BookingRow[];quotations?:Ledger;destination?:string;messages?:Message[];items?:Row[];file?:string;agent?:string;status?:string;seen?:string;typing?:boolean;templates?:{label:string;content:string}[];reminder?:string};
 type Props={seed?:Seed;customerName?:string;replyKo?:boolean;active?:boolean;destination?:(id:string)=>string;call:Call;admin?:boolean;ko?:boolean};
 const labels=(ko?:boolean)=>(kr:string,vi:string)=>ko?kr:vi;
 export async function customerChat(body:Record<string,unknown>):Promise<ChatResult>{
@@ -24,7 +26,7 @@ export function Inbox({call,admin,ko,open,destination}:{open:(id:string)=>void}&
  const [items,set]=useState<Row[]>([]),[query,search]=useState(''),[only,filter]=useState(false),[error,fail]=useState(false);
  const t=labels(ko);
  useEffect(()=>{
-  let active=true,timer:number;
+  let active=true;
   async function list(){
    try{if(!document.hidden){const r=await call({action:'list'});if(active){set(r.items||[]);load(false);fail(false)}}}
    catch(e){
@@ -33,9 +35,9 @@ export function Inbox({call,admin,ko,open,destination}:{open:(id:string)=>void}&
      if(!admin&&(e as {status?:number}).status===404){setUnavailable(true);return}
     }
    }
-   if(active)timer=window.setTimeout(list,2500);
+
   }
-  void list();return()=>{active=false;clearTimeout(timer)};
+  const off=subscribeChat(!!admin,list);return()=>{active=false;off()};
  },[call,admin]);
  const states:Record<string,string>={NEW:t('신규','Mới'),CONTACTED:t('연락 완료','Đã liên hệ'),CONSULTING:t('상담 중','Đang tư vấn'),QUOTED:t('견적','Đã báo giá'),CONFIRMED:t('확정','Đã xác nhận'),CLOSED:t('종료','Đã đóng')};
  const rows=items.filter(x=>(!state||state===x.status)&&(!only||x.unread)&&x.ref.includes(query.toUpperCase()));
@@ -77,6 +79,8 @@ export function Chat({seed,call,destination,customerName,active:visible=true,adm
  const [error,fail]=useState(''),[busy,wait]=useState(false),[lang,switchLang]=useState(replyKo),[mode,choose]=useState('text'),[more,page]=useState(false);
  const [file,attach]=useState<File>(),[tools,toggle]=useState(false);
  const feed=useRef<HTMLDivElement>(null),seen=useRef('0'),typing=useRef(0),seq=useRef(0),retry=useRef<Record<string,unknown>|null>(null);
+ const identity=useRef<Recovery|null>(null),recovering=useRef(false);
+ const signal=useRef<()=>void>(()=>{}),attemptTimer=useRef<number>(0);
  const nextRetry=useRef(0),attempts=useRef(0);
  const pending=useRef(false),last=useRef(''),fileInput=useRef<HTMLInputElement>(null);
  const request=(args:Record<string,unknown>)=>call({ref:reference,...args});
@@ -94,6 +98,20 @@ export function Chat({seed,call,destination,customerName,active:visible=true,adm
   show(old=>Array.from(new Map([...old,...rows].map(x=>[x.id,x])).values()).sort((a,b)=>Number(a.id)-Number(b.id)));
   requestAnimationFrame(()=>{if(box){if(older)box.scrollTop+=box.scrollHeight-height;else if(atEnd)box.scrollTop=box.scrollHeight}});
  }
+ async function resume(){
+  const owner=identity.current;
+  if(!owner||pending.current||retry.current||recovering.current)return;
+  recovering.current=true;
+  try{
+   const saved=await restore(owner);
+   if(saved&&identity.current===owner&&!pending.current&&!retry.current){
+    retry.current=saved;
+    attempts.current=0;
+    void send();
+   }
+  }catch{/* Private browsing may disable IndexedDB. */}
+  finally{recovering.current=false}
+ }
  async function send(){
   if(pending.current)return;
   pending.current=true;wait(true);
@@ -107,49 +125,68 @@ export function Chat({seed,call,destination,customerName,active:visible=true,adm
      payload.file=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.readAsDataURL(file)});
     }
     attempts.current=0;
+    const owner=identity.current;
+    if(!owner)throw Error();
+    payload.owner=owner.tag;
+    await enqueue(owner,payload).catch(()=>undefined);
     retry.current=payload;
    }
    nextRetry.current=0;
    const result=await request(retry.current);
+   void removePending(String(retry.current.op)).catch(()=>undefined).then(resume);
    seq.current++;apply(result);fail('');retry.current=null;attach(undefined);edit('');choose('text');typing.current=0;
   }catch(e){
    const code=(e as {status?:number}).status;
-   if(code&&code>=400&&code<500&&code!==429){retry.current=null;fail(t('내용 또는 파일을 확인해 주세요.','Kiểm tra nội dung, tệp và quyền gửi.'))}
+   if(code&&code>=400&&code<500&&code!==429){if(retry.current)void removePending(String(retry.current.op)).catch(()=>undefined);retry.current=null;fail(t('내용 또는 파일을 확인해 주세요.','Kiểm tra nội dung, tệp và quyền gửi.'))}
    else{
     // A gateway outage need not change navigator.onLine. Retry the same op
     // only after a successful sync, with a bounded backoff.
     if(retry.current&&code!==429&&attempts.current<3)
      nextRetry.current=Date.now()+2000*2**attempts.current++;
+    if(nextRetry.current)attemptTimer.current=window.setTimeout(()=>signal.current(),Math.max(0,nextRetry.current-Date.now()));
     fail(offline);
    }
   }finally{pending.current=false;wait(false)}
  }
  useEffect(()=>{
-  let active=true,timer:number;
+  let active=true,timer=0,typed=0;
   async function sync(){
    if(visible&&(!document.hidden||!admin)){
     const current=++seq.current;
     const box=feed.current;
     if(!document.hidden&&box&&box.scrollHeight-box.clientHeight-box.scrollTop<50&&last.current&&box.getBoundingClientRect().top<innerHeight&&box.getBoundingClientRect().bottom>0)seen.current=last.current;
     try{
-     const r=await call({ref:reference,action:'sync',seen:seen.current,typing:typing.current>Date.now()});
-     if(active&&current===seq.current){apply(r);if(!retry.current)fail(x=>x===offline?'':x);
+     const typingNow=typing.current>Date.now()&&Date.now()-typed>1200;
+     if(typingNow)typed=Date.now();
+     const r=await call({ref:reference,action:'sync',seen:seen.current,typing:typingNow});
+     if(active&&current===seq.current){
+      if(r.recovery&&identity.current?.tag!==r.recovery.tag){
+       if(identity.current){seen.current="0";retry.current=null;edit('');attach(undefined);show([]);last.current='';openQuote(undefined)}
+       identity.current=r.recovery;
+       void resume();
+      }
+      const previous=last.current;
+      apply(r);
+      if(previous!==last.current&&!document.hidden)window.setTimeout(()=>{if(active)signal.current()},120);
+      clearTimeout(timer);
+      if(r.typing)timer=window.setTimeout(()=>set(old=>({...old,typing:false})),3100);if(!retry.current)fail(x=>x===offline?'':x);
       else if(nextRetry.current&&Date.now()>=nextRetry.current)void send()}
     }catch(e){
-     if(active){if([401,403,404].includes(Number((e as {status?:number}).status))){openQuote(undefined);show([]);set({});last.current='';retry.current=null;edit('');attach(undefined);fail(t('접근 권한이 없습니다','Không có quyền truy cập'));return}fail(offline)}
+     if(active){if([401,403,404].includes(Number((e as {status?:number}).status))){identity.current=null;openQuote(undefined);show([]);set({});last.current='';retry.current=null;edit('');attach(undefined);fail(t('접근 권한이 없습니다','Không có quyền truy cập'));return}fail(offline)}
     }
    }
-   if(active)timer=window.setTimeout(sync,document.hidden?4000:420);
+
   }
-  const online=()=>{if(retry.current)void send()};
+  signal.current=()=>{if(active)void sync()};
+  const online=()=>{if(retry.current)nextRetry.current=Date.now();signal.current()};
   const warn=(event:BeforeUnloadEvent)=>{
    if(!pending.current&&!retry.current)return;
    event.preventDefault();
    event.returnValue=true;
   };
   window.addEventListener('beforeunload',warn);
-  window.addEventListener('online',online);void sync();
-  return()=>{active=false;clearTimeout(timer);window.removeEventListener('beforeunload',warn);window.removeEventListener('online',online)};
+  window.addEventListener('online',online);const off=subscribeChat(admin,sync,reference);
+  return()=>{active=false;off();clearTimeout(attemptTimer.current);clearTimeout(timer);window.removeEventListener('beforeunload',warn);window.removeEventListener('online',online)};
  },[reference,call,visible]);
  async function action(args:Record<string,unknown>){
   try{
@@ -161,7 +198,7 @@ export function Chat({seed,call,destination,customerName,active:visible=true,adm
    }else apply(r,!!args.before);
   }catch{fail(offline)}
  }
- const locked=busy||!!retry.current;
+ const locked=busy||!!retry.current||!identity.current;
  useEffect(()=>{
   if(admin)return;
   const original=document.title;
@@ -177,7 +214,10 @@ export function Chat({seed,call,destination,customerName,active:visible=true,adm
  {quote!==undefined&&<Quotation stamp={messages.filter(x=>x.kind==='quotation'&&x.admin!==admin).at(-1)?.id} host={admin?feed.current?.closest('[role="dialog"]'):null} seed={seed} direct={direct} initial={quote} request={request} admin={admin} ko={ko} close={()=>{directBooking(false);openQuote(undefined)}}/>}
  <button className="kakao"  disabled={locked} onClick={()=>{choose(admin?'contact':'kakao');attach(undefined);edit('')}}>KakaoTalk</button></header>
  {!admin&&<div className="sez-ref">{data.destination&&<strong>{destination?.(data.destination)} · </strong>}{reference}</div>}
- <div ref={feed} className="sez-feed" role="log">
+ <div ref={feed} className="sez-feed" role="log" onScroll={e=>{
+  const box=e.currentTarget;
+  if(last.current&&last.current!==seen.current&&box.scrollHeight-box.scrollTop-box.clientHeight<50)signal.current();
+ }}>
  {more&&<button onClick={()=>action({action:'sync',before:messages[0]?.id})}>{t('이전 메시지','Tin trước')}</button>}
  {messages.map(x=><article key={x.id} className={x.kind==='contact'?'internal':x.admin===admin?'out':''}>
  <small>{x.kind==='contact'?t('카카오톡 · 내부 기록','KakaoTalk · Nội bộ'):x.admin?t('상담사','Nhân viên'):t('고객','Khách hàng')}</small>
@@ -202,8 +242,8 @@ export function Chat({seed,call,destination,customerName,active:visible=true,adm
  <footer>
  <input hidden ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,application/pdf" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f&&f.size>1048576)fail(t('최대 1 MB','Tối đa 1 MB'));else attach(f)}}/>
  <button disabled={locked||mode!=='text'||!!draft} aria-label={t('첨부','Đính kèm')} onClick={()=>fileInput.current?.click()}><Paperclip size={18}/></button>
- <textarea disabled={locked||!!file} maxLength={3000} placeholder={mode==='kakao'?'KakaoTalk ID':t('메시지를 입력하세요','Nhập tin nhắn')} value={draft} onChange={e=>{edit(e.target.value);typing.current=mode==='contact'?0:Date.now()+2000}} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send()}}}/>
- <button className="sez-send" aria-label={t('보내기','Gửi')} disabled={busy||(!draft.trim()&&!file)} onClick={()=>void send()}>{busy?'…':retry.current?'↻':<ArrowUp size={18}/>}</button>
+ <textarea disabled={locked||!!file} maxLength={3000} placeholder={mode==='kakao'?'KakaoTalk ID':t('메시지를 입력하세요','Nhập tin nhắn')} value={draft} onChange={e=>{edit(e.target.value);if(mode!=='contact'&&typing.current<Date.now()){typing.current=Date.now()+1400;signal.current()}}} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send()}}}/>
+ <button className="sez-send" aria-label={t('보내기','Gửi')} disabled={busy||!identity.current||(!retry.current&&!draft.trim()&&!file)} onClick={()=>void send()}>{busy?'…':retry.current?'↻':<ArrowUp size={18}/>}</button>
  </footer></>}
  </section>
 }

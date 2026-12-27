@@ -1,6 +1,8 @@
 # Active Tasks
 
-WEB_AGENT · CONSULTATION-E2E-FINAL · PARTIALLY_VERIFIED · SHARED · 12 luồng Chrome đến COMPLETE. Còn demo Admin CRM, phạm vi 04 và xác minh runtime đích.
+WEB_AGENT · CONSULTATION-04 · PARTIALLY_VERIFIED · SSE, khôi phục, CRM, 90 phiên HTTP theo 3 đợt. Chưa xác minh bản đóng gói và tải dài hạn.
+
+WEB_AGENT · CONSULTATION-E2E-FINAL · PARTIALLY_VERIFIED · SHARED · 12 luồng Chrome đến COMPLETE. Đã kiểm tra demo CRM và 04. Còn xác minh runtime đích.
 
 WEB_AGENT · BOOKING-01 · PARTIALLY_VERIFIED · SHARED · 105 đơn QA, phân công, CSV, đối soát, hủy, hết hạn và kết thúc chuyến đã kiểm tra. Đã kiểm tra thông báo và thay dịch vụ Catalog trong CONSULTATION-E2E-FINAL.
 
