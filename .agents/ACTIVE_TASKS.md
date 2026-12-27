@@ -1,5 +1,7 @@
 # Active Tasks
 
+WEB_AGENT · CONSULTATION-03A · END_TO_END_VERIFIED (isolated UI) · SHARED · Customer Header, account, receipt, CRM, packages/ui Chat, AGENTS.md UI standards, isolated QA.
+
 WEB_AGENT · CONSULTATION-03 · PARTIALLY_VERIFIED · SHARED · lead chat, Customer/Admin UI, API, migration 051, isolated tests.
 
 WEB_AGENT · CONSULTATION-02 · PARTIALLY_VERIFIED · HYBRID · consultation modal, My Trip adapter, lead contracts/API, CRM, notification refresh and isolated QA. No canonical writes.

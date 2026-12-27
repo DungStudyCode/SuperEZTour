@@ -1,7 +1,8 @@
+import {useLocale} from '../../app/locale';
 import {createContext,useContext,useEffect,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
-import {Bell,ClipboardPlus,UserPlus,UserMinus,RefreshCw,Lock,LockOpen} from 'lucide-react';
+import {MessageCircle,AlarmClock,Bell,ClipboardPlus,UserPlus,UserMinus,RefreshCw,Lock,LockOpen} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import {useSession} from '../../app/session';
 import styles from './notifications.module.css';
@@ -12,17 +13,27 @@ const labels={
  UNASSIGNED:['Đã thu hồi phân công','Bạn không còn phụ trách Lead này.',UserMinus],
  STATUS:['Trạng thái đã đổi','Một Lead đã chuyển trạng thái.',RefreshCw],
  CLOSED:['Lead đã đóng','Một Lead đã được đóng.',Lock],
- CHAT:['Tin nhắn mới','Khách hàng vừa gửi tin nhắn.',RefreshCw],
- REMINDER:['Lịch nhắc tư vấn','Đã đến giờ chăm sóc khách hàng.',RefreshCw],
+ CHAT:['Tin nhắn mới','Khách hàng vừa gửi tin nhắn.',MessageCircle],
+ REMINDER:['Lịch nhắc tư vấn','Đã đến giờ chăm sóc khách hàng.',AlarmClock],
  REOPENED:['Lead đã mở lại','Một Lead đã được mở lại.',LockOpen],
 } as const;
+const korean:Record<keyof typeof labels,readonly [string,string]>={
+ CREATED:['새 상담','새 상담 요청이 도착했습니다.'],
+ ASSIGNED:['상담 배정','새 상담이 배정되었습니다.'],
+ UNASSIGNED:['배정 해제','해당 상담 배정이 해제되었습니다.'],
+ STATUS:['상태 변경','상담 상태가 변경되었습니다.'],
+ CLOSED:['상담 종료','상담이 종료되었습니다.'],
+ CHAT:['새 메시지','고객이 메시지를 보냈습니다.'],
+ REMINDER:['상담 알림','고객에게 연락할 시간입니다.'],
+ REOPENED:['상담 재개','상담이 재개되었습니다.'],
+};
 type Notice={id:string;kind:keyof typeof labels;createdAt:string;readAt:string|null;leadId:string|null};
 type Page={items:Notice[];unreadCount:number;nextCursor:string|null};
 type Filter='all'|'unread';
 const base='/notifications';
 const cacheKey=['notifications'];
 const context=createContext({reconnecting:true});
-const time=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',hourCycle:'h23',numberingSystem:'latn'});
+const time=(locale:string)=>new Intl.DateTimeFormat(locale,{dateStyle:'short',timeStyle:'short',hourCycle:'h23',numberingSystem:'latn'});
 
 function usePage(filter:Filter,cursor:string|null=null) {
  const {api}=useSession();
@@ -34,6 +45,7 @@ function usePage(filter:Filter,cursor:string|null=null) {
 }
 
 export function NotificationProvider({children}:{children:ReactNode}) {
+ const {locale}=useLocale();
  const cache=useQueryClient(),head=usePage('all');
  const {state}=useSession();
  const consultant=state.kind==='ready'&&state.identity.role==='CONSULTANT';
@@ -100,21 +112,22 @@ export function NotificationProvider({children}:{children:ReactNode}) {
    return()=>window.clearTimeout(timer);
  },[toast]);
  return <context.Provider value={{reconnecting}}>{children}
-   <div role="status" className={toast?styles.toast:undefined}>{toast?labels[toast.kind][0]:null}</div>
+   <div role="status" className={toast?styles.toast:undefined}>{toast?(locale==='ko'?korean:labels)[toast.kind][0]:null}</div>
  </context.Provider>;
 }
 
 export function NotificationBell() {
+ const {t}=useLocale();
  const {data}=usePage('all');
  const count=data?.unreadCount??0;
  const popup=useRef<HTMLDetailsElement>(null);
  return <details className={styles.bell} ref={popup} onKeyDown={event=>{
    if(event.key==='Escape'&&popup.current){popup.current.open=false;popup.current.querySelector('summary')?.focus();}
  }}>
-   <summary className="icon" aria-label={count?`Thông báo, ${count} chưa đọc`:'Thông báo'}><Bell size={19}/>
+   <summary className="icon" aria-label={count?t(`Thông báo, ${count} chưa đọc`,`읽지 않은 알림 ${count}개`):t('Thông báo','알림')}><Bell size={19}/>
      {count>0&&<span className={styles.badge}>{count>99?'99+':count}</span>}
    </summary>
-   <section className={styles.dropdown} aria-label="Thông báo">
+   <section className={styles.dropdown} aria-label={t('Thông báo','알림')}>
      <NotificationList compact close={()=>{if(popup.current)popup.current.open=false;}}/>
    </section>
  </details>;
@@ -140,31 +153,33 @@ function NotificationList({compact=false,close}:{compact?:boolean;close?:()=>voi
      await cache.invalidateQueries({queryKey:cacheKey});
    },
  });
+ const {locale,t}=useLocale();
  const Heading=compact?'h2':'h1';
  return <>
-   <div className={styles.heading}><Heading>Thông báo</Heading>
-     <button disabled={mark.isPending||!head.data?.unreadCount} onClick={()=>mark.mutate(null)}>Đánh dấu tất cả đã đọc</button>
+   <div className={styles.heading}><Heading>{t('Thông báo','알림')}</Heading>
+     <button disabled={mark.isPending||!head.data?.unreadCount} onClick={()=>mark.mutate(null)}>{t('Đánh dấu tất cả đã đọc','모두 읽음 처리')}</button>
    </div>
    <div className="actions">{(['all','unread'] as const).map(value=><button key={value} aria-pressed={filter===value}
-     onClick={()=>{setFilter(value);setPages([]);}}>{value==='all'?'Tất cả':'Chưa đọc'}</button>)}</div>
-   {reconnecting&&<p className="muted" role="status">Đang kết nối lại. Danh sách vẫn tự tải lại.</p>}
-   {mark.isError&&<p role="alert">Chưa thể cập nhật trạng thái đọc.</p>}
-   {page.isPending&&<p role="status">Đang tải thông báo…</p>}
-   {page.isError&&<div role="alert">Không tải được thông báo. <button onClick={()=>void page.refetch()}>Thử lại</button></div>}
-   {page.isSuccess&&!page.data.items.length&&<p className="muted">Không có thông báo.</p>}
+     onClick={()=>{setFilter(value);setPages([]);}}>{value==='all'?t('Tất cả','전체'):t('Chưa đọc','읽지 않음')}</button>)}</div>
+   {reconnecting&&<p className="muted" role="status">{t('Đang kết nối lại. Danh sách vẫn tự tải lại.','다시 연결 중입니다. 목록은 자동으로 갱신됩니다.')}</p>}
+   {mark.isError&&<p role="alert">{t('Chưa thể cập nhật trạng thái đọc.','읽음 상태를 변경하지 못했습니다.')}</p>}
+   {page.isPending&&<p role="status">{t('Đang tải thông báo…','알림을 불러오는 중…')}</p>}
+   {page.isError&&<div role="alert">{t('Không tải được thông báo.','알림을 불러오지 못했습니다.')} <button onClick={()=>void page.refetch()}>{t('Thử lại','다시 시도')}</button></div>}
+   {page.isSuccess&&!page.data.items.length&&<p className="muted">{t('Không có thông báo.','알림이 없습니다.')}</p>}
    <ul className={styles.list}>{page.data?.items.slice(0,compact?6:25).map(item=>{
-     const [title,description,Icon]=labels[item.kind];
+     const [title,description]=(locale==='ko'?korean:labels)[item.kind];
+     const Icon=labels[item.kind][2];
      return <li key={item.id} data-unread={!item.readAt}>
        <Icon size={18} aria-hidden="true"/><div><strong>{title}</strong><p>{description}</p>
-         <time dateTime={item.createdAt}>{time.format(new Date(item.createdAt))}</time>
-         {item.leadId&&<div><Link to={'/leads/'+item.leadId} onClick={close}>Mở Lead</Link></div>}
+         <time dateTime={item.createdAt}>{time(locale).format(new Date(item.createdAt))}</time>
+         {item.leadId&&<div><Link to={'/leads/'+item.leadId} onClick={close}>{t('Mở Lead','상담 보기')}</Link></div>}
        </div>
-       {!item.readAt&&<button disabled={mark.isPending} onClick={()=>mark.mutate(item.id)}>Đã đọc</button>}
+       {!item.readAt&&<button disabled={mark.isPending} onClick={()=>mark.mutate(item.id)}>{t('Đã đọc','읽음 처리')}</button>}
      </li>;
    })}</ul>
-   {compact?<Link to="/notifications" onClick={close}>Xem tất cả thông báo</Link>:<div className="actions">
-     {pages.length>0&&<button onClick={()=>setPages(pages.slice(0,-1))}>Trang trước</button>}
-     {page.data?.nextCursor&&<button onClick={()=>setPages([...pages,page.data!.nextCursor!])}>Trang sau</button>}
+   {compact?<Link to="/notifications" onClick={close}>{t('Xem tất cả thông báo','모든 알림 보기')}</Link>:<div className="actions">
+     {pages.length>0&&<button onClick={()=>setPages(pages.slice(0,-1))}>{t('Trang trước','이전')}</button>}
+     {page.data?.nextCursor&&<button onClick={()=>setPages([...pages,page.data!.nextCursor!])}>{t('Trang sau','다음')}</button>}
    </div>}
  </>;
 }

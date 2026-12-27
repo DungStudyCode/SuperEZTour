@@ -61,6 +61,15 @@ Giữ một nguồn canonical qua Shared API. Kiểm tra backup và restore, bui
 - Sau mỗi thay đổi UI, mở localhost và xem ảnh chụp thật trong phạm vi bị ảnh hưởng. Kiểm tra các chiều rộng liên quan trong 375, 390, 768, 1024, 1440, 1920 px. Đổi KO/VI, thử bàn phím, thao tác chính, kiểm tra console, ảnh, tràn chữ, lệch, cắt nội dung, chồng lấn và khoảng trắng. Khi liên quan kiểm tra dropdown, drawer, modal, sticky, z-index, cuộn, GSAP, Three.js và WebGL.
 - Sửa lỗi trong phạm vi và kiểm tra lại. Ghi rõ phần chưa xác minh. Build thành công chưa đủ để nghiệm thu. Không tự cập nhật baseline, không dùng hồ sơ trình duyệt cá nhân. Mỗi lượt chọn một browser tool. Xem [hướng dẫn QA localhost](.agents/plugins/superez-dev-tooling/skills/playwright-localhost-qa/SKILL.md).
 
+## GLOBAL UI/UX CONSISTENCY & COMPONENT REUSE
+
+Áp dụng bắt buộc cho mọi Agent, tính năng và loại sản phẩm.
+
+1. Trước khi phát triển, kiểm tra giao diện, component, layout và luồng nghiệp vụ tương tự đang có. Ưu tiên **REUSE → EXTEND → NEW**. Mở rộng màn hình hiện hữu khi phù hợp. Chuẩn hóa component mới có thể tái sử dụng và đặt ở shared layer tương ứng.
+2. Kế thừa Design System, design tokens, font, màu sắc, spacing, icon, button, input, table, modal, navigation, trạng thái loading, empty, error và responsive của từng ứng dụng. Không tạo header, sidebar, layout, thư viện icon, CSS framework hay Design System song song.
+3. Customer và Admin giữ phong cách riêng. Đồng bộ chức năng chung trên mọi phân hệ liên quan và bảo toàn nghiệp vụ từng loại sản phẩm. Demo được Owner duyệt là chuẩn tham chiếu thiết kế và tương tác của tính năng. Chỉ thay đổi phong cách toàn hệ thống khi Owner yêu cầu.
+4. Visual QA bắt buộc trên trình duyệt thực. Đối chiếu với giao diện hiện hữu và demo đã duyệt ở KO/VI trên desktop, tablet, mobile. Giao diện thiếu đồng bộ chưa đủ điều kiện báo hoàn thành, kể cả khi build, automated test và API đều đạt.
+
 ## GLOBAL PRODUCT CONSISTENCY & DEVELOPMENT STANDARDS
 
 Áp dụng bắt buộc cho mọi coding agent hiện tại và tương lai.

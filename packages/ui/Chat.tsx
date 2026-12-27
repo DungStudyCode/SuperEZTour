@@ -6,7 +6,7 @@ type Call=(body:Record<string,unknown>)=>Promise<ChatResult>;
 type Row={id:string;ref:string;unread:number;status:string;destination?:string;reminder?:string};
 type Message={id:string;kind:string;content:string;sent:string;admin:boolean};
 export type ChatResult={destination?:string;messages?:Message[];items?:Row[];file?:string;agent?:string;status?:string;seen?:string;typing?:boolean;templates?:{label:string;content:string}[];reminder?:string};
-type Props={destination?:(id:string)=>string;call:Call;admin?:boolean;ko?:boolean};
+type Props={customerName?:string;replyKo?:boolean;active?:boolean;destination?:(id:string)=>string;call:Call;admin?:boolean;ko?:boolean};
 const labels=(ko?:boolean)=>(kr:string,vi:string)=>ko?kr:vi;
 export async function customerChat(body:Record<string,unknown>):Promise<ChatResult>{
  const r=await fetch('/api/v1/customer/chat',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)});
@@ -16,27 +16,36 @@ export async function customerChat(body:Record<string,unknown>):Promise<ChatResu
 
 export function Inbox({call,admin,ko,open,destination}:{open:(id:string)=>void}&Props){
  const [state,status]=useState('');
+ const [loading,load]=useState(true);
  const [items,set]=useState<Row[]>([]),[query,search]=useState(''),[only,filter]=useState(false),[error,fail]=useState(false);
  const t=labels(ko);
  useEffect(()=>{
   let active=true,timer:number;
   async function list(){
-   try{if(!document.hidden){const r=await call({action:'list'});if(active){set(r.items||[]);fail(false)}}}
-   catch{if(active){set([]);fail(true)}}
+   try{if(!document.hidden){const r=await call({action:'list'});if(active){set(r.items||[]);load(false);fail(false)}}}
+   catch{if(active){set([]);load(false);fail(true)}}
    if(active)timer=window.setTimeout(list,2500);
   }
   void list();return()=>{active=false;clearTimeout(timer)};
  },[call]);
+ const states:Record<string,string>={NEW:t('신규','Mới'),CONTACTED:t('연락 완료','Đã liên hệ'),CONSULTING:t('상담 중','Đang tư vấn'),QUOTED:t('견적','Đã báo giá'),CONFIRMED:t('확정','Đã xác nhận'),CLOSED:t('종료','Đã đóng')};
+ const rows=items.filter(x=>(!state||state===x.status)&&(!only||x.unread)&&x.ref.includes(query.toUpperCase()));
  return <section className="sez-inbox">
- <strong><MessageCircle size={18}/> {t('상담 채팅','Hội thoại')} · {items.reduce((n,x)=>n+x.unread,0)}</strong>
+ {!admin&&<strong><MessageCircle size={18}/> {t('상담 채팅','Hội thoại')} · {items.reduce((n,x)=>n+x.unread,0)}</strong>}
  <input type="search" value={query} placeholder={t('상담 번호','Tìm mã yêu cầu')} onChange={e=>search(e.target.value)}/>
  <select aria-label={t('상태','Trạng thái')} value={state} onChange={e=>status(e.target.value)}>
  <option value="">{t('전체','Tất cả')}</option>
- {Object.entries({NEW:t('신규','Mới'),CONTACTED:t('연락 완료','Đã liên hệ'),CONSULTING:t('상담 중','Đang tư vấn'),QUOTED:t('견적','Đã báo giá'),CONFIRMED:t('확정','Đã xác nhận'),CLOSED:t('종료','Đã đóng')}).map(([k,v])=><option key={k} value={k}>{v}</option>)}
+ {Object.entries(states).map(([k,v])=><option key={k} value={k}>{v}</option>)}
  </select>
  <button aria-pressed={only} onClick={()=>filter(!only)}>{t('읽지 않음','Chưa đọc')}</button>
- {error?<span role="alert">{t('다시 연결 중','Đang kết nối lại')}</span>:!items.length&&<small>{t('대화가 없습니다','Chưa có hội thoại')}</small>}
- {items.filter(x=>(!state||state===x.status)&&(!only||x.unread)&&x.ref.includes(query.toUpperCase())).map(x=><button key={x.ref} onClick={()=>open(admin?x.id:x.ref)}>{x.destination&&destination?.(x.destination)} {x.ref} {x.reminder&&Date.parse(x.reminder)<=Date.now()?'⏰':''} {x.unread>0&&<b>{x.unread}</b>}</button>)}
+ {loading?<small role="status">{t('불러오는 중…','Đang tải…')}</small>:error?<span role="alert">{t('다시 연결 중','Đang kết nối lại')}</span>:!rows.length&&<small>{t('대화가 없습니다','Chưa có hội thoại')}</small>}
+ {admin ? rows.length>0&&<div className="scroll-table"><table>
+ <thead><tr><th>{t('상담 번호','Mã yêu cầu')}</th><th>{t('상태','Trạng thái')}</th><th>{t('읽지 않음','Chưa đọc')}</th><th>{t('알림','Nhắc lịch')}</th></tr></thead>
+ <tbody>{rows.map(x=><tr key={x.ref}>
+ <td><button className="link-button" onClick={()=>open(x.id)}>{x.ref}</button></td><td>{states[x.status]}</td>
+ <td>{x.unread>0?<b>{x.unread}</b>:'0'}</td><td>{x.reminder?<time dateTime={x.reminder}>{new Date(x.reminder).toLocaleString(ko?'ko-KR':'vi-VN')}</time>:'—'}</td>
+ </tr>)}</tbody></table></div>
+ :rows.map(x=><button key={x.ref} onClick={()=>open(x.ref)}><span><strong>{x.destination&&destination?.(x.destination)} · {states[x.status]}</strong><br/>{x.ref}</span>{x.unread>0&&<b>{x.unread}</b>}</button>)}
  </section>
 }
 
@@ -45,10 +54,10 @@ const replies=[
  ['예약 가능 여부를 확인해 드릴게요.','Mình sẽ kiểm tra tình trạng còn chỗ.'],
  ['여행 날짜를 알려 주세요.','Bạn cho mình xin ngày đi nhé.']
 ];
-export function Chat({call,destination,admin=false,ko=false,reference,back}:{reference:string;back?:()=>void}&Props){
+export function Chat({call,destination,customerName,active:visible=true,admin=false,ko=false,replyKo=ko,reference,back}:{reference:string;back?:()=>void}&Props){
  const t=labels(ko);
  const [draft,edit]=useState(''),[data,set]=useState<ChatResult>({}),[messages,show]=useState<Message[]>([]);
- const [error,fail]=useState(''),[busy,wait]=useState(false),[lang,switchLang]=useState(ko),[mode,choose]=useState('text'),[more,page]=useState(false);
+ const [error,fail]=useState(''),[busy,wait]=useState(false),[lang,switchLang]=useState(replyKo),[mode,choose]=useState('text'),[more,page]=useState(false);
  const [file,attach]=useState<File>(),[tools,toggle]=useState(false);
  const feed=useRef<HTMLDivElement>(null),seen=useRef('0'),typing=useRef(0),seq=useRef(0),retry=useRef<Record<string,unknown>|null>(null);
  const pending=useRef(false),last=useRef(''),fileInput=useRef<HTMLInputElement>(null);
@@ -92,7 +101,7 @@ export function Chat({call,destination,admin=false,ko=false,reference,back}:{ref
  useEffect(()=>{
   let active=true,timer:number;
   async function sync(){
-   if(!document.hidden||!admin){
+   if(visible&&(!document.hidden||!admin)){
     const current=++seq.current;
     const box=feed.current;
     if(!document.hidden&&box&&box.scrollHeight-box.clientHeight-box.scrollTop<50&&last.current&&box.getBoundingClientRect().top<innerHeight&&box.getBoundingClientRect().bottom>0)seen.current=last.current;
@@ -108,7 +117,7 @@ export function Chat({call,destination,admin=false,ko=false,reference,back}:{ref
   const online=()=>{if(retry.current)void send()};
   window.addEventListener('online',online);void sync();
   return()=>{active=false;clearTimeout(timer);window.removeEventListener('online',online)};
- },[reference,call]);
+ },[reference,call,visible]);
  async function action(args:Record<string,unknown>){
   try{
    const r=await request(args);
@@ -127,16 +136,16 @@ export function Chat({call,destination,admin=false,ko=false,reference,back}:{ref
   document.addEventListener('visibilitychange',update);update();
   return()=>{document.title=original;document.removeEventListener('visibilitychange',update)};
  },[admin,messages]);
- const title=data.agent||t('상담사 배정 대기 중','Đang chờ tiếp nhận');
+ const title=admin?(customerName||t('고객','Khách hàng')):data.agent||t('상담사 배정 대기 중','Đang chờ tiếp nhận');
  const copy=(s:string)=>navigator.clipboard.writeText(s).catch(()=>fail(t('복사할 수 없습니다','Không thể sao chép')));
  return <section className={'sez-chat '+(admin?'sez-staff':'')} data-lenis-prevent>
- <header>{back&&<button aria-label={t('뒤로','Quay lại')} onClick={back}><ChevronLeft size={20}/></button>}<b>{title[0]}</b><div><strong>{title}</strong><small>{t('여행 상담','Tư vấn chuyến đi')}</small></div>
+ <header>{back&&<button aria-label={t('뒤로','Quay lại')} onClick={back}><ChevronLeft size={20}/></button>}<b>{title[0]}</b><div><strong>{title}</strong><small>{admin?(data.agent||t('배정 대기 중','Chưa phân công')):t('여행 상담','Tư vấn chuyến đi')}</small></div>
  <button className="kakao" disabled={locked} onClick={()=>{choose(admin?'contact':'kakao');attach(undefined);edit('')}}>KakaoTalk</button></header>
- <div className="sez-ref">{data.destination&&<strong>{destination?.(data.destination)} · </strong>}{reference}</div>
+ {!admin&&<div className="sez-ref">{data.destination&&<strong>{destination?.(data.destination)} · </strong>}{reference}</div>}
  <div ref={feed} className="sez-feed" role="log">
  {more&&<button onClick={()=>action({action:'sync',before:messages[0]?.id})}>{t('이전 메시지','Tin trước')}</button>}
  {messages.map(x=><article key={x.id} className={x.kind==='contact'?'internal':x.admin===admin?'out':''}>
- <small>{x.kind==='contact'?'KakaoTalk · Nội bộ':x.admin?t('상담사','Nhân viên'):t('고객','Khách hàng')}</small>
+ <small>{x.kind==='contact'?t('카카오톡 · 내부 기록','KakaoTalk · Nội bộ'):x.admin?t('상담사','Nhân viên'):t('고객','Khách hàng')}</small>
  {['image','pdf'].includes(x.kind)?<button onClick={()=>action({action:'file',before:x.id,label:x.kind})}><Paperclip size={14}/> {x.content}</button>:<p>{x.kind==='kakao'&&'KakaoTalk ID · '}{x.content}</p>}
  {admin&&x.kind==='kakao'&&<button onClick={()=>copy(x.content)}><Copy size={14}/> ID</button>}
  <small>{new Date(x.sent).toLocaleString(ko?'ko-KR':'vi-VN',{dateStyle:'short',timeStyle:'short'})} {x.admin===admin&&x.kind!=='contact'&&(BigInt(data.seen||0)>=BigInt(x.id)?t('읽음','Đã đọc'):t('전송됨','Đã gửi'))}</small>
@@ -147,13 +156,13 @@ export function Chat({call,destination,admin=false,ko=false,reference,back}:{ref
  {data.status==='CLOSED'?<strong>{t('상담이 종료되었습니다','Đã kết thúc tư vấn')}</strong>:<>
  {admin&&<div className="sez-tools"><button onClick={()=>switchLang(!lang)}>{lang?'KO':'VI'}</button>
  {replies.map(pair=><button key={pair[0]} disabled={locked} onClick={()=>{choose('text');edit(pair[lang?0:1])}}>{pair[lang?0:1]}</button>)}
- <button onClick={()=>toggle(!tools)}>Mẫu · Nhắc lịch</button></div>}
+ <button onClick={()=>toggle(!tools)}>{t('답변 양식 · 알림','Mẫu · Nhắc lịch')}</button></div>}
  {admin&&tools&&<div className="sez-tools">
- {data.templates?.map(x=><span key={x.label}><button disabled={locked} onClick={()=>edit(x.content)}>{x.label}</button><button onClick={()=>confirm('Xóa mẫu?')&&action({action:'remove',label:x.label})}>×</button></span>)}
- <button disabled={!draft.trim()} onClick={()=>{const label=prompt('Tên mẫu');if(label)void action({action:'template',label,content:draft})}}>Lưu mẫu</button>
- <input aria-label="Nhắc lịch" type="datetime-local" onChange={e=>action({action:'remind',content:e.target.value?new Date(e.target.value).toISOString():''})}/>
+ {data.templates?.map(x=><span key={x.label}><button disabled={locked} onClick={()=>edit(x.content)}>{x.label}</button><button onClick={()=>confirm(t('양식을 삭제하시겠습니까?','Xóa mẫu?'))&&action({action:'remove',label:x.label})}>×</button></span>)}
+ <button disabled={!draft.trim()} onClick={()=>{const label=prompt(t('양식 이름','Tên mẫu'));if(label)void action({action:'template',label,content:draft})}}>{t('양식 저장','Lưu mẫu')}</button>
+ <input aria-label={t('알림','Nhắc lịch')} type="datetime-local" onChange={e=>action({action:'remind',content:e.target.value?new Date(e.target.value).toISOString():''})}/>
  {data.reminder&&new Date(data.reminder).toLocaleString()}</div>}
- {mode!=='text'&&<div className="sez-tools">{admin?'Ghi kết quả liên hệ · Chỉ nội bộ':t('카카오톡 ID 공유','Chia sẻ KakaoTalk ID')}{admin&&<button onClick={()=>copy(replies[0][0])}>Sao chép lời chào KO</button>}<button disabled={locked} onClick={()=>{choose('text');edit('')}}>×</button></div>}
+ {mode!=='text'&&<div className="sez-tools">{admin?t('연락 결과 · 내부 전용','Ghi kết quả liên hệ · Chỉ nội bộ'):t('카카오톡 ID 공유','Chia sẻ KakaoTalk ID')}{admin&&<button onClick={()=>copy(replies[0][0])}>{t('한국어 인사말 복사','Sao chép lời chào KO')}</button>}<button disabled={locked} onClick={()=>{choose('text');edit('')}}>×</button></div>}
  {file&&<button disabled={locked} onClick={()=>attach(undefined)}>{file.name} ×</button>}
  <footer>
  <input hidden ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,application/pdf" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f&&f.size>1048576)fail(t('최대 1 MB','Tối đa 1 MB'));else attach(f)}}/>

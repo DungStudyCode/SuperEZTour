@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocat
 import ErrorBoundary from './components/common/ErrorBoundary/ErrorBoundary';
 import { LanguageProvider } from './context/LanguageContext';
 import { ConsultationProvider, useConsultation } from './context/ConsultationContext';
+import ChatPage, { ChatProvider, useChatWindow } from './features/customer-account/ChatPage';
 import { CustomerAccountProvider } from './features/customer-account/CustomerAccount';
 import { marketplaceEnabled, marketplacePath } from './pages/Marketplace/paths';
 import {
@@ -24,7 +25,6 @@ const DestinationPage = lazyWithRetry(() => import('./features/destinations/Dest
 const ExperienceDrawer = lazyWithRetry(() => import('./components/common/ExperienceDrawer/ExperienceDrawer'));
 const QuoteModal = lazyWithRetry(() => import('./components/common/QuoteModal/QuoteModal'));
 const FloatingActions = lazyWithRetry(() => import('./components/layout/FloatingActions/FloatingActions'));
-const ChatPage = lazyWithRetry(() => import('./features/customer-account/ChatPage'));
 const AccountWorkspace = lazyWithRetry(() => import('./features/customer-account/AccountWorkspace'));
 const MyTrip = lazyWithRetry(() => import('./features/my-trip/MyTrip'));
 const BlogListingPage = lazyWithRetry(() =>
@@ -59,7 +59,7 @@ function RouteLifecycleSweeper() {
 function CustomerOverlays() {
   const { modalOpen, drawerOpen } = useConsultation();
   const [floatingReady, setFloatingReady] = useState(false);
-  const chatPage = useMatch('/consultation/chat');
+  const chat = useChatWindow();
   const dailyPreview = useMatch('/marketplace/admin-preview/daily-tours/:productId');
   const golfPreview = useMatch('/marketplace/admin-preview/golf/:productId');
   const previewTour = useMatch('/marketplace/admin-preview/:productId');
@@ -93,11 +93,11 @@ function CustomerOverlays() {
     };
   }, []);
 
-  if (chatPage || dailyPreview || golfPreview || previewTour || previewAcc || previewCatalog) return null;
+  if (dailyPreview || golfPreview || previewTour || previewAcc || previewCatalog) return null;
   return <>
     {drawerOpen&&<ErrorBoundary isolated><Suspense fallback={null}><ExperienceDrawer /></Suspense></ErrorBoundary>}
     {modalOpen&&<ErrorBoundary isolated><Suspense fallback={null}><QuoteModal /></Suspense></ErrorBoundary>}
-    {floatingReady&&<ErrorBoundary isolated><Suspense fallback={null}><FloatingActions /></Suspense></ErrorBoundary>}
+    {floatingReady&&!chat?.visible&&<ErrorBoundary isolated><Suspense fallback={null}><FloatingActions /></Suspense></ErrorBoundary>}
   </>;
 }
 
@@ -124,6 +124,7 @@ function AppContent() {
   return (
     <Router>
       <CustomerAccountProvider>
+        <ChatProvider>
         <div className="travel-platform-app">
           <Suspense fallback={<RouteLoadingFallback />}>
             <Routes>
@@ -203,6 +204,7 @@ function AppContent() {
           <RouteLifecycleSweeper />
           <CustomerOverlays />
         </div>
+        </ChatProvider>
       </CustomerAccountProvider>
     </Router>
   );

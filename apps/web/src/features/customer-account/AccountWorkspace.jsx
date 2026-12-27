@@ -1,6 +1,7 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useParams } from 'react-router-dom';
-import { ArrowUpRight, CircleUserRound, ClipboardList, Shield, Smartphone, BriefcaseBusiness } from 'lucide-react';
+import { ChatHistory } from './ChatPage';
+import { MessageCircle, ArrowUpRight, CircleUserRound, ClipboardList, Shield, Smartphone, BriefcaseBusiness } from 'lucide-react';
 import Header from '../../components/layout/Header/Header';
 import { useLanguage } from '../../context/LanguageContext';
 import { useConsultation } from '../../context/ConsultationContext';
@@ -11,6 +12,7 @@ import './accountWorkspace.css';
 const tabs = [
   ['profile', CircleUserRound, '개인 정보', 'Thông tin cá nhân'],
   ['requests', ClipboardList, '상담 요청', 'Yêu cầu tư vấn'],
+  ['messages', MessageCircle, '상담 메시지', 'Tin nhắn tư vấn'],
   ['security', Shield, '계정 보안', 'Bảo mật tài khoản'],
 ];
 const actions = {
@@ -232,7 +234,6 @@ export default function AccountWorkspace({ adapter }) {
     {state.kind === 'ready' ? <div className="ac-frame">
       <nav className="ac-nav" aria-label={t('계정 메뉴', 'Menu tài khoản')}>
         {tabs.map(([id, Icon, ko, vi]) => <NavLink end={id==='profile'} key={id} to={'/account/'+id}><Icon size={18} aria-hidden="true" />{t(ko,vi)}</NavLink>)}
-        <Link to="/consultation/chat">{t('상담 채팅','Hội thoại tư vấn')}</Link>
         <Link to="/my-trip"><BriefcaseBusiness size={18} aria-hidden="true" />{t('내 여행', 'Chuyến đi của tôi')}</Link>
       </nav>
       <div className="ac-content">
@@ -242,6 +243,7 @@ export default function AccountWorkspace({ adapter }) {
           notice.pendingEmail ? t('새 이메일 주소로 받은 인증 링크를 확인해 주세요.', 'Mở liên kết xác minh tại địa chỉ email mới.') :
           t('변경 사항을 저장했습니다.', 'Đã lưu thay đổi.')}</p>}
         {tab==='profile' && <Profile emailChangeEnabled={state.data.security?.emailChangeEnabled} key={state.data.profile.revision} profile={state.data.profile} save={save} busy={busy} t={t} />}
+        {tab==='messages' && <section className="ac-card"><ChatHistory /></section>}
         {tab==='requests' && <Requests requests={state.data.requests || []} t={t} format={format} />}
         {tab==='security' && <Security sessions={state.data.sessions || []} save={save} confirm={setCommand} t={t} busy={busy} format={format}
           settings={state.data.security || {passwordEnabled:true,deletionEnabled:true}} />}

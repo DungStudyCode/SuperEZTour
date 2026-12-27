@@ -2,3 +2,47 @@
 .filters{padding:10px 13px}
 .summary section{border-radius:6px}
 .tabs button[aria-pressed=true]{background:#fbf1eb;border-color:#e9c9b9}
+
+.inbox :global(.sez-inbox) {
+  border:0; border-radius:0; margin:0; box-shadow:none; max-height:290px;
+  color:var(--text); background:var(--surface); padding:12px 16px;
+}
+.inbox :global(.scroll-table){width:100%;max-height:190px}
+.inbox :global(.sez-inbox) :is(input,select,button){border-radius:6px;font:inherit;border-color:var(--line)}
+.inbox :global(.sez-inbox) :global(.link-button){color:var(--accent);padding:0;border:0;min-height:24px}
+.inbox :global(.sez-inbox) b{background:var(--accent);color:var(--surface);height:22px;width:22px}
+.inbox :global(.sez-inbox) button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.conversation,.conversation>div{min-width:0}
+.conversation :global(.sez-chat){border:1px solid var(--line);height:clamp(400px,calc(100dvh - 206px),760px);font:inherit;color:var(--text);background:var(--surface);border-radius:10px;box-shadow:none}
+.conversation :global(.sez-chat) header{background:var(--surface)}
+.conversation :global(.sez-chat) :is(textarea,button){border-radius:6px}
+.conversation :global(.sez-chat) :global(.sez-feed){background:var(--bg)}
+.conversation :global(.sez-chat) small{color:var(--muted)}
+.conversation :global(.sez-chat) :global(.sez-send){background:var(--accent);color:white}
+.conversation :global(.sez-tools){scrollbar-width:thin;max-width:100%}
+@media(min-width:1050px){
+  :global([role=dialog]):has(.conversation){width:min(1240px,96vw);max-width:96vw}
+  .conversation{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px}
+  .conversation>:global(.sez-chat){position:sticky;top:0;margin:0}
+}
+@media(max-width:1049px){
+  .conversation :global(.sez-chat){width:100%;height:clamp(380px,calc(100dvh - 250px),600px)}
+}
+@media(max-width:650px){
+  .inbox :global(.sez-inbox) input{width:100%}
+  .conversation :global(.sez-tools) button{font-size:12px}
+  :global([role=dialog]):has(.conversation) h2{overflow-wrap:anywhere}
+}
+
+.conversation :global(.sez-chat) footer textarea{min-height:44px;height:48px;line-height:1.5}
+.conversation :global(.sez-chat) button:not(:disabled):hover{border-color:var(--accent)}
+.conversation :global(.sez-chat) :global(.sez-send):hover{color:white}
+.conversation :global(.sez-tools) button{font-weight:500}
+.conversation :global(.sez-chat) header b{background:var(--bg);color:var(--accent)}
+.conversation .summary{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+
+@media(min-width:651px){
+ .inbox :global(.sez-inbox) input{width:min(360px,42%)}
+ .inbox :global(.sez-inbox) select{width:180px}
+}
+.inbox :global(.sez-inbox) :global(.scroll-table){flex-basis:100%}

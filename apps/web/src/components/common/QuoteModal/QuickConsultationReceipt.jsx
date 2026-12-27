@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, Copy } from 'lucide-react';
+import { useChatWindow } from '../../../features/customer-account/ChatPage';
+import { ArrowRight, Check, Copy, MessageCircle } from 'lucide-react';
 
 const messages = {
   ko: {
@@ -22,6 +23,7 @@ export default function QuickConsultationReceipt({ receipt, language, close, new
   const l = {...messages[language],...(receipt.quote?(language==='ko'
     ?{flag:'SUPER EZ TOUR',detail:'상담 시 접수 번호를 알려 주세요.',fresh:'새 요청'}
     :{flag:'SUPER EZ TOUR',detail:'Giữ mã yêu cầu để trao đổi với tư vấn viên.',fresh:'Yêu cầu mới'}):{})};
+  const chat = useChatWindow();
   const heading = useRef(null);
   const reference = useRef(null);
   const [copyState, setCopyState] = useState(null);
@@ -51,7 +53,9 @@ export default function QuickConsultationReceipt({ receipt, language, close, new
       <button type="button" onClick={copy}><Copy size={16} aria-hidden="true" />{l.copy}</button>
       <span className="hqc-copy-status" role="status">{copyState ? l[copyState] : ''}</span>
     </div>
-    <a className="hqc-submit" href={'/consultation/chat#'+receipt.reference}>{language==='ko'?'상담 채팅 시작':'Mở trò chuyện'}<ArrowRight size={18}/></a>
+    <button type="button" className="cta receipt-chat" onClick={() => { chat.open(receipt.reference); close(); }}>
+      <MessageCircle size={19} aria-hidden="true" />{language==='ko'?'상담사와 채팅하기':'Chat với tư vấn viên'}
+    </button>
     <button className="hqc-submit" type="button" onClick={close}>{l.close}<ArrowRight size={18} aria-hidden="true" /></button>
     <button className="hqc-discard" type="button" onClick={newInquiry}>{l.fresh}</button>
   </div>;

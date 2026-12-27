@@ -77,7 +77,7 @@ function LeadAction({flow,lead,path,close,refresh}:{flow:WriteFlow;lead:Detail;p
  </form></Modal>;
 }
 export function LeadDrawer({id,close}:{id:string;close:()=>void}){
- const {t}=useLocale();
+ const {t,locale}=useLocale();
  const {api,state}=useSession(),cache=useQueryClient();
  const chatCall=useCallback(async(payload:Record<string,unknown>)=>(await api.write<ChatResult>('/chat','lead_chat',payload)).data,[api]);
  const path='/leads/'+item(id);
@@ -102,14 +102,14 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
   window.addEventListener('beforeunload',protect);
   return()=>window.removeEventListener('beforeunload',protect);
  },[draft]);
- return <Modal drawer title={(!detail.isError&&lead?.reference)||'Chi tiết lead'} description="Thông tin và các thao tác được cấp quyền." close={()=>{if(discard())close();}}>
+ return <Modal drawer title={(!detail.isError&&lead?.reference)||'Chi tiết lead'} description={t('Yêu cầu tư vấn và hội thoại','상담 신청 및 메시지')} closeLabel={t('Đóng','닫기')} close={()=>{if(discard())close();}}>
  {detail.isPending?<StateView kind="loading"/>:detail.isError?<div className="stack"><ErrorMessage error={detail.error}/><button onClick={()=>void detail.refetch()}>Tải lại</button></div>:lead&&<div className="stack">
  <div><Badge status={lead.status}/>{state.kind==='ready' && state.identity.role==='ADMIN' && 'customerId' in lead && typeof lead.customerId==='string' && lead.customerId && <Link to={'/customers/'+encodeURIComponent(lead.customerId)}>{t("Hồ sơ khách hàng","고객 프로필")}</Link>}</div>
- <div className={style.actions}>{lead.permissions.assign&&choice('assignment','Phân công')}{lead.permissions.changeStatus&&next(lead.status)&&next(lead.status)!=='CLOSED'&&choice('status','Chuyển trạng thái')}{lead.permissions.changeStatus&&choice('close','Đóng lead')}{lead.permissions.reopen&&choice('reopen','Mở lại lead')}</div>
- <div className="sez-pair"><Chat key={id} admin reference={id} call={chatCall} ko={lead.locale==='ko'}/><div>
- <div className={style.tabs} aria-label="Nội dung lead">{(['summary','notes','activity'] as const).map((value,i)=><button key={value} aria-pressed={tab===value} onClick={()=>{if(value!==tab&&discard()){setDraft(false);setFlow(undefined);setTab(value);}}}>{['Tổng quan','Ghi chú','Hoạt động'][i]}</button>)}</div>
- {tab==='summary'&&<><div className={style.summary}><section><h3>Khách hàng</h3><dl><dt>Họ tên</dt><dd>{lead.nameMasked??'—'}</dd><dt>{t('Liên hệ','연락처')} · {lead.contactMethod==='whatsapp'?'WhatsApp':lead.contactMethod==='kakao'?'KakaoTalk':lead.contactMethod}</dt><dd>{lead.contactMasked??'—'}</dd><dt>Ngôn ngữ</dt><dd>{lead.locale==='ko'?'Tiếng Hàn':'Tiếng Việt'}</dd><dt>Đồng ý lưu dữ liệu</dt><dd>{lead.consent?dateTime(lead.consent.acceptedAt):'—'}</dd></dl></section>
- <section><h3>Chuyến đi</h3><dl><dt>Điểm đến</dt><dd>{destinations[lead.destination]??lead.destination}</dd><dt>Ngày đi</dt><dd>{lead.departureDate??'Chưa chốt'}</dd><dt>Số ngày</dt><dd>{lead.durationDays??'Chưa chốt'}</dd><dt>Khách</dt><dd>{lead.adults} người lớn · {lead.children} trẻ em</dd> {lead.preferences.desiredTier&&<><dt>Hạng mong muốn</dt><dd>{lead.preferences.desiredTier==='ADVICE'?'Cần tư vấn thêm':<ProductTierBadge tier={lead.preferences.desiredTier} locale={lead.locale}/>}</dd></>}<dt>Sở thích</dt><dd>{[...lead.preferences.attractionIds,...lead.preferences.culinaryIds].join(', ')||'—'}</dd><dt>Phân công</dt><dd>{lead.assigneeId?'Đã phân công':'Chưa phân công'}</dd></dl></section></div>
+ <div className={style.actions}>{lead.permissions.assign&&choice('assignment',t('Phân công','담당자 배정'))}{lead.permissions.changeStatus&&next(lead.status)&&next(lead.status)!=='CLOSED'&&choice('status',t('Chuyển trạng thái','상태 변경'))}{lead.permissions.changeStatus&&choice('close',t('Đóng lead','상담 종료'))}{lead.permissions.reopen&&choice('reopen',t('Mở lại lead','상담 재개'))}</div>
+ <div className={style.conversation}><Chat key={id} admin customerName={lead.nameMasked??undefined} reference={id} call={chatCall} ko={locale==='ko'} replyKo={lead.locale==='ko'}/><div>
+ <div className={style.tabs} aria-label="Nội dung lead">{(['summary','notes','activity'] as const).map((value,i)=><button key={value} aria-pressed={tab===value} onClick={()=>{if(value!==tab&&discard()){setDraft(false);setFlow(undefined);setTab(value);}}}>{[t('Tổng quan','요약'),t('Ghi chú','메모'),t('Hoạt động','활동')][i]}</button>)}</div>
+ {tab==='summary'&&<><div className={style.summary}><section><h3>{t('Khách hàng','고객')}</h3><dl><dt>{t('Họ tên','이름')}</dt><dd>{lead.nameMasked??'—'}</dd><dt>{t('Liên hệ','연락처')} · {lead.contactMethod==='whatsapp'?'WhatsApp':lead.contactMethod==='kakao'?'KakaoTalk':lead.contactMethod}</dt><dd>{lead.contactMasked??'—'}</dd><dt>{t('Ngôn ngữ','언어')}</dt><dd>{lead.locale==='ko'?t('Tiếng Hàn','한국어'):t('Tiếng Việt','베트남어')}</dd><dt>{t('Đồng ý lưu dữ liệu','정보 저장 동의')}</dt><dd>{lead.consent?dateTime(lead.consent.acceptedAt):'—'}</dd></dl></section>
+ <section><h3>{t('Chuyến đi','여행 정보')}</h3><dl><dt>{t('Điểm đến','여행지')}</dt><dd>{destinations[lead.destination]??lead.destination}</dd><dt>{t('Ngày đi','출발일')}</dt><dd>{lead.departureDate??t('Chưa chốt','미정')}</dd><dt>{t('Số ngày','기간')}</dt><dd>{lead.durationDays??t('Chưa chốt','미정')}</dd><dt>{t('Khách','인원')}</dt><dd>{lead.adults} {t('người lớn','성인')} · {lead.children} {t('trẻ em','아동')}</dd> {lead.preferences.desiredTier&&<><dt>{t('Hạng mong muốn','희망 등급')}</dt><dd>{lead.preferences.desiredTier==='ADVICE'?'Cần tư vấn thêm':<ProductTierBadge tier={lead.preferences.desiredTier} locale={lead.locale}/>}</dd></>}<dt>{t('Sở thích','관심사')}</dt><dd>{[...lead.preferences.attractionIds,...lead.preferences.culinaryIds].join(', ')||'—'}</dd><dt>{t('Phân công','담당자')}</dt><dd>{lead.assigneeId?t('Đã phân công','배정 완료'):t('Chưa phân công','배정 대기 중')}</dd></dl></section></div>
   {lead.source&&<p>{t('Nguồn','접수 경로')} · {lead.source} · {lead.entryRoute}</p>}
  {lead.preferences.budget&&<p>{t('Ngân sách tối đa','최대 예산')} · {lead.preferences.budget.maximum.toLocaleString()} {lead.preferences.budget.currency}</p>}
  {lead.preferences.interests?.length ? <p>{t('Sở thích','관심사')} · {lead.preferences.interests.map(id=>interestLabels[id]?t(...interestLabels[id]):id).join(', ')}</p>:null}
@@ -159,14 +159,14 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
  <dt>Tour</dt><dd><ProductTierBadge tier={'productTier' in tour?tour.productTier:tour.actualTier} locale={lead.locale}/>{tour.productCode&&tour.productCode+" · "}{tour.name.vi} · {tour.name.ko}</dd>
  <dt>{t('Phiên bản','버전')}</dt><dd>{[tour.categoryId,tour.destinationId,tour.productId,tour.revision].filter(v=>v!=null).join(' · ')}</dd>
  {tour.unitAmount!=null&&<><dt>{t('Đơn giá','단가')}</dt><dd>{tour.unitAmount.toLocaleString()} {tour.currency} / {tour.pricingUnit}</dd></>}
- <dt>Ngày khởi hành</dt><dd>{tour.departureDate??'Chưa chốt'}</dd>
+ <dt>Ngày khởi hành</dt><dd>{tour.departureDate??t('Chưa chốt','미정')}</dd>
  <dt>Đoàn khách</dt><dd>{tour.adults} người lớn · {tour.childAges.length} trẻ em{tour.childAges.length>0&&` (tuổi ${tour.childAges.join(', ')})`}</dd>
  <dt>Gói dịch vụ</dt><dd><ProductTierBadge tier={tour.packageTier} locale={lead.locale}/>{tour.package?[tour.package.id,tour.package.name.vi,tour.package.name.ko].join(' · '):t('Mặc định','기본')}</dd>
  <dt>Phụ thu</dt><dd>{tour.surcharges.map(option=>option.name.vi).join(', ')||'—'}</dd>
  <dt>Giá dự kiến</dt><dd>{tour.total===null?(tour.quoteReason==='large-group'?'Cần báo giá · đoàn vượt giới hạn':'Cần báo giá riêng')
    :new Intl.NumberFormat('vi-VN',{style:'currency',currency:tour.currency}).format(tour.total)}</dd>
  </dl></section></div>}
- <div className={style.actions}>{lead.permissions.reveal&&choice('contact','Mở thông tin liên hệ')}{lead.permissions.reveal&&lead.hasSpecialRequests&&choice('special','Mở yêu cầu đặc biệt')}</div></>}
+ <div className={style.actions}>{lead.permissions.reveal&&choice('contact',t('Mở thông tin liên hệ','연락처 보기'))}{lead.permissions.reveal&&lead.hasSpecialRequests&&choice('special',t('Mở yêu cầu đặc biệt','특별 요청 보기'))}</div></>}
  {tab==='notes'&&<Notes path={path} canWrite={lead.permissions.addNote} dirty={setDraft} changed={()=>void cache.invalidateQueries({queryKey:['activity']})}/>}
  {tab==='activity'&&<History path={path}/>}
  </div></div>

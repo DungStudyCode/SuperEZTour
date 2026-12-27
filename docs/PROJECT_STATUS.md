@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+**CONSULTATION-03A · END_TO_END_VERIFIED · 27/12/2026 · UI trên QA cô lập.** Chrome qua gateway và PostgreSQL thử. Tư vấn chung KO/VI ở 1920, 1366, 768, 390 px, chat hai chiều trên 10 PDP và My Trip ở VI. Đã kiểm badge, thu gọn và mở lại, lịch sử tài khoản sau reload, liên kết notification tới Lead Detail. Ảnh và log trong Downloads/CONSULTATION-03A. Không sửa Backend, không deploy hoặc ghi canonical.
+
 **CONSULTATION-03 · PARTIALLY_VERIFIED · 27/12/2026.** Chat theo Lead qua gateway cô lập, Chrome khách và CRM, 10 PDP, tư vấn chung và My Trip, guest và tài khoản. 48 lượt đo hai chiều p95 879 ms. Chưa phủ toàn bộ tổ hợp KO/VI, role DB triển khai và khôi phục tin chưa gửi sau reload. Migration 051 chỉ ở QA. Không deploy.
 
 **CONSULTATION-02 · PARTIALLY_VERIFIED · 27/12/2026.** Chrome qua gateway QA cô lập đã xác minh tư vấn chung, 10 PDP và My Trip tới PostgreSQL, CRM và thông báo nội bộ. Chưa phủ hết tổ hợp sửa dịch vụ, reload PDP và thay đổi giá. Migration 050 chỉ chạy ở QA. Live Intake giữ nguyên, chưa deploy.

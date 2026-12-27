@@ -57,7 +57,6 @@ export default function QuickConsultationForm({ onClose }) {
             Super <i>EZ</i> Tour
           </div>
           <div className="line">
-            <a href="/consultation/chat" target="_blank" rel="noopener noreferrer" style={{color:'inherit',fontSize:12}}>{language==='ko'?'채팅':'Chat'}</a>
             {d &&
               !d?.tripRequest &&
               !d?.catalogSnapshot &&

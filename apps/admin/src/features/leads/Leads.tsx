@@ -19,7 +19,7 @@ import style from './leads.module.css';
 const helper=createColumnHelper<Lead>();
 const keys=['tier','reference','status','destination','from','to','assignee','assigneeId','sort'] as const;
 export function LeadsPage(){
- const {t}=useLocale();
+ const {t,locale}=useLocale();
  const {api,state}=useSession(),{leadId}=useParams(),navigate=useNavigate(),[search,setSearch]=useSearchParams();
  const chatCall=useCallback(async(payload:Record<string,unknown>)=>(await api.write<ChatResult>('/chat','lead_chat',payload)).data,[api]);
  const [pages,setPages]=useState<string[]>([]);
@@ -31,17 +31,19 @@ export function LeadsPage(){
  function toPage(value:string){const p=new URLSearchParams(search);if(value)p.set('cursor',value);else p.delete('cursor');setSearch(p);}
  const query=search.toString()?'?'+search.toString():'';
  const table=useReactTable({data:result.data?.items??[],columns:[
- helper.accessor('reference',{header:'Mã lead',cell:c=><Link className="link-button" to={'/leads/'+c.row.original.id+query}>{c.getValue()}</Link>}),
- helper.accessor('status',{header:'Trạng thái',cell:c=><Badge status={c.getValue()}/>}),
- helper.accessor('destination',{header:'Điểm đến',cell:c=>destinations[c.getValue()]??c.getValue()}),
- helper.accessor('receivedAt',{header:'Tiếp nhận · Seoul',cell:c=>dateTime(c.getValue())}),
- helper.accessor('nameMasked',{header:'Khách hàng',cell:c=>c.getValue()??'—'}),
- helper.accessor('contactMasked',{header:'Liên hệ',cell:c=>c.getValue()??'—'}),
- helper.accessor('assigneeId',{header:'Phân công',cell:c=>c.getValue()?'Đã phân công':'Chưa phân công'}),
+ helper.accessor('reference',{header:t('Mã lead','상담 번호'),cell:c=><Link className="link-button" to={'/leads/'+c.row.original.id+query}>{c.getValue()}</Link>}),
+ helper.accessor('status',{header:t('Trạng thái','상태'),cell:c=><Badge status={c.getValue()}/>}),
+ helper.accessor('destination',{header:t('Điểm đến','여행지'),cell:c=>destinations[c.getValue()]??c.getValue()}),
+ helper.accessor('receivedAt',{header:t('Tiếp nhận · Seoul','접수 시간 · 서울'),cell:c=>dateTime(c.getValue())}),
+ helper.accessor('nameMasked',{header:t('Khách hàng','고객'),cell:c=>c.getValue()??'—'}),
+ helper.accessor('contactMasked',{header:t('Liên hệ','연락처'),cell:c=>c.getValue()??'—'}),
+ helper.accessor('assigneeId',{header:t('Phân công','담당자'),cell:c=>c.getValue()?'Đã phân công':'Chưa phân công'}),
  ],getCoreRowModel:getCoreRowModel(),manualPagination:true,manualSorting:true,manualFiltering:true});
- return <><Heading title="Quản lý lead" subtitle={allowed?'Theo dõi và xử lý yêu cầu tư vấn.':'Các lead đang được giao cho bạn.'}/>
- <Inbox admin call={chatCall} open={id=>navigate('/leads/'+id+query)}/>
- <Panel title="Danh sách lead" ><form key={keys.map(k=>shape[k]).join('|')} className={style.filters} onSubmit={e=>{
+ return <><Heading title={t('Quản lý lead','상담 관리')} subtitle={allowed?t('Theo dõi và xử lý yêu cầu tư vấn.','상담 요청을 확인하고 관리하세요.'):t('Các lead đang được giao cho bạn.','배정된 상담 요청입니다.')}/>
+ <Panel title={t('Hội thoại tư vấn','상담 메시지')}>
+ <div className={style.inbox}><Inbox admin ko={locale==='ko'} call={chatCall} open={id=>navigate('/leads/'+id+query)}/></div>
+ </Panel>
+ <Panel title={t('Danh sách lead','상담 목록')}><form key={keys.map(k=>shape[k]).join('|')} className={style.filters} onSubmit={e=>{
   e.preventDefault();const data=new FormData(e.currentTarget);const params=new URLSearchParams();
   const ref=String(data.get('reference')??'').trim().toUpperCase();
   if(ref&&!/^[A-Z0-9][A-Z0-9._-]{1,39}$/.test(ref)){setValidation(t('Nhập mã lead hoặc mã sản phẩm.','상담 또는 상품 코드를 입력하세요.'));return;}

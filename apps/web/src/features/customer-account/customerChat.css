@@ -1,0 +1,45 @@
+.site-header .header-messages { position:relative; width:40px; flex:none; }
+.header-messages span,.customer-chat-resume span {
+  position:absolute; top:1px; right:0; min-width:17px; padding:0 4px;
+  background:var(--color-primary,#d54337); color:white; border-radius:20px;
+  font-size:10px; line-height:17px; text-align:center; box-shadow:0 0 0 2px white;
+}
+.sez-consult .receipt { padding:clamp(18px,4vw,36px); background:white; border-radius:20px; border:1px solid var(--b); }
+.sez-consult .receipt .hqc-receipt-reference { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-block:18px; }
+.sez-consult .receipt .hqc-receipt-reference code { overflow-wrap:anywhere; font-size:13px; }
+.sez-consult .receipt .hqc-receipt-reference button { margin:0; }
+.sez-consult .receipt .receipt-chat { display:flex; width:100%; justify-content:center; align-items:center; }
+.sez-consult .receipt .hqc-submit { margin-inline-end:8px; }
+.customer-chat-window {
+  position:fixed; inset:auto 24px 24px auto; z-index:3000;
+  width:min(430px,calc(100vw - 48px)); max-width:none; max-height:calc(100dvh - 48px);
+  margin:0; padding:0; border:1px solid #dde7ea; border-radius:20px;
+  background:white; color:#24343b; font:inherit; box-shadow:0 16px 60px #15334930; overflow:hidden;
+}
+.customer-chat-window[open] { display:flex; flex-direction:column; }
+.customer-chat-tools { display:flex; align-items:center; gap:6px; padding:8px 12px 8px 18px; border-bottom:1px solid #e5eaed; font-size:14px; }
+.customer-chat-tools strong { flex:1; }
+.customer-chat-tools button,.customer-chat-resume {
+  display:grid; place-items:center; width:36px; height:36px; border:none; border-radius:50%;
+  color:inherit; background:transparent; cursor:pointer;
+}
+.customer-chat-tools button:hover { background:#eef4f4; }
+.customer-chat-resume {
+  position:fixed; z-index:1100; right:22px; bottom:106px; width:48px; height:48px;
+  color:white; background:#08796f; box-shadow:0 5px 22px #1637332b;
+}
+.customer-chat-window .sez-chat { border:none; border-radius:0; height:min(620px,calc(100dvh - 106px)); margin:0; }
+.customer-chat-window .sez-inbox,.ac-card .sez-inbox {
+  border:none; margin:0; width:100%; max-height:min(560px,calc(100dvh - 120px)); box-shadow:none;
+}
+.customer-chat-window .sez-inbox>strong { display:none; }
+:is(.ac-card,.customer-chat-window) .sez-inbox>button:not([aria-pressed]){
+  width:100%; justify-content:space-between; text-align:left; padding:14px; border-radius:12px; white-space:normal;
+}
+@media(max-width:640px){
+  .site-header .header-messages { width:34px; min-width:34px; padding:0; }
+  body:has(.customer-chat-window[open]) { overflow:hidden; }
+  .customer-chat-window { inset:0; width:100%; height:100dvh; max-height:none; border:none; border-radius:0; padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom); }
+  .customer-chat-window .sez-chat,.customer-chat-window .sez-inbox { flex:1; min-height:0; height:auto; max-height:none; align-content:flex-start; }
+  .customer-chat-resume { bottom:calc(116px + env(safe-area-inset-bottom)); }
+}

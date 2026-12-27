@@ -5,6 +5,7 @@ import MegaMenu from '../MegaMenu/MegaMenu';
 import MobileMenu from '../MobileMenu/MobileMenu';
 import LanguageSelector from '../../common/LanguageSelector/LanguageSelector';
 import { useCustomerAccount } from '../../../features/customer-account/CustomerAccount';
+import { ChatTrigger } from '../../../features/customer-account/ChatPage';
 import MyTripNavLink from '../../../features/my-trip/MyTripNavLink';
 import DestinationSearchModal from '../../common/DestinationSearch/DestinationSearchModal';
 import BrandLogo from '../../common/BrandLogo/BrandLogo';
@@ -123,6 +124,7 @@ export default function Header({ onOpenQuoteModal, hideScrollProgress = false })
                 </ul>
               </nav>
               <div className="header-actions">
+                <ChatTrigger />
                 <LanguageSelector variant="header" idPrefix="shared-header" />
                 {account && (
                   <div className="header-utility" data-nav-disclosure="account">
