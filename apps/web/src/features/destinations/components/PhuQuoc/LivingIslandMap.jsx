@@ -724,9 +724,21 @@ const LivingIslandMap = ({
                     ? 1
                     : smoothstep(0.32 + idx * 0.025, 0.44 + idx * 0.025, revealProgress);
 
+                  // PQ04-14 (WEB-PQ-MOBILE-05): Guaranteed >= 44×44 CSS px transparent SVG hit-area
+                  // with ZERO overlap between 05 Hòn Thơm (extends upward-left) & 06 Cụm 3 đảo (downward-right).
+                  const hitRect =
+                    ch.id === 'hon-thom'
+                      ? { x: anchor.x - 104, y: anchor.y - 44, width: 120, height: 56 }
+                      : ch.id === 'cum-ba-dao'
+                        ? { x: anchor.x - 14, y: anchor.y - 12, width: 122, height: 56 }
+                        : anchor.labelAlign === 'end'
+                          ? { x: anchor.labelX - 118, y: anchor.y - 28, width: 142 + Math.abs(anchor.x - anchor.labelX), height: 56 }
+                          : { x: anchor.x - 24, y: anchor.y - 28, width: 98 + Math.abs(anchor.labelX - anchor.x), height: 56 };
+
                   return (
                     <g
                       key={`beacon-${ch.id}`}
+                      data-world-id={ch.id}
                       className={`pq-map-beacon ${isFocused ? 'is-preview' : ''} ${isVisited ? 'is-visited' : ''
                         } ${isIsland ? 'is-island' : ''}`}
                       style={{ opacity: beaconReveal }}
@@ -744,6 +756,15 @@ const LivingIslandMap = ({
                         }
                       }}
                     >
+                      <rect
+                        className="pq-map-hit-area"
+                        x={hitRect.x}
+                        y={hitRect.y}
+                        width={hitRect.width}
+                        height={hitRect.height}
+                        rx="12"
+                        fill="transparent"
+                      />
                       {!isIsland ? (
                         <line
                           x1={anchor.x}

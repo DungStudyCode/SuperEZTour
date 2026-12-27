@@ -203,6 +203,76 @@ const DestinationCommerceHub = ({
     }
   }, [location.hash]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // PQ04-06 (WEB-PQ-MOBILE-05): Keep Phu Quoc Mobile Services scroll position across Product Detail -> Back #1.
+  // Strictly scoped to destinationId === 'phu-quoc' && viewport <= 767px (zero impact on Da Nang / Hanoi / Desktop).
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    if (config.destinationId !== 'phu-quoc') return undefined;
+    if (!window.matchMedia('(max-width: 767px)').matches) return undefined;
+    const KEY = 'superez_pq_discovery_v1';
+    const readSaved = () => {
+      try {
+        const parsed = JSON.parse(window.sessionStorage.getItem(KEY) || '{}');
+        return typeof parsed?.itineraryScrollY === 'number' && parsed.itineraryScrollY > 40
+          ? parsed.itineraryScrollY
+          : 0;
+      } catch {
+        return 0;
+      }
+    };
+    const saveY = (y) => {
+      if (y <= 40) return;
+      try {
+        const parsed = JSON.parse(window.sessionStorage.getItem(KEY) || '{}');
+        window.sessionStorage.setItem(KEY, JSON.stringify({ ...parsed, itineraryScrollY: Math.round(y) }));
+      } catch {
+        // ignore storage errors
+      }
+    };
+
+    const targetY = !window.location.hash ? readSaved() : 0;
+    let restoring = targetY > 0;
+    let settleUntil = restoring ? Date.now() + 2000 : 0;
+    let timerId = null;
+
+    if (restoring) {
+      let attempts = 0;
+      const apply = () => {
+        attempts += 1;
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        if (maxScroll >= targetY - 24 || attempts >= 32) {
+          window.scrollTo({ top: Math.min(targetY, maxScroll), behavior: 'instant' });
+          restoring = false;
+          settleUntil = Date.now() + 350;
+          return;
+        }
+        timerId = window.setTimeout(apply, 75);
+      };
+      timerId = window.setTimeout(apply, 90);
+    }
+
+    let rafId = null;
+    const onScroll = () => {
+      if (restoring || Date.now() < settleUntil || rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        saveY(window.scrollY || 0);
+      });
+    };
+    const onPageHide = () => {
+      if (!restoring) saveY(window.scrollY || 0);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      if (timerId !== null) window.clearTimeout(timerId);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (!restoring && Date.now() >= settleUntil) saveY(window.scrollY || 0);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, [config.destinationId]);
+
   // 2. Sticky Service Navigation activation once Hero + 6-Category strip scrolls past top
   useEffect(() => {
     const sentinel = sentinelRef.current;

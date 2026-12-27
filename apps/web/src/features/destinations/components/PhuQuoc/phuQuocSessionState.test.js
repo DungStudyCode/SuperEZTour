@@ -37,6 +37,8 @@ test('PQ-SESSION-01: preserves 6/6 visited worlds, climate, postcard, and chapte
     returningFromWorld: true,
     lastScrollY: 4820,
     lastSceneId: 'commerce-gateway',
+    scrollAnchor: { sceneId: 'commerce-gateway', offsetRatio: 0.25, scrollY: 4820 },
+    itineraryScrollY: 640,
   });
 
   const s = readPhuQuocSession();
@@ -50,6 +52,8 @@ test('PQ-SESSION-01: preserves 6/6 visited worlds, climate, postcard, and chapte
   assert.equal(s.returningFromWorld, true);
   assert.equal(s.lastScrollY, 4820);
   assert.equal(s.lastSceneId, 'commerce-gateway');
+  assert.deepEqual(s.scrollAnchor, { sceneId: 'commerce-gateway', offsetRatio: 0.25, scrollY: 4820 });
+  assert.equal(s.itineraryScrollY, 640);
 });
 
 test('PQ-SESSION-02: sanitizes invalid IDs, out-of-range values, and corrupted JSON safely', () => {

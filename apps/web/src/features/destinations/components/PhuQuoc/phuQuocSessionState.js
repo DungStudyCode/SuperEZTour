@@ -34,6 +34,8 @@ export function createEmptySessionState() {
     mapScrollProgress: null,
     lastScrollY: null,
     lastSceneId: null,
+    scrollAnchor: null,
+    itineraryScrollY: null,
     activePostcardIndex: 0,
     climateMonth: null,
     climateTab: 'weather',
@@ -113,6 +115,31 @@ function sanitizeSessionState(raw) {
         ? raw.lastScrollY
         : null,
     lastSceneId: typeof raw.lastSceneId === 'string' ? raw.lastSceneId : null,
+    scrollAnchor:
+      raw.scrollAnchor &&
+      typeof raw.scrollAnchor === 'object' &&
+      typeof raw.scrollAnchor.sceneId === 'string'
+        ? {
+            sceneId: raw.scrollAnchor.sceneId,
+            offsetRatio:
+              typeof raw.scrollAnchor.offsetRatio === 'number' &&
+              Number.isFinite(raw.scrollAnchor.offsetRatio)
+                ? Math.max(0, Math.min(1, raw.scrollAnchor.offsetRatio))
+                : 0,
+            scrollY:
+              typeof raw.scrollAnchor.scrollY === 'number' &&
+              Number.isFinite(raw.scrollAnchor.scrollY) &&
+              raw.scrollAnchor.scrollY >= 0
+                ? raw.scrollAnchor.scrollY
+                : 0,
+          }
+        : null,
+    itineraryScrollY:
+      typeof raw.itineraryScrollY === 'number' &&
+      Number.isFinite(raw.itineraryScrollY) &&
+      raw.itineraryScrollY >= 0
+        ? raw.itineraryScrollY
+        : null,
     activePostcardIndex: postcardIdx,
     climateMonth,
     climateTab,

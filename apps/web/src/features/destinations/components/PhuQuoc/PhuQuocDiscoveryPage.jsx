@@ -3,6 +3,7 @@ import DestinationAnchors from '../DestinationHeader/DestinationAnchors';
 import PhuQuocLivingIslandScene from './PhuQuocLivingIslandScene';
 import PhuQuocMobileNavDock from './mobile/PhuQuocMobileNavDock';
 import { readPhuQuocSession, writePhuQuocSession } from './phuQuocSessionState';
+import { getLenis } from '../../../../utils/lenisManager';
 import { scheduleScrollTriggerRefresh } from '../DaNang/ViewportLazySection';
 import { getPhuQuocMediaSrc } from '../../data/media/phu-quoc.media';
 import {
@@ -102,33 +103,81 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
     return () => window.removeEventListener('hashchange', ensureUniverseMounted);
   }, []);
 
-  // PQ04-06: Exact scroll position & scene persistence across Services / Product Detail -> Back
+  // PQ04-06 (WEB-PQ-MOBILE-05): Deterministic section-anchored scroll persistence across
+  // multi-step Back/Forward (PQ SC06 -> Services -> Product Detail -> Back #1 -> Back #2).
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     const isMobilePq = () => window.matchMedia('(max-width: 767px)').matches;
+    if (!isMobilePq()) return undefined;
+
+    const prevScrollRestoration =
+      'scrollRestoration' in window.history ? window.history.scrollRestoration : null;
+    if (prevScrollRestoration !== null) {
+      window.history.scrollRestoration = 'manual';
+    }
+
     const hasHash = Boolean(window.location.hash && window.location.hash !== '#hero');
     const saved = readPhuQuocSession();
-    const shouldRestore =
-      isMobilePq() &&
-      !hasHash &&
-      !saved.returningFromWorld &&
-      typeof saved.lastScrollY === 'number' &&
-      saved.lastScrollY > 40;
+    const anchor = saved.scrollAnchor;
+    const hasSavedPos =
+      (anchor && typeof anchor.scrollY === 'number' && anchor.scrollY > 40) ||
+      (typeof saved.lastScrollY === 'number' && saved.lastScrollY > 40);
+    const shouldRestore = !hasHash && !saved.returningFromWorld && hasSavedPos;
 
     let restoring = shouldRestore;
+    let settleGuardUntil = shouldRestore ? Date.now() + 2600 : 0;
     let restoreCleanup = () => {};
 
+    const findSceneEl = (id) =>
+      document.querySelector(`[data-pq-chapter="${id}"]`) || document.getElementById(id);
+
+    const resolveAnchorTargetY = (savedAnchor, fallbackY) => {
+      if (savedAnchor?.sceneId && savedAnchor.sceneId !== 'hero') {
+        const el = findSceneEl(savedAnchor.sceneId);
+        if (el) {
+          const sp = el.closest('.pin-spacer') || el;
+          const top = sp.getBoundingClientRect().top + window.scrollY;
+          const h = Math.max(1, sp.getBoundingClientRect().height || sp.scrollHeight);
+          const byAnchor = Math.round(top + (savedAnchor.offsetRatio || 0) * h);
+          if (Math.abs(byAnchor - (fallbackY || 0)) <= Math.max(600, h * 0.45)) {
+            return byAnchor;
+          }
+          return Math.round(top);
+        }
+      }
+      return Math.round(fallbackY || 0);
+    };
+
     if (shouldRestore) {
-      const targetY = saved.lastScrollY;
-      const targetScene = saved.lastSceneId || 'island-wonders';
+      const targetScene =
+        anchor?.sceneId && anchor.sceneId !== 'hero'
+          ? anchor.sceneId
+          : saved.lastSceneId && saved.lastSceneId !== 'hero'
+            ? saved.lastSceneId
+            : 'commerce-gateway';
+      const fallbackY = anchor?.scrollY ?? saved.lastScrollY ?? 0;
+
+      // Always reveal ALL scenes up to final-cta when restoring deep scroll so GSAP pins match!
       window.dispatchEvent(
         new CustomEvent('superez:reveal-destination-sections', {
-          detail: { targetId: targetScene },
+          detail: { targetId: fallbackY > 8000 ? 'final-cta' : targetScene },
         })
       );
+
       let done = false;
       let attempts = 0;
+      let stableCount = 0;
+      let lastComputedY = -1;
       let timerId = null;
+
+      const forceScrollTo = (y) => {
+        window.scrollTo({ top: y, behavior: 'instant' });
+        const lenis = getLenis();
+        if (lenis && typeof lenis.scrollTo === 'function') {
+          lenis.scrollTo(y, { immediate: true, force: true });
+        }
+      };
+
       const applyScroll = () => {
         if (done) return;
         attempts += 1;
@@ -136,46 +185,94 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
           0,
           document.documentElement.scrollHeight - window.innerHeight
         );
-        if (maxScroll >= targetY - 24 || attempts >= 28) {
-          const clamped = Math.min(targetY, maxScroll);
-          window.scrollTo({ top: clamped, behavior: 'instant' });
+        const sceneEl = findSceneEl(targetScene);
+        const hasLoadedScene = Boolean(
+          sceneEl && sceneEl.getBoundingClientRect().height > 120
+        );
+        const desiredY = resolveAnchorTargetY(anchor, fallbackY);
+        const clamped = Math.max(0, Math.min(desiredY, maxScroll));
+
+        if (maxScroll >= Math.min(desiredY, fallbackY) - 48 && hasLoadedScene) {
+          if (Math.abs(desiredY - lastComputedY) <= 8) {
+            stableCount += 1;
+          } else {
+            stableCount = 0;
+            lastComputedY = desiredY;
+          }
+          forceScrollTo(clamped);
+          if (stableCount >= 2 || attempts >= 28) {
+            done = true;
+            restoring = false;
+            settleGuardUntil = Date.now() + 700;
+            if (ro) ro.disconnect();
+            return;
+          }
+        } else if (attempts >= 40) {
+          forceScrollTo(clamped);
           done = true;
           restoring = false;
+          settleGuardUntil = Date.now() + 700;
           if (ro) ro.disconnect();
           return;
         }
-        timerId = window.setTimeout(applyScroll, 70);
+        timerId = window.setTimeout(applyScroll, 75);
       };
+
+      const onSceneMounted = () => {
+        if (!done) {
+          scheduleScrollTriggerRefresh(40);
+          if (timerId !== null) window.clearTimeout(timerId);
+          timerId = window.setTimeout(applyScroll, 85);
+        }
+      };
+
       const ro =
         typeof ResizeObserver !== 'undefined'
           ? new ResizeObserver(() => {
-              if (!done) applyScroll();
+              if (!done) {
+                if (timerId !== null) window.clearTimeout(timerId);
+                timerId = window.setTimeout(applyScroll, 65);
+              }
             })
           : null;
       if (ro && document.body) ro.observe(document.body);
-      timerId = window.setTimeout(applyScroll, 90);
+      window.addEventListener('superez:scene-mounted', onSceneMounted);
+      timerId = window.setTimeout(applyScroll, 80);
+
       restoreCleanup = () => {
         done = true;
         restoring = false;
         if (timerId !== null) window.clearTimeout(timerId);
         if (ro) ro.disconnect();
+        window.removeEventListener('superez:scene-mounted', onSceneMounted);
       };
     }
 
     let rafId = null;
     const persistScroll = () => {
       rafId = null;
-      if (restoring || !isMobilePq()) return;
+      if (restoring || Date.now() < settleGuardUntil || !isMobilePq()) return;
+      if (window.location.pathname !== '/destinations/phu-quoc') return;
       const y = Math.round(window.scrollY || 0);
       if (y <= 40) return;
       let sceneId = 'hero';
-      const probe = window.innerHeight * 0.35;
+      let offsetRatio = 0;
+      const probe = window.innerHeight * 0.42;
       for (const id of PHU_QUOC_SCENE_ORDER) {
-        const el = document.getElementById(id);
+        const el = findSceneEl(id);
         if (!el) continue;
-        if (el.getBoundingClientRect().top <= probe) sceneId = id;
+        const sp = el.closest('.pin-spacer') || el;
+        const rect = sp.getBoundingClientRect();
+        if (rect.height > 40 && rect.top <= probe && rect.bottom > window.innerHeight * 0.15) {
+          sceneId = id;
+          offsetRatio = Math.max(0, Math.min(1, -rect.top / Math.max(1, rect.height)));
+        }
       }
-      writePhuQuocSession({ lastScrollY: y, lastSceneId: sceneId });
+      writePhuQuocSession({
+        lastScrollY: y,
+        lastSceneId: sceneId,
+        scrollAnchor: { sceneId, offsetRatio, scrollY: y },
+      });
     };
     const onScroll = () => {
       if (rafId !== null) return;
@@ -185,10 +282,16 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pagehide', onPageHide);
     return () => {
+      if (!restoring && Date.now() >= settleGuardUntil) {
+        persistScroll();
+      }
       restoreCleanup();
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pagehide', onPageHide);
+      if (prevScrollRestoration !== null) {
+        window.history.scrollRestoration = prevScrollRestoration;
+      }
     };
   }, []);
 
@@ -197,6 +300,7 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       className="dest-engine dest-engine-immersive dest-engine-discovery dest-theme-phu-quoc"
       data-destination-mode="discovery"
       data-destination="phu-quoc"
+      style={{ overflowAnchor: 'none' }}
     >
       <DestinationAnchors />
 
@@ -286,7 +390,7 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       <ViewportSceneController
         id="island-wonders"
         minHeight="120vh"
-        mobileMinHeight="110vh"
+        mobileMinHeight="280svh"
         reducedMotionMinHeight="100vh"
         background="#062840"
         tone="dark"

@@ -106,14 +106,14 @@ const CrossfadeMediaLayer = ({
     const commit = () => {
       if (reqTokenRef.current !== token) return;
       setLayers((s) => ({
-        prev: s.current,
+        prev: s.current?.key === mediaKey ? null : s.current,
         current: { ...props, alt, objectPosition, key: mediaKey },
-        fading: true,
+        fading: Boolean(s.current && s.current.key !== mediaKey),
       }));
       fadeTimer = window.setTimeout(() => {
         if (reqTokenRef.current !== token) return;
         setLayers((s) => ({ ...s, prev: null, fading: false }));
-      }, 660);
+      }, 280);
     };
 
     if (loader.complete && loader.naturalWidth > 0) {
@@ -130,17 +130,6 @@ const CrossfadeMediaLayer = ({
 
   return (
     <div className="ni-media-stack" aria-hidden={!alt}>
-      {layers.prev ? (
-        <img
-          src={layers.prev.src}
-          srcSet={layers.prev.srcSet}
-          sizes={layers.prev.sizes}
-          alt=""
-          aria-hidden="true"
-          className="ni-bg-img ni-bg-prev"
-          style={{ objectPosition: layers.prev.objectPosition, transform, filter }}
-        />
-      ) : null}
       {layers.current ? (
         <img
           key={layers.current.key}
@@ -150,6 +139,17 @@ const CrossfadeMediaLayer = ({
           alt={layers.current.alt}
           className={`ni-bg-img ni-bg-current ${layers.fading ? 'is-crossfading' : ''}`}
           style={{ objectPosition: layers.current.objectPosition, transform, filter }}
+        />
+      ) : null}
+      {layers.prev ? (
+        <img
+          src={layers.prev.src}
+          srcSet={layers.prev.srcSet}
+          sizes={layers.prev.sizes}
+          alt=""
+          aria-hidden="true"
+          className="ni-bg-img ni-bg-prev"
+          style={{ objectPosition: layers.prev.objectPosition, transform, filter }}
         />
       ) : null}
     </div>
@@ -940,16 +940,23 @@ const NorthernIslandWorld = ({
                 <span className="ni-sub-kicker">{activeAnimal[locale]?.subtitle || activeAnimal.ko.subtitle}</span>
                 <h3>{activeAnimal[locale]?.title || activeAnimal.ko.title}</h3>
                 <p>{activeAnimal[locale]?.intro || activeAnimal.ko.intro}</p>
-                <div className="ni-safari-facts">
-                  <div>
-                    <small>{locale === 'ko' ? '서식지' : 'Môi trường sống'}</small>
-                    <span>{activeAnimal[locale]?.habitat || activeAnimal.ko.habitat}</span>
+                <details className="ni-safari-accordion" open={!isCompact}>
+                  <summary className="ni-safari-accordion-summary">
+                    <span>
+                      {locale === 'ko' ? '서식지 · 흥미로운 특징' : 'Môi trường sống & Đặc điểm thú vị'}
+                    </span>
+                  </summary>
+                  <div className="ni-safari-facts">
+                    <div>
+                      <small>{locale === 'ko' ? '서식지' : 'Môi trường sống'}</small>
+                      <span>{activeAnimal[locale]?.habitat || activeAnimal.ko.habitat}</span>
+                    </div>
+                    <div>
+                      <small>{locale === 'ko' ? '흥미로운 특징' : 'Đặc điểm thú vị'}</small>
+                      <span>{activeAnimal[locale]?.funFact || activeAnimal.ko.funFact}</span>
+                    </div>
                   </div>
-                  <div>
-                    <small>{locale === 'ko' ? '흥미로운 특징' : 'Đặc điểm thú vị'}</small>
-                    <span>{activeAnimal[locale]?.funFact || activeAnimal.ko.funFact}</span>
-                  </div>
-                </div>
+                </details>
                 <p className="ni-editorial-detail">{activeAnimal[locale]?.experience || activeAnimal.ko.experience}</p>
               </div>
               <div className="ni-safari-exp-strip">

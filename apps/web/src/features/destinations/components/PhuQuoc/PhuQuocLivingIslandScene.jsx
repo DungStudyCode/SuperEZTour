@@ -860,7 +860,26 @@ const PhuQuocLivingIslandScene = ({ destination, onOpenConsultModal }) => {
             </div>
 
             <div className="pq-li__scroll-invite" ref={scrollInviteRef}>
-              <span className="pq-li__scroll-invite-text">{living.scrollInvite}</span>
+              <span className="pq-li__scroll-invite-text pq-li__scroll-invite-text--desktop">
+                {living.scrollInvite}
+              </span>
+              <span className="pq-li__scroll-invite-text pq-li__scroll-invite-text--mobile">
+                <span>{living.scrollInviteMobile || living.scrollInvite}</span>
+                <svg
+                  className="pq-li__scroll-invite-icon"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </span>
               <span className="pq-li__scroll-line" aria-hidden="true" />
             </div>
           </>

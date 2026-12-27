@@ -564,8 +564,8 @@ export const WEST_COAST_COPY = Object.freeze({
       close: '닫기',
     },
     opening: {
-      chapter: '01 · 서부 해안의 리듬',
-      eyebrow: '중부 · 서부 푸꾸옥',
+      chapter: '01 · 푸꾸옥',
+      eyebrow: '중부 · 서부 해안',
       title: '하루의 빛이 바뀌는\n섬의 느린 오후',
       lead: '평온한 해변과 붉게 번지는 노을, 등불 켜진 즈엉동 골목과 섬의 미식까지 한 호흡으로 이어지는 여정입니다.',
       cta: '해안 여정 시작하기',
@@ -638,7 +638,7 @@ export const WEST_COAST_COPY = Object.freeze({
       close: 'Đóng',
     },
     opening: {
-      chapter: '01 · Bờ Tây Phú Quốc',
+      chapter: '01 · Phú Quốc',
       eyebrow: 'Trung tâm & Tây đảo',
       title: 'Một buổi chiều chậm rãi\nnơi ánh sáng chạm mặt biển',
       lead: 'Từ bãi biển yên bình đến khoảnh khắc hoàng hôn rực rỡ, qua đời sống Dương Đông, chợ đêm ấm đèn và bảy hương vị đặc trưng của đảo ngọc.',

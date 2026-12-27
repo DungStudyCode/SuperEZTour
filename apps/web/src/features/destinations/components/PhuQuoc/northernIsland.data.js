@@ -170,7 +170,7 @@ export const NORTHERN_ISLAND_SAFARI_ANIMALS = Object.freeze([
     id: 'rhino',
     mediaKey: NORTHERN_ISLAND_MEDIA_KEYS.safariRhinoPortrait,
     habitatMediaKey: NORTHERN_ISLAND_MEDIA_KEYS.safariRhinosHabitat,
-    objectPosition: '50% 48%',
+    objectPosition: '0% 46%',
     cameraMotion: { scale: 1.03, x: 0, y: 0 },
     ko: {
       label: '흰코뿔소',
@@ -196,7 +196,7 @@ export const NORTHERN_ISLAND_SAFARI_ANIMALS = Object.freeze([
   {
     id: 'zebra',
     mediaKey: NORTHERN_ISLAND_MEDIA_KEYS.safariZebra,
-    objectPosition: '78% 58%',
+    objectPosition: '72% 52%',
     cameraMotion: { scale: 1.03, x: 0, y: 0 },
     ko: {
       label: '얼룩말',

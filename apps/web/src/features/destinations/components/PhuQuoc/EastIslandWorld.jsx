@@ -732,35 +732,80 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
 
                 <div className="ei-ch03-bottom">
                   <div className="ei-ch03-stage-card">
-                    <div className="ei-stage-pills">
-                      {SUOI_TRANH_STAGES.map((st, idx) => (
-                        <button
-                          key={st.id}
-                          type="button"
-                          className={`ei-stage-pill ${suoiStageIdx === idx ? 'is-active' : ''}`}
-                          onClick={() => {
-                            setSuoiStageIdx(idx);
-                            scrollToChapter('suoi-tranh', idx === 0 ? 0.16 : idx === 1 ? 0.5 : 0.84);
-                          }}
-                        >
-                          {st[locale].badge}
-                        </button>
-                      ))}
+                    {/* Desktop: horizontal pills + active card */}
+                    <div className="ei-ch03-desktop-view">
+                      <div className="ei-stage-pills">
+                        {SUOI_TRANH_STAGES.map((st, idx) => (
+                          <button
+                            key={st.id}
+                            type="button"
+                            className={`ei-stage-pill ${suoiStageIdx === idx ? 'is-active' : ''}`}
+                            onClick={() => {
+                              setSuoiStageIdx(idx);
+                              scrollToChapter('suoi-tranh', idx === 0 ? 0.16 : idx === 1 ? 0.5 : 0.84);
+                            }}
+                          >
+                            {st[locale].badge}
+                          </button>
+                        ))}
+                      </div>
+                      <h3>{activeStageCopy.title}</h3>
+                      <p>{activeStageCopy.body}</p>
+                      <div className="ei-ch03-stage-detail">{activeStageCopy.detail}</div>
+                      <button
+                        type="button"
+                        className="ei-gallery-btn"
+                        onClick={() => {
+                          setGalleryIdx(0);
+                          setGalleryOpen(true);
+                        }}
+                      >
+                        <Images size={14} aria-hidden="true" />
+                        <span>{copy.ch03.openGallery}</span>
+                      </button>
                     </div>
-                    <h3>{activeStageCopy.title}</h3>
-                    <p>{activeStageCopy.body}</p>
-                    <div className="ei-ch03-stage-detail">{activeStageCopy.detail}</div>
-                    <button
-                      type="button"
-                      className="ei-gallery-btn"
-                      onClick={() => {
-                        setGalleryIdx(0);
-                        setGalleryOpen(true);
-                      }}
-                    >
-                      <Images size={14} aria-hidden="true" />
-                      <span>{copy.ch03.openGallery}</span>
-                    </button>
+
+                    {/* PQ04-09 (WEB-PQ-MOBILE-05): Vertical 3-stop timeline accordion — A, B, C ALL visible immediately */}
+                    <div className="ei-ch03-mobile-timeline" role="region" aria-label={copy.ch03.title}>
+                      {SUOI_TRANH_STAGES.map((st, idx) => {
+                        const isOpen = suoiStageIdx === idx;
+                        const sc = st[locale];
+                        return (
+                          <div key={st.id} className={`ei-mstop ${isOpen ? 'is-open' : ''}`}>
+                            <button
+                              type="button"
+                              className="ei-mstop-head"
+                              aria-expanded={isOpen}
+                              onClick={() => {
+                                setSuoiStageIdx(idx);
+                              }}
+                            >
+                              <span className="ei-mstop-dot" aria-hidden="true" />
+                              <span className="ei-mstop-badge">{sc.badge}</span>
+                              <span className="ei-mstop-chevron" aria-hidden="true">{isOpen ? '−' : '+'}</span>
+                            </button>
+                            {isOpen ? (
+                              <div className="ei-mstop-body">
+                                <h3>{sc.title}</h3>
+                                <p>{sc.body}</p>
+                                <div className="ei-ch03-stage-detail">{sc.detail}</div>
+                                <button
+                                  type="button"
+                                  className="ei-gallery-btn"
+                                  onClick={() => {
+                                    setGalleryIdx(idx);
+                                    setGalleryOpen(true);
+                                  }}
+                                >
+                                  <Images size={14} aria-hidden="true" />
+                                  <span>{copy.ch03.openGallery}</span>
+                                </button>
+                              </div>
+                            ) : null}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <details className="ei-ch03-guides" open={!isCompact}>

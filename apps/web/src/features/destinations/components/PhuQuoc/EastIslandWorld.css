@@ -518,16 +518,24 @@
 .ei-ch03-guides-toggle::-webkit-details-marker { display: none; }
 .ei-ch03-guides h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #f3c882; font-weight: 400; }
 .ei-ch03-guides:not([open]) h4 { margin-bottom: 0; }
+.ei-ch03-mobile-timeline {
+  display: none;
+}
+
 @media (max-width: 767px) {
-  /* PQ04-09: Show waterfall/stream hero clearly on mobile — no clipping, no leaf wall, collapsed tips */
+  /* PQ04-09 (WEB-PQ-MOBILE-05): Show waterfall/stream hero clearly + ALL 3 stops A/B/C visible without swipe */
   .ei-leaf-curtain {
     display: none;
   }
   .ei-forest-scrim {
-    background: linear-gradient(180deg, rgba(16, 40, 30, 0.38) 0%, rgba(16, 40, 30, 0.04) 46%, rgba(16, 40, 30, 0.72) 100%);
+    background: linear-gradient(180deg, rgba(16, 40, 30, 0.34) 0%, rgba(16, 40, 30, 0.04) 44%, rgba(16, 40, 30, 0.72) 100%);
   }
   .ei-ch03-overlay {
-    padding: 16px 14px 18px;
+    padding: 14px 14px 18px;
+  }
+  .ei-ch03-head p {
+    font-size: 12.8px;
+    line-height: 1.42;
   }
   .ei-ch03-bottom {
     grid-template-columns: minmax(0, 1fr);
@@ -535,9 +543,80 @@
     width: 100%;
     min-width: 0;
   }
+  .ei-ch03-desktop-view {
+    display: none;
+  }
+  .ei-ch03-mobile-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ei-mstop {
+    border-radius: 10px;
+    background: rgba(12, 34, 24, 0.44);
+    border: 1px solid rgba(244, 238, 226, 0.14);
+    overflow: hidden;
+  }
+  .ei-mstop.is-open {
+    background: rgba(14, 38, 27, 0.78);
+    border-color: rgba(150, 210, 164, 0.44);
+  }
+  .ei-mstop-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 12px;
+    border: 0;
+    background: transparent;
+    color: rgba(244, 238, 226, 0.92);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    min-height: 40px;
+  }
+  .ei-mstop-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid #96d2a4;
+    background: transparent;
+    flex-shrink: 0;
+  }
+  .ei-mstop.is-open .ei-mstop-dot {
+    background: #96d2a4;
+  }
+  .ei-mstop-badge {
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 1.28;
+  }
+  .ei-mstop-chevron {
+    color: #f3c882;
+    font-size: 15px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .ei-mstop-body {
+    padding: 0 12px 11px 29px;
+  }
+  .ei-mstop-body h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    color: #f9f6ef;
+  }
+  .ei-mstop-body p {
+    margin: 0 0 4px;
+    font-size: 12.4px;
+    line-height: 1.44;
+    color: rgba(244, 238, 226, 0.9);
+  }
   .ei-ch03-stage-card {
-    padding: 12px 14px;
-    background: rgba(16, 40, 30, 0.68);
+    padding: 8px;
+    background: rgba(16, 40, 30, 0.42);
+    backdrop-filter: blur(6px);
     min-width: 0;
     max-width: 100%;
     box-sizing: border-box;

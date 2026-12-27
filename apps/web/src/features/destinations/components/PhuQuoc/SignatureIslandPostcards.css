@@ -782,67 +782,175 @@
 }
 
 @media (max-width: 767px) {
-  /* WEB-PQ-MOBILE-04 (PQ04-08): Prominent 4:3 active postcard (~300px+ tall on 390×844) + tight selector */
+  /* PQ04-08 (WEB-PQ-MOBILE-05): Zero-overlap stacked flex layout across ALL mobile widths & heights (incl. 320×568) */
+  .pq-pc {
+    min-height: 100svh;
+    height: auto;
+    overflow: visible;
+  }
+
   .pq-pc__inner {
-    padding: 3.4rem 0 calc(4.6rem + env(safe-area-inset-bottom, 0px));
-    gap: 0.42rem;
-    justify-content: center;
+    height: auto;
+    min-height: 100svh;
+    padding: calc(64px + env(safe-area-inset-top, 0px)) 12px calc(76px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    box-sizing: border-box;
   }
 
   .pq-pc__header {
-    margin-bottom: 0.1rem;
+    position: relative;
+    z-index: 4;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0 4px;
+    text-align: center;
   }
 
   .pq-pc__stage {
-    max-height: 54svh;
-    min-height: 308px;
-  }
-
-  .pq-pc__card {
-    width: min(92vw, 366px);
-  }
-
-  .pq-pc__card-media {
-    aspect-ratio: 4 / 3;
-    min-height: 256px;
-  }
-
-  .pq-pc__story-panel {
-    margin-top: 0.1rem;
-    padding: 0 14px;
-  }
-}
-
-@media (max-width: 480px) {
-  .pq-pc__subheading {
-    display: none;
+    position: relative;
+    z-index: 3;
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    min-height: 228px;
+    max-height: none;
+    margin: 6px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .pq-pc__card {
     width: min(92vw, 356px);
   }
 
-  .pq-pc__card-media {
-    aspect-ratio: 4 / 3;
-    min-height: 236px;
+  .pq-pc__card.is-active {
+    position: relative;
+    z-index: 5;
+  }
+
+  .pq-pc__photo-mask,
+  .pq-pc__photo-frame {
+    aspect-ratio: 16 / 10;
+  }
+
+  .pq-pc__card-meta {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 8px;
+  }
+
+  .pq-pc__journey {
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+    width: 100%;
+    margin: 2px auto 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .pq-pc__journey-svg {
+    height: 18px;
+    overflow: hidden;
+  }
+
+  .pq-pc__journey-nodes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .pq-pc__node-btn {
+    padding: 5px 8px;
+    font-size: 0.72rem;
+    min-height: 36px;
+    justify-content: flex-start;
+  }
+
+  .pq-pc__story-slot {
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+    width: 100%;
+    margin: 2px auto 0;
+    padding: 0 4px;
+  }
+
+  .pq-pc__story-panel {
+    margin-top: 0;
+    padding: 0 4px;
+  }
+}
+
+@media (max-width: 380px) {
+  /* Extra breathing room & crisp hierarchy on 320×568 / 360×640 small phones */
+  .pq-pc__inner {
+    padding-top: calc(56px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    gap: 6px;
+  }
+
+  .pq-pc__heading {
+    font-size: clamp(1.18rem, 5.8vw, 1.38rem);
+    line-height: 1.22;
+  }
+
+  .pq-pc__subheading {
+    display: none;
+  }
+
+  .pq-pc__stage {
+    min-height: 204px;
+    margin: 4px 0;
+  }
+
+  .pq-pc__card {
+    width: min(94vw, 300px);
+  }
+
+  .pq-pc__photo-mask,
+  .pq-pc__photo-frame {
+    aspect-ratio: 16 / 9;
   }
 
   .pq-pc__card-stamp-code {
-    font-size: 0.66rem;
+    font-size: 0.64rem;
+    letter-spacing: 0.06em;
   }
 
   .pq-pc__explore-cue {
     font-size: 0.68rem;
-    padding: 0.14rem 0.44rem;
+    padding: 3px 8px;
+  }
+
+  .pq-pc__node-btn {
+    padding: 4px 6px;
+    font-size: 0.69rem;
+    min-height: 34px;
+  }
+
+  .pq-pc__story-title {
+    font-size: 1.02rem;
   }
 
   .pq-pc__story-excerpt,
   .pq-pc__collection-lead {
-    font-size: 0.82rem;
-    line-height: 1.44;
+    font-size: 0.78rem;
+    line-height: 1.4;
   }
 
   .pq-pc__card-collection-title {
-    font-size: 0.96rem;
+    font-size: 0.92rem;
   }
 }
