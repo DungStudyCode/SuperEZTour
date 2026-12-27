@@ -157,7 +157,7 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
   registerPublicTourPricingRoutes(app,pool);
   if (!preview) {
     const quoteOrigins = new Set(['https://superez.site','https://localhost:3443']);
-    if(testOrigin && /^http:\/\/127\.0\.0\.1:[0-9]+$/.test(testOrigin)) quoteOrigins.add(testOrigin);
+    if(testOrigin && (testOrigin==='https://localhost:3444' || /^http:\/\/127\.0\.0\.1:[0-9]+$/.test(testOrigin))) quoteOrigins.add(testOrigin);
     registerStayQuotes(app,pool,quoteOrigins);
     registerIslandGolfInquiries(app,pool,quoteOrigins);
     registerDailyInquiries(app,pool,quoteOrigins);

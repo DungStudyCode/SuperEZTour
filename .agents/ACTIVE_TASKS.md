@@ -2,7 +2,7 @@
 
 WEB_AGENT · GLOBAL-NAVBAR-REOPEN · PARTIALLY_VERIFIED · SHARED · CustomerLayout, Tư vấn và Chat. Chrome 3443 Guest KO/VI. Còn thiếu phiên Customer đăng nhập.
 
-WEB_AGENT · CONSULTATION-05 · PARTIALLY_VERIFIED · SHARED · lead chat, CRM, packages/ui, quotation migration.
+WEB_AGENT · CONSULTATION-05 · END_TO_END_VERIFIED · SHARED · Chrome 3444 cô lập, 48 luồng UI tới V2, chuyển nhân viên, PDF, snapshot và 051/052.
 
 WEB_AGENT · GLOBAL-CUSTOMER-NAVBAR-STANDARDIZATION-01 · PARTIALLY_VERIFIED · SHARED · Customer layout, destination anchors, AGENTS.md, Chrome 3443.
 

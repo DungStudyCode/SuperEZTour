@@ -78,14 +78,24 @@ export function ChatProvider({ children }) {
     const el = dialog.current;
     if (!el || !visible) return;
     const mobile = window.matchMedia('(max-width: 640px)');
+    // Reopening Chat as a modal would put it above an active quotation.
+    const resume = new MutationObserver(display);
     function display() {
+      resume.disconnect();
+      if (el.open && el.matches(':modal') === mobile.matches) return;
+      const top = document.querySelector('body > dialog:modal:not(.customer-chat-window)');
+      if (top) {
+        resume.observe(document.body, { childList: true });
+        resume.observe(top, { attributes: true, attributeFilter: ['open'] });
+        return;
+      }
       if (el.open) el.close();
       if (mobile.matches) el.showModal();
       else el.show();
     }
     display();
     mobile.addEventListener('change', display);
-    return () => { mobile.removeEventListener('change', display); el.close(); };
+    return () => { resume.disconnect(); mobile.removeEventListener('change', display); el.close(); };
   }, [visible]);
   const label = isKorean ? '상담 메시지' : 'Tin nhắn tư vấn';
   const minimize = () => expand(false);

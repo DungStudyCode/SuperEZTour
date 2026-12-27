@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import Fastify from 'fastify';
 import type { Pool } from 'pg';
+import { registerCatalogRoutes } from '../../src/modules/catalog/routes.ts';
 import { registerStayQuotes } from '../../src/modules/leads/stay-quotes.ts';
 import { readPublishedAccommodation } from '../../src/modules/admin/catalog-drafts.ts';
 
@@ -48,4 +49,26 @@ test('incomplete and reversed stay dates cannot reach storage',async()=>{
     }
     assert.equal(calls,0);
   }finally{await app.close()}
+});
+
+test('the isolated HTTPS gateway is available only when configured for catalog inquiry tests', async () => {
+  const origin = 'https://localhost:3444';
+  for (const testOrigin of [undefined, origin]) {
+    const app = Fastify();
+    registerCatalogRoutes(app, {} as Pool, false, testOrigin);
+    try {
+      const base = await app.listen({host: '127.0.0.1', port: 0});
+      for (const channel of ['stay', 'daily', 'golf']) {
+        // An empty body stops at schema validation, before any database operation.
+        const response = await fetch(base + '/api/v1/catalog/products/resort/' + channel + '-quote', {
+          method: 'POST', headers: {origin, 'content-type': 'application/json'}, body: '{}'
+        });
+        const result = await response.json() as {message: string};
+        if (testOrigin) assert.equal(response.status, 400, result.message);
+        else assert.equal(result.message, 'INVALID_ORIGIN');
+      }
+    } finally {
+      await app.close();
+    }
+  }
 });
