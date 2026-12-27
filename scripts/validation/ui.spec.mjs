@@ -37,13 +37,24 @@ for (const path of paths) for (const width of selected) {
     const response = await page.goto(path, {waitUntil:'commit'});
     expect(response.ok()).toBeTruthy();
     await expect(page).toHaveURL(url.href);
-    const ready = login ? 'input[type=password]' : url.pathname === '/marketplace' ? 'main a[href*="/marketplace/products/"]' : 'main';
+    const ready = url.pathname === '/my-trip' ? '.mt-workspace' :
+      url.pathname === '/consultation' ? '.sez-consult-page' :
+      url.pathname === '/consultation/chat' ? '.customer-chat-page' : login ? 'input[type=password]' : url.pathname === '/marketplace' ? 'main a[href*="/marketplace/products/"]' : 'main';
     await expect(page.locator(process.env.UI_READY || ready).first()).toBeVisible({timeout:40000});
     if (!/^\/(admin|marketplace\/admin-preview)(\/|$)/.test(url.pathname)) {
       const navbar = page.locator('.travel-platform-app > .site-header-wrapper > .site-header');
       await expect(navbar).toBeVisible();
       await expect(page.locator('.site-header, .dest-header')).toHaveCount(1);
-      await expect(navbar.locator('.brand-logo-container')).toHaveAttribute('href', '/');
+      const logo = navbar.locator('.brand-logo-container');
+      await expect(logo).toHaveAttribute('href', '/');
+      await expect(page.locator('.sez-consult header, .consultation-host, .site-header-wrapper[inert]')).toHaveCount(0);
+      // A mounted navbar can still be hidden beneath a fullscreen dialog.
+      await expect.poll(() => logo.evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        return !element.closest('[inert]') && element.contains(document.elementFromPoint(
+          rect.left + rect.width / 2, rect.top + rect.height / 2
+        ));
+      })).toBe(true);
       await expect(navbar.locator('.header-messages')).toBeVisible();
       await expect(navbar.locator('[aria-haspopup=listbox]')).toBeVisible();
       if (width <= 768) await expect(navbar.locator('.mobile-hamburger-btn')).toBeVisible();

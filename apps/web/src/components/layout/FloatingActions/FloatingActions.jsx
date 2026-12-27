@@ -91,7 +91,7 @@ function writeStoredPosition(mode, pos) {
 
 const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
   const { t, isKorean } = useLanguage();
-  const { openNewConsultation, modalOpen, drawerOpen } = useConsultation();
+  const { modalOpen, drawerOpen } = useConsultation();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -394,7 +394,7 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
     if (onOpenQuoteModal) {
       onOpenQuoteModal({ source: 'floating' });
     } else {
-      openNewConsultation({ source: 'floating' });
+      navigate('/consultation');
     }
   };
 

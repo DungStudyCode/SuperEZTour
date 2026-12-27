@@ -1,7 +1,7 @@
 import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MessageCircle, Minus, X } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { VIETNAM_DESTINATIONS } from '../../data/vietnamDestinations';
 import { useLanguage } from '../../context/LanguageContext';
 import { useConsultation } from '../../context/ConsultationContext';
@@ -21,11 +21,14 @@ export function ChatHistory() {
 
 export function ChatTrigger() {
   const chat = useChatWindow();
+  const standalone = useMatch('/consultation/chat');
+  const navigate = useNavigate();
   const { isKorean } = useLanguage();
   if (!chat) return null;
-  return <button className="header-utility-trigger header-messages" type="button" onClick={() => chat.open()}
+  return <button className="header-utility-trigger header-messages" type="button" onClick={() => standalone ? navigate('/consultation/chat') : chat.open()}
     aria-label={(isKorean ? '상담 메시지' : 'Tin nhắn tư vấn') + (chat.unread ? ' · '+chat.unread : '')}
-    aria-expanded={chat.visible} aria-haspopup="dialog">
+    aria-current={standalone ? 'page' : undefined}
+    aria-expanded={standalone ? undefined : chat.visible} aria-haspopup={standalone ? undefined : 'dialog'}>
     <MessageCircle size={19} aria-hidden="true" />
     {chat.unread > 0 && <span>{chat.unread > 99 ? '99+' : chat.unread}</span>}
   </button>;
@@ -41,7 +44,8 @@ export function ChatProvider({ children }) {
   const [unread, badge] = useState(0);
   const dialog = useRef(null);
   const previous = useRef(identity);
-  const visible = expanded && !modalOpen && !drawerOpen;
+  const standalone = useMatch('/consultation/chat');
+  const visible = !standalone && expanded && !modalOpen && !drawerOpen;
   const open = useCallback(ref => {
     if (typeof ref === 'string') select(ref);
     else select(value => value ?? '');
@@ -88,7 +92,7 @@ export function ChatProvider({ children }) {
   const dismiss = () => { expand(false); select(null); };
   return <ChatContext.Provider value={{ open, unread, visible }}>
     {children}
-    {thread !== null && createPortal(<>
+    {!standalone && thread !== null && createPortal(<>
       {!expanded && !modalOpen && !drawerOpen && <button className="customer-chat-resume" onClick={() => open()} aria-label={label}>
         <MessageCircle size={21} />{unread > 0 && <span>{unread}</span>}
       </button>}
@@ -107,14 +111,23 @@ export function ChatProvider({ children }) {
   </ChatContext.Provider>;
 }
 
-// Preserve links from earlier receipts without a second application shell.
+// Direct links and older receipt links stay inside CustomerLayout.
 export default function ChatPage() {
-  const { open } = useChatWindow();
   const { hash } = useLocation();
+  const { isKorean } = useLanguage();
   const navigate = useNavigate();
-  useEffect(() => {
-    open(hash.slice(1));
-    navigate('/', { replace: true });
-  }, [open, hash, navigate]);
-  return null;
+  const thread = hash.slice(1);
+  const label = isKorean ? '상담 메시지' : 'Tin nhắn tư vấn';
+  const name = id => destination(id, isKorean);
+  return (
+    <main className="customer-chat-page container" aria-label={label}>
+      {thread ? (
+        <Chat key={thread} reference={thread} call={customerChat} ko={isKorean}
+          destination={name} back={() => navigate('/consultation/chat')} />
+      ) : (
+        <Inbox call={customerChat} ko={isKorean} destination={name}
+          open={ref => navigate({ hash: ref })} />
+      )}
+    </main>
+  );
 }

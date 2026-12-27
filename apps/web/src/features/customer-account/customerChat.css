@@ -43,3 +43,12 @@
   .customer-chat-window .sez-chat,.customer-chat-window .sez-inbox { flex:1; min-height:0; height:auto; max-height:none; align-content:flex-start; }
   .customer-chat-resume { bottom:calc(116px + env(safe-area-inset-bottom)); }
 }
+
+.customer-chat-page {
+  max-width: 728px;
+  margin-inline: auto;
+  padding-block: clamp(16px, 3vw, 36px);
+}
+.customer-chat-page .sez-chat {
+  height: min(710px, calc(100dvh - var(--shared-header-height, 82px) - 64px));
+}

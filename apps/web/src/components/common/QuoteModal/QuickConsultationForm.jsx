@@ -2,7 +2,6 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { ArrowRight, CalendarDays, Check, Users, X } from 'lucide-react';
 import { useCustomerAccount } from '../../../features/customer-account/CustomerAccount';
 import { getVerifiedCustomerContact } from '../../../features/customer-account/customerApi';
-import { selectCurrency } from '../../../features/commerce/displayCurrency';
 import { marketCategories } from '@superez/contracts/marketplace';
 import { useConsultation } from '../../../context/ConsultationContext';
 import { useLanguage } from '../../../context/LanguageContext';
@@ -30,7 +29,7 @@ const cacheKey = () => 'sez.consult:' + location.pathname;
 
 export default function QuickConsultationForm({ onClose, page = false }) {
   const { quickDraft: d, submission, quickPolicy: policy, newQuickInquiry } = useConsultation();
-  const { language, setLanguage, currency } = useLanguage();
+  const { language } = useLanguage();
   const overlay = useRef(null);
   useEffect(() => {
     if (submission?.state === 'success') {
@@ -49,42 +48,12 @@ export default function QuickConsultationForm({ onClose, page = false }) {
       aria-label={language === 'ko' ? '여행 상담' : 'Tư vấn du lịch'}
       lang={language}
     >
-      {!page && <header>
-        <nav>
-          <div className="brand">
-            Super <i>EZ</i> Tour
-          </div>
-          <div className="line">
-            {d &&
-              !d?.tripRequest &&
-              !d?.catalogSnapshot &&
-              !d?.golfSnapshot &&
-              !d?.honeymoonSnapshot &&
-              !d?.dailyTourSnapshot &&
-              !d?.privateTour && (
-                <select
-                  aria-label={language === 'ko' ? '통화' : 'Tiền tệ'}
-                  value={currency}
-                  onChange={(e) => selectCurrency(e.target.value)}
-                >
-                  <option>KRW</option>
-                  <option>VND</option>
-                </select>
-              )}
-            <select
-              aria-label={language === 'ko' ? '언어' : 'Ngôn ngữ'}
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
-            >
-              <option value="ko">KO</option>
-              <option value="vi">VI</option>
-            </select>
-            <button type="button" onClick={onClose} aria-label={language === 'ko' ? '닫기' : 'Đóng'}>
-              <X size={20} />
-            </button>
-          </div>
-        </nav>
-      </header>}
+      {!page && (
+        <button type="button" className="quote-modal-close" data-initial-focus
+          onClick={onClose} aria-label={language === 'ko' ? '닫기' : 'Đóng'}>
+          <X size={20} />
+        </button>
+      )}
       {submission?.state === 'success' ? (
         <article className="receipt">
           <QuickConsultationReceipt

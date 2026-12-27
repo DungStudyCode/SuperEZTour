@@ -12,6 +12,7 @@
 .sez-consult:not(.sez-consult-page) {
   position: fixed;
   inset: 0;
+  padding-top: 56px;
   overflow: auto;
   z-index: 2147483000;
   overscroll-behavior: contain;
@@ -91,11 +92,6 @@
     vertical-align: middle;
     flex: none;
   }
-  header {
-    background: white;
-    border-bottom: 1px solid var(--b);
-  }
-  nav,
   .row,
   .line,
   .group,
@@ -105,37 +101,14 @@
     align-items: center;
     gap: 10px;
   }
-  nav,
   .row,
   .foot {
     justify-content: space-between;
   }
-  nav,
   main,
   footer {
     width: min(1140px, 94%);
     margin: auto;
-  }
-  nav {
-    min-height: 82px;
-  }
-  .brand {
-    font-weight: 900;
-    letter-spacing: -1.25px;
-    font-size: 23px;
-    white-space: nowrap;
-  }
-  .brand i {
-    color: var(--r);
-    font-style: normal;
-  }
-  .brand svg {
-    background: var(--r);
-    padding: 6px;
-    border-radius: 13px;
-    color: white;
-    transform: rotate(-7deg);
-    margin-right: 6px;
   }
   .toggle {
     background: #f0f3f6;
@@ -155,16 +128,6 @@
     background: white;
     box-shadow: 0 2px 6px #16345317;
     color: var(--r);
-  }
-  .tools button {
-    padding: 7px 10px;
-    font-size: 13px;
-  }
-  .tools select {
-    width: auto;
-    padding: 7px;
-    font-size: 13px;
-    border: 0;
   }
   main {
     margin: 32px auto 18px;
@@ -193,6 +156,7 @@
   .place img {
     position: absolute;
     inset: 0;
+  padding-top: 56px;
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -351,6 +315,7 @@
     content: '';
     position: absolute;
     inset: 0;
+  padding-top: 56px;
     background: linear-gradient(transparent 20%, #051e35c9);
     z-index: -1;
   }
@@ -520,33 +485,9 @@
     .ticket {
       padding: 15px;
     }
-    .brand {
-      font-size: 19px;
-    }
   }
 
   @media (max-width: 790px) {
-    nav {
-      flex-wrap: wrap;
-      padding: 13px 0;
-      gap: 12px;
-    }
-    .modes {
-      order: 3;
-      width: 100%;
-    }
-    .modes button {
-      flex: 1;
-      padding: 9px 2px;
-      font-size: 13px;
-    }
-    .brand svg {
-      width: 32px;
-      height: 32px;
-    }
-    .tools {
-      gap: 2px;
-    }
     main {
       display: flex;
       flex-direction: column;
@@ -645,9 +586,6 @@
       font-size: 14px;
       padding: 9px;
     }
-    .tools button {
-      padding: 6px;
-    }
     .group button {
       padding: 8px 10px;
     }
@@ -705,19 +643,10 @@
   }
 }
 
-.sez-consult nav select {
-  width: auto;
-  padding: 7px;
-  font-size: 13px;
-}
-.sez-consult nav button {
-  padding: 6px;
-}
-.sez-consult nav .line {
-  gap: 5px;
-}
-@media (max-width: 460px) {
-  .sez-consult nav .brand {
-    font-size: 17px;
-  }
+.sez-consult > .quote-modal-close {
+  position: absolute;
+  top: 8px;
+  right: max(3%, 12px);
+  padding: 0;
+  border-radius: 50%;
 }

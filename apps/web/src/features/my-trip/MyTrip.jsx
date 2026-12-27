@@ -886,7 +886,7 @@ export default function MyTrip() {
       <main className="mt-workspace" lang={locale}>
         <div className="mt-container">
 
-          <header className="mt-topbar">
+          <div className="mt-topbar">
             <div className="mt-topbar__left">
               <h1 className="mt-title">{tr('내 여행', 'Chuyến đi của tôi')}</h1>
               {trip && (
@@ -933,7 +933,7 @@ export default function MyTrip() {
                 </button>
               </div>
             )}
-          </header>
+          </div>
 
           {/* Error Banner */}
           {(!data || error) && (

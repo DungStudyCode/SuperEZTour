@@ -62,7 +62,7 @@ function CustomerOverlays() {
   const { modalOpen, drawerOpen } = useConsultation();
   const [floatingReady, setFloatingReady] = useState(false);
   const chat = useChatWindow();
-  const consultationPage = useMatch('/consultation');
+  const consultationPage = useMatch('/consultation/*');
   const dailyPreview = useMatch('/marketplace/admin-preview/daily-tours/:productId');
   const golfPreview = useMatch('/marketplace/admin-preview/golf/:productId');
   const previewTour = useMatch('/marketplace/admin-preview/:productId');

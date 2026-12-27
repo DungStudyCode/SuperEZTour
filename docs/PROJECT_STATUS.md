@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+**GLOBAL-NAVBAR-REOPEN · PARTIALLY_VERIFIED** — My Trip, Tư vấn và Chat dùng Header của CustomerLayout. Đã đối chiếu Chrome Guest KO/VI tại localhost:3443, gồm mở trực tiếp, reload My Trip và điều hướng từ Homepage. Chưa xác minh phiên đăng nhập. API Chat trả 404 trên gateway này.
+
 **CONSULTATION-05 · PARTIALLY_VERIFIED** — Báo giá trong Lead Detail và Chat, migration 052. Chrome qua gateway 3444 và PostgreSQL cô lập, 10 loại PDP + My Trip cho Guest và Account từ bước nhận Lead đến đồng ý V2. Yêu cầu đầu vào của ma trận tạo qua HTTP. Chưa xác minh toàn bộ thao tác nhập PDP và My Trip trên UI. Không deploy, không migration canonical.
 
 **GLOBAL-CUSTOMER-NAVBAR-STANDARDIZATION-01 · PARTIALLY_VERIFIED** — CustomerLayout dùng Header của Homepage. Chrome localhost:3443 KO/VI, Guest 390/768/1366/1920, 10 điểm đến và 6 loại PDP công khai. Chưa xác minh phiên đăng nhập và 4 loại thiếu PDP. Chat list HTTP 404. Bài layout chặn POST. Không deploy.

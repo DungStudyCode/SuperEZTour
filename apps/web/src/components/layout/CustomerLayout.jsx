@@ -1,9 +1,10 @@
-import { useLocation, useMatch } from 'react-router-dom';
+import { useLocation, useMatch, useNavigate } from 'react-router-dom';
 import Header from './Header/Header';
 import { useConsultation } from '../../context/ConsultationContext';
 import { normalizeDestinationSlug } from '../../features/destinations/data/destinationRoutes.config';
 
 export default function CustomerLayout({ children }) {
+  const navigate = useNavigate();
   const { pathname } = useLocation();
   const { openNewConsultation } = useConsultation();
   const destination = useMatch('/destinations/:slug/*');
@@ -18,6 +19,9 @@ export default function CustomerLayout({ children }) {
     const destinationId = destination && normalizeDestinationSlug(destination.params.slug);
     if (destinationId && !options?.destinationId && ['navbar', 'mobile-menu'].includes(options?.source)) {
       return openNewConsultation({ ...options, destinationId, source: 'destination-header' });
+    }
+    if (!options?.destinationId && ['navbar', 'mobile-menu'].includes(options?.source)) {
+      return navigate('/consultation');
     }
     return openNewConsultation(options);
   }
