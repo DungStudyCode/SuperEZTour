@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect } from 'react';
-import DestinationHeader from '../DestinationHeader/DestinationHeader';
+import DestinationAnchors from '../DestinationHeader/DestinationAnchors';
 import PhuQuocLivingIslandScene from './PhuQuocLivingIslandScene';
 import PhuQuocMobileNavDock from './mobile/PhuQuocMobileNavDock';
 import { readPhuQuocSession, writePhuQuocSession } from './phuQuocSessionState';
@@ -198,7 +198,7 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       data-destination-mode="discovery"
       data-destination="phu-quoc"
     >
-      <DestinationHeader destination={destination} onOpenConsultModal={onOpenConsultModal} />
+      <DestinationAnchors />
 
       {/* SC01 — PA5 The Living Island */}
       <SectionErrorBoundary sectionName="Phu Quoc Living Island">

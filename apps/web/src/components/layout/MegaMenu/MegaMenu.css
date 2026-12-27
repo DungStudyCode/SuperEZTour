@@ -449,3 +449,13 @@
     gap: 8px;
   }
 }
+
+.home-commerce-regions ul.home-commerce-local-links {
+  grid-column: 1 / -1;
+  flex-flow: row wrap;
+}
+
+.home-commerce-local-links a[aria-current] {
+  color: var(--navbar-ink-primary, #143651);
+  background: #F0F5FA;
+}

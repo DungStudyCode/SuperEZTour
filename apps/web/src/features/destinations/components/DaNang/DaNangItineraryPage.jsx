@@ -1,6 +1,6 @@
 import React, { lazy } from 'react';
 import ErrorBoundary from '../../../../components/common/ErrorBoundary/ErrorBoundary';
-import DestinationHeader from '../DestinationHeader/DestinationHeader';
+import DestinationAnchors from '../DestinationHeader/DestinationAnchors';
 import DaNangCommerceHost, {
   DaNangCommerceOverlay,
 } from './Commerce/DaNangCommerceHost';
@@ -31,7 +31,7 @@ const DaNangItineraryPage = ({ destination, onOpenConsultModal }) => {
         className={`dest-engine dest-engine-itinerary dest-theme-${destination.id}`}
         data-destination-mode="itinerary"
       >
-        <DestinationHeader destination={destination} onOpenConsultModal={onOpenConsultModal} />
+        <DestinationAnchors />
 
         {/* PA4 Hybrid Commerce Hub (Overview + 6 Category Explorers + Trip Designer + Concierge CTA) */}
         <ErrorBoundary isolated>

@@ -3,7 +3,6 @@ import { useEffect } from 'react';
 import { lazyWithRetry } from '../../core/performance';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import Header from '../../components/layout/Header/Header';
 import { useConsultation } from '../../context/ConsultationContext';
 import { useLanguage } from '../../context/LanguageContext';
 import ProductDetailFoundation from '../../features/commerce/product-detail/ProductDetailFoundation';
@@ -47,7 +46,6 @@ export default function ProductDetail() {
   const returnTo = marketplacePath + listSearch;
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [slug]);
   return <>
-    <Header onOpenQuoteModal={openNewConsultation} />
     {product?.honeymoon ? <Honeymoon key={product.id} {...{product,tr,locale,place,openNewConsultation}} />
     : product && marketCategory(product)==='daily-tours' ? <DailyTourExperience key={product.id} {...{product,tr,locale,returnTo,place,openNewConsultation}} />
     : product?.categoryId === 'golf' ? <GolfExperience key={product.id} {...{product, tr, locale, returnTo, place, openNewConsultation}}

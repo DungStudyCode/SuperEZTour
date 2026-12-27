@@ -1,0 +1,29 @@
+import { useLocation, useMatch } from 'react-router-dom';
+import Header from './Header/Header';
+import { useConsultation } from '../../context/ConsultationContext';
+import { normalizeDestinationSlug } from '../../features/destinations/data/destinationRoutes.config';
+
+export default function CustomerLayout({ children }) {
+  const { pathname } = useLocation();
+  const { openNewConsultation } = useConsultation();
+  const destination = useMatch('/destinations/:slug/*');
+  const preview = useMatch('/marketplace/admin-preview/*');
+  const consultation = useMatch('/consultation');
+
+  // Internal preview frames own their controls and never start a consultation.
+  if (preview) return children;
+
+  function openQuote(options = { source: 'navbar' }) {
+    if (consultation) return window.scrollTo({ top: 0, behavior: 'auto' });
+    const destinationId = destination && normalizeDestinationSlug(destination.params.slug);
+    if (destinationId && !options?.destinationId && ['navbar', 'mobile-menu'].includes(options?.source)) {
+      return openNewConsultation({ ...options, destinationId, source: 'destination-header' });
+    }
+    return openNewConsultation(options);
+  }
+
+  return <>
+    <Header key={pathname} hideScrollProgress onOpenQuoteModal={openQuote} />
+    {children}
+  </>;
+}

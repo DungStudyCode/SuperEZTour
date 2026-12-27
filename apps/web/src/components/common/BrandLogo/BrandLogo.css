@@ -87,18 +87,15 @@
 }
 
 /* Scroll shrink & hover synchronization (preserves existing Navbar height & animation) */
-.site-header.header-sticky .se-brand-logo,
-.dest-header.dest-header-scrolled .se-brand-logo {
+.site-header.header-sticky .se-brand-logo {
   transform: scale(0.92);
 }
 
-.brand-logo-container:hover .se-brand-logo,
-.dest-logo-link:hover .se-brand-logo {
+.brand-logo-container:hover .se-brand-logo {
   transform: scale(1.02);
 }
 
-.site-header.header-sticky .brand-logo-container:hover .se-brand-logo,
-.dest-header.dest-header-scrolled .dest-logo-link:hover .se-brand-logo {
+.site-header.header-sticky .brand-logo-container:hover .se-brand-logo {
   transform: scale(0.94);
 }
 

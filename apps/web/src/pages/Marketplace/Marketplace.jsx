@@ -14,7 +14,6 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import Header from '../../components/layout/Header/Header';
 import Footer from '../../components/layout/Footer/Footer';
 import { SignatureProductIcon } from '../../components/common/SignatureIcons';
 import { useConsultation } from '../../context/ConsultationContext';
@@ -377,7 +376,6 @@ export default function Marketplace() {
 
   return (
     <>
-      <Header onOpenQuoteModal={openNewConsultation} />
       <main className="market">
         {/* 1. Sky Blue Marketplace Header */}
         <section className="market-hero" aria-labelledby="market-hero-title">

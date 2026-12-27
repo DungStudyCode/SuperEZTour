@@ -222,11 +222,11 @@ const DestinationCommerceHub = ({
   // 3. Synchronize Sticky Navigation top offset cleanly with DestinationHeader auto-hide
   useEffect(() => {
     if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return undefined;
-    const header = document.querySelector('.dest-header');
+    const header = document.querySelector('.site-header');
     if (!header) return undefined;
 
     const sync = () => {
-      setIsHeaderHidden(header.classList.contains('dest-header-hidden'));
+      setIsHeaderHidden(header.classList.contains('header-hidden'));
     };
     sync();
     const mo = new MutationObserver(sync);

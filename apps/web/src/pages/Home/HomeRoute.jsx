@@ -1,5 +1,4 @@
 import React from 'react';
-import Header from '../../components/layout/Header/Header';
 import Home from './Home';
 import { useConsultation } from '../../context/ConsultationContext';
 import { lazyWithRetry, ViewportSceneController } from '../../core/performance';
@@ -12,7 +11,6 @@ const HomeRoute = () => {
 
   return (
     <>
-      <Header hideScrollProgress onOpenQuoteModal={(opts) => openNewConsultation(opts || { source: 'navbar' })} />
       <Home
         onOpenQuoteModal={openNewConsultation}
         onSelectDestination={(destId) =>

@@ -1,5 +1,7 @@
 # Active Tasks
 
+WEB_AGENT · GLOBAL-CUSTOMER-NAVBAR-STANDARDIZATION-01 · PARTIALLY_VERIFIED · SHARED · Customer layout, destination anchors, AGENTS.md, Chrome 3443.
+
 WEB_AGENT · CONSULTATION-03B · PARTIALLY_VERIFIED · SHARED · Consultation route and draft lifecycle, AGENTS.md, visual QA on 3443.
 
 WEB_AGENT · CONSULTATION-03A · END_TO_END_VERIFIED (isolated UI) · SHARED · Customer Header, account, receipt, CRM, packages/ui Chat, AGENTS.md UI standards, isolated QA.

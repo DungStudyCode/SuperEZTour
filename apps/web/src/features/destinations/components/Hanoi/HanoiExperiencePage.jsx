@@ -1,6 +1,6 @@
 import React, { useCallback } from 'react';
 import ErrorBoundary from '../../../../components/common/ErrorBoundary/ErrorBoundary';
-import DestinationHeader from '../DestinationHeader/DestinationHeader';
+import DestinationAnchors from '../DestinationHeader/DestinationAnchors';
 import HanoiAwakeningHero from './HanoiAwakeningHero/HanoiAwakeningHero';
 import { scheduleScrollTriggerRefresh } from '../DaNang/ViewportLazySection';
 import { lazyWithRetry, ViewportSceneController } from '../../../../core/performance';
@@ -54,7 +54,7 @@ const HanoiExperiencePage = ({ destination, onOpenConsultModal }) => {
   return (
     <div className="hanoi-experience-wrapper dest-theme-ha-noi">
       {/* Persistent Smart Destination Header */}
-      <DestinationHeader destination={destination} onOpenConsultModal={onOpenConsultModal} />
+      <DestinationAnchors />
 
       {/* SCENE 01 — THE AWAKENING OF HANOI (Immediate First-Frame Priority) */}
       <ErrorBoundary isolated>

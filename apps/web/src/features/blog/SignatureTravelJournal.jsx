@@ -2,12 +2,9 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import gsap from 'gsap';
 import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
-import Header from '../../components/layout/Header/Header';
-import DestinationHeader from '../destinations/components/DestinationHeader/DestinationHeader';
 import { VIETNAM_DESTINATIONS } from '../../data/vietnamDestinations';
 import { normalizeDestinationSlug } from '../destinations/data/destinationRoutes.config';
 import { useLanguage } from '../../context/LanguageContext';
-import { useConsultation } from '../../context/ConsultationContext';
 import { BlogCategoryIcon } from './BlogIcons';
 import { resolveBlogMedia } from './blogMedia';
 import { getBlogDestinationConfig, resolveDisplayCategories } from './blogDestinationConfig';
@@ -211,7 +208,6 @@ export function BlogListingPage({ destinationMode = false }) {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { language } = useLanguage();
-  const { openNewConsultation } = useConsultation();
   const locale = language === 'vi' ? 'vi' : 'ko';
   const copy = COPY[locale];
 
@@ -249,14 +245,13 @@ export function BlogListingPage({ destinationMode = false }) {
   // Sync Sticky Sub-Navbar flush with Main Navbar (0px gap when visible or hidden on scroll)
   useEffect(() => {
     if (typeof document === 'undefined') return undefined;
-    const findHeader = () => document.querySelector('.dest-header, .site-header');
+    const findHeader = () => document.querySelector('.site-header');
     let headerEl = findHeader();
 
     const syncStickyOffset = () => {
       headerEl = headerEl && headerEl.isConnected ? headerEl : findHeader();
       if (!headerEl) return;
       const hidden =
-        headerEl.classList.contains('dest-header-hidden') ||
         headerEl.classList.contains('header-hidden');
       const h = Math.round(headerEl.getBoundingClientRect().height);
       setHeaderHidden(hidden);
@@ -342,10 +337,10 @@ export function BlogListingPage({ destinationMode = false }) {
         const anchor = document.getElementById('stj-results-anchor');
         if (!anchor) return;
         const barH = catHolderRef.current ? Math.round(catHolderRef.current.getBoundingClientRect().height) : 62;
-        const headerEl = document.querySelector('.dest-header, .site-header');
+        const headerEl = document.querySelector('.site-header');
         const isHidden = Boolean(
           headerEl &&
-          (headerEl.classList.contains('dest-header-hidden') || headerEl.classList.contains('header-hidden')),
+          (headerEl.classList.contains('header-hidden')),
         );
         const visibleHeaderH = !isHidden && headerEl ? Math.round(headerEl.getBoundingClientRect().height) : 0;
         const topOffset = visibleHeaderH + barH + 10;
@@ -546,11 +541,6 @@ export function BlogListingPage({ destinationMode = false }) {
 
   return (
     <div className="stj-page" lang={locale} data-blog-mode={destinationMode ? 'destination' : 'global'}>
-      {destinationMode ? (
-        <DestinationHeader destination={destMeta} onOpenConsultModal={openNewConsultation} />
-      ) : (
-        <Header onOpenQuoteModal={openNewConsultation} />
-      )}
 
       {state.isDraftPreview && state.articles.length > 0 && (
         <div className="stj-notice" role="status">
@@ -842,14 +832,12 @@ export function BlogArticleDetailPage({ destinationMode = false }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { language } = useLanguage();
-  const { openNewConsultation } = useConsultation();
   const locale = language === 'vi' ? 'vi' : 'ko';
   const copy = COPY[locale];
 
   const destinationId = destinationMode ? normalizeDestinationSlug(routeDestOrArticle || 'da-nang') : null;
   const slug = destinationMode ? articleSlug : routeDestOrArticle;
   const destCfg = useMemo(() => getBlogDestinationConfig(destinationId), [destinationId]);
-  const destMeta = useMemo(() => getDestinationMeta(destinationId || 'da-nang'), [destinationId]);
 
   const [state, setState] = useState({
     loading: true,
@@ -1072,11 +1060,6 @@ export function BlogArticleDetailPage({ destinationMode = false }) {
 
   return (
     <div className="stj-page" lang={locale} data-blog-mode={destinationMode ? 'destination-article' : 'global-article'}>
-      {destinationMode ? (
-        <DestinationHeader destination={destMeta} onOpenConsultModal={openNewConsultation} />
-      ) : (
-        <Header onOpenQuoteModal={openNewConsultation} />
-      )}
 
       {article && <div className="stj-progress" style={{ width: `${readPct}%` }} aria-hidden="true" />}
 

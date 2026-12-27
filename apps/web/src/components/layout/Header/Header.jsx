@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useMatch } from 'react-router-dom';
 import { BriefcaseBusiness, ChevronDown, LogOut, Menu, Search, UserRound } from 'lucide-react';
 import MegaMenu from '../MegaMenu/MegaMenu';
 import MobileMenu from '../MobileMenu/MobileMenu';
@@ -20,7 +20,7 @@ export default function Header({ onOpenQuoteModal, hideScrollProgress = false })
   const [activeMenu, setActiveMenu] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const { isScrolled: isSticky, isHidden, scrollProgress } = useNavbarScroll({
+  const { isScrolled: isSticky, isHidden, scrollProgress, suppressAutoHide } = useNavbarScroll({
     pauseHide: Boolean(activeMenu || mobileOpen || searchOpen),
   });
   const header = useRef(null);
@@ -32,6 +32,14 @@ export default function Header({ onOpenQuoteModal, hideScrollProgress = false })
   const tr = (ko, vi) => isKorean ? ko : vi;
   const tripLabel = tr('내 여행', 'Chuyến đi');
   const consultationLabel = tr('상담', 'Tư vấn');
+  useEffect(() => {
+    const reveal = () => suppressAutoHide(2600);
+    window.addEventListener('superez:reveal-destination-sections', reveal);
+    return () => window.removeEventListener('superez:reveal-destination-sections', reveal);
+  }, [suppressAutoHide]);
+
+  const onDestination = useMatch('/destinations/*');
+  const onMarketplace = useMatch('/marketplace/*');
   const menuItems = [
     ['destinations', t('nav.destinations', '여행지')],
     ['products', tr('여행 상품', 'Khám phá sản phẩm')],
@@ -100,9 +108,11 @@ export default function Header({ onOpenQuoteModal, hideScrollProgress = false })
                 <ul className="nav-list">
                   {menuItems.map(([type, label]) => {
                     const open = activeMenu === type;
+                    const current = type === 'destinations' ? onDestination : onMarketplace;
                     return (
                       <li key={type} className="nav-item home-commerce-disclosure" data-nav-disclosure={type}>
                         <button type="button" className="nav-link" aria-expanded={open}
+                          aria-current={current ? 'location' : undefined}
                           aria-controls={open ? `home-mega-${type}` : undefined}
                           onClick={() => toggleMenu(type)}>
                           {label}<ChevronDown size={14} className="nav-chevron" aria-hidden="true" />
@@ -114,7 +124,7 @@ export default function Header({ onOpenQuoteModal, hideScrollProgress = false })
                   <li className="nav-item header-nav-essential">
                     <MyTripNavLink className="nav-link header-trip-link" label={tripLabel} badgeLimit={99} />
                   </li>
-                  <li className="nav-item"><a href="/#why-us" className="nav-link">{t('nav.aboutUs', '회사 소개')}</a></li>
+                  <li className="nav-item"><Link to="/#why-us" className="nav-link">{t('nav.aboutUs', '회사 소개')}</Link></li>
                   <li className="nav-item header-nav-essential">
                     <button type="button" className="nav-link header-search-icon-btn"
                       aria-haspopup="dialog" onClick={event => openSearch(event.currentTarget)} aria-label={t('nav.search', '여행지 검색')}>

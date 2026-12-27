@@ -2,7 +2,7 @@ import {test, expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {createHash} from 'node:crypto';
 
-const widths = [375,390,768,1024,1440,1920];
+const widths = [375,390,768,1024,1366,1440,1920];
 const paths = process.env.UI_PATH ? [process.env.UI_PATH] : ['/marketplace','/admin/login'];
 const selected = process.env.UI_WIDTHS ? process.env.UI_WIDTHS.split(',').map(Number) : widths;
 const origin = 'https://localhost:3443';
@@ -39,6 +39,15 @@ for (const path of paths) for (const width of selected) {
     await expect(page).toHaveURL(url.href);
     const ready = login ? 'input[type=password]' : url.pathname === '/marketplace' ? 'main a[href*="/marketplace/products/"]' : 'main';
     await expect(page.locator(process.env.UI_READY || ready).first()).toBeVisible({timeout:40000});
+    if (!/^\/(admin|marketplace\/admin-preview)(\/|$)/.test(url.pathname)) {
+      const navbar = page.locator('.travel-platform-app > .site-header-wrapper > .site-header');
+      await expect(navbar).toBeVisible();
+      await expect(page.locator('.site-header, .dest-header')).toHaveCount(1);
+      await expect(navbar.locator('.brand-logo-container')).toHaveAttribute('href', '/');
+      await expect(navbar.locator('.header-messages')).toBeVisible();
+      await expect(navbar.locator('[aria-haspopup=listbox]')).toBeVisible();
+      if (width <= 768) await expect(navbar.locator('.mobile-hamburger-btn')).toBeVisible();
+    }
     await expect(page.locator('body')).toContainText(/\S{2}/);
     await page.evaluate(async () => {
       await document.fonts.ready;

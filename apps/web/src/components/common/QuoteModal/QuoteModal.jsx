@@ -59,11 +59,11 @@ export default function QuoteModal({ isOpen, onClose }) {
       siblings.forEach((el) => { el.inert = false; });
       document.body.style.overflow = previousOverflow;
       if (wasRunning && getLenis() === lenis) lenis.start();
-      const hiddenDrawer = trigger?.closest('.dest-mobile-drawer, .mobile-menu-overlay, .exp-drawer-portal');
+      const hiddenDrawer = trigger?.closest('.home-commerce-mobile, .exp-drawer-portal');
       const usable = trigger?.isConnected && !hiddenDrawer && trigger.getClientRects().length && getComputedStyle(trigger).visibility !== 'hidden';
       const visible = (el) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
-      const fallback = [...document.querySelectorAll('.dest-mobile-toggle, .mobile-menu-toggle')].find(visible)
-        || [...document.querySelectorAll('.dest-header-btn-quote, header a, header button')].find(visible);
+      const fallback = [...document.querySelectorAll('.mobile-hamburger-btn')].find(visible)
+        || [...document.querySelectorAll('header a, header button')].find(visible);
       (usable ? trigger : fallback)?.focus({ preventScroll: true });
     };
   }, [open, close, triggerRef]);

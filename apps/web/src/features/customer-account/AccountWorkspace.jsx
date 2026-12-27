@@ -2,7 +2,6 @@
 import { Link, NavLink, useParams } from 'react-router-dom';
 import { ChatHistory } from './ChatPage';
 import { MessageCircle, ArrowUpRight, CircleUserRound, ClipboardList, Shield, Smartphone, BriefcaseBusiness } from 'lucide-react';
-import Header from '../../components/layout/Header/Header';
 import { useLanguage } from '../../context/LanguageContext';
 import { useConsultation } from '../../context/ConsultationContext';
 import { useCustomerAccount } from './CustomerAccount';
@@ -229,7 +228,7 @@ export default function AccountWorkspace({ adapter }) {
     loading:t('계정 정보를 불러오는 중…', 'Đang tải thông tin tài khoản…'),
   };
 
-  return <><Header onOpenQuoteModal={openNewConsultation} /><main className="ac-workspace">
+  return <><main className="ac-workspace">
     <header className="ac-heading"><h1>{t('내 계정', 'Tài khoản của tôi')}</h1></header>
     {state.kind === 'ready' ? <div className="ac-frame">
       <nav className="ac-nav" aria-label={t('계정 메뉴', 'Menu tài khoản')}>

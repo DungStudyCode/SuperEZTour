@@ -1,7 +1,7 @@
 import React, { Suspense, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ErrorBoundary from '../../../../components/common/ErrorBoundary/ErrorBoundary';
-import DestinationHeader from '../DestinationHeader/DestinationHeader';
+import DestinationAnchors from '../DestinationHeader/DestinationAnchors';
 import AirplanePortalScene from '../AirplanePortal/AirplanePortalScene';
 import { scheduleScrollTriggerRefresh } from './ViewportLazySection';
 import ScrollHoldSection from './ScrollHoldSection';
@@ -78,7 +78,7 @@ const DaNangDiscoveryPage = ({ destination, onOpenConsultModal }) => {
       className={`dest-engine dest-engine-immersive dest-engine-discovery dest-theme-${destination.id}`}
       data-destination-mode="discovery"
     >
-      <DestinationHeader destination={destination} onOpenConsultModal={onOpenConsultModal} />
+      <DestinationAnchors />
 
       {/* 01. Hero — Airplane Window Portal (Immediate First-Frame Priority) */}
       <ErrorBoundary isolated>

@@ -67,9 +67,12 @@ Giữ một nguồn canonical qua Shared API. Kiểm tra backup và restore, bui
 
 1. Trước khi phát triển, kiểm tra giao diện, component, layout và luồng nghiệp vụ tương tự đang có. Ưu tiên **REUSE → EXTEND → NEW**. Mở rộng màn hình hiện hữu khi phù hợp. Chuẩn hóa component mới có thể tái sử dụng và đặt ở shared layer tương ứng.
 2. Kế thừa Design System, design tokens, font, màu sắc, spacing, icon, button, input, table, modal, navigation, trạng thái loading, empty, error và responsive của từng ứng dụng. Không tạo header, sidebar, layout, thư viện icon, CSS framework hay Design System song song.
-3. Mọi trang Customer mới phải kế thừa Global Layout và Global Navbar hiện hữu, trừ khi Owner yêu cầu giao diện độc lập. Dùng trực tiếp component chung, không sao chép JSX/CSS hoặc dựng lại Navbar tương tự.
-4. Customer và Admin giữ phong cách riêng. Đồng bộ chức năng chung trên mọi phân hệ liên quan và bảo toàn nghiệp vụ từng loại sản phẩm. Demo được Owner duyệt là chuẩn tham chiếu thiết kế và tương tác của tính năng. Chỉ thay đổi phong cách toàn hệ thống khi Owner yêu cầu.
-5. Visual QA bắt buộc trên trình duyệt thực. Đối chiếu với giao diện hiện hữu và demo đã duyệt ở KO/VI trên desktop, tablet, mobile. Giao diện thiếu đồng bộ chưa đủ điều kiện báo hoàn thành, kể cả khi build, automated test và API đều đạt.
+3. Customer và Admin giữ phong cách riêng. Đồng bộ chức năng chung trên mọi phân hệ liên quan và bảo toàn nghiệp vụ từng loại sản phẩm. Demo được Owner duyệt là chuẩn tham chiếu thiết kế và tương tác của tính năng. Chỉ thay đổi phong cách toàn hệ thống khi Owner yêu cầu.
+4. Visual QA bắt buộc trên trình duyệt thực. Đối chiếu với giao diện hiện hữu và demo đã duyệt ở KO/VI trên desktop, tablet, mobile. Giao diện thiếu đồng bộ chưa đủ điều kiện báo hoàn thành, kể cả khi build, automated test và API đều đạt.
+
+## GLOBAL CUSTOMER LAYOUT & NAVBAR CONSISTENCY
+
+Mọi trang Customer hiện tại và tương lai phải kế thừa Global Layout và Global Navbar của Homepage tại router chung. Chỉ tách giao diện khi Owner phê duyệt. Không dựng header riêng hoặc sao chép JSX/CSS. Cập nhật Navbar tại component chung để mọi trang tự động đồng bộ. Kiểm tra trực tiếp trên https://localhost:3443 với Homepage ở đầu trang và sau khi cuộn, gồm cả deep-link, KO/VI, khách vãng lai và đăng nhập trên desktop, tablet, mobile.
 
 ## GLOBAL PRODUCT CONSISTENCY & DEVELOPMENT STANDARDS
 

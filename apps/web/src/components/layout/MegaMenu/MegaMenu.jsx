@@ -1,5 +1,10 @@
 import { productCategories } from '../../../pages/Home/sections/ProductCollection/productCategories';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useMatch } from 'react-router-dom';
+import { getDestinationNav } from '../../../features/destinations/data/destinationNav.config';
+import {
+  getDestinationDiscoveryPath, isSplitExperienceDestination, matchesDestinationPathname,
+  normalizeDestinationSlug,
+} from '../../../features/destinations/data/destinationRoutes.config';
 import { VIETNAM_DESTINATIONS, VIETNAM_REGIONS } from '../../../data/vietnamDestinations';
 import { useLanguage } from '../../../context/LanguageContext';
 import { marketplaceCategoryPath, marketplaceEnabled, marketplacePath } from '../../../pages/Marketplace/paths';
@@ -17,8 +22,27 @@ const products = productCategories.map(({id,name,description,navigation}) => ({
 
 export function DestinationLinks({ onClose, onOpenQuoteModal, source }) {
   const { isKorean } = useLanguage();
+  const location = useLocation();
+  const match = useMatch('/destinations/:slug/*');
+  const id = normalizeDestinationSlug(match?.params.slug);
+  const links = id === 'ha-noi' || isSplitExperienceDestination(id) ? getDestinationNav(id) : [];
   return (
     <div className="home-commerce-regions">
+      {links.length > 0 && (
+        <ul className="home-commerce-local-links">
+          {links.map(item => {
+            const to = item.to || getDestinationDiscoveryPath(id) + '#' + item.sectionId;
+            const active = item.to
+              ? matchesDestinationPathname(location.pathname, item.matchPaths)
+              : location.hash === '#' + item.sectionId;
+            return <li key={item.id}>
+              <Link to={to} onClick={onClose} aria-current={active ? 'location' : undefined}>
+                {isKorean ? item.labelKo : item.labelVi}
+              </Link>
+            </li>;
+          })}
+        </ul>
+      )}
       {VIETNAM_REGIONS.filter(({ id }) => id !== 'all').map(region => (
         <div key={region.id} className="home-commerce-region-col">
           <h3>{isKorean ? region.nameKr : region.nameVi}</h3>
@@ -97,7 +121,7 @@ export function CollectionLink({ type, onClose }) {
   if (!destination && marketplaceEnabled) {
     return <Link className="home-commerce-collection-link" to={marketplacePath} onClick={onClose}>{label}</Link>;
   }
-  return <a className="home-commerce-collection-link" href={destination ? '#destinations' : '#travel-services'} onClick={onClose}>{label}</a>;
+  return <Link className="home-commerce-collection-link" to={destination ? '/#destinations' : '/#travel-services'} onClick={onClose}>{label}</Link>;
 }
 
 export default function MegaMenu({ type, label, onClose, onOpenQuoteModal }) {

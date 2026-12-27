@@ -2,7 +2,7 @@ import { Suspense, useEffect, useState, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation, useMatch } from 'react-router-dom';
 import ErrorBoundary from './components/common/ErrorBoundary/ErrorBoundary';
 import { LanguageProvider } from './context/LanguageContext';
-import Header from './components/layout/Header/Header';
+import CustomerLayout from './components/layout/CustomerLayout';
 import { ConsultationProvider, useConsultation } from './context/ConsultationContext';
 import ChatPage, { ChatProvider, useChatWindow } from './features/customer-account/ChatPage';
 import { CustomerAccountProvider } from './features/customer-account/CustomerAccount';
@@ -117,7 +117,6 @@ function ConsultationPage() {
     }
   }, [modalOpen, openNewConsultation, ready]);
   return <>
-    <Header onOpenQuoteModal={() => window.scrollTo({ top: 0, behavior: 'auto' })} />
     {ready && !modalOpen && <QuickConsultationForm page onClose={() => navigate('/')} />}
   </>;
 }
@@ -133,80 +132,82 @@ function AppContent() {
       <CustomerAccountProvider>
         <ChatProvider>
         <div className="travel-platform-app">
-          <Suspense fallback={<RouteLoadingFallback />}>
-            <Routes>
-              <Route path="/" element={<HomeRoute />} />
-              <Route path="/consultation/chat" element={<ChatPage />} />
-              <Route path="/consultation" element={<ConsultationPage />} />
-              <Route path="/blog" element={<ErrorBoundary isolated><BlogListingPage destinationMode={false} /></ErrorBoundary>} />
-              <Route path="/blog/:slug" element={<ErrorBoundary isolated><BlogArticleDetailPage destinationMode={false} /></ErrorBoundary>} />
-              <Route path="/my-trip" element={<MyTrip />} />
-            <Route path="/account/:section?/:requestId?" element={<AccountWorkspace />} />
-              {Marketplace && <Route path={marketplacePath} element={<Marketplace />} />}
-              {ProductDetail && <Route path={`${marketplacePath}/products/:slug`} element={<ProductDetail />} />}
-              <Route path="/marketplace/admin-preview/accommodation/:productId" element={<AdminAccommodationPreview />} />
-              <Route path="/marketplace/admin-preview/daily-tours/:productId" element={<DailyTourPreview />} />
-              <Route path="/marketplace/admin-preview/golf/:productId" element={<GolfPreview />} />
-              <Route path="/marketplace/admin-preview/catalog/:productId" element={<AdminCatalogPreview />} />
-              <Route path="/marketplace/admin-preview/:productId" element={<AdminTourPreview />} />
+          <CustomerLayout>
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <Routes>
+                <Route path="/" element={<HomeRoute />} />
+                <Route path="/consultation/chat" element={<ChatPage />} />
+                <Route path="/consultation" element={<ConsultationPage />} />
+                <Route path="/blog" element={<ErrorBoundary isolated><BlogListingPage destinationMode={false} /></ErrorBoundary>} />
+                <Route path="/blog/:slug" element={<ErrorBoundary isolated><BlogArticleDetailPage destinationMode={false} /></ErrorBoundary>} />
+                <Route path="/my-trip" element={<MyTrip />} />
+                <Route path="/account/:section?/:requestId?" element={<AccountWorkspace />} />
+                {Marketplace && <Route path={marketplacePath} element={<Marketplace />} />}
+                {ProductDetail && <Route path={`${marketplacePath}/products/:slug`} element={<ProductDetail />} />}
+                <Route path="/marketplace/admin-preview/accommodation/:productId" element={<AdminAccommodationPreview />} />
+                <Route path="/marketplace/admin-preview/daily-tours/:productId" element={<DailyTourPreview />} />
+                <Route path="/marketplace/admin-preview/golf/:productId" element={<GolfPreview />} />
+                <Route path="/marketplace/admin-preview/catalog/:productId" element={<AdminCatalogPreview />} />
+                <Route path="/marketplace/admin-preview/:productId" element={<AdminTourPreview />} />
 
-              <Route
-                path="/destinations/da-nang"
-                element={
-                  <ErrorBoundary isolated>
-                    <DestinationPage slugProp="da-nang" mode="discovery" />
-                  </ErrorBoundary>
-                }
-              />
+                <Route
+                  path="/destinations/da-nang"
+                  element={
+                    <ErrorBoundary isolated>
+                      <DestinationPage slugProp="da-nang" mode="discovery" />
+                    </ErrorBoundary>
+                  }
+                />
 
-              <Route
-                path="/destinations/da-nang/itinerary"
-                element={
-                  <ErrorBoundary isolated>
-                    <DestinationPage slugProp="da-nang" mode="itinerary" />
-                  </ErrorBoundary>
-                }
-              />
+                <Route
+                  path="/destinations/da-nang/itinerary"
+                  element={
+                    <ErrorBoundary isolated>
+                      <DestinationPage slugProp="da-nang" mode="itinerary" />
+                    </ErrorBoundary>
+                  }
+                />
 
-              <Route
-                path="/destinations/:slug/blog/:articleSlug"
-                element={
-                  <ErrorBoundary isolated>
-                    <BlogArticleDetailPage destinationMode={true} />
-                  </ErrorBoundary>
-                }
-              />
+                <Route
+                  path="/destinations/:slug/blog/:articleSlug"
+                  element={
+                    <ErrorBoundary isolated>
+                      <BlogArticleDetailPage destinationMode={true} />
+                    </ErrorBoundary>
+                  }
+                />
 
-              <Route
-                path="/destinations/:slug/blog"
-                element={
-                  <ErrorBoundary isolated>
-                    <BlogListingPage destinationMode={true} />
-                  </ErrorBoundary>
-                }
-              />
+                <Route
+                  path="/destinations/:slug/blog"
+                  element={
+                    <ErrorBoundary isolated>
+                      <BlogListingPage destinationMode={true} />
+                    </ErrorBoundary>
+                  }
+                />
 
-              <Route
-                path="/destinations/:slug/itinerary"
-                element={
-                  <ErrorBoundary isolated>
-                    <DestinationPage mode="itinerary" />
-                  </ErrorBoundary>
-                }
-              />
+                <Route
+                  path="/destinations/:slug/itinerary"
+                  element={
+                    <ErrorBoundary isolated>
+                      <DestinationPage mode="itinerary" />
+                    </ErrorBoundary>
+                  }
+                />
 
-              <Route
-                path="/destinations/:slug"
-                element={
-                  <ErrorBoundary isolated>
-                    <DestinationPage mode="discovery" />
-                  </ErrorBoundary>
-                }
-              />
+                <Route
+                  path="/destinations/:slug"
+                  element={
+                    <ErrorBoundary isolated>
+                      <DestinationPage mode="discovery" />
+                    </ErrorBoundary>
+                  }
+                />
 
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </CustomerLayout>
 
           <RouteLifecycleSweeper />
           <CustomerOverlays />

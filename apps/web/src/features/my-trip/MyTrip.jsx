@@ -32,9 +32,7 @@ import { normalizeConfiguration } from '@superez/contracts/my-trip';
 import {CoupleEditor} from '../commerce/product-detail/Honeymoon';
 import DailyTourConfiguration from './DailyTourConfiguration';
 import StayQuote from '../commerce/product-detail/accommodation/StayQuote';
-import Header from '../../components/layout/Header/Header';
 import { useLanguage } from '../../context/LanguageContext';
-import { useConsultation } from '../../context/ConsultationContext';
 import { catalogPaths, useCatalog } from '../../pages/Marketplace/catalogClient';
 import { destinations, mediaUrl } from '../../pages/Marketplace/marketplaceData';
 import { getDaNangMediaSrc } from '../destinations/data/media/da-nang.media';
@@ -448,7 +446,6 @@ function TripDialog({ children, labelledBy, onClose, lang, feedback }) {
 export default function MyTrip() {
   const [dailyInquiry,setDailyInquiry]=useState(null);
   const { isKorean } = useLanguage();
-  const { openNewConsultation } = useConsultation();
   const tr = (ko, vi) => (isKorean ? ko : vi);
   const locale = isKorean ? 'ko' : 'vi';
 
@@ -886,7 +883,6 @@ export default function MyTrip() {
 
   return (
     <>
-      <Header onOpenQuoteModal={openNewConsultation} />
       <main className="mt-workspace" lang={locale}>
         <div className="mt-container">
 

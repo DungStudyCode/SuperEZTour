@@ -69,7 +69,7 @@ export default function MobileMenu({ onClose, onOpenQuoteModal, onOpenSearch, me
                 <CollectionLink type={type} onClose={dismiss} />
               </details>
             ))}
-            <a href="/#why-us" className="home-commerce-mobile-link" onClick={dismiss}>{t('nav.aboutUs', '회사 소개')}</a>
+            <Link to="/#why-us" className="home-commerce-mobile-link" onClick={dismiss}>{t('nav.aboutUs', '회사 소개')}</Link>
             <MyTripNavLink
               className="home-commerce-mobile-link"
               label={tripLabel}
