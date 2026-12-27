@@ -13,7 +13,7 @@ const receiptSchema = contract('receipt.schema');
 const requestSchema: Record<string, unknown> = { ...contract('request.schema'), examples: [contract('synthetic')] };
 
 export function registerLeadRoutes(app: FastifyInstance, pool: Pool, config: Config, now: () => Date, customer?: {pool:Pool;origin:string}) {
-  if(customer) registerChat(app,pool,customer.pool);
+  if(customer) registerChat(app,pool,customer.pool,config.mode==='test');
   const { privateTour: _privateTour, ...common } = requestSchema.properties as Record<string, unknown>;
   const v2 = { ...requestSchema, examples: [], properties: { ...common,
     schemaVersion: { type: 'integer', const: 2 }, myTrip: myTripSchema,

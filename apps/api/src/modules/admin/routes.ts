@@ -93,7 +93,7 @@ async function persistEmployee(db: PoolClient, id: string, state: Employee) {
   return rows[0];
 }
 
-export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth, leads?: {pool:Pool;key:Buffer;notificationsEnabled:boolean}, catalogDrafts=false, customerPool?:Pool) {
+export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth, leads?: {pool:Pool;key:Buffer;notificationsEnabled:boolean}, catalogDrafts=false, customerPool?:Pool, bookingEnabled=false) {
   const prefix = auth.secure ? '__Secure-sez_admin' : 'sez_admin_local';
   const ingress = auth.sharedIngress ?? auth.rehearsalIngress;
   const requestOrigins = new WeakMap<FastifyRequest, string>();
@@ -529,7 +529,7 @@ export async function registerAdmin(app: FastifyInstance, pool: Pool, auth: Auth
         sessionDigest:scopedDigest(identity!.token, requestOrigins.get(request)),restricted:identity!.restricted,
       }),url==='/chat'?1450000:undefined);
     };
-    registerStaffChat(managedRoute,leads.pool);
+    registerStaffChat(managedRoute,leads.pool,bookingEnabled);
     registerManagedLeadRoutes(managedRoute,leads.pool,leads.key,customerPool,pool);
     if (leads.notificationsEnabled) registerNotifications(app,managedRoute,leads.pool,leads.key);
   }

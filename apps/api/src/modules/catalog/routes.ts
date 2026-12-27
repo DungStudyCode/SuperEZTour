@@ -153,14 +153,14 @@ export function composeListing(query: Query) {
   return { sql: `${where} ORDER BY ${order}display_order,id LIMIT ${bind(limit + 1)} OFFSET ${bind((page - 1) * limit)}`, args, page, limit };
 }
 
-export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview: boolean, testOrigin?: string) {
+export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview: boolean, testOrigin?: string, accounts?:Pool) {
   registerPublicTourPricingRoutes(app,pool);
   if (!preview) {
     const quoteOrigins = new Set(['https://superez.site','https://localhost:3443']);
     if(testOrigin && (testOrigin==='https://localhost:3444' || /^http:\/\/127\.0\.0\.1:[0-9]+$/.test(testOrigin))) quoteOrigins.add(testOrigin);
-    registerStayQuotes(app,pool,quoteOrigins);
-    registerIslandGolfInquiries(app,pool,quoteOrigins);
-    registerDailyInquiries(app,pool,quoteOrigins);
+    registerStayQuotes(app,pool,quoteOrigins,accounts);
+    registerIslandGolfInquiries(app,pool,quoteOrigins,accounts);
+    registerDailyInquiries(app,pool,quoteOrigins,accounts);
   }
   const prefix = '/api/v1/catalog';
   const storage = preview

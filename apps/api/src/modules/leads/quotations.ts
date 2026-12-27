@@ -48,7 +48,7 @@ export function calculateQuote(raw:unknown,publish:boolean,finance:boolean){
  return {snapshot,internal:finance?{costs,costK,costV,profitK:totalK-costK,profitV:totalV-costV,note:str(q.note,2000)}:undefined};
 }
 
-export async function quotations(db:PoolClient,id:string,b:Input,staff?:string,finance=false){
+export async function quotations(db:PoolClient,id:string,b:Input,staff?:string,finance=false,enabled=false){
  await db.query("SELECT set_config('superez.quote_lead',$1,true),set_config('superez.quote_staff',$2,true),set_config('superez.quote_finance',$3,true)",[id,staff?'yes':'no',finance?'yes':'no']);
  const load=async()=>{
   const {rows}=await db.query(`SELECT DISTINCT ON (e.version) e.version,e.state,e.feedback,e.op,
@@ -67,7 +67,13 @@ export async function quotations(db:PoolClient,id:string,b:Input,staff?:string,f
   const revision=draft?.op||versions[0]?.revision||'';
   const internal=finance?(await db.query(`SELECT details FROM superez_leads.quotation_events e LEFT JOIN superez_leads.quotation_internal i USING(lead_id,op)
    WHERE lead_id=$1 AND state IN ('SENT','DRAFT') ORDER BY e.id DESC LIMIT 1`,[id])).rows[0]?.details:undefined;
-  return {versions,revision,draft:draft?.snapshot,internal,finance};
+  let replaceable=false;
+  if(enabled&&versions[0]?.state==='ACCEPTED'){
+   await db.query("SELECT set_config('superez.booking_scope',$1,true)",[id]);
+   const last=await db.query("SELECT snapshot->>'status' AS status FROM superez_leads.booking_events WHERE lead_id=$1 AND version=$2 ORDER BY seq DESC LIMIT 1",[id,latest]);
+   replaceable=last.rows[0]?.status==='REQUOTE';
+  }
+  return {versions,revision,bookingEnabled:enabled,replaceable,draft:draft?.snapshot,internal,finance};
  };
  const current=await load();
  if(b.action==='quotes')return current;
@@ -95,7 +101,7 @@ export async function quotations(db:PoolClient,id:string,b:Input,staff?:string,f
   }
   return current;
  }
- if(latest?.state==='ACCEPTED')conflict();
+ if(latest?.state==='ACCEPTED'&&!current.replaceable)conflict();
  if(writing){
   if(b.revision!==current.revision||b.version!==next)conflict();
  }else if(!latest||b.version!==latest.version||b.revision!==latest.revision||

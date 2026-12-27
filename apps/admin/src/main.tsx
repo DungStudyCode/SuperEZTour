@@ -18,6 +18,7 @@ import '@superez/contracts/styles/typography.css';
 import './app/styles.css';
 const DashboardPage=lazy(()=>import('./features/dashboard/Dashboard').then(m=>({default:m.DashboardPage})));
 const Customers=lazy(()=>import('./features/customers/Customers').then(module=>({default:module.ConnectedCustomers})));
+const BookingsPage=lazy(()=>import('./features/leads/Leads').then(m=>({default:m.BookingsPage})));
 const LeadsPage=lazy(()=>import('./features/leads/Leads').then(m=>({default:m.LeadsPage})));
 const Employees=lazy(()=>import('./features/employees/Employees').then(m=>({default:m.Employees})));
 const ProductList=lazy(()=>import('./features/products/ProductList').then(m=>({default:m.ProductList})));
@@ -41,6 +42,7 @@ function AdminOnly({children}:{children:ReactNode}){const {state}=useSession();r
 ReactDOM.createRoot(document.getElementById('root')!).render(<QueryClientProvider client={cache}><LocaleProvider><SessionProvider><BrowserRouter basename="/admin"><Suspense fallback={<StateView kind="loading"/>}><Routes>
  <Route element={<Guard/>}><Route element={<Shell/>}><Route index element={<Navigate to="/dashboard" replace/>}/>
  <Route path="login"/><Route path="change-password"/><Route path="dashboard" element={<DashboardPage/>}/>
+ {import.meta.env.MODE==='test'&&<Route path="bookings" element={<BookingsPage/>}/>}
  <Route path="leads" element={<LeadsPage/>}/><Route path="leads/:leadId" element={<LeadsPage/>}/>
  <Route path="customers/:customerId?" element={<AdminOnly><Customers/></AdminOnly>}/>
  <Route path="notifications" element={<NotificationCenter/>}/>

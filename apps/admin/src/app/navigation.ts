@@ -1,4 +1,4 @@
-import {Bell,BookOpen,ChartNoAxesCombined,ContactRound,Folder,Image,LayoutDashboard,MapPinned,Package,Settings,Truck,UsersRound} from 'lucide-react';
+import {CalendarCheck,Bell,BookOpen,ChartNoAxesCombined,ContactRound,Folder,Image,LayoutDashboard,MapPinned,Package,Settings,Truck,UsersRound} from 'lucide-react';
 import {productRegistry} from '@superez/contracts/marketplace';
 import {categories} from '../features/products/model';
 import type {LucideIcon} from 'lucide-react';
@@ -16,6 +16,7 @@ export const deferred=[
 export const navigation:{title:string;links:NavigationLink[]}[]=[
   {title:'Tổng quan',links:[{path:'/dashboard',label:'Tổng quan',icon:LayoutDashboard}]},
   {title:'Kinh doanh',links:[
+    ...(import.meta.env.MODE==='test'?[{path:'/bookings',label:'Đặt dịch vụ',icon:CalendarCheck}]:[]),
     {path:'/leads',label:'Yêu cầu tư vấn',icon:ContactRound},
     {path:'/customers',label:'Khách hàng',icon:UsersRound,admin:true},
     {path:'/products',label:'Quản lý sản phẩm',icon:Package,children:[{path:'/products',label:'Tất cả sản phẩm'},{path:'/products/prices',label:'Giá theo thị trường'},...productNavigation],admin:true},

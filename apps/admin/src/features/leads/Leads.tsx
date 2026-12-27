@@ -1,3 +1,6 @@
+import type {BookingRow} from '../../../../../packages/contracts/booking.d.ts';
+import {bookingLabel} from '../../../../../packages/ui/Booking';
+import {BookingList} from '../../../../../packages/ui/Booking';
 import {useCallback} from 'react';
 import {Inbox,type ChatResult} from '../../../../../packages/ui/Chat';
 import {tierKeys} from '@superez/contracts/marketplace';
@@ -73,4 +76,50 @@ export function LeadsPage(){
  </Panel>
  {leadId&&(isUuid(leadId)?<LeadDrawer key={leadId} id={leadId} close={()=>navigate('/leads'+query,{replace:true})}/>:<Modal drawer title="Không tìm thấy lead" description="Mã lead không hợp lệ." close={()=>navigate('/leads'+query,{replace:true})}><StateView kind="empty"/></Modal>)}
  </>;
+}
+
+export function BookingsPage(){
+ const {api,state}=useSession(),{locale,t}=useLocale();
+ const [params,change]=useSearchParams();
+ const lead=params.get('lead');
+ const call=useCallback(async(payload:Record<string,unknown>)=>(await api.write<ChatResult>('/chat','lead_chat',payload)).data,[api]);
+ const manager=state.kind==='ready'&&state.identity.role==='ADMIN';
+ const [refresh,update]=useState(0);
+ return <>
+  <Heading title={t('Quản lý đặt dịch vụ','예약 관리')} subtitle={t('Kiểm tra dịch vụ, đối soát và phát hành phiếu','서비스 확인, 입금 관리 및 확인서 발행')}/>
+  <Panel title={t('Danh sách đặt dịch vụ','예약 목록')}>
+   <BookingList call={call} ko={locale==='ko'} key={refresh}
+    open={x=>change({lead:x.ref,booking:String(x.version)})}
+    manage={x=>change({lead:x.ref})}
+    dashboard={rows=><BookingDashboard rows={rows} manager={manager}/>}/>
+  </Panel>
+  {lead&&isUuid(lead)&&<LeadDrawer key={lead} id={lead} close={()=>{change({},{replace:true});update(x=>x+1)}}/>}
+ </>;
+}
+
+function BookingDashboard({rows,manager}:{rows:BookingRow[];manager:boolean}){
+ const {t,locale}=useLocale();
+ const active=rows.filter(x=>!['CANCELLED','EXPIRED','REQUOTE'].includes(x.status));
+ const sum=(currency:string,field:'paid'|'due')=>new Intl.NumberFormat(locale==='ko'?'ko-KR':'vi-VN').format(
+   active.filter(x=>x.currency===currency).reduce((total,x)=>total+BigInt(field==='paid'?x.paid:x.total-x.paid),0n));
+ const risk=active.filter(x=>x.status==='ISSUE'||x.status==='CANCEL_REQUESTED'||x.reported||x.overdue);
+ function download(){
+  const columns=locale==='ko'?['예약 번호','상담 번호','견적','고객','목적지','날짜','인원','서비스','통화','합계','입금','잔액','상태','담당자','수정일']:
+   ['Mã đơn','Mã Lead','Báo giá','Khách','Điểm đến','Ngày đi','Số khách','Dịch vụ','Tiền tệ','Tổng','Đã thu','Còn lại','Trạng thái','Nhân viên','Cập nhật'];
+  const data=rows.map(x=>[x.code,x.lead,'V'+x.version,x.name,x.destination,x.date,x.guests,x.count,x.currency,x.total,x.paid,x.balance,bookingLabel(x.status,locale==='ko'),x.agent,x.updated]);
+  const content=[columns,...data].map(row=>row.map(value=>{
+   const text=String(value).replace(/[\r\n\t]/g,' ');
+   return '"'+(/^\s*[=+@-]/.test(text)?"'":'')+text.replaceAll('"','""')+'"';
+  }).join(',')).join('\r\n');
+  const url=URL.createObjectURL(new Blob(['\uFEFF'+content],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='bookings-'+new Date().toISOString().slice(0,10)+'.csv';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }
+ return <div className={style.bookingSummary}>
+  <section><small>{t('Đơn đang theo dõi','활성 예약')}</small><strong>{active.length}</strong></section>
+  <section><small>{t('Cần xử lý','처리 필요')}</small><strong>{risk.length}</strong></section>
+  {(['paid','due'] as const).map(key=><section key={key}><small>{key==='paid'?t('Đã thu','입금'):t('Công nợ','잔액')}</small>
+    <strong>{sum('KRW',key)} ₩</strong><span>{sum('VND',key)} ₫</span></section>)}
+  {manager&&<button disabled={!rows.length} onClick={download}>{t('Xuất CSV','CSV 내보내기')} ({rows.length})</button>}
+ </div>
 }

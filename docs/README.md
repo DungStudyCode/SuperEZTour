@@ -13,6 +13,8 @@
 
 ## Báo cáo triển khai
 
+- [BOOKING-01 · Quản lý đặt dịch vụ](reports/shared/BOOKING-01_SERVICE-CONFIRMATION_REPORT.md)
+
 - [MEDIA-LIBRARY · Thư viện Media dùng chung](reports/shared/MEDIA-LIBRARY_SHARED_REPORT.md)
 - [COMMERCE-DUAL · Quản lý giá VND/KRW](reports/shared/COMMERCE-DUAL_VND-KRW_REPORT.md)
 

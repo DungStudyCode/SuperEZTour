@@ -1,3 +1,4 @@
+import {booking,bookings} from './bookings.ts';
 import {quotations} from './quotations.ts';
 import {createHash,randomBytes} from 'node:crypto';
 import type {FastifyInstance,FastifyReply,FastifyRequest} from 'fastify';
@@ -22,13 +23,22 @@ export function guestHash(r:FastifyRequest,reply?:FastifyReply){
  return createHash('sha256').update(token).digest('hex');
 }
 const body={type:'object',additionalProperties:false,properties:{
- action:{type:'string',enum:['quotes','DRAFT','SENT','VIEWED','CHANGE_REQUESTED','ACCEPTED','CANCELLED','list','sync','send','file','template','remove','remind']},
+ action:{type:'string',enum:['booking','bookings','quotes','DRAFT','SENT','VIEWED','CHANGE_REQUESTED','ACCEPTED','CANCELLED','list','sync','send','file','template','remove','remind']},
  revision:{type:'string',maxLength:36},version:{type:'integer',minimum:1},quote:{type:'object',additionalProperties:true},
  ref:{type:'string',maxLength:60},op:{type:'string',format:'uuid'},kind:{type:'string',enum:['text','image','pdf','kakao','contact']},
  content:{type:'string',maxLength:3000},file:{type:'string',maxLength:1398104},label:{type:'string',maxLength:60},
  before:{type:'string',pattern:'^[0-9]{1,18}$'},seen:{type:'string',pattern:'^[0-9]{1,18}$'},typing:{type:'boolean'}
 },required:['action']};
 type Input={action:string;revision?:string;version?:number;quote?:unknown;ref?:string;op?:string;kind?:string;content?:string;file?:string;label?:string;before?:string;seen?:string;typing?:boolean};
+// Specialized intake functions may return a previous receipt. Only link a new
+// conversation inserted by this transaction, never a supplied public reference.
+export async function linkNewInquiry(db:PoolClient,ref:string,customer?:string){
+ if(!customer)return;
+ await db.query(`INSERT INTO superez_customer.consultations(lead_id,customer_id)
+ SELECT l.id,$2 FROM superez_leads.leads l JOIN superez_leads.chat c ON c.lead_id=l.id
+ WHERE l.public_reference=$1 AND c.xmin::text=pg_current_xact_id()::xid::text AND c.guest_hash IS NULL`,[ref,customer]);
+}
+
 function invalid():never{throw new ApiError(422,'INVALID_CHAT_MESSAGE')}
 const denied=():never=>{throw new ApiError(404,'LEAD_NOT_FOUND')};
 const budget=new Map<string,number[]>();
@@ -57,17 +67,23 @@ async function attachment(b:Input){
  }catch{ /* Reject malformed or oversized images. */ }
  return invalid();
 }
-async function conversation(db:PoolClient,id:string,status:string,b:Input,staff?:string,finance=false){
+async function conversation(db:PoolClient,id:string,status:string,b:Input,staff?:string,finance=false,enabled=false){
  const mine=staff?'staff':'customer',other=staff?'customer':'staff';
  const text=b.content?.trim()||'';
  if(text.includes('\0'))invalid();
  const {rows:[chat]}=await db.query('SELECT * FROM superez_leads.chat WHERE lead_id=$1 FOR UPDATE',[id]);
  if(!chat)return denied();
+ if(b.action==='booking'){
+  if(!enabled)return denied();
+  limit((staff||id)+':booking:'+id,100);
+  if(status==='CLOSED'&&b.quote)throw new ApiError(409,'CHAT_CLOSED');
+  return booking(db,id,b,staff,finance);
+ }
  if(['quotes','DRAFT','SENT','VIEWED','CHANGE_REQUESTED','ACCEPTED','CANCELLED'].includes(b.action)){
   if(!b.ref)invalid();
   limit((staff||id)+':quote:'+id,60);
   if(status==='CLOSED'&&!['quotes','VIEWED'].includes(b.action))throw new ApiError(409,'QUOTATION_CONFLICT');
-  return {quotations:await quotations(db,id,b,staff,finance)};
+  return {quotations:await quotations(db,id,b,staff,finance,enabled)};
  }
  if(b.action==='file'){
   const {rows:[file]}=await db.query("SELECT encode(attachment,'base64') AS file FROM superez_leads.chat_messages WHERE lead_id=$1 AND id=$2 AND kind IN ('pdf','image')",[id,b.before]);
@@ -103,7 +119,7 @@ async function conversation(db:PoolClient,id:string,status:string,b:Input,staff?
  ...(staff?{reminder:chat.reminder,templates:(await db.query('SELECT label,content FROM superez_leads.chat_templates WHERE staff=$1 ORDER BY label',[staff])).rows}:{})};
 }
 
-export function registerChat(app:FastifyInstance,pool:Pool,accounts:Pool){
+export function registerChat(app:FastifyInstance,pool:Pool,accounts:Pool,enabled=false){
  app.post('/api/v1/customer/chat',{bodyLimit:1450000,config:{rateLimit:{max:480,timeWindow:60000}},schema:{body}},async(r,reply)=>{
   reply.header('cache-control','private, no-store');
   requireBrowserOrigin(r,customerOrigin(r));
@@ -115,21 +131,29 @@ export function registerChat(app:FastifyInstance,pool:Pool,accounts:Pool){
     (SELECT count(*)::integer FROM superez_leads.chat_messages m WHERE m.lead_id=l.id AND m.staff IS NOT NULL AND m.kind<>'contact' AND m.id>c.customer_seen) AS unread
     FROM superez_leads.chat c JOIN superez_leads.leads l ON l.id=c.lead_id
     WHERE ((c.guest_hash=$1 AND c.expires_at>now()) OR l.id=ANY($2::uuid[])) AND ($3::text IS NULL OR l.public_reference=$3)
-    ORDER BY l.received_at DESC LIMIT 100`,[guest,ids,b.action==='list'?null:b.ref||'']);
+    ORDER BY l.received_at DESC LIMIT $4`,[guest,ids,['list','bookings'].includes(b.action)?null:b.ref||'',b.action==='bookings'?null:100]);
+   if(b.action==='bookings'&&enabled)return bookings(db,rows.rows,false);
    if(b.action==='list')return {items:rows.rows.map(({ref,destination,status,unread})=>({ref,destination,status,unread}))};
    const lead=rows.rows[0];if(!lead)return denied();
-   const response=await conversation(db,lead.id,lead.status,b);
+   const response=await conversation(db,lead.id,lead.status,b,undefined,false,enabled);
+   if('detail' in response&&response.detail&&!response.detail.booking){
+    response.detail.defaults=(await db.query('SELECT * FROM superez_leads.booking_party($1,$2,$3)',[lead.id,guest,customer])).rows[0];
+   }
    return {...response,destination:lead.destination};
   });
  });
 }
-export function registerStaffChat(route:LeadRoute,pool:Pool){
+export function registerStaffChat(route:LeadRoute,pool:Pool,enabled=false){
  const response={200:{type:'object',additionalProperties:true}};
  route('POST','/chat',{body},response,async(r,reply,p)=>{
   reply.header('cache-control','private, no-store');
   requireLeadPrincipal(p);limit(p.id,480);
   const b=r.body as Input;
   return transaction(pool,async db=>{
+   if(b.action==='bookings'&&enabled){
+    const leads=await db.query(`${scopedCte} SELECT id,public_reference AS ref,destination_id AS destination FROM scoped`,actorParams(p));
+    return bookings(db,leads.rows,true);
+   }
    if(b.action==='list'){
     const items=await db.query(`${scopedCte}
       SELECT s.id,s.public_reference AS ref,s.status,c.reminder,count(*) FILTER(WHERE m.staff IS NULL AND m.id>c.staff_seen)::integer AS unread
@@ -139,7 +163,7 @@ export function registerStaffChat(route:LeadRoute,pool:Pool){
    }
    if(!b.ref||!/^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.test(b.ref))return denied();
    const lead=await lockedLead(db,p,b.ref,'chat');
-   return conversation(db,b.ref,lead.status,b,p.id,p.role==='ADMIN');
+   return conversation(db,b.ref,lead.status,b,p.id,p.role==='ADMIN',enabled);
   });
  });
 }

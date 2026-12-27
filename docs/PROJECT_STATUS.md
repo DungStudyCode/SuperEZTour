@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+**[BOOKING-01](reports/shared/BOOKING-01_SERVICE-CONFIRMATION_REPORT.md) · PARTIALLY_VERIFIED** — 24 đơn cô lập, Guest VI và Account KO. Migration 053 thử nghiệm. Đã kiểm tra mở đơn từ Admin, chuyển nhân viên và PDF nhiều trang. Còn đối chiếu demo Admin và QA tài chính. Chưa bật Live Booking.
+
 **GLOBAL-NAVBAR-REOPEN · PARTIALLY_VERIFIED** — My Trip, Tư vấn và Chat dùng Header của CustomerLayout. Đã đối chiếu Chrome Guest KO/VI tại localhost:3443, gồm mở trực tiếp, reload My Trip và điều hướng từ Homepage. Chưa xác minh phiên đăng nhập. API Chat trả 404 trên gateway này.
 
 **CONSULTATION-05 · END_TO_END_VERIFIED · QA cô lập** — Chrome → nginx 3444 → Fastify → PostgreSQL với 051 và 052. 48 luồng từ form Customer tới CRM xác nhận V2, gồm tư vấn chung, 10 PDP và My Trip kết hợp Vé với Spa, Guest/Account × KO/VI. Xác minh chuyển nhân viên, PDF 20 dòng và snapshot khi ẩn sản phẩm. Ảnh bị thu hồi được ẩn khi mở lại. Không xác nhận phát hành CONSULTATION-04 riêng. Không deploy hoặc migration canonical.

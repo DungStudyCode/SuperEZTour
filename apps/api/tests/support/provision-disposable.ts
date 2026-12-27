@@ -75,7 +75,7 @@ try {
     '046_product_identity.sql',
     '047_product_tiers.sql',
     '048_cruise_itinerary.sql',
-    '049_stay_inquiry_snapshot.sql','050_consultation_contact.sql','051_lead_chat.sql','052_quotations.sql'])]);
+    '049_stay_inquiry_snapshot.sql','050_consultation_contact.sql','051_lead_chat.sql','052_quotations.sql','053_bookings.sql'])]);
   assert.deepEqual(await migrate(owner,target),[]);
   await owner.query(`
     REVOKE ALL ON SCHEMA public FROM PUBLIC;
@@ -83,7 +83,8 @@ try {
     GRANT SELECT(status,destination_id) ON superez_leads.leads TO ${runtime};
     GRANT SELECT,UPDATE(customer_seen,customer_typing) ON superez_leads.chat TO ${runtime};
     GRANT SELECT,INSERT ON superez_leads.chat_messages TO ${runtime};
-    GRANT SELECT,INSERT ON superez_leads.quotation_events TO ${runtime};
+    GRANT SELECT,INSERT ON superez_leads.booking_events,superez_leads.quotation_events TO ${runtime};
+    GRANT EXECUTE ON FUNCTION superez_leads.booking_party(uuid,text,uuid) TO ${runtime};
     GRANT EXECUTE ON FUNCTION superez_leads.chat_agent(uuid) TO ${runtime};
     GRANT INSERT ON superez_leads.leads,superez_leads.lead_private,superez_leads.consent_receipts,superez_leads.lead_idempotency,superez_leads.lead_activity,superez_leads.notification_outbox TO ${runtime};
     GRANT SELECT ON superez_leads.leads,superez_leads.lead_idempotency TO ${runtime};

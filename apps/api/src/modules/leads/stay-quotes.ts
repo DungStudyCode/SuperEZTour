@@ -1,5 +1,6 @@
 import { transaction } from '../../database/pool.ts';
-import { guestHash } from './chat.ts';
+import {customerIdForLead} from '../customer/security.ts';
+import { guestHash,linkNewInquiry } from './chat.ts';
 import {isValidCalendarDate} from '@superez/contracts';
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
@@ -29,7 +30,7 @@ const fields = {
   consent:{const:true},version:{const:'stay-quote-v1'},attempt:uuid,
 };
 
-export function registerStayQuotes(app:FastifyInstance,pool:Pool,quoteOrigins:ReadonlySet<string>) {
+export function registerStayQuotes(app:FastifyInstance,pool:Pool,quoteOrigins:ReadonlySet<string>,accounts?:Pool) {
   app.post<{Body:StayQuote;Params:{slug:string}}>('/api/v1/catalog/products/:slug/stay-quote',{
     bodyLimit:4096,
     config:{rateLimit:{max:5,timeWindow:60000}},
@@ -50,12 +51,13 @@ export function registerStayQuotes(app:FastifyInstance,pool:Pool,quoteOrigins:Re
     if(!b.name.trim()||/\p{Cc}/u.test(b.name+b.email)||b.notes.includes('\0'))throw new ApiError(422,'VALIDATION_FAILED');
     try {
       return await transaction(pool,async db=>{
-      await db.query("SELECT set_config('superez.chat_guest',$1,true)",[guestHash(request,reply)]);
+      const customer=accounts?await customerIdForLead(accounts,request):undefined;
+      await db.query("SELECT set_config('superez.chat_guest',$1,true)",[customer?'':guestHash(request,reply)]);
       const {rows:[row]}=await db.query<{reference:string|null}>(
         'SELECT superez_catalog.request_stay_quote($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) AS reference',
         [request.params.slug,b.roomId,b.locale,b.name.trim(),b.email.trim(),b.adults,b.children,b.notes.trim(),b.version,b.attempt,b.checkIn??null,b.checkOut??null]);
       if(!row?.reference)throw new ApiError(409,'INQUIRY_UNAVAILABLE');
-      return {reference:row.reference};
+      await linkNewInquiry(db,row.reference,customer);return {reference:row.reference};
       });
     } catch(error) {
       if((error as {code?:string}).code==='22023')throw new ApiError(409,'IDEMPOTENCY_CONFLICT');

@@ -7,7 +7,7 @@ export async function grantManagedLeadRuntime(owner:Pool,name:string) {
     GRANT SELECT(status,destination_id) ON superez_leads.leads TO ${name};
     GRANT SELECT,UPDATE(staff_seen,staff_typing,reminder) ON superez_leads.chat TO ${name};
     GRANT SELECT,INSERT ON superez_leads.chat_messages TO ${name};
-    GRANT SELECT,INSERT ON superez_leads.quotation_events,superez_leads.quotation_internal TO ${name};
+    GRANT SELECT,INSERT ON superez_leads.booking_events,superez_leads.booking_internal,superez_leads.quotation_events,superez_leads.quotation_internal TO ${name};
     GRANT EXECUTE ON FUNCTION superez_leads.chat_agent(uuid) TO ${name};
     GRANT SELECT,INSERT,UPDATE,DELETE ON superez_leads.chat_templates TO ${name};
     GRANT SELECT (id,role,status,credential_generation) ON superez_admin.employees TO ${name};

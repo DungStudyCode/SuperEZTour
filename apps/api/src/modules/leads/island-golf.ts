@@ -1,4 +1,5 @@
-import { guestHash } from './chat.ts';
+import {customerIdForLead} from '../customer/security.ts';
+import { guestHash,linkNewInquiry } from './chat.ts';
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { ApiError } from '../../shared/errors.ts';
@@ -11,7 +12,7 @@ interface GolfInquiry {
   attempt:string; trip:MyTripRequest;
 }
 
-export function registerIslandGolfInquiries(app:FastifyInstance,pool:Pool,quoteOrigins:ReadonlySet<string>) {
+export function registerIslandGolfInquiries(app:FastifyInstance,pool:Pool,quoteOrigins:ReadonlySet<string>,accounts?:Pool) {
   const properties={
     locale:{enum:['ko','vi']},name:{type:'string',minLength:1,maxLength:100},
     email:{type:'string',maxLength:254,pattern:'^[^\\s@]+@[^\\s@]+[.][^\\s@]+$'},
@@ -39,14 +40,15 @@ export function registerIslandGolfInquiries(app:FastifyInstance,pool:Pool,quoteO
        !item.configuration.packageId||JSON.stringify(item.configuration).includes('\\u0000'))throw new ApiError(422,'VALIDATION_FAILED');
     try {
       return await transaction(pool,async db=>{
-      await db.query("SELECT set_config('superez.chat_guest',$1,true)",[guestHash(request,reply)]);
+      const customer=accounts?await customerIdForLead(accounts,request):undefined;
+      await db.query("SELECT set_config('superez.chat_guest',$1,true)",[customer?'':guestHash(request,reply)]);
         const snap=await snapshotMyTrip(db,trip,'phu-quoc',new Date(),'/marketplace/products/'+slug,locale);
         if(!snap.items[0]?.golf)throw new ApiError(422,'INVALID_CONFIGURATION');
         const {rows:[row]}=await db.query<{reference:string|null}>(
           'SELECT superez_catalog.request_island_golf($1,$2,$3,$4,$5,$6,$7) AS reference',
           [slug,locale,name.trim(),email.trim(),JSON.stringify(snap),version,attempt]);
         if(!row?.reference)throw new ApiError(409,'INQUIRY_UNAVAILABLE');
-        return {reference:row.reference};
+        await linkNewInquiry(db,row.reference,customer);return {reference:row.reference};
       });
     } catch(error) {
       if((error as {code?:string}).code==='22023')throw new ApiError(409,'IDEMPOTENCY_CONFLICT');

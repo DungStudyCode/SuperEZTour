@@ -46,3 +46,10 @@
  .inbox :global(.sez-inbox) select{width:180px}
 }
 .inbox :global(.sez-inbox) :global(.scroll-table){flex-basis:100%}
+
+.bookingSummary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));align-items:stretch;gap:12px;margin-bottom:16px}
+.bookingSummary section{padding:16px;border-radius:10px;border:1px solid var(--line);display:grid;gap:6px;background:var(--surface)}
+.bookingSummary strong{font-size:20px;overflow-wrap:anywhere}
+.bookingSummary span,.bookingSummary small{color:var(--muted)}
+.bookingSummary button{align-self:center}
+@media(max-width:600px){.bookingSummary{grid-template-columns:repeat(2,minmax(0,1fr))}.bookingSummary strong{font-size:16px}}

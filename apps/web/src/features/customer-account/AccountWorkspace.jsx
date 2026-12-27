@@ -1,5 +1,8 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useParams } from 'react-router-dom';
+import { BookingList } from '../../../../../packages/ui/Booking';
+import { customerChat } from '../../../../../packages/ui/Chat';
+import { CalendarCheck } from 'lucide-react';
 import { ChatHistory } from './ChatPage';
 import { MessageCircle, ArrowUpRight, CircleUserRound, ClipboardList, Shield, Smartphone, BriefcaseBusiness } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
@@ -11,6 +14,7 @@ import './accountWorkspace.css';
 const tabs = [
   ['profile', CircleUserRound, '개인 정보', 'Thông tin cá nhân'],
   ['requests', ClipboardList, '상담 요청', 'Yêu cầu tư vấn'],
+  ...(import.meta.env.MODE==='test'?[['bookings',CalendarCheck,'예약 내역','Đặt dịch vụ']]:[]),
   ['messages', MessageCircle, '상담 메시지', 'Tin nhắn tư vấn'],
   ['security', Shield, '계정 보안', 'Bảo mật tài khoản'],
 ];
@@ -242,6 +246,8 @@ export default function AccountWorkspace({ adapter }) {
           notice.pendingEmail ? t('새 이메일 주소로 받은 인증 링크를 확인해 주세요.', 'Mở liên kết xác minh tại địa chỉ email mới.') :
           t('변경 사항을 저장했습니다.', 'Đã lưu thay đổi.')}</p>}
         {tab==='profile' && <Profile emailChangeEnabled={state.data.security?.emailChangeEnabled} key={state.data.profile.revision} profile={state.data.profile} save={save} busy={busy} t={t} />}
+        {tab==='bookings' && <section className="ac-card"><BookingList call={customerChat} ko={isKorean}
+          open={x=>window.location.assign('/consultation/chat?booking='+x.version+'#'+x.ref)}/></section>}
         {tab==='messages' && <section className="ac-card"><ChatHistory /></section>}
         {tab==='requests' && <Requests requests={state.data.requests || []} t={t} format={format} />}
         {tab==='security' && <Security sessions={state.data.sessions || []} save={save} confirm={setCommand} t={t} busy={busy} format={format}

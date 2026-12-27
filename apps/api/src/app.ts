@@ -96,13 +96,13 @@ export async function buildApp(config: Config, options: { pool?: Pool; customer?
     if(config.mode==='production' && !ingress)throw Error('Protected customer ingress required');
     app.addHook('onRequest',async request=>{
       const path=request.routeOptions.url;
-      if(path?.startsWith('/api/v1/customer/')||path==='/api/v1/leads'||path==='/api/v2/leads')
+      if(path?.startsWith('/api/v1/customer/')||path==='/api/v1/leads'||path==='/api/v2/leads'||(config.mode==='test'&&path?.endsWith('-quote')))
         bindCustomerOrigin(request,customer.origin,ingress,customer.publicPassword);
     });
     registerCustomerRoutes(app, customerPool, customer);
   }
   registerLeadRoutes(app, pool, config, now, customer && customerPool ? {pool:customerPool,origin:customer.origin} : undefined);
-  if (config.catalogEnabled) registerCatalogRoutes(app, pool, config.catalogPreview, config.mode==='test' ? customer?.origin : undefined);
+  if (config.catalogEnabled) registerCatalogRoutes(app, pool, config.catalogPreview, config.mode==='test' ? customer?.origin : undefined,config.mode==='test'?customerPool:undefined);
   registerPublicBlogRoutes(app, pool);
   if (config.admin) {
     const admin = config.admin;
@@ -133,7 +133,7 @@ export async function buildApp(config: Config, options: { pool?: Pool; customer?
     }
     await app.register(async instance => registerAdmin(instance, pool, admin,
       leads && leadPool ? {pool:leadPool,key:leads.key,notificationsEnabled} : undefined,
-      config.adminCatalogEnabled, customerPool), { prefix: '/api/v1/admin' });
+      config.adminCatalogEnabled, customerPool, config.mode==='test'), { prefix: '/api/v1/admin' });
   } else {
     registerHealthRoutes(app,pool);
   }
