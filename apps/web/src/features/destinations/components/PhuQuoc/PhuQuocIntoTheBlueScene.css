@@ -975,6 +975,32 @@
     opacity: 0.86;
   }
 
+  /* WEB-PQ-MOBILE-03B: Keep ocean affordances strictly below center BLUE title & 44px touch targets */
+  .pq-blue__aff {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .pq-blue__aff--marine-life {
+    left: 66% !important;
+    top: 66% !important;
+  }
+
+  .pq-blue__aff--coral-kingdom {
+    left: 26% !important;
+    top: 72% !important;
+  }
+
+  .pq-blue__aff--ocean-conservation {
+    left: 24% !important;
+    top: 83% !important;
+  }
+
+  .pq-blue__aff--ocean-experiences {
+    left: 72% !important;
+    top: 79% !important;
+  }
+
   .pq-blue__aff-crest {
     width: 44px;
     height: 44px;

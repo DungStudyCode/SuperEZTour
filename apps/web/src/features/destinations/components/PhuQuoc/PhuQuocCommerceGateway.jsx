@@ -18,6 +18,7 @@ import {
   resolvePhuQuocMarketplaceHref,
   resolvePhuQuocPrimaryCtaHref,
 } from './phuQuocGatewayModel';
+import { PERSONALIZED_JOURNEY_MAP, readPhuQuocSession } from './phuQuocSessionState';
 import './PhuQuocCommerceGateway.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -95,6 +96,25 @@ const PhuQuocCommerceGateway = () => {
 
   const primaryCtaHref = resolvePhuQuocPrimaryCtaHref();
   const secondaryMarketplaceHref = resolvePhuQuocMarketplaceHref(marketplaceEnabled);
+
+  const personalizedSuggestions = useMemo(() => {
+    const visited = readPhuQuocSession().visitedIds || [];
+    if (!visited.length || !categories.length) return [];
+    const liveCatIds = new Set(categories.map((c) => c.id));
+    const chips = [];
+    for (const worldId of visited) {
+      const rule = PERSONALIZED_JOURNEY_MAP[worldId];
+      if (!rule) continue;
+      const matchedCatId = rule.categories.find((cid) => liveCatIds.has(cid));
+      if (!matchedCatId) continue;
+      const catObj = categories.find((c) => c.id === matchedCatId);
+      if (catObj?.to) {
+        chips.push({ id: worldId, label: rule[locale] || rule.ko, to: catObj.to });
+      }
+      if (chips.length >= 2) break;
+    }
+    return chips;
+  }, [categories, locale]);
 
   const sectionRef = useRef(null);
   const headerRef = useRef(null);
@@ -333,6 +353,17 @@ const PhuQuocCommerceGateway = () => {
 
           <p className="pq-gw__lead">{copy.lead}</p>
         </header>
+
+        {personalizedSuggestions.length > 0 && (
+          <div className="pq-gw__for-you" aria-label={isKorean ? '탐험 맞춤 추천' : 'Gợi ý theo hành trình đã xem'}>
+            {personalizedSuggestions.map((s) => (
+              <Link key={s.id} to={s.to} className="pq-gw__for-you-chip">
+                <span>{s.label}</span>
+                <GatewayArrowIcon size={13} />
+              </Link>
+            ))}
+          </div>
+        )}
 
         {/* PHASE 02 & 03 — SIGNATURE EDITORIAL MOSAIC (100% Live Published Categories) */}
         <div

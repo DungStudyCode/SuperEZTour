@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import MobileWorldNav from './mobile/MobileWorldNav';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -459,6 +460,17 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
       aria-label={`${copy.worldName} — ${copy.conceptTitle}`}
     >
       {/* Top Progress Navigation Bar */}
+      <MobileWorldNav
+        worldId="dong-dao"
+        worldTitle={copy.worldName}
+        locale={locale}
+        chapters={EAST_ISLAND_CHAPTERS.map((ch) => ({ id: ch.id, code: ch.code, label: ch[locale] || ch.ko }))}
+        activeId={activeChapter}
+        progress={Math.max(0, currentChapterIdx) / Math.max(1, EAST_ISLAND_CHAPTERS.length - 1)}
+        onReturnToMap={onReturnToMap}
+        onSelectChapter={(ch) => scrollToChapter(ch.id, 0.04)}
+        onExitToGateway={onExitToGateway}
+      />
       <header className="ei-topbar">
         <div className="ei-top-left">
           <button type="button" className="ei-top-btn" onClick={onReturnToMap}>

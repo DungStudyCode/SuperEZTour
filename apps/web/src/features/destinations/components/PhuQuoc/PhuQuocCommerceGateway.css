@@ -591,6 +591,37 @@
    MOBILE EDITORIAL STACKED MOSAIC (<= 767px)
    Never hides categories · Zero horizontal overflow · Generous touch targets
    ========================================================================== */
+/* WEB-PQ-MOBILE-03C: Keep ONE clean primary CTA on Phu Quoc Mobile (remove secondary Marketplace link) */
+html[data-pq-mobile-experience="true"] .pq-gw__secondary-cta {
+  display: none !important;
+}
+
+/* Mobile-only personalized suggestion chip derived strictly from session visitedIds */
+.pq-gw__for-you {
+  display: none;
+}
+
+html[data-pq-mobile-experience="true"] .pq-gw__for-you {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.pq-gw__for-you-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(8, 127, 140, 0.34);
+  background: rgba(8, 127, 140, 0.08);
+  color: #087f8c;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 @media (max-width: 767px) {
   .pq-gw {
     padding: 64px 0 72px;

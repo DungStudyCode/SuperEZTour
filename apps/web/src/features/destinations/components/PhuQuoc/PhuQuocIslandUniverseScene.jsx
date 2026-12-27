@@ -20,6 +20,11 @@ import {
   islandUniverseReducer,
   isWorldLockedOpen,
 } from './islandUniverseState';
+import {
+  readPhuQuocSession,
+  recordVisitedWorld,
+  writePhuQuocSession,
+} from './phuQuocSessionState';
 import LivingIslandMap from './LivingIslandMap';
 import WorldExperienceStage from './WorldExperienceStage';
 import NorthernIslandWorld from './NorthernIslandWorld';
@@ -86,16 +91,65 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
   const savedScrollYRef = useRef(null);
   const lastAppliedHashRef = useRef('');
 
+  const initialSessionRef = useRef(null);
+  if (initialSessionRef.current === null) {
+    initialSessionRef.current = readPhuQuocSession();
+  }
+  const hasWorldDeepLink = Boolean(WORLD_BY_HASH[location.hash]);
+
   const [revealProgress, setRevealProgress] = useState(() =>
-    reducedMotion || location.hash === '#island-wonders' ? 0.62 : 0
+    reducedMotion ||
+    location.hash === '#island-wonders' ||
+    (!hasWorldDeepLink && initialSessionRef.current.returningFromWorld)
+      ? 0.66
+      : 0
   );
-  const [hasInteracted, setHasInteracted] = useState(false);
+  const [hasInteracted, setHasInteracted] = useState(
+    () => Boolean(initialSessionRef.current.visitedIds.length > 0 || initialSessionRef.current.lastVisitedWorldId)
+  );
 
   const [state, dispatch] = useReducer(
     islandUniverseReducer,
     undefined,
-    () => createInitialUniverseState({ phase: UNIVERSE_PHASES.MAP_READY })
+    () =>
+      createInitialUniverseState({
+        phase: UNIVERSE_PHASES.MAP_READY,
+        visitedIds: initialSessionRef.current.visitedIds,
+        lastVisitedWorldId: initialSessionRef.current.lastVisitedWorldId,
+        openingCompleted:
+          initialSessionRef.current.visitedIds.length > 0 ||
+          Boolean(initialSessionRef.current.returningFromWorld),
+      })
   );
+
+  // Persist visitedIds, lastVisitedWorldId & clear returning flag cleanly once restored
+  useEffect(() => {
+    writePhuQuocSession({
+      visitedIds: state.visitedIds,
+      lastVisitedWorldId: state.lastVisitedWorldId,
+    });
+  }, [state.visitedIds, state.lastVisitedWorldId]);
+
+  useEffect(() => {
+    if (hasWorldDeepLink || !initialSessionRef.current?.returningFromWorld) return;
+    writePhuQuocSession({ returningFromWorld: false });
+    const jumpToHold = () => {
+      const spEl = pinSectionRef.current?.closest('.pin-spacer');
+      if (!spEl) return;
+      const start = spEl.getBoundingClientRect().top + window.scrollY;
+      const span = Math.max(0, spEl.scrollHeight - window.innerHeight);
+      if (span <= 0) return;
+      const targetY = start + span * 0.66;
+      window.scrollTo({ top: targetY, behavior: 'instant' });
+      const lenis = getLenis();
+      if (lenis && typeof lenis.scrollTo === 'function') {
+        lenis.scrollTo(targetY, { immediate: true, force: true });
+      }
+      setRevealProgress(0.66);
+    };
+    const tid = window.setTimeout(jumpToHold, 140);
+    return () => window.clearTimeout(tid);
+  }, [hasWorldDeepLink]);
 
   // Lazy-fetch live published Phu Quoc catalog items ONLY once SC05 mounts inside ViewportSceneController
   const catalogQueryPath = useMemo(() => {
@@ -205,6 +259,7 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
       // Route legacy individual southern island IDs transparently into the unified Three Islands world
       const legacyPart = LEGACY_CLUSTER_MAP[worldId];
       const resolvedWorldId = legacyPart ? 'cum-ba-dao' : worldId;
+      recordVisitedWorld(resolvedWorldId);
       const resolvedSection = options.section || legacyPart || 'overview';
       const canonicalHash = WORLD_HASH_BY_ID[resolvedWorldId];
       if (canonicalHash) {
@@ -303,6 +358,11 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
   const handleExitToGateway = useCallback(() => {
     clearTimer();
     setHasInteracted(true);
+    writePhuQuocSession({
+      visitedIds: state.visitedIds,
+      lastVisitedWorldId: state.lastVisitedWorldId || state.activeWorldId,
+      returningFromWorld: true,
+    });
     dispatch({ type: 'EXIT_TO_GATEWAY' });
     window.requestAnimationFrame(() => {
       const st = triggerRef.current;
@@ -332,7 +392,7 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
         gatewayEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
       }
     });
-  }, [location.pathname, location.search, navigate, reducedMotion]);
+  }, [location.pathname, location.search, navigate, reducedMotion, state.activeWorldId, state.lastVisitedWorldId, state.visitedIds]);
 
   const handleSwitchWorld = useCallback(
     (worldId) => {

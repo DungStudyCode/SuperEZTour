@@ -1,0 +1,230 @@
+/* WEB-PQ-MOBILE-03A — Unified Compact Mobile World Navigation (<= 767px ONLY) */
+
+.pq-mwn {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .pq-mwn {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1260;
+    background: rgba(6, 20, 34, 0.96);
+    border-bottom: 1px solid rgba(231, 173, 104, 0.24);
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 0;
+    font-family: var(--font-primary, "Times New Roman", "Noto Serif KR", serif);
+  }
+
+  .pq-mwn-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding-bottom: 6px;
+  }
+
+  .pq-mwn-btn {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(245, 239, 225, 0.28);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f5efe1;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .pq-mwn-btn--gold {
+    border-color: rgba(231, 173, 104, 0.65);
+    background: rgba(231, 173, 104, 0.16);
+    color: #f9e4c0;
+  }
+
+  .pq-mwn-chapter {
+    flex: 1;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(101, 201, 195, 0.36);
+    background: rgba(16, 34, 56, 0.92);
+    color: #fffdf8;
+    font-family: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .pq-mwn-emblem {
+    flex-shrink: 0;
+    color: #e7ad68;
+  }
+
+  .pq-mwn-code {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 700;
+    color: #65c9c3;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pq-mwn-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+
+  .pq-mwn-rail {
+    height: 2px;
+    margin: 0 -10px;
+    background: rgba(245, 239, 225, 0.12);
+    overflow: hidden;
+  }
+
+  .pq-mwn-rail-fill {
+    width: 100%;
+    height: 100%;
+    transform-origin: left center;
+    background: linear-gradient(90deg, #65c9c3 0%, #e7ad68 100%);
+  }
+
+  /* Suppress old per-world crowded navbars & bottom rail strictly on <= 767px (Desktop/Tablet 100% untouched) */
+  .ni-topbar,
+  .ni-vertical-rail,
+  .wc-topbar,
+  .ei-topbar,
+  .si-topbar,
+  .ti-topbar {
+    display: none !important;
+  }
+
+  /* Unify safe top & bottom breathing room across all 5 upgraded worlds */
+  .ni-world-stage .ni-scene-content,
+  .wc-world-stage .wc-scene-content,
+  .ei-world .ei-scene-content,
+  .si-world .si-content,
+  .ti-world .ti-scene-content {
+    padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Ensure jumped chapter titles clear the compact 52px fixed MobileWorldNav */
+  [data-ni-chapter],
+  [data-wc-chapter],
+  [data-ei-chapter],
+  [data-si-chapter],
+  [data-ti-chapter] {
+    scroll-margin-top: 56px;
+  }
+
+  /* Better contrast & readability for East Island Suoi Tranh & sunrise panels on mobile */
+  .ei-panel,
+  .wc-panel,
+  .si-panel {
+    background: rgba(6, 18, 30, 0.86);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+}
+
+.pq-mwn-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  background: rgba(4, 15, 26, 0.72);
+  display: flex;
+  align-items: flex-end;
+}
+
+.pq-mwn-sheet {
+  width: 100%;
+  max-height: 78svh;
+  overflow-y: auto;
+  background: #082034;
+  color: #f5efe1;
+  border-top: 1px solid rgba(231, 173, 104, 0.45);
+  border-radius: 22px 22px 0 0;
+  padding: 14px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+  font-family: var(--font-primary, "Times New Roman", "Noto Serif KR", serif);
+}
+
+.pq-mwn-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.pq-mwn-sheet-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  color: #fffdf8;
+}
+
+.pq-mwn-close {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 239, 225, 0.24);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f5efe1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.pq-mwn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pq-mwn-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(101, 201, 195, 0.28);
+  background: rgba(16, 34, 56, 0.85);
+  color: #f5efe1;
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pq-mwn-item.is-active {
+  border-color: #e7ad68;
+  background: rgba(231, 173, 104, 0.18);
+  color: #fffdf8;
+  font-weight: 700;
+}
+
+.pq-mwn-item-code {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #e7ad68;
+  font-variant-numeric: tabular-nums;
+}

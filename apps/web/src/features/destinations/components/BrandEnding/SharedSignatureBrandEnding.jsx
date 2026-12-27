@@ -98,6 +98,25 @@ const SharedSignatureBrandEnding = ({ id = 'final-cta' }) => {
   const triggerBtnRef = useRef(null);
   const [activePolicy, setActivePolicy] = useState(null); // 'privacy' | 'terms' | null
   const [isInView, setIsInView] = useState(false);
+  const [usePqMobileMascot, setUsePqMobileMascot] = useState(
+    () =>
+      typeof document !== 'undefined' &&
+      document.documentElement.dataset.pqMobileExperience === 'true'
+  );
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const sync = () => {
+      setUsePqMobileMascot(document.documentElement.dataset.pqMobileExperience === 'true');
+    };
+    sync();
+    const obs = new MutationObserver(sync);
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-pq-mobile-experience'],
+    });
+    return () => obs.disconnect();
+  }, []);
 
   const currentYear = new Date().getFullYear();
 
@@ -652,7 +671,7 @@ const SharedSignatureBrandEnding = ({ id = 'final-cta' }) => {
             <div className="sbe-mascot-wrap">
               <div className="sbe-mascot-float">
                 <img
-                  src={BRAND_CONFIG.mascot}
+                  src={usePqMobileMascot ? '/assets/brand/pq-mascot-ez.webp' : BRAND_CONFIG.mascot}
                   alt={copy.mascotAlt}
                   className="sbe-mascot-img"
                   width="260"

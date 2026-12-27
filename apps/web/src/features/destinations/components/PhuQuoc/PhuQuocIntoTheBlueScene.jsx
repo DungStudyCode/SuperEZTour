@@ -35,6 +35,23 @@ const AFFORDANCE_POSITIONS = Object.freeze({
   'ocean-experiences': { left: '68%', top: '72%' },
 });
 
+// Mobile strict phase gating: ZERO hotspot appears while giant BLUE title is visible (0.30-0.55)
+const MOBILE_MARKER_THRESHOLDS = Object.freeze({
+  'coral-kingdom': 0.68,
+  'marine-life': 0.70,
+  'ocean-conservation': 0.72,
+  'ocean-experiences': 0.75,
+});
+
+function getScopedMarkerIds(progress, { isStatic = false, isMobile = false } = {}) {
+  if (!isMobile) return getRevealedMarkerIds(progress, { isStatic });
+  if (isStatic) return Object.keys(MOBILE_MARKER_THRESHOLDS);
+  const p = Math.max(0, Math.min(1, Number(progress) || 0));
+  return Object.entries(MOBILE_MARKER_THRESHOLDS)
+    .filter(([, threshold]) => p >= threshold)
+    .map(([id]) => id);
+}
+
 // Coral focus camera targets (shifts live underwater stage + light focus cone!)
 const CORAL_CAMERA_TARGETS = Object.freeze({
   'hard-coral': { zoom: 1.32, x: -0.095, y: 0.085, spotX: 0.30, spotY: 0.68 },
@@ -595,7 +612,8 @@ const PhuQuocIntoTheBlueScene = ({ destination, onOpenConsultModal }) => {
           btn.dataset.passed = idx < activeIdx ? 'true' : 'false';
         });
 
-        const nextIds = getRevealedMarkerIds(p);
+        const isMobileVp = window.innerWidth <= 767;
+        const nextIds = getScopedMarkerIds(p, { isMobile: isMobileVp });
         const nextKey = nextIds.join(',');
         if (nextKey !== revealedKeyRef.current) {
           revealedKeyRef.current = nextKey;

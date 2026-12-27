@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import MobileWorldNav from './mobile/MobileWorldNav';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -478,6 +479,17 @@ const SouthIslandWorld = ({
       aria-label={`${copy.worldName} — ${copy.concept}`}
     >
       {/* Dynamic Daylight -> Sunset -> Starlight Topbar */}
+      <MobileWorldNav
+        worldId="nam-dao"
+        worldTitle={copy.worldName}
+        locale={locale}
+        chapters={SOUTH_CHAPTERS.map((ch) => ({ id: ch.id, code: ch.code, label: ch[locale] || ch.ko }))}
+        activeId={activeChapter}
+        progress={Math.max(0, SOUTH_CHAPTERS.findIndex((c) => c.id === activeChapter)) / Math.max(1, SOUTH_CHAPTERS.length - 1)}
+        onReturnToMap={onReturnToMap}
+        onSelectChapter={(ch) => scrollToChapter(ch.id, 0.04)}
+        onExitToGateway={onExitToGateway}
+      />
       <header className={`si-topbar ${periodClass}`}>
         <button type="button" className="si-top-btn" onClick={onReturnToMap}>
           <ArrowLeft size={14} aria-hidden="true" />

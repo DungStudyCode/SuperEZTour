@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import MobileWorldNav from './mobile/MobileWorldNav';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -401,6 +402,17 @@ const ThreeIslandsWorld = ({
       aria-label={copy.title}
     >
       {/* ═══ Persistent Signature Canoe Navigation Topbar ═══ */}
+      <MobileWorldNav
+        worldId="cum-ba-dao"
+        worldTitle={copy.title}
+        locale={locale}
+        chapters={THREE_ISLANDS_CHAPTERS.map((ch) => ({ id: ch.id, code: ch.code, label: ch[locale] || ch.ko }))}
+        activeId={activeChapter}
+        progress={Math.max(0, THREE_ISLANDS_CHAPTERS.findIndex((c) => c.id === activeChapter)) / Math.max(1, THREE_ISLANDS_CHAPTERS.length - 1)}
+        onReturnToMap={onReturnToMap}
+        onSelectChapter={(ch) => scrollToChapter(ch.id, 0.04)}
+        onExitToGateway={onExitToGateway}
+      />
       <header className="ti-topbar">
         <button type="button" className="ti-top-btn" onClick={onReturnToMap}>
           <ArrowLeft size={14} />

@@ -2,6 +2,11 @@
  * Exclusively mounted at <= 767px on /destinations/phu-quoc. Zero Desktop/Tablet/Da Nang impact.
  */
 
+/* WEB-PQ-MOBILE-03A: Hide manual KRW/VND selector strictly on Phu Quoc Mobile (KO->KRW, VI->VND) */
+html[data-pq-mobile-experience="true"] .se-lang-selector__panel > [role="group"] {
+  display: none !important;
+}
+
 .pqm-dock {
   position: fixed;
   left: 12px;

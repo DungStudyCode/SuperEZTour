@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import MobileWorldNav from './mobile/MobileWorldNav';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -603,7 +604,8 @@ const NorthernIslandWorld = ({
       const sTop = scroller.getBoundingClientRect().top;
       const trackStart = el.getBoundingClientRect().top - sTop + scroller.scrollTop;
       const travel = Math.max(0, el.offsetHeight - scroller.clientHeight);
-      const targetY = Math.round(trackStart + travel * (reducedMotion ? 0 : frac));
+      const isMobile = typeof window !== 'undefined' && window.innerWidth <= 767;
+      const targetY = Math.round(trackStart + (reducedMotion || isMobile ? 0 : travel * frac));
       scroller.scrollTo({ top: targetY, behavior: reducedMotion ? 'auto' : 'smooth' });
       setActiveNavId(id);
     },
@@ -705,6 +707,17 @@ const NorthernIslandWorld = ({
       data-render-tier={tier}
     >
       {/* Slim Top Navigation Bar */}
+      <MobileWorldNav
+        worldId="bac-dao"
+        worldTitle={copy.worldName}
+        locale={locale}
+        chapters={copy.chaptersNav.map((c, idx) => ({ id: c.id, code: String(idx + 1).padStart(2, '0'), label: c.label }))}
+        activeId={activeNavId}
+        progress={Math.max(0, copy.chaptersNav.findIndex((c) => c.id === activeNavId)) / Math.max(1, copy.chaptersNav.length - 1)}
+        onReturnToMap={onReturnToMap}
+        onSelectChapter={(ch) => jumpToChapter(ch.id, 0)}
+        onExitToGateway={onExitToGateway}
+      />
       <header className="ni-topbar">
         <button type="button" className="ni-top-btn ni-back-btn pq-world-back-btn" onClick={onReturnToMap}>
           <ArrowLeft size={15} aria-hidden="true" />

@@ -9,6 +9,7 @@ import {
   useResponsiveCinematicProfile,
 } from '../../../../core/performance';
 import { getLenis } from '../../../../utils/lenisManager';
+import { readPhuQuocSession, writePhuQuocSession } from './phuQuocSessionState';
 import SignaturePostcardDetail from './SignaturePostcardDetail';
 import {
   CHAPTER_SCROLL_TARGETS,
@@ -128,7 +129,10 @@ const SignatureIslandPostcards = ({ destination }) => {
   const scrollTriggerRef = useRef(null);
   const prefetchedUrlsRef = useRef(new Set());
 
-  const [activeIdx, setActiveIdx] = useState(0);
+  const [activeIdx, setActiveIdx] = useState(() => readPhuQuocSession().activePostcardIndex || 0);
+  useEffect(() => {
+    writePhuQuocSession({ activePostcardIndex: activeIdx });
+  }, [activeIdx]);
   const [isCollectionPhase, setIsCollectionPhase] = useState(false);
   const [timelinePhase, setTimelinePhase] = useState(
     isLiteStatic ? 'final-collection' : 'initial-reveal'

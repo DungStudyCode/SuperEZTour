@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import MobileWorldNav from './mobile/MobileWorldNav';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -634,6 +635,17 @@ const WestCoastWorld = ({
       data-render-tier={tier}
     >
       {/* Top Bar + 8-Chapter Horizon Chronometer */}
+      <MobileWorldNav
+        worldId="trung-tam-tay"
+        worldTitle={copy.name}
+        locale={locale}
+        chapters={WEST_COAST_TIMELINE.map((t, idx) => ({ id: t.id, code: String(idx + 1).padStart(2, '0'), label: t[locale] || t.ko }))}
+        activeId={activeId}
+        progress={Math.max(0, WEST_COAST_TIMELINE.findIndex((t) => t.id === activeId)) / Math.max(1, WEST_COAST_TIMELINE.length - 1)}
+        onReturnToMap={onReturnToMap}
+        onSelectChapter={(ch) => scrollToSection(ch.id, 0.04)}
+        onExitToGateway={onExitToGateway}
+      />
       <header className="wc-topbar">
         <button type="button" className="wc-top-btn pq-world-back-btn" onClick={onReturnToMap}>
           <ArrowLeft size={15} aria-hidden="true" />

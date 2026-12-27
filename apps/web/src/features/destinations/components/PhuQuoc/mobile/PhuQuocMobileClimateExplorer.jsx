@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CloudRain, Sun, X } from 'lucide-react';
 import { useLanguage } from '../../../../../context/LanguageContext';
 import { getCurrentVietnamMonth } from '../../../data/climate/da-nang.climate';
 import { PHU_QUOC_CLIMATE_DATA } from '../../../data/climate/phu-quoc.climate';
+import { readPhuQuocSession, writePhuQuocSession } from '../phuQuocSessionState';
 import './PhuQuocMobileClimateExplorer.css';
 
 /**
@@ -23,11 +24,17 @@ export default function PhuQuocMobileClimateExplorer({ climateData = PHU_QUOC_CL
   const tipsBySeason = climateData.tipsBySeason || {};
   const chartCfg = climateData.chartConfig || { maxRain: 600, minTemp: 22, maxTemp: 33 };
 
-  const [tab, setTab] = useState('weather'); // 'weather' | 'seasons' | 'guide'
-  const [selectedMonth, setSelectedMonth] = useState(() => getCurrentVietnamMonth() || 1);
+  const [tab, setTab] = useState(() => readPhuQuocSession().climateTab || 'weather'); // 'weather' | 'seasons' | 'guide'
+  const [selectedMonth, setSelectedMonth] = useState(
+    () => readPhuQuocSession().climateMonth || getCurrentVietnamMonth() || 1
+  );
   const [pickerOpen, setPickerOpen] = useState(false);
   const [activeSeasonId, setActiveSeasonId] = useState(seasons[0]?.id || 'islandSea');
   const [openTipId, setOpenTipId] = useState('wardrobe');
+
+  useEffect(() => {
+    writePhuQuocSession({ climateTab: tab, climateMonth: selectedMonth });
+  }, [tab, selectedMonth]);
 
   const monthData = useMemo(
     () => months.find((m) => m.month === selectedMonth) || months[0],
