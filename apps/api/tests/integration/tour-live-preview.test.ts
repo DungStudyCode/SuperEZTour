@@ -9,8 +9,8 @@ import {migrate} from '../../src/database/migrate.ts';
 import {buildApp} from '../../src/app.ts';
 import {bootstrap} from '../../src/modules/admin/bootstrap.ts';
 import {testConfig} from '../fixtures/setup.ts';
-const textCategories=['private-tours','honeymoon','golf','daily-tours','accommodation','attraction-tickets','cruises','private-transport','local-guides','spa-wellness','dining','experiences'];
-for(const scenario of [...textCategories.map(category=>'summary-'+category),'special','golf','daily','couple','catalog','services','trips','food','entry','media','actions','latency','validation','recovery','create','lodging','drafts'])test('Chrome product editor '+scenario,async()=>{
+const textCategories=['private-tours','honeymoon','golf','daily-tours','accommodation','attraction-tickets','cruises','private-transport','local-guides','spa-wellness'];
+for(const scenario of [...textCategories.map(category=>'summary-'+category),'retired','special','golf','daily','couple','catalog','services','trips','entry','media','actions','latency','validation','recovery','create','lodging','drafts'])test('Chrome product editor '+scenario,async()=>{
  const port=Number(process.env.PREVIEW_DISPOSABLE_PORT);
  assert.ok(Number.isInteger(port)&&port>1024);
  const config={host:'127.0.0.1',port,database:'dual_test',user:'dual_test'};
@@ -90,6 +90,60 @@ for(const scenario of [...textCategories.map(category=>'summary-'+category),'spe
    const png=await sharp({create:{width:1200,height:800,channels:3,background:'#087f81'}}).png().toBuffer();
    const image=(await request(admin+'media',{filename:'cover.png',data:png.toString('base64')})).json().id;
    const daily=()=>JSON.parse(JSON.stringify(dailyFixture()).replaceAll('a'.repeat(64),image));
+   if(scenario==='retired'){
+     const catalog='/api/v1/catalog/';
+     const expected=['private-tours','golf','daily-tours','honeymoon','attraction-tickets','cruises','accommodation','private-transport','spa-wellness','local-guides'];
+     assert.deepEqual((await request(catalog+'categories')).json().items.map((c:{id:string})=>c.id),expected);
+     for(const category of ['dining','experiences']){
+       const id=randomUUID(),slug='legacy-'+category;
+       await pool.query(`INSERT INTO superez_catalog.products(id,category_id,slug,primary_destination_id,name_vi,name_ko,
+       summary_vi,summary_ko,overview_vi,overview_ko,cover_url,cover_alt_vi,cover_alt_ko,
+       illustrative,price_mode,publication,verified_at,first_published_at,sales_status,service_format)
+       VALUES($1,$2::text,$3,'phu-quoc',$2::text,$2::text,'QA','QA','QA','QA','/assets/qa.jpg','QA','QA',
+       false,'quote-only','published',now(),now(),'inquiry','half-day')`,[id,category,slug]);
+       for(const url of [catalog+'products/'+slug,catalog+'products/'+slug+'/related',admin+'drafts/'+id]){
+         const reply=await api.inject({url,headers:{origin,cookie}});
+         assert.equal(reply.statusCode,404,url+' '+reply.body.slice(0,140));
+       }
+       for(const url of [catalog+'products?category='+category,admin+'inventory?category='+category,admin+'drafts']){
+         const reply=await api.inject({url,headers:{origin,cookie,'x-csrf-token':csrf},...(url.endsWith('drafts')?{method:'POST' as const,payload:{category,destination:'phu-quoc',nameVi:'hidden'}}:{})});
+         assert.ok([400,422].includes(reply.statusCode),url+' '+reply.statusCode);
+       }
+       for(const url of [catalog+'products',catalog+'products/featured?placement=marketplace',admin+'inventory',admin+'inventory?grid=1']){
+         const result=(await request(url)).json();
+         assert.ok(!result.items.some((item:{id:string})=>item.id===id),url);
+       }
+       assert.equal((await pool.query('SELECT 1 FROM superez_catalog.products WHERE id=$1 AND publication=$2',[id,'published'])).rowCount,1);
+     }
+     for(const legacy of ['dining','experiences']){
+       for(const path of ['', '/new']){
+         await page.goto('https://qa.invalid/admin/products/'+legacy+path);
+         await page.waitForURL(/\/admin\/products$/);
+       }
+     }
+     for(const width of [1366,390]){
+       await page.setViewportSize({width,height:900});
+       await page.goto('https://qa.invalid/admin/products');
+       await page.locator('.pe-header,main h1,main h2').first().waitFor();
+       assert.equal(await page.locator('a[href*="/products/dining"],a[href*="/products/experiences"]').count(),0);
+       if(process.env.EDITOR_SCREENSHOTS==='1')await page.screenshot({path:join(tmpdir(),'category-admin-'+width+'.png')});
+       await page.locator('button.pg-main').first().click();
+       const choices=page.locator('a[href$="/new"][href*="/products/"]');
+       await choices.first().waitFor();
+       assert.deepEqual((await choices.evaluateAll(links=>links.map(a=>a.getAttribute('href')!.split('/').at(-2)))).sort(),[...expected].sort());
+       if(process.env.EDITOR_SCREENSHOTS==='1')await page.screenshot({path:join(tmpdir(),'category-create-'+width+'.png')});
+       for(const lang of ['vi','ko']){
+         await page.goto('https://qa.invalid/marketplace?lang='+lang);
+         await page.locator('.market-cat-tab').nth(10).waitFor();
+         assert.equal(await page.locator('.market-cat-tab').count(),11);
+         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+         await page.locator('.market-cat-tab').nth(3).click();
+         await page.waitForURL(/category=daily-tours/);
+         if(process.env.EDITOR_SCREENSHOTS==='1')await page.screenshot({path:join(tmpdir(),'category-'+lang+'-'+width+'.png')});
+       }
+     }
+     return;
+   }
    if(scenario==='entry'){
      await page.setViewportSize({width:1366,height:900});
      await page.goto('https://qa.invalid/admin/products/private-tours/new');
@@ -225,7 +279,7 @@ for(const scenario of [...textCategories.map(category=>'summary-'+category),'spe
      return;
    }
    if(scenario==='validation'){
-     for(const category of ['honeymoon','golf','daily-tours','accommodation','experiences','private-tours','attraction-tickets','cruises','local-guides','spa-wellness','private-transport','dining']){
+     for(const category of ['honeymoon','golf','daily-tours','accommodation','private-tours','attraction-tickets','cruises','local-guides','spa-wellness','private-transport']){
        await page.goto('https://qa.invalid/admin/products/'+category+'/new');
        const starter=!['honeymoon','golf','daily-tours','accommodation'].includes(category);
        if(starter)await page.locator('#private-start [name=name]').fill('Test');
@@ -314,7 +368,7 @@ for(const scenario of [...textCategories.map(category=>'summary-'+category),'spe
      }
      return {key,name,specialized};
    }
-   if(['special','golf','daily','couple','catalog','services','trips','food'].includes(scenario)){
+   if(['special','golf','daily','couple','catalog','services','trips'].includes(scenario)){
      const t={vi:'Dịch vụ',ko:'서비스'},opt={key:'villa',label:t},day={title:t,summary:t,activities:[{title:t,description:t,period:'arrival'}]};
      const market={amount:500000,method:'manual',manualKrw:31000,source:'VND',version:0};
      const special:Record<string,unknown>={
@@ -327,7 +381,7 @@ for(const scenario of [...textCategories.map(category=>'summary-'+category),'spe
          maxLength:1000,labels:Object.fromEntries('date help stay occasion notes placeholder cta trip quote'.split(' ').map(k=>[k,t]))}
      };
      const customer=await browserPage();
-     for(const category of scenario==='couple'?['honeymoon']:scenario==='special'?['private-tours']:scenario==='daily'?['daily-tours']:scenario==='golf'?['golf']:scenario==='catalog'?['accommodation','attraction-tickets']:scenario==='trips'?['private-transport','local-guides']:scenario==='food'?['dining','experiences']:['spa-wellness','cruises']){
+     for(const category of scenario==='couple'?['honeymoon']:scenario==='special'?['private-tours']:scenario==='daily'?['daily-tours']:scenario==='golf'?['golf']:scenario==='catalog'?['accommodation','attraction-tickets']:scenario==='trips'?['private-transport','local-guides']:['spa-wellness','cruises']){
        const {key:id}=await createInEditor(category);
        const endpoint=admin+(special[category]?category:'drafts')+'/'+id;
        const initial=(await request(endpoint)).json();
@@ -565,7 +619,7 @@ for(const scenario of [...textCategories.map(category=>'summary-'+category),'spe
      }
      return;
    }
-   if(scenario==='create'||scenario==='lodging')for(const category of scenario==='lodging'?['accommodation']:['honeymoon','golf','daily-tours','attraction-tickets','private-transport','local-guides','spa-wellness','cruises','dining','experiences']){
+   if(scenario==='create'||scenario==='lodging')for(const category of scenario==='lodging'?['accommodation']:['honeymoon','golf','daily-tours','attraction-tickets','private-transport','local-guides','spa-wellness','cruises']){
      const {key,name,specialized}=await createInEditor(category);
      await page.goto('https://qa.invalid/admin/products/'+category+'/'+key);
      if(category!=='accommodation'){

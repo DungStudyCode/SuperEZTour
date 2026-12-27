@@ -2,7 +2,7 @@ import {ProductTierBadge} from '@superez/contracts/tier-badge';
 import {tierKeys} from '@superez/contracts/marketplace';
 import {TierPicker} from './TierPicker';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
-import {Link,useParams} from 'react-router-dom';
+import {Link,Navigate,useParams} from 'react-router-dom';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {ArrowDown,ArrowUp,Check,ChevronLeft,ChevronRight,Columns3,Download,Ellipsis,ExternalLink,Eye,Home,MapPin,Pencil,Plus,Search,SlidersHorizontal,Store,Trash2,X} from 'lucide-react';
 import {marketCategories,productRegistry} from '@superez/contracts/marketplace';
@@ -56,12 +56,17 @@ function preview(r:GridRow,lang:string){
 }
 export function ProductList(){
  const {category=''}=useParams(),{state}=useSession();
+ if(category&&!productRegistry[category])return <Navigate to="/products" replace/>;
  return <Lifecycle list>{state.kind==='ready'&&state.identity.role==='ADMIN'&&<ProductGrid key={state.identity.id+category} account={state.identity.id} category={category}/>}</Lifecycle>
 }
 function ProductGrid({account,category}:{account:string;category:string}){
  const {locale,t}=useLocale(),{api}=useSession(),cache=useQueryClient();
  const key='sez.erp.1.'+account+'.'+(category||'all'),view=key+'.view';
- const [params,setParams]=useState<Dict>(()=>load(sessionStorage,view,{}));
+ const [params,setParams]=useState<Dict>(()=>{
+   const saved=load<Dict>(sessionStorage,view,{});
+   if(saved.category&&!productRegistry[saved.category])delete saved.category;
+   return saved;
+ });
  const [search,setSearch]=useState(params.q||'');
  const [selected,select]=useState<string[]>([]),[busy,setBusy]=useState(false);
  const [dialog,show]=useState(''),[row,pick]=useState<GridRow>(),[action,ask]=useState('');

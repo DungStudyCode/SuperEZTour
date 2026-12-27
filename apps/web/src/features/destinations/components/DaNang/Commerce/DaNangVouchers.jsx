@@ -11,7 +11,6 @@ import {
   MessageSquare,
   Sparkles,
   Ticket,
-  UtensilsCrossed,
 } from 'lucide-react';
 import { useLanguage } from '../../../../../context/LanguageContext';
 import { marketplacePath } from '../../../../../pages/Marketplace/paths';
@@ -55,35 +54,6 @@ const LIFESTYLE_TABS = Object.freeze([
     },
   },
   {
-    id: 'dining',
-    subtype: 'DINING',
-    Icon: UtensilsCrossed,
-    label: {
-      vi: 'Ẩm thực',
-      ko: '미식 · 다이닝',
-    },
-    rubric: {
-      vi: 'TRẢI NGHIỆM ẨM THỰC ĐÀ NẴNG',
-      ko: '다낭 시그니처 다이닝',
-    },
-    intro: {
-      vi: 'Từ hải sản tươi sống ven biển đến không gian ẩm thực tinh tế, được chọn lọc và giữ bàn trước theo giờ dùng bữa của bạn.',
-      ko: '신선한 해산물 레스토랑부터 품격 있는 로컬 다이닝까지, 원하는 시간과 좌석을 미리 조율해 드립니다.',
-    },
-    exploreCta: {
-      vi: 'Khám phá toàn bộ Ẩm thực tại Đà Nẵng',
-      ko: '다낭 미식 · 다이닝 전체 보기',
-    },
-    emptyTitle: {
-      vi: 'Trải nghiệm ẩm thực Đà Nẵng đang được cập nhật',
-      ko: '다낭 다이닝 컬렉션을 준비 중입니다',
-    },
-    emptyDesc: {
-      vi: 'Liên hệ chuyên viên để nhận gợi ý nhà hàng hải sản, thực đơn riêng và hỗ trợ đặt bàn trước tại Đà Nẵng.',
-      ko: '일행 취향에 맞춘 다낭 미식 레스토랑 추천 및 프라이빗 좌석 예약을 도와드립니다.',
-    },
-  },
-  {
     id: 'spa-wellness',
     subtype: 'WELLNESS',
     Icon: Sparkles,
@@ -119,7 +89,7 @@ const SECTION_COPY = Object.freeze({
     eyebrow: 'TRAVEL LIFESTYLE',
     title: 'Hoàn thiện kỳ nghỉ của bạn',
     subtitle:
-      'Tuyển chọn vé tham quan, ẩm thực và liệu trình spa nâng tầm từng khoảnh khắc tại Đà Nẵng.',
+      'Tuyển chọn vé tham quan và liệu trình spa nâng tầm từng khoảnh khắc tại Đà Nẵng.',
     tablistLabel: 'Danh mục tiện ích trải nghiệm Đà Nẵng',
     viewDetailCta: 'Xem chi tiết',
     consultCta: 'Tư vấn đặt chỗ',
@@ -136,7 +106,7 @@ const SECTION_COPY = Object.freeze({
     eyebrow: 'TRAVEL LIFESTYLE',
     title: '완벽한 휴가를 완성하는 셀렉션',
     subtitle:
-      '입장권, 미식 다이닝, 프리미엄 스파까지 다낭 여행의 품격을 더해 보세요.',
+      '입장권과 프리미엄 스파까지 다낭 여행의 품격을 더해 보세요.',
     tablistLabel: '다낭 트래블 라이프스타일 카테고리',
     viewDetailCta: '자세히 보기',
     consultCta: '예약 상담 문의',
@@ -160,9 +130,6 @@ function resolveTabIdForProduct(product) {
   if (!product) return 'attraction-tickets';
   if (product.categoryId === 'attraction-tickets' || product.subtype === 'TICKET') {
     return 'attraction-tickets';
-  }
-  if (product.categoryId === 'dining' || product.subtype === 'DINING') {
-    return 'dining';
   }
   if (product.categoryId === 'spa-wellness' || product.subtype === 'WELLNESS') {
     return 'spa-wellness';
@@ -196,7 +163,6 @@ const DaNangVouchers = ({
   const [activeTabId, setActiveTabId] = useState(LIFESTYLE_TABS[0].id);
   const [selectedIndexByTab, setSelectedIndexByTab] = useState({
     'attraction-tickets': 0,
-    dining: 0,
     'spa-wellness': 0,
   });
 
@@ -264,7 +230,6 @@ const DaNangVouchers = ({
   const itemsByTab = useMemo(() => {
     const buckets = {
       'attraction-tickets': [],
-      dining: [],
       'spa-wellness': [],
     };
     for (const entry of enrichedItems) {

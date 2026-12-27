@@ -60,12 +60,12 @@ import css from './products.module.css';
 export function ProductEditor(){return <Lifecycle><ProductEditorContent/></Lifecycle>}
 function ProductEditorContent(){
   const {category,productId}=useParams(),{api,state}=useSession();
-  const query=useQuery({queryKey:['catalog-draft',state.kind==='ready'?state.identity.id:null,productId],enabled:category!=='golf'&&category!=='honeymoon'&&category!=='daily-tours'&&Boolean(productId),
+  const query=useQuery({queryKey:['catalog-draft',state.kind==='ready'?state.identity.id:null,productId],enabled:!!category&&!!productRegistry[category]&&category!=='golf'&&category!=='honeymoon'&&category!=='daily-tours'&&Boolean(productId),
     queryFn:({signal})=>api.get<CatalogDraft>('/catalog/drafts/'+productId,'catalog_draft',signal)});
   if(category==='golf')return <GolfEditor key={productId||'new'} id={productId}/>;
   if(category==='honeymoon')return <HoneymoonEditor key={productId||'new'} id={productId}/>;
   if(category==='daily-tours')return <DailyTourEditor key={productId||'new'} id={productId}/>;
-  if(!category||(!productId&&!isEditorKind(category)&&productRegistry[category]?.capabilities.create!=='REQUIRED'))return <Navigate to="/products" replace/>;
+  if(!category||!productRegistry[category]||(!productId&&!isEditorKind(category)&&productRegistry[category]?.capabilities.create!=='REQUIRED'))return <Navigate to="/products" replace/>;
   if(!productId&&(category==='private-tours'||productRegistry[category]?.editor==='catalog'))return <PrivateTourStart category={category}/>;
   if(productId&&query.isPending)return <StateView kind="loading"/>;
   if(query.isError)return <div className="pad"><ErrorMessage error={query.error}/><button onClick={()=>void query.refetch()}>Thử lại</button></div>;

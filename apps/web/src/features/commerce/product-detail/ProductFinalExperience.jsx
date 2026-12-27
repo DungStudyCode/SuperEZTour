@@ -14,8 +14,6 @@ const CROSS_SELL_CATEGORIES = new Set([
   'private-transport',
   'golf',
   'attraction-tickets',
-  'experiences',
-  'dining',
   'cruises',
   'spa-wellness',
   'local-guides',

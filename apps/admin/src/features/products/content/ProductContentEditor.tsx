@@ -44,7 +44,7 @@ export function ProductContentEditor({
     if(first)setActiveLang(first.endsWith('Ko')?'Ko':'Vi');
   },[issues]);
   const config = category==='honeymoon'?{
-    ...getCategoryContentConfig('experiences'), labelVi:'Honeymoon',labelKo:'허니문',overviewMax:5000,
+    ...getCategoryContentConfig('private-tours'), labelVi:'Honeymoon',labelKo:'허니문',overviewMax:5000,
     namePlaceholderVi:'Tên gói nghỉ dưỡng',namePlaceholderKo:'허니문 상품명',
   }:getCategoryContentConfig(category);
 

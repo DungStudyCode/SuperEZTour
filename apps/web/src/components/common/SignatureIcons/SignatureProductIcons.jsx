@@ -589,8 +589,6 @@ export const SIGNATURE_PRODUCT_ICONS = {
     <circle cx="41" cy="37" r="15" fill="none" stroke="#235677" strokeWidth="5"/>
     <path d="M32 21L23 13C17 6 28 2 32 9C36 2 47 6 41 13Z" fill="#ff7837"/>
   </svg>,
-  dining: CulinaryClocheIcon,
-  experiences: ExperienceTicketIcon,
   cruise: CruiseYachtIcon,
   wellness: SpaLotusIcon,
   guide: LocalGuideMapIcon,

@@ -58,7 +58,7 @@ test('Catalog, trip and CRM · '+scenario+' · '+(process.env.COMMERCE_LOCALE||'
   cookie='sez_admin_local='+login.cookies.find(c=>c.name==='sez_admin_local')!.value;
   csrf=(await request(auth+'csrf')).json().csrfToken;
   const ui=browserMode!=='off';
-  if(!ui&&process.env.COMMERCE_PUBLIC_QUOTES!=='true')for(const category of ['attraction-tickets','cruises','private-transport','local-guides','spa-wellness','dining','experiences']){
+  if(!ui&&process.env.COMMERCE_PUBLIC_QUOTES!=='true')for(const category of ['attraction-tickets','cruises','private-transport','local-guides','spa-wellness']){
     const fields={destination:'phu-quoc',nameKo:'테스트',nameVi:'Kiểm tra',summaryKo:null,summaryVi:null};
     const created=(await request(admin+'drafts',{category,...fields,productTier:'PREMIUM'})).json();
     assert.equal(created.productTier,'PREMIUM');
@@ -310,7 +310,7 @@ test('Catalog, trip and CRM · '+scenario+' · '+(process.env.COMMERCE_LOCALE||'
     }
     if(process.env.COMMERCE_BROWSER==='gallery'){
       const entries=[tour,golf,daily,hm,tickets,cruise];
-      for(const [category,unit] of [['accommodation','room-night'],['private-transport','vehicle-trip'],['spa-wellness','session'],['local-guides','guide-day'],['dining','person'],['experiences','person']]){
+      for(const [category,unit] of [['accommodation','room-night'],['private-transport','vehicle-trip'],['spa-wellness','session'],['local-guides','guide-day']]){
         entries.push(await seed(category,unit));
       }
       const mediaPath=pub+'media/'+image;
@@ -410,7 +410,7 @@ test('Catalog, trip and CRM · '+scenario+' · '+(process.env.COMMERCE_LOCALE||'
     }
     // Only the loopback test build with synthetic intake enabled can submit this form.
     if(process.env.COMMERCE_BROWSER==='consultation'){
-      for(const [category,unit] of [['dining','person'],['experiences','person'],['private-transport','vehicle-trip'],['local-guides','guide-day'],['spa-wellness','session']]){
+      for(const [category,unit] of [['private-transport','vehicle-trip'],['local-guides','guide-day'],['spa-wellness','session']]){
         const target=await seed(category,unit,'ha-noi');
         const card=(await request(pub+'products/'+target.slug)).json();
         await page.goto(origin+'/marketplace/products/'+card.slug,{waitUntil:'domcontentloaded'});
@@ -432,7 +432,7 @@ test('Catalog, trip and CRM · '+scenario+' · '+(process.env.COMMERCE_LOCALE||'
         await page.goto(origin+'/admin/leads/'+row.id,{waitUntil:'domcontentloaded'});
         await page.getByText(receipt.reference,{exact:false}).first().waitFor();
         await page.locator('li strong').filter({hasText:card.productCode}).first().waitFor();
-        if(process.env.COMMERCE_EVIDENCE&&category==='dining')await page.screenshot({path:process.env.COMMERCE_EVIDENCE+'/crm-form.png'});
+        if(process.env.COMMERCE_EVIDENCE&&category==='private-transport')await page.screenshot({path:process.env.COMMERCE_EVIDENCE+'/crm-form.png'});
         console.log('Consultation through Lead Detail',card.productCode);
       }
       return;
@@ -572,9 +572,9 @@ test('Catalog, trip and CRM · '+scenario+' · '+(process.env.COMMERCE_LOCALE||'
       }
       return;
     }
-    for(const category of ['attraction-tickets','cruises','private-transport','local-guides','spa-wellness','dining','experiences']){
+    for(const category of ['attraction-tickets','cruises','private-transport','local-guides','spa-wellness']){
       // Each navigation also refreshes the authenticated session and CSRF challenge.
-      if(['private-transport','spa-wellness','experiences'].includes(category)){
+      if(['private-transport','spa-wellness'].includes(category)){
         await page.goto('about:blank');
         await new Promise(resolve=>setTimeout(resolve,61000));
       }
@@ -646,7 +646,7 @@ test('Catalog, trip and CRM · '+scenario+' · '+(process.env.COMMERCE_LOCALE||'
       console.log('published',category,visible.salesStatus);
       await page.goto(origin+'/marketplace/products/'+created.slug,{waitUntil:'domcontentloaded'});
       await page.getByText(created.productCode,{exact:false}).first().waitFor({state:'attached'});
-      if(process.env.COMMERCE_EVIDENCE&&category==='dining')await page.screenshot({path:process.env.COMMERCE_EVIDENCE+'/crud-dining.png'});
+      if(process.env.COMMERCE_EVIDENCE&&category==='private-transport')await page.screenshot({path:process.env.COMMERCE_EVIDENCE+'/crud-transport.png'});
       await page.goto(origin+'/admin/products/'+category+'/'+created.id,{waitUntil:'domcontentloaded'});
       if(process.env.COMMERCE_TIER_CYCLE==='true')await tierCycle(page,category,created);
       await trashAndRestore(created);
@@ -790,7 +790,7 @@ test('Catalog, trip and CRM · '+scenario+' · '+(process.env.COMMERCE_LOCALE||'
     return;
   }
   const details:{id:string;code:string}[]=[];
-  for(const [category,unit] of [['accommodation','room-night'],['private-transport','vehicle-trip'],['spa-wellness','session'],['local-guides','guide-day'],['dining','person'],['experiences','person']]){
+  for(const [category,unit] of [['accommodation','room-night'],['private-transport','vehicle-trip'],['spa-wellness','session'],['local-guides','guide-day']]){
     const consultation=await seed(category,unit);
     const card=(await request(pub+'products/'+consultation.slug)).json();
     assert.equal(card.price.amount,null);assert.equal(card.price.mode,'quote-only');

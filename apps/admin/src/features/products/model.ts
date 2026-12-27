@@ -13,7 +13,7 @@ export type Product = {
   publication:keyof typeof publication; sale:keyof typeof saleStatus; updated:string;
   fields:RecordFields; records:Record<string,RecordFields[]>;
 };
-export function categoryName(id:string){return categories.find(([key])=>key===id)?.[1]??({experiences:'Trải nghiệm',dining:'Ẩm thực'} as Record<string,string>)[id]??'Sản phẩm';}
+export function categoryName(id:string){return categories.find(([key])=>key===id)?.[1]??'Sản phẩm';}
 export function isEditorKind(id:string):id is ProductKind{return id==='private-tours'||id==='accommodation';}
 export function newProduct(kind:ProductKind):Product{
   return {id:crypto.randomUUID(),kind,name:'',destination:'',price:'',currency:'',source:'prototype',publication:'draft',sale:'unknown',

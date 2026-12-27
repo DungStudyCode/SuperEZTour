@@ -33,7 +33,6 @@ const localizedNumber = (value, lang) =>
 
 function iconIdForCategory(id) {
   if (!id) return 'all';
-  if (id === 'experiences') return 'local-experiences';
   return id;
 }
 
@@ -398,8 +397,8 @@ export default function Marketplace() {
               </h1>
               <p className="market-hero-desc">
                 {text(
-                  '프라이빗 투어부터 숙소, 전용 차량, 미식과 현지 체험까지 여정에 필요한 서비스를 한곳에서 살펴보세요.',
-                  'Từ tour riêng, lưu trú, xe đưa đón đến ẩm thực và trải nghiệm — lựa chọn dịch vụ phù hợp cho hành trình của bạn.'
+                  '프라이빗 투어부터 숙소, 전용 차량, 골프와 크루즈까지 여정에 필요한 서비스를 한곳에서 살펴보세요.',
+                  'Từ tour riêng, lưu trú, xe đưa đón đến golf và du thuyền — lựa chọn dịch vụ phù hợp cho hành trình của bạn.'
                 )}
               </p>
 

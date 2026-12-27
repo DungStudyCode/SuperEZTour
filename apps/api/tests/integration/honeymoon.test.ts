@@ -42,7 +42,7 @@ test('Shared Catalog editors, tiers, lifecycle, Honeymoon CRM and replay',async 
   await pool.query("INSERT INTO superez_catalog.media_assets(id,mime,width,height,byte_size,filename,created_by) VALUES($1,'image/png',100,100,100,$2,$3)",[image,image+'.png',actor]);
   const second='b'.repeat(64);
   await pool.query("INSERT INTO superez_catalog.media_assets(id,mime,width,height,byte_size,filename,created_by) VALUES($1,'image/png',100,100,100,$2,$3)",[second,second+'.png',actor]);
-  for(const category of ['attraction-tickets','private-transport','local-guides','spa-wellness','cruises','dining','experiences','private-tours','accommodation']){
+  for(const category of ['attraction-tickets','private-transport','local-guides','spa-wellness','cruises','private-tours','accommodation']){
     const key=randomUUID(),slug='check-'+category;
     await pool.query("INSERT INTO superez_catalog.products(id,category_id,slug,primary_destination_id) VALUES($1,$2,$3,'phu-quoc')",[key,category,slug]);
     const before=await readDraft(runtime,key);

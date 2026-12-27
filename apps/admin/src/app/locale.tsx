@@ -31,7 +31,7 @@ export function LanguageSwitcher(){
 }
 
 export const categoryKo:Record<string,string>={
-  experiences:'체험',dining:'미식',...Object.fromEntries(marketCategories.map(c=>[c.id,c.name.ko])),
+  ...Object.fromEntries(marketCategories.map(c=>[c.id,c.name.ko])),
 };
 
 export const navigationKo:Record<string,string>={

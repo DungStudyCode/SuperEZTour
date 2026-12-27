@@ -1,3 +1,4 @@
+import {marketCategory} from '@superez/contracts/marketplace';
 /**
  * Shared Signature Travel Journal Canonical API Client & Live Catalog Product Resolver
  *
@@ -39,7 +40,7 @@ export const SERVICE_CATEGORY_META = Object.freeze({
     ko: '투어·체험',
     mediaId: 'journal-hoi-an',
     hubCategory: 'experiences',
-    catalogCategories: ['experiences', 'cruises'],
+    catalogCategories: ['daily-tours', 'cruises'],
   },
   golf: {
     vi: 'Golf Đà Nẵng',
@@ -53,7 +54,7 @@ export const SERVICE_CATEGORY_META = Object.freeze({
     ko: '티켓·바우처',
     mediaId: 'journal-food',
     hubCategory: 'tickets-vouchers',
-    catalogCategories: ['attraction-tickets', 'dining', 'spa-wellness'],
+    catalogCategories: ['attraction-tickets', 'spa-wellness'],
   },
   essentials: {
     vi: 'Tiện ích du lịch',
@@ -379,7 +380,7 @@ export async function resolveLiveRelatedProducts(article, locale = 'ko', signal)
         (p) =>
           !p.illustrative &&
           ['open', 'inquiry'].includes(p.salesStatus) &&
-          meta.catalogCategories.includes(p.categoryId),
+          meta.catalogCategories.includes(marketCategory(p)),
       )
       .sort((a, b) => (b.salesStatus === 'open' ? 1 : 0) - (a.salesStatus === 'open' ? 1 : 0))
       .slice(0, 2)

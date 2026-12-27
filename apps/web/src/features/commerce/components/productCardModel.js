@@ -104,7 +104,7 @@ export function resolveCardObjectPosition(product) {
   const cat = marketCategory(product);
   if (cat === 'accommodation') return '50% 50%';
   if (cat === 'golf') return '50% 34%';
-  if (cat === 'dining' || cat === 'spa-wellness') return '50% 50%';
+  if (cat === 'spa-wellness') return '50% 50%';
   return '50% 42%';
 }
 

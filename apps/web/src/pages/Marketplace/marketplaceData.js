@@ -1,6 +1,6 @@
 import {tierKeys} from '@superez/contracts/marketplace';
 import {formattedMoney,displayCurrency,moneyText} from '../../features/commerce/displayCurrency.js';
-import { pricedCategory, marketPrice, priceFallback } from '@superez/contracts/marketplace';
+import { productRegistry, pricedCategory, marketPrice, priceFallback } from '@superez/contracts/marketplace';
 import { TRAVEL_STYLES, TRAVEL_STYLE_LABELS } from '@superez/contracts';
 import { VIETNAM_DESTINATIONS } from '../../data/vietnamDestinations.js';
 
@@ -91,7 +91,8 @@ export function listingQuery(params, locale) {
   const tiers=tierKeys.filter(t=>params.get('tiers')?.split(',').includes(t));
   if(tiers.length)query.tiers=tiers.join(',');
   const category = params.get('category');
-  if (category) query.category = category === 'tours' ? 'private-tours' : category;
+  const selected = category === 'tours' ? 'private-tours' : category;
+  if (productRegistry[selected]) query.category = selected;
   for (const key of ['destination', 'style', 'format', 'q']) {
     const value = params.get(key);
     if (value && (key !== 'style' || Object.hasOwn(TRAVEL_STYLE_LABELS, value))) query[key] = value;

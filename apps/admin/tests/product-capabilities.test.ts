@@ -10,7 +10,7 @@ function verifyFoundation(id:string, capabilities:Record<string,string>){
     assert.equal(capabilities[key],'REQUIRED',id+'.'+key);
 }
 test('a missing or downgraded foundation capability fails for each editor',()=>{
-  assert.equal(marketCategories.length,12);
+  assert.equal(marketCategories.length,10);
   for(const {id,capabilities} of marketCategories){
     for(const key of baseline){
       const copy:Record<string,string>={...capabilities};
@@ -23,7 +23,7 @@ test('a missing or downgraded foundation capability fails for each editor',()=>{
 });
 
 test('product registry covers storage categories and display variants',()=>{
-  assert.deepEqual(Object.keys(productRegistry).sort(),[...Object.keys(tripFields),'daily-tours','honeymoon'].sort());
+  assert.deepEqual(Object.keys(productRegistry).sort(),[...Object.keys(tripFields).filter(id=>!['experiences','dining'].includes(id)),'daily-tours','honeymoon'].sort());
   assert.equal(marketCategories.length,Object.keys(productRegistry).length);
   assert.equal(marketCategory({categoryId:'experiences',serviceFormat:'day'}),'daily-tours');
   assert.equal(marketCategory({categoryId:'private-tours',styles:['honeymoon']}),'honeymoon');

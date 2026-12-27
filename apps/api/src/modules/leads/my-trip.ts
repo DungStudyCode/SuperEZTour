@@ -1,3 +1,4 @@
+import {activePublished} from '../catalog/category.ts';
 import {marketRows,saleTotal} from '../catalog/market-prices.ts';
 import {currencyPolicy} from '../catalog/currency.ts';
 import {priceForMarket,tripMoney,tripUnits} from '@superez/contracts/marketplace';
@@ -70,7 +71,7 @@ export async function snapshotMyTrip(db: PoolClient, input: MyTripRequest, prima
     }>(`SELECT (SELECT product_tier FROM superez_catalog.products WHERE id=p.id) product_tier,p.sales_status,p.product_code,p.price_amount AS "priceAmount",p.price_unit AS "priceUnit",p.price_mode AS "priceMode",p.price_currency AS "priceCurrency",p.content,p.slug,p.name_ko,p.name_vi,p.revision,q.revision AS pricing_revision,q.configuration
       FROM superez_catalog.published_products p
       LEFT JOIN superez_catalog.public_private_tour_pricing q ON p.slug=q.slug AND p.revision=q.revision
-      WHERE p.id=$1 AND p.category_id=$2 AND $3=ANY(p.destination_ids)
+      WHERE ${activePublished} AND p.id=$1 AND p.category_id=$2 AND $3=ANY(p.destination_ids)
         AND p.sales_status IN ('open','inquiry') AND NOT p.illustrative`,
     [item.productId, item.categoryId, item.destinationId]);
     if (golfRoute && (!product || golfRoute!=='/marketplace/products/'+product.slug)) reject(path,'INVALID_ENTRY_ROUTE');

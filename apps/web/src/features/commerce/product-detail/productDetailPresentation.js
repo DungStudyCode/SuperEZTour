@@ -24,12 +24,6 @@ export const categoryDetail = {
   'attraction-tickets': {
     heading: l('입장권 이용 안내', 'Quyền lợi và điều kiện vé'), fields: [],
   },
-  experiences: {
-    heading: l('체험 일정 및 참여 조건', 'Thời lượng và điều kiện tham gia'), fields: ['time'],
-  },
-  dining: {
-    heading: l('식사 구성', 'Thực đơn và gói ăn uống'), fields: ['time'],
-  },
   cruises: {
     heading: l('크루즈 및 항로', 'Du thuyền và hành trình'), fields: ['time'],
   },

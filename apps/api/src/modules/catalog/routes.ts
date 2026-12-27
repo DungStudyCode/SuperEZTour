@@ -1,3 +1,4 @@
+import {categorySql} from './category.ts';
 import {marketCategory,marketCategories,pricedCategory} from '@superez/contracts/marketplace';
 import {effectiveTiers,salePrices,type ProductTier} from '@superez/contracts/marketplace';
 import {marketPricing} from '../admin/tour-pricing.ts';
@@ -19,10 +20,8 @@ import { readPublishedAccommodation } from '../admin/catalog-drafts.ts';
 import { ApiError } from '../../shared/errors.ts';
 import { registerPublicTourPricingRoutes } from './tour-pricing-routes.ts';
 
-const categories = [
-  'private-tours', 'accommodation', 'private-transport', 'golf', 'attraction-tickets',
-  'experiences', 'dining', 'cruises', 'spa-wellness', 'local-guides',
-];
+const categories = marketCategories.map(c=>c.id);
+const catalogCategory = categorySql('catalog','catalog.styles');
 const formats = ['multi-day', 'day', 'half-day', 'single-use', 'flexible'];
 const units = ['person', 'group', 'room-night', 'vehicle-trip', 'vehicle-day', 'person-round', 'ticket', 'session', 'person-cruise', 'guide-day'];
 const placements = ['homepage', 'marketplace', 'destination'];
@@ -117,7 +116,7 @@ export function composeListing(query: Query) {
   const conditions = [];
   const args: (string | string[] | number | null)[] = [];
   const bind = (value: string | string[] | number | null) => { args.push(value); return '$' + args.length; };
-  if (query.category) conditions.push(`category_id=${bind(query.category)}`);
+  if (query.category) conditions.push(`${catalogCategory}=${bind(query.category)}`);
   if (query.destination) conditions.push(`${bind(query.destination)}=ANY(destination_ids)`);
   if (query.style) conditions.push(`${bind(query.style)}=ANY(styles)`);
   if (query.format) conditions.push(`service_format=${bind(query.format)}`);
@@ -126,11 +125,8 @@ export function composeListing(query: Query) {
     conditions.push(`(lower(product_code)=lower(${search}) OR strpos(lower(name_ko),lower(${search}))>0 OR strpos(lower(name_vi),lower(${search}))>0)`);
   }
   if (query.unit) {
-    // Legacy dining/spa prices must not enter a priced result or displace items before pagination.
     const priced=marketCategories.filter(category=>pricedCategory(category.id)).map(category=>category.id);
-    conditions.push(`(category_id=ANY(${bind(priced)}::text[]) OR
-      (category_id='experiences' AND (service_format IN ('day','half-day') OR 'honeymoon'=ANY(styles)
-        OR slug ~* '(^|-)(honeymoon|(day|daily)-tour)(-|$)')))`);
+    conditions.push(`(${catalogCategory})=ANY(${bind(priced)}::text[])`);
     conditions.push(`price_unit=${bind(query.unit)}`);
     conditions.push(`price_group_size IS NOT DISTINCT FROM ${bind(group)}::int`);
   }
@@ -167,11 +163,12 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
     registerDailyInquiries(app,pool,quoteOrigins);
   }
   const prefix = '/api/v1/catalog';
-  const source = preview
+  const storage = preview
     ? `(SELECT * FROM superez_catalog.published_products UNION ALL
         SELECT preview.* FROM superez_catalog.preview_products preview
         WHERE NOT EXISTS (SELECT 1 FROM superez_catalog.published_products public_product WHERE public_product.id=preview.id)) catalog`
     : 'superez_catalog.published_products catalog';
+  const source = `(SELECT * FROM ${storage} WHERE (${catalogCategory}) NOT IN ('dining','experiences')) catalog`;
   const rate = { rateLimit: { max: 120, timeWindow: 60000 } };
   app.get(prefix+'/site-media',{config:rate},async(_request,reply)=>{
     reply.header('Cache-Control','no-store');
@@ -202,11 +199,12 @@ export function registerCatalogRoutes(app: FastifyInstance, pool: Pool, preview:
   app.get(prefix+'/currency',{config:rate},async(_,reply)=>{reply.header('Cache-Control','no-store');const policy=await currencyPolicy(pool);return {policy,prices:await marketRows(pool,policy)}});
   app.get(prefix + '/categories', { schema: { querystring: emptyQuery }, config: rate }, async () => {
     const { rows } = await pool.query(`SELECT id,name_ko,name_vi,description_ko,description_vi,cover_url,display_order,sales_open
-      FROM superez_catalog.visible_categories ORDER BY display_order,id`);
-    return { items: rows.map(row => ({
-      id: row.id, name: pair(row.name_ko, row.name_vi), description: pair(row.description_ko, row.description_vi),
-      coverUrl: row.cover_url, displayOrder: row.display_order, salesOpen: row.sales_open,
-    })) };
+      FROM superez_catalog.visible_categories WHERE id=ANY($1::text[])`,[categories]);
+    return {items:marketCategories.map(({id,name,order})=>{
+      const row=rows.find(r=>r.id===id);
+      return {id,name,description:pair(row?.description_ko??'',row?.description_vi??''),
+        coverUrl:row?.cover_url??null,displayOrder:order,salesOpen:row?.sales_open??false};
+    })};
   });
   async function pricedCards(rows:ProductRow[],filter?:string){
     const items=rows.map(card);

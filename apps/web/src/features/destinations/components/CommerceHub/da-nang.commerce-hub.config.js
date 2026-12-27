@@ -5,7 +5,7 @@
  * Strictly driven by live canonical PostgreSQL Catalog API DTOs — zero hardcoded prices,
  * zero hardcoded product counts, zero hardcoded FX conversions, zero fake products.
  */
-import { marketPrice } from '@superez/contracts/marketplace';
+import { marketPrice, marketCategory } from '@superez/contracts/marketplace';
 import { getDaNangMediaSrc } from '../../data/media/da-nang.media.js';
 import {
   basisLabel,
@@ -39,7 +39,6 @@ export const HASH_TO_HUB_CATEGORY = Object.freeze({
   'pq-cat-experiences': 'experiences',
   'pq-cat-golf': 'golf',
   'pq-cat-attraction-tickets': 'tickets-vouchers',
-  'pq-cat-dining': 'tickets-vouchers',
   'pq-cat-spa-wellness': 'tickets-vouchers',
   'pq-cat-private-transport': 'essentials',
   'pq-cat-local-guides': 'essentials',
@@ -101,7 +100,7 @@ export const DA_NANG_COMMERCE_HUB_CONFIG = Object.freeze({
       index: '03',
       icon: 'experiences',
       hash: 'daily-tours',
-      label: { vi: 'Tour & Trải nghiệm', ko: '데이투어 · 체험' },
+      label: { vi: 'Daily Tour & Du thuyền', ko: '데이투어 · 크루즈' },
       shortDesc: {
         vi: 'Tour trong ngày Hội An, Bà Nà, du thuyền sông Hàn và trải nghiệm bản địa.',
         ko: '호이안·바나힐 데이투어, 한강 크루즈 및 로컬 체험.',
@@ -216,7 +215,7 @@ export function classifyHubCategory(product) {
   if (product.categoryId === 'accommodation') return 'accommodation';
   if (product.categoryId === 'golf') return 'golf';
   if (isTravelEssentialProduct(product)) return 'essentials';
-  if (['attraction-tickets', 'dining', 'spa-wellness'].includes(product.categoryId)) {
+  if (['attraction-tickets', 'spa-wellness'].includes(product.categoryId)) {
     return 'tickets-vouchers';
   }
   return 'experiences';
@@ -358,7 +357,7 @@ export function partitionDaNangCatalog(rawItems = []) {
     null;
 
   const ticketsAndVouchers = items.filter((p) =>
-    ['attraction-tickets', 'dining', 'spa-wellness'].includes(p.categoryId)
+    ['attraction-tickets', 'spa-wellness'].includes(p.categoryId)
   );
   const activeTicketsAndVouchers = ticketsAndVouchers.filter((p) => !isProductClosedOrIllustrative(p));
 
@@ -367,7 +366,7 @@ export function partitionDaNangCatalog(rawItems = []) {
 
   const accommodation = items.filter((p) => p.categoryId === 'accommodation');
   const experiencesAndCruises = items.filter(
-    (p) => ['daily-tours', 'experiences', 'cruises'].includes(p.categoryId) && !isTravelEssentialProduct(p)
+    (p) => ['daily-tours', 'cruises'].includes(marketCategory(p)) && !isTravelEssentialProduct(p)
   );
 
   return {

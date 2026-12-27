@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+**PRODUCT-CATEGORY-CLEANUP-02 · PARTIALLY_VERIFIED** · Phạm vi Phase 02 còn 10 loại. Chrome qua gateway cô lập đạt 8 nhóm trước khi siết phân loại hoạt động nửa ngày. Đã chạy lại nhóm retired trên Chrome sau thay đổi.
+
 **ADMIN-UX-V2-PHASE-01 · PARTIALLY_VERIFIED** · 06b8a63 trên origin/main. Chrome → Fastify inject → PostgreSQL cô lập → PDP KO/VI, thêm/đổi/xóa Product Tier và autosave tên 12/12, Tour riêng p95 lưu tay 100 ms, autosave 1573 ms, offline và xung đột 409 hai phiên. Còn tạo mới và validation từng trường trên toàn bộ loại, ma trận giá và timeout gateway >100 s. Không deploy hoặc migration canonical.
 
 **GLOBAL-PRODUCT-STANDARDIZATION-01** · 21/12/2026 · PARTIALLY_VERIFIED · cập nhật `ffba968` và `bd45018` sau `356e86c`, kế thừa `f7ec7b7` sau `be10721`, tái sử dụng kiểm thử `66fd007` trên nền `e99b01a` và `6afb6b5` từ `fa992e6`. Shared API đã phát hành trước đây ở cadfdc3. Sau c87c6a7 đã áp dụng riêng 049 trên canonical theo phê duyệt Owner. Đã phát hành riêng Shared API 0f40c7c cho 049. Không phát hành Frontend. Migration 048 trước đây được Owner duyệt sau kiểm thử và sao lưu. Chưa đủ bằng chứng READY_FOR_FRONTEND_DEPLOYMENT.

@@ -30,7 +30,7 @@ const COLLECTION_META = Object.freeze({
   dailyTours: {
     id: 'dailyTours',
     category: 'DAILY_TOUR',
-    categoryIds: ['daily-tours', 'experiences', 'cruises', 'golf'],
+    categoryIds: ['daily-tours', 'cruises', 'golf'],
     title: {
       ko: '나만의 방식으로 즐기는 다낭 체험',
       vi: 'Trải nghiệm Đà Nẵng theo cách của bạn',
@@ -43,7 +43,7 @@ const COLLECTION_META = Object.freeze({
   vouchers: {
     id: 'vouchers',
     category: 'VOUCHER',
-    categoryIds: ['attraction-tickets', 'dining', 'spa-wellness'],
+    categoryIds: ['attraction-tickets', 'spa-wellness'],
     title: {
       ko: '완벽한 휴가를 완성하는 셀렉션',
       vi: 'Hoàn thiện kỳ nghỉ của bạn',
@@ -80,7 +80,7 @@ function inferSubtype(dto, collectionCategory) {
   }
   if (collectionCategory === 'ESSENTIAL') return dto.subtype ||
     (dto.categoryId === 'local-guides' ? 'LOCAL_GUIDE' : null);
-  if (collectionCategory === 'VOUCHER') return ({'attraction-tickets':'TICKET',dining:'DINING','spa-wellness':'WELLNESS'})[dto.categoryId];
+  if (collectionCategory === 'VOUCHER') return ({'attraction-tickets':'TICKET','spa-wellness':'WELLNESS'})[dto.categoryId];
   const styles = dto.styles ?? [];
   if (styles.includes('luxury')) return 'LUXURY_RESORT';
   if (styles.includes('family')) return 'FAMILY';
@@ -194,12 +194,12 @@ export function createLiveCatalogRepository(destinationId, apiItems = []) {
     const matched = destinationFiltered
       .filter((item) => {
         if (slotKey === 'essentials') {
-          return meta.categoryIds.includes(item.categoryId) || isTravelEssentialProduct(item);
+          return meta.categoryIds.includes(marketCategory(item)) || isTravelEssentialProduct(item);
         }
         if (slotKey === 'dailyTours') {
-          return meta.categoryIds.includes(item.categoryId) && !isTravelEssentialProduct(item);
+          return meta.categoryIds.includes(marketCategory(item)) && !isTravelEssentialProduct(item);
         }
-        return meta.categoryIds.includes(item.categoryId);
+        return meta.categoryIds.includes(marketCategory(item));
       })
       .map((dto) => mapCatalogDtoToCommerceProduct(dto, meta.category));
 

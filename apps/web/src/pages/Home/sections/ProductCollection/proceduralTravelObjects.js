@@ -182,7 +182,7 @@ function buildTicket(m) {
   };
 }
 
-/** 6. Trải nghiệm — Explorer Compass (rotating needle) */
+/** 6. Daily Tour — Explorer Compass (rotating needle) */
 function buildCompass(m) {
   const g = new THREE.Group();
   const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.075, 14, 32), m.gold);
@@ -214,40 +214,6 @@ function buildCompass(m) {
   };
 }
 
-/** 7. Ẩm thực — Culinary Cloche & Dish (floating reveal) */
-function buildCulinary(m) {
-  const g = new THREE.Group();
-  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.42, 0.07, 28), m.white);
-  plate.position.y = -0.22;
-  g.add(plate);
-
-  const dish = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), m.orange);
-  dish.position.y = -0.18;
-  g.add(dish);
-
-  const clocheGroup = new THREE.Group();
-  const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(0.4, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5),
-    m.navy
-  );
-  clocheGroup.add(dome);
-  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 14), m.gold);
-  knob.position.y = 0.43;
-  clocheGroup.add(knob);
-  clocheGroup.position.y = -0.16;
-  g.add(clocheGroup);
-
-  g.rotation.set(0.28, -0.3, 0);
-  return {
-    group: g,
-    animate: (t) => {
-      const lift = (Math.sin(t * 2.2) * 0.5 + 0.5) * 0.26;
-      clocheGroup.position.y = -0.16 + lift;
-      clocheGroup.rotation.z = lift * 0.35;
-      g.rotation.y = -0.3 + Math.sin(t * 1.1) * 0.22;
-    },
-  };
-}
 
 /** 8. Du thuyền — Luxury Yacht (wave buoyancy motion) */
 function buildCruiseYacht(m) {
@@ -360,8 +326,6 @@ const BUILDERS = {
   'private-transport': buildPrivateCar,
   golf: buildGolf,
   'attraction-tickets': buildTicket,
-  experiences: buildCompass,
-  dining: buildCulinary,
   cruises: buildCruiseYacht,
   'spa-wellness': buildLotus,
   'local-guides': buildGuideMap,

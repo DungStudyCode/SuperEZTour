@@ -10,8 +10,6 @@ const definitions = [
   ['private-transport', 'Xe', '차량', false, 'catalog', 'none', false],
   ['spa-wellness', 'Spa', '스파', false, 'catalog', 'none', false],
   ['local-guides', 'Hướng dẫn viên', '가이드', false, 'catalog', 'none', false],
-  ['dining', 'Ẩm thực', '다이닝', false, 'catalog', 'none', false],
-  ['experiences', 'Trải nghiệm', '체험', false, 'catalog', 'none', false],
 ];
 
 export const requiredProductCapabilities = Object.freeze([
@@ -42,7 +40,7 @@ export function marketCategory(product) {
   const slug = product?.slug ?? product?.displaySnapshot?.slug ?? '';
   if (id === 'private-tours' || id === 'experiences') {
     if (product.styles?.includes('honeymoon') || /(^|-)honeymoon(-|$)/i.test(slug)) return 'honeymoon';
-    if (['day','half-day'].includes(product.serviceFormat) || product.subtype === 'DAILY_TOUR' ||
+    if (((id === 'private-tours' || !slug) && ['day','half-day'].includes(product.serviceFormat)) || product.subtype === 'DAILY_TOUR' ||
         /(^|-)(day|daily)-tour(-|$)/i.test(slug)) return 'daily-tours';
   }
   return id;

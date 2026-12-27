@@ -85,12 +85,11 @@ const SUBTYPE_LABEL_MAP = Object.freeze({
   accommodation: { vi: 'Lưu trú', ko: '숙소 · 리조트' },
   golf: { vi: 'Golf', ko: '골프' },
   'attraction-tickets': { vi: 'Vé tham quan', ko: '관광지 입장권' },
-  dining: { vi: 'Ẩm thực', ko: '미식 · 다이닝' },
   'spa-wellness': { vi: 'Spa & Wellness', ko: '스파 & 웰니스' },
   'private-transport': { vi: 'Xe riêng', ko: '전용 차량' },
   'local-guides': { vi: 'Hướng dẫn viên', ko: '전담 가이드' },
   cruises: { vi: 'Du thuyền', ko: '크루즈' },
-  experiences: { vi: 'Trải nghiệm', ko: '현지 체험' },
+  experiences: { vi: 'Daily Tour', ko: '데이투어' },
 });
 
 /**

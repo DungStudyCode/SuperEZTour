@@ -33,18 +33,11 @@ const categories = [
     description: { ko: '가 보고 싶었던 베트남 명소', vi: 'Những điểm tham quan nổi bật' },
   },
   {
-    id: 'experiences',
+    id: 'daily-tours',
     order: 60,
-    name: { ko: '현지 체험', vi: 'Trải nghiệm' },
+    name: { ko: '데이투어', vi: 'Daily Tour' },
     description: { ko: '여행 테마로 찾는 현지 체험', vi: 'Cảm hứng trải nghiệm theo chủ đề' },
     navigation: { kind: 'anchor', href: '#signature-journeys' },
-  },
-  {
-    id: 'dining',
-    order: 70,
-    name: { ko: '미식', vi: 'Ẩm thực' },
-    description: { ko: '베트남 곳곳의 다채로운 맛', vi: 'Khám phá hương vị khắp Việt Nam' },
-    navigation: { kind: 'route', href: '/destinations/da-nang#culinary' },
   },
   {
     id: 'cruises',
@@ -90,7 +83,7 @@ const HOMEPAGE_SERVICE_COVERS = Object.freeze({
 });
 
 export const productCategories = marketCategories.map(({ id, name, order }) => {
-  const asset = id === 'daily-tours' ? 'experiences' : id;
+  const asset = id;
   const original = categories.find((c) => c.id === asset);
   const description =
     id === 'honeymoon'

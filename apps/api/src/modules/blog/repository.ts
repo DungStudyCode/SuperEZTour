@@ -105,7 +105,7 @@ const SERVICE_TO_CATALOG_CATEGORIES: Record<string, string[]> = {
   accommodation: ['accommodation'],
   'tours-experiences': ['experiences', 'cruises'],
   golf: ['golf'],
-  'tickets-vouchers': ['attraction-tickets', 'dining', 'spa-wellness'],
+  'tickets-vouchers': ['attraction-tickets', 'spa-wellness'],
   essentials: ['private-transport', 'local-guides'],
 };
 
@@ -386,7 +386,7 @@ export async function resolveRelatedCatalogProducts(
                 price_mode, COALESCE(to_jsonb(p)->>'price_currency','KRW') AS price_currency,
                 price_amount, price_unit, price_group_size, sales_status, illustrative
          FROM superez_catalog.public_products p
-         WHERE id = ANY($1::uuid[]) AND NOT illustrative AND sales_status IN ('open', 'inquiry')
+         WHERE category_id <> 'dining' AND (category_id <> 'experiences' OR slug ~* '(^|-)(honeymoon|(day|daily)-tour)(-|$)') AND id = ANY($1::uuid[]) AND NOT illustrative AND sales_status IN ('open', 'inquiry')
          LIMIT 4`,
         [explicit],
       );
@@ -438,7 +438,7 @@ export async function resolveRelatedCatalogProducts(
               price_amount, price_unit, price_group_size, sales_status, illustrative
        FROM superez_catalog.public_products p
        WHERE $1 = ANY(destination_ids)
-         AND category_id = ANY($2::text[])
+         AND category_id = ANY($2::text[]) AND (category_id <> 'experiences' OR slug ~* '(^|-)(honeymoon|(day|daily)-tour)(-|$)')
          AND NOT illustrative
          AND sales_status IN ('open', 'inquiry')
        ORDER BY (sales_status = 'open') DESC, price_amount ASC NULLS LAST, slug ASC

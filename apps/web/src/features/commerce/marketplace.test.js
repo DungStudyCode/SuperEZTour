@@ -29,7 +29,7 @@ test('product changes and explicit clears never inherit package filter facets',(
 });
 const price={amount:125000,currency:'VND',unit:'ticket',mode:'fixed'};
 test('Ordered bilingual groups use the same policy on catalog DTOs and inventory rows',()=>{
-  assert.deepEqual(marketCategories.map(c=>c.id),['private-tours','golf','daily-tours','honeymoon','attraction-tickets','cruises','accommodation','private-transport','spa-wellness','local-guides','dining','experiences']);
+  assert.deepEqual(marketCategories.map(c=>c.id),['private-tours','golf','daily-tours','honeymoon','attraction-tickets','cruises','accommodation','private-transport','spa-wellness','local-guides']);
   marketCategories.forEach(({id,name},index)=>{
     const product={categoryId:id,price};
     assert.ok(name.vi && name.ko);
@@ -46,7 +46,7 @@ test('Display groups keep non-tour activities and couples distinct',()=>{
   assert.equal(marketCategory({category:'private-tours',styles:['couple']}),'private-tours');
   assert.equal(marketCategory({category:'private-tours',slug:'sig-tour-honeymoon-sapa'}),'honeymoon');
   assert.equal(marketCategory({categoryId:'experiences',serviceFormat:'day'}),'daily-tours');
-  assert.equal(marketCategory({categoryId:'experiences',slug:'esim'}),'experiences');
+  assert.equal(marketCategory({categoryId:'experiences',slug:'esim',serviceFormat:'half-day'}),'experiences');
   assert.equal(marketCategory({categoryId:'golf',serviceFormat:'day'}),'golf');
 });
 test('No invented amounts and no stale price filters on consultation categories',()=>{

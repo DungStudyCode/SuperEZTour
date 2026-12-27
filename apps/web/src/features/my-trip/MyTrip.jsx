@@ -52,7 +52,6 @@ const configurationFields = {
   golf: ['serviceDate', 'players'],
   'attraction-tickets': ['serviceDate'],
   experiences: ['serviceDate', 'adults', 'childAges'],
-  dining: ['serviceDate', 'seatingTime', 'guests'],
   cruises: ['departureDate', 'cabinCount'],
   'spa-wellness': ['serviceDate', 'startTime', 'durationMinutes', 'guests'],
   'local-guides': ['serviceDate', 'startTime', 'durationMinutes', 'groupSize'],
@@ -87,8 +86,6 @@ const CATEGORY_FALLBACK_LABELS = Object.freeze({
   'private-transport': { ko: '전용 차량', vi: 'Xe riêng' },
   golf: { ko: '골프', vi: 'Golf' },
   'attraction-tickets': { ko: '입장권', vi: 'Vé tham quan' },
-  experiences: { ko: '로컬 체험', vi: 'Trải nghiệm' },
-  dining: { ko: '미식 · 다이닝', vi: 'Ẩm thực' },
   cruises: { ko: '크루즈', vi: 'Du thuyền' },
   'spa-wellness': { ko: '스파 & 웰니스', vi: 'Spa & Wellness' },
   'local-guides': { ko: '전담 가이드', vi: 'Hướng dẫn viên' },
@@ -215,8 +212,6 @@ function summarizeItemConfig(item, tr) {
       return tr('희망일과 인원을 선택하세요', 'Chọn ngày dự kiến và số người chơi');
     case 'attraction-tickets':
       return tr('이용일 미지정 · 매수 바로 조절 가능', 'Chưa chọn ngày tham quan');
-    case 'dining':
-      return tr('예약 날짜 · 식사 시간 · 인원 미지정', 'Chưa chọn ngày & khung giờ đặt bàn');
     case 'cruises':
       return tr('출항일 · 캐빈 수 미지정', 'Chưa chọn ngày khởi hành & số cabin');
     case 'spa-wellness':

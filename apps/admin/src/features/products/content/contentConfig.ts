@@ -72,24 +72,6 @@ export const CATEGORY_CONTENT_CONFIG: Record<Category, CategoryContentConfig> = 
     namePlaceholderKo: '예: 선월드 바나힐 왕복 케이블카 입장권',
     editorIntegrated: true,
   },
-  experiences: {
-    ...DEFAULTS,
-    category: 'experiences',
-    labelVi: 'Trải nghiệm',
-    labelKo: '현지 체험',
-    namePlaceholderVi: 'Ví dụ: Lớp học nấu ăn & thả đèn hoa đăng Hội An riêng tư',
-    namePlaceholderKo: '예: 호이안 프라이빗 쿠킹 클래스 & 소원등 체험',
-    editorIntegrated: true,
-  },
-  dining: {
-    ...DEFAULTS,
-    category: 'dining',
-    labelVi: 'Ẩm thực',
-    labelKo: '미식',
-    namePlaceholderVi: 'Ví dụ: Bữa tối Fine Dining ven biển Đà Nẵng',
-    namePlaceholderKo: '예: 다낭 오션뷰 파인 다이닝 디너 코스',
-    editorIntegrated: true,
-  },
   cruises: {
     ...DEFAULTS,
     category: 'cruises',
@@ -130,6 +112,4 @@ export const serviceHeadings:Record<string,readonly (readonly [string,string])[]
   'private-transport':[['Loại xe','차량 종류'],['Số chỗ','좌석 수'],['Hành lý','수하물'],['Tuyến đường','운행 경로'],['Điểm đón và trả','승하차 장소'],['Thời gian thuê','대여 시간'],['Dịch vụ và phụ thu','서비스 및 추가 요금']],
   'spa-wellness':[['Loại dịch vụ','서비스 유형'],['Liệu trình','관리 프로그램'],['Thời lượng','소요 시간'],['Gói dịch vụ','패키지'],['Địa điểm','장소'],['Giờ hoạt động','영업시간'],['Điều kiện sử dụng','이용 조건']],
   'local-guides':[['Ngôn ngữ','안내 언어'],['Khu vực phục vụ','서비스 지역'],['Chuyên môn','전문 분야'],['Thời lượng phục vụ','서비스 시간'],['Dịch vụ đi kèm','부가 서비스'],['Điều kiện sử dụng','이용 조건']],
-  dining:[['Nhà hàng và địa điểm','식당 및 위치'],['Loại ẩm thực','요리 종류'],['Thực đơn','메뉴'],['Voucher và gói dịch vụ','바우처 및 패키지'],['Số người áp dụng','이용 인원'],['Khung giờ','이용 시간'],['Điều kiện sử dụng','이용 조건']],
-  experiences:[['Loại trải nghiệm','체험 유형'],['Địa điểm','장소'],['Thời lượng','소요 시간'],['Đối tượng','참여 대상'],['Điều kiện tham gia','참여 조건'],['Nội dung hoạt động','체험 내용'],['Lưu ý','유의 사항']],
 };

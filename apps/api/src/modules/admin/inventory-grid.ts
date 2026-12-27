@@ -1,6 +1,6 @@
 import {effectiveTiers} from '@superez/contracts/marketplace';
 import type {PoolClient} from 'pg';
-import {marketCategory,pricedCategory,salePrices,type CurrencyPolicy} from '@superez/contracts/marketplace';
+import {productRegistry,marketCategory,pricedCategory,salePrices,type CurrencyPolicy} from '@superez/contracts/marketplace';
 import {currencyPolicy} from '../catalog/currency.ts';
 import {marketPricing,projectPricing} from './tour-pricing.ts';
 import type {InventoryQuery} from './catalog-drafts.ts';
@@ -84,7 +84,7 @@ function project(r:Data,policy:CurrencyPolicy|null){
     tiers:effectiveTiers(r.product_tier,r.stays??r.course?.packages??r.configuration?.packages),holes:r.course?.facts?.holes,packages:r.course?.packages?.length,groups:r.daily?.tiers?.length,zones:r.daily?.pickupZones?.length,
     stays:r.honey?.stays?.length,days:r.honey?.days?.length,nights:r.duration_nights,amenities:r.amenities,
     paused:r.publication==='published'&&r.sales_status==='closed'};
-  return {id:r.id as string,slug:r.slug,productCode:r.product_code,productTier:r.product_tier,category:r.category_id,destination:r.primary_destination_id,
+  return {id:r.id as string,slug:r.slug,productCode:r.product_code,productTier:r.product_tier,category:kind,destination:r.primary_destination_id,
     nameVi:r.name_vi,nameKo:r.name_ko,summaryVi:r.summary_vi,summaryKo:r.summary_ko,coverUrl:r.cover_url,
     serviceMode:r.service_mode,serviceFormat:r.service_format,durationMinutes:r.duration_minutes,updatedAt:r.updated_at.toISOString(),
     publication:r.publication,salesStatus:r.sales_status,revision:r.revision,needsReview:!!missing.length,editable:r.publication!=='archived',
@@ -124,7 +124,7 @@ export async function inventoryGrid(db:Pick<PoolClient,'query'>,q:InventoryQuery
     LEFT JOIN superez_catalog.daily_tour_management d ON d.product_id=p.id
     LEFT JOIN superez_catalog.honeymoon_management h ON h.product_id=p.id
     WHERE NOT p.illustrative AND ($1::text IS NULL OR p.category_id=$1 OR ($1 IN ('honeymoon','daily-tours') AND p.category_id IN ('private-tours','experiences')))`,[q.category||null]);
-  const scope=rows.map(r=>({...project(r,policy),destinations:r.destinations,styles:r.styles})).filter(x=>!q.category||x.grid.kind===q.category);
+  const scope=rows.map(r=>({...project(r,policy),destinations:r.destinations,styles:r.styles})).filter(x=>productRegistry[x.grid.kind]&&(!q.category||x.grid.kind===q.category));
   const count=(fn:(r:typeof scope[number])=>boolean)=>scope.filter(fn).length;
   const counts=Object.fromEntries(['draft','published','unpublished','archived'].map(k=>[k,count(x=>x.publication===k)]));
   const metrics={all:scope.length,open:count(x=>x.salesStatus==='open'),closed:count(x=>x.salesStatus==='closed'&&!x.grid.paused),closedPublished:count(x=>x.grid.paused),needsReview:count(x=>x.needsReview)};

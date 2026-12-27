@@ -97,7 +97,9 @@ test('upgrade 006 to 007 preserves intake and verifies catalog end to end', { ti
   const next = await get('/products?limit=3&page=2');
   assert.ok(page.items.every((x: { id: string }) => !next.items.some((y: { id: string }) => x.id === y.id)));
   const visible = await get('/products');
-  assert.equal(visible.items.length, 10);
+  assert.equal(visible.items.length,8);
+  await get('/products/shop03-demo-experiences',404);
+  assert.ok(!visible.items.some((item:{categoryId:string})=>item.categoryId==='dining'));
   assert.ok(visible.items.every((item: { illustrative: boolean; salesStatus: string }) => item.illustrative && item.salesStatus === 'closed'));
   const filtered = await get('/products?destination=hue&style=family&format=multi-day&category=private-tours&q=' + encodeURIComponent('해안'));
   assert.equal(filtered.items[0].slug, 'shop03-demo-private-tours');
@@ -105,12 +107,12 @@ test('upgrade 006 to 007 preserves intake and verifies catalog end to end', { ti
   assert.equal((await get('/products?q=' + encodeURIComponent('Tour riêng ven biển'))).items.length, 1);
   const rates = await get('/products?unit=person&minPrice=30000&maxPrice=600000&sort=price-asc');
   assert.deepEqual(rates.items,[]);
-  assert.equal((await get('/products/shop03-demo-dining')).price.amount,null);
+  await get('/products/shop03-demo-dining',404);
   assert.equal((await get('/products/shop03-demo-spa-wellness')).price.amount,null);
   assert.equal(rates.items.some((item: { price: { groupSize: number | null } }) => item.price.groupSize !== null), false);
   assert.equal((await get('/products?unit=person&groupSize=4&sort=price-desc')).items[0].price.amount, 540000);
-  assert.deepEqual((await get('/products?unit=session&sort=price-asc')).items.map((x:{price:{amount:number}})=>x.price.amount),[49000]);
-  assert.equal((await get('/products?unit=session&sort=price-desc')).items[0].price.amount, 49000);
+  assert.deepEqual((await get('/products?unit=session&sort=price-asc')).items,[]);
+  assert.deepEqual((await get('/products?unit=session&sort=price-desc')).items,[]);
   await get('/products?sort=price-asc',422);
   await get('/products?marks=foo',422);
   await get('/products/featured',422);

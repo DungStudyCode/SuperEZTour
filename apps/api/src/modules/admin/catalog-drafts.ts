@@ -1,3 +1,4 @@
+import {inventoryCategory,activeInventory,storedCategory} from '../catalog/category.ts';
 import {productRegistry,salePrices} from '@superez/contracts/marketplace';
 import {tierSchema,type ProductTier} from '@superez/contracts/marketplace';
 import {checkedTier,retainPackageTiers} from '../catalog/product-tiers.ts';
@@ -152,7 +153,7 @@ const publication = {type:'string',enum:['draft','published','unpublished','arch
 const salesStatus = {type:'string',enum:['closed','inquiry','open']};
 export const inventoryParams = {type:'object',additionalProperties:false,properties:{
   tiers:{type:'string',pattern:'^(COMFORT|PREMIUM|SIGNATURE|NONE)(,(COMFORT|PREMIUM|SIGNATURE|NONE)){0,3}$'},
-  page:listSchema.properties.page, category:key, publication, q:{type:'string',maxLength:120},
+  page:listSchema.properties.page, category:{type:'string',enum:Object.keys(productRegistry)}, publication, q:{type:'string',maxLength:120},
   limit:{type:'string',enum:['10','20','50','100']},destination:key,sales:salesStatus,
   format:{type:'string',enum:['multi-day','day','half-day','single-use','flexible']},
   review:{type:'string',enum:['needed','verified']},closedPublished:{type:'string',enum:['true','false']},
@@ -196,7 +197,8 @@ export async function listInventory(db:Pick<PoolClient,'query'>,query:InventoryQ
     SELECT ${columns},sales_status,price_mode,price_amount,price_unit,price_currency,verified_at IS NULL AS needs_review,(publication IN ('draft','published','unpublished')
       AND category_id IN ('private-tours','accommodation')) AS editable,
       ARRAY(SELECT d.destination_id::text FROM superez_catalog.product_destinations d WHERE d.product_id=products.id AND d.destination_id<>products.primary_destination_id ORDER BY d.destination_id) AS additional_destinations
-    FROM superez_catalog.products WHERE NOT illustrative AND ($1::text IS NULL OR category_id=$1)
+    FROM superez_catalog.products WHERE NOT illustrative AND ${activeInventory}
+      AND ($1::text IS NULL OR (${inventoryCategory})=$1)
   ), scoped AS (
     SELECT * FROM base WHERE ($2::text IS NULL OR id::text=lower($2) OR strpos(lower(slug), lower($2))>0
         OR strpos(lower(name_vi), lower($2))>0 OR strpos(lower(name_ko), lower($2))>0
@@ -278,7 +280,7 @@ export async function listDrafts(db:Pick<PoolClient,'query'>, page:number, categ
   return {items:rows.slice(0,50).map(dto),hasMore:rows.length>50};
 }
 export async function readDraft(db:Pick<PoolClient,'query'>,id:string) {
-  const {rows:[row]}=await db.query<Row>(`SELECT ${columns} FROM superez_catalog.products WHERE id=$1 AND illustrative = false`,[id]);
+  const {rows:[row]}=await db.query<Row>(`SELECT ${columns} FROM superez_catalog.products WHERE id=$1 AND illustrative = false AND ${activeInventory}`,[id]);
   if(!row)throw new ApiError(404,'NOT_FOUND');
   if(!['private-tours','accommodation'].includes(row.category_id)){
     const {rows:[meta]}=await db.query(`SELECT channels_configured,sales_status AS "salesStatus",price_mode AS "priceMode",
@@ -411,8 +413,6 @@ export async function duplicateEditorDraft(db:PoolClient,actor:string,sourceId:s
   const category=source.category_id;
   if((tourOnly&&category!=='private-tours')||!['tour','catalog','stay'].includes(productRegistry[category]?.editor))
     throw new ApiError(404,'NOT_FOUND');
-  if(category==='experiences'&&/(^|-)(honeymoon|daily-tour|day-tour)(-|$)/i.test(source.slug))
-    throw new ApiError(422,'INVALID_CATALOG_PRODUCT');
   return copyDraft(db,actor,sourceId,revision,category,options);
 }
 async function copyDraft(db:PoolClient,actor:string,sourceId:string,revision:number,category:string,
@@ -504,7 +504,7 @@ export async function changeInventory(db:PoolClient,actor:string,id:string,revis
     LEFT JOIN superez_catalog.golf_management g ON g.product_id=p.id
     LEFT JOIN superez_catalog.daily_tour_management d ON d.product_id=p.id
     LEFT JOIN superez_catalog.honeymoon_management h ON h.product_id=p.id
-    WHERE p.id=$1 AND NOT p.illustrative FOR UPDATE OF p`,[id]);
+    WHERE p.id=$1 AND NOT p.illustrative AND (${storedCategory('p')}) NOT IN ('dining','experiences') FOR UPDATE OF p`,[id]);
   if(!item)throw new ApiError(404,'NOT_FOUND');
   if(item.revision!==revision)throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
   const invalid=()=>new ApiError(409,'INVALID_PUBLICATION_TRANSITION');
@@ -563,7 +563,7 @@ export async function updateDraft(db:PoolClient,actor:string,id:string,revision:
   if(input){
     const {rows:[current]}=await db.query<Pick<Row,'category_id'|'publication'|'revision'|'service_format'|'duration_minutes'|'duration_nights'>&{sales_status:string}>(
       `SELECT category_id,publication,revision,service_format,duration_minutes,duration_nights,sales_status FROM superez_catalog.products
-      WHERE id=$1 AND NOT illustrative FOR UPDATE`,[id]);
+      WHERE id=$1 AND NOT illustrative AND ${activeInventory} FOR UPDATE`,[id]);
     if(!current)throw new ApiError(404,'NOT_FOUND');
     if((input.pricing&&current.category_id!=='private-tours')||
        (input.itinerary&&productRegistry[current.category_id]?.capabilities.timeValidation!=='REQUIRED'))
@@ -943,7 +943,7 @@ async function publicationSales(db:Pick<PoolClient,'query'>,row:PublishCheckRow)
 
 export async function readTourWebsiteStatus(db:Pick<PoolClient,'query'>,id:string){
   const {rows:[row]}=await db.query<PublishCheckRow>(`SELECT ${columns},sales_status,illustrative,verified_at,cover_alt_ko,cover_alt_vi,price_mode,price_amount,price_unit
-    FROM superez_catalog.products WHERE id=$1 AND NOT illustrative`,[id]);
+    FROM superez_catalog.products WHERE id=$1 AND NOT illustrative AND ${activeInventory}`,[id]);
   if(!row)throw new ApiError(404,'NOT_FOUND');
   const {rows:[published]}=await db.query<{placements:Record<string,number>;destination_ids:string[]}>(
     'SELECT placements,destination_ids FROM superez_catalog.published_products WHERE id=$1',[id]);
@@ -1195,7 +1195,7 @@ export async function publishProduct(db: PoolClient, actor: string, id: string, 
   const { rows: [current] } = await db.query<PublishCheckRow>(
     `SELECT ${columns}, sales_status, illustrative, verified_at, cover_alt_ko, cover_alt_vi, price_mode, price_amount, price_unit
      FROM superez_catalog.products
-     WHERE id=$1 AND illustrative = false FOR UPDATE`,
+     WHERE id=$1 AND illustrative = false AND ${activeInventory} FOR UPDATE`,
     [id]
   );
   if (!current) throw new ApiError(404, 'NOT_FOUND');
@@ -1234,7 +1234,7 @@ export async function publishProduct(db: PoolClient, actor: string, id: string, 
 export async function unpublishProduct(db: PoolClient, actor: string, id: string, revision: number) {
   const { rows: [current] } = await db.query<Row & { sales_status: string }>(
     `SELECT ${columns}, sales_status FROM superez_catalog.products
-     WHERE id=$1 AND illustrative = false FOR UPDATE`,
+     WHERE id=$1 AND illustrative = false AND ${activeInventory} FOR UPDATE`,
     [id]
   );
   if (!current) throw new ApiError(404, 'NOT_FOUND');
@@ -1282,7 +1282,7 @@ export async function setAccommodationSales(db:PoolClient,actor:string,id:string
 
 export async function setProductSales(db:PoolClient,actor:string,id:string,revision:number,active:boolean){
   const {rows:[current]}=await db.query<PublishCheckRow>(`SELECT ${columns},sales_status,illustrative,verified_at,cover_alt_ko,cover_alt_vi,price_mode,price_amount,price_unit
-    FROM superez_catalog.products WHERE id=$1 AND NOT illustrative FOR UPDATE`,[id]);
+    FROM superez_catalog.products WHERE id=$1 AND NOT illustrative AND ${activeInventory} FOR UPDATE`,[id]);
   if(!current)throw new ApiError(404,'NOT_FOUND');
   if(current.revision!==revision)throw new ApiError(409,'CATALOG_REVISION_CONFLICT');
   if(current.publication!=='published')throw new ApiError(409,'INVALID_PUBLICATION_TRANSITION');

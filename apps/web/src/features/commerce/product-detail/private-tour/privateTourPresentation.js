@@ -49,22 +49,6 @@ export const categorySectionCopy = {
     services: { ko: '입장권 주요 혜택', vi: 'Quyền lợi vé' },
     dateLabel: { ko: '방문 예정일', vi: 'Ngày tham quan dự kiến' },
   },
-  experiences: {
-    overview: { ko: '체험 개요', vi: 'Tổng quan trải nghiệm' },
-    packages: { ko: '체험 옵션 선택', vi: 'Chọn gói trải nghiệm' },
-    itinerary: { ko: '체험 진행 순서', vi: 'Nội dung từng chặng trải nghiệm' },
-    services: { ko: '체험 핵심 포인트', vi: 'Điểm nhấn dịch vụ' },
-    dateLabel: { ko: '체험 예정일', vi: 'Ngày trải nghiệm' },
-    hasTime: true,
-  },
-  dining: {
-    overview: { ko: '다이닝 개요', vi: 'Tổng quan ẩm thực' },
-    packages: { ko: '코스 · 메뉴 선택', vi: 'Chọn thực đơn & gói dùng bữa' },
-    itinerary: { ko: '메뉴 · 다이닝 구성', vi: 'Thực đơn & trải nghiệm bàn tiệc' },
-    services: { ko: '다이닝 케어 서비스', vi: 'Dịch vụ ẩm thực' },
-    dateLabel: { ko: '예약 희망일', vi: 'Ngày dùng bữa' },
-    hasTime: true,
-  },
   cruises: {
     overview: { ko: '크루즈 개요', vi: 'Tổng quan du thuyền' },
     packages: { ko: '크루즈 · 선실 옵션', vi: 'Chọn hạng hải trình & cabin' },
@@ -172,14 +156,6 @@ const CATEGORY_PREVIEW_PACKAGES = {
   'attraction-tickets': [
     { id: 'pkg-std', kind: 'full', badge: 'STANDARD', name: { ko: '일반 입장권 (QR 바우처)', vi: 'Vé tiêu chuẩn (Voucher điện tử)' }, summary: { ko: '매표소 대기 시간을 줄인 사전 확정 모바일 입장 바우처.', vi: 'Xác nhận trước mã vé tiện lợi, rút ngắn thời gian chờ tại quầy.' }, tiers: [] },
     { id: 'pkg-vip', kind: 'land', badge: 'PRIORITY PASS', name: { ko: '우선 입장 + 전용 이동 옵션', vi: 'Vé ưu tiên + Tùy chọn xe đưa đón' }, summary: { ko: '우선 입장 혜택과 호텔 픽업 차량을 함께 구성하는 프리미엄 패스.', vi: 'Đặc quyền lối đi ưu tiên kết hợp xe riêng đón trả tận nơi.' }, tiers: [] },
-  ],
-  experiences: [
-    { id: 'pkg-half', kind: 'full', badge: 'HALF DAY', name: { ko: '반일 프라이빗 체험 (3~4시간)', vi: 'Trải nghiệm nửa ngày riêng tư (3–4 giờ)' }, summary: { ko: '현지 장인 · 호스트와 함께하는 소규모 단독 문화 체험.', vi: 'Trải nghiệm văn hóa riêng tư cùng nghệ nhân bản địa.' }, tiers: [] },
-    { id: 'pkg-full-exp', kind: 'land', badge: 'FULL EXPERIENCE', name: { ko: '체험 + 로컬 다이닝 패키지', vi: 'Trải nghiệm + Ẩm thực địa phương' }, summary: { ko: '체험 종료 후 엄선된 로컬 레스토랑 식사 및 전용 차량 이동 포함.', vi: 'Kết hợp bữa ăn đặc sản tuyển chọn và xe riêng đưa đón sau hoạt động.' }, tiers: [] },
-  ],
-  dining: [
-    { id: 'pkg-set', kind: 'full', badge: 'SIGNATURE SET', name: { ko: '시그니처 코스 메뉴', vi: 'Thực đơn Signature tuyển chọn' }, summary: { ko: '셰프 추천 5코스 로컬 다이닝 및 웰컴 드링크 제공.', vi: 'Set menu 5 món đặc trưng của bếp trưởng kèm đồ uống chào mừng.' }, tiers: [{ id: 'tier-lunch', name: { ko: '런치 코스', vi: 'Bữa trưa' } }, { id: 'tier-dinner', name: { ko: '디너 코스', vi: 'Bữa tối' } }] },
-    { id: 'pkg-private-room', kind: 'land', badge: 'PRIVATE ROOM', name: { ko: '프라이빗 룸 다이닝 코스', vi: 'Tiệc phòng riêng (Private Room)' }, summary: { ko: '가족 · 비즈니스 모임을 위한 독립 룸 좌석 우선 배정.', vi: 'Ưu tiên bố trí phòng riêng yên tĩnh cho gia đình hoặc tiếp khách.' }, tiers: [{ id: 'tier-lunch', name: { ko: '런치 코스', vi: 'Bữa trưa' } }, { id: 'tier-dinner', name: { ko: '디너 코스', vi: 'Bữa tối' } }] },
   ],
   cruises: [
     { id: 'pkg-day', kind: 'full', badge: 'DAY CRUISE', name: { ko: '럭셔리 데이 크루즈 (선상 중식)', vi: 'Du thuyền trong ngày (Gồm bữa trưa)' }, summary: { ko: '하롱베이 핵심 비경 항해, 씨푸드 런치 및 카약 · 동굴 투어 포함.', vi: 'Hải trình vịnh di sản, bữa trưa hải sản trên tàu cùng chèo kayak/thăm hang.' }, tiers: [{ id: 'tier-deck', name: { ko: '메인 데크 라운지', vi: 'Sảnh Main Deck' } }, { id: 'tier-vip-deck', name: { ko: 'VIP 선데크', vi: 'VIP Sundeck' } }] },
