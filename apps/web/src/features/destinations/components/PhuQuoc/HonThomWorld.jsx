@@ -176,6 +176,7 @@ const HonThomWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway }) 
   const [diningIdx, setDiningIdx] = useState(0);
   const [openGuideId, setOpenGuideId] = useState(HON_THOM_GUIDE[0].id);
   const [visitedStops, setVisitedStops] = useState(() => new Set(['arrival']));
+  const [chapterSheetOpen, setChapterSheetOpen] = useState(false);
 
   const aquaGroupIdxRef = useRef(0);
 
@@ -495,12 +496,61 @@ const HonThomWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway }) 
               </button>
             ))}
           </nav>
+          <button
+            type="button"
+            className="ht-mobile-chapter-btn"
+            onClick={() => setChapterSheetOpen(true)}
+            aria-expanded={chapterSheetOpen}
+          >
+            <span className="ht-ch-code">{activeNav.code} / 10</span>
+            <span>{activeNav[locale]}</span>
+            <span aria-hidden="true">▾</span>
+          </button>
         </div>
 
         <Link to={HON_THOM_SERVICES_ROUTE} className="ht-top-btn is-gold" onClick={onExitToGateway}>
           <span>{copy.servicesCta}</span> ↗
         </Link>
       </header>
+
+      {chapterSheetOpen && (
+        <div
+          className="ht-sheet-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Hon Thom Chapters"
+          onClick={() => setChapterSheetOpen(false)}
+        >
+          <div className="ht-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="ht-sheet-head">
+              <strong>{locale === 'ko' ? '혼똠 10개 챕터 (12개 장면)' : '10 chương · 12 phân cảnh Hòn Thơm'}</strong>
+              <button
+                type="button"
+                className="ht-top-btn"
+                onClick={() => setChapterSheetOpen(false)}
+              >
+                ✕
+              </button>
+            </div>
+            <div className="ht-sheet-grid">
+              {HON_THOM_NAV.map((n) => (
+                <button
+                  key={`m-${n.id}`}
+                  type="button"
+                  className={`ht-sheet-item${activeNavId === n.id ? ' is-active' : ''}`}
+                  onClick={() => {
+                    setChapterSheetOpen(false);
+                    scrollToScene(n.target, n.id === 'park-map' ? 0.62 : 0.08);
+                  }}
+                >
+                  <span className="ht-ch-code">{n.code}</span>
+                  <span>{n[locale]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div ref={scrollerRef} className="ht-scroller" data-lenis-prevent>
         <div>

@@ -776,6 +776,33 @@
   }
 }
 
+@media (max-width: 767px) {
+  /* WEB-PQ-MOBILE-V2.2: Tighter unified composition — dominant postcard + compact selector cleanly above dock */
+  .pq-pc__inner {
+    padding: 3.6rem 0 calc(4.8rem + env(safe-area-inset-bottom, 0px));
+    gap: 0.55rem;
+    justify-content: center;
+  }
+
+  .pq-pc__header {
+    margin-bottom: 0.25rem;
+  }
+
+  .pq-pc__stage {
+    max-height: 46svh;
+    min-height: 240px;
+  }
+
+  .pq-pc__card {
+    width: min(88vw, 356px);
+  }
+
+  .pq-pc__story-panel {
+    margin-top: 0.15rem;
+    padding: 0 16px;
+  }
+}
+
 @media (max-width: 480px) {
   .pq-pc__subheading {
     display: none;

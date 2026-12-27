@@ -406,8 +406,87 @@
   .ht-aqua-photo { max-height: 240px; }
 }
 
+.ht-mobile-chapter-btn {
+  display: none;
+}
+
+.ht-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1280;
+  background: rgba(6, 20, 34, 0.72);
+  display: flex;
+  align-items: flex-end;
+}
+
+.ht-sheet {
+  width: 100%;
+  background: #0b2941;
+  color: var(--ht-sand);
+  border-top: 1px solid rgba(203, 164, 100, 0.5);
+  border-radius: 22px 22px 0 0;
+  padding: 14px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+}
+
+.ht-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.ht-sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ht-sheet-item {
+  min-height: 46px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(248, 244, 234, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ht-sand);
+  font-family: inherit;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ht-sheet-item.is-active {
+  border-color: var(--ht-yellow);
+  background: rgba(246, 199, 74, 0.18);
+  color: #fffdf8;
+}
+
 @media (max-width: 767px) {
-  /* WEB-PQ-MOBILE-V2: Greet mobile customers immediately with crisp Hon Thom title & CTA on arrival */
+  .ht-world { --ht-topbar-h: 108px; }
+
+  .ht-chapter-links {
+    display: none;
+  }
+
+  .ht-mobile-chapter-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(246, 199, 74, 0.52);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--ht-sand);
+    font-family: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  /* WEB-PQ-MOBILE-V2.2: Greet mobile customers immediately with crisp Hon Thom title & CTA on arrival */
   .ht-s01-display {
     top: 30%;
     opacity: 1 !important;

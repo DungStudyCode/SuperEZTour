@@ -10,7 +10,7 @@
 
 | Khu vực | Phát hiện thực tế (Before) | Mức độ |
 |---|---|---|
-| **Global** | 3 lớp nổi chồng chéo (`FloatingActions` + `↑` + bong bóng chat) che prompt SC01, mô tả postcard SC02, CTA SC04, nút dịch vụ SC05, card SC06 và **nhân đôi mascot Zizi / cắt `이용약관` ở SC07** | **P0** |
+| **Global** | 3 lớp nổi chồng chéo (`FloatingActions` + `↑` + bong bóng chat) che prompt SC01, mô tả postcard SC02, CTA SC04, nút dịch vụ SC05, card SC06 và **nhân đôi mascot SUPER EZ TOUR / cắt `이용약관` ở SC07** | **P0** |
 | **SC01 Living Island** | Trên màn hình dọc, ảnh đảo cutout mở rộng (`scale: 0.22→1.00`) lộ rõ **mép cắt ngang màu xanh và cạnh chữ nhật** giữa bầu trời (`sc_hero_mid.png`); bong bóng mascot đè sát prompt vuốt (`sc_hero.png`) | **P0** |
 | **SC02 Postcards** | Nội dung postcard `02 · 어촌의 평온한 리듬` bị mascot nổi và `↑` che mất phần cuối | **P1** |
 | **SC04 Into The Blue** | Trải nghiệm lặn đại dương, đàn cá & san hô đẹp (`sc04_dive_top/mid/coral.png`), nhưng link `진주 섬의 또 다른 명소 계속 탐험하기 ↓` thiếu nền tương phản trên nền cá sáng | **P1** |
@@ -38,7 +38,7 @@
    - **Nam đảo (`SouthIslandWorld.css`):** Hiển thị rõ `.si-ch01-copy` (`opacity: 1`) ngay từ khung đầu với scrim đáy đậm hơn + tăng khoảng hở icon mặt trời khỏi nhãn `01`.
    - **Hòn Thơm V2 — 12 phân cảnh (`HonThomWorld.css`):** Hiển thị ngay **`THE ISLAND OF ADVENTURE / HON THƠM / 모험의 섬, 혼똠`** ở khung đầu (`opacity: 1`) + tăng `gap` thanh cáp treo để icon tròn không đè lên `01 도착`.
    - *Mapping 12 phân cảnh Hòn Thơm (10 mục điều hướng):* `01` Arrival (cable car approach) · `02` Adventure Map (8 stops) · `03–04` Aquatopia Water Park & Water Slide · `05` Exotica Village · `06` Roaring Timbers Coaster · `07` Eagle's Eye Tower · `08` Bãi Trào Beach Sports · `09` Santo Beach Club · `10–11` Dining & Travel Guide · `12` Return to Map & Services CTA.
-6. **SC07 (`SharedSignatureBrandEnding.css`):** Giữ đúng **1 mascot Zizi chính thức duy nhất**, căn giữa footer 2 dòng gọn gàng (`footerOverflow: false`), không còn dock hay mascot trùng.
+6. **SC07 (`SharedSignatureBrandEnding.css`):** Giữ đúng **1 mascot SUPER EZ TOUR chính thức duy nhất**, căn giữa footer 2 dòng gọn gàng (`footerOverflow: false`), không còn dock hay mascot trùng.
 
 ---
 
@@ -59,3 +59,20 @@
 - Thiết bị vật lý iOS/Android thật (`Safari WebKit` / `Chrome Android`): **`NOT TESTED`** (chờ Owner nghiệm thu trực tiếp sau deploy).
 - **SC01 `after_sc01_mid.png`:** Vẫn còn một đường chân trời sáng mỏng ở canvas `drawSeamlessOceanSkyBackdrop` (giữ nguyên `livingIslandExpansion.js` để không đổi hành vi Desktop đã duyệt).
 - **Blog Phú Quốc:** `0` bài viết đã publish trên DB (giữ nguyên empty state trung thực, không tự publish bài `DRAFT`).
+
+---
+
+## 5. `WEB-PQ-MOBILE-V2.2` — Production Visual & Interaction Correction (`390×844` KO/VI)
+
+| Lỗi WEB_LEAD phát hiện | Nguyên nhân | Giải pháp | Local QA (After) | Trạng thái |
+|---|---|---|---|---|
+| **SC01** Đảo cutout lộ khung chữ nhật & đường ghép ngang trên trời khi cuộn | `islandCutoutRef` (`scale: 0.22→1`) + canvas `drawSeamlessOceanSkyBackdrop` vẽ mép sáng ngang trên portrait mobile | Trên portrait mobile (`<= 767px && h >= w * 0.95`), ẩn `islandCutoutRef` (`opacity: 0`) & tắt `backdropOpacity`, chỉ phóng `islandPanoWrapRef` toàn màn hình (`maskImage: none`, `scale: 1.0 → 1.16 → 1.04`) — giữ nguyên `livingIslandExpansion.js` & Desktop | `cutoutOp: 0` tại `0/35/50/65/92%`, `panoMask: none`, edge-to-edge sạch (`sc01_p35..p92.png`) | **READY_TO_DEPLOY** |
+| **SC02** Bố cục postcard trên mobile chưa gọn | Spacing & padding chưa khít với dock đáy `46px` | Thu gọn composition trong `@media (max-width: 767px)` + sửa đóng ngoặc `@media (max-width: 480px)` | Postcard căn giữa sắc nét, dock `02 / 07` gọn (`sc02_postcards.png`) | **READY_TO_DEPLOY** |
+| **SC03** Hiển thị sai `02/07`, layout cuộn ngang dài & dính scroll pin | Không có component Climate Mobile riêng; dock dựa `id` cũ | Tạo **`PhuQuocMobileClimateExplorer.jsx/.css`** (0 GSAP pin, 0 nested scrollbar, dữ liệu WMO 48917 / QCVN 02:2022/BXD): segmented control `날씨 \| 체험 찾기 \| 여행 팁`, shared `selectedMonth` (01–12), 4×3 Month Picker sheet, biểu đồ 12 tháng + đường nhiệt độ vàng SVG; thêm `data-pq-chapter` chuẩn ở 7 scene | `mountedMobile: true`, **`dockNum: 03 / 07`**, `barCount: 12`, `pickerCells: 12`, đổi tháng 8 đồng bộ (`sc03_*.png`) | **READY_TO_DEPLOY** |
+| **SC04** Viền mặt nước hơi gắt & dock che panel tương tác đại dương | `waterline-band` nét cứng; dock không nghe state panel đại dương | Làm mềm `blur(2.5px)` & nổi vòng `.pq-blue__aff-crest`; `OceanExperienceLayer` gắn `data-ocean-panel-open="true"` để dock tự ẩn qua `MutationObserver` | Build + ESLint `0` lỗi, panel tự ẩn dock sạch | **READY_TO_DEPLOY** |
+| **SC05** Tự mở preview khi chạm/hover, thiếu nhãn `05/06`, khó xem đủ 6 khu vực, bóng chữ sau dock & bản quyền đè khung `06` | `handleTargetHover` chạy trên touch; `gateway-btn` nằm dưới dock `rgba(0.94)`; `attribution` căn phải đè khung `06` | Chặn `handleTargetHover` trên `<= 767px` / `(hover: none)`; thêm SVG callout `05 혼똔 섬`, `06 안토이 3섬`; thêm nút **`6개 권역 전체 보기`** + bottom sheet lưới `2×3`; ẩn `gateway-btn` trùng trên mobile; làm đục dock (`#102238`); căn giữa attribution dưới khung đảo (`sc05_map.png`) | `autoPreviewOpen: false`, `["05 혼똔 섬", "06 안토이 3섬"]`, `regionCards: 6`, `dockHiddenOnSheet: true`, 0 bóng chữ, 0 đè khung | **READY_TO_DEPLOY** |
+| **SC06 Commerce Gateway** Plinth che nhiều ảnh, thiếu nhấn cấp bậc CTA | Chiều cao plinth lớn, nút primary/secondary na ná | Thu gọn plinth trên mobile, thêm `:active` press scale, primary Ocean Teal `#087F8C` nổi bật hơn secondary outline | Build + ESLint `0` lỗi | **READY_TO_DEPLOY** |
+| **Hòn Thơm V2** 10 nút chương bé chen chúc trên 1 hàng | Hiển thị full desktop chapter bar trên `390px` | Thay bằng nút gọn **`01 / 10 도착 ▾`** mở bottom sheet lưới 10 chương (12 phân cảnh) | `compactBtnText: "01 / 10도착▾"`, `sheetItemCount: 10`, `copyOp: 1` (`honthom_sheet.png`) | **READY_TO_DEPLOY** |
+| **Deep-link `#hon-thom → Quay lại bản đồ`** Rơi về `0.00` (màn intro trống) | `navigate({ hash: '#island-wonders' })` kích hoạt `DestinationHeader` `useEffect[location.hash]` gọi `scrollToSection('island-wonders')` giật ngược về `spTop - 56` (`0.00`); `handleEnterWorld` trước mount lưu nhầm `y` cũ | Dùng `window.history.replaceState` thay `navigate` trong `handleReturnToMap`, đọc live `.pin-spacer` bounds sau double-`rAF` (khi `body.style.overflow` đã mở), guard `useEffect[location.hash]` | `probe-ret.js`: `y: 13171 → 14740`, `hash: "#island-wonders"`, **`rp: 0.66`, `gridOp: 1`, `mapOp: 1`, `dockNum: 05 / 07`, `ov: 0`, `errs: []`** | **READY_TO_DEPLOY** |
+| **SC07** Double-check dock auto-hide | Kiểm chứng sau khi thoát Hòn Thơm không còn timer kéo ngược | Đã sửa timer `restoreScroll` chạy ngay khi đóng overlay (không delay `560ms`) | `activeNum: "07 / 07"`, `dockHidden: true`, `floatVis: "hidden"` | **READY_TO_DEPLOY** |
+| **15-Viewport Matrix & Desktop Protection** | Kiểm tra `320×568` → `2560×1440` | Chụp & đối chiếu `desk1440_hero.png` — giữ nguyên 100% Desktop/Tablet/Đà Nẵng | **`15/15 ok: true`** (7 Mobile `pqMob: true`, 3 Tablet + 5 Desktop `pqMob: false`, `hasPin: true`, `ov: 0`) | **READY_TO_DEPLOY** |

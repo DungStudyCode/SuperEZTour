@@ -1,0 +1,634 @@
+/* ==========================================================================
+   WEB-PQ-MOBILE-V2.2 — Dedicated Phu Quoc SC03 Mobile Climate Explorer
+   Zero GSAP pin · Zero nested scrollbars · Natural vertical reading flow
+   Palette: Ocean Teal (#087F8C), Lagoon Blue (#65C9C3), Pearl Sand (#F5EFE1),
+            Tropical Green (#28513D), Sunset Gold (#E7AD68), Deep Navy (#102238)
+   ========================================================================== */
+
+.pqmc {
+  position: relative;
+  width: 100%;
+  background: linear-gradient(180deg, #f5efe1 0%, #efe7d5 58%, #f5efe1 100%);
+  color: #102238;
+  font-family: var(--font-primary);
+  padding: 28px 16px calc(86px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.pqmc *,
+.pqmc *::before,
+.pqmc *::after {
+  box-sizing: border-box;
+}
+
+.pqmc__header {
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.pqmc__eyebrow {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #087f8c;
+  margin-bottom: 6px;
+}
+
+.pqmc__title {
+  margin: 0 0 6px;
+  font-size: clamp(1.45rem, 6.2vw, 1.9rem);
+  line-height: 1.22;
+  color: #102238;
+  font-weight: 700;
+  word-break: keep-all;
+}
+
+.pqmc__lead {
+  margin: 0 auto;
+  max-width: 34ch;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: rgba(16, 34, 56, 0.76);
+}
+
+/* Single Clean 3-State Segmented Control (zero fixed bottom collision!) */
+.pqmc__segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(16, 34, 56, 0.08);
+  border: 1px solid rgba(16, 34, 56, 0.1);
+  margin: 0 auto 18px;
+}
+
+.pqmc__seg-btn {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(16, 34, 56, 0.78);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
+}
+
+.pqmc__seg-btn.is-active {
+  background: #087f8c;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(8, 127, 140, 0.28);
+}
+
+/* ── STATE A: WEATHER EXPLORER ──────────────────────────────────── */
+.pqmc__pano {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 12px;
+  background: #102238;
+  box-shadow: 0 14px 32px rgba(16, 34, 56, 0.18);
+}
+
+.pqmc__pano img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: filter 420ms ease;
+}
+
+.pqmc__pano-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(16, 34, 56, 0.34) 0%, rgba(16, 34, 56, 0.18) 42%, rgba(10, 26, 44, 0.86) 100%);
+  pointer-events: none;
+}
+
+.pqmc__pano-rain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    -75deg,
+    rgba(220, 245, 255, 0) 0px,
+    rgba(220, 245, 255, 0) 24px,
+    rgba(220, 245, 255, 0.26) 25px,
+    rgba(220, 245, 255, 0) 27px
+  );
+  opacity: var(--pqmc-rain, 0);
+  transition: opacity 420ms ease;
+}
+
+.pqmc__pano-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pqmc__season-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(16, 34, 56, 0.72);
+  border: 1px solid rgba(231, 173, 104, 0.52);
+  color: #ffe4b8;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.pqmc__pano-bottom {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  color: #fffdf8;
+}
+
+.pqmc__pano-month {
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+
+.pqmc__pano-en {
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  color: #e7ad68;
+  margin-left: 8px;
+}
+
+.pqmc__pano-note {
+  margin: 5px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: rgba(255, 253, 248, 0.94);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+}
+
+/* Unified Single-Row Month Stepper + 4x3 Picker Trigger */
+.pqmc__month-bar {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.pqmc__step-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(8, 127, 140, 0.34);
+  background: #ffffff;
+  color: #102238;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.pqmc__picker-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(8, 127, 140, 0.38);
+  background: #ffffff;
+  color: #102238;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(16, 34, 56, 0.08);
+}
+
+/* Compact 3-Metric Strip (zero vertical bloat!) */
+.pqmc__metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.pqmc__metric {
+  background: #fffdf8;
+  border: 1px solid rgba(16, 34, 56, 0.1);
+  border-radius: 14px;
+  padding: 11px 8px;
+  text-align: center;
+}
+
+.pqmc__metric-label {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #087f8c;
+  margin-bottom: 4px;
+}
+
+.pqmc__metric-val {
+  display: block;
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: #102238;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.pqmc__metric-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.66rem;
+  color: rgba(16, 34, 56, 0.64);
+}
+
+/* Full-Width 12-Month Interactive Chart (bars + gold temp line + touch tooltip!) */
+.pqmc__chart-card {
+  background: #fffdf8;
+  border: 1px solid rgba(16, 34, 56, 0.1);
+  border-radius: 16px;
+  padding: 12px 10px 10px;
+  margin-bottom: 14px;
+}
+
+.pqmc__chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #102238;
+}
+
+.pqmc__chart-tip {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #087f8c;
+  font-variant-numeric: tabular-nums;
+}
+
+.pqmc__chart-plot {
+  position: relative;
+  height: 128px;
+  padding-top: 12px;
+}
+
+.pqmc__chart-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 106px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.pqmc__chart-bars {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+  height: 100%;
+  align-items: end;
+}
+
+.pqmc__bar-btn {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.pqmc__bar-fill {
+  width: 100%;
+  max-width: 14px;
+  border-radius: 5px 5px 2px 2px;
+  background: rgba(8, 127, 140, 0.28);
+  transition: background-color 200ms ease, height 280ms ease;
+}
+
+.pqmc__bar-btn.is-match .pqmc__bar-fill {
+  background: rgba(101, 201, 195, 0.65);
+}
+
+.pqmc__bar-btn.is-active .pqmc__bar-fill {
+  background: #087f8c;
+}
+
+.pqmc__bar-label {
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: rgba(16, 34, 56, 0.68);
+  font-variant-numeric: tabular-nums;
+}
+
+.pqmc__bar-btn.is-active .pqmc__bar-label {
+  color: #087f8c;
+  font-weight: 800;
+}
+
+/* Detail Insights Card */
+.pqmc__insights {
+  background: #fffdf8;
+  border: 1px solid rgba(16, 34, 56, 0.1);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pqmc__insight-row strong {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: #087f8c;
+  margin-bottom: 3px;
+}
+
+.pqmc__insight-row p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: #102238;
+}
+
+/* ── STATE B: FIND YOUR SEASON (2-col visual grid + inline result!) ─ */
+.pqmc__season-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.pqmc__season-card {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  background: #102238;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  aspect-ratio: 4 / 3;
+  transition: transform 180ms ease, border-color 180ms ease;
+}
+
+.pqmc__season-card.is-active {
+  border-color: #087f8c;
+  box-shadow: 0 10px 22px rgba(8, 127, 140, 0.28);
+}
+
+.pqmc__season-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pqmc__season-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 22%, rgba(10, 26, 44, 0.84) 100%);
+}
+
+.pqmc__season-card-copy {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 9px;
+  z-index: 2;
+  color: #fffdf8;
+}
+
+.pqmc__season-card-copy strong {
+  display: block;
+  font-size: 0.88rem;
+  line-height: 1.2;
+}
+
+.pqmc__season-card-copy span {
+  font-size: 0.68rem;
+  color: #e7ad68;
+}
+
+.pqmc__season-result {
+  background: #102238;
+  color: #f5efe1;
+  border-radius: 16px;
+  padding: 15px;
+  border: 1px solid rgba(231, 173, 104, 0.42);
+}
+
+.pqmc__season-result h3 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  color: #fffdf8;
+}
+
+.pqmc__season-result p {
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: rgba(245, 239, 225, 0.88);
+}
+
+.pqmc__month-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pqmc__month-chip {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(101, 201, 195, 0.48);
+  background: rgba(8, 127, 140, 0.24);
+  color: #fffdf8;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pqmc__month-chip.is-selected {
+  background: #e7ad68;
+  border-color: #e7ad68;
+  color: #102238;
+}
+
+/* ── STATE C: TRAVEL GUIDE (Seasonal Photo + Smooth Accordion) ───── */
+.pqmc__guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pqmc__acc-item {
+  border-radius: 14px;
+  background: #fffdf8;
+  border: 1px solid rgba(16, 34, 56, 0.12);
+  overflow: hidden;
+}
+
+.pqmc__acc-btn {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  color: #102238;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pqmc__acc-btn strong {
+  display: block;
+  font-size: 0.9rem;
+}
+
+.pqmc__acc-btn span {
+  display: block;
+  font-size: 0.74rem;
+  color: rgba(16, 34, 56, 0.66);
+  margin-top: 2px;
+}
+
+.pqmc__acc-body {
+  padding: 0 14px 14px;
+  font-size: 0.83rem;
+  line-height: 1.54;
+  color: rgba(16, 34, 56, 0.86);
+  border-top: 1px solid rgba(16, 34, 56, 0.08);
+  padding-top: 10px;
+}
+
+.pqmc__source {
+  margin: 14px 0 0;
+  font-size: 0.7rem;
+  line-height: 1.44;
+  color: rgba(16, 34, 56, 0.62);
+  text-align: center;
+}
+
+/* 4x3 Month Picker Popup Sheet */
+.pqmc__picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1180;
+  background: rgba(10, 26, 44, 0.64);
+  display: flex;
+  align-items: flex-end;
+}
+
+.pqmc__picker-sheet {
+  width: 100%;
+  background: #102238;
+  color: #f5efe1;
+  border-top: 1px solid rgba(231, 173, 104, 0.45);
+  border-radius: 22px 22px 0 0;
+  padding: 14px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+}
+
+.pqmc__picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.pqmc__picker-head strong {
+  font-size: 1.05rem;
+}
+
+.pqmc__picker-close {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 239, 225, 0.24);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f5efe1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.pqmc__picker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pqmc__picker-cell {
+  min-height: 52px;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 239, 225, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f5efe1;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.pqmc__picker-cell strong {
+  font-size: 0.92rem;
+}
+
+.pqmc__picker-cell span {
+  font-size: 0.66rem;
+  color: #65c9c3;
+  font-variant-numeric: tabular-nums;
+}
+
+.pqmc__picker-cell.is-active {
+  background: #087f8c;
+  border-color: #65c9c3;
+  color: #ffffff;
+}
+
+.pqmc__picker-cell.is-active span {
+  color: #ffe4b8;
+}

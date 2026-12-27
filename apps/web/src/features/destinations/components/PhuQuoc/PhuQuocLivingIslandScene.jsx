@@ -461,28 +461,67 @@ const PhuQuocLivingIslandScene = ({ destination, onOpenConsultModal }) => {
       const applyExpansionFrame = (p) => {
         const clamped = clamp01(p);
         const st = resolveIslandExpansionState(clamped);
-        stateRef.current = st;
+        const isPortraitMobile =
+          typeof window !== 'undefined' &&
+          window.innerWidth <= 767 &&
+          window.innerHeight >= window.innerWidth * 0.95;
+
+        stateRef.current = isPortraitMobile
+          ? { ...st, backdropOpacity: 0, cutoutOpacity: 0 }
+          : st;
 
         if (root.getAttribute('data-phase') !== st.phase) {
           root.setAttribute('data-phase', st.phase);
         }
         root.setAttribute('data-island-scale', st.islandScale.toFixed(3));
 
-        // 1. Opening Beach plane: gentle 1.00->1.06 push (00–24%) + smooth downward departure (Phase B)
+        // 1. Opening Beach plane: gentle 1.00->1.06 push (00–24%) + smooth departure
         if (beachCameraRef.current) {
           const openScale = 1.0 + 0.06 * smoothstep(0.0, 0.24, clamped);
+          const mobBeachFade = isPortraitMobile
+            ? 1 - smoothstep(0.24, 0.5, clamped)
+            : st.beachOpacity;
           gsap.set(beachCameraRef.current, {
-            scale: openScale + st.beachScaleExtra,
+            scale: openScale + (isPortraitMobile ? 0.14 * smoothstep(0.24, 0.5, clamped) : st.beachScaleExtra),
             yPercent: st.beachYPercent,
-            opacity: st.beachOpacity,
+            opacity: mobBeachFade,
           });
         }
         if (beachWorldRef.current) {
-          beachWorldRef.current.style.visibility =
-            st.beachOpacity <= 0.002 && clamped > 0.48 ? 'hidden' : 'visible';
+          const beachVis = isPortraitMobile ? clamped <= 0.52 : !(st.beachOpacity <= 0.002 && clamped > 0.48);
+          beachWorldRef.current.style.visibility = beachVis ? 'visible' : 'hidden';
         }
 
-        // 2. ONE Canonical Island Container: single continuous GPU transform (scale, xPercent, yPercent)
+        if (isPortraitMobile) {
+          // WEB-PQ-MOBILE-V2.2: Fullscreen continuous edge-to-edge aerial panorama zoom on portrait phones!
+          // Never shrinks landscape cutout inside portrait frame -> ZERO vertical edges, ZERO sky seam!
+          const approachT = smoothstep(0.22, 0.84, clamped);
+          const settleT = smoothstep(0.76, 1.0, clamped);
+          const mobScale = 1.0 + 0.16 * approachT - 0.12 * settleT;
+          const mobPanoOp = smoothstep(0.22, 0.48, clamped);
+          if (islandCameraRef.current) {
+            gsap.set(islandCameraRef.current, {
+              scale: mobScale,
+              xPercent: 0,
+              yPercent: 0,
+            });
+          }
+          if (islandCutoutRef.current) {
+            islandCutoutRef.current.style.opacity = '0';
+            islandCutoutRef.current.style.filter = 'none';
+          }
+          if (islandPanoWrapRef.current) {
+            islandPanoWrapRef.current.style.opacity = String(mobPanoOp);
+            islandPanoWrapRef.current.style.maskImage = 'none';
+            islandPanoWrapRef.current.style.webkitMaskImage = 'none';
+          }
+          if (ridgeMaskRef.current) {
+            ridgeMaskRef.current.style.opacity = clamped >= 0.78 ? '1' : '0';
+          }
+          return;
+        }
+
+        // 2. ONE Canonical Island Container (Desktop & Tablet — 100% untouched!)
         if (islandCameraRef.current) {
           gsap.set(islandCameraRef.current, {
             scale: st.islandScale,
@@ -491,7 +530,7 @@ const PhuQuocLivingIslandScene = ({ destination, onOpenConsultModal }) => {
           });
         }
 
-        // 3. Canonical Island Cutout (pixel-exact from islandPanorama): organic horizon reveal -> full detail
+        // 3. Canonical Island Cutout (Desktop & Tablet — 100% untouched!)
         if (islandCutoutRef.current) {
           islandCutoutRef.current.style.opacity = String(st.cutoutOpacity);
           islandCutoutRef.current.style.setProperty('--cutout-clip-solid', `${st.cutoutClipSolidPct}%`);
@@ -502,8 +541,7 @@ const PhuQuocLivingIslandScene = ({ destination, onOpenConsultModal }) => {
               : 'none';
         }
 
-        // 4. Full Canonical Island Panorama (same container!): feathered bloom -> 100% full-bleed hold
-        // Keeps elliptical mask strictly inside box edges (<=48%) while scale < 0.992 -> ZERO rectangle!
+        // 4. Full Canonical Island Panorama (Desktop & Tablet — 100% untouched!)
         if (islandPanoWrapRef.current) {
           islandPanoWrapRef.current.style.opacity = String(st.panoOpacity);
           if (st.panoMaskOuterPct >= 104 && st.islandScale >= 0.995) {
@@ -518,7 +556,6 @@ const PhuQuocLivingIslandScene = ({ destination, onOpenConsultModal }) => {
           }
         }
         // 5. Ridge foreground mask only activates when full canonical panorama locks in (>= 74%)
-        // so it never duplicates or shows early while the distant island is hidden or expanding
         if (ridgeMaskRef.current) {
           ridgeMaskRef.current.style.opacity = clamped >= 0.74 ? '1' : '0';
         }

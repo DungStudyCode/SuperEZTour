@@ -18,14 +18,10 @@ const WORLD_OVERLAY_SELECTOR =
   '.ni-world-stage, .wc-world-stage, .ei-world, .si-world, .ti-world, .ht-world';
 
 function findSectionElement(id) {
-  if (id === 'hero') return document.getElementById('hero');
-  if (id === 'pearl-island') return document.querySelector('#pearl-island, .pq-pc');
-  if (id === 'season') return document.querySelector('#season, .sig-climate, .ce-section, [data-scene="climate"]');
-  if (id === 'into-the-blue') return document.querySelector('#into-the-blue, .pq-blue');
-  if (id === 'island-wonders') return document.querySelector('#island-wonders, .pq-universe-root');
-  if (id === 'commerce-gateway') return document.querySelector('#commerce-gateway, .pq-gw');
-  if (id === 'final-cta') return document.querySelector('#final-cta, .sbe-ending, .sbe-stage');
-  return document.getElementById(id);
+  return (
+    document.querySelector(`[data-pq-chapter="${id}"]`) ||
+    document.getElementById(id)
+  );
 }
 
 /**
@@ -74,7 +70,13 @@ export default function PhuQuocMobileNavDock({ onOpenConsultModal }) {
       const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       const y = Math.max(0, window.scrollY || 0);
       setProgress(Math.min(1, y / docH));
-      setWorldOpen(Boolean(document.querySelector(WORLD_OVERLAY_SELECTOR)));
+      setWorldOpen(
+        Boolean(
+          document.querySelector(WORLD_OVERLAY_SELECTOR) ||
+            document.documentElement.dataset.oceanPanelOpen === 'true' ||
+            document.documentElement.dataset.pqMapSheetOpen === 'true'
+        )
+      );
 
       const probeY = y + window.innerHeight * 0.45;
       let current = 'hero';
@@ -95,10 +97,16 @@ export default function PhuQuocMobileNavDock({ onOpenConsultModal }) {
     window.addEventListener('scroll', schedule, { passive: true });
     const obs = new MutationObserver(schedule);
     obs.observe(document.body, { childList: true, subtree: true });
+    const rootObs = new MutationObserver(schedule);
+    rootObs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-ocean-panel-open', 'data-pq-map-sheet-open'],
+    });
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', schedule);
       obs.disconnect();
+      rootObs.disconnect();
     };
   }, [isMobile]);
 

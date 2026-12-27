@@ -221,8 +221,9 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
           const minHoldY = st.start + (st.end - st.start) * 0.56;
           const maxHoldY = st.start + (st.end - st.start) * 0.84;
           savedScrollYRef.current = Math.min(Math.max(window.scrollY, minHoldY), maxHoldY);
-        } else if (typeof window !== 'undefined') {
-          savedScrollYRef.current = window.scrollY;
+        } else {
+          // Deep-link mount before ScrollTrigger settles: let handleReturnToMap compute live Map Hold
+          savedScrollYRef.current = null;
         }
       }
 
@@ -248,8 +249,9 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
   const handleReturnToMap = useCallback(() => {
     clearTimer();
     lastAppliedHashRef.current = '#island-wonders';
-    if (window.location.hash !== '#island-wonders') {
-      navigate({ pathname: location.pathname, search: location.search, hash: '#island-wonders' }, { replace: true });
+    if (typeof window !== 'undefined' && window.location.hash !== '#island-wonders') {
+      // replaceState clears #hon-thom without triggering DestinationHeader's hash scroll-to-0% reset
+      window.history.replaceState(null, '', `${location.pathname}${location.search}#island-wonders`);
     }
     const instant = Boolean(reducedMotion);
     const nextToken = transitionTokenRef.current + 1;
@@ -257,23 +259,43 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
     dispatch({ type: 'RETURN_TO_MAP', instant });
 
     const restoreScroll = () => {
-      if (savedScrollYRef.current != null && typeof window !== 'undefined') {
+      if (typeof window === 'undefined') return;
+      const st = triggerRef.current;
+      const spEl = pinSectionRef.current?.closest('.pin-spacer');
+      const liveStart = st
+        ? st.start
+        : spEl
+          ? spEl.getBoundingClientRect().top + window.scrollY
+          : 0;
+      const liveSpan = st
+        ? Math.max(0, st.end - st.start)
+        : spEl
+          ? Math.max(0, spEl.scrollHeight - window.innerHeight)
+          : 0;
+      const liveMinHold = liveStart + liveSpan * 0.56;
+
+      let targetY = savedScrollYRef.current;
+      if (liveSpan > 0 && (targetY == null || targetY < liveMinHold)) {
+        // Deep-link return (no valid saved scroll inside hold): land directly on interactive Map Hold!
+        targetY = liveStart + liveSpan * 0.66;
+        savedScrollYRef.current = targetY;
+      }
+      if (targetY != null) {
+        window.scrollTo({ top: targetY, behavior: 'instant' });
         const lenis = getLenis();
         if (lenis && typeof lenis.scrollTo === 'function') {
-          lenis.scrollTo(savedScrollYRef.current, { immediate: true, force: true });
-        } else {
-          window.scrollTo({ top: savedScrollYRef.current, behavior: 'instant' });
+          lenis.scrollTo(targetY, { immediate: true, force: true });
         }
       }
-      setRevealProgress((prev) => Math.max(prev, 0.58));
+      setHasInteracted(true);
+      setRevealProgress((prev) => Math.max(prev, 0.66));
     };
 
-    if (instant) {
-      window.requestAnimationFrame(restoreScroll);
-    } else {
+    // Double rAF guarantees body.style.overflow unlock commits before jumping scroll to Map Hold
+    window.requestAnimationFrame(() => window.requestAnimationFrame(restoreScroll));
+    if (!instant) {
       transitionTimerRef.current = window.setTimeout(() => {
         dispatch({ type: 'FINISH_RETURN_TO_MAP', token: nextToken });
-        window.requestAnimationFrame(restoreScroll);
       }, RETURN_MS);
     }
   }, [location.pathname, location.search, navigate, reducedMotion]);
@@ -338,7 +360,7 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
   useEffect(() => {
     const match = WORLD_BY_HASH[location.hash];
     if (match) {
-      if (lastAppliedHashRef.current !== location.hash) {
+      if (lastAppliedHashRef.current !== location.hash && window.location.hash === location.hash) {
         lastAppliedHashRef.current = location.hash;
         handleEnterWorld(match.worldId, { section: match.section, instant: true });
       }

@@ -59,9 +59,12 @@ const OceanExperienceLayer = ({
   const exploreExp = data?.oceanExploration || {};
   const conservationExp = data?.conservationComparison || {};
 
-  // Pause Lenis cleanly while an interactive exploration mode holds master scroll
+  // Pause Lenis cleanly & hide Global Mobile Nav Dock while an interactive exploration mode is open
   useEffect(() => {
     if (!isOpen) return undefined;
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.dataset.oceanPanelOpen = 'true';
+    }
     const lenis = getLenis();
     if (lenis && typeof lenis.stop === 'function') {
       lenis.stop();
@@ -88,6 +91,9 @@ const OceanExperienceLayer = ({
 
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      if (typeof document !== 'undefined' && document.documentElement) {
+        delete document.documentElement.dataset.oceanPanelOpen;
+      }
       window.cancelAnimationFrame(focusTimer);
       window.removeEventListener('keydown', onKeyDown);
       if (lenis && typeof lenis.start === 'function') {

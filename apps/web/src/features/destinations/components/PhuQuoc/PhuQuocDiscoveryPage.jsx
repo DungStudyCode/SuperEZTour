@@ -14,11 +14,21 @@ const loadIslandPostcards = () => import('./SignatureIslandPostcards');
 const loadTropicalClimate = () =>
   Promise.all([
     import('../ClimateExplorer/SignatureClimateExplorer'),
+    import('./mobile/PhuQuocMobileClimateExplorer'),
     import('../../data/climate/phu-quoc.climate'),
-  ]).then(([explorerMod, dataMod]) => {
+  ]).then(([explorerMod, mobileMod, dataMod]) => {
     const SharedExplorer = explorerMod.default;
+    const MobileExplorer = mobileMod.default;
     const climateData = dataMod.PHU_QUOC_CLIMATE_DATA;
-    const BoundPhuQuocClimate = () => <SharedExplorer climateData={climateData} />;
+    const BoundPhuQuocClimate = () => {
+      const isMobile =
+        typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
+      return isMobile ? (
+        <MobileExplorer climateData={climateData} />
+      ) : (
+        <SharedExplorer climateData={climateData} />
+      );
+    };
     return { default: BoundPhuQuocClimate };
   });
 const loadIntoTheBlue = () => import('./PhuQuocIntoTheBlueScene');
@@ -101,7 +111,7 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
 
       {/* SC01 — PA5 The Living Island */}
       <SectionErrorBoundary sectionName="Phu Quoc Living Island">
-        <div id="hero" data-scene-controller="hero" data-scene-lifecycle="ACTIVE">
+        <div id="hero" data-pq-chapter="hero" data-scene-controller="hero" data-scene-lifecycle="ACTIVE">
           <PhuQuocLivingIslandScene
             destination={destination}
             onOpenConsultModal={onOpenConsultModal}
@@ -124,7 +134,9 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         sceneOrder={PHU_QUOC_SCENE_ORDER}
         onMount={handleSceneMounted}
       >
-        <SignatureIslandPostcards destination={destination} />
+        <div data-pq-chapter="pearl-island">
+          <SignatureIslandPostcards destination={destination} />
+        </div>
       </ViewportSceneController>
 
       {/* SC03 — Your Perfect Season · Signature Tropical Climate */}
@@ -142,7 +154,9 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         sceneOrder={PHU_QUOC_SCENE_ORDER}
         onMount={handleSceneMounted}
       >
-        <PhuQuocTropicalClimate />
+        <div data-pq-chapter="season">
+          <PhuQuocTropicalClimate />
+        </div>
       </ViewportSceneController>
 
       {/* SC04 — Into the Blue · The Living Ocean 2.0 */}
@@ -160,10 +174,12 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         sceneOrder={PHU_QUOC_SCENE_ORDER}
         onMount={handleSceneMounted}
       >
-        <PhuQuocIntoTheBlueScene
-          destination={destination}
-          onOpenConsultModal={onOpenConsultModal}
-        />
+        <div data-pq-chapter="into-the-blue">
+          <PhuQuocIntoTheBlueScene
+            destination={destination}
+            onOpenConsultModal={onOpenConsultModal}
+          />
+        </div>
       </ViewportSceneController>
 
       {/* Zero-height compatibility anchors for direct deep-links (mounts SC05 immediately!) */}
@@ -190,9 +206,11 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         sceneOrder={PHU_QUOC_SCENE_ORDER}
         onMount={handleSceneMounted}
       >
-        <PhuQuocIslandUniverseScene
-          onOpenConsultModal={onOpenConsultModal}
-        />
+        <div data-pq-chapter="island-wonders">
+          <PhuQuocIslandUniverseScene
+            onOpenConsultModal={onOpenConsultModal}
+          />
+        </div>
       </ViewportSceneController>
 
       {/* Commerce Gateway — Your Island, Your Journey */}
@@ -209,7 +227,9 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         sceneOrder={PHU_QUOC_SCENE_ORDER}
         onMount={handleSceneMounted}
       >
-        <PhuQuocCommerceGateway />
+        <div data-pq-chapter="commerce-gateway">
+          <PhuQuocCommerceGateway />
+        </div>
       </ViewportSceneController>
 
       {/* SC07 — Shared Signature Brand Ending */}
@@ -226,7 +246,9 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         sceneOrder={PHU_QUOC_SCENE_ORDER}
         onMount={handleSceneMounted}
       >
-        <SharedSignatureBrandEnding id="final-cta" />
+        <div data-pq-chapter="final-cta">
+          <SharedSignatureBrandEnding id="final-cta" />
+        </div>
       </ViewportSceneController>
 
       {/* WEB-PQ-MOBILE-V2 — Unified Single Bottom Navigation Dock (<= 767px ONLY) */}

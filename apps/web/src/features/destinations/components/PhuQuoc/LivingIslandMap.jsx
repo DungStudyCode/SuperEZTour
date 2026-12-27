@@ -119,7 +119,23 @@ const LivingIslandMap = ({
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [spotlightIdx, setSpotlightIdx] = useState(0);
+  const [regionSheetOpen, setRegionSheetOpen] = useState(false);
   const dragRef = useRef({ active: false, startX: 0, startY: 0, origX: 0, origY: 0 });
+
+  // Sync map sheet open state to <html> so Global Mobile Nav Dock hides cleanly behind sheets
+  useEffect(() => {
+    if (typeof document === 'undefined' || !document.documentElement) return undefined;
+    const isMobile =
+      typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
+    if (isMobile && (previewWorldId || regionSheetOpen)) {
+      document.documentElement.dataset.pqMapSheetOpen = 'true';
+    } else {
+      delete document.documentElement.dataset.pqMapSheetOpen;
+    }
+    return () => {
+      delete document.documentElement.dataset.pqMapSheetOpen;
+    };
+  }, [previewWorldId, regionSheetOpen]);
 
   useEffect(() => {
     revealRef.current = revealProgress;
@@ -278,6 +294,14 @@ const LivingIslandMap = ({
 
   const handleTargetHover = useCallback(
     (id) => {
+      // WEB-PQ-MOBILE-V2.2: Never auto-open preview from hover/synthetic touch events on mobile!
+      if (
+        typeof window !== 'undefined' &&
+        (window.matchMedia('(max-width: 767px)').matches ||
+          window.matchMedia('(hover: none)').matches)
+      ) {
+        return;
+      }
       onMarkInteracted?.();
       onPreviewWorld?.(id);
     },
@@ -767,7 +791,27 @@ const LivingIslandMap = ({
                             {copy.name}
                           </text>
                         </>
-                      ) : null}
+                      ) : (
+                        <g className="pq-map-island-callout">
+                          <line
+                            x1={anchor.x}
+                            y1={anchor.y}
+                            x2={anchor.x + (ch.id === 'hon-thom' ? -22 : 22)}
+                            y2={anchor.y + (ch.id === 'hon-thom' ? -6 : 6)}
+                            stroke="#e7ad68"
+                            strokeWidth="0.9"
+                            strokeOpacity="0.88"
+                          />
+                          <text
+                            x={anchor.x + (ch.id === 'hon-thom' ? -25 : 25)}
+                            y={anchor.y + (ch.id === 'hon-thom' ? -3 : 9)}
+                            textAnchor={ch.id === 'hon-thom' ? 'end' : 'start'}
+                            className="pq-map-label pq-map-label--island"
+                          >
+                            {ch.code} {copy.name}
+                          </text>
+                        </g>
+                      )}
                     </g>
                   );
                 })}
@@ -868,8 +912,20 @@ const LivingIslandMap = ({
         </aside>
       </div>
 
-      {/* Zero-Clip Bottom Destination Navigator (all 8 destinations visible at once on desktop!) */}
+      {/* Zero-Clip Bottom Destination Navigator (desktop pills + mobile 6-region sheet trigger!) */}
       <nav className="pq-map-dock" style={{ opacity: mapChromeOpacity }} aria-label={ui.title}>
+        <button
+          type="button"
+          className="pq-map-grid-trigger"
+          onClick={() => {
+            onMarkInteracted?.();
+            setRegionSheetOpen(true);
+          }}
+          aria-expanded={regionSheetOpen}
+        >
+          <Compass size={15} aria-hidden="true" />
+          <span>{locale === 'ko' ? `6개 권역 전체 보기 (${visitedIds.length}/${chapters.length || 6})` : `Xem tất cả 6 khu vực (${visitedIds.length}/${chapters.length || 6})`}</span>
+        </button>
         <div className="pq-map-dock-row">
           {chapters.map((ch, idx) => {
             const copy = ch.copy[locale] || ch.copy.ko;
@@ -909,6 +965,56 @@ const LivingIslandMap = ({
       >
         {PHU_QUOC_MAP_ATTRIBUTION[locale] || PHU_QUOC_MAP_ATTRIBUTION.ko}
       </a>
+
+      {/* Mobile 2x3 Visual Grid Sheet showing ALL 6 regions cleanly without crowding */}
+      {regionSheetOpen ? (
+        <div
+          className="pq-region-sheet-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={ui.title}
+          onClick={() => setRegionSheetOpen(false)}
+        >
+          <div className="pq-region-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="pq-region-sheet-head">
+              <strong>{locale === 'ko' ? '푸꾸옥 6개 세계 선택' : 'Chọn 1 trong 6 khu vực Phú Quốc'}</strong>
+              <button
+                type="button"
+                className="pq-region-sheet-close"
+                onClick={() => setRegionSheetOpen(false)}
+                aria-label={ui.closePreview}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="pq-region-sheet-grid">
+              {chapters.map((ch) => {
+                const copy = ch.copy[locale] || ch.copy.ko;
+                const m = getPhuQuocMedia(ch.heroMediaId);
+                const visited = visitedIds.includes(ch.id);
+                return (
+                  <button
+                    key={`sheet-${ch.id}`}
+                    type="button"
+                    className={`pq-region-card${visited ? ' is-visited' : ''}`}
+                    onClick={() => {
+                      setRegionSheetOpen(false);
+                      onMarkInteracted?.();
+                      onEnterWorld?.(ch.id);
+                    }}
+                  >
+                    {m?.src ? <img src={m.src} alt={copy.name} loading="lazy" /> : null}
+                    <div className="pq-region-card-copy">
+                      <span>{ch.code}{visited ? ' · ✓' : ''}</span>
+                      <strong>{copy.name}</strong>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 };
