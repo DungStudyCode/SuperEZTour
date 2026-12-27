@@ -224,9 +224,18 @@ const DestinationPage = ({ slugProp, mode = 'discovery' }) => {
     const lenis = initSmoothScroll();
 
     const hasHash = Boolean(location.hash);
-    const savedY = navigationType === 'POP' ? readSavedRouteScrollPosition(currentKey, currentPath) : 0;
+    const isPqMobileManaged =
+      publishedKey === 'phu-quoc' &&
+      currentPath === '/destinations/phu-quoc' &&
+      window.matchMedia('(max-width: 767px)').matches;
+    const savedY =
+      !isPqMobileManaged && navigationType === 'POP'
+        ? readSavedRouteScrollPosition(currentKey, currentPath)
+        : 0;
 
-    if (!hasHash && navigationType === 'POP' && savedY > 40) {
+    if (isPqMobileManaged && navigationType === 'POP') {
+      // PhuQuocDiscoveryPage owns deterministic section-anchored POP restoration on mobile <= 767px.
+    } else if (!hasHash && navigationType === 'POP' && savedY > 40) {
       // Reveal lazy sections so scroll height matches the previous visit before restoring
       if (savedY > window.innerHeight * 0.7) {
         window.dispatchEvent(new Event('superez:reveal-destination-sections'));
@@ -247,7 +256,7 @@ const DestinationPage = ({ slugProp, mode = 'discovery' }) => {
       applyRestoredScroll();
       restoreTimersRef.current.push(window.setTimeout(applyRestoredScroll, 180));
       restoreTimersRef.current.push(window.setTimeout(applyRestoredScroll, 520));
-    } else if (!hasHash) {
+    } else if (!hasHash && !isPqMobileManaged) {
       window.scrollTo(0, 0);
       if (lenis && typeof lenis.scrollTo === 'function') {
         lenis.scrollTo(0, { immediate: true, force: true });
@@ -284,7 +293,7 @@ const DestinationPage = ({ slugProp, mode = 'discovery' }) => {
         cleanupOrphanedScrollTriggers();
       });
     };
-  }, [routeInstanceKey, location.key, location.pathname, location.hash, navigationType, pendingHashRedirect]);
+  }, [routeInstanceKey, location.key, location.pathname, location.hash, navigationType, pendingHashRedirect, publishedKey]);
 
   // 2. LANGUAGE & SEO METADATA LIFECYCLE
   useEffect(() => {
