@@ -9,8 +9,10 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Camera,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Compass,
   MoveVertical,
   Sun,
@@ -117,6 +119,7 @@ const ThreeIslandsWorld = ({
   const [showIntro, setShowIntro] = useState(true);
   const [mongTayIdx, setMongTayIdx] = useState(0);
   const [gamGhiIdx, setGamGhiIdx] = useState(0);
+  const [gamGhiSheetOpen, setGamGhiSheetOpen] = useState(false);
   const [waterPct, setWaterPct] = useState(50);
   const [mayRutIdx, setMayRutIdx] = useState(0);
   const [activityIdx, setActivityIdx] = useState(0);
@@ -300,11 +303,14 @@ const ThreeIslandsWorld = ({
         const ap = clamp01(p / 0.84);
         ch04PRef.current = ap;
         if (!waterDragRef.current) {
-          let wy = 78;
-          if (ap < 0.25) wy = 78 - (ap / 0.25) * 10;
-          else if (ap < 0.45) wy = 68 - ((ap - 0.25) / 0.20) * 24;
-          else if (ap < 0.75) wy = 44 - ((ap - 0.45) / 0.30) * 30;
-          else wy = 14;
+          const isMob = typeof window !== 'undefined' && window.innerWidth <= 767;
+          const minY = isMob ? 26 : 14;
+          const maxY = isMob ? 72 : 78;
+          let wy = maxY;
+          if (ap < 0.25) wy = maxY - (ap / 0.25) * (maxY - (maxY - (maxY - minY) * 0.16));
+          else if (ap < 0.45) wy = (maxY - (maxY - minY) * 0.16) - ((ap - 0.25) / 0.20) * ((maxY - minY) * 0.37);
+          else if (ap < 0.75) wy = (maxY - (maxY - minY) * 0.53) - ((ap - 0.45) / 0.30) * ((maxY - minY) * 0.47);
+          else wy = minY;
           el.style.setProperty('--ti-water-y', `${wy.toFixed(1)}%`);
           setWaterPct(Math.round(wy));
         }
@@ -380,7 +386,10 @@ const ThreeIslandsWorld = ({
 
   // Draggable CH04 Waterline Divider
   const updateWaterDivider = useCallback((clientY, rect) => {
-    const pct = Math.max(8, Math.min(84, ((clientY - rect.top) / Math.max(1, rect.height)) * 100));
+    const isMob = typeof window !== 'undefined' && window.innerWidth <= 767;
+    const minY = isMob ? 26 : 8;
+    const maxY = isMob ? 72 : 84;
+    const pct = Math.max(minY, Math.min(maxY, ((clientY - rect.top) / Math.max(1, rect.height)) * 100));
     setWaterPct(Math.round(pct));
     trackRefs.current['gam-ghi']?.style.setProperty('--ti-water-y', `${pct.toFixed(1)}%`);
   }, []);
@@ -641,7 +650,10 @@ const ThreeIslandsWorld = ({
 
           {/* ═══ CH04 — HÒN GẦM GHÌ · EXPERIENCE B: ABOVE & BELOW THE WATER ═══ */}
           <div ref={registerTrack('gam-ghi')} className="ti-track ti-track-ch04" data-ti-chapter="gam-ghi">
-            <section className="ti-sticky ti-ch04">
+            <section
+              className="ti-sticky ti-ch04"
+              onClick={gamGhiSheetOpen ? () => setGamGhiSheetOpen(false) : undefined}
+            >
               <div className="ti-split-above">
                 <img src={getPhuQuocMediaSrc('ti-gamghi-above')} alt={copy.ch04.aboveLabel} />
               </div>
@@ -698,7 +710,10 @@ const ThreeIslandsWorld = ({
                 <p>{copy.ch04.tagline}</p>
               </div>
 
-              <div className="ti-ch04-dock">
+              <div
+                className={`ti-ch04-dock${gamGhiSheetOpen ? ' is-sheet-open' : ''}`}
+                onClick={(e) => e.stopPropagation()}
+              >
                 <div className="ti-ch04-tabs" role="tablist">
                   {GAM_GHI_DISCOVERY.map((item, idx) => (
                     <button
@@ -713,9 +728,25 @@ const ThreeIslandsWorld = ({
                     </button>
                   ))}
                 </div>
+                <div className="ti-ch04-sheet-bar">
+                  <h3 className="ti-ch04-sheet-title">{activeGamGhi[locale].title}</h3>
+                  <button
+                    type="button"
+                    className="ti-ch04-sheet-toggle"
+                    aria-expanded={gamGhiSheetOpen}
+                    onClick={() => setGamGhiSheetOpen((v) => !v)}
+                  >
+                    <span>
+                      {gamGhiSheetOpen
+                        ? locale === 'ko' ? '접기' : 'Thu gọn'
+                        : locale === 'ko' ? '상세 안내' : 'Xem lưu ý'}
+                    </span>
+                    {gamGhiSheetOpen ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
+                  </button>
+                </div>
                 <div className="ti-ch04-topic-row">
                   <div>
-                    <h3>{activeGamGhi[locale].title}</h3>
+                    <h3 className="ti-ch04-desktop-title">{activeGamGhi[locale].title}</h3>
                     <p>{activeGamGhi[locale].desc}</p>
                   </div>
                   <div className="ti-meta-row" style={{ marginTop: 0 }}>

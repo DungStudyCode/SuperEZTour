@@ -457,6 +457,8 @@
   backdrop-filter: blur(10px);
 }
 .ti-ch04-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+/* Desktop hides mobile-only collapsible bottom-sheet bar */
+.ti-ch04-sheet-bar { display: none; }
 .ti-pill {
   padding: 5px 12px;
   border-radius: 999px;
@@ -698,6 +700,153 @@
   .ti-dish-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ti-mosaic { grid-template-columns: 1fr; grid-auto-rows: 200px; }
   .ti-mosaic-item.is-hero, .ti-mosaic-item.is-wide { grid-column: span 1; }
+}
+
+/* Option 1 (Mobile <= 767px): Full-bleed Hòn Gầm Ghì + Compact Collapsible Bottom Sheet */
+@media (max-width: 767px) {
+  .ti-ch04 {
+    height: calc(100svh - 54px);
+    min-height: calc(100svh - 54px);
+  }
+
+  .ti-ch04-head {
+    top: 0;
+    left: 0;
+    right: 0;
+    max-width: none;
+    padding: 16px 16px 26px;
+    background: linear-gradient(180deg, rgba(4, 24, 38, 0.78) 0%, rgba(4, 24, 38, 0.36) 64%, rgba(4, 24, 38, 0) 100%);
+  }
+
+  .ti-ch04-head h2 {
+    font-size: 26px;
+    line-height: 1.12;
+  }
+
+  .ti-ch04-head p {
+    font-size: 12px;
+    line-height: 1.38;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .ti-ch04-tag {
+    display: none;
+  }
+
+  .ti-waterline-handle {
+    padding: 5px 11px;
+    font-size: 10.5px;
+    white-space: nowrap;
+    max-width: calc(100vw - 28px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ti-ch04-dock {
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: rgba(4, 24, 38, 0.92);
+    border: 1px solid rgba(69, 202, 224, 0.42);
+    box-shadow: 0 14px 34px rgba(2, 10, 20, 0.48);
+    transition: max-height 260ms ease;
+  }
+
+  .ti-ch04-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+    margin-bottom: 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ti-ch04-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ti-ch04-tabs .ti-pill {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 11.5px;
+    padding: 5px 11px;
+  }
+
+  .ti-ch04-sheet-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .ti-ch04-sheet-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.25;
+    color: #fffaf0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .ti-ch04-sheet-toggle {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(157, 243, 248, 0.5);
+    background: rgba(0, 184, 173, 0.22);
+    color: #c6fbff;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .ti-ch04-desktop-title {
+    display: none;
+  }
+
+  .ti-ch04-topic-row {
+    display: none;
+  }
+
+  .ti-ch04-dock.is-sheet-open {
+    max-height: 58svh;
+    overflow-y: auto;
+  }
+
+  .ti-ch04-dock.is-sheet-open .ti-ch04-topic-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(248, 243, 232, 0.14);
+  }
+
+  .ti-ch04-dock.is-sheet-open .ti-ch04-topic-row p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.46;
+    color: rgba(248, 243, 232, 0.9);
+  }
+
+  .ti-ch04-dock.is-sheet-open .ti-meta-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
 }
 
 /* Reduced Motion */
