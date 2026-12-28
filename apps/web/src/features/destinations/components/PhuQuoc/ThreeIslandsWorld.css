@@ -705,8 +705,8 @@
 /* Option 1 (Mobile <= 767px): Full-bleed Hòn Gầm Ghì + Compact Collapsible Bottom Sheet */
 @media (max-width: 767px) {
   .ti-ch04 {
-    height: calc(100svh - 54px);
-    min-height: calc(100svh - 54px);
+    height: 100svh;
+    min-height: 100svh;
   }
 
   .ti-ch04-head {
@@ -714,8 +714,8 @@
     left: 0;
     right: 0;
     max-width: none;
-    padding: 16px 16px 26px;
-    background: linear-gradient(180deg, rgba(4, 24, 38, 0.78) 0%, rgba(4, 24, 38, 0.36) 64%, rgba(4, 24, 38, 0) 100%);
+    padding: 66px 16px 28px;
+    background: linear-gradient(180deg, rgba(4, 24, 38, 0.8) 0%, rgba(4, 24, 38, 0.38) 68%, rgba(4, 24, 38, 0) 100%);
   }
 
   .ti-ch04-head h2 {

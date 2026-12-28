@@ -102,6 +102,7 @@ const ThreeIslandsWorld = ({
   const { reducedMotion, maxDpr, particleDensity } = useRenderingTier();
 
   const scrollerRef = useRef(null);
+  const gamGhiTabsRef = useRef(null);
   const trackRefs = useRef({});
   const panelRefs = useRef([]);
   const canoeWakeRef = useRef(null);
@@ -304,7 +305,7 @@ const ThreeIslandsWorld = ({
         ch04PRef.current = ap;
         if (!waterDragRef.current) {
           const isMob = typeof window !== 'undefined' && window.innerWidth <= 767;
-          const minY = isMob ? 26 : 14;
+          const minY = isMob ? 30 : 14;
           const maxY = isMob ? 72 : 78;
           let wy = maxY;
           if (ap < 0.25) wy = maxY - (ap / 0.25) * (maxY - (maxY - (maxY - minY) * 0.16));
@@ -387,12 +388,23 @@ const ThreeIslandsWorld = ({
   // Draggable CH04 Waterline Divider
   const updateWaterDivider = useCallback((clientY, rect) => {
     const isMob = typeof window !== 'undefined' && window.innerWidth <= 767;
-    const minY = isMob ? 26 : 8;
+    const minY = isMob ? 30 : 8;
     const maxY = isMob ? 72 : 84;
     const pct = Math.max(minY, Math.min(maxY, ((clientY - rect.top) / Math.max(1, rect.height)) * 100));
     setWaterPct(Math.round(pct));
     trackRefs.current['gam-ghi']?.style.setProperty('--ti-water-y', `${pct.toFixed(1)}%`);
   }, []);
+
+  // Keep active Hòn Gầm Ghì pill centered inside horizontal mobile tab strip
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.innerWidth > 767) return;
+    const row = gamGhiTabsRef.current;
+    const activeBtn = row?.querySelector('.ti-pill.is-active');
+    if (row && activeBtn && typeof row.scrollTo === 'function') {
+      const targetLeft = activeBtn.offsetLeft - (row.clientWidth - activeBtn.offsetWidth) / 2;
+      row.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+    }
+  }, [gamGhiIdx]);
 
   const handlePanelHover = (idx) => {
     manualHoverRef.current = idx;
@@ -714,7 +726,7 @@ const ThreeIslandsWorld = ({
                 className={`ti-ch04-dock${gamGhiSheetOpen ? ' is-sheet-open' : ''}`}
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="ti-ch04-tabs" role="tablist">
+                <div ref={gamGhiTabsRef} className="ti-ch04-tabs" role="tablist">
                   {GAM_GHI_DISCOVERY.map((item, idx) => (
                     <button
                       key={item.id}
