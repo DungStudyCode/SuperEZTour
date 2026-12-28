@@ -931,6 +931,15 @@
     height: 36px;
   }
 
+  /* PQ08-03: Keep onboarding hint strictly between zoom row (bottom=-6px) and 01 Bắc đảo */
+  .pq-onboarding-pill {
+    top: 6px;
+    bottom: auto;
+    padding: 5px 11px;
+    font-size: 10.5px;
+    z-index: 10;
+  }
+
   .pq-map-html-pin {
     position: absolute;
     pointer-events: auto;
