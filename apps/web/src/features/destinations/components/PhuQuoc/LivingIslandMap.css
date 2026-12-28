@@ -1150,6 +1150,55 @@
     border-radius: 18px;
   }
 
+  /* Ensure 44x44px close hit target and zero collision with visited badge on mobile */
+  .pq-map-preview-close {
+    top: 4px;
+    right: 4px;
+    width: 44px;
+    height: 44px;
+    z-index: 12;
+    border: 0;
+    background: transparent;
+    padding: 0;
+  }
+
+  .pq-map-preview-close::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    border: 1px solid rgba(245, 239, 225, 0.45);
+    background: rgba(6, 22, 36, 0.9);
+  }
+
+  .pq-map-preview-close svg {
+    position: relative;
+    z-index: 1;
+  }
+
+  .pq-map-preview-body {
+    padding: 12px 14px 12px 12px;
+  }
+
+  .pq-map-preview-head {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+    padding-right: 42px;
+  }
+
+  .pq-map-preview-head h3 {
+    font-size: 19px;
+    line-height: 1.15;
+  }
+
+  .pq-map-preview-visited {
+    font-size: 10.5px;
+    padding: 2px 7px;
+    white-space: nowrap;
+  }
+
   .pq-map-preview-media {
     aspect-ratio: auto;
     height: 100%;

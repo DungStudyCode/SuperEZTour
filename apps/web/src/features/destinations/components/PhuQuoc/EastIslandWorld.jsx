@@ -186,7 +186,6 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
   const ch02ProgressRef = useRef(0.2);
   const ch03ProgressRef = useRef(0.2);
   const ch07ProgressRef = useRef(0.5);
-  const manualPepperRef = useRef(false);
 
   const [activeChapter, setActiveChapter] = useState('first-light');
   const [activeHotspotId, setActiveHotspotId] = useState(null);
@@ -347,14 +346,20 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
         }
       });
 
-      // CH04 — Macro to Landscape Zoom (hold final view p=0.85..1.00)
+      // CH04 — Macro to Landscape Zoom + Scroll-Driven 4 Pepper Varieties (scroll AND tap both work!)
       bind('pepper-garden', (p, el) => {
-        const ap = clamp01(p / 0.85);
+        const ap = clamp01(p / 0.88);
         const zoom = 1.44 - clamp01(ap / 0.7) * 0.44;
-        const macroO = manualPepperRef.current ? 1 : clamp01(1 - (ap - 0.16) / 0.36);
+        const vIdx = Math.min(
+          PEPPER_VARIETIES.length - 1,
+          Math.floor(ap * PEPPER_VARIETIES.length)
+        );
+        const nextId = PEPPER_VARIETIES[vIdx].id;
         el.style.setProperty('--ei-c4-zoom', zoom.toFixed(3));
-        el.style.setProperty('--ei-c4-macro-o', macroO.toFixed(3));
-        el.style.setProperty('--ei-c4-macro-s', (1 + (1 - macroO) * 0.08).toFixed(3));
+        el.style.setProperty('--ei-c4-macro-o', '1');
+        el.style.setProperty('--ei-c4-macro-s', '1.02');
+        el.style.setProperty('--ei-c4-fill', ap.toFixed(4));
+        setPepperId((prev) => (prev === nextId ? prev : nextId));
       });
 
       // CH05 — Scrolling Photo Journal (sequential focus + hold final entry p=0.85..1.00)
@@ -444,10 +449,21 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
   };
 
   const handleSelectPepper = (id) => {
-    manualPepperRef.current = true;
+    const idx = PEPPER_VARIETIES.findIndex((pv) => pv.id === id);
+    if (idx < 0) return;
     setPepperId(id);
+    const ratio = ((idx + 0.5) / PEPPER_VARIETIES.length) * 0.88;
+    const scroller = scrollerRef.current;
     const el = trackRefs.current['pepper-garden'];
-    if (el) el.style.setProperty('--ei-c4-macro-o', '1');
+    if (scroller && el) {
+      const sTop = scroller.getBoundingClientRect().top;
+      const trackStart = el.getBoundingClientRect().top - sTop + scroller.scrollTop;
+      const maxOffset = Math.max(0, el.offsetHeight - scroller.clientHeight);
+      const top = Math.max(0, Math.round(trackStart + maxOffset * clamp01(ratio)));
+      scroller.scrollTo({ top, behavior: 'auto' });
+      el.style.setProperty('--ei-c4-macro-o', '1');
+      el.style.setProperty('--ei-c4-fill', ((idx + 0.5) / PEPPER_VARIETIES.length).toFixed(4));
+    }
   };
 
   const handleCycleHotspot = (dir) => {
@@ -872,6 +888,10 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
                       <span>{pv[locale].name}</span>
                     </button>
                   ))}
+                </div>
+
+                <div className="ei-pepper-progress" aria-hidden="true">
+                  <span className="ei-pepper-progress-fill" />
                 </div>
 
                 <div className="ei-pepper-detail" aria-live="polite">

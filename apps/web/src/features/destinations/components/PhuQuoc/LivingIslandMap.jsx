@@ -663,7 +663,11 @@ const LivingIslandMap = ({
         </aside>
 
         {/* CENTER STAGE: Large Majestic Living Island Map (Real Wikimedia CC BY-SA 4.0) */}
-        <div ref={stageRef} className="pq-map-center-stage">
+        <div
+          ref={stageRef}
+          className="pq-map-center-stage"
+          onClick={isMobileMap && previewWorldId ? () => onClearPreview?.() : undefined}
+        >
           <div className="pq-map-camera" style={cameraStyle}>
             <svg
               ref={svgRef}
@@ -1040,10 +1044,14 @@ const LivingIslandMap = ({
               <button
                 type="button"
                 className="pq-map-preview-close"
-                onClick={onClearPreview}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onClearPreview?.();
+                }}
                 aria-label={ui.closePreview}
               >
-                <X size={14} />
+                <X size={15} />
               </button>
               <div className="pq-map-preview-media">
                 {previewImgProps ? (

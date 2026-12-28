@@ -105,7 +105,8 @@ export function islandUniverseReducer(state, action) {
     }
 
     case 'CLEAR_PREVIEW': {
-      if (state.phase !== UNIVERSE_PHASES.DESTINATION_PREVIEW) return state;
+      if (isWorldLockedOpen(state.phase)) return state;
+      if (!state.previewWorldId && state.phase !== UNIVERSE_PHASES.DESTINATION_PREVIEW) return state;
       return {
         ...state,
         previewWorldId: null,
