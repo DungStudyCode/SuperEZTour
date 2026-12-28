@@ -1266,8 +1266,154 @@
   }
 }
 
+/* Desktop hides mobile-only culinary scroll progress indicator */
+.ni-dish-progress {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  /* Keep CH08 culinary pinned on mobile so scrolling DOWN glides through ALL 7 dishes cleanly (01 -> 07)! */
+  .ni-track[data-ni-chapter="culinary"] {
+    height: 460svh !important;
+  }
+
+  .ni-track[data-ni-chapter="culinary"] > .ni-culinary-stage {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: calc(100svh - 54px);
+    min-height: 460px;
+    overflow: clip;
+  }
+
+  .ni-track[data-ni-chapter="culinary"] .ni-culinary-inner {
+    width: 100%;
+    padding: 16px 0 22px;
+    overflow-y: visible;
+  }
+
+  .ni-track[data-ni-chapter="culinary"] .ni-culinary-inner.is-dish-focused {
+    max-height: 100%;
+    padding: 14px 16px 84px;
+    overflow-y: auto;
+  }
+
+  .ni-track[data-ni-chapter="culinary"] .ni-culinary-inner > .ni-eyebrow,
+  .ni-track[data-ni-chapter="culinary"] .ni-culinary-inner > h2,
+  .ni-track[data-ni-chapter="culinary"] .ni-culinary-inner > .ni-culinary-sub,
+  .ni-track[data-ni-chapter="culinary"] .ni-dish-progress {
+    margin-left: 18px;
+    margin-right: 18px;
+  }
+
+  .ni-track[data-ni-chapter="culinary"] .ni-culinary-sub {
+    margin-bottom: 14px;
+    font-size: 13.5px;
+    line-height: 1.48;
+  }
+
+  .ni-track[data-ni-chapter="culinary"] .ni-spotlight-viewport {
+    padding: 8px 0 12px;
+    overflow: hidden;
+  }
+
+  .ni-track[data-ni-chapter="culinary"] .ni-spotlight-strip {
+    padding: 0 18px;
+    gap: 14px;
+  }
+
+  .ni-track[data-ni-chapter="culinary"] .ni-spotlight-dish {
+    flex: 0 0 min(78vw, 310px);
+    opacity: 0.56;
+    transform: scale(0.95);
+    transition: transform 280ms ease, opacity 280ms ease, border-color 280ms ease;
+  }
+
+  .ni-track[data-ni-chapter="culinary"] .ni-spotlight-dish.is-center {
+    opacity: 1;
+    transform: scale(1);
+    border-color: #e7ad68;
+    background: rgba(231, 173, 104, 0.14);
+  }
+
+  .ni-dish-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-top: 10px;
+  }
+
+  .ni-dish-progress-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+  }
+
+  .ni-dish-counter {
+    color: #e7ad68;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ni-dish-hint {
+    color: rgba(245, 239, 225, 0.72);
+    font-size: 11.5px;
+  }
+
+  .ni-dish-track-bar {
+    position: relative;
+    width: 100%;
+    height: 2px;
+    border-radius: 999px;
+    background: rgba(245, 239, 225, 0.18);
+    overflow: hidden;
+  }
+
+  .ni-dish-track-fill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, #65c9c3 0%, #e7ad68 100%);
+    transform-origin: left center;
+    transform: scaleX(var(--ni-dish-p, 0));
+    will-change: transform;
+  }
+
+  .ni-dish-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .ni-dish-dot {
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid rgba(231, 173, 104, 0.48);
+    background: rgba(245, 239, 225, 0.14);
+    cursor: pointer;
+    transition: width 220ms ease, background-color 220ms ease, border-color 220ms ease;
+  }
+
+  .ni-dish-dot.is-active {
+    width: 24px;
+    border-color: #e7ad68;
+    background: #e7ad68;
+  }
+}
+
 /* Reduced Motion: calm, dignified editorial layout */
 .ni-world-stage.is-reduced .ni-track { height: auto; }
+.ni-world-stage.is-reduced .ni-track[data-ni-chapter="culinary"] { height: auto !important; }
+.ni-world-stage.is-reduced .ni-track[data-ni-chapter="culinary"] > .ni-culinary-stage { position: relative; height: auto; max-height: none; }
+.ni-world-stage.is-reduced .ni-dish-progress { display: none; }
 .ni-world-stage.is-reduced .ni-sticky-scene { position: relative; height: auto; min-height: 78svh; }
 .ni-world-stage.is-reduced .ni-spotlight-strip { flex-wrap: wrap; width: 100%; transform: none !important; }
 .ni-world-stage.is-reduced .ni-spotlight-dish { flex: 1 1 220px; opacity: 1; transform: none; }

@@ -582,14 +582,19 @@ const NorthernIslandWorld = ({
       // CH08 — Ẩm thực Bắc đảo: Pinned Horizontal Feast Table (7 dishes!)
       bindTrack('culinary', (p, el) => {
         culinaryPRef.current = p;
-        const trackP = clamp01((p - 0.08) / 0.84);
-        if (dishStripRef.current) {
-          const maxShift = dishStripRef.current.scrollWidth - dishStripRef.current.parentElement.clientWidth;
-          if (maxShift > 0) {
-            dishStripRef.current.style.transform = `translate3d(${(-maxShift * trackP).toFixed(1)}px, 0, 0)`;
-          }
+        const trackP = clamp01((p - 0.06) / 0.88);
+        el.style.setProperty('--ni-dish-p', trackP.toFixed(4));
+        if (dishStripRef.current && dishStripRef.current.parentElement) {
+          const maxShift = Math.max(
+            0,
+            dishStripRef.current.scrollWidth - dishStripRef.current.parentElement.clientWidth
+          );
+          dishStripRef.current.style.transform = `translate3d(${(-maxShift * trackP).toFixed(1)}px, 0, 0)`;
         }
-        const idx = Math.min(NORTHERN_ISLAND_DISHES.length - 1, Math.floor(trackP * NORTHERN_ISLAND_DISHES.length));
+        const idx = Math.min(
+          NORTHERN_ISLAND_DISHES.length - 1,
+          Math.floor(trackP * NORTHERN_ISLAND_DISHES.length)
+        );
         if (idx !== lastDiscrete.dishIdx) {
           lastDiscrete.dishIdx = idx;
           setActiveDishScrollIdx(idx);
@@ -1348,37 +1353,80 @@ const NorthernIslandWorld = ({
               <p className="ni-culinary-sub">{copy.culinary.lead}</p>
 
               {!focusedDish ? (
-                <div className="ni-spotlight-viewport">
-                <div ref={dishStripRef} className="ni-spotlight-strip">
-                  {NORTHERN_ISLAND_DISHES.map((d, idx) => {
-                    const dc = d[locale] || d.ko;
-                    const isCenter = idx === activeDishScrollIdx;
-                    const thumbSrc = d.mediaKey ? getPhuQuocMediaSrc(d.mediaKey) : null;
-                    return (
-                      <button
-                        key={d.id}
-                        type="button"
-                        className={`ni-spotlight-dish ${isCenter ? 'is-center' : ''}`}
-                        onClick={() => handleOpenDish(d.id)}
-                      >
-                        {thumbSrc ? (
-                          <div className="ni-dish-thumb">
-                            <img src={thumbSrc} alt={dc.name} loading="lazy" style={{ objectPosition: d.objectPosition || '50% 50%' }} />
-                          </div>
-                        ) : (
-                          <div className="ni-dish-thumb is-editorial">
-                            <Utensils size={18} aria-hidden="true" />
-                            <span>{String(idx + 1).padStart(2, '0')}</span>
-                          </div>
-                        )}
-                        <h3>{dc.name}</h3>
-                        <span className="ni-origin-tag">{dc.originLabel}</span>
-                        {isCenter ? <p>{dc.flavor}</p> : null}
-                      </button>
-                    );
-                  })}
-                </div>
-                </div>
+                <>
+                  <div className="ni-spotlight-viewport">
+                    <div ref={dishStripRef} className="ni-spotlight-strip">
+                      {NORTHERN_ISLAND_DISHES.map((d, idx) => {
+                        const dc = d[locale] || d.ko;
+                        const isCenter = idx === activeDishScrollIdx;
+                        const thumbSrc = d.mediaKey ? getPhuQuocMediaSrc(d.mediaKey) : null;
+                        return (
+                          <button
+                            key={d.id}
+                            type="button"
+                            className={`ni-spotlight-dish ${isCenter ? 'is-center' : ''}`}
+                            onClick={() => handleOpenDish(d.id)}
+                          >
+                            {thumbSrc ? (
+                              <div className="ni-dish-thumb">
+                                <img src={thumbSrc} alt={dc.name} loading="lazy" style={{ objectPosition: d.objectPosition || '50% 50%' }} />
+                              </div>
+                            ) : (
+                              <div className="ni-dish-thumb is-editorial">
+                                <Utensils size={18} aria-hidden="true" />
+                                <span>{String(idx + 1).padStart(2, '0')}</span>
+                              </div>
+                            )}
+                            <h3>{dc.name}</h3>
+                            <span className="ni-origin-tag">{dc.originLabel}</span>
+                            {isCenter ? <p>{dc.flavor}</p> : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="ni-dish-progress" aria-label={copy.culinary.title}>
+                    <div className="ni-dish-progress-row">
+                      <span className="ni-dish-counter">
+                        {String(activeDishScrollIdx + 1).padStart(2, '0')} / {String(NORTHERN_ISLAND_DISHES.length).padStart(2, '0')}
+                      </span>
+                      <span className="ni-dish-hint">
+                        {locale === 'ko' ? '아래로 스크롤하여 다음 요리 보기' : 'Cuộn xuống để xem từng món'}
+                      </span>
+                    </div>
+                    <div className="ni-dish-track-bar" aria-hidden="true">
+                      <span className="ni-dish-track-fill" />
+                    </div>
+                    <div className="ni-dish-dots" role="tablist" aria-label={copy.culinary.title}>
+                      {NORTHERN_ISLAND_DISHES.map((d, idx) => {
+                        const dc = d[locale] || d.ko;
+                        return (
+                          <button
+                            key={`dot-${d.id}`}
+                            type="button"
+                            role="tab"
+                            aria-selected={idx === activeDishScrollIdx}
+                            aria-label={dc.name}
+                            className={`ni-dish-dot ${idx === activeDishScrollIdx ? 'is-active' : ''}`}
+                            onClick={() => {
+                              const scroller = scrollRef.current;
+                              const el = trackRefs.current.culinary;
+                              if (!scroller || !el) return;
+                              const sTop = scroller.getBoundingClientRect().top;
+                              const start = el.getBoundingClientRect().top - sTop + scroller.scrollTop;
+                              const travel = Math.max(0, el.offsetHeight - scroller.clientHeight);
+                              const frac = 0.06 + (idx / Math.max(1, NORTHERN_ISLAND_DISHES.length - 1)) * 0.88;
+                              scroller.scrollTo({
+                                top: Math.round(start + travel * frac),
+                                behavior: reducedMotion ? 'auto' : 'smooth',
+                              });
+                            }}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
               ) : (
                 <div className="ni-dish-focus" aria-live="polite">
                   <div className="ni-dish-focus-bar">
