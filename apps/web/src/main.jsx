@@ -3,6 +3,7 @@ import { registerStaleChunkRecovery } from './core/performance/lazyWithRetry.js'
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
+import { marketplaceEnabled, marketplacePath } from './pages/Marketplace/paths';
 import './styles/global.css';
 
 // Recover cleanly (at most once per 30s) if a stale hashed JS/CSS chunk 404s after a new release.
@@ -18,6 +19,10 @@ loadCurrency();
   try {
     if (path === '/') {
       import('./pages/Home/HomeRoute');
+    } else if (marketplaceEnabled && path === marketplacePath) {
+      import('./pages/Marketplace/Marketplace').catch(() => {});
+    } else if (marketplaceEnabled && path.startsWith(marketplacePath + '/products/')) {
+      import('./pages/Marketplace/ProductDetail').catch(() => {});
     } else if (/^\/destinations\/(da-nang|danang|vietnam-danang)\/itinerary$/i.test(path)) {
       import('./features/destinations/DestinationPage');
       import('./features/destinations/components/DaNang/DaNangItineraryPage');

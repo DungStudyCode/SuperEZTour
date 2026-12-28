@@ -5,7 +5,7 @@ GRANT SELECT (id, employee_id, token_digest, restricted, credential_generation, 
   ON superez_admin.employee_sessions TO superez_admin_leads;
 GRANT SELECT (id, public_reference, status, destination_id, assignee_id, record_version, received_at, updated_at,
   closed_at, closure_reason, departure_date, duration_days, adults, children, locale, itinerary_id,
-  closure_previous_status, preferences)
+  closure_previous_status, preferences, source, entry_route)
   ON superez_leads.leads TO superez_admin_leads;
 GRANT UPDATE (assignee_id, status, closure_reason, closure_previous_status, closed_at, closed_by,
   closure_explanation, updated_at, record_version)

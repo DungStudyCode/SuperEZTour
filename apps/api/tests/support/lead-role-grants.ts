@@ -14,7 +14,7 @@ export async function grantManagedLeadRuntime(owner:Pool,name:string) {
     GRANT SELECT (id,employee_id,token_digest,restricted,credential_generation,revoked_at,idle_until,absolute_until)
       ON superez_admin.employee_sessions TO ${name};
     GRANT SELECT (id,public_reference,status,destination_id,assignee_id,record_version,received_at,updated_at,closed_at,
-      closure_reason,departure_date,duration_days,adults,children,locale,itinerary_id,closure_previous_status,preferences)
+      closure_reason,departure_date,duration_days,adults,children,locale,itinerary_id,closure_previous_status,preferences,source,entry_route)
       ON superez_leads.leads TO ${name};
     GRANT UPDATE (assignee_id,status,closure_reason,closure_previous_status,closed_at,closed_by,closure_explanation,updated_at,record_version)
       ON superez_leads.leads TO ${name};

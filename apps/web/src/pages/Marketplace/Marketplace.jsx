@@ -1,6 +1,5 @@
-import {tierKeys} from '@superez/contracts/marketplace';
+import { marketCategories as categories, marketCategory, pricedCategory, tierKeys } from '@superez/contracts/marketplace';
 import {moneyText,displayCurrency} from '../../features/commerce/displayCurrency.js';
-import { marketCategory, pricedCategory } from '@superez/contracts/marketplace';
 import { useEffect, useRef } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
@@ -94,13 +93,11 @@ export default function Marketplace() {
 
   const query = listingQuery(params, locale);
   if(query.unit)query.displayCurrency=displayCurrency(locale);
-  const categoryRequest = useCatalog(catalogPaths.categories);
   const listing = useCatalog(catalogPaths.marketplace({ ...query, privateTourPlacement: 'marketplace' }));
   const retryListing = listing.retry;
   useEffect(() => {
     if (currencyRevision > 0 && query.unit) retryListing();
   }, [currencyRevision, query.unit, retryListing]);
-  const categories = categoryRequest.data?.items ?? [];
   const category = categories.find(item => item.id === query.category);
   const previewAccommodation = useProtectedAccommodationPreviewCard({ destination: query.destination || undefined });
   const rawVisible = listing.data?.items ?? [];
@@ -127,7 +124,7 @@ export default function Marketplace() {
   const showFeatured = Object.keys(query).every(key => ['page','limit'].includes(key)) && page === 1;
   const featured = useCatalog(showFeatured ? catalogPaths.featured({ placement: 'marketplace', limit: 4 }) : null);
   const retryCatalog = () => {
-    for (const request of [categoryRequest, listing, featured]) {
+    for (const request of [listing, featured]) {
       if (request.error) request.retry();
     }
   };
@@ -475,7 +472,6 @@ export default function Marketplace() {
 
         {/* 3 & 4. Filter Sidebar + Premium Product Grid */}
         <div className="market-wrap">
-          <CatalogState request={categoryRequest} text={text} onRetry={retryCatalog} />
           <div className="market-layout">
             <aside className="market-sidebar" aria-label={text('검색 필터', 'Bộ lọc')}>
               <div className="market-sidebar-head">

@@ -93,7 +93,8 @@ test('Lead Management on the registered disposable PostgreSQL target', {timeout:
     const { rows } = await owner.query(`INSERT INTO superez_catalog.products
       (id,slug,category_id,primary_destination_id,name_ko,name_vi,summary_ko,summary_vi,overview_ko,overview_vi,
        cover_url,cover_alt_ko,cover_alt_vi,price_mode,publication,sales_status,verified_at,first_published_at)
-      SELECT gen_random_uuid(),'mt03-'||category_id,category_id,primary_destination_id,name_ko,name_vi,
+      SELECT gen_random_uuid(),'mt03-'||CASE WHEN category_id='dining' THEN 'local-guides' ELSE category_id END,
+       CASE WHEN category_id='dining' THEN 'local-guides' ELSE category_id END,primary_destination_id,name_ko,name_vi,
        summary_ko,summary_vi,overview_ko,overview_vi,cover_url,cover_alt_ko,cover_alt_vi,
        'quote-only','published','inquiry',now(),now()
       FROM superez_catalog.products WHERE slug IN ('shop03-demo-dining','shop03-demo-spa-wellness')
@@ -228,7 +229,7 @@ test('Lead Management on the registered disposable PostgreSQL target', {timeout:
   assert.equal((await r('GET','/notifications',admin)).json().unreadCount,0);
   assert.ok(!list.body.includes(input.traveler.name)&&!list.body.includes(input.traveler.contact.value));
   assert.equal((await r('GET',path,consultant)).statusCode,404);
-  assert.deepEqual((await r('GET','/leads',consultant)).json(),{items:[],nextCursor:null});
+  assert.deepEqual((await r('GET','/leads',consultant)).json(),{items:[],nextCursor:null,counts:[0,0,0,0]});
   const detail=await r('GET',path,admin);
   assert.equal(detail.statusCode,200,detail.body);
   const initial=detail.json();assert.equal(initial.hasSpecialRequests,true);

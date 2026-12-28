@@ -1107,6 +1107,12 @@ body:has(.market-dialog[open]) {
 }
 .catalog-skeleton { display: flex; gap: 12px; align-items: stretch; min-height: 110px; margin-block: 16px; }
 .catalog-skeleton span { flex: 1; border-radius: 8px; background: #e8eef4; }
+.market-results > .catalog-skeleton {
+  min-height: clamp(400px, 65vh, 720px);
+}
+@media (max-width: 600px) {
+  .market-results > .catalog-skeleton { flex-direction: column; }
+}
 .catalog-pages { display: flex; align-items: center; justify-content: center; gap: 14px; margin-block: 18px; }
 .catalog-featured { margin-top: 28px; }
 .catalog-featured h2 { font-size: 1.28rem; }

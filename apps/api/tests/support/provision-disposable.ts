@@ -81,11 +81,13 @@ try {
     REVOKE ALL ON SCHEMA public FROM PUBLIC;
     GRANT USAGE ON SCHEMA superez_admin,superez_leads TO ${runtime};
     GRANT SELECT(status,destination_id) ON superez_leads.leads TO ${runtime};
+    ${upgrade ? '' : `
     GRANT SELECT,UPDATE(customer_seen,customer_typing) ON superez_leads.chat TO ${runtime};
     GRANT SELECT,INSERT ON superez_leads.chat_messages TO ${runtime};
     GRANT SELECT,INSERT ON superez_leads.booking_events,superez_leads.quotation_events TO ${runtime};
     GRANT EXECUTE ON FUNCTION superez_leads.booking_party(uuid,text,uuid) TO ${runtime};
     GRANT EXECUTE ON FUNCTION superez_leads.chat_agent(uuid) TO ${runtime};
+    `}
     GRANT INSERT ON superez_leads.leads,superez_leads.lead_private,superez_leads.consent_receipts,superez_leads.lead_idempotency,superez_leads.lead_activity,superez_leads.notification_outbox TO ${runtime};
     GRANT SELECT ON superez_leads.leads,superez_leads.lead_idempotency TO ${runtime};
     GRANT USAGE ON SEQUENCE superez_leads.lead_activity_id_seq,superez_leads.notification_outbox_id_seq TO ${runtime};

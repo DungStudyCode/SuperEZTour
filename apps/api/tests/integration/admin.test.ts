@@ -674,13 +674,13 @@ test('Catalog Admin drafts persist with restricted runtime permissions', {timeou
     assert.equal(paused.statusCode,200,paused.body);
     assert.equal(paused.json().salesStatus,'closed');
     assert.equal((await app.inject({url:publicPath})).json().salesStatus,'closed');
-    const pausedInventory=await inj('GET','/catalog/inventory?category=private-tours&closedPublished=true',auth);
+    const pausedInventory=await inj('GET','/catalog/inventory?category=daily-tours&closedPublished=true',auth);
     assert.equal(pausedInventory.statusCode,200,pausedInventory.body);
     assert.equal(pausedInventory.json().metrics.closedPublished,1);
     assert.equal(pausedInventory.json().items[0].priceCurrency,'VND');
-    const privateInventory=await inj('GET','/catalog/inventory?category=private-tours&nonPublic=true',auth);
-    assert.equal(privateInventory.statusCode,200,privateInventory.body);
-    assert.deepEqual(privateInventory.json().items.map((item:{id:string})=>item.id),[clone.id]);
+    const draftInventory=await inj('GET','/catalog/inventory?category=daily-tours&nonPublic=true',auth);
+    assert.equal(draftInventory.statusCode,200,draftInventory.body);
+    assert.deepEqual(draftInventory.json().items.map((item:{id:string})=>item.id),[clone.id]);
     assert.equal((await inj('POST',salesRoute,{...auth,json:{revision:live.json().revision,active:true}})).statusCode,409);
     const resumed=await inj('POST',salesRoute,{...auth,json:{revision:paused.json().revision,active:true}});
     assert.equal(resumed.statusCode,200,resumed.body);
