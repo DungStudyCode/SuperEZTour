@@ -43,6 +43,18 @@ function RouteLoadingFallback() {
 
 function RouteLifecycleSweeper() {
   const location = useLocation();
+  const account = useMatch('/account/*');
+  const trip = useMatch('/my-trip/*');
+  const consultation = useMatch('/consultation/*');
+  const noIndex = Boolean(account || trip || consultation);
+  useEffect(() => {
+    if (!noIndex) return;
+    const robots = document.createElement('meta');
+    robots.name = 'robots';
+    robots.content = 'noindex, nofollow';
+    document.head.prepend(robots);
+    return () => robots.remove();
+  }, [noIndex]);
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => {
       cleanupDetachedRouteAnimations();

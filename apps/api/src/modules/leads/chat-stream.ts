@@ -35,7 +35,10 @@ export function chatStreams(app:FastifyInstance,pool:Pool){
   reply.hijack();
   for(const [name,value] of Object.entries(reply.getHeaders()))if(value!==undefined)raw.setHeader(name,value);
   raw.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'private, no-store, no-transform','X-Accel-Buffering':'no'});
-  const heartbeat=setInterval(()=>raw.write(': keepalive\n\n'),15000);
+  // Leave headroom below the customer proxy's 15-second read timeout.
+  const heartbeat=setInterval(()=>{
+   if(!raw.write(': keepalive\n\n'))end();
+  },10000);
   const expiry=setTimeout(()=>end(),60000);
   const client={ids:new Set(rows.map(x=>x.id)),end,wake:()=>{
    if(!raw.write('data: change\n\n'))end();

@@ -399,7 +399,7 @@ const LivingIslandMap = ({
       const ctm = svg.getScreenCTM();
       const stageRect = stage.getBoundingClientRect();
       if (!ctm || !stageRect.width || !stageRect.height) return;
-      const next = chapters
+      const raw = chapters
         .map((ch) => {
           const anchor = WORLD_MAP_ANCHORS[ch.id];
           if (!anchor) return null;
@@ -407,14 +407,16 @@ const LivingIslandMap = ({
           pt.x = anchor.x;
           pt.y = anchor.y;
           const sp = pt.matrixTransform(ctm);
-          const x = sp.x - stageRect.left;
-          const y = sp.y - stageRect.top;
+          const ax = sp.x - stageRect.left;
+          const ay = sp.y - stageRect.top;
           return {
             id: ch.id,
             code: ch.code,
             label: (ch.copy[locale] || ch.copy.ko).name,
-            x: Number(x.toFixed(1)),
-            y: Number(y.toFixed(1)),
+            ax: Number(ax.toFixed(1)),
+            ay: Number(ay.toFixed(1)),
+            x: Number(ax.toFixed(1)),
+            y: Number(ay.toFixed(1)),
             isIsland: anchor.group === 'southern-island',
             align:
               ch.id === 'hon-thom'
@@ -427,7 +429,39 @@ const LivingIslandMap = ({
           };
         })
         .filter(Boolean);
-      setHtmlPins(next);
+
+      // PQ08-03: Strict collision-free vertical pitch solver on mobile (<= 767px)
+      // Guarantees >= 48px center-to-center spacing (44px hit-area + >= 4px clear air!)
+      // across ALL 6 pins while connecting each dot back to exact geo coordinates via leader lines!
+      const sorted = [...raw].sort((a, b) => a.ay - b.ay);
+      const minPitch = 49;
+      const topBound = stageRect.height < 360 ? 22 : 28;
+      const botBound = Math.max(topBound + minPitch * 5, stageRect.height - 24);
+      // Forward pass: push overlapping pins downward
+      for (let i = 1; i < sorted.length; i += 1) {
+        if (sorted[i].y < sorted[i - 1].y + minPitch) {
+          sorted[i].y = sorted[i - 1].y + minPitch;
+        }
+      }
+      // Clamp bottom & backward pass: pull upward inside stage bounds
+      if (sorted.length > 0 && sorted[sorted.length - 1].y > botBound) {
+        sorted[sorted.length - 1].y = botBound;
+        for (let i = sorted.length - 2; i >= 0; i -= 1) {
+          if (sorted[i].y > sorted[i + 1].y - minPitch) {
+            sorted[i].y = sorted[i + 1].y - minPitch;
+          }
+        }
+      }
+      if (sorted.length > 0 && sorted[0].y < topBound) {
+        const shift = topBound - sorted[0].y;
+        sorted.forEach((p) => { p.y += shift; });
+      }
+      // Ensure right/left lanes never clip edge
+      sorted.forEach((p) => {
+        p.y = Number(p.y.toFixed(1));
+        p.x = Number(clamp(p.ax, 26, Math.max(26, stageRect.width - 26)).toFixed(1));
+      });
+      setHtmlPins(sorted);
     };
 
     project();
@@ -918,9 +952,34 @@ const LivingIslandMap = ({
             </svg>
           </div>
 
-          {/* PQ07-03: Crisp viewBox-independent HTML pins & labels strictly on Mobile <= 767px */}
+          {/* PQ07-03 + PQ08-03: Crisp collision-free HTML pins & geo leader lines strictly on Mobile <= 767px */}
           {isMobileMap && htmlPins.length > 0 && transitionState === 'idle' && mapChromeOpacity > 0.2 ? (
             <div className="pq-map-html-overlay" aria-label={ui.title}>
+              <svg className="pq-map-leader-svg" aria-hidden="true">
+                {htmlPins.map((pin) => {
+                  const isFocused = emphasizedId === pin.id;
+                  const isVisited = visitedIds.includes(pin.id);
+                  return (
+                    <g key={`leader-${pin.id}`}>
+                      <line
+                        x1={pin.ax}
+                        y1={pin.ay}
+                        x2={pin.x}
+                        y2={pin.y}
+                        stroke={isFocused || isVisited ? '#e7ad68' : 'rgba(142,242,234,0.72)'}
+                        strokeWidth={isFocused ? 1.5 : 1}
+                        strokeDasharray={Math.hypot(pin.x - pin.ax, pin.y - pin.ay) > 10 ? '2.5 2' : 'none'}
+                      />
+                      <circle
+                        cx={pin.ax}
+                        cy={pin.ay}
+                        r={isFocused ? 3.5 : 2.5}
+                        fill={isFocused || isVisited ? '#e7ad68' : '#8ef2ea'}
+                      />
+                    </g>
+                  );
+                })}
+              </svg>
               {htmlPins.map((pin) => {
                 const isFocused = emphasizedId === pin.id;
                 const isVisited = visitedIds.includes(pin.id);

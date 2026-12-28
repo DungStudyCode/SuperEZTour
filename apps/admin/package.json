@@ -32,7 +32,7 @@
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "react-hook-form": "^7.65.0",
-    "react-router-dom": "6.30.6"
+    "react-router-dom": "7.18.8"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",

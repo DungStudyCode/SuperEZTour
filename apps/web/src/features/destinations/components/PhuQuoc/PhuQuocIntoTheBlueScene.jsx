@@ -591,6 +591,23 @@ const PhuQuocIntoTheBlueScene = ({ destination, onOpenConsultModal }) => {
       const syncDepthUI = (p) => {
         progressRef.current = p;
 
+        // PQ08-01: Strict immediate phase visibility gates so fast reverse scroll NEVER shows
+        // INTO THE BLUE overlapping exploration/finale CTAs while scrub catches up!
+        const setVis = (ref, visible, interactive = false) => {
+          const el = ref.current;
+          if (!el) return;
+          el.style.visibility = visible ? 'visible' : 'hidden';
+          if (interactive) {
+            el.style.pointerEvents = visible ? 'auto' : 'none';
+          }
+        };
+        setVis(surfaceCopyRef, p <= 0.17);
+        setVis(beneathCopyRef, p >= 0.17 && p <= 0.33);
+        setVis(titleWrapRef, p >= 0.30 && p <= 0.49);
+        setVis(coralStoryRef, p >= 0.47 && p <= 0.67);
+        setVis(livingStoryRef, p >= 0.65 && p <= 0.86);
+        setVis(finaleBlockRef, p >= 0.84, true);
+
         const phase = resolveOceanPhase(p);
         const activeIdx = getActiveMilestoneIndex(p);
 
@@ -637,7 +654,7 @@ const PhuQuocIntoTheBlueScene = ({ destination, onOpenConsultModal }) => {
           end: pinDistance,
           pin: true,
           pinSpacing: true,
-          scrub: 0.7,
+          scrub: isCompact ? 0.3 : 0.7,
           anticipatePin: 1,
           refreshPriority: -6,
           invalidateOnRefresh: true,

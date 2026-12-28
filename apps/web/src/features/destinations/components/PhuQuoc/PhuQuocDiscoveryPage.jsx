@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect } from 'react';
+import { useNavigationType } from 'react-router-dom';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import DestinationAnchors from '../DestinationHeader/DestinationAnchors';
 import PhuQuocLivingIslandScene from './PhuQuocLivingIslandScene';
 import PhuQuocMobileNavDock from './mobile/PhuQuocMobileNavDock';
@@ -83,8 +85,43 @@ const UNIVERSE_HASH_ALIASES = new Set([
 ]);
 
 const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
+  const navigationType = useNavigationType();
   const handleSceneMounted = useCallback(() => {
     scheduleScrollTriggerRefresh(160);
+  }, []);
+
+  // PQ08-01: Prevent mobile address-bar resize from recalculating pin distances & jumping SC05 -> SC04
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia('(max-width: 767px)').matches) return undefined;
+    try {
+      ScrollTrigger.config({ ignoreMobileResize: true });
+      return () => ScrollTrigger.config({ ignoreMobileResize: false });
+    } catch {
+      // ignore if unsupported
+    }
+    return undefined;
+  }, []);
+
+  // PQ08-02: Capture exact CTA top offset at click time so Back #2 restores 0px exact!
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia('(max-width: 767px)').matches) return undefined;
+    const onCtaClick = (e) => {
+      const cta = e.target?.closest?.('.pq-gw__primary-cta');
+      if (!cta) return;
+      const y = Math.round(window.scrollY || 0);
+      const ctaTop = Math.round(cta.getBoundingClientRect().top);
+      const el = document.querySelector('[data-pq-chapter="commerce-gateway"]') || document.getElementById('commerce-gateway');
+      const sp = el?.closest?.('.pin-spacer') || el;
+      const top = sp ? sp.getBoundingClientRect().top + y : y;
+      const offsetPx = Math.max(0, Math.round(y - top));
+      writePhuQuocSession({
+        lastScrollY: y,
+        lastSceneId: 'commerce-gateway',
+        scrollAnchor: { sceneId: 'commerce-gateway', offsetRatio: 0.75, offsetPx, ctaTop, scrollY: y },
+      });
+    };
+    document.addEventListener('click', onCtaClick, true);
+    return () => document.removeEventListener('click', onCtaClick, true);
   }, []);
 
   useEffect(() => {
@@ -131,7 +168,8 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
     const hasSavedPos =
       (anchor && typeof anchor.scrollY === 'number' && anchor.scrollY > 40) ||
       (typeof saved.lastScrollY === 'number' && saved.lastScrollY > 40);
-    const shouldRestore = !hasRealHash && !saved.returningFromWorld && hasSavedPos;
+    const shouldRestore =
+      navigationType === 'POP' && !hasRealHash && !saved.returningFromWorld && hasSavedPos;
 
     let restoring = shouldRestore;
     let settleGuardUntil = shouldRestore ? Date.now() + 2600 : 0;
@@ -347,7 +385,7 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         window.history.scrollRestoration = prevScrollRestoration;
       }
     };
-  }, []);
+  }, [navigationType]);
 
   return (
     <div
@@ -376,8 +414,8 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         reducedMotionMinHeight="80vh"
         background="#F5EFE1"
         tone="light"
-        lookaheadMargin="2200px 0px"
-        mountMargin="1400px 0px"
+        lookaheadMargin="3200px 0px"
+        mountMargin="2200px 0px"
         preloadChunk={loadIslandPostcards}
         preloadImages={PRELOAD_POSTCARD_IMAGES}
         sceneOrder={PHU_QUOC_SCENE_ORDER}
@@ -396,8 +434,8 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         reducedMotionMinHeight="80vh"
         background="#F5EFE1"
         tone="light"
-        lookaheadMargin="2200px 0px"
-        mountMargin="1400px 0px"
+        lookaheadMargin="3200px 0px"
+        mountMargin="2200px 0px"
         preloadChunk={loadTropicalClimate}
         preloadImages={PRELOAD_CLIMATE_IMAGES}
         sceneOrder={PHU_QUOC_SCENE_ORDER}
@@ -416,8 +454,8 @@ const PhuQuocDiscoveryPage = ({ destination, onOpenConsultModal }) => {
         reducedMotionMinHeight="80vh"
         background="#086878"
         tone="dark"
-        lookaheadMargin="2200px 0px"
-        mountMargin="1400px 0px"
+        lookaheadMargin="3200px 0px"
+        mountMargin="2200px 0px"
         preloadChunk={loadIntoTheBlue}
         preloadImages={PRELOAD_INTO_THE_BLUE_IMAGES}
         sceneOrder={PHU_QUOC_SCENE_ORDER}

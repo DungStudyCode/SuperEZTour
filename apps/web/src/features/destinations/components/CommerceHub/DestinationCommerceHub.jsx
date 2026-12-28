@@ -8,7 +8,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
@@ -135,6 +135,7 @@ const DestinationCommerceHub = ({
       : destination?.[isKorean ? 'nameKr' : 'nameVi'] || config.destinationId);
   const commerce = useDaNangCommerce();
   const location = useLocation();
+  const navigationType = useNavigationType();
   const [searchParams, setSearchParams] = useSearchParams();
   const [sortMode, setSortMode] = useState('recommended');
 
@@ -203,14 +204,16 @@ const DestinationCommerceHub = ({
     }
   }, [location.hash]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // PQ04-06 (WEB-PQ-MOBILE-05): Keep Phu Quoc Mobile Services scroll position across Product Detail -> Back #1.
+  // PQ08-02 (WEB-PQ-MOBILE-08): Deterministic product-card-anchored Back #1 restoration (PDP -> Listing).
   // Strictly scoped to destinationId === 'phu-quoc' && viewport <= 767px (zero impact on Da Nang / Hanoi / Desktop).
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     if (config.destinationId !== 'phu-quoc') return undefined;
     if (!window.matchMedia('(max-width: 767px)').matches) return undefined;
     const KEY = 'superez_pq_discovery_v1';
-    const readSaved = () => {
+    const CARD_KEY = 'superez_pq_itinerary_anchor_v1';
+
+    const readSavedY = () => {
       try {
         const parsed = JSON.parse(window.sessionStorage.getItem(KEY) || '{}');
         return typeof parsed?.itineraryScrollY === 'number' && parsed.itineraryScrollY > 40
@@ -219,6 +222,17 @@ const DestinationCommerceHub = ({
       } catch {
         return 0;
       }
+    };
+    const readCardAnchor = () => {
+      try {
+        const parsed = JSON.parse(window.sessionStorage.getItem(CARD_KEY) || 'null');
+        if (parsed && typeof parsed.href === 'string' && typeof parsed.cardTop === 'number') {
+          return parsed;
+        }
+      } catch {
+        // ignore
+      }
+      return null;
     };
     const saveY = (y) => {
       if (y <= 40) return;
@@ -229,27 +243,104 @@ const DestinationCommerceHub = ({
         // ignore storage errors
       }
     };
+    const saveCardAnchor = (href, cardTop) => {
+      try {
+        window.sessionStorage.setItem(
+          CARD_KEY,
+          JSON.stringify({ href, cardTop: Math.round(cardTop), scrollY: Math.round(window.scrollY || 0) })
+        );
+      } catch {
+        // ignore
+      }
+    };
 
-    const targetY = !window.location.hash ? readSaved() : 0;
-    let restoring = targetY > 0;
-    let settleUntil = restoring ? Date.now() + 2000 : 0;
+    // Fresh PUSH visit: never inherit stale Back #1 position from a previous session
+    const isPop = navigationType === 'POP';
+    if (!isPop && !window.location.hash) {
+      try {
+        window.sessionStorage.removeItem(CARD_KEY);
+      } catch {
+        // ignore
+      }
+    }
+
+    const cardAnchor = isPop && !window.location.hash ? readCardAnchor() : null;
+    const targetY = isPop && !window.location.hash ? (cardAnchor?.scrollY || readSavedY()) : 0;
+    let restoring = Boolean(isPop && !window.location.hash && (cardAnchor || targetY > 0));
+    let settleUntil = restoring ? Date.now() + 2600 : 0;
     let timerId = null;
+
+    const findCardLink = (href) => {
+      if (!href) return null;
+      const links = document.querySelectorAll('a[href]');
+      for (const a of links) {
+        if (a.getAttribute('href') === href) return a;
+      }
+      return null;
+    };
+
+    const cancelOnUserIntent = () => {
+      if (!restoring) return;
+      restoring = false;
+      settleUntil = 0;
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
 
     if (restoring) {
       let attempts = 0;
+      let stableCount = 0;
+      let lastY = -1;
       const apply = () => {
+        if (!restoring) return;
         attempts += 1;
         const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-        if (maxScroll >= targetY - 24 || attempts >= 32) {
+
+        if (cardAnchor?.href) {
+          const el = findCardLink(cardAnchor.href);
+          if (el) {
+            const absTop = el.getBoundingClientRect().top + window.scrollY;
+            const desiredY = Math.max(0, Math.min(Math.round(absTop - cardAnchor.cardTop), maxScroll));
+            window.scrollTo({ top: desiredY, behavior: 'instant' });
+            if (Math.abs(desiredY - lastY) <= 2) {
+              stableCount += 1;
+            } else {
+              stableCount = 0;
+              lastY = desiredY;
+            }
+            if (stableCount >= 3 || attempts >= 36) {
+              restoring = false;
+              settleUntil = Date.now() + 450;
+              return;
+            }
+            timerId = window.setTimeout(apply, 75);
+            return;
+          }
+        }
+
+        if (targetY > 0 && (maxScroll >= targetY - 24 || attempts >= 40)) {
           window.scrollTo({ top: Math.min(targetY, maxScroll), behavior: 'instant' });
-          restoring = false;
-          settleUntil = Date.now() + 350;
-          return;
+          if (attempts >= 40 || !cardAnchor?.href) {
+            restoring = false;
+            settleUntil = Date.now() + 450;
+            return;
+          }
         }
         timerId = window.setTimeout(apply, 75);
       };
-      timerId = window.setTimeout(apply, 90);
+      window.addEventListener('wheel', cancelOnUserIntent, { passive: true, once: true });
+      window.addEventListener('touchstart', cancelOnUserIntent, { passive: true, once: true });
+      timerId = window.setTimeout(apply, 70);
     }
+
+    const onProductClick = (e) => {
+      const a = e.target?.closest?.('a[href*="/marketplace/products/"]');
+      if (!a) return;
+      const href = a.getAttribute('href');
+      if (!href) return;
+      const top = a.getBoundingClientRect().top;
+      saveCardAnchor(href, top);
+      saveY(window.scrollY || 0);
+    };
 
     let rafId = null;
     const onScroll = () => {
@@ -262,16 +353,20 @@ const DestinationCommerceHub = ({
     const onPageHide = () => {
       if (!restoring) saveY(window.scrollY || 0);
     };
+    document.addEventListener('click', onProductClick, true);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pagehide', onPageHide);
     return () => {
       if (timerId !== null) window.clearTimeout(timerId);
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       if (!restoring && Date.now() >= settleUntil) saveY(window.scrollY || 0);
+      document.removeEventListener('click', onProductClick, true);
+      window.removeEventListener('wheel', cancelOnUserIntent);
+      window.removeEventListener('touchstart', cancelOnUserIntent);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pagehide', onPageHide);
     };
-  }, [config.destinationId]);
+  }, [config.destinationId, navigationType]);
 
   // 2. Sticky Service Navigation activation once Hero + 6-Category strip scrolls past top
   useEffect(() => {

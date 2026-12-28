@@ -907,6 +907,30 @@
     pointer-events: none;
   }
 
+  .pq-map-leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  /* PQ08-03: Move zoom controls horizontally to top-right above map so right-lane labels never collide! */
+  .pq-map-zoom-controls {
+    top: -42px !important;
+    right: 0 !important;
+    bottom: auto !important;
+    flex-direction: row !important;
+    gap: 6px !important;
+    z-index: 16;
+  }
+
+  .pq-map-zoom-controls button {
+    width: 36px;
+    height: 36px;
+  }
+
   .pq-map-html-pin {
     position: absolute;
     pointer-events: auto;
@@ -915,15 +939,15 @@
   }
 
   .pq-map-html-pin.is-align-left {
-    transform: translate(calc(-100% + 22px), -22px);
+    transform: translate(calc(-100% + 18px), -22px);
   }
 
   .pq-map-html-pin.is-island[data-world-id="hon-thom"] {
-    transform: translate(calc(-100% + 22px), -34px);
+    transform: translate(calc(-100% + 18px), -22px);
   }
 
   .pq-map-html-pin.is-island[data-world-id="cum-ba-dao"] {
-    transform: translate(-22px, -10px);
+    transform: translate(-18px, -22px);
   }
 
   .pq-map-html-pin.is-preview {

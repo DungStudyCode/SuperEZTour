@@ -42,6 +42,8 @@ export default function PhuQuocMobileNavDock({ onOpenConsultModal }) {
   const [worldOpen, setWorldOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [scrollDirHidden, setScrollDirHidden] = useState(false);
+  const [idleHidden, setIdleHidden] = useState(false);
+  const [focusActive, setFocusActive] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -66,23 +68,35 @@ export default function PhuQuocMobileNavDock({ onOpenConsultModal }) {
   useEffect(() => {
     if (!isMobile || typeof window === 'undefined') return undefined;
     let rafId = null;
+    let idleTimer = null;
     let lastY = Math.max(0, window.scrollY || 0);
     let accum = 0;
+    const scheduleIdleHide = () => {
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        setIdleHidden(true);
+      }, 1450);
+    };
     const update = () => {
       rafId = null;
       const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       const y = Math.max(0, window.scrollY || 0);
       const dy = y - lastY;
       lastY = y;
-      // PQ06-04: Adaptive dock auto-hide when scrolling down to read (prevents covering postcards/climate/content).
-      // Smoothly reappears on deliberate upward scroll (>= 10px) or near bottom, zero flicker.
+      // PQ08-04: 3-state hysteresis dock:
+      // - Scroll down: hide immediately
+      // - Scroll up: show compact chip & arm 1.45s reading-idle auto-hide (never occludes SC03 notes!)
       if (Math.abs(dy) > 1) {
         if ((dy > 0 && accum < 0) || (dy < 0 && accum > 0)) accum = 0;
         accum += dy;
-        if (accum > 28 && y > 180) {
+        if (accum > 24 && y > 160) {
           setScrollDirHidden(true);
-        } else if (accum < -16 || y < 120) {
+          setIdleHidden(false);
+          if (idleTimer !== null) window.clearTimeout(idleTimer);
+        } else if (accum < -14 || y < 120) {
           setScrollDirHidden(false);
+          setIdleHidden(false);
+          scheduleIdleHide();
         }
       }
       setProgress(Math.min(1, y / docH));
@@ -120,21 +134,32 @@ export default function PhuQuocMobileNavDock({ onOpenConsultModal }) {
     });
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
       window.removeEventListener('scroll', schedule);
       obs.disconnect();
       rootObs.disconnect();
     };
   }, [isMobile]);
 
+  // PQ08-04: Close expanded chapter sheet on Escape key
+  useEffect(() => {
+    if (!sheetOpen || typeof window === 'undefined') return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setSheetOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sheetOpen]);
+
   if (!isMobile) return null;
 
   const activeChapter = PQ_CHAPTERS.find((c) => c.id === activeId) || PQ_CHAPTERS[0];
-  // PQ07-04: 3-state Smart Mobile Dock V2
-  // - HIDDEN on SC01, SC07, world overlays, sheets/modals, OR scrolling down
-  // - COMPACT (single >=44x44px chapter chip) when deliberately scrolling UP
-  // - EXPANDED (full bottom sheet: 7 chapters + support + back-to-top + Services CTA) on tap
+  // PQ08-04: HIDDEN on SC01, SC07, world overlays, scroll down, OR reading idle (unless focused/expanded!)
   const isHidden =
-    activeId === 'hero' || activeId === 'final-cta' || worldOpen || (scrollDirHidden && !sheetOpen);
+    activeId === 'hero' ||
+    activeId === 'final-cta' ||
+    worldOpen ||
+    ((scrollDirHidden || idleHidden) && !sheetOpen && !focusActive);
 
   const jumpTo = (id) => {
     setSheetOpen(false);
@@ -161,6 +186,8 @@ export default function PhuQuocMobileNavDock({ onOpenConsultModal }) {
       <nav
         className={`pqm-dock pqm-dock--compact${isHidden ? ' is-hidden' : ''}`}
         aria-label={isKo ? '푸꾸옥 여정 탐색' : 'Điều hướng hành trình Phú Quốc'}
+        onFocus={() => setFocusActive(true)}
+        onBlur={() => setFocusActive(false)}
       >
         <button
           type="button"
