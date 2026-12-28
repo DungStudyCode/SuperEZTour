@@ -72,7 +72,10 @@ Giữ một nguồn canonical qua Shared API. Kiểm tra backup và restore, bui
 
 ## GLOBAL CUSTOMER LAYOUT & NAVBAR CONSISTENCY
 
-Mọi trang Customer hiện tại và tương lai phải kế thừa Global Layout và Global Navbar của Homepage tại router chung. Chỉ tách giao diện khi Owner phê duyệt. Không dựng header riêng hoặc sao chép JSX/CSS. Cập nhật Navbar tại component chung để mọi trang tự động đồng bộ. Kiểm tra trực tiếp trên https://localhost:3443 với Homepage ở đầu trang và sau khi cuộn, gồm cả deep-link, KO/VI, khách vãng lai và đăng nhập trên desktop, tablet, mobile.
+- Đồng bộ giao diện **phải tôn trọng thiết kế riêng** của từng phân hệ/trang. **Không thay thế Navbar đặc thù** (`DestinationHeader` của 10 trang điểm đến, Đà Nẵng Discovery/Itinerary/Blog, Phú Quốc Discovery/Itinerary/Blog, Hà Nội Experience…) bằng Navbar chung của Homepage (`Header`) khi chưa được Product Owner phê duyệt.
+- Không áp đặt một giao diện Navbar duy nhất cho toàn bộ website. Các trang vốn dùng Navbar chung (`/`, `/marketplace`, `/marketplace/products/:slug`, `/blog`, `/my-trip`, `/account/*`, `/consultation`, `/consultation/chat`) tiếp tục dùng `Header` chung qua `CustomerLayout`.
+- Tách **shared logic** (Authentication, Chat, Notification, My Trip, Consultation, KO/VI, KRW/VND) thành component/hook dùng chung và gắn vào từng Navbar theo đúng phong cách của trang đó.
+- Sau khi sửa Navbar, kiểm tra trực tiếp trên trình duyệt thật (KO/VI, desktop, tablet, mobile, scroll sticky/hide, dropdown/drawer và khách vãng lai/đăng nhập).
 
 ## GLOBAL PRODUCT CONSISTENCY & DEVELOPMENT STANDARDS
 

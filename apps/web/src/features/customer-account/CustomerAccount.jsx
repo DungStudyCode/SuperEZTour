@@ -1,5 +1,6 @@
-﻿import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { UserRound } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { clearMergedGuestTrips, connectTripAccount } from '../my-trip/store';
 import { customerRequest, createAccountAdapter, setVerifiedCustomerContact } from './customerApi';
@@ -208,4 +209,24 @@ export function CustomerAccountProvider({ children, verifiedProfile, onSignOut, 
 
 export function useCustomerAccount() {
   return useContext(AccountContext);
+}
+
+export function CustomerAccountButton() {
+  const account = useCustomerAccount();
+  const { isKorean } = useLanguage();
+  if (!account) return null;
+  const label = copy.account[isKorean ? 0 : 1];
+  return (
+    <button
+      type="button"
+      className="customer-account-trigger"
+      aria-haspopup="dialog"
+      aria-label={label}
+      title={label}
+      onClick={(event) => account.open(event.currentTarget)}
+    >
+      <UserRound size={18} aria-hidden="true" />
+      {account.profile && <span className="customer-account-trigger__signed" aria-hidden="true" />}
+    </button>
+  );
 }

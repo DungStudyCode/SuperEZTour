@@ -20,6 +20,7 @@ import {
 } from './data/destinationRoutes.config';
 import { marketplaceEnabled, marketplacePath } from '../../pages/Marketplace/paths';
 import TravelStyleDiscovery from '../commerce/TravelStyleDiscovery';
+import DestinationHeader from './components/DestinationHeader/DestinationHeader';
 import './styles/destination-theme.css';
 
 const IslandCatalog = React.lazy(() => import('./PhuQuocCatalog'));
@@ -373,6 +374,10 @@ const DestinationPage = ({ slugProp, mode = 'discovery' }) => {
 
     return (
       <div className="dest-discovery-shell" data-destination-mode="discovery">
+        <DestinationHeader
+          destination={destinationMeta || { id: slug, name: destName, nameKr: destName }}
+          onOpenConsultModal={openNewConsultation}
+        />
         {marketplaceEnabled && slug === 'phu-quoc' ? (
           <Suspense fallback={<div role="status">{isKorean ? '상품을 불러오는 중입니다…' : 'Đang tải sản phẩm…'}</div>}>
             <IslandCatalog locale={isKorean ? 'ko' : 'vi'} title={destName} />

@@ -24,7 +24,7 @@ const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V'];
  */
 function getDestinationHeaderOffset() {
   if (typeof document === 'undefined' || typeof window === 'undefined') return 76;
-  const headerEl = document.querySelector('.site-header');
+  const headerEl = document.querySelector('.dest-header, .site-header');
   if (!headerEl) return 76;
   const rect = headerEl.getBoundingClientRect();
   return rect.height > 0 ? Math.round(rect.height + 8) : 76;

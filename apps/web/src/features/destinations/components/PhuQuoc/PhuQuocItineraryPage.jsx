@@ -1,6 +1,6 @@
 import React, { lazy } from 'react';
 import ErrorBoundary from '../../../../components/common/ErrorBoundary/ErrorBoundary';
-import DestinationAnchors from '../DestinationHeader/DestinationAnchors';
+import DestinationHeader from '../DestinationHeader/DestinationHeader';
 import DaNangCommerceHost, {
   DaNangCommerceOverlay,
 } from '../DaNang/Commerce/DaNangCommerceHost';
@@ -35,7 +35,7 @@ const PhuQuocItineraryPage = ({ destination, onOpenConsultModal }) => {
         data-destination-mode="itinerary"
         data-destination="phu-quoc"
       >
-        <DestinationAnchors />
+        <DestinationHeader destination={destination} onOpenConsultModal={onOpenConsultModal} />
 
         <ErrorBoundary isolated>
           <DestinationCommerceHub

@@ -8,11 +8,14 @@ export default function CustomerLayout({ children }) {
   const { pathname } = useLocation();
   const { openNewConsultation } = useConsultation();
   const destination = useMatch('/destinations/:slug/*');
+  const destinationRoot = useMatch('/destinations/:slug');
   const preview = useMatch('/marketplace/admin-preview/*');
   const consultation = useMatch('/consultation');
 
   // Internal preview frames own their controls and never start a consultation.
   if (preview) return children;
+  // Destination pages & destination blogs own their bespoke DestinationHeader navbar.
+  if (destination || destinationRoot) return children;
 
   function openQuote(options = { source: 'navbar' }) {
     if (consultation) return window.scrollTo({ top: 0, behavior: 'auto' });
