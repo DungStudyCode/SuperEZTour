@@ -226,7 +226,8 @@ const DestinationPage = ({ slugProp, mode = 'discovery' }) => {
     const hasHash = Boolean(location.hash);
     const isPqMobileManaged =
       publishedKey === 'phu-quoc' &&
-      currentPath === '/destinations/phu-quoc' &&
+      (currentPath === '/destinations/phu-quoc' ||
+        currentPath === '/destinations/phu-quoc/itinerary') &&
       window.matchMedia('(max-width: 767px)').matches;
     const savedY =
       !isPqMobileManaged && navigationType === 'POP'

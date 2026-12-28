@@ -265,7 +265,7 @@ const DestinationCommerceHub = ({
     }
 
     const cardAnchor = isPop && !window.location.hash ? readCardAnchor() : null;
-    const targetY = isPop && !window.location.hash ? (cardAnchor?.scrollY || readSavedY()) : 0;
+    const targetY = isPop && !window.location.hash ? (cardAnchor?.scrollY ?? readSavedY()) : 0;
     let restoring = Boolean(isPop && !window.location.hash && (cardAnchor || targetY > 0));
     let settleUntil = restoring ? Date.now() + 2600 : 0;
     let timerId = null;
@@ -317,7 +317,8 @@ const DestinationCommerceHub = ({
           }
         }
 
-        if (targetY > 0 && (maxScroll >= targetY - 24 || attempts >= 40)) {
+        // Stop retrying even when the selected product disappeared at scroll position zero.
+        if (attempts >= 40 || (targetY > 0 && maxScroll >= targetY - 24)) {
           window.scrollTo({ top: Math.min(targetY, maxScroll), behavior: 'instant' });
           if (attempts >= 40 || !cardAnchor?.href) {
             restoring = false;
