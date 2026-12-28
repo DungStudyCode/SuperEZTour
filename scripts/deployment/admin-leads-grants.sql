@@ -16,7 +16,14 @@ GRANT INSERT ON superez_admin.lead_security_audit TO superez_admin_leads;
 GRANT INSERT (lead_id, event_type, event_version, event_key, actor_id, previous_recipient_id, assigned_recipient_id)
   ON superez_leads.notification_outbox TO superez_admin_leads;
 GRANT USAGE ON SEQUENCE superez_leads.lead_activity_id_seq, superez_leads.notification_outbox_id_seq TO superez_admin_leads;
-GRANT SELECT(status,destination_id) ON superez_leads.leads TO superez_admin_leads;
+-- The customer chat list runs on the primary API pool, separate from the staff pool.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'superez_api_runtime') THEN
+    GRANT SELECT (id, public_reference, received_at, status, destination_id)
+      ON superez_leads.leads TO superez_api_runtime;
+  END IF;
+END $$;
 GRANT SELECT,UPDATE(staff_seen,staff_typing,reminder) ON superez_leads.chat TO superez_admin_leads;
 GRANT SELECT,INSERT ON superez_leads.chat_messages TO superez_admin_leads;
 GRANT EXECUTE ON FUNCTION superez_leads.chat_agent(uuid) TO superez_admin_leads;
