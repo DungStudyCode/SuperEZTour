@@ -1409,6 +1409,49 @@
   }
 }
 
+@media (max-width: 767px) and (max-height: 680px) {
+  .ni-track[data-ni-chapter="culinary"] > .ni-culinary-stage {
+    min-height: 0;
+  }
+
+  .ni-track[data-ni-chapter="culinary"] .ni-culinary-inner {
+    padding: 8px 0 12px;
+  }
+
+  .ni-track[data-ni-chapter="culinary"] .ni-culinary-inner > .ni-eyebrow {
+    margin-bottom: 4px;
+    padding: 2px 9px;
+    font-size: 9.5px;
+  }
+
+  .ni-track[data-ni-chapter="culinary"] .ni-culinary-inner > h2 {
+    margin-bottom: 4px;
+    font-size: 22px;
+  }
+
+  .ni-track[data-ni-chapter="culinary"] .ni-culinary-sub {
+    display: none;
+  }
+
+  .ni-track[data-ni-chapter="culinary"] .ni-spotlight-viewport {
+    padding: 4px 0 8px;
+  }
+
+  .ni-track[data-ni-chapter="culinary"] .ni-spotlight-dish {
+    flex: 0 0 74vw;
+    padding: 10px;
+  }
+
+  .ni-track[data-ni-chapter="culinary"] .ni-dish-thumb {
+    aspect-ratio: 16 / 10;
+  }
+
+  .ni-dish-progress {
+    gap: 6px;
+    margin-top: 6px;
+  }
+}
+
 /* Reduced Motion: calm, dignified editorial layout */
 .ni-world-stage.is-reduced .ni-track { height: auto; }
 .ni-world-stage.is-reduced .ni-track[data-ni-chapter="culinary"] { height: auto !important; }
