@@ -13,6 +13,8 @@
 
 ## Báo cáo triển khai
 
+- [PRODUCTION-STABILIZATION-01 · Phát hành và kiểm tra trực tuyến](reports/shared/PRODUCTION-STABILIZATION-01_RELEASE_REPORT.md)
+
 - [BOOKING-01 · Quản lý đặt dịch vụ](reports/shared/BOOKING-01_SERVICE-CONFIRMATION_REPORT.md)
 
 - [MEDIA-LIBRARY · Thư viện Media dùng chung](reports/shared/MEDIA-LIBRARY_SHARED_REPORT.md)

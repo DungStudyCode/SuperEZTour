@@ -1,5 +1,7 @@
 # Active Tasks
 
+WEB_AGENT · PRODUCTION-STABILIZATION-01 · REVIEW · SHARED · PRODUCTION_DEPLOYED_WITH_LIMITATIONS · All 42b30fc, grants c9edf61, DB 053. [Báo cáo](../docs/reports/shared/PRODUCTION-STABILIZATION-01_RELEASE_REPORT.md).
+
 WEB_AGENT · CONSULTATION-04 · PARTIALLY_VERIFIED · SSE, khôi phục, CRM, 90 phiên HTTP theo 3 đợt. Chưa xác minh bản đóng gói và tải dài hạn.
 
 WEB_AGENT · CONSULTATION-E2E-FINAL · PARTIALLY_VERIFIED · SHARED · 12 luồng Chrome đến COMPLETE. Đã kiểm tra demo CRM và 04. Còn xác minh runtime đích.

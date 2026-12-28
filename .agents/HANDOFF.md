@@ -1,5 +1,9 @@
 # Handoff
 
+### WEB_AGENT → PRODUCT_OWNER · PRODUCTION-STABILIZATION-01 · 2026-12-28
+
+**PRODUCTION_DEPLOYED_WITH_LIMITATIONS** · [Báo cáo và giới hạn](../docs/reports/shared/PRODUCTION-STABILIZATION-01_RELEASE_REPORT.md). All 42b30fc, script quyền c9edf61, canonical 053. Web có release riêng sau All. Giữ cờ giao dịch tắt. Theo dõi gián đoạn DB và hiệu năng Marketplace.
+
 ### WEB_AGENT → PRODUCT_OWNER · CONSULTATION-04 · QA cô lập
 
 Đã kiểm tra SSE, khôi phục tin, chuyển tài khoản, CRM KO/VI, tài chính và tải Docker. Đã dừng QA, chưa chứng nhận Production. Xem [báo cáo tổng hợp](../docs/reports/shared/BOOKING-01_SERVICE-CONFIRMATION_REPORT.md).
