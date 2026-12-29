@@ -51,8 +51,10 @@ body:has(.hm dialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){.hm *{transition:none!important;animation:none!important}}
 
 .hm[lang=vi]{--serif:"Noto Serif",Cambria,"Segoe UI",sans-serif;word-break:normal}
-.hm>nav{transition:top 380ms cubic-bezier(.16,1,.3,1)}
+.hm>nav{transition:top 340ms cubic-bezier(.16,1,.3,1)}
+body:has(.site-header.header-sticky:not(.header-hidden)) .hm>nav{top:var(--navbar-height-desktop-compact,62px)}
 body:has(.site-header.header-hidden) .hm>nav{top:0}
+@media(max-width:768px){body:has(.site-header.header-sticky:not(.header-hidden)) .hm>nav{top:var(--navbar-height-mobile-compact,56px)}}
 .hm .hm-repeated{font-size:14px;color:var(--wine);margin-top:8px}
 .hm .hm-light>img{min-height:0}
 @media(max-width:740px){.hm>nav{gap:16px;padding-inline:12px}.hm>nav a{font-size:13px}}

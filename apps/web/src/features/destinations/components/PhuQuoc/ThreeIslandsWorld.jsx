@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { readPhuQuocSession, recordWorldChapterProgress } from './phuQuocSessionState';
+import { recordWorldChapterProgress } from './phuQuocSessionState';
 import MobileWorldNav from './mobile/MobileWorldNav';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
@@ -169,19 +169,15 @@ const ThreeIslandsWorld = ({
     [scrollToChapter]
   );
 
-  // Focus matching island when arriving from a legacy alias (`hon-mong-tay`, `hon-gam-ghi`, `hon-may-rut`)
+  // Focus matching island when arriving from a legacy alias (`hon-mong-tay`, `hon-gam-ghi`, `hon-may-rut`); otherwise start at top
   useEffect(() => {
     if (initialSection) {
       const t = window.setTimeout(() => jumpToIslandChapter(initialSection), 200);
       return () => window.clearTimeout(t);
     }
-    const saved = readPhuQuocSession().worldProgress?.[THREE_ISLANDS_WORLD_ID]?.chapterId;
-    if (!saved || saved === THREE_ISLANDS_CHAPTERS[0].id) return undefined;
-    const t = window.setTimeout(() => {
-      if (trackRefs.current[saved]) scrollToChapter(saved, 0, true);
-    }, 200);
-    return () => window.clearTimeout(t);
-  }, [initialSection, jumpToIslandChapter, scrollToChapter]);
+    if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
+    return undefined;
+  }, [initialSection, jumpToIslandChapter]);
 
   // CH07 mosaic reveal via IntersectionObserver
   useEffect(() => {

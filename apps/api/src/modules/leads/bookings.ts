@@ -5,7 +5,7 @@ import {etag} from '../admin-leads/policy.ts';
 import {ApiError} from '../../shared/errors.ts';
 
 type Fields=Record<string,unknown>;
-type Quote={plan?:{depositK:number;depositV:number};title?:string;totalK:number;totalV:number;expires:string;lines:{category:string;productId?:string;revision?:string;date?:string;end?:string}[]};
+type Quote={currency?:string;plan?:{depositK:number;depositV:number};title?:string;totalK:number;totalV:number;expires:string;lines:{category:string;productId?:string;revision?:string;date?:string;end?:string}[]};
 type Input={op?:string;version?:number;revision?:string;quote?:unknown;kind?:string};
 function reject():never{throw new ApiError(422,'INVALID_BOOKING')}
 function stale():never{throw new ApiError(409,'BOOKING_CONFLICT')}
@@ -37,7 +37,7 @@ export function transition(old:Booking|undefined,internal:Private,q:Quote,versio
  if(kind==='CREATE'){
   if(old||Date.parse(q.expires+'T23:59:59+07:00')<=now)stale();
   const currency=d.currency;
-  if(currency!=='KRW'&&currency!=='VND')reject();
+  if(currency!=='KRW'&&currency!=='VND'||q.currency&&q.currency!==currency)reject();
   const id=randomUUID();
   return {id,title:q.title||'',code:'BK-'+id.replaceAll('-','').slice(0,16).toUpperCase(),version,currency,
     party:{name:str(d.name,100,true),contact:str(d.contact,254,true),adults:amount(d.adults,999),children:amount(d.children,999,0),

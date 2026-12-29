@@ -61,3 +61,11 @@
 .qc fieldset .qt-primary{grid-column:1/-1}
 .qc-chat .sez-chat{--chat-accent:#185dc9}
 .qc-picker{scroll-margin-top:12px}
+
+.qc-pricing{margin:12px 0;padding:16px;background:#f6f9fd;border:1px solid #dce6f0;border-radius:14px}
+.qc-pricing .qc-flex{justify-content:start;flex-wrap:wrap}
+.qc-pricing .qc-flex button{flex:1;border-style:solid}
+.qc-pricing .qc-row{display:flex;justify-content:space-between;gap:8px;color:#165ac8;padding:12px 0;font-weight:700}
+.qc-pricing details{margin:4px 0;border-top:1px solid #dce6f0}
+.qc-pricing .qc-fields>*{min-width:0}
+@media(max-width:520px){.qc-pricing{padding:10px}.qc-pricing .qc-fields{gap:4px 8px}.qc-pricing .qc-row{flex-wrap:wrap}}

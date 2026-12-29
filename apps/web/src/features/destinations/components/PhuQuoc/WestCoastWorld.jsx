@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { readPhuQuocSession, recordWorldChapterProgress } from './phuQuocSessionState';
+import { recordWorldChapterProgress } from './phuQuocSessionState';
 import MobileWorldNav from './mobile/MobileWorldNav';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
@@ -338,17 +338,10 @@ const WestCoastWorld = ({
     if (activeId) recordWorldChapterProgress(WEST_COAST_WORLD_ID, activeId, 0);
   }, [activeId]);
 
-  // Support legacy `#island-taste` deep-link straight to World 02 culinary gallery (else restore saved chapter)
+  // Support legacy `#island-taste` deep-link straight to World 02 culinary gallery; otherwise start cleanly at top
   useEffect(() => {
     if (initialSection === 'culinary') {
       const timer = window.setTimeout(() => scrollToSection('culinary', 0.14), 160);
-      return () => window.clearTimeout(timer);
-    }
-    const saved = readPhuQuocSession().worldProgress?.[WEST_COAST_WORLD_ID]?.chapterId;
-    if (saved && saved !== 'west-coast') {
-      const timer = window.setTimeout(() => {
-        if (trackRefs.current[saved]) scrollToSection(saved, 0);
-      }, 160);
       return () => window.clearTimeout(timer);
     }
     if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
@@ -657,7 +650,7 @@ const WestCoastWorld = ({
         activeId={activeId}
         progress={Math.max(0, WEST_COAST_TIMELINE.findIndex((t) => t.id === activeId)) / Math.max(1, WEST_COAST_TIMELINE.length - 1)}
         onReturnToMap={onReturnToMap}
-        onSelectChapter={(ch) => scrollToSection(ch.id, 0.04)}
+        onSelectChapter={(ch) => scrollToSection(ch.id, 0)}
         onExitToGateway={onExitToGateway}
       />
       <header className="wc-topbar">
@@ -676,7 +669,7 @@ const WestCoastWorld = ({
                 key={t.id}
                 type="button"
                 className={activeId === t.id ? 'is-active' : ''}
-                onClick={() => scrollToSection(t.id, t.id === 'culinary' ? 0.14 : 0.28)}
+                onClick={() => scrollToSection(t.id, 0)}
               >
                 <span className="wc-chrono-time">{String(idx + 1).padStart(2, '0')}</span>
                 <span className="wc-chrono-label">{t[locale] || t.ko}</span>
@@ -729,7 +722,7 @@ const WestCoastWorld = ({
                 ))}
               </h1>
               <p>{copy.opening.lead}</p>
-              <button type="button" className="wc-scroll-btn" onClick={() => scrollToSection('ong-lang', 0.22)}>
+              <button type="button" className="wc-scroll-btn" onClick={() => scrollToSection('ong-lang', 0)}>
                 <span>{copy.opening.cta}</span>
                 <ChevronDown size={15} aria-hidden="true" />
               </button>

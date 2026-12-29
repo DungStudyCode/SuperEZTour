@@ -9,39 +9,45 @@ import {marketCategory} from '../contracts/marketplace.js';
 import {BookingPanel} from './Booking';
 import type {Detail} from '../contracts/booking.d.ts';
 
-export type Line={slug?:string;packageId?:string;day?:number;from?:string;to?:string;billing?:string;ko:string;vi:string;productId:string;code:string;category:string;revision:string;image:string;date:string;end:string;option:string;optionKo:string;qty:number;krw:number;vnd:number;extraK:number;extraV:number;costK?:number;costV?:number;sumK?:number;sumV?:number};
+export type Line={mode?:'catalog'|'manual';usage?:Record<string,string>;manualK?:number;manualV?:number;slug?:string;packageId?:string;day?:number;from?:string;to?:string;billing?:string;ko:string;vi:string;productId:string;code:string;category:string;revision:string;image:string;date:string;end:string;option:string;optionKo:string;qty:number;krw:number;vnd:number;extraK:number;extraV:number;costK?:number;costV?:number;sumK?:number;sumV?:number};
 type Pair={vi:string;ko:string};
-export type Draft={plan?:{destination?:Pair;adults?:number;children?:number;balanceK?:number;balanceV?:number;included?:Pair;excluded?:Pair;tour:boolean;days:number;start:string;deposit:number;bundle:boolean;depositK?:number;depositV?:number};title:string;lines:Line[];termsKo:string;termsVi:string;expires:string;discountK:number;discountV:number;note?:string;totalK?:number;totalV?:number};
+export type Draft={currency?:"KRW"|"VND";plan?:{destination?:Pair;adults?:number;children?:number;balanceK?:number;balanceV?:number;included?:Pair;excluded?:Pair;tour:boolean;days:number;start:string;deposit:number;bundle:boolean;depositK?:number;depositV?:number};title:string;lines:Line[];termsKo:string;termsVi:string;expires:string;discountK:number;discountV:number;note?:string;totalK?:number;totalV?:number};
 type Version={version:number;state:string;revision:string;feedback?:string;snapshot:Draft};
-export type Ledger={bookingEnabled?:boolean;replaceable?:boolean;versions:Version[];draft?:Draft;revision:string;finance:boolean;internal?:{note:string;costs:{krw:number;vnd:number}[];profitK:number;profitV:number;costK:number;costV:number}};
+export type Ledger={ages?:number[];bookingEnabled?:boolean;replaceable?:boolean;versions:Version[];draft?:Draft;revision:string;finance:boolean;internal?:{note:string;costs:{krw:number;vnd:number}[];profitK:number;profitV:number;costK:number;costV:number}};
 type Request=(args:Record<string,unknown>)=>Promise<{quotations?:Ledger;detail?:Detail}>;
-export type Item={name?:{ko:string;vi:string};productId?:string;productRevision?:number;productCode?:string;categoryId?:string;quantity?:number;configuration?:{departureDate?:string|null;serviceDate?:string|null;checkIn?:string|null;checkOut?:string|null;packageId?:string|null;stayId?:string|null};estimate?:{currency:string;amount:number}|null;packageName?:{ko:string;vi:string}|null;cover?:{url?:string};id?:string;price?:{amount:number;currency:string};revision?:number};
+export type Item={slug?:string;name?:{ko:string;vi:string};productId?:string;productRevision?:number;productCode?:string;categoryId?:string;quantity?:number;configuration?:{tierCounts?:Record<string,number>;adults?:number;childAges?:number[];players?:number;holes?:number;upgradeIds?:string[];pickupZoneId?:string|null;preferredTimeWindow?:string|null;departureDate?:string|null;serviceDate?:string|null;checkIn?:string|null;checkOut?:string|null;packageId?:string|null;stayId?:string|null};estimate?:{currency:string;amount:number}|null;packageName?:{ko:string;vi:string}|null;cover?:{url?:string};id?:string;price?:{amount:number;currency:string};revision?:number};
 export type Seed={destinationName?:(id:string)=>Pair;titleKo?:string;adults?:number;children?:number;ages?:number[];packageId?:string;surcharges?:string[];customer?:string;destination?:string;request?:string;tour?:boolean;budget?:{currency:string;maximum:number}|null;departure?:string|null;days?:number|null;title:string;items:Item[]};
 const labels:Record<string,string[]>={SENT:['전송됨','Đã gửi'],VIEWED:['검토 중','Đã xem'],ACCEPTED:['동의 완료','Đã đồng ý'],CANCELLED:['취소됨','Đã hủy'],CHANGE_REQUESTED:['수정 요청','Yêu cầu sửa'],SUPERSEDED:['이전 견적','Đã thay thế'],EXPIRED:['기간 만료','Hết hạn']};
 const money=(n=0,v=false)=>n.toLocaleString('vi-VN')+(v?' ₫':' ₩');
 export function line(i:Item):Line{
- const c=i.configuration,p=i.estimate??i.price,qty=i.quantity||1;
- const unit=i.estimate?i.estimate.amount/qty:p?.amount||0;
+ const c=i.configuration,p=i.estimate??i.price,qty=i.estimate?1:i.quantity||1;
+ const unit=i.estimate?.amount||0;
  const opt=c?.packageId||c?.stayId||'';
- return {productId:i.productId||i.id||'',category:marketCategory(i)||'',revision:String(i.productRevision??i.revision??''),code:i.productCode||'',ko:i.name?.ko||'',vi:i.name?.vi||'',qty,
+ return {slug:i.slug,packageId:c?.packageId||c?.stayId||'',productId:i.productId||i.id||'',category:marketCategory(i)||'',revision:String(i.productRevision??i.revision??''),code:i.productCode||'',ko:i.name?.ko||'',vi:i.name?.vi||'',qty,
  image:/^\/(assets|api\/v1\/catalog\/media|media)\//.test(i.cover?.url||'')?i.cover!.url!:'',
  date:c?.departureDate||c?.serviceDate||c?.checkIn||'',end:c?.checkOut||'',option:i.packageName?.vi||opt,optionKo:i.packageName?.ko||opt,
  krw:p?.currency==='KRW'?Math.round(unit):0,vnd:p?.currency==='VND'?Math.round(unit):0,extraK:0,extraV:0};
 }
 export function QuoteCard({content,open,ko,book}:{book:(v:number)=>void;content:string;open:(n:number)=>void;ko:boolean}){
- const {version,state,feedback,totalK,totalV}=JSON.parse(content);
+ const {version,state,feedback,totalK,totalV,currency}=JSON.parse(content);
  return <><button className="qt-card" onClick={()=>open(version)}><FileText size={18}/><strong>{ko?'여행 견적서':'Báo giá chuyến đi'} · V{version}</strong>
- <span>{labels[state]?.[ko?0:1]}</span>{totalK!=null&&<span>{money(totalK)} · {money(totalV,true)}</span>} {feedback&&<span>{feedback}</span>}</button>
+ <span>{labels[state]?.[ko?0:1]}</span>{totalK!=null&&<span>{currency?money(currency==='VND'?totalV:totalK,currency==='VND'):money(totalK)+' · '+money(totalV,true)}</span>} {feedback&&<span>{feedback}</span>}</button>
  {state==='ACCEPTED'&&bookingAvailable&&<button className="qt-card" onClick={()=>book(version)}>{ko?'예약 보기':'Xem Booking'}</button>}</>
 }
 export function Quotation({chat,request,admin,ko,seed,close,initial,host,stamp,direct}: {chat?:(ko:boolean)=>React.ReactNode;direct?:boolean;stamp?:string;host?:Element|null;request:Request;admin:boolean;ko:boolean;seed?:Seed;close:()=>void;initial:number}){
  const [booking,book]=useState(!!direct);
  const lastStamp=useRef(stamp);
  const dialog=useRef<HTMLDialogElement>(null),[ledger,set]=useState<Ledger>(),[form,edit]=useState<Draft>(),[selected,select]=useState(initial),[preview,show]=useState(false);
- const [vi,language]=useState(!ko),[v,currency]=useState(!ko),[err,error]=useState(''),[busy,wait]=useState(false),[dirty,mark]=useState(false),[feedback,write]=useState('');
+ const [vi,language]=useState(!ko),[pref,setPref]=useState(!ko),[err,error]=useState(''),[busy,wait]=useState(false),[dirty,mark]=useState(false),[feedback,write]=useState('');
  const t=(k:string,s:string)=>vi?s:k;
  const latest=ledger?.versions[0],version=ledger?.versions.find(x=>x.version===selected),editing=admin&&!selected;
  const snap=editing?ledger?.draft:version?.snapshot;
+ const chosen=editing?form?.currency:snap?.currency;
+ const v=chosen?chosen==='VND':pref;
+ function currency(next:boolean){
+  if(editing&&form&&!preview)change({currency:next?'VND':'KRW'});
+  else setPref(next);
+ }
  const retry=useRef<{action:string;args:Record<string,unknown>;op:string}|undefined>(undefined);
  const pending=useRef(false),current=useRef(form),api=useRef(request);
  api.current=request;
@@ -59,7 +65,7 @@ export function Quotation({chat,request,admin,ko,seed,close,initial,host,stamp,d
    if(action==='quotes'&&form&&!editing&&ledger?.revision!==result.revision){
     edit(undefined);current.current=undefined;
    }
-   set(result);
+   set({...result,ages:result.ages??ledger?.ages});
    if(action==='ACCEPTED'&&result.bookingEnabled)book(true);
    if(action==='DRAFT'&&current.current===args.quote)mark(false);
    if(action==='SENT'||action==='CANCELLED'){history.current=[];select(result.versions[0].version);show(false);edit(undefined);current.current=undefined}
@@ -83,12 +89,12 @@ export function Quotation({chat,request,admin,ko,seed,close,initial,host,stamp,d
   if(!admin&&version?.state==='SENT'&&!busy&&!err)void send('VIEWED',{version:selected,revision:version.revision});
   if(editing&&!ledger.replaceable&&latest?.state==='ACCEPTED'){select(latest.version);return}
   if(!editing||form)return;
-  const base=ledger.draft||latest?.snapshot||{title:seed?.title||'',lines:seed?.tour?[]:seed?.items.map(line)||[],discountK:0,discountV:0,termsKo:'',termsVi:'',expires:''};
-   const next={...base,plan:base.plan??{tour:!!seed?.tour,adults:seed?.adults,children:seed?.children,destination:seed?.destinationName?.(seed?.destination||""),days:Math.max(1,seed?.days||1),start:seed?.departure||'',deposit:0,bundle:false},note:ledger.internal?.note||'',lines:base.lines.map((l,i)=>({...l,costK:ledger.internal?.costs[i]?.krw||0,costV:ledger.internal?.costs[i]?.vnd||0}))};
-  current.current=next;edit(next);mark(!ledger.draft)
+  const base:Draft=ledger.draft||latest?.snapshot||{title:seed?.title||'',lines:seed?.tour?[]:seed?.items.map(line)||[],discountK:0,discountV:0,termsKo:'',termsVi:'',expires:''};
+   const next:Draft={...base,currency:base.currency??(pref?'VND':'KRW'),plan:base.plan??{tour:!!seed?.tour,adults:seed?.adults,children:seed?.children,destination:seed?.destinationName?.(seed?.destination||""),days:Math.max(1,seed?.days||1),start:seed?.departure||'',deposit:0,bundle:false},note:ledger.internal?.note||'',lines:base.lines.map((l,i)=>({...l,costK:ledger.internal?.costs[i]?.krw||0,costV:ledger.internal?.costs[i]?.vnd||0}))};
+  current.current=next;edit(next);mark(!ledger.draft||!base.currency)
  },[ledger,selected,busy,stamp,dirty,err,form]);
  const history=useRef<Draft[]>([]);
- function change(p:Partial<Draft>,undo=false){if(!undo&&form)history.current=[...history.current.slice(-29),form];if(!pending.current)retry.current=undefined;current.current={...form!,...p};edit(current.current);mark(true);error('')}
+ function change(p:Partial<Draft>,undo=false){if(!undo&&form)history.current=[...history.current.slice(-29),form];if(!pending.current)retry.current=undefined;current.current={...current.current!,...p};edit(current.current);mark(true);error('')}
  const args={quote:form,version:(latest?.version||0)+1,revision:ledger?.revision};
  useEffect(()=>{
   if(!editing||!dirty||busy||err||!form)return;
@@ -125,7 +131,7 @@ export function Quotation({chat,request,admin,ko,seed,close,initial,host,stamp,d
  return createPortal(<dialog className={editable?"qt qt-wide":viewing?"qt cq":"qt"} onKeyDown={e=>e.stopPropagation()} ref={dialog} onCancel={e=>{if(e.target===e.currentTarget){e.preventDefault();dismiss()}}}>
  <header><strong>{viewing?<span className="cq-brand">Super <em>EZ</em> Tour</span>:<FileText size={19}/>}  {booking?t('예약 관리','Đặt dịch vụ'):editing&&!preview?t('견적 작성','Soạn báo giá'):t('여행 견적서','Báo giá của bạn')} · V{selected||args.version}</strong>
  <button onClick={()=>language(!vi)}>{vi?'VI':'KO'} ⇄</button>
- <button hidden={booking} onClick={()=>currency(!v)}>{v?'VND':'KRW'} ⇄</button>
+ <button hidden={booking} disabled={!!chosen&&(!editing||preview)} onClick={()=>currency(!v)}>{v?'VND':'KRW'} {chosen&&(!editing||preview)?'':'⇄'}</button>
  {viewing&&<button onClick={()=>window.print()} aria-label="PDF"><Printer size={18}/></button>}
  <button disabled={busy} onClick={dismiss} aria-label={t('닫기','Đóng')}><X size={18}/></button></header>
  {booking&&ledger?.bookingEnabled&&version?.state==='ACCEPTED'&&snap?<BookingPanel call={request} admin={admin} ko={!vi} quote={snap} version={version.version}
@@ -139,7 +145,7 @@ export function Quotation({chat,request,admin,ko,seed,close,initial,host,stamp,d
  {busy&&<small role="status">{t('처리 중…','Đang cập nhật…')}</small>}
  {editable&&historyNav}
  {editable&&latest?.feedback&&<p>{latest.feedback}</p>}
- {editable&&ledger&&<Composer {...{form,change,seed,vi,v,currency,ledger,chat:chat?.(!vi),dirty}} actions={<>
+ {editable&&ledger&&<Composer {...{form,change,seed:seed&&{...seed,ages:seed.ages??ledger.ages},vi,v,currency,ledger,chat:chat?.(!vi),dirty}} actions={<>
  <button disabled={!history.current.length} onClick={()=>change(history.current.pop()!,true)}><Undo2 size={15}/>{t('실행 취소','Hoàn tác')}</button>
  <button disabled={busy||dirty} onClick={()=>show(true)}>{t('미리보기','Xem trước')}</button>
  <button className="qt-primary" disabled={busy||dirty||!form.lines.length||!!(form.plan?.tour&&!form.lines[0]?.productId)} onClick={()=>act('SENT')}><Send size={15}/>{t('견적 보내기','Gửi báo giá')}</button>

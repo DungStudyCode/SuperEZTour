@@ -12,12 +12,12 @@ export function checkVersion(header:string|undefined,version:number){
   if(!header)throw new ApiError(428,'PRECONDITION_REQUIRED');
   if(header!==etag(version))throw new ApiError(412,'STALE_LEAD_VERSION');
 }
-const segmenter=new Intl.Segmenter('ko',{granularity:'grapheme'});
-export function mask(name:string|null,contact:string|null,method:string|null) {
-  const first=name && segmenter.segment(name)[Symbol.iterator]().next().value?.segment;
+export function mask(name:string|null,contact:string|null,_method:string|null) {
+  const fullName=name?.trim() || null;
+  const fullContact=contact?.trim() || null;
   return {
-    nameMasked:first ? first+'***' : null,
-    contactMasked:contact && method ? method==='phone' ? '***'+contact.slice(-2) : method==='email' ? '***@***' : '***' : null,
+    nameMasked:fullName ? fullName.slice(0,128) : null,
+    contactMasked:fullContact ? fullContact.slice(0,254) : null,
   };
 }
 function invalidCursor():never {throw new ApiError(422,'INVALID_CURSOR');}

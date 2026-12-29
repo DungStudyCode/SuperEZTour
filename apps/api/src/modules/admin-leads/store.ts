@@ -22,6 +22,7 @@ export const summaryColumns=maskedColumns;
 export const detailColumns=`${maskedColumns},${stamp('l.updated_at')} AS updated_at,${stamp('l.closed_at')} AS closed_at,
   l.source,l.entry_route,l.closure_reason,l.departure_date::text,l.duration_days,l.locale,l.itinerary_id,l.preferences,
   coalesce(char_length(p.special_requests)>0,false) AS has_special_requests,
+  p.special_requests,
   c.policy_version,${stamp('c.accepted_at')} AS accepted_at,c.locale AS consent_locale`;
 export const detailJoin=maskedJoin+' LEFT JOIN superez_leads.consent_receipts c ON c.lead_id=l.id';
 export function summary(l:Row) {
@@ -51,7 +52,9 @@ export function detail(l:Row,p:Principal) {
     ...(l.preferences?.myTrip ? { myTrip:l.preferences.myTrip } : {}),
     permissions:{assign:p.role==='ADMIN'&&l.status!=='CLOSED',changeStatus:l.status!=='CLOSED',addNote:l.status!=='CLOSED',
       reopen:p.role==='ADMIN'&&l.status==='CLOSED',reveal:true},
-    hasSpecialRequests:l.has_special_requests,consent:l.policy_version?{policyVersion:l.policy_version,acceptedAt:l.accepted_at,locale:l.consent_locale}:null};
+    hasSpecialRequests:l.has_special_requests,
+    specialRequests:typeof l.special_requests==='string'&&l.special_requests.trim()?l.special_requests.trim().slice(0,1000):null,
+    consent:l.policy_version?{policyVersion:l.policy_version,acceptedAt:l.accepted_at,locale:l.consent_locale}:null};
 }
 export const mutationDto=(l:Row)=>({id:l.id,status:l.status,assigneeId:l.assignee_id,version:l.record_version,mutationTag:etag(l.record_version),
   closureReason:l.closure_reason,updatedAt:l.updated_at instanceof Date?l.updated_at.toISOString():l.updated_at});

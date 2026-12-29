@@ -324,7 +324,7 @@ export default function Honeymoon({product,locale:l,tr,place,openNewConsultation
     <section id="hm-3"><div className="hm-wrap hm-columns">{services.map((rows,i)=>rows.length>0&&<div key={i} data-excluded={i===1}>
       <h2>{i?tr('불포함 사항','Không bao gồm'):tr('포함 사항','Bao gồm')}</h2>
       <ul>{rows.map((x,j)=><li key={j}>{i?<Minus/>:<Check/>}{x}</li>)}</ul></div>)}</div></section>
-    <section className="hm-wrap hm-columns" id="hm-4">{[h.policies,h.faq].map((rows,i)=><div key={i}>
+    <section className="hm-wrap hm-columns" id="hm-4">{[h.policies,(h.faq||[]).filter(x=>!/사진\s*출처|이미지\s*출처|Nguồn\s*ảnh|giấy\s*phép\s*(sử\s*dụng|hình\s*ảnh)|commons\.wikimedia\.org|creativecommons\.org/i.test([x.question?.ko,x.question?.vi,x.answer?.ko,x.answer?.vi].filter(Boolean).join(' ')))].map((rows,i)=>rows.length>0&&<div key={i}>
       <h2>{i?tr('자주 묻는 질문','Câu hỏi thường gặp'):tr('이용 안내','Chính sách')}</h2>
       {rows.map((x,j)=><Disclosure key={j} title={text(x.title||x.question)} body={text(x.body||x.answer)}/>)}</div>)}</section>
     </div><aside>{panel()}</aside></div>

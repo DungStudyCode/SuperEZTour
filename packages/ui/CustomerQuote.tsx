@@ -69,9 +69,9 @@ export function CustomerQuote({quote:q,previous,vi,v,number,status,actions,histo
  {list(t('Chính sách','이용 약관'),vi?q.termsVi:q.termsKo)}
  </div>
  {!printing&&<div className="cq-box cq-history">{history}
- {previous&&<details><summary>{t('So với phiên bản trước','이전 견적 비교')} · Δ {money(total(q)-total(previous))}</summary>
- <strong>V{number-1} · {previous.title} · {money(total(previous))}</strong>
- {previous.lines.map((l,i)=><p key={i}>{l[lang]} · {details(l)} {formatDate(l.date)} {l.from} {l.to} × {l.qty} {!previous.plan?.bundle&&price(l)}</p>)}
+ {previous&&<details><summary>{t('So với phiên bản trước','이전 견적 비교')} {!previous.currency||previous.currency===q.currency?'· Δ '+money(total(q)-total(previous)):''}</summary>
+ <strong>V{number-1} · {previous.title} · {previous.currency&&previous.currency!==q.currency?((previous.currency==="VND"?previous.totalV:previous.totalK)?.toLocaleString()+" "+previous.currency):money(total(previous))}</strong>
+ {previous.lines.map((l,i)=><p key={i}>{l[lang]} · {details(l)} {formatDate(l.date)} {l.from} {l.to} × {l.qty} {!previous.plan?.bundle&&(!previous.currency||previous.currency===q.currency)&&price(l)}</p>)}
  <p>{vi?previous.termsVi:previous.termsKo}</p></details>}</div>}
  </div>
  <aside className="cq-box cq-summary">

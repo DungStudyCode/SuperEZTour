@@ -18,9 +18,10 @@ export default function DailyTourExperience({product,locale:l,tr,returnTo,place,
   const url=x=>preview&&x.url.startsWith('/api/v1/admin/')?x.url:mediaUrl(x.url);
   const show=i=>{setIndex(i);dialog.current.showModal()};
   const move=n=>setIndex(i=>(i+n+images.length)%images.length);
+  const customerFaqs=(tour.faq||[]).filter(x=>!/사진\s*출처|이미지\s*출처|Nguồn\s*ảnh|giấy\s*phép\s*(sử\s*dụng|hình\s*ảnh)|commons\.wikimedia\.org|creativecommons\.org/i.test([x.question?.ko,x.question?.vi,x.answer?.ko,x.answer?.vi].filter(Boolean).join(' ')));
   const sections=[['overview',tr('투어 소개','Giới thiệu'),product.overview?.[l]||tour.highlights?.length],
     ['itinerary',tr('일정','Lịch trình'),tour.itinerary?.length],['services',tr('포함 사항','Dịch vụ'),tour.includes?.length||tour.excludes?.length],
-    ['pickup',tr('픽업','Đưa đón'),tour.pickupZones?.length],['policy',tr('이용 안내','Chính sách'),tour.policies?.length],['faq',tr('자주 묻는 질문','Hỏi đáp'),tour.faq?.length]].filter(x=>x[2]);
+    ['pickup',tr('픽업','Đưa đón'),tour.pickupZones?.length],['policy',tr('이용 안내','Chính sách'),tour.policies?.length],['faq',tr('자주 묻는 질문','Hỏi đáp'),customerFaqs.length]].filter(x=>x[2]);
   useEffect(()=>{
     const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting)setActive(entry.target.id.replace('daily-',''))}, {rootMargin:'-100px 0px -55% 0px'});
     root.current?.querySelectorAll('article section').forEach(x=>observer.observe(x));
@@ -72,7 +73,7 @@ export default function DailyTourExperience({product,locale:l,tr,returnTo,place,
         {id==='services'&&<div className="split">{['includes','excludes'].map(key=>tour[key]?.length>0&&<div className={key==='includes'?'included':'excluded'} key={key}><h3>{key==='includes'?tr('포함 사항','Bao gồm'):tr('불포함 사항','Không bao gồm')}</h3><ul className="checklist">{tour[key].map((x,i)=><li key={i}>{x[l]}</li>)}</ul></div>)}</div>}
         {id==='pickup'&&<><p className="lead">{tour.transferNote?.[l]}</p><div className="zone-table">{tour.pickupZones.map(x=><div className="zone-row" key={x.key}><div><p>{x.title[l]}</p><small>{x.note?.[l]}</small></div><span className="zone-fee">{x.mode==='included'?tr('포함','Đã bao gồm'):x.mode==='fixed'&&tour.marketPrices?.[x.key]?.[currency]!=null?' + '+money(tour.marketPrices[x.key][currency]):tr('상담','Cần tư vấn')}</span></div>)}</div></>}
         {id==='policy'&&<div className="faqs">{tour.policies.map((x,i)=><details key={x.key||i}><summary>{x.title?.[l]}</summary><p>{x.description?.[l]}</p></details>)}</div>}
-        {id==='faq'&&<div className="faqs">{tour.faq.map((x,i)=><details key={x.key||i}><summary>{x.question[l]}</summary><p>{x.answer[l]}</p></details>)}</div>}
+        {id==='faq'&&<div className="faqs">{customerFaqs.map((x,i)=><details key={x.key||i}><summary>{x.question[l]}</summary><p>{x.answer[l]}</p></details>)}</div>}
       </section>)}
     </article><DailyTourRequest {...{product,tour,tr,locale:l,openNewConsultation,preview}} onPriceLabel={setPriceLabel}/></div>
     {!!images.length&&<dialog ref={dialog} aria-label={tr('사진 앨범','Album ảnh')} onKeyDown={e=>{if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)}} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>

@@ -18,20 +18,28 @@
   will-change: transform;
   transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1),
               height var(--navbar-transition),
+              background-color 280ms ease,
+              border-color 280ms ease,
+              backdrop-filter 280ms ease,
+              -webkit-backdrop-filter 280ms ease,
               box-shadow var(--navbar-transition);
   background-color: var(--navbar-bg-color);
   background-image: var(--navbar-bg-sky-cloud);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
   border-bottom: 1px solid var(--navbar-border-bottom);
   box-shadow: var(--navbar-shadow-default);
 }
 
 .dest-header-scrolled {
   height: var(--navbar-height-desktop-compact);
-  background-color: var(--navbar-bg-color);
-  background-image: var(--navbar-bg-sky-cloud);
+  background-color: rgba(236, 245, 255, 0.92);
+  background-image: linear-gradient(180deg, rgba(214, 234, 255, 0.92) 0%, rgba(244, 249, 255, 0.95) 100%);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
   padding: 0;
-  box-shadow: var(--navbar-shadow-sticky);
-  border-bottom: 1px solid var(--navbar-border-bottom);
+  box-shadow: 0 8px 28px rgba(10, 30, 62, 0.12);
+  border-bottom: 1px solid rgba(16, 42, 86, 0.14);
 }
 
 .dest-header-hidden {
@@ -896,16 +904,22 @@
    ========================================================================== */
 
 .dest-header[data-destination="phu-quoc"] {
-  background: rgba(16, 34, 56, 0.84);
-  border-bottom-color: rgba(231, 173, 104, 0.28);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background-color: rgba(12, 28, 46, 0.72);
+  background-image: linear-gradient(180deg, rgba(10, 24, 42, 0.82) 0%, rgba(16, 36, 58, 0.68) 100%);
+  border-bottom-color: rgba(231, 173, 104, 0.22);
+  backdrop-filter: blur(14px) saturate(145%);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  box-shadow: 0 4px 20px rgba(4, 12, 24, 0.18);
   color: #f5efe1;
 }
 
 .dest-header[data-destination="phu-quoc"].dest-header-scrolled {
-  background: rgba(16, 34, 56, 0.94);
-  border-bottom-color: rgba(231, 173, 104, 0.36);
+  background-color: rgba(12, 28, 46, 0.92);
+  background-image: linear-gradient(180deg, rgba(10, 24, 42, 0.94) 0%, rgba(16, 36, 58, 0.90) 100%);
+  border-bottom-color: rgba(231, 173, 104, 0.34);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  box-shadow: 0 10px 30px rgba(4, 12, 24, 0.34);
 }
 
 .dest-header[data-destination="phu-quoc"] .dest-header-dest-name,
@@ -928,25 +942,31 @@
 }
 
 .dest-header[data-destination="phu-quoc"] .dest-header-trip {
-  border-color: rgba(245, 239, 225, 0.24);
-  background: rgba(255, 255, 255, 0.08);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }
 
 .dest-header[data-destination="phu-quoc"] .dest-header-trip:hover {
-  border-color: rgba(231, 173, 104, 0.6);
-  background: rgba(231, 173, 104, 0.16);
+  color: #e7ad68;
+  background: transparent;
 }
 
 .dest-header[data-destination="phu-quoc"] .se-account-trigger,
 .dest-header[data-destination="phu-quoc"] .dest-header-actions .customer-account-trigger,
-.dest-header[data-destination="phu-quoc"] .dest-header-actions .header-messages {
+.dest-header[data-destination="phu-quoc"] .dest-header-actions .header-messages,
+.dest-header[data-destination="phu-quoc"] .se-lang-selector--destination .se-lang-selector__trigger {
   color: #f5efe1;
   border-color: rgba(245, 239, 225, 0.28);
   background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .dest-header[data-destination="phu-quoc"] .dest-header-actions .customer-account-trigger:hover,
-.dest-header[data-destination="phu-quoc"] .dest-header-actions .header-messages:hover {
+.dest-header[data-destination="phu-quoc"] .dest-header-actions .header-messages:hover,
+.dest-header[data-destination="phu-quoc"] .se-lang-selector--destination .se-lang-selector__trigger:hover,
+.dest-header[data-destination="phu-quoc"] .se-lang-selector--destination.is-open .se-lang-selector__trigger {
   border-color: rgba(231, 173, 104, 0.6);
   background: rgba(231, 173, 104, 0.16);
 }
@@ -1017,10 +1037,12 @@
 }
 
 .dest-header[data-destination="ha-noi"].dest-header-scrolled {
-  background-color: var(--navbar-bg-color);
-  background-image: var(--navbar-bg-sky-cloud);
-  box-shadow: var(--navbar-shadow-sticky);
-  border-bottom: 1px solid var(--navbar-border-bottom);
+  background-color: rgba(236, 245, 255, 0.92);
+  background-image: linear-gradient(180deg, rgba(214, 234, 255, 0.92) 0%, rgba(244, 249, 255, 0.95) 100%);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 8px 28px rgba(10, 30, 62, 0.12);
+  border-bottom: 1px solid rgba(16, 42, 86, 0.14);
 }
 
 /* Seamless logo on Sky & Cloud Navbar; keep framed presentation inside dark mobile drawer */

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { readPhuQuocSession, recordWorldChapterProgress } from './phuQuocSessionState';
+import { recordWorldChapterProgress } from './phuQuocSessionState';
 import MobileWorldNav from './mobile/MobileWorldNav';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
@@ -232,19 +232,14 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
     [reducedMotion]
   );
 
-  // PQ04-07: Persist & restore last viewed chapter inside East Island
+  // Always start cleanly at the top opening hero when entering East Island
+  useEffect(() => {
+    if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
+  }, []);
+
   useEffect(() => {
     if (activeChapter) recordWorldChapterProgress(EAST_ISLAND_WORLD_ID, activeChapter, 0);
   }, [activeChapter]);
-
-  useEffect(() => {
-    const saved = readPhuQuocSession().worldProgress?.[EAST_ISLAND_WORLD_ID]?.chapterId;
-    if (!saved || saved === EAST_ISLAND_CHAPTERS[0].id) return undefined;
-    const tid = window.setTimeout(() => {
-      if (trackRefs.current[saved]) scrollToChapter(saved, 0);
-    }, 160);
-    return () => window.clearTimeout(tid);
-  }, [scrollToChapter]);
 
   const handlePrevChapter = useCallback(() => {
     const idx = EAST_ISLAND_CHAPTERS.findIndex((c) => c.id === activeChapter);
@@ -501,7 +496,7 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
         activeId={activeChapter}
         progress={Math.max(0, currentChapterIdx) / Math.max(1, EAST_ISLAND_CHAPTERS.length - 1)}
         onReturnToMap={onReturnToMap}
-        onSelectChapter={(ch) => scrollToChapter(ch.id, 0.04)}
+        onSelectChapter={(ch) => scrollToChapter(ch.id, 0)}
         onExitToGateway={onExitToGateway}
       />
       <header className="ei-topbar">
@@ -532,7 +527,7 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
                 key={ch.id}
                 type="button"
                 className={activeChapter === ch.id ? 'is-active' : ''}
-                onClick={() => scrollToChapter(ch.id, ch.id === 'ham-ninh-taste' ? 0.04 : 0.16)}
+                onClick={() => scrollToChapter(ch.id, 0)}
               >
                 <span className="ei-chapter-code">{ch.code}</span>
                 <span>{ch[locale]}</span>

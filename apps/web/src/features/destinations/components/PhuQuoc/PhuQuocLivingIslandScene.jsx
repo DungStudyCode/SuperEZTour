@@ -590,10 +590,10 @@ const PhuQuocLivingIslandScene = ({ destination, onOpenConsultModal }) => {
       tl.to(palmLeftRef.current, { xPercent: -5, scale: 1.06, duration: 14, ease: 'none' }, 0)
         .to(palmRightRef.current, { xPercent: 5, scale: 1.06, duration: 14, ease: 'none' }, 0)
         .to(palmCanopyRef.current, { yPercent: -5, scale: 1.06, duration: 14, ease: 'none' }, 0)
-        .to(whisper1Ref.current, { opacity: 1, y: 0, duration: 4.5, ease: 'power2.out' }, 2.5)
+        .to(scrollInviteRef.current, { opacity: 0, y: 12, duration: 3, ease: 'power2.in' }, 4.5)
         .to(mobileCrestRef.current, { opacity: 0, y: -12, duration: 7.5, ease: 'power2.in' }, 8)
-        .to(scrollInviteRef.current, { opacity: 0, y: 16, duration: 6.5, ease: 'power2.in' }, 6.5)
-        .to(whisper1Ref.current, { opacity: 0, y: -12, duration: 4, ease: 'power1.in' }, 11);
+        .to(whisper1Ref.current, { opacity: 1, y: 0, duration: 3, ease: 'power2.out' }, 8)
+        .to(whisper1Ref.current, { opacity: 0, y: -10, duration: 2.5, ease: 'power1.in' }, 12.5);
 
       // ======================================================================
       // PROTECTED BEACH REVEAL (14–24%): PALMS PART WIDE

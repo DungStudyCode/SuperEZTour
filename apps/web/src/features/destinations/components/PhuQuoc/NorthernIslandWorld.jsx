@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { readPhuQuocSession, recordWorldChapterProgress } from './phuQuocSessionState';
+import { recordWorldChapterProgress } from './phuQuocSessionState';
 import MobileWorldNav from './mobile/MobileWorldNav';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
@@ -12,9 +12,11 @@ import {
   ChevronDown,
   Compass,
   Heart,
+  Info,
   MapPin,
   ShieldCheck,
   Utensils,
+  X,
 } from 'lucide-react';
 import {
   createManagedRafLoop,
@@ -319,6 +321,7 @@ const NorthernIslandWorld = ({
 
   const wildLockedRef = useRef(false);
   const safariLockedRef = useRef(false);
+  const safariDetailsOpenRef = useRef(false);
   const wonderLockedRef = useRef(false);
   const gwLockedRef = useRef(false);
   const gwManualRef = useRef(null);
@@ -339,6 +342,7 @@ const NorthernIslandWorld = ({
 
   const [activeAnimalId, setActiveAnimalId] = useState('giraffe');
   const [safariAnimalLocked, setSafariAnimalLocked] = useState(false);
+  const [safariDetailsOpen, setSafariDetailsOpen] = useState(false);
 
   const [wonderIdx, setWonderIdx] = useState(0);
   const [wonderLocked, setWonderLocked] = useState(false);
@@ -359,14 +363,37 @@ const NorthernIslandWorld = ({
 
   const [focusedDishId, setFocusedDishId] = useState(null);
 
-  useEffect(() => { wildLockedRef.current = wildLocked; }, [wildLocked]);
   useEffect(() => { safariLockedRef.current = safariAnimalLocked; }, [safariAnimalLocked]);
-  useEffect(() => { wonderLockedRef.current = wonderLocked; }, [wonderLocked]);
-  useEffect(() => { gwLockedRef.current = gwLocked; }, [gwLocked]);
+  useEffect(() => {
+    safariDetailsOpenRef.current = safariDetailsOpen;
+    if (!safariDetailsOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setSafariDetailsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [safariDetailsOpen]);
+  const showTrackText = (id) => {
+    const el = trackRefs.current[id];
+    if (!el) return;
+    el.style.setProperty('--ni-reveal', '1');
+    el.style.setProperty('--ni-reveal-y', '0px');
+    el.classList.remove('is-reveal-hidden');
+  };
+
+  useEffect(() => {
+    wildLockedRef.current = wildLocked;
+    if (wildLocked) showTrackText('wild');
+  }, [wildLocked]);
+  useEffect(() => { wonderLockedRef.current = wonderLocked; if (wonderLocked) showTrackText('wonders'); }, [wonderLocked]);
+  useEffect(() => { gwLockedRef.current = gwLocked; if (gwLocked) showTrackText('grand-world'); }, [gwLocked]);
   useEffect(() => { gwManualRef.current = gwManualP; }, [gwManualP]);
-  useEffect(() => { rachLockedRef.current = rachLocked; }, [rachLocked]);
-  useEffect(() => { ganhLockedRef.current = ganhLocked; }, [ganhLocked]);
-  useEffect(() => { cultureLockedRef.current = cultureLocked; }, [cultureLocked]);
+  useEffect(() => { rachLockedRef.current = rachLocked; if (rachLocked) showTrackText('rach-vem'); }, [rachLocked]);
+  useEffect(() => { ganhLockedRef.current = ganhLocked; if (ganhLocked) showTrackText('ganh-dau'); }, [ganhLocked]);
+  useEffect(() => { cultureLockedRef.current = cultureLocked; if (cultureLocked) showTrackText('culture'); }, [cultureLocked]);
 
   useEffect(() => subscribeSavedDiscoveries(setSavedStore), []);
 
@@ -408,6 +435,7 @@ const NorthernIslandWorld = ({
       wildIdx: -1,
       safariAnimals: false,
       safariGateDone: false,
+      safariAnimalIdx: -1,
       wonderIdx: -1,
       gwPhase: -1,
       rachIdx: -1,
@@ -445,9 +473,44 @@ const NorthernIslandWorld = ({
         },
       });
 
+      const IMAGE_FIRST_COUNTS = {
+        wild: NORTHERN_ISLAND_FOREST_ITEMS.length,
+        wonders: NORTHERN_ISLAND_WONDER_REALMS.length,
+        'grand-world': 1,
+        'rach-vem': NORTHERN_ISLAND_COAST_RACH_VEM.length,
+        'ganh-dau': NORTHERN_ISLAND_COAST_GANH_DAU.length,
+        culture: NORTHERN_ISLAND_CULTURE_ITEMS.length,
+      };
+      const LOCK_REFS = {
+        wild: wildLockedRef,
+        wonders: wonderLockedRef,
+        'grand-world': gwLockedRef,
+        'rach-vem': rachLockedRef,
+        'ganh-dau': ganhLockedRef,
+        culture: cultureLockedRef,
+      };
+
+      const computeSliceReveal = (p, count) => {
+        if (count <= 1) return clamp01((p - 0.14) / 0.14);
+        const scaled = clamp01(p) * count;
+        const idx = Math.min(count - 1, Math.floor(scaled));
+        const lp = idx === count - 1 && p >= 1 ? 1 : scaled - idx;
+        const fadeIn = clamp01((lp - 0.20) / 0.16);
+        if (idx === count - 1) return fadeIn;
+        const fadeOut = 1 - clamp01((lp - 0.90) / 0.10);
+        return Math.min(fadeIn, fadeOut);
+      };
+
       const bindTrack = (id, onProgress) => {
         const el = trackRefs.current[id];
         if (!el) return;
+        const count = IMAGE_FIRST_COUNTS[id];
+        const isImageFirst = count != null;
+        if (isImageFirst) {
+          el.style.setProperty('--ni-reveal', '0');
+          el.style.setProperty('--ni-reveal-y', '28px');
+          el.classList.add('is-reveal-hidden');
+        }
         ScrollTrigger.create({
           id: `ni-ch-${id}`,
           scroller,
@@ -458,6 +521,13 @@ const NorthernIslandWorld = ({
           onUpdate: (self) => {
             const p = clamp01(self.progress);
             el.style.setProperty('--ni-p', p.toFixed(4));
+            if (isImageFirst) {
+              const isLocked = !!LOCK_REFS[id]?.current;
+              const rev = isLocked ? 1 : computeSliceReveal(p, count);
+              el.style.setProperty('--ni-reveal', rev.toFixed(3));
+              el.style.setProperty('--ni-reveal-y', `${lerp(28, 0, rev).toFixed(1)}px`);
+              el.classList.toggle('is-reveal-hidden', rev < 0.2);
+            }
             if (self.isActive) setNav(id);
             onProgress?.(p, el);
           },
@@ -466,7 +536,7 @@ const NorthernIslandWorld = ({
         });
       };
 
-      // CH01 — Vườn quốc gia: Palm canopy parting arcs + forest mist depth push
+      // CH01 — Vườn quốc gia: Palm canopy parting arcs + per-stop image-first wave
       bindTrack('wild', (p, el) => {
         wildPRef.current = p;
         el.style.setProperty('--ni-wild-scale', lerp(1.02, 1.22, p).toFixed(4));
@@ -474,9 +544,9 @@ const NorthernIslandWorld = ({
         el.style.setProperty('--ni-foliage-x', `${(p * 78).toFixed(1)}%`);
         el.style.setProperty('--ni-foliage-y', `${(p * 12).toFixed(1)}%`);
         el.style.setProperty('--ni-foliage-rot', `${(p * 10).toFixed(1)}deg`);
-        el.style.setProperty('--ni-foliage-op', wildLockedRef.current ? '0' : Math.max(0, 1 - p * 1.4).toFixed(3));
+        el.style.setProperty('--ni-foliage-op', wildLockedRef.current ? '0' : Math.max(0, 1 - p * 3.8).toFixed(3));
         if (!wildLockedRef.current) {
-          const idx = Math.min(NORTHERN_ISLAND_FOREST_ITEMS.length - 1, Math.floor(p * NORTHERN_ISLAND_FOREST_ITEMS.length));
+          const idx = Math.min(NORTHERN_ISLAND_FOREST_ITEMS.length - 1, Math.floor(clamp01(p) * NORTHERN_ISLAND_FOREST_ITEMS.length));
           if (idx !== lastDiscrete.wildIdx) {
             lastDiscrete.wildIdx = idx;
             setWildIdx(idx);
@@ -484,34 +554,49 @@ const NorthernIslandWorld = ({
         }
       });
 
-      // CH02 — Vinpearl Safari: Parting wooden gate doors + wildlife dolly zoom
+      // CH02 — Vinpearl Safari: Seamless parting gate doors + scroll-driven 7-species photo sequence
       bindTrack('safari', (p, el) => {
         safariPRef.current = p;
-        const gate = safariLockedRef.current ? 1 : clamp01(p / 0.34);
-        el.style.setProperty('--ni-gate-x', `${(gate * 104).toFixed(1)}%`);
-        el.style.setProperty('--ni-safari-scale', lerp(1.04, 1.14, p).toFixed(4));
+        // Unlock automatically if user scrolls all the way back to closed gate so scrolling down replays sequence
+        if (p < 0.04 && safariLockedRef.current && !safariDetailsOpenRef.current) {
+          safariLockedRef.current = false;
+          setSafariAnimalLocked(false);
+        }
+        const gate = safariLockedRef.current ? 1 : clamp01(p / 0.22);
+        el.style.setProperty('--ni-gate-x', `${(gate * 54).toFixed(2)}%`);
+        el.style.setProperty('--ni-safari-scale', lerp(1.04, 1.12, p).toFixed(4));
         const gateDone = gate >= 0.99;
         if (gateDone !== lastDiscrete.safariGateDone) {
           lastDiscrete.safariGateDone = gateDone;
           setSafariGateOpen(gateDone ? 1 : 0);
         }
-        const showAnimals = p >= 0.52;
+        const showAnimals = safariLockedRef.current || gate >= 0.55;
         if (showAnimals !== lastDiscrete.safariAnimals) {
           lastDiscrete.safariAnimals = showAnimals;
           setSafariShowAnimals(showAnimals);
         }
+        if (!safariLockedRef.current && showAnimals) {
+          const sp = clamp01((p - 0.18) / 0.78);
+          const idx = Math.min(
+            NORTHERN_ISLAND_SAFARI_ANIMALS.length - 1,
+            Math.floor(sp * NORTHERN_ISLAND_SAFARI_ANIMALS.length)
+          );
+          if (idx !== lastDiscrete.safariAnimalIdx) {
+            lastDiscrete.safariAnimalIdx = idx;
+            setActiveAnimalId(NORTHERN_ISLAND_SAFARI_ANIMALS[idx].id);
+          }
+        }
       });
 
-      // CH03 — VinWonders: Portal iris clip-path mask opening + 6 worlds depth push (hold last realm p=0.86..1.00)
+      // CH03 — VinWonders: Iris reveal + per-realm image-first wave across all 6 worlds
       bindTrack('wonders', (p, el) => {
-        const ap = clamp01(p / 0.86);
-        wondersPRef.current = ap;
-        const iris = clamp01(ap / 0.22);
+        const iris = clamp01(p / 0.08);
         const rad = lerp(24, 150, iris).toFixed(1);
         el.style.setProperty('--ni-iris-clip', `circle(${rad}% at 50% 48%)`);
         el.style.setProperty('--ni-wonders-scale', lerp(1.12, 1.04, iris).toFixed(4));
+        wondersPRef.current = p;
         if (!wonderLockedRef.current) {
-          const idx = Math.min(NORTHERN_ISLAND_WONDER_REALMS.length - 1, Math.floor(ap * NORTHERN_ISLAND_WONDER_REALMS.length));
+          const idx = Math.min(NORTHERN_ISLAND_WONDER_REALMS.length - 1, Math.floor(clamp01(p) * NORTHERN_ISLAND_WONDER_REALMS.length));
           if (idx !== lastDiscrete.wonderIdx) {
             lastDiscrete.wonderIdx = idx;
             setWonderIdx(idx);
@@ -519,9 +604,9 @@ const NorthernIslandWorld = ({
         }
       });
 
-      // CH04 — Grand World: Seamless Day -> Golden Hour -> Twilight -> Night illumination sweep (hold night p=0.86..1.00)
+      // CH04 — Grand World: Full daylight canal first (0..0.14), text glides up, then Day -> Night sweep
       bindTrack('grand-world', (p, el) => {
-        const effP = gwManualRef.current != null ? gwManualRef.current : clamp01(p / 0.86);
+        const effP = gwManualRef.current != null ? gwManualRef.current : clamp01((p - 0.18) / 0.70);
         gwPRef.current = effP;
         el.style.setProperty('--ni-gw-scale', lerp(1.02, 1.16, effP).toFixed(4));
         el.style.setProperty('--ni-gw-bright', lerp(1.08, 0.72, effP).toFixed(3));
@@ -535,13 +620,13 @@ const NorthernIslandWorld = ({
         }
       });
 
-      // CH05 — Rạch Vẹm: Aerial-to-water tidal descent + soft ripple veil
+      // CH05 — Rạch Vẹm: Aerial-to-water tidal descent + per-stop image-first wave
       bindTrack('rach-vem', (p, el) => {
         rachPRef.current = p;
         el.style.setProperty('--ni-rach-scale', lerp(1.02, 1.2, p).toFixed(4));
         el.style.setProperty('--ni-rach-y', `${lerp(-18, 12, p).toFixed(1)}px`);
         if (!rachLockedRef.current) {
-          const idx = p < 0.56 ? 0 : 1;
+          const idx = Math.min(NORTHERN_ISLAND_COAST_RACH_VEM.length - 1, Math.floor(clamp01(p) * NORTHERN_ISLAND_COAST_RACH_VEM.length));
           if (idx !== lastDiscrete.rachIdx) {
             lastDiscrete.rachIdx = idx;
             setRachId(NORTHERN_ISLAND_COAST_RACH_VEM[idx].id);
@@ -549,16 +634,16 @@ const NorthernIslandWorld = ({
         }
       });
 
-      // CH06 — Gành Dầu: Split-horizon coastal widening clip-path reveal
+      // CH06 — Gành Dầu: Split-horizon coastal widening clip-path reveal + per-stop image-first wave
       bindTrack('ganh-dau', (p, el) => {
         ganhPRef.current = p;
-        const open = clamp01(p / 0.38);
+        const open = clamp01(p / 0.16);
         const insetX = lerp(14, 0, open).toFixed(2);
         const insetY = lerp(8, 0, open).toFixed(2);
         el.style.setProperty('--ni-ganh-clip', `inset(${insetY}% ${insetX}% ${insetY}% ${insetX}% round ${lerp(28, 0, open).toFixed(1)}px)`);
         el.style.setProperty('--ni-ganh-scale', lerp(1.12, 1.03, open).toFixed(4));
         if (!ganhLockedRef.current) {
-          const idx = p < 0.56 ? 0 : 1;
+          const idx = Math.min(NORTHERN_ISLAND_COAST_GANH_DAU.length - 1, Math.floor(clamp01(p) * NORTHERN_ISLAND_COAST_GANH_DAU.length));
           if (idx !== lastDiscrete.ganhIdx) {
             lastDiscrete.ganhIdx = idx;
             setGanhId(NORTHERN_ISLAND_COAST_GANH_DAU[idx].id);
@@ -566,12 +651,12 @@ const NorthernIslandWorld = ({
         }
       });
 
-      // CH07 — Văn hóa: Slow horizontal maritime parallax drift
+      // CH07 — Văn hóa: Slow horizontal maritime parallax drift + per-stop image-first wave
       bindTrack('culture', (p, el) => {
         el.style.setProperty('--ni-cult-pan', `${lerp(-4, 4, p).toFixed(2)}%`);
         el.style.setProperty('--ni-cult-scale', lerp(1.08, 1.15, p).toFixed(4));
         if (!cultureLockedRef.current) {
-          const idx = p < 0.52 ? 0 : 1;
+          const idx = Math.min(NORTHERN_ISLAND_CULTURE_ITEMS.length - 1, Math.floor(clamp01(p) * NORTHERN_ISLAND_CULTURE_ITEMS.length));
           if (idx !== lastDiscrete.cultureIdx) {
             lastDiscrete.cultureIdx = idx;
             setCultureId(NORTHERN_ISLAND_CULTURE_ITEMS[idx].id);
@@ -630,19 +715,14 @@ const NorthernIslandWorld = ({
     [reducedMotion]
   );
 
-  // PQ04-07: Persist & restore last viewed chapter inside Northern Island
+  // Always start cleanly at the top opening hero when entering Northern Island
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, []);
+
   useEffect(() => {
     if (activeNavId) recordWorldChapterProgress('bac-dao', activeNavId, 0);
   }, [activeNavId]);
-
-  useEffect(() => {
-    const saved = readPhuQuocSession().worldProgress?.['bac-dao']?.chapterId;
-    if (!saved || saved === 'opening') return undefined;
-    const tid = window.setTimeout(() => {
-      if (trackRefs.current[saved]) jumpToChapter(saved, 0);
-    }, 160);
-    return () => window.clearTimeout(tid);
-  }, [jumpToChapter]);
 
   // Discrete derived selections (zero per-pixel React re-render!)
   const activeForest = NORTHERN_ISLAND_FOREST_ITEMS[wildIdx] || NORTHERN_ISLAND_FOREST_ITEMS[0];
@@ -654,6 +734,7 @@ const NorthernIslandWorld = ({
   const safariBgKey = isMobileViewport && activeAnimal.mobileMediaKey ? activeAnimal.mobileMediaKey : activeAnimal.mediaKey;
   const safariBgPos = isMobileViewport && activeAnimal.mobileObjectPosition ? activeAnimal.mobileObjectPosition : activeAnimal.objectPosition;
   const gateOpen = safariAnimalLocked ? 1 : safariGateOpen;
+  const isSafariAnimalRevealed = isMobileViewport || safariAnimalLocked || safariShowAnimals;
 
   const effectiveWonderIdx = wonderIdx;
   const activeWonder =
@@ -787,7 +868,7 @@ const NorthernIslandWorld = ({
               key={c.id}
               type="button"
               className={activeNavId === c.id ? 'is-active' : ''}
-              onClick={() => jumpToChapter(c.id, c.id === 'wonders' ? 0.04 : 0.25)}
+              onClick={() => jumpToChapter(c.id, 0)}
             >
               {c.label}
             </button>
@@ -821,7 +902,7 @@ const NorthernIslandWorld = ({
               ))}
             </h1>
             <p>{copy.opening.lead}</p>
-            <button type="button" className="ni-scroll-cue" onClick={() => jumpToChapter('wild', 0.12)}>
+            <button type="button" className="ni-scroll-cue" onClick={() => jumpToChapter('wild', 0)}>
               <span>{copy.opening.scrollHint}</span>
               <ChevronDown size={15} aria-hidden="true" />
             </button>
@@ -891,9 +972,14 @@ const NorthernIslandWorld = ({
           </section>
         </div>
 
-        {/* 02. VINPEARL SAFARI — Parting REAL gate + 7 animal tabs switching REAL photos! */}
-        <div ref={registerRef('safari')} className="ni-track ni-track-md" data-ni-chapter="safari">
-          <section className="ni-sticky-scene ni-safari" data-active-animal={activeAnimal.id} data-safari-bg={safariBgKey}>
+        {/* 02. VINPEARL SAFARI — Seamless gate + scroll-driven 7-species photo sequence + inline mini-page modal */}
+        <div ref={registerRef('safari')} className="ni-track ni-safari-track" data-ni-chapter="safari">
+          <section
+            className="ni-sticky-scene ni-safari"
+            data-active-animal={activeAnimal.id}
+            data-safari-bg={safariBgKey}
+            data-safari-revealed={isSafariAnimalRevealed ? 'true' : 'false'}
+          >
             <div className="ni-safari-cam">
               <CrossfadeMediaLayer
                 mediaKey={safariBgKey}
@@ -917,22 +1003,48 @@ const NorthernIslandWorld = ({
               />
             ) : null}
             <ChapterAtmosphereCanvas drawFn={drawSafariAtmosphere} progressRefExternal={safariPRef} maxDpr={maxDpr} isCompact={isCompact} reducedMotion={reducedMotion} />
-            <div className="ni-scrim-bottom" aria-hidden="true" />
-            <div className="ni-scene-content">
-              <span className="ni-eyebrow">{copy.safari.eyebrow}</span>
-              <h2>{copy.safari.title}</h2>
-              <p className="ni-lead-inline">{!safariAnimalLocked && !safariShowAnimals ? copy.safari.gateLead : copy.safari.wildlifeLead}</p>
+            <div className="ni-safari-hero-scrim" aria-hidden="true" />
+            <div className="ni-safari-hero-bar">
+              <div className="ni-safari-hero-head">
+                <span className="ni-eyebrow">{copy.safari.eyebrow}</span>
+                <h2>{copy.safari.title}</h2>
+                <div className="ni-safari-lead-row">
+                  <p className="ni-safari-hero-lead">
+                    {!isSafariAnimalRevealed
+                      ? copy.safari.gateLead
+                      : `${activeAnimal[locale]?.title || activeAnimal.ko.title} — ${activeAnimal[locale]?.subtitle || activeAnimal.ko.subtitle}`}
+                  </p>
+                  <button
+                    type="button"
+                    className="ni-safari-detail-cta"
+                    aria-haspopup="dialog"
+                    aria-expanded={safariDetailsOpen}
+                    onClick={() => {
+                      setSafariAnimalLocked(true);
+                      setSafariDetailsOpen(true);
+                    }}
+                  >
+                    <Info size={14} aria-hidden="true" />
+                    <span>
+                      {!isSafariAnimalRevealed
+                        ? locale === 'ko' ? '7종 살펴보기' : 'Khám phá 7 loài'
+                        : locale === 'ko' ? '상세 보기' : 'Xem chi tiết loài'}
+                    </span>
+                    <ArrowUpRight size={14} className="ni-safari-detail-cta-arrow" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
               <div className="ni-safari-thumbs" role="tablist" aria-label={copy.safari.title}>
                 {NORTHERN_ISLAND_SAFARI_ANIMALS.map((a) => {
                   const thumbSrc = getPhuQuocMediaSrc(a.mediaKey);
-                  const isSelected = activeAnimalId === a.id && (safariAnimalLocked || safariShowAnimals);
+                  const isSelected = activeAnimalId === a.id && isSafariAnimalRevealed;
                   return (
                     <button
                       key={a.id}
                       type="button"
                       role="tab"
                       aria-selected={isSelected}
-                      className={`ni-safari-thumb ${activeAnimalId === a.id ? 'is-active' : ''}`}
+                      className={`ni-safari-thumb ${isSelected ? 'is-active' : ''}`}
                       onClick={() => {
                         setActiveAnimalId(a.id);
                         setSafariAnimalLocked(true);
@@ -952,46 +1064,6 @@ const NorthernIslandWorld = ({
                   );
                 })}
               </div>
-              <div key={activeAnimal.id} className="ni-editorial-panel ni-safari-panel" aria-live="polite">
-                <span className="ni-sub-kicker">{activeAnimal[locale]?.subtitle || activeAnimal.ko.subtitle}</span>
-                <h3>{activeAnimal[locale]?.title || activeAnimal.ko.title}</h3>
-                <p>{activeAnimal[locale]?.intro || activeAnimal.ko.intro}</p>
-                <details className="ni-safari-accordion" open={!isCompact}>
-                  <summary className="ni-safari-accordion-summary">
-                    <span>
-                      {locale === 'ko' ? '서식지 · 흥미로운 특징' : 'Môi trường sống & Đặc điểm thú vị'}
-                    </span>
-                  </summary>
-                  <div className="ni-safari-facts">
-                    <div>
-                      <small>{locale === 'ko' ? '서식지' : 'Môi trường sống'}</small>
-                      <span>{activeAnimal[locale]?.habitat || activeAnimal.ko.habitat}</span>
-                    </div>
-                    <div>
-                      <small>{locale === 'ko' ? '흥미로운 특징' : 'Đặc điểm thú vị'}</small>
-                      <span>{activeAnimal[locale]?.funFact || activeAnimal.ko.funFact}</span>
-                    </div>
-                  </div>
-                </details>
-                <p className="ni-editorial-detail">{activeAnimal[locale]?.experience || activeAnimal.ko.experience}</p>
-              </div>
-              <div className="ni-safari-exp-strip">
-                {NORTHERN_ISLAND_SAFARI_EXPERIENCES.map((exp) => (
-                  <div key={exp.id} className="ni-safari-exp-item">
-                    <strong>{exp[locale]?.title || exp.ko.title}</strong>
-                    <span>{exp[locale]?.desc || exp.ko.desc}</span>
-                  </div>
-                ))}
-              </div>
-              <SoftActionRow
-                id={`safari-${activeAnimal.id}`}
-                title={`${copy.safari.title} · ${activeAnimal[locale]?.label || activeAnimal.ko.label}`}
-                kind="experiences"
-                howToGetText={copy.safari.howToGet}
-                savedStore={savedStore}
-                onToggleSave={handleToggleSave}
-                labels={copy.actions}
-              />
             </div>
           </section>
         </div>
@@ -1513,6 +1585,103 @@ const NorthernIslandWorld = ({
           </div>
         </section>
       </div>
+
+      {/* Inline Safari Species Mini-Page Modal — opens right over the live fullscreen Safari scene */}
+      {safariDetailsOpen ? (
+        <div
+          className="ni-safari-modal-backdrop"
+          role="presentation"
+          onClick={() => setSafariDetailsOpen(false)}
+        >
+          <div
+            className="ni-safari-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ni-safari-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="ni-safari-modal-head">
+              <div className="ni-safari-details-tabs" role="tablist" aria-label={copy.safari.title}>
+                {NORTHERN_ISLAND_SAFARI_ANIMALS.map((a) => {
+                  const isSelected = activeAnimalId === a.id;
+                  return (
+                    <button
+                      key={`modal-${a.id}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      className={`ni-safari-detail-tab ${isSelected ? 'is-active' : ''}`}
+                      onClick={() => {
+                        setActiveAnimalId(a.id);
+                        setSafariAnimalLocked(true);
+                      }}
+                    >
+                      {a[locale]?.label || a.ko.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                className="ni-safari-modal-close"
+                aria-label={locale === 'ko' ? '닫기' : 'Đóng'}
+                onClick={() => setSafariDetailsOpen(false)}
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="ni-safari-modal-body">
+              <div key={activeAnimal.id} className="ni-safari-details-grid">
+                <figure className="ni-safari-details-media">
+                  <div className="ni-safari-details-frame">
+                    <img
+                      src={getPhuQuocMediaSrc(safariBgKey)}
+                      alt={activeAnimal[locale]?.title || activeAnimal.ko.title}
+                      style={{ objectPosition: safariBgPos }}
+                    />
+                  </div>
+                </figure>
+
+                <div className="ni-safari-details-copy">
+                  <span className="ni-sub-kicker">{activeAnimal[locale]?.subtitle || activeAnimal.ko.subtitle}</span>
+                  <h3 id="ni-safari-modal-title">{activeAnimal[locale]?.title || activeAnimal.ko.title}</h3>
+                  <p className="ni-safari-details-intro">{activeAnimal[locale]?.intro || activeAnimal.ko.intro}</p>
+                  <div className="ni-safari-facts">
+                    <div>
+                      <small>{locale === 'ko' ? '서식지' : 'Môi trường sống'}</small>
+                      <span>{activeAnimal[locale]?.habitat || activeAnimal.ko.habitat}</span>
+                    </div>
+                    <div>
+                      <small>{locale === 'ko' ? '흥미로운 특징' : 'Đặc điểm thú vị'}</small>
+                      <span>{activeAnimal[locale]?.funFact || activeAnimal.ko.funFact}</span>
+                    </div>
+                  </div>
+                  <p className="ni-editorial-detail">{activeAnimal[locale]?.experience || activeAnimal.ko.experience}</p>
+                  <SoftActionRow
+                    id={`safari-${activeAnimal.id}`}
+                    title={`${copy.safari.title} · ${activeAnimal[locale]?.label || activeAnimal.ko.label}`}
+                    kind="experiences"
+                    howToGetText={copy.safari.howToGet}
+                    savedStore={savedStore}
+                    onToggleSave={handleToggleSave}
+                    labels={copy.actions}
+                  />
+                </div>
+              </div>
+
+              <div className="ni-safari-exp-strip">
+                {NORTHERN_ISLAND_SAFARI_EXPERIENCES.map((exp) => (
+                  <div key={exp.id} className="ni-safari-exp-item">
+                    <strong>{exp[locale]?.title || exp.ko.title}</strong>
+                    <span>{exp[locale]?.desc || exp.ko.desc}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 };

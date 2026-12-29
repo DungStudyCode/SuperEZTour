@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { readPhuQuocSession, recordWorldChapterProgress } from './phuQuocSessionState';
+import { recordWorldChapterProgress } from './phuQuocSessionState';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -216,19 +216,14 @@ const HonThomWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway }) 
     [reducedMotion]
   );
 
-  // PQ04-07: Persist & restore last viewed chapter inside Hon Thom
+  // Always start cleanly at the top opening hero when entering Hon Thom
+  useEffect(() => {
+    if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
+  }, []);
+
   useEffect(() => {
     if (activeNavId) recordWorldChapterProgress('hon-thom', activeNavId, 0);
   }, [activeNavId]);
-
-  useEffect(() => {
-    const saved = readPhuQuocSession().worldProgress?.['hon-thom']?.chapterId;
-    if (!saved || saved === 'arrival') return undefined;
-    const tid = window.setTimeout(() => {
-      if (trackRefs.current[saved]) scrollToScene(saved, 0, true);
-    }, 180);
-    return () => window.clearTimeout(tid);
-  }, [scrollToScene]);
 
   const filteredAquaRides = useMemo(
     () => AQUA_RIDES.filter((r) => r.group === aquaGroupId),
@@ -506,7 +501,7 @@ const HonThomWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway }) 
                 key={n.id}
                 type="button"
                 className={activeNavId === n.id ? 'is-active' : ''}
-                onClick={() => scrollToScene(n.target, n.id === 'park-map' ? 0.62 : 0.08)}
+                onClick={() => scrollToScene(n.target, n.id === 'park-map' ? 0.62 : 0)}
               >
                 <span className="ht-ch-code">{n.code}</span>
                 <span>{n[locale]}</span>
@@ -557,7 +552,7 @@ const HonThomWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway }) 
                   className={`ht-sheet-item${activeNavId === n.id ? ' is-active' : ''}`}
                   onClick={() => {
                     setChapterSheetOpen(false);
-                    scrollToScene(n.target, n.id === 'park-map' ? 0.62 : 0.08);
+                    scrollToScene(n.target, n.id === 'park-map' ? 0.62 : 0);
                   }}
                 >
                   <span className="ht-ch-code">{n.code}</span>

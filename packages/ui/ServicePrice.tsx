@@ -1,0 +1,140 @@
+import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {pricedCategory} from '../contracts/marketplace.js';
+import type {Line,Seed} from './Quotation';
+
+type Pair={vi:string;ko:string};
+type Option={key:string;title:Pair};
+type Product={id:string;revision:number;slug:string;golf?:{packages:Option[];facts:{holes:number}};dailyTour?:{tiers:Option[];pickupZones:Option[]};honeymoon?:{stays:{key:string;label:Pair}[];experiences:{optional:boolean;upgradeKey:string;title:Pair}[]}};
+type Props={line:Line;seed?:Seed;vi:boolean;v:boolean;date:string;patch:(p:Partial<Line>)=>void;advanced:ReactNode;discount:number;setDiscount:(n:number)=>void;total:number;show:boolean;terms:(p:Pair)=>void};
+const fields:Record<string,string[]>={
+ 'private-tours':['adults','children'],'daily-tours':['pickup','hotel'],honeymoon:['nights','upgrades'],
+ golf:['players','holes','time'],'attraction-tickets':['ticket','units'],cruises:['route','cabin','units'],
+ accommodation:['room','rooms','guests'],'private-transport':['route','time','guests'],
+ 'spa-wellness':['treatment','duration','guests'],'local-guides':['language','time','scope']
+};
+const labels:Record<string,[string,string]>={
+ adults:['Người lớn','성인'],children:['Trẻ em','아동'],guests:['Số khách','인원'],players:['Người chơi','인원'],holes:['Số hố','홀 수'],
+ route:['Hành trình','경로'],time:['Thời gian','시간'],duration:['Thời lượng','소요 시간'],language:['Ngôn ngữ','언어'],scope:['Phạm vi','범위'],rooms:['Số phòng','객실 수'],room:['Hạng phòng','객실 등급'],cabin:['Cabin','객실'],pickup:['Vùng đón','픽업 지역'],ticket:['Loại vé','티켓 종류'],treatment:['Liệu trình','프로그램'],nights:['Số đêm','숙박 일수'],upgrades:['Nâng cấp','업그레이드'],units:['Số lượng','수량'],hotel:['Khách sạn','호텔']
+};
+const numeric=new Set(['adults','children','guests','rooms','players','holes','units','nights']);
+const endpoint='/api/v1/catalog/products';
+async function get(path:string,signal:AbortSignal,body?:unknown){
+ const res=await fetch(endpoint+path,{signal,...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
+ if(!res.ok)throw Error();
+ return res.json();
+}
+export function ServicePrice({line:l,seed,vi,v,date,patch,advanced,discount,setDiscount,total,show,terms}:Props){
+ const t=(a:string,b:string)=>vi?a:b,lang=vi?'vi':'ko';
+ const currency=v?'VND':'KRW',key=v?'vnd':'krw',saved=v?'manualV':'manualK',extra=v?'extraV':'extraK';
+ const cat=l.category,privateTour=cat==='private-tours',paid=!l.billing||l.billing==='extra';
+ const source=seed?.items.find(x=>x.productId===l.productId);
+ const config=source?.configuration;
+ const [detail,set]=useState<Product>(),[packages,options]=useState<Option[]>([]);
+ const [pending,busy]=useState(false),[error,fail]=useState(false);
+ const latest=useRef({patch,l,terms});latest.current={patch,l,terms};
+ const eligible=paid&&!!l.productId&&pricedCategory(cat);
+ const u=l.usage||{};
+ const adults=u.adults??config?.adults??seed?.adults;
+ const children=Math.min(99,Math.max(0,Number(u.children??config?.childAges?.length??seed?.children??0)||0));
+ const ages=Array.from({length:children},(_,i)=>u.ages!==undefined?u.ages.split(',')[i]??'':String(config?.childAges?.[i]??seed?.ages?.[i]??''));
+ const missing=privateTour&&ages.some(x=>!/^\d{1,2}$/.test(x)||Number(x)>17);
+ const defaults:Record<string,unknown>={adults,children,players:config?.players,holes:config?.holes??detail?.golf?.facts.holes,time:config?.preferredTimeWindow,guests:adults!=null?Number(adults)+children:undefined,units:source?.quantity,room:source?.packageName?.[lang],pickup:config?.pickupZoneId,upgrades:config?.upgradeIds?.join(',')};
+ const value=(name:string)=>String(u[name]??defaults[name]??'');
+ function usage(name:string,x:string){
+  const next={...u,[name]:x};
+  if(name==='children')next.ages=ages.slice(0,Number(x)).join(',');
+  patch({usage:next});
+ }
+ useEffect(()=>{
+  if(!eligible)return;
+  const ac=new AbortController();
+  const load=async()=>{
+   let slug=l.slug;
+   if(!slug&&l.code)slug=(await get('?q='+encodeURIComponent(l.code),ac.signal)).items.find((i:Product)=>i.id===l.productId)?.slug;
+   if(!slug)return;
+   const product:Product=await get('/'+slug,ac.signal);
+   if(product.id!==l.productId||String(product.revision)!==l.revision)return;
+   set(product);
+   if(privateTour){
+    const pricing=await get('/'+slug+'/pricing',ac.signal);
+    options(pricing.packages.map((x:{id:string;name:Pair})=>({key:x.id,title:x.name})));
+   }else options(product.golf?.packages||product.honeymoon?.stays.map(x=>({key:x.key,title:x.label}))||[]);
+  };
+  void load().catch(()=>{if(!ac.signal.aborted)fail(true)});
+  return ()=>ac.abort();
+ },[l.productId,l.revision,eligible]);
+ const active=eligible&&l.mode!=='manual'&&!missing;
+ const signature=JSON.stringify([date,currency,l.packageId,u,adults,ages,config?.pickupZoneId]);
+ useEffect(()=>{
+  if(!active||!detail){busy(false);return}
+  const ac=new AbortController();
+  const request=async()=>{
+   const path='/'+detail.slug;
+   const calculate=async()=>{
+    if(privateTour){
+     if(!date||!adults)return;
+     return get(path+'/pricing/estimate?currency='+currency,ac.signal,{adults:Number(adults),childAges:ages.map(Number),departureDate:date,packageId:l.packageId||null,surchargeIds:source?seed?.surcharges||[]:[]});
+    }
+    if(cat==='golf'){
+     if(!l.packageId||!value('players')||!date||!value('time')||Number(value('holes'))!==detail.golf?.facts.holes)return;
+     return get(path+'/golf-estimate?'+new URLSearchParams({currency,players:value('players'),packageId:l.packageId}),ac.signal);
+    }
+    if(cat==='daily-tours'){
+     const tierCounts=Object.fromEntries((detail.dailyTour?.tiers||[]).map(x=>[x.key,Number(u['tier-'+x.key]??config?.tierCounts?.[x.key]??0)]));
+     if(!date||!Object.values(tierCounts).some(Boolean))return;
+     return get(path+'/daily-estimate',ac.signal,{revision:detail.revision,configuration:{currency,serviceDate:date,tierCounts,pickupZoneId:value('pickup')||null,hotel:value('hotel')}});
+    }
+    if(cat==='honeymoon'){
+     if(!l.packageId||!date)return;
+     return get(path+'/honeymoon-estimate',ac.signal,{revision:detail.revision,configuration:{currency,serviceDate:date,stayId:l.packageId,upgradeIds:value('upgrades').split(',').filter(Boolean)}});
+    }
+    if(['attraction-tickets','cruises'].includes(cat)&&Number(value('units'))>0)return get(path+'/estimate?'+new URLSearchParams({currency,units:value('units')}),ac.signal);
+   };
+   const result=await calculate();
+   if(ac.signal.aborted)return;
+   const price=result?.total??result?.amount;
+   if(!Number.isSafeInteger(price)||price<=0||result.currency!==currency||String(result.revision??result.pricingRevision??l.revision)!==l.revision)throw Error();
+   const current=latest.current;
+   if(current.l.mode==='manual')return;
+   current.patch({mode:'catalog',qty:1,[key]:price});
+   if(result.terms?.conditions)current.terms(result.terms.conditions);
+  };
+  busy(true);fail(false);
+  const timeout=setTimeout(()=>void request().catch(()=>{
+   if(ac.signal.aborted)return;
+   fail(true);
+   const current=latest.current;
+   if(current.l.mode==='catalog')current.patch({[key]:0});
+  }).finally(()=>{if(!ac.signal.aborted)busy(false)}),250);
+  return ()=>{clearTimeout(timeout);ac.abort()};
+ },[active,detail,signature]);
+ if(!show)return null;
+ const manual=!eligible||missing||l.mode==='manual'||error;
+ const number=(name:string,n:number,setValue:(x:number)=>void)=><label>{name}<input type="number" min="0" step="1" value={n||''} onChange={e=>setValue(Math.max(0,Math.floor(+e.target.value)))}/></label>;
+ const manualPrice=(amount:number)=>patch({mode:'manual',[key]:amount,[saved]:amount,qty:1});
+ return <div className="qc-pricing">
+ <strong>{l[lang]}</strong>
+ {packages.length?<label>{t('Gói dịch vụ','패키지')}<select value={l.packageId||''} onChange={e=>{
+   const id=e.target.value,name=packages.find(x=>x.key===id)?.title;
+   patch({packageId:id,option:name?.vi||'',optionKo:name?.ko||''});
+ }}><option value="">{privateTour?t('Gói cơ bản','기본'):t('Chọn gói','패키지 선택')}</option>{packages.map(x=><option key={x.key} value={x.key}>{x.title[lang]}</option>)}</select></label>:<p>{l[vi?'option':'optionKo']}</p>}
+ <div className="qc-fields">
+ {(fields[cat]||[]).map(name=>name==='pickup'&&detail?.dailyTour?.pickupZones.length?<label key={name}>{t(...labels[name])}<select value={value(name)} onChange={e=>usage(name,e.target.value)}><option value="">—</option>{detail.dailyTour.pickupZones.map(x=><option key={x.key} value={x.key}>{x.title[lang]}</option>)}</select></label>:
+ <label key={name}>{t(...labels[name])}<input type={numeric.has(name)?'number':'text'} min="0" value={value(name)} onChange={e=>{if(!numeric.has(name)||/^\d{0,3}$/.test(e.target.value))usage(name,e.target.value)}}/></label>)}
+ {detail?.dailyTour?.tiers.map(x=><div key={x.key}>{number(x.title[lang],Number(u['tier-'+x.key]??config?.tierCounts?.[x.key]??0),n=>usage('tier-'+x.key,String(n)))}</div>)}
+ {privateTour&&ages.map((a,i)=><label key={i}>{t('Tuổi trẻ em ','아동 나이 ')}{i+1}<input type="number" min="0" max="17" value={a} onChange={e=>usage('ages',ages.map((x,j)=>j===i?e.target.value:x).join(','))}/></label>)}
+ </div>
+ {paid&&<>
+ <div className="qc-flex">
+ {eligible&&<button disabled={missing||!manual} aria-pressed={!manual} onClick={()=>{fail(false);patch({mode:'catalog',[saved]:l.mode==='manual'?l[key]*l.qty:l[saved],[key]:0,qty:1})}}>{t('Giá Catalog','카탈로그 가격')}</button>}
+ <button aria-pressed={manual} onClick={()=>manualPrice(l[saved]||l[key]*l.qty)}>{t('Giá thỏa thuận','협의 가격')}</button>
+ </div>
+ {missing&&<small>{t('Chưa đủ tuổi từng bé. Có thể nhập giá thỏa thuận.','아동 나이가 없어 협의 가격을 입력할 수 있습니다.')}</small>}
+ {pending&&<small>{t('Đang tính giá…','계산 중…')}</small>}
+ {number((privateTour?t('Giá trọn gói','전체 가격'):t('Giá dịch vụ','서비스 가격'))+' '+currency,l.qty*l[key],manualPrice)}
+ <div className="qc-fields">{number(t('Phụ thu','추가 요금'),l[extra],x=>patch({[extra]:x}))}{number(t('Giảm giá toàn báo giá','전체 할인'),discount,setDiscount)}</div>
+ <div className="qc-row"><b>{t('Tổng thanh toán','결제 금액')}</b> {total.toLocaleString(vi?'vi-VN':'ko-KR')} {currency}</div>
+ </>}
+ <details><summary>{t('Thiết lập nâng cao','고급 설정')}</summary>{advanced}</details>
+ </div>
+}

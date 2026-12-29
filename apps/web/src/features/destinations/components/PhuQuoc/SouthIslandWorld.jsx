@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { readPhuQuocSession, recordWorldChapterProgress } from './phuQuocSessionState';
+import { recordWorldChapterProgress } from './phuQuocSessionState';
 import MobileWorldNav from './mobile/MobileWorldNav';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
@@ -244,17 +244,10 @@ const SouthIslandWorld = ({
     };
   }, []);
 
-  // PQ04-07: Restore last viewed chapter when re-entering South Island in same session
+  // Always start cleanly at the top opening hero when entering South Island
   useEffect(() => {
-    const saved = readPhuQuocSession().worldProgress?.[SOUTH_ISLAND_WORLD_ID]?.chapterId;
-    if (!saved || saved === SOUTH_CHAPTERS[0].id) return undefined;
-    const tid = window.setTimeout(() => {
-      if (trackRefs.current[saved]) {
-        scrollToChapter(saved, 0, true);
-      }
-    }, 120);
-    return () => window.clearTimeout(tid);
-  }, [scrollToChapter]);
+    if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
+  }, []);
 
   // Unified GSAP ScrollTrigger choreography (scrub: true — zero sluggish lag, zero wheel trap!)
   useEffect(() => {
@@ -532,7 +525,7 @@ const SouthIslandWorld = ({
         activeId={activeChapter}
         progress={Math.max(0, SOUTH_CHAPTERS.findIndex((c) => c.id === activeChapter)) / Math.max(1, SOUTH_CHAPTERS.length - 1)}
         onReturnToMap={onReturnToMap}
-        onSelectChapter={(ch) => scrollToChapter(ch.id, 0.04, true)}
+        onSelectChapter={(ch) => scrollToChapter(ch.id, 0, true)}
         onExitToGateway={onExitToGateway}
       />
       <header className={`si-topbar ${periodClass}`}>
@@ -560,7 +553,7 @@ const SouthIslandWorld = ({
                 key={ch.id}
                 type="button"
                 className={activeChapter === ch.id ? 'is-active' : ''}
-                onClick={() => scrollToChapter(ch.id, ch.id === 'welcome' ? 0.45 : 0.08)}
+                onClick={() => scrollToChapter(ch.id, 0)}
               >
                 <span className="si-chapter-code">{ch.code}</span>
                 <span>{ch[locale]}</span>

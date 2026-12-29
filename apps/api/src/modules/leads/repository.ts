@@ -89,7 +89,7 @@ export async function persistLead(pool: Pool, input: LeadRequest, attempt: strin
       `, [id, publicReference(), input.schemaVersion, entry.locale, input.destinationId, entry.source, entry.route,
         trip.departure.status, trip.departure.date, trip.duration.status, trip.duration.days,
         trip.guests.adults, trip.guests.children, trip.itineraryId,
-        JSON.stringify({ ...trip.preferences, ...(tourSnapshot && { privateTour: tourSnapshot }),
+        JSON.stringify({ ...trip.preferences, ...quoteAges(trip.specialRequests,trip.guests.children), ...(tourSnapshot && { privateTour: tourSnapshot }),
           ...(tripSnapshot && { myTrip: tripSnapshot }) })]);
       row = result.rows[0];
     }
@@ -110,4 +110,11 @@ export async function persistLead(pool: Pool, input: LeadRequest, attempt: strin
       [id, `lead.created.v1:${id}`]);
     return { kind: 'created', receipt: receipt(row) } as const;
   });
+}
+
+// The consultation form writes this localized, first-line age list. Never copy free text.
+function quoteAges(notes:string|null|undefined,count:number){
+ const header=/^(?:Tuổi trẻ em|아동 나이): (\d{1,2}(?:, \d{1,2})*)$/.exec(notes?.split(/\r?\n/,1)[0]||'');
+ const ages=header?.[1].split(', ').map(Number);
+ return ages&&ages.length===count&&ages.every(x=>x<=17)?{quoteAges:ages}:{};
 }

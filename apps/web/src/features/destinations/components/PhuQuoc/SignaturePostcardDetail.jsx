@@ -483,8 +483,6 @@ const SignaturePostcardDetail = ({
 
   const activePhoto = supportingPhotos[activePhotoIdx] || supportingPhotos[0] || null;
   const activePhotoImgProps = supportingImgProps[activePhotoIdx] || supportingImgProps[0] || null;
-  const isHeroDocumentary = card.media?.aiArtwork === false;
-  const isSupportingDocumentary = activePhoto?.media?.aiArtwork === false;
 
   return createPortal(
     <div
@@ -560,10 +558,6 @@ const SignaturePostcardDetail = ({
                   {card.code} · {card.stampTitle}
                 </span>
                 <span className="pq-pcd__hero-coords">{card.coords}</span>
-                <span className="pq-pcd__provenance">
-                  {isHeroDocumentary ? ui.photoDocumentaryTag : ui.photoEditorialTag}
-                  {card.media?.credit?.author ? ` · ${card.media.credit.author}` : ''}
-                </span>
               </figcaption>
             </figure>
 
@@ -618,12 +612,6 @@ const SignaturePostcardDetail = ({
                 <section className="pq-pcd__gallery" aria-label={ui.galleryHeading}>
                   <div className="pq-pcd__gallery-head">
                     <span className="pq-pcd__section-kicker">{ui.galleryHeading}</span>
-                    <span className="pq-pcd__provenance">
-                      {isSupportingDocumentary ? ui.photoDocumentaryTag : ui.photoEditorialTag}
-                      {activePhoto.media?.credit?.author
-                        ? ` · ${activePhoto.media.credit.author}`
-                        : ''}
-                    </span>
                   </div>
 
                   <div className="pq-pcd__gallery-stage">

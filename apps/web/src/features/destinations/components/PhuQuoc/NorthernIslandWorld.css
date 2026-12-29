@@ -263,10 +263,10 @@
   background: #071926;
 }
 
-.ni-track-sm { height: 190svh; }
-.ni-track-md { height: 240svh; }
+.ni-track-sm { height: 240svh; }
+.ni-track-md { height: 280svh; }
 .ni-track-lg { height: 290svh; }
-.ni-track-xl { height: 420svh; }
+.ni-track-xl { height: 520svh; }
 
 .ni-sticky-scene {
   position: sticky;
@@ -296,6 +296,34 @@
   z-index: 7;
   width: min(1080px, calc(100% - 140px));
   padding: clamp(24px, 4vw, 52px) clamp(20px, 4vw, 56px);
+}
+
+/* Desktop/Tablet Image-First Scroll Reveal: show spotless 100% photo first (p=0..0.14), glide text up smoothly (p=0.14..0.28) */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .ni-track[data-ni-chapter="wild"] .ni-scene-content,
+  .ni-track[data-ni-chapter="wonders"] .ni-scene-content,
+  .ni-track[data-ni-chapter="grand-world"] .ni-scene-content,
+  .ni-track[data-ni-chapter="rach-vem"] .ni-scene-content,
+  .ni-track[data-ni-chapter="ganh-dau"] .ni-scene-content,
+  .ni-track[data-ni-chapter="culture"] .ni-scene-content {
+    opacity: var(--ni-reveal, 0);
+    transform: translate3d(0, var(--ni-reveal-y, 32px), 0);
+    will-change: opacity, transform;
+  }
+
+  .ni-track[data-ni-chapter="wild"] .ni-scrim-bottom,
+  .ni-track[data-ni-chapter="wonders"] .ni-scrim-bottom,
+  .ni-track[data-ni-chapter="grand-world"] .ni-scrim-bottom,
+  .ni-track[data-ni-chapter="rach-vem"] .ni-scrim-bottom,
+  .ni-track[data-ni-chapter="ganh-dau"] .ni-scrim-bottom,
+  .ni-track[data-ni-chapter="culture"] .ni-scrim-bottom {
+    opacity: var(--ni-reveal, 0);
+    will-change: opacity;
+  }
+
+  .ni-track.is-reveal-hidden .ni-scene-content {
+    pointer-events: none;
+  }
 }
 
 .ni-scene-content h2 {
@@ -389,21 +417,28 @@
 .ni-foliage-left { left: -4%; }
 .ni-foliage-right { right: -4%; }
 
-/* Safari Parting Gate Doors */
+/* Safari Parting Gate Doors — full-bleed clip-path halves (0px vertical seam at any DPR/zoom) */
 .ni-safari-gate-left,
 .ni-safari-gate-right {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 50%;
-  background-size: 200% 100%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center center;
   background-repeat: no-repeat;
   z-index: 3;
   will-change: transform;
+  pointer-events: none;
 }
 
-.ni-safari-gate-left { left: 0; background-position: 0% 50%; border-right: 1px solid rgba(231, 173, 104, 0.55); }
-.ni-safari-gate-right { right: 0; background-position: 100% 50%; border-left: 1px solid rgba(231, 173, 104, 0.55); }
+.ni-safari-gate-left {
+  clip-path: inset(0 calc(50% - 1px) 0 0);
+}
+
+.ni-safari-gate-right {
+  clip-path: inset(0 0 0 calc(50% - 1px));
+}
 
 .ni-animal-fact { margin: 6px 0 12px; max-width: 660px; font-size: 13.5px; color: #d8f5f1; }
 
@@ -699,13 +734,335 @@
   .ni-foliage { height: 60%; }
 }
 
+/* ── Safari: Clean Fullscreen Scroll Sequence + Inline Species Mini-Page Modal ── */
+.ni-safari-track {
+  height: 360svh;
+}
+
+.ni-safari-hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 18, 28, 0) 0%,
+    rgba(6, 18, 28, 0) 58%,
+    rgba(6, 18, 28, 0.42) 76%,
+    rgba(5, 20, 30, 0.86) 100%
+  );
+}
+
+.ni-safari-hero-bar {
+  position: relative;
+  z-index: 7;
+  width: calc(100% - 140px);
+  padding: 18px clamp(20px, 4vw, 56px) clamp(20px, 2.8vh, 30px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ni-safari-hero-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.ni-safari-lead-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.ni-safari-hero-bar h2 {
+  margin: 0;
+  font-size: clamp(28px, 3.6vw, 48px);
+  font-weight: 400;
+  line-height: 1.06;
+  text-shadow: 0 3px 20px rgba(2, 12, 22, 0.78);
+}
+
+.ni-safari-hero-lead {
+  margin: 0;
+  max-width: 640px;
+  font-size: clamp(13.5px, 1.08vw, 15.5px);
+  line-height: 1.45;
+  color: rgba(255, 250, 240, 0.94);
+  text-shadow: 0 2px 14px rgba(3, 12, 22, 0.92);
+}
+
+.ni-safari-detail-cta {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 236, 198, 0.72);
+  background: linear-gradient(135deg, #ecc07f 0%, #d49448 100%);
+  color: #081a28;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(8, 18, 28, 0.42), 0 0 0 1px rgba(231, 173, 104, 0.28);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, filter 220ms ease;
+}
+
+.ni-safari-detail-cta-arrow {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ni-safari-detail-cta:hover {
+  transform: translateY(-1.5px);
+  filter: brightness(1.06);
+  box-shadow: 0 10px 26px rgba(231, 173, 104, 0.34), 0 0 0 2px rgba(255, 236, 198, 0.38);
+}
+
+.ni-safari-detail-cta:hover .ni-safari-detail-cta-arrow {
+  transform: translate(1.5px, -1.5px);
+}
+
+.ni-safari-detail-cta:focus-visible {
+  outline: 2px solid #fff8ea;
+  outline-offset: 2px;
+}
+
+/* Inline Safari Mini-Page Modal — Warm Ivory Editorial Luxury Sheet */
+.ni-safari-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(16px, 3vw, 32px);
+  background: rgba(10, 18, 22, 0.56);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  animation: niModalFade 220ms ease both;
+}
+
+@keyframes niModalFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes niModalRise {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.ni-safari-modal {
+  position: relative;
+  width: min(1100px, 100%);
+  max-height: min(88svh, 790px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #fcf9f3 0%, #f6f0e4 100%);
+  border: 1px solid rgba(154, 107, 47, 0.24);
+  box-shadow: 0 32px 90px rgba(6, 16, 22, 0.44), 0 4px 18px rgba(6, 16, 22, 0.12);
+  color: #1c2b2e;
+  overflow: hidden;
+  animation: niModalRise 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ni-safari-modal-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 24px;
+  border-bottom: 1px solid rgba(24, 35, 40, 0.08);
+  background: rgba(252, 249, 243, 0.96);
+}
+
+.ni-safari-modal-close {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(24, 35, 40, 0.14);
+  background: #ffffff;
+  color: #182328;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(18, 28, 30, 0.06);
+  transition: background-color 200ms ease, border-color 200ms ease, transform 200ms ease, color 200ms ease;
+}
+
+.ni-safari-modal-close:hover {
+  border-color: #9a6b2f;
+  background: #efe7d8;
+  color: #102022;
+  transform: scale(1.05);
+}
+
+.ni-safari-modal-body {
+  overflow-y: auto;
+  padding: clamp(22px, 3vw, 34px) clamp(22px, 3.2vw, 38px) clamp(24px, 3vw, 32px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(22px, 2.8vw, 28px);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(154, 107, 47, 0.35) transparent;
+}
+
+.ni-safari-details-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 7px;
+  padding: 2px 0;
+  scrollbar-width: none;
+}
+
+.ni-safari-details-tabs::-webkit-scrollbar { display: none; }
+
+.ni-safari-detail-tab {
+  flex: 0 0 auto;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(24, 35, 40, 0.14);
+  background: rgba(255, 255, 255, 0.72);
+  color: #465357;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 220ms ease, background-color 220ms ease, color 220ms ease, box-shadow 220ms ease;
+}
+
+.ni-safari-detail-tab:hover {
+  border-color: rgba(154, 107, 47, 0.52);
+  background: #ffffff;
+  color: #142628;
+}
+
+.ni-safari-detail-tab.is-active {
+  border-color: #133430;
+  background: #133430;
+  color: #fcf9f3;
+  box-shadow: 0 4px 12px rgba(19, 52, 48, 0.22);
+}
+
+.ni-safari-details-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 44%) minmax(0, 1fr);
+  gap: clamp(24px, 3.8vw, 48px);
+  align-items: center;
+  animation: niPanelIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ni-safari-details-media {
+  margin: 0;
+}
+
+.ni-safari-details-frame {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(24, 35, 40, 0.08);
+  background: #ede6d8;
+  box-shadow: 0 18px 40px rgba(20, 32, 34, 0.16);
+}
+
+.ni-safari-details-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ni-safari-details-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.ni-safari-modal .ni-sub-kicker {
+  color: #0b6e6e;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+}
+
+.ni-safari-modal .ni-safari-details-copy h3 {
+  margin: 0;
+  font-size: clamp(25px, 2.8vw, 38px);
+  font-weight: 400;
+  line-height: 1.12;
+  color: #132325;
+}
+
+.ni-safari-details-intro {
+  margin: 0;
+  font-size: clamp(14.5px, 1.08vw, 16px);
+  line-height: 1.64;
+  color: #354347;
+}
+
+.ni-safari-modal .ni-safari-details-copy .ni-editorial-detail {
+  margin: 2px 0 4px !important;
+  font-size: 13.8px !important;
+  line-height: 1.56 !important;
+  color: #435054 !important;
+}
+
+.ni-safari-details-copy .ni-soft-actions-wrap {
+  margin-top: 6px;
+}
+
+.ni-safari-modal .ni-soft-btn {
+  border: 1px solid rgba(24, 35, 40, 0.16);
+  background: rgba(255, 255, 255, 0.88);
+  color: #1c2b2e;
+  box-shadow: 0 2px 8px rgba(18, 28, 30, 0.05);
+}
+
+.ni-safari-modal .ni-soft-btn:hover {
+  border-color: #9a6b2f;
+  background: #ffffff;
+  color: #102022;
+}
+
+.ni-safari-modal .ni-soft-btn.is-saved,
+.ni-safari-modal .ni-soft-btn.is-open {
+  border-color: #8e6329;
+  background: rgba(154, 107, 47, 0.12);
+  color: #6b4717;
+}
+
+.ni-safari-modal .ni-how-to-note {
+  background: #efe7d8;
+  border-color: rgba(154, 107, 47, 0.38);
+  color: #263437;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ni-safari-track {
+    height: auto;
+  }
+}
+
 /* ── V5 Full Upgrade: Safari 7-Species Thumbnail Strip, Sea Shell & GW Scrubber ── */
 .ni-safari-thumbs {
   display: flex;
   flex-wrap: nowrap;
   gap: 8px;
   overflow-x: auto;
-  padding: 2px 2px 6px;
+  padding: 2px 2px 4px;
   scrollbar-width: thin;
   scrollbar-color: rgba(231, 173, 104, 0.45) transparent;
 }
@@ -715,11 +1072,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 11px 4px 4px;
+  padding: 4px 12px 4px 4px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 250, 240, 0.24);
-  background: rgba(8, 22, 34, 0.56);
-  color: rgba(255, 250, 240, 0.88);
+  border: 1px solid rgba(255, 250, 240, 0.28);
+  background: rgba(6, 20, 32, 0.68);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: rgba(255, 250, 240, 0.9);
   font-family: var(--font-primary);
   font-size: 0.8rem;
   font-weight: 600;
@@ -734,7 +1093,7 @@
 }
 
 .ni-safari-thumb.is-active {
-  background: rgba(231, 173, 104, 0.22);
+  background: rgba(231, 173, 104, 0.24);
   border-color: #e7ad68;
   color: #fffaf0;
 }
@@ -755,58 +1114,57 @@
   display: block;
 }
 
-.ni-safari-accordion-summary {
-  display: none;
-}
-
 .ni-safari-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 18px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(231, 173, 104, 0.28);
+  gap: 14px 24px;
+  margin-top: 4px;
+  padding: 14px 0;
+  border-top: 1px solid rgba(154, 107, 47, 0.24);
+  border-bottom: 1px solid rgba(24, 35, 40, 0.09);
 }
 
 .ni-safari-facts small {
   display: block;
   font-size: 0.72rem;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
-  color: #f0c98d;
-  margin-bottom: 2px;
+  color: #8e6329;
+  margin-bottom: 4px;
 }
 
 .ni-safari-facts span {
-  font-size: 0.86rem;
-  line-height: 1.42;
-  color: rgba(255, 250, 240, 0.92);
+  font-size: 0.9rem;
+  line-height: 1.52;
+  color: #1e2c30;
 }
 
 .ni-safari-exp-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 6px;
+  gap: 18px 24px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(24, 35, 40, 0.1);
 }
 
 .ni-safari-exp-item {
-  padding: 8px 10px;
-  border-left: 2px solid rgba(231, 173, 104, 0.65);
-  background: rgba(7, 20, 30, 0.42);
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid #b38340;
 }
 
 .ni-safari-exp-item strong {
   display: block;
-  font-size: 0.82rem;
-  color: #f7e4c6;
-  margin-bottom: 2px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #142628;
+  margin-bottom: 4px;
 }
 
 .ni-safari-exp-item span {
-  font-size: 0.75rem;
-  line-height: 1.38;
-  color: rgba(255, 250, 240, 0.8);
+  font-size: 0.83rem;
+  line-height: 1.5;
+  color: #4b585c;
 }
 
 .ni-seashell-explorer {
@@ -849,42 +1207,142 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-width: 560px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: rgba(6, 18, 28, 0.72);
-  border: 1px solid rgba(255, 246, 230, 0.16);
-  backdrop-filter: blur(8px);
+  width: 100%;
+  max-width: min(620px, 100%);
+  margin: 8px 0 10px;
+  padding: 9px 16px 11px;
+  border-radius: 14px;
+  background: rgba(7, 20, 32, 0.56);
+  border: 1px solid rgba(255, 246, 230, 0.14);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow: 0 8px 24px rgba(4, 12, 22, 0.22);
 }
 
 .ni-gw-phases {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
+  margin: 0;
+  max-width: none;
 }
 
 .ni-gw-phases button.ni-gw-phase-item {
   border: 0;
   background: transparent;
-  padding: 0;
-  text-align: left;
+  padding: 2px 0;
+  text-align: center;
   cursor: pointer;
-  color: rgba(255, 250, 240, 0.72);
-  opacity: 0.85;
-  text-shadow: 0 1px 4px rgba(4, 10, 18, 0.9);
+  color: rgba(255, 250, 240, 0.62);
+  opacity: 0.9;
+  text-shadow: 0 1px 4px rgba(4, 10, 18, 0.85);
   font-family: var(--font-primary);
+  transition: color 200ms ease, opacity 200ms ease;
+}
+
+.ni-gw-phases button.ni-gw-phase-item:hover {
+  color: rgba(255, 244, 220, 0.92);
+}
+
+.ni-gw-phases button.ni-gw-phase-item strong {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.ni-gw-phases button.ni-gw-phase-item .ni-gw-phase-bar {
+  display: block;
+  height: 1.5px;
+  border-radius: 999px;
+  background: rgba(255, 246, 230, 0.2);
+  margin-bottom: 5px;
+  transition: background-color 220ms ease;
 }
 
 .ni-gw-phases button.ni-gw-phase-item.is-active {
-  color: #f6e0b3;
+  color: #f6dcb0;
   opacity: 1;
 }
 
+.ni-gw-phases button.ni-gw-phase-item.is-active strong {
+  font-weight: 600;
+}
+
+.ni-gw-phases button.ni-gw-phase-item.is-active .ni-gw-phase-bar {
+  background: #e7ad68;
+}
+
 .ni-gw-range {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
-  accent-color: #e7ad68;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 246, 230, 0.22);
+  outline: none;
   cursor: pointer;
-  height: 4px;
+  margin: 2px 0 0;
+}
+
+.ni-gw-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #f3c485;
+  border: 1.5px solid #fffaf0;
+  box-shadow: 0 0 0 3px rgba(231, 173, 104, 0.22), 0 2px 8px rgba(0, 0, 0, 0.35);
+  transition: transform 160ms ease;
+}
+
+.ni-gw-range::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+
+.ni-gw-range::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #f3c485;
+  border: 1.5px solid #fffaf0;
+  box-shadow: 0 0 0 3px rgba(231, 173, 104, 0.22), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.ni-gw .ni-editorial-panel {
+  max-width: min(620px, 100%);
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: rgba(7, 20, 32, 0.6);
+  border: 1px solid rgba(255, 246, 230, 0.12);
+  border-left: 2.5px solid #e7ad68;
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow: 0 10px 28px rgba(4, 12, 22, 0.22);
+}
+
+.ni-gw .ni-editorial-panel h3 {
+  font-size: clamp(16.5px, 1.35vw, 19px);
+  margin: 0 0 5px;
+}
+
+.ni-gw .ni-editorial-panel p {
+  font-size: 13.5px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.ni-gw .ni-editorial-panel .ni-editorial-detail {
+  margin-top: 5px;
+  font-size: 12.8px;
+  color: rgba(245, 239, 225, 0.78);
+}
+
+@media (max-width: 1100px) {
+  .ni-safari-hero-bar {
+    width: 100%;
+    padding: 16px clamp(16px, 3vw, 32px) 92px;
+  }
 }
 
 @media (max-width: 768px) {
@@ -892,14 +1350,22 @@
   .ni-safari-exp-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .ni-safari-details-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 420px) {
+  .ni-gw-phases button.ni-gw-phase-item strong {
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
 }
 
 @media (max-width: 480px) {
-  .ni-safari-accordion-summary {
-  display: none;
-}
-
-.ni-safari-facts {
+  .ni-safari-facts {
     grid-template-columns: 1fr;
   }
 
@@ -941,11 +1407,20 @@
     z-index: 0;
   }
 
-  /* PQ04-04 (WEB-PQ-MOBILE-05): Dedicated 46svh showcase + clean accordion so faces never get cropped or covered */
+  /* Mobile Safari: clean 54svh showcase photo + compact control bar + bottom-sheet mini-page */
+  .ni-safari-track {
+    height: auto !important;
+  }
+
+  .ni-safari.ni-sticky-scene {
+    min-height: 0;
+  }
+
   .ni-safari > .ni-safari-cam {
-    height: 46svh;
-    margin-bottom: -46svh;
-    top: 52px;
+    position: relative;
+    height: 54svh;
+    margin-bottom: 0;
+    top: 0;
     transform: none !important;
   }
 
@@ -953,55 +1428,54 @@
     transform: none !important;
   }
 
-  .ni-safari > .ni-scene-content {
-    padding-top: calc(46svh + 18px);
-    background: linear-gradient(
-      180deg,
-      rgba(6, 18, 30, 0) 0%,
-      rgba(6, 18, 30, 0) 40svh,
-      rgba(6, 18, 30, 0.92) 48svh,
-      rgba(6, 18, 30, 0.98) 100%
-    );
-  }
-
-  .ni-safari-accordion {
-    margin-top: 8px;
-    border-top: 1px solid rgba(231, 173, 104, 0.28);
-    padding-top: 6px;
-  }
-
-  .ni-safari-accordion-summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    list-style: none;
-    cursor: pointer;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: #f0c98d;
-    padding: 6px 2px;
-    min-height: 36px;
-  }
-
-  .ni-safari-accordion-summary::-webkit-details-marker {
+  .ni-safari > .ni-safari-hero-scrim {
     display: none;
   }
 
-  .ni-safari-accordion-summary::after {
-    content: '+';
-    font-size: 16px;
-    line-height: 1;
-    color: #e7ad68;
+  .ni-safari > .ni-safari-hero-bar {
+    width: 100%;
+    padding: 14px 16px 26px;
+    background: #061822;
+    gap: 10px;
   }
 
-  .ni-safari-accordion[open] .ni-safari-accordion-summary::after {
-    content: '−';
+  .ni-safari-hero-head {
+    gap: 8px;
   }
 
-  .ni-safari-accordion .ni-safari-facts {
-    border-top: none;
-    padding-top: 4px;
-    margin-top: 2px;
+  .ni-safari-lead-row {
+    gap: 10px;
+  }
+
+  .ni-safari-detail-cta {
+    min-height: 36px;
+    padding: 8px 15px 8px 13px;
+  }
+
+  .ni-safari-modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .ni-safari-modal {
+    width: 100%;
+    max-height: 88svh;
+    border-radius: 20px 20px 0 0;
+    border-bottom: 0;
+  }
+
+  .ni-safari-modal-head {
+    padding: 12px 14px;
+  }
+
+  .ni-safari-modal-body {
+    padding: 14px 16px 24px;
+    gap: 16px;
+  }
+
+  .ni-safari-details-frame {
+    aspect-ratio: 16 / 9;
+    max-height: 210px;
   }
 
   /* Hide wide horizontal gate doors on portrait mobile so real Safari wildlife photo shines clear on arrival */
