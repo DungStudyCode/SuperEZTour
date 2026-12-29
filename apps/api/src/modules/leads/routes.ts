@@ -6,14 +6,14 @@ import { contract, errorSchema } from '../../shared/contracts.ts';
 import { ApiError } from '../../shared/errors.ts';
 import { createLead } from './service.ts';
 import type { LeadRequest } from './validation.ts';
-import { customerIdForLead } from '../customer/security.ts';
+import { customerOrigin, requireBrowserOrigin, customerIdForLead } from '../customer/security.ts';
 import { myTripSchema } from './my-trip.ts';
 
 const receiptSchema = contract('receipt.schema');
 const requestSchema: Record<string, unknown> = { ...contract('request.schema'), examples: [contract('synthetic')] };
 
 export function registerLeadRoutes(app: FastifyInstance, pool: Pool, config: Config, now: () => Date, customer?: {pool:Pool;origin:string}) {
-  if(customer) registerChat(app,pool,customer.pool,config.mode==='test');
+  if(customer) registerChat(app,pool,customer.pool,config.mode==='test'||(config.mode==='production'&&config.intake));
   const { privateTour: _privateTour, ...common } = requestSchema.properties as Record<string, unknown>;
   const v2 = { ...requestSchema, examples: [], properties: { ...common,
     schemaVersion: { type: 'integer', const: 2 }, myTrip: myTripSchema,
@@ -21,7 +21,7 @@ export function registerLeadRoutes(app: FastifyInstance, pool: Pool, config: Con
   for (const version of [1, 2]) app.post<{ Body: LeadRequest; Headers: { 'idempotency-key': string } }>(`/api/v${version}/leads`, {
     config: { rateLimit: { max: config.rateMax, timeWindow: config.rateWindow } },
     schema: {
-      description: 'Accept a synthetic consultation in an isolated environment. A replay returns the original receipt.',
+      description: 'Accept a consultation. A replay returns the original receipt.',
       headers: {
         type: 'object', required: ['idempotency-key'],
         properties: { 'idempotency-key': { type: 'string', pattern: '^[A-Za-z0-9_-]{16,128}$' } },
@@ -34,8 +34,12 @@ export function registerLeadRoutes(app: FastifyInstance, pool: Pool, config: Con
       },
     },
     onRequest: async (request) => {
-      if (!config.intake || config.mode === 'production' || (version === 2 && config.mode !== 'test')) {
+      if (!config.intake || (version === 2 && config.mode === 'development')) {
         throw new ApiError(503, 'INTAKE_UNAVAILABLE');
+      }
+      if (config.mode === 'production') {
+        if (customerOrigin(request) !== 'https://superez.site') throw new ApiError(403,'INVALID_ORIGIN');
+        requireBrowserOrigin(request, customerOrigin(request));
       }
       if (request.headers['content-type']?.split(';')[0]?.trim().toLowerCase() !== 'application/json') {
         throw new ApiError(415, 'UNSUPPORTED_CONTENT_TYPE');

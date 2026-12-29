@@ -69,6 +69,7 @@ export default function PremiumProductCard({
   linkState,
   onClick,
   className = '',
+  priority = false,
   revealIndex,
   enableScrollReveal = false,
   dataFlipId,
@@ -327,7 +328,8 @@ export default function PremiumProductCard({
               alt={product.cover?.alt?.[locale] || title}
               className="ppc-img ppc-img--primary"
               style={{ objectPosition }}
-              loading="lazy"
+              loading={priority ? 'eager' : 'lazy'}
+              fetchPriority={priority ? 'high' : undefined}
               decoding="async"
               onError={() => setImgFailed(true)}
             />

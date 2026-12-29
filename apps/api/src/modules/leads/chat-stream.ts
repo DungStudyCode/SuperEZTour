@@ -7,12 +7,22 @@ import {ApiError} from '../../shared/errors.ts';
 export function chatStreams(app:FastifyInstance,pool:Pool){
  const clients=new Set<{ids:Set<string>;end:()=>void;wake:()=>void}>();
  let listening:Promise<PoolClient>|undefined;
- const connect=()=>listening??=pool.connect().then(async db=>{
+ let releaseListener:(()=>void)|undefined;
+ const connect=()=>{
+  if(listening)return listening;
+  const pending:Promise<PoolClient>=pool.connect().then(async db=>{
+  let released=false;
   const disconnect=()=>{
-   listening=undefined;
+   if(released)return;
+   released=true;
+   db.removeListener('error',disconnect);
+   db.removeAllListeners('notification');
+   if(listening===pending)listening=undefined;
+   releaseListener=undefined;
    for(const c of clients)c.end();
    db.release(true);
   };
+  releaseListener=disconnect;
   db.once('error',disconnect);
   db.on('notification',event=>{
    if(event.channel==='sez_chat'&&event.payload){
@@ -20,12 +30,15 @@ export function chatStreams(app:FastifyInstance,pool:Pool){
    }
   });
   try{await db.query('LISTEN sez_chat');return db}
-  catch(e){db.removeListener('error',disconnect);db.release(true);throw e}
- }).catch(e=>{listening=undefined;throw e});
+  catch(e){disconnect();throw e}
+ }).catch(e=>{if(listening===pending)listening=undefined;throw e});
+  listening=pending;
+  return pending;
+ };
  app.addHook('preClose',async()=>{
   for(const client of clients)client.end();
-  const db=await listening?.catch(()=>undefined);
-  if(db){db.removeAllListeners('notification');db.release(true)}
+  await listening?.catch(()=>undefined);
+  releaseListener?.();
  });
  return async(reply:FastifyReply,rows:{id:string}[])=>{
   if(clients.size>=512)throw new ApiError(429,'CHAT_STREAM_LIMIT');

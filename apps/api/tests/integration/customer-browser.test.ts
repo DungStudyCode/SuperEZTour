@@ -22,7 +22,8 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   assert.deepEqual([url.protocol,url.hostname,url.port,url.pathname,url.username,url.search,url.hash],
     ['postgresql:','127.0.0.1','35437','/superez_auth_test','postgres','','']);
   const pool=new Pool({connectionString,connectionTimeoutMillis:2000});
-  t.after(()=>pool.end());
+  const cleanup: (()=>Promise<unknown>)[]=[()=>pool.end()];
+  t.after(async()=>{ for(const close of cleanup.reverse())await close(); });
   assert.equal((await pool.query("SELECT shobj_description(oid,'pg_database') AS marker FROM pg_database WHERE datname=current_database()")).rows[0].marker,
     'superez-auth-disposable-031');
   await migrate(pool);
@@ -32,7 +33,7 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
   }
   await pool.query(await readFile('scripts/deployment/customer-runtime-grants.sql','utf8'));
   const customerPool=new Pool({connectionString,options:'-c role=superez_customer_runtime'});
-  t.after(()=>customerPool.end());
+  cleanup.push(()=>customerPool.end());
   assert.equal((await customerPool.query('SELECT current_user')).rows[0].current_user,'superez_customer_runtime');
   const inbox:CustomerMail[]=[];
   const admin={email:'staff@example.invalid',password:'Employee isolated secret for QA.'};
@@ -50,13 +51,17 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
       deliver:immediate?undefined:async message=>{inbox.push(message);}},
     logStream:{write(){}},
   });
-  t.after(()=>app.close());
+  cleanup.push(()=>app.close());
   const endpoint=await app.listen({host:'127.0.0.1',port:0});
   const executablePath=process.env.AUTH_CHROMIUM_PATH;
   const browser=await chromium.launch({headless:!review,...(executablePath&&{executablePath})});
-  t.after(()=>browser.close());
+  cleanup.push(()=>browser.close());
   async function open(locale:'ko'|'vi',viewport:{width:number;height:number}) {
     const context=await browser.newContext({serviceWorkers:'block',viewport,reducedMotion:'reduce'});
+    if(process.env.AUTH_BOOKING_HTTP==='1'){
+      // Empty, same-origin browser documents. Only the isolated API below receives requests.
+      await context.route('**/*',route=>route.fulfill({contentType:'text/html',body:'<main></main>'}));
+    }
     await context.addInitScript(value=>localStorage.setItem('superez_language',value),locale);
     await context.route(url=>url.pathname.startsWith('/api/'),async route=>{
       const request=route.request(),target=new URL(request.url());
@@ -89,6 +94,53 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
       if(response.status()>=500)t.diagnostic(path+' '+response.status());
     });
     return tab;
+  }
+  if(process.env.AUTH_BOOKING_HTTP==='1'){
+    const guest=await open('ko',{width:390,height:844});
+    const staff=await open('vi',{width:1440,height:900});
+    await Promise.all([guest.goto(origin),staff.goto(origin+'/admin/')]);
+    const csrf=async()=>({'x-csrf-token':(await request(staff,'admin/auth/csrf',200)).csrfToken});
+    await request(staff,'admin/auth/login',200,admin,await csrf());
+    for(const currency of ['KRW','VND']){
+      const key={'idempotency-key':crypto.randomUUID()},body=synthetic();
+      const {reference}=await request(guest,'leads',201,body,key);
+      assert.equal((await request(guest,'leads',200,body,key)).reference,reference);
+      const {rows:[{id}]}=await pool.query('select id from superez_leads.leads where public_reference=$1',[reference]);
+      assert.equal((await pool.query('select 1 from superez_leads.notification_outbox where lead_id=$1',[id])).rowCount,1);
+      const chat=async(adminSide:boolean,b:object,status=200)=>adminSide?
+        request(staff,'admin/chat',status,{ref:id,...b},await csrf()):
+        request(guest,'customer/chat',status,{ref:reference,...b});
+      const msg={action:'send',kind:'text',content:'QA',op:crypto.randomUUID()};
+      await chat(false,msg);
+      await chat(false,msg);
+      assert.equal((await chat(true,{action:'sync'})).messages.length,1);
+      const quote={expires:'2099-12-31',discountK:0,discountV:0,lines:[{ko:'Tour',vi:'Tour',qty:1,krw:60000,vnd:1000000,extraK:0,extraV:0}]};
+      let revision=crypto.randomUUID();
+      await chat(true,{action:'SENT',version:1,revision:'',op:revision,quote});
+      const op=crypto.randomUUID();
+      await chat(false,{action:'ACCEPTED',version:1,revision,op});
+      revision=op;
+      const step=async(side:boolean,command:string,data:object={})=>{
+        const req={action:'booking',version:1,revision,op:crypto.randomUUID(),quote:{command,...data}};
+        const {detail}=await chat(side,req);
+        revision=detail.revision;
+        if(command==='RECEIVE')assert.equal((await chat(side,req)).detail.booking.paid,detail.booking.paid);
+        return detail.booking;
+      };
+      const b=await step(false,'CREATE',{currency,name:'QA',contact:'qa@example.invalid',adults:2,children:0});
+      assert.equal(b.status,'CHECKING');
+      await step(true,'ITEM',{item:b.items[0].id,state:'BOOKED',supplier:'QA',reference:'QA1'});
+      await step(true,'DEPOSIT',{percent:20,due:new Date(Date.now()+3600000).toISOString()});
+      const payment={amount:b.total,ref:'TEST-'+currency};
+      assert.equal((await step(false,'REPORT',payment)).paid,0);
+      await step(true,'RECEIVE',payment);
+      await step(true,'CONFIRM');
+      await step(true,'VOUCHER');
+      await step(true,'COMPLETE');
+      assert.equal((await chat(false,{action:'booking',version:1})).detail.booking.status,'COMPLETED');
+      console.info(currency,'completed');
+    }
+    return;
   }
   if(review) {
     const owner=await open('vi',{width:1440,height:900});

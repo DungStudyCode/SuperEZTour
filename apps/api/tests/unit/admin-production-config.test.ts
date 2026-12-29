@@ -168,3 +168,18 @@ test('the approved production profile starts with Admin, Lead and SSE gated by a
   assert.equal((await app.inject({ method: 'POST', url: '/api/v1/leads', payload: {} })).statusCode, 503);
   assert.equal((await app.inject('/api/v1/catalog/products')).statusCode, 404);
 });
+
+test('live consultation requires a separate digest, protected apex, Customer and CRM notifications', () => {
+  const live = {...env, ADMIN_ORIGIN:'https://superez.site', ADMIN_PUBLIC_INGRESS:'true',
+    ADMIN_PRODUCTION_TUNNEL_ONLY:'false', TRUSTED_PROXY_IPV4:'172.19.0.1', ADMIN_SHARED_INGRESS_KEY:'c'.repeat(64),
+    DATABASE_URL:'postgresql://superez_api_runtime:placeholder@database.example:5432/postgres',
+    ADMIN_LEADS_ENABLED:'true', ADMIN_NOTIFICATIONS_ENABLED:'true',
+    ADMIN_LEADS_DATABASE_URL:'postgresql://superez_admin_leads:placeholder@database.example:5432/postgres',
+    ADMIN_LEADS_CURSOR_KEY:'b'.repeat(64), CUSTOMER_AUTH_ENABLED:'true', CUSTOMER_AUTH_ORIGIN:'https://superez.site',
+    LEAD_POLICY_VERSION:'consultation-v1', LEAD_INTAKE_ENABLED:'true', LEAD_DIGEST_KEY:'d'.repeat(64),
+    LEAD_ALLOWED_CONTACT_METHODS:'phone,email,kakao,whatsapp'};
+  assert.equal(loadConfig(live).intake,true);
+  for(const override of [{ADMIN_SHARED_INGRESS_KEY:undefined},{CUSTOMER_AUTH_ENABLED:'false'},
+    {ADMIN_NOTIFICATIONS_ENABLED:'false'},{LEAD_POLICY_VERSION:'synthetic-v1'},{LEAD_DIGEST_KEY:live.ADMIN_SECURITY_KEY}])
+    assert.throws(()=>loadConfig({...live,...override}));
+});

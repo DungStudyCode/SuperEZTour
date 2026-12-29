@@ -112,10 +112,10 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
   const digestKey = env.LEAD_DIGEST_KEY || '';
   const methods = new Set((env.LEAD_ALLOWED_CONTACT_METHODS || '').split(',').filter(Boolean));
   if ([...methods].some((method) => !contactMethods.includes(method as ContactMethod))) throw new Error('Invalid LEAD_ALLOWED_CONTACT_METHODS');
-  if ((prod && (intake || docs || policy.startsWith('synthetic-'))) || ((intake || docs) && !local.has(host))) {
+  if ((prod && (docs || policy.startsWith('synthetic-'))) || (!prod && (intake || docs) && !local.has(host))) {
     throw new Error('Intake/docs mode is prohibited for this environment or binding');
   }
-  if (intake && (!/^synthetic-[a-z0-9-]{1,60}$/.test(policy) || !methods.size || digestKey.length < 32 || (mode !== 'test' && (methods.has('kakao') || methods.has('whatsapp'))))) {
+  if (!prod && intake && (!/^synthetic-[a-z0-9-]{1,60}$/.test(policy) || !methods.size || digestKey.length < 32 || (mode !== 'test' && (methods.has('kakao') || methods.has('whatsapp'))))) {
     throw new Error('Enabled synthetic intake requires policy, allowed contacts and a digest key of at least 32 characters');
   }
   const urlKey = migration ? 'MIGRATION_DATABASE_URL' : 'DATABASE_URL';
@@ -155,6 +155,12 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
     }
     adminLeads = {connectionString:target.href,key:Buffer.from(cursorKey,'hex'),notificationsEnabled};
   }
+  if (prod && intake && (migration || !sharedIngress || !adminLeads?.notificationsEnabled ||
+      env.CUSTOMER_AUTH_ENABLED !== 'true' || env.CUSTOMER_AUTH_ORIGIN !== 'https://superez.site' ||
+      policy !== 'consultation-v1' || !methods.size || !/^[a-f0-9]{64}$/.test(digestKey) ||
+      [env.ADMIN_SECURITY_KEY, env.ADMIN_SHARED_INGRESS_KEY, env.ADMIN_LEADS_CURSOR_KEY].some(key => key?.toLowerCase() === digestKey))) {
+    throw new Error('Live intake requires shared ingress, Customer, CRM notifications and dedicated consent settings');
+  }
   if (!['disable', 'verify-full'].includes(sslMode) || (prod && sslMode !== 'verify-full')) throw new Error('Invalid DATABASE_SSL_MODE');
   const caFile = env.DATABASE_CA_FILE;
   let ca: string | undefined;
@@ -170,8 +176,9 @@ export function loadConfig(env: NodeJS.ProcessEnv, migration = false) {
       connectionString,
       ssl: sslMode === 'verify-full' ? { rejectUnauthorized: true, ca } : false as const,
       max: number('DATABASE_POOL_MAX', 5, 30),
-      connectionTimeoutMillis: number('DATABASE_CONNECTION_TIMEOUT_MS', 2000, 15000),
-      idleTimeoutMillis: 10000,
+      connectionTimeoutMillis: number('DATABASE_CONNECTION_TIMEOUT_MS', prod ? 5000 : 2000, 15000),
+      idleTimeoutMillis: prod ? 60000 : 10000,
+      keepAlive: true, keepAliveInitialDelayMillis: 10000,
       statement_timeout: 5000,
       query_timeout: 6500,
     },

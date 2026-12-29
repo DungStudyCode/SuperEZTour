@@ -75,6 +75,7 @@ function ProductCard({ product, locale, listSearch, categories, index }) {
       to={product.previewHref ? `${product.previewHref}?lang=${locale}` : productDetailPath(product.slug)}
       linkState={{ listSearch }}
       onClick={() => rememberList(listSearch)}
+      priority={index === 0}
       revealIndex={index}
       enableScrollReveal
     />

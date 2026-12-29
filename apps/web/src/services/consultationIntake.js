@@ -7,8 +7,11 @@ const sources = new Set([
   'travel-theme',
 ]);
 
+const livePolicy = env => env?.PROD === true && env.MODE === 'production' &&
+  globalThis.location?.origin === 'https://superez.site';
+
 export function unifiedTestPolicy(env = import.meta.env) {
-  return !!(
+  return livePolicy(env) || !!(
     env?.DEV &&
     !env.PROD &&
     env.MODE === 'test' &&
@@ -28,7 +31,7 @@ export function syntheticPolicy(draft, entry, env = import.meta.env) {
   }
   if (unifiedTestPolicy(env) && entry?.route) {
     return {
-      policyVersion: 'synthetic-v1',
+      policyVersion: livePolicy(env) ? 'consultation-v1' : 'synthetic-v1',
       verified: { phone: true, email: true, kakao: true, whatsapp: true },
       unified: true,
     };

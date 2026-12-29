@@ -55,7 +55,10 @@ function RouteLifecycleSweeper() {
     document.head.prepend(robots);
     return () => robots.remove();
   }, [noIndex]);
+  const previousPath = useRef(location.pathname);
   useEffect(() => {
+    if (previousPath.current === location.pathname) return;
+    previousPath.current = location.pathname;
     const rafId = window.requestAnimationFrame(() => {
       cleanupDetachedRouteAnimations();
     });

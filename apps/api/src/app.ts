@@ -61,7 +61,13 @@ export async function buildApp(config: Config, options: { pool?: Pool; customer?
     else if (databaseError(error)) issue = new ApiError(503, 'DATABASE_UNAVAILABLE');
     else issue = new ApiError(500, 'INTERNAL_ERROR');
     if (issue.status === 503) reply.header('Retry-After', '5');
-    if (issue.status >= 500) app.log.warn({ requestId: request.id, code: issue.code }, 'Request failed');
+    if (issue.status >= 500) app.log.warn({
+      requestId: request.id, code: issue.code,
+      ...(issue.code === 'DATABASE_UNAVAILABLE' && {
+        databaseCode: /^[A-Z0-9_]{3,32}$/.test(error.code ?? '') ? error.code : 'UNKNOWN',
+        primaryWaiting: pool.waitingCount, primaryIdle: pool.idleCount, primaryTotal: pool.totalCount,
+      }),
+    }, 'Request failed');
     return reply.code(issue.status).send({ error: { code: issue.code, requestId: request.id, fields: issue.fields } });
   });
   app.setNotFoundHandler((request, reply) => reply.code(404).send({ error: { code: 'NOT_FOUND', requestId: request.id, fields: [] } }));
@@ -76,6 +82,7 @@ export async function buildApp(config: Config, options: { pool?: Pool; customer?
   await app.register(rateLimit, { global: false });
 
   const customer = options.customer ?? customerOptions(process.env);
+  if (config.mode === 'production' && config.intake && customer?.origin !== 'https://superez.site') throw Error('Live Customer required');
   const customerUrl = process.env.CUSTOMER_DATABASE_URL;
   if (customer && !customer.pool && !customerUrl && config.mode === 'production') throw Error('Customer service database role required');
   if(customer && customerUrl && !customer.pool) {
@@ -108,7 +115,7 @@ export async function buildApp(config: Config, options: { pool?: Pool; customer?
     const admin = config.admin;
     const leads = config.adminLeads;
     const leadPool = leads && new Pool({
-      connectionString:leads.connectionString,ssl:config.database.ssl,max:4,connectionTimeoutMillis:2000,statement_timeout:5000,
+      connectionString:leads.connectionString,ssl:config.database.ssl,max:4,keepAlive:true,idleTimeoutMillis:config.database.idleTimeoutMillis,connectionTimeoutMillis:config.database.connectionTimeoutMillis,statement_timeout:5000,
       query_timeout:6500,options:config.mode === 'production' ? undefined : '-c lock_timeout=1500',
     });
     const notificationsEnabled = leads?.notificationsEnabled ?? true;
@@ -133,7 +140,7 @@ export async function buildApp(config: Config, options: { pool?: Pool; customer?
     }
     await app.register(async instance => registerAdmin(instance, pool, admin,
       leads && leadPool ? {pool:leadPool,key:leads.key,notificationsEnabled} : undefined,
-      config.adminCatalogEnabled, customerPool, config.mode==='test'), { prefix: '/api/v1/admin' });
+      config.adminCatalogEnabled, customerPool, config.mode==='test'||(config.mode==='production'&&config.intake)), { prefix: '/api/v1/admin' });
   } else {
     registerHealthRoutes(app,pool);
   }
