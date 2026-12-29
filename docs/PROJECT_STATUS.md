@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+**CUSTOMER-QUOTATION-UX-V2 · 30/12/2026** · Chrome và PostgreSQL cô lập. Preview → V1 → sửa → V2 → Booking VI/VND và KO/KRW, 1920/1366/768/390 px, gallery, PDF đủ ngày, dịch vụ Spa. Đối chiếu DB và 6 PDF. Typecheck API/Admin, 15 test đạt. 10 nhóm đã kiểm tra ở tầng tính báo giá. Chưa chạy riêng E2E PDP/My Trip từng nhóm. Bổ sung dữ liệu snapshot, không migration, chưa deploy.
+
 **QUOTATION-UX-V2 · PARTIALLY_VERIFIED** · 30/12/2026. Chrome Customer/Admin qua gateway cô lập và PostgreSQL riêng. Guest VI/VND và Account KO/KRW đã chọn tour, nhận lịch trình, tính giá Catalog, chat, chuyển hoạt động sang ngày 2, xem trước, gửi V1, sửa V2 và tạo Booking. DB giữ cọc 20%, đã thu 0, dữ liệu tour gốc không đổi. Kiểm tra 390/768/1440, chọn Catalog 10 nhóm, gửi riêng Spa, hoàn tác và mở lại bản nháp. Typecheck Admin/API và 22 test đạt. Chưa xác minh đủ My Trip từng nhóm, xung đột hai Admin, PDF, thông báo và RBAC theo vai trò. Không migration hoặc deploy.
 
 **CONSULTATION-BOOKING-UX-V2 · PARTIALLY_VERIFIED** · 29/12/2026. Đã đối chiếu HTML V2 trên Chrome. Form một màn hình, Chat và chuyến đi, CRM ba cột, lịch trình và Booking theo phiên bản. Dùng lại DB 053. Không deploy, gateway thanh toán tắt.

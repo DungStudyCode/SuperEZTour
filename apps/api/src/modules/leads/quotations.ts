@@ -61,7 +61,14 @@ export function calculateQuote(raw:unknown,publish:boolean,finance:boolean){
  const totalV=amount(lines.reduce((a,l)=>a+l.sumV,0)-discountV,4e15);
  if(publish&&!tour&&plan&&lines.some(l=>l.category==="private-tours"&&!l.productId))invalid();
  if(publish&&tour&&(!lines[0]?.productId||!lines[0].revision||lines[0].date!==start))invalid();
- const snapshot={...(plan?{plan:{tour,start,days,deposit,bundle:plan.bundle===true,depositK:Math.round(totalK*deposit/100),depositV:Math.round(totalV*deposit/100)}}:{}),lines,expires,totalK,totalV,discountK,discountV,title:str(q.title),termsKo:str(q.termsKo,2000),termsVi:str(q.termsVi,2000)};
+ const pair=(value:unknown)=>{
+  const text=obj(value??{});
+  return {vi:str(text.vi,4000),ko:str(text.ko,4000)};
+ };
+ const depositK=Math.round(totalK*deposit/100),depositV=Math.round(totalV*deposit/100);
+ const snapshot={...(plan?{plan:{tour,start,days,deposit,bundle:plan.bundle===true,depositK,depositV,balanceK:totalK-depositK,balanceV:totalV-depositV,
+  destination:pair(plan.destination),included:pair(plan.included),excluded:pair(plan.excluded),
+  ...(plan.adults!=null?{adults:amount(plan.adults,1000),children:amount(plan.children??0,1000)}:{})}}:{}),lines,expires,totalK,totalV,discountK,discountV,title:str(q.title),termsKo:str(q.termsKo,2000),termsVi:str(q.termsVi,2000)};
  const costK=costs.reduce((s,c)=>s+c.krw,0),costV=costs.reduce((s,c)=>s+c.vnd,0);
  return {snapshot,internal:finance?{costs,costK,costV,profitK:totalK-costK,profitV:totalV-costV,note:str(q.note,2000)}:undefined};
 }
@@ -81,6 +88,11 @@ export async function quotations(db:PoolClient,id:string,b:Input,staff?:string,f
    const state=terminal?row.state:row.version<latest?'SUPERSEDED':Date.parse(row.snapshot.expires+'T23:59:59+07:00')<=Date.now()?'EXPIRED':row.state;
    if(!staff&&row.snapshot.plan?.bundle){
     row.snapshot.lines=row.snapshot.lines.map((l:Obj)=>({...l,krw:0,vnd:0,sumK:0,sumV:0,extraK:0,extraV:0}));
+   }
+   const quote=row.snapshot;
+   if(quote.plan){
+    quote.plan.balanceK=quote.totalK-quote.plan.depositK;
+    quote.plan.balanceV=quote.totalV-quote.plan.depositV;
    }
    versions.push({version:row.version,state,feedback:row.feedback,at:row.created_at,snapshot:row.snapshot,revision:row.op});
   }

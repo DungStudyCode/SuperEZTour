@@ -96,13 +96,18 @@ export function Composer({form,change,ledger,vi,v,currency,seed,chat,actions,dir
    const source=seed?.items.find(x=>x.productId===detail.id&&Number(x.productRevision??x.revision)===detail.revision);
    const days=Math.max(detail.itinerary?.length||0,detail.durationNights!=null?detail.durationNights+1:p!.days);
    const schedule=detail.itinerary?.flatMap((d,day)=>d.activities.map(a=>({...line({cover:a.image}),day,billing:'included',from:a.startTime,to:a.endTime,vi:a.titleVi,ko:a.titleKo,option:a.descriptionVi||'',optionKo:a.descriptionKo||''})))||[];
-   const policies=detail.content?.filter(x=>/policy|terms|cancel|include/i.test(x.type))||[];
+   const policies=detail.content?.filter(x=>/policy|terms|cancel/i.test(x.type))||[];
+   const sections=(prefix:string)=>{
+    const content=detail.content?.filter(x=>x.type?.toLowerCase().startsWith(prefix))||[];
+    const text=(lang:'vi'|'ko')=>content.map(x=>x.body?.[lang]).filter(Boolean).join('\n');
+    return {vi:text('vi'),ko:text('ko')};
+   };
    const terms=(lang:'ko'|'vi')=>policies.map(x=>x.body?.[lang]).filter(Boolean).join('\n');
    const chosen=source?line(source):l;
    const packageId=source?seed?.packageId||source.configuration?.packageId||'':'';
    const value=await estimate(l,packageId);
    warn(!value);
-   change({title:vi?l.vi:l.ko,plan:{...p!,tour:true,days},discountK:0,discountV:0,termsVi:value?.conditions.vi||terms('vi'),termsKo:value?.conditions.ko||terms('ko'),lines:[{...l,packageId,day:0,option:chosen.option,optionKo:chosen.optionKo,krw:value?.krw??(source?chosen.krw:0),vnd:value?.vnd??(source?chosen.vnd:0),qty:value?1:chosen.qty},...schedule]});
+   change({title:vi?l.vi:l.ko,plan:{...p!,tour:true,days,destination:seed?.destinationName?.(detail.destinationIds[0]),included:sections('includ'),excluded:sections('exclud')},discountK:0,discountV:0,termsVi:value?.conditions.vi||terms('vi'),termsKo:value?.conditions.ko||terms('ko'),lines:[{...l,packageId,day:0,option:chosen.option,optionKo:chosen.optionKo,krw:value?.krw??(source?chosen.krw:0),vnd:value?.vnd??(source?chosen.vnd:0),qty:value?1:chosen.qty},...schedule]});
    choose(undefined);edit(-1);pick(0);
   }catch{fail(true)}finally{load(false)}
  }

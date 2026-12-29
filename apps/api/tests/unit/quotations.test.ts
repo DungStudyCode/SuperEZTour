@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {marketCategories} from '../../../../packages/contracts/marketplace.js';
 import assert from 'node:assert/strict';
 import {calculateQuote} from '../../src/modules/leads/quotations.ts';
 
@@ -26,7 +27,7 @@ test('rejects invalid units, overflow, reversed dates and unsafe media paths',()
 });
 
 test('catalog itinerary keeps included activities out of independent totals and dates follow departure',()=>{
- const plan={tour:true,start:'2099-01-31',days:3,deposit:20,bundle:true};
+ const plan={tour:true,start:'2099-01-31',days:3,deposit:20,bundle:true,adults:2,children:1,destination:{vi:"A",ko:"B",supplier:"private"}};
  const base={...line,productId:'tour',revision:'1',day:0};
  const activity={...line,day:1,billing:'included',from:'09:00',to:'10:00'};
  const q={...draft,plan,lines:[base,activity,{...activity,from:'10:00',to:'11:00',billing:'free'}]};
@@ -35,9 +36,24 @@ test('catalog itinerary keeps included activities out of independent totals and 
  assert.equal(snapshot.lines[0].end,'2099-02-02');
  assert.equal(snapshot.totalV,1020000);
  assert.equal(snapshot.totalK,61000);
+ assert.equal(snapshot.plan?.balanceV,816000);
+ assert.equal(snapshot.plan?.balanceK,48800);
+ assert.equal(snapshot.plan?.children,1);
+ assert.deepEqual(snapshot.plan?.destination,{vi:"A",ko:"B"});
  assert.equal(snapshot.plan?.depositV,204000);
  assert.equal(snapshot.plan?.depositK,12200);
  assert.throws(()=>calculateQuote({...q,lines:[base,activity,activity]},true,true));
  assert.throws(()=>calculateQuote({...q,lines:[line]},true,true));
  assert.throws(()=>calculateQuote({...q,plan:{...plan,deposit:101}},true,true));
+});
+
+test('service and mixed My Trip quotes retain all registry categories without requiring a tour schedule',()=>{
+ const plan={tour:false,days:1,start:'',bundle:false,deposit:15,balanceV:1,excluded:{vi:'A',ko:'B',supplier:'private'}};
+ const lines=marketCategories.map(({id})=>({...line,category:id,productId:id,revision:'1'}));
+ for(const items of [...lines.map(l=>[l]),lines]){
+  const {snapshot}=calculateQuote({...draft,plan,lines:items},true,true);
+  assert.deepEqual(snapshot.lines.map(x=>x.category),items.map(x=>x.category));
+  assert.equal(snapshot.plan?.balanceV,snapshot.totalV-Math.round(snapshot.totalV*0.15));
+  assert.doesNotMatch(JSON.stringify(snapshot),/supplier|costK|profit|internal/);
+ }
 });

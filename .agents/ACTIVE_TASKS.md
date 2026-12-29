@@ -1,5 +1,7 @@
 # Active Tasks
 
+WEB_AGENT · CUSTOMER-QUOTATION-UX-V2 · PARTIALLY_VERIFIED · SHARED · Chrome Admin/Customer, PDF, Booking VI/VND và KO/KRW. Chưa deploy. Xem docs/PROJECT_STATUS.md.
+
 WEB_AGENT · QUOTATION-UX-V2 · PARTIALLY_VERIFIED · SHARED · Chrome VI/VND, KO/KRW → Booking V2, dịch vụ lẻ. Chưa deploy. Xem docs/PROJECT_STATUS.md.
 
 WEB_AGENT · CONSULTATION-BOOKING-UX-V2 · PARTIALLY_VERIFIED · HYBRID · Chrome cô lập Guest VI/VND và Account KO/KRW đến COMPLETED. Chờ kiểm tra gói chuyên biệt và Owner xem localhost. Chưa deploy. Xem docs/PROJECT_STATUS.md.
