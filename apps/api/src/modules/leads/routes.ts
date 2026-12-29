@@ -38,8 +38,10 @@ export function registerLeadRoutes(app: FastifyInstance, pool: Pool, config: Con
         throw new ApiError(503, 'INTAKE_UNAVAILABLE');
       }
       if (config.mode === 'production') {
-        if (customerOrigin(request) !== 'https://superez.site') throw new ApiError(403,'INVALID_ORIGIN');
-        requireBrowserOrigin(request, customerOrigin(request));
+        // bindCustomerOrigin has verified the pinned proxy, ingress proof and browser origin.
+        const origin = customerOrigin(request);
+        if (!config.admin?.sharedIngress?.origins.has(origin)) throw new ApiError(403,'INVALID_ORIGIN');
+        requireBrowserOrigin(request, origin);
       }
       if (request.headers['content-type']?.split(';')[0]?.trim().toLowerCase() !== 'application/json') {
         throw new ApiError(415, 'UNSUPPORTED_CONTENT_TYPE');

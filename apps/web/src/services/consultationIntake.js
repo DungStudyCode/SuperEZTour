@@ -7,8 +7,10 @@ const sources = new Set([
   'travel-theme',
 ]);
 
-const livePolicy = env => env?.PROD === true && env.MODE === 'production' &&
-  globalThis.location?.origin === 'https://superez.site';
+const livePolicy = env =>
+  (env?.PROD === true && env.MODE === 'production' && globalThis.location?.origin === 'https://superez.site') ||
+  (env?.DEV === true && env.PROD === false && env.MODE === 'development' &&
+    globalThis.location?.origin === 'https://localhost:3443');
 
 export function unifiedTestPolicy(env = import.meta.env) {
   return livePolicy(env) || !!(

@@ -169,7 +169,7 @@ test('the approved production profile starts with Admin, Lead and SSE gated by a
   assert.equal((await app.inject('/api/v1/catalog/products')).statusCode, 404);
 });
 
-test('live consultation requires a separate digest, protected apex, Customer and CRM notifications', () => {
+test('live consultation requires a separate digest, protected apex, Customer and CRM notifications', async () => {
   const live = {...env, ADMIN_ORIGIN:'https://superez.site', ADMIN_PUBLIC_INGRESS:'true',
     ADMIN_PRODUCTION_TUNNEL_ONLY:'false', TRUSTED_PROXY_IPV4:'172.19.0.1', ADMIN_SHARED_INGRESS_KEY:'c'.repeat(64),
     DATABASE_URL:'postgresql://superez_api_runtime:placeholder@database.example:5432/postgres',
@@ -179,6 +179,23 @@ test('live consultation requires a separate digest, protected apex, Customer and
     LEAD_POLICY_VERSION:'consultation-v1', LEAD_INTAKE_ENABLED:'true', LEAD_DIGEST_KEY:'d'.repeat(64),
     LEAD_ALLOWED_CONTACT_METHODS:'phone,email,kakao,whatsapp'};
   assert.equal(loadConfig(live).intake,true);
+  const pool = { on() {}, async query() { throw Error('No DB access expected'); } } as unknown as Pool;
+  const app = await buildApp(loadConfig(live), {pool,customer:{origin:live.ADMIN_ORIGIN,pool}});
+  try {
+    for (const url of ['/api/v1/leads','/api/v2/leads']) {
+      for (const origin of [live.ADMIN_ORIGIN, 'https://localhost:3443']) {
+        const headers = {origin,'x-superez-browser-origin':origin,'x-superez-shared-ingress':live.ADMIN_SHARED_INGRESS_KEY,
+          'sec-fetch-site':'same-origin','content-type':'text/plain'};
+        const probe = (override: Record<string,string> = {}, remoteAddress=live.TRUSTED_PROXY_IPV4) =>
+          app.inject({method:'POST',url,remoteAddress,headers:{...headers,...override}});
+        assert.equal((await probe()).statusCode,415);
+        assert.equal((await probe({'x-superez-shared-ingress':''})).statusCode,403);
+        assert.equal((await probe({origin:'https://localhost:3444'})).statusCode,403);
+        assert.equal((await probe({'sec-fetch-site':'cross-site'})).statusCode,403);
+        assert.equal((await probe({},'172.19.0.9')).statusCode,403);
+      }
+    }
+  } finally { await app.close(); }
   for(const override of [{ADMIN_SHARED_INGRESS_KEY:undefined},{CUSTOMER_AUTH_ENABLED:'false'},
     {ADMIN_NOTIFICATIONS_ENABLED:'false'},{LEAD_POLICY_VERSION:'synthetic-v1'},{LEAD_DIGEST_KEY:live.ADMIN_SECURITY_KEY}])
     assert.throws(()=>loadConfig({...live,...override}));

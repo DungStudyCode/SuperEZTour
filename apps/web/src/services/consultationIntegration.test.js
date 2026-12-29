@@ -4,6 +4,23 @@ import { isReceipt, retryAt, submitConsultationAttempt } from './consultationApi
 import { createConsultationAttempts } from './consultationAttempts.js';
 import { syntheticPolicy } from './consultationIntake.js';
 
+test('only the protected localhost development origin uses live consent', t => {
+  const prior = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  t.after(() => {
+    if (prior) Object.defineProperty(globalThis, 'location', prior);
+    else delete globalThis.location;
+  });
+  const env = { DEV: true, PROD: false, MODE: 'development' };
+  const entry = { route: '/consultation', source: 'consultation' };
+  const policy = origin => {
+    Object.defineProperty(globalThis, 'location', { configurable: true, value: new URL(origin) });
+    return syntheticPolicy({entry}, entry, env);
+  };
+  assert.equal(policy('https://localhost:3443').policyVersion, 'consultation-v1');
+  for (const other of ['http://localhost:3443', 'https://localhost:3000', 'https://127.0.0.1:3443'])
+    assert.equal(policy(other), null);
+});
+
 const valid = { reference: `SEZ-${'A'.repeat(32)}`, receivedAt: '2026-11-28T04:00:00.000Z', status: 'received' };
 test('catalog intake requires a loopback test build and a matching product snapshot', t => {
   const entry={source:'catalog-pdp',route:'/marketplace/products/qa-dining',destinationId:'ha-noi'};
