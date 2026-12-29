@@ -487,7 +487,7 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
               </>
             )}
 
-              <fieldset disabled={!policy}>
+              <fieldset>
                 <label htmlFor="hqc-name">{tr('이름', 'Họ tên')} *</label>
                 <input
                   id="hqc-name"
