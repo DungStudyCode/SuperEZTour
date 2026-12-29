@@ -1,4 +1,44 @@
-# PRODUCTION-STABILIZATION-01 · 28/12/2026
+# PRODUCTION-LIVE-OPERATIONS-01 · 29/12/2026
+
+**PARTIALLY_VERIFIED · HYBRID** · [Tư vấn](https://superez.site/consultation) · [Marketplace](https://superez.site/marketplace) · [CRM](https://superez.site/admin/leads) · [Booking](https://superez.site/admin/bookings)
+
+Owner mở vận hành từ tư vấn đến Booking. API nhận yêu cầu công khai, CRM và thông báo nội bộ được bật. Cổng thanh toán vẫn tắt. Nhân viên xác nhận dịch vụ và ghi nhận tiền thủ công. Khách báo chuyển tiền không làm tăng số đã thu.
+
+## Phát hành và phục hồi
+
+- Đã đối chiếu main và push. All `01a842f` gồm API, Web và Admin. Web `3d7d281` sửa biên nhận KO/VI, `78331c8` tách GSAP khỏi tải đầu và dùng chung yêu cầu danh mục. Web và Admin `f724462` mở điều hướng Booking. API giữ `01a842f`. Các bản build chỉ lấy từ Git, giữ riêng thay đổi dở của WEB_AGENT.
+- Backup VPS `plops01-ZJFEu7` 486 MB gồm dump 5 schema không chứa ACL, cấu hình, media, bản ứng dụng và image API. SHA-256 đạt. Phục hồi PostgreSQL tách mạng khớp 53 migration đến 053_bookings.sql, diễn tập quyền API, kiểm tra gzip và mục lục tar. Không chạy migration mới. Không reset hoặc đưa fixture lên canonical.
+- Khắc phục cờ tắt, thiếu quyền INSERT và proxy thiếu bằng chứng ingress ở v1 và thiếu tuyến v2. Đã chạy live-intake-grants.sql, nginx -t, kiểm tra profile, đổi cấu hình SuperEZ và kiểm tra health, ViVu. Bản cấu hình trước kích hoạt ở thư mục pre-live trong backup. Nếu phải dừng tiếp nhận, tắt LEAD_INTAKE_ENABLED trong compose đang chạy và tạo lại riêng dịch vụ API. Không khôi phục đè dữ liệu. Khi lùi ứng dụng qua previous phải đối chiếu cờ, cấu hình và quyền riêng.
+- Kết nối production giữ idle 60 giây, bật TCP keepalive, chờ kết nối tối đa 5 giây, thêm thông tin lỗi pool và bảo vệ giải phóng LISTEN hai lần. Chưa đủ dữ liệu quy kết nguyên nhân duy nhất của 503 cũ. Không tự gửi lại giao dịch ghi.
+
+## Kiểm chứng
+
+- Typecheck, contracts, locales, build Admin và Web bật/tắt Marketplace. Unit 2 UTF-8, 42 Web, 89 API, 32 Admin. PostgreSQL riêng đạt 4 core, 2 catalog và 3 leads. Ba kịch bản commerce-dual đạt sau khi sửa kiểm thử còn đếm 12 thay vì số loại trong registry. Kiểm tra snapshot và thay đổi giá, trạng thái, vị trí với 10 sản phẩm, gồm Daily Tour và Honeymoon lưu theo mã lịch sử.
+- Chrome và DB dùng một lần xác minh Guest/KRW, Account/VND, 20 tổ hợp điểm đến/ngôn ngữ ở API, My Trip, chặn phiên lạ, chống trùng, thông báo nội bộ và 6 lần kết nối lại SSE. Chat gửi đến đọc lại 58–137 ms trong môi trường cô lập. Kịch bản hai giao diện đi từ form KO, mất mạng, gửi lại đúng một tin, CRM VI, tìm dịch vụ, soạn và gửi báo giá, khách đồng ý, tạo Booking, xác nhận dịch vụ, yêu cầu cọc, ghi thu, xác nhận, voucher, hoàn thành và mở lại danh sách. Biên nhận KO/VI kiểm tra tại 390 và 375 px. Bộ kiểm tra API qua Chrome có thể chạy với AUTH_BOOKING_HTTP=1 trên DB thử được đánh dấu. Kịch bản thao tác giao diện dùng harness tạm.
+- Kiểm tra trực tiếp chỉ đọc trên sáu chiều rộng 375–1920 px. SSE Customer trả 200, ready sau 97 ms và có heartbeat. Không tạo lead hay giao dịch thử trên production. Chưa xác minh toàn bộ tổ hợp loại sản phẩm, ngôn ngữ, điểm đến, tài khoản và tiền tệ qua UI hoặc đối soát một đơn thật từ đầu đến cuối.
+
+## Kết quả theo dõi
+
+Từ 18:20 đến 18:51 ngày 29/12/2026 (UTC+7), VPS ghi 47/47 readiness HTTP 200 trên 32 phút liên tiếp, không có 5xx trong log API, container không restart. Ba SSH chờ lâu không chuyển đủ mẫu về máy, đã đối chiếu log server theo phút, bổ sung SSH keepalive và sysstat. CPU VPS trung bình khoảng 1,63%, RAM khả dụng trung bình 2,80 GiB. Lần cuối container dùng 66,98 MiB, DB có 18 kết nối. Live, ready, ViVu và worker hoạt động khi kiểm tra. Không có việc trong outbox ở lần đọc cuối.
+
+Trên bản Web cuối, log 143 phản hồi API v1/v2 ngoài Chat và SSE cho p95 523 ms, vượt 500 ms. Có 33 phản hồi Chat ngắn với p95 463 ms. Đã tách đường dẫn stream và ước tính các lượt Chat dài từ 15 giây là kết nối chờ. Thống kê này không xác minh p95 giao tin thật. Không có bằng chứng đủ để kết luận hết mọi nguyên nhân 503 hoặc đạt PRODUCTION_LIVE_OPERATIONS_VERIFIED.
+
+- Web cuối `30759e4` tải ảnh khi thẻ sắp vào màn hình. Mobile 390 px tải một ảnh lúc đầu, sau cuộn có đủ 12/12 ảnh ở cả 390 và 1920 px. Mã băm SHA-256 của 44 sản phẩm công khai không đổi sau kích hoạt. Không suy ra cả 10 loại đều có sản phẩm đang bán.
+- Lighthouse 12.8.2 mobile trên /marketplace, Chrome headless, cùng cấu hình, ba lần mỗi bản. Mốc Owner 36 điểm, LCP 12,56 s, CLS 0,023. Mốc đo lại trước thay đổi ở hàng đầu. LCP quan sát là số liệu từ trace trình duyệt, không thay thế LCP mô phỏng dùng để nghiệm thu.
+
+| Bản | Điểm 3 lượt | LCP mô phỏng 3 lượt (s) | CLS trung vị | TBT trung vị (ms) |
+|---|---|---|---|---|
+| Trước | 56 / 34 / 33 | 9,33 / 9,44 / 9,40 | 0,023 | 2408 |
+| 3d7d281 | 31 / 34 / 30 | 13,73 / 14,19 / 12,43 | 0,023 | 3515 |
+| 78331c8 | 33 / 49 / 44 | 13,79 / 13,47 / 14,51 | 0,023 | 613 |
+| f724462 | 66 / 66 / 30 | 12,59 / 14,08 / 14,00 | 0,023 | 158 |
+| 30759e4 | 66 / 63 / 67 | 9,91 / 9,36 / 9,88 | 0,023 | 186 |
+
+Ảnh ban đầu giảm từ 2.079.516 xuống 212.062 byte. LCP quan sát trung vị từ 2,302 còn 1,539 giây. Điểm trung vị 66 chưa đạt 90, LCP mô phỏng 9,88 giây chưa đạt 2,5 giây và cao hơn mốc đo lại ban đầu. Hai lượt cuối có LCP là đoạn mô tả đầu trang hoặc tiêu đề kết quả. CLS đạt.
+
+---
+
+## PRODUCTION-STABILIZATION-01 · Hồ sơ trước khi mở vận hành ngày 28/12/2026
 
 **PRODUCTION_DEPLOYED_WITH_LIMITATIONS** · [Customer](https://superez.site/) · [Admin](https://superez.site/admin/) · Môi trường đánh giá trực tuyến. Chưa mở kinh doanh.
 

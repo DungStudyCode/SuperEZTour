@@ -1,6 +1,6 @@
 # Trạng thái dự án
 
-**[PRODUCTION-STABILIZATION-01](reports/shared/PRODUCTION-STABILIZATION-01_RELEASE_REPORT.md) · PRODUCTION_DEPLOYED_WITH_LIMITATIONS** — All 42b30fc, migration 053, đã sửa quyền Chat/CRM. Web có phát hành riêng sau All. Còn giới hạn hiệu năng, độ ổn định DB và nghiệm thu nghiệp vụ. Chưa mở kinh doanh.
+**[PRODUCTION-LIVE-OPERATIONS-01](reports/shared/PRODUCTION-STABILIZATION-01_RELEASE_REPORT.md) · PARTIALLY_VERIFIED** · 29/12/2026. Đã mở Tư vấn đến Booking thủ công trên superez.site. Payment Gateway tắt. Web 30759e4, Admin f724462, API 01a842f, DB 053. Còn thiếu đối soát giao dịch thật, p95 Chat đầu cuối và một số mục tiêu hiệu năng.
 
 **[CONSULTATION-E2E-FINAL / BOOKING-01](reports/shared/BOOKING-01_SERVICE-CONFIRMATION_REPORT.md) · PARTIALLY_VERIFIED** — 24 đơn cô lập, Guest VI và Account KO. Migration 053 thử nghiệm. Đã kiểm tra mở đơn từ Admin, chuyển nhân viên và PDF nhiều trang. Đã đối chiếu demo Admin, kiểm tra 105 đơn, CSV, công nợ và xác nhận hoàn thành riêng. 12 luồng mới tới COMPLETE. Đã kiểm chứng thông báo và thay dịch vụ Catalog. Đã kiểm tra CRM, SSE, khôi phục tin, ngoại lệ tài chính và tải Docker 10/30/50. Chưa chứng nhận Production. Chưa bật Live Booking.
 

@@ -1,5 +1,7 @@
 # Active Tasks
 
+WEB_AGENT · PRODUCTION-LIVE-OPERATIONS-01 · PARTIALLY_VERIFIED · HYBRID · Đã mở Tư vấn đến Booking thủ công, Gateway OFF. Web 30759e4, Admin f724462, API 01a842f. Còn hiệu năng và đối soát thật. [Báo cáo](../docs/reports/shared/PRODUCTION-STABILIZATION-01_RELEASE_REPORT.md).
+
 WEB_AGENT · PRODUCTION-STABILIZATION-01 · REVIEW · SHARED · PRODUCTION_DEPLOYED_WITH_LIMITATIONS · All 42b30fc, grants c9edf61, DB 053. [Báo cáo](../docs/reports/shared/PRODUCTION-STABILIZATION-01_RELEASE_REPORT.md).
 
 WEB_AGENT · CONSULTATION-04 · PARTIALLY_VERIFIED · SSE, khôi phục, CRM, 90 phiên HTTP theo 3 đợt. Chưa xác minh bản đóng gói và tải dài hạn.
