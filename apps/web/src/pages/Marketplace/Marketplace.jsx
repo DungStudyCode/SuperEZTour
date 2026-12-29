@@ -65,7 +65,7 @@ function FilterGroup({ title, defaultOpen = true, children }) {
   );
 }
 
-function ProductCard({ product, locale, listSearch, categories, index }) {
+function ProductCard({ product, locale, listSearch, categories, index, featured = false }) {
   const category = categories.find(item => item.id === marketCategory(product));
   return (
     <PremiumProductCard
@@ -75,7 +75,8 @@ function ProductCard({ product, locale, listSearch, categories, index }) {
       to={product.previewHref ? `${product.previewHref}?lang=${locale}` : productDetailPath(product.slug)}
       linkState={{ listSearch }}
       onClick={() => rememberList(listSearch)}
-      priority={index === 0}
+      priority={!featured && index === 0}
+      deferCover
       revealIndex={index}
       enableScrollReveal
     />
@@ -584,7 +585,7 @@ export default function Marketplace() {
             <h2>{text('추천 상품', 'Sản phẩm nổi bật')}</h2>
             <CatalogState request={featured} text={text} onRetry={retryCatalog} />
             {!!featured.data?.items.length && <div className="market-grid">{featured.data.items.map((item, idx) =>
-              <ProductCard key={item.id} product={item} locale={locale} listSearch={location.search} categories={categories} index={idx} />)}</div>}
+              <ProductCard featured key={item.id} product={item} locale={locale} listSearch={location.search} categories={categories} index={idx} />)}</div>}
           </section>
         )}
       </main>

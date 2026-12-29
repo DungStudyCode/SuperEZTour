@@ -70,6 +70,7 @@ export default function PremiumProductCard({
   onClick,
   className = '',
   priority = false,
+  deferCover = false,
   revealIndex,
   enableScrollReveal = false,
   dataFlipId,
@@ -99,6 +100,19 @@ export default function PremiumProductCard({
   }, []);
 
   const coverUrl = mediaUrl(product.cover?.url);
+  const [nearViewport, setNearViewport] = useState(false);
+  const loadCover = priority || !deferCover || nearViewport || typeof IntersectionObserver === 'undefined';
+  useEffect(() => {
+    if (loadCover || !cardRef.current) return;
+    // Keep distant full-size photos out of the initial mobile network queue.
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      setNearViewport(true);
+    }, { rootMargin: '160px 0px' });
+    observer.observe(cardRef.current);
+    return () => observer.disconnect();
+  }, [loadCover]);
   const objectPosition = useMemo(() => resolveCardObjectPosition(product), [product]);
   const title = product.name?.[locale] || product.name?.vi || product.name?.ko || '';
   const placeName = useMemo(
@@ -323,7 +337,7 @@ export default function PremiumProductCard({
       <div className="ppc-media">
         {coverUrl && !imgFailed ? (
           <>
-            <img
+            {loadCover && <img
               src={coverUrl}
               alt={product.cover?.alt?.[locale] || title}
               className="ppc-img ppc-img--primary"
@@ -332,7 +346,7 @@ export default function PremiumProductCard({
               fetchPriority={priority ? 'high' : undefined}
               decoding="async"
               onError={() => setImgFailed(true)}
-            />
+            />}
             {secondaryUrl && !secondaryFailed && (
               <img
                 src={secondaryUrl}
