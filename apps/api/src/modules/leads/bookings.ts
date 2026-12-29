@@ -32,8 +32,8 @@ function expired(b:Booking,now:number){
 }
 type Private=Record<string,SupplierCheck>;
 export function transition(old:Booking|undefined,internal:Private,q:Quote,version:number,kind:string,d:Fields,staff:boolean,finance:boolean,now:number){
- if(!staff&&!['CREATE','REPORT','CANCEL_REQUEST'].includes(kind))deny();
- if(staff&&['CREATE','REPORT','CANCEL_REQUEST'].includes(kind))deny();
+ if(!staff&&!['CREATE','PARTY','REPORT','CANCEL_REQUEST'].includes(kind))deny();
+ if(staff&&['CREATE','PARTY','REPORT','CANCEL_REQUEST'].includes(kind))deny();
  if(kind==='CREATE'){
   if(old||Date.parse(q.expires+'T23:59:59+07:00')<=now)stale();
   const currency=d.currency;
@@ -55,6 +55,21 @@ export function transition(old:Booking|undefined,internal:Private,q:Quote,versio
  const receiving=['DEPOSIT','CONFIRMED','VOUCHER'].includes(b.status);
  const late=expired(b,now);
  switch(kind){
+ case 'PARTY':
+  if(!open)stale();
+  if(d.arrival&&!Number.isFinite(Date.parse(str(d.arrival,60))))reject();
+  b.party={...b.party,members:str(d.members,3000),flight:str(d.flight,60),arrival:str(d.arrival,60),notes:str(d.notes,2000)};
+  break;
+ case 'GUIDE':
+  if(b.status!=='CONFIRMED'||b.paid<b.deposit||!b.paid)stale();
+  b.guideSkipped=d.skip==='yes';
+  b.guide=b.guideSkipped?undefined:{name:str(d.guide,100,true),contact:str(d.contact,254,true)};
+  break;
+ case 'DEPART':
+  if(b.status!=='VOUCHER'||b.departed||b.paid<b.deposit)stale();
+  if(q.lines.length&&q.lines.every(x=>x.date&&x.date>new Date(now+7*3600000).toISOString().slice(0,10)))stale();
+  b.departed=new Date(now).toISOString();
+  break;
  case 'ITEM':{
   const x=b.items.find(i=>i.id===d.item),state=str(d.state) as ItemState;
   if(!x||!active||!['CHECKING','AVAILABLE','HELD','UNAVAILABLE','BOOKED'].includes(state))reject();
@@ -98,7 +113,7 @@ export function transition(old:Booking|undefined,internal:Private,q:Quote,versio
   if(!reversal)delete b.report;
   else{
    b.reason=str(d.reason,300,true);
-   if(b.paid<b.deposit&&['CONFIRMED','VOUCHER'].includes(b.status)){b.status='DEPOSIT';delete b.voucher}
+   if(b.paid<b.deposit&&['CONFIRMED','VOUCHER'].includes(b.status)){b.status='DEPOSIT';delete b.guide;delete b.guideSkipped;delete b.departed;delete b.voucher}
   }
   break;
  }
@@ -106,10 +121,10 @@ export function transition(old:Booking|undefined,internal:Private,q:Quote,versio
   if(b.status!=='DEPOSIT'||b.paid<b.deposit||!b.items.every(x=>x.state==='BOOKED'))stale();
   b.status='CONFIRMED';break;
  case 'COMPLETE':
-  if(b.status!=='VOUCHER'||b.paid!==b.total||b.report||q.lines.some(x=>(x.end||x.date||"")>new Date(now+7*3600000).toISOString().slice(0,10)))stale();
+  if(b.status!=='VOUCHER'||!b.departed||b.paid!==b.total||b.report||q.lines.some(x=>(x.end||x.date||"")>new Date(now+7*3600000).toISOString().slice(0,10)))stale();
   b.status='COMPLETED';break;
  case 'VOUCHER':
-  if(b.status!=='CONFIRMED')stale();
+  if(b.status!=='CONFIRMED'||(!b.guide&&!b.guideSkipped))stale();
   b.status='VOUCHER';b.voucher=new Date(now).toISOString();break;
  case 'CANCEL_REQUEST':
   if(!active)stale();
@@ -121,7 +136,7 @@ export function transition(old:Booking|undefined,internal:Private,q:Quote,versio
   if(!late||b.paid||b.report)stale();
   b.status='EXPIRED';break;
  case 'REQUOTE':
-  if(!active||b.paid||b.report||b.voucher)stale();
+  if(!active||b.paid||b.report||b.voucher||b.departed)stale();
   b.reason=str(d.reason,300,true);b.status='REQUOTE';break;
  default:reject();
  }
@@ -167,7 +182,7 @@ export async function booking(db:PoolClient,id:string,input:Input,staff?:string,
  const detail:Detail={booking:current,revision,finance,history:(await db.query('SELECT at,kind FROM superez_leads.booking_events WHERE lead_id=$1 AND version=$2 ORDER BY seq DESC',[id,v])).rows};
 
  if(staff){
-  if(finance&&current)detail.profit=current.total-Object.values(internal).reduce((s,x)=>s+(x.cost||0),0);
+  if(finance&&current&&current.items.every(x=>(internal[x.id]?.cost??0)>0))detail.profit=current.total-Object.values(internal).reduce((s,x)=>s+(x.cost||0),0);
   if(!finance)for(const item of Object.values(internal))delete item.cost;
   detail.internal=internal;
  }

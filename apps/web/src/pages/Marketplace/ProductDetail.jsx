@@ -30,7 +30,7 @@ export default function ProductDetail() {
     const lang=params.get('lang');
     if (/(^|-)honeymoon(-|$)/.test(slug)&&['ko','vi'].includes(lang)) setLanguage(lang);
   },[slug,search,setLanguage]);
-  const { openNewConsultation } = useConsultation();
+  const { openNewConsultation, productDestination } = useConsultation();
   const locale = isKorean ? 'ko' : 'vi';
   const tr = (ko, vi) => isKorean ? ko : vi;
   const detail = useCatalog(catalogPaths.detail(slug));
@@ -40,6 +40,11 @@ export default function ProductDetail() {
   const primaryDestination = !standalone && detail.data?.destinationIds?.[0];
   const destinationCatalog = useCatalog(primaryDestination ? catalogPaths.products({ destination: primaryDestination }) : null);
   const product = detail.data;
+  useEffect(() => {
+    if (product?.slug !== slug) return;
+    productDestination.current = product.destinationIds?.[0] || null;
+    return () => { productDestination.current = null; };
+  }, [product, productDestination, slug]);
   const categoryName = categories.data?.items.find(item => item.id === marketCategory(product))?.name[locale];
   const place = product && productPlaceLabel(product,locale);
   const listSearch = listQuery(state);

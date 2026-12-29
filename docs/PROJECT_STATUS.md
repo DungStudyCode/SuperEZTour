@@ -1,5 +1,11 @@
 # Trạng thái dự án
 
+**CONSULTATION-BOOKING-UX-V2 · PARTIALLY_VERIFIED** · 29/12/2026. Đã đối chiếu HTML V2 trên Chrome. Form một màn hình, Chat và chuyến đi, CRM ba cột, lịch trình và Booking theo phiên bản. Dùng lại DB 053. Không deploy, gateway thanh toán tắt.
+
+- Hai phiên Chrome độc lập trên PostgreSQL cô lập. Guest VI/VND (BK-2B857EF8CEBC471D) và Account KO/KRW (BK-07D9AF3F55F14FE2) qua báo giá V1, yêu cầu sửa, đồng ý V2, kiểm tra dịch vụ, đối soát thủ công, HDV, Voucher, khởi hành, hoàn thành. Kiểm tra đọc lại Customer/Admin, REPORT đã thu 0, gửi lại ACCEPTED vẫn một CREATE. 54 unit test đạt, Admin/API typecheck đạt.
+- Form KO/VI ở 375, 390, 768, 1024, 1440, 1920 px. CRM và Chat ở 390, 768, 1440 px. Gallery 10 điểm đến. Đã gửi tư vấn chung, My Trip, 10 PDP. Sáu PDP có snapshot dịch vụ. Tour riêng, Golf, Daily Tour và Honeymoon mới xác minh tư vấn theo điểm đến, thiếu dữ liệu gói chuyên biệt. Chưa nghiệm thu toàn bộ biến thể và đính kèm. Dashboard tồn kho trả 404 trên cấu hình test. Chờ Owner xem localhost trước khi phát hành.
+
+
 **[PRODUCTION-LIVE-OPERATIONS-01](reports/shared/PRODUCTION-STABILIZATION-01_RELEASE_REPORT.md) · PARTIALLY_VERIFIED** · 29/12/2026. Đã mở Tư vấn đến Booking thủ công trên superez.site. Payment Gateway tắt. Web 30759e4, Admin f724462, API 01a842f, DB 053. Còn thiếu đối soát giao dịch thật, p95 Chat đầu cuối và một số mục tiêu hiệu năng.
 
 **[CONSULTATION-E2E-FINAL / BOOKING-01](reports/shared/BOOKING-01_SERVICE-CONFIRMATION_REPORT.md) · PARTIALLY_VERIFIED** — 24 đơn cô lập, Guest VI và Account KO. Migration 053 thử nghiệm. Đã kiểm tra mở đơn từ Admin, chuyển nhân viên và PDF nhiều trang. Đã đối chiếu demo Admin, kiểm tra 105 đơn, CSV, công nợ và xác nhận hoàn thành riêng. 12 luồng mới tới COMPLETE. Đã kiểm chứng thông báo và thay dịch vụ Catalog. Đã kiểm tra CRM, SSE, khôi phục tin, ngoại lệ tài chính và tải Docker 10/30/50. Chưa chứng nhận Production. Chưa bật Live Booking.

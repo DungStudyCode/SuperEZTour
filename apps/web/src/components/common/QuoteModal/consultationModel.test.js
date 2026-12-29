@@ -111,3 +111,10 @@ test('Trip builder hands the selected date, guests and notes to shared consultat
   assert.deepEqual(resumed.departure, seed.departure);
   assert.equal(resumed.notes, seed.notes);
 });
+
+test('child ages travel with the current party and preserve the request', () => {
+  const patch = { guests: { adults: 2, children: 1 }, ages: ['6', '9'], notes: 'Safari' };
+  assert.equal(build(patch).payload.trip.specialRequests, '아동 나이: 6\nSafari');
+  assert.equal(build({ ...patch, guests: { adults: 2, children: 0 } }).payload.trip.specialRequests, 'Safari');
+  assert.equal(errors({ ...patch, notes: 'a'.repeat(1000) }).notes, 'notes');
+});

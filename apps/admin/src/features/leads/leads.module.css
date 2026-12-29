@@ -106,3 +106,28 @@
  .crm .bookingSummary button{white-space:normal}
  .crm .bookingSummary strong{font-size:18px}
 }
+
+.threads{min-width:0;max-height:68vh;overflow:auto;padding:14px;border:1px solid var(--line);border-radius:14px}
+.threads :global(.sez-inbox){display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.threads :is(input,select,button){width:100%;min-width:0;overflow-wrap:anywhere;white-space:normal}
+.threads button:hover{background:var(--bg)}
+@media(min-width:1100px){
+ :global([role=dialog]):has(.conversation){width:min(1520px,98vw);max-width:98vw}
+ .conversation{grid-template-columns:minmax(190px,22%) minmax(0,1fr) minmax(320px,32%);gap:14px;align-items:start}
+ .conversation>div:last-child{max-height:calc(100dvh - 220px);overflow:auto;padding:14px;border:1px solid var(--line);border-radius:14px}
+}
+@media(max-width:1099px){.threads{grid-column:1/-1;max-height:180px}}
+
+.workspace{min-width:0;font-family:Arial,'Malgun Gothic',sans-serif;container-type:inline-size}
+.workspace>header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-block:12px}
+.workspace>header small{overflow-wrap:anywhere}
+.workspace .conversation{background:#edf3f4;padding:12px;border-radius:16px}
+.workspace .conversation>:is(aside,div,section){background:white;border-radius:14px;min-width:0}
+.workspace .conversation>div:last-child{padding:14px;overflow-wrap:anywhere}
+.workspace .conversation :global(.sez-chat){font:14px/1.5 Arial,'Malgun Gothic',sans-serif}
+.workspace .summary{display:block}
+@container(max-width:980px){.workspace .conversation{display:flex;flex-direction:column;align-items:stretch;gap:12px}.workspace .threads{max-height:168px}.workspace .conversation>:global(.sez-chat){width:100%;max-width:none;position:relative;flex:none}.workspace .conversation>div:last-child{max-height:none}}
+
+.threads :global(.sez-inbox)>button>span{white-space:normal;overflow-wrap:anywhere;min-width:0;text-align:left;font-size:12px}
+.threads :global(.sez-inbox)>button>span strong{font-size:14px}
+.workspace .conversation :global(.sez-chat){height:clamp(400px,calc(100dvh - 250px),760px)}

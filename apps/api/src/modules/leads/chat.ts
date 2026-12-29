@@ -2,7 +2,7 @@ import {chatStreams} from './chat-stream.ts';
 import {readCookie} from '../customer/security.ts';
 import {booking,bookings} from './bookings.ts';
 import {quotations} from './quotations.ts';
-import {createHash,randomBytes} from 'node:crypto';
+import {createHash,randomBytes,randomUUID} from 'node:crypto';
 import type {FastifyInstance,FastifyReply,FastifyRequest} from 'fastify';
 import type {Pool,PoolClient} from 'pg';
 import sharp from 'sharp';
@@ -152,6 +152,17 @@ export function registerChat(app:FastifyInstance,pool:Pool,accounts:Pool,enabled
    if(b.action==='list')return {items:rows.rows.map(({ref,destination,status,unread})=>({ref,destination,status,unread}))};
    const lead=rows.rows[0];if(!lead)return denied();
    const response=await conversation(db,lead.id,lead.status,b,customer?readCookie(r)!:guest!,undefined,false,enabled);
+   // The conversation lock and the enclosing transaction cover both events.
+   if(enabled && b.action==='ACCEPTED' && b.op && b.version){
+    const existing=await booking(db,lead.id,{version:b.version});
+    if(!existing.detail.booking){
+     const {rows:[party]}=await db.query('SELECT * FROM superez_leads.booking_party($1,$2,$3)',[lead.id,guest,customer]);
+     if(!party) return denied();
+     const currency=(b.quote as {currency?:unknown}|undefined)?.currency??'KRW';
+     if(currency!=='VND'&&currency!=='KRW')return invalid();
+     await booking(db,lead.id,{version:b.version,revision:b.op,op:randomUUID(),quote:{...party,command:'CREATE',currency}});
+    }
+   }
    if('detail' in response&&response.detail&&!response.detail.booking){
     response.detail.defaults=(await db.query('SELECT * FROM superez_leads.booking_party($1,$2,$3)',[lead.id,guest,customer])).rows[0];
    }
@@ -178,9 +189,9 @@ export function registerStaffChat(app:FastifyInstance,route:LeadRoute,pool:Pool,
    }
    if(b.action==='list'){
     const items=await db.query(`${scopedCte}
-      SELECT s.id,s.public_reference AS ref,s.status,c.reminder,count(*) FILTER(WHERE m.staff IS NULL AND m.id>c.staff_seen)::integer AS unread
+      SELECT s.id,s.public_reference AS ref,s.status,s.destination_id AS destination,c.reminder,count(*) FILTER(WHERE m.staff IS NULL AND m.id>c.staff_seen)::integer AS unread
       FROM scoped s JOIN superez_leads.chat c ON c.lead_id=s.id LEFT JOIN superez_leads.chat_messages m ON m.lead_id=s.id
-      GROUP BY s.id,s.public_reference,s.status,c.reminder HAVING count(m.id)>0 OR c.reminder IS NOT NULL ORDER BY unread DESC,max(m.id) DESC NULLS LAST LIMIT 100`,actorParams(p));
+      GROUP BY s.id,s.public_reference,s.status,s.destination_id,s.received_at,c.reminder ORDER BY unread DESC,coalesce(max(m.sent),s.received_at) DESC,s.id LIMIT 100`,actorParams(p));
     return {items:items.rows};
    }
    if(!b.ref||!/^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.test(b.ref))return denied();

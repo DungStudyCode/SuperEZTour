@@ -22,6 +22,13 @@ const messages = {
 export default function QuickConsultationReceipt({ receipt, language, close, newInquiry, embedded = true }) {
   const l = messages[language];
   const chat = useChatWindow();
+  const opened = useRef(null);
+  useEffect(() => {
+    if (!receipt.reference || opened.current === receipt.reference) return;
+    opened.current = receipt.reference;
+    chat.open(receipt.reference);
+    if (embedded) close();
+  }, [chat, receipt.reference, embedded, close]);
   const heading = useRef(null);
   const reference = useRef(null);
   const [copyState, setCopyState] = useState(null);

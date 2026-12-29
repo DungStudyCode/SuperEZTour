@@ -34,3 +34,8 @@
   .qt > main > h3, .qt-total { break-after: avoid; }
   .qt > main > p { orphans: 3; widows: 3; }
 }
+
+.qt {font-family:Arial,'Malgun Gothic',sans-serif}
+.qt .qt-days{display:flex;gap:8px;overflow-x:auto;padding:10px 2px}
+.qt .qt-days button{flex:none;background:#e8f6f3;color:#065c55;border:1px solid #bddcd9}
+.qt .qt-grid>*{min-width:0}

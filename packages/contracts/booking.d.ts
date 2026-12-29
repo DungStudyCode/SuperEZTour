@@ -6,6 +6,7 @@ export type Booking={
  id:string;code:string;title:string;version:number;currency:'KRW'|'VND';total:number;paid:number;
  deposit:number;due:string;party:Party;items:BookingItem[];payments:Payment[];
  status:'COMPLETED'|'CHECKING'|'ISSUE'|'DEPOSIT'|'CONFIRMED'|'VOUCHER'|'CANCEL_REQUESTED'|'CANCELLED'|'EXPIRED'|'REQUOTE';
+ guide?:{name:string;contact:string};guideSkipped?:boolean;departed?:string;
  report?:{ref:string;amount:number;proof:string};voucher?:string;reason?:string
 };
 export type SupplierCheck={supplier:string;reference:string;note:string;cost?:number};

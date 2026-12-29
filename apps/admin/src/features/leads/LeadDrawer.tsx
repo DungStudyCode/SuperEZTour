@@ -1,9 +1,9 @@
 import {useCallback} from 'react';
 import {getDestinationLabel} from '../products/tourOverviewModel';
-import {Chat,type ChatResult} from '../../../../../packages/ui/Chat';
+import {Chat,Inbox,type ChatResult} from '../../../../../packages/ui/Chat';
 import {productRegistry} from '@superez/contracts/marketplace';
 import {ProductTierBadge} from '@superez/contracts/tier-badge';
-import {Link} from 'react-router-dom';
+import {Link,useNavigate} from 'react-router-dom';
 import {useLocale} from '../../app/locale';
 import {useEffect,useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
@@ -77,9 +77,10 @@ function LeadAction({flow,lead,path,close,refresh}:{flow:WriteFlow;lead:Detail;p
  <div className="actions">{stale?<button type="button" onClick={()=>void refresh().then(close)}>Tải lại lead</button>:<button className="primary" disabled={busy}>Xác nhận</button>}<button type="button" disabled={busy} onClick={close}>Hủy</button></div>
  </form></Modal>;
 }
-export function LeadDrawer({id,close}:{id:string;close:()=>void}){
+export function LeadDrawer({id,close,inline=false}:{id:string;close:()=>void;inline?:boolean}){
  const {t,locale}=useLocale();
  const {api,state}=useSession(),cache=useQueryClient();
+ const navigate=useNavigate();
  const chatCall=useCallback(async(payload:Record<string,unknown>)=>(await api.write<ChatResult>('/chat','lead_chat',payload)).data,[api]);
  const path='/leads/'+item(id);
  const detail=useQuery({queryKey:['lead',state.kind==='ready'?state.identity.id:'',id],queryFn:({signal})=>api.get<Detail>(path,'lead_detail',signal)});
@@ -103,11 +104,11 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
   window.addEventListener('beforeunload',protect);
   return()=>window.removeEventListener('beforeunload',protect);
  },[draft]);
- return <Modal drawer title={(!detail.isError&&lead?.reference)||'Chi tiết lead'} description={t('Yêu cầu tư vấn và hội thoại','상담 신청 및 메시지')} closeLabel={t('Đóng','닫기')} close={()=>{if(discard())close();}}>
+ const contents=<>
  {detail.isPending?<StateView kind="loading"/>:detail.isError?<div className="stack"><ErrorMessage error={detail.error}/><button onClick={()=>void detail.refetch()}>Tải lại</button></div>:lead&&<div className="stack">
  <div><Badge status={lead.status}/>{state.kind==='ready' && state.identity.role==='ADMIN' && 'customerId' in lead && typeof lead.customerId==='string' && lead.customerId && <Link to={'/customers/'+encodeURIComponent(lead.customerId)}>{t("Hồ sơ khách hàng","고객 프로필")}</Link>}</div>
  <div className={style.actions}>{lead.permissions.assign&&choice('assignment',t('Phân công','담당자 배정'))}{lead.permissions.changeStatus&&next(lead.status)&&next(lead.status)!=='CLOSED'&&choice('status',t('Chuyển trạng thái','상태 변경'))}{lead.permissions.changeStatus&&choice('close',t('Đóng lead','상담 종료'))}{lead.permissions.reopen&&choice('reopen',t('Mở lại lead','상담 재개'))}</div>
- <div className={style.conversation}><Chat key={id} admin seed={{
+ <div className={style.conversation}><aside className={style.threads}><h3>{t("Hội thoại","상담 채팅")}</h3><Inbox compact admin destination={id=>getDestinationLabel(id,locale==='ko'?'ko':'vi')||id} ko={locale==="ko"} call={chatCall} open={next=>{if(next!==id&&discard())navigate("/leads/"+next)}}/></aside><Chat key={id} admin seed={{departure:lead.departureDate,days:lead.durationDays,
    title:[getDestinationLabel(lead.destination,'vi'),lead.departureDate,lead.adults+' + '+lead.children].filter(Boolean).join(' · '),
    items:lead.myTrip?.items.length?lead.myTrip.items.map(item=>{
      const config=item.configuration;
@@ -197,5 +198,9 @@ export function LeadDrawer({id,close}:{id:string;close:()=>void}){
  {(flow==='contact'||flow==='special')&&<Disclosure key={lead.assigneeId+'|'+lead.mutationTag} path={path} contactMethod={lead.contactMethod} special={flow==='special'} close={()=>setFlow(undefined)}/>}
  {flow&&flow!=='contact'&&flow!=='special'&&<LeadAction flow={flow} lead={lead} path={path} close={()=>setFlow(undefined)} refresh={refresh}/>}
  </div>}
- </Modal>;
+ </>;
+ if(inline)return <section className={style.workspace}>
+ <header><button onClick={()=>{if(discard())close()}}>← {t('Danh sách','목록')}</button><strong>{t('CRM tư vấn','상담 관리')}</strong><small>{lead?.reference}</small></header>
+ {contents}</section>;
+ return <Modal drawer title={(!detail.isError&&lead?.reference)||'Chi tiết lead'} description={t('Yêu cầu tư vấn và hội thoại','상담 신청 및 메시지')} closeLabel={t('Đóng','닫기')} close={()=>{if(discard())close();}}>{contents}</Modal>;
 }

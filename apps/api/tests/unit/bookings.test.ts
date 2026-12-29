@@ -36,7 +36,7 @@ test('customer report is not money, partial payments and immutable adjustments',
  assert.throws(()=>step(b,'CONFIRM'));
  assert.throws(()=>step(b,'RECEIVE',{amount:b.total,ref:'TX02'}));
  b=step(b,'RECEIVE',{amount:100001,ref:'TX02'});
- b=step(step(b,'CONFIRM'),'VOUCHER');assert.ok(b.voucher);
+ b=step(step(step(b,'CONFIRM'),'GUIDE',{skip:'yes'}),'VOUCHER');assert.ok(b.voucher);
  const adjustment={reverse:b.payments[0].id,reason:'Error',ref:'REV1'};
  const updated=step(b,'REVERSE',adjustment);
  assert.equal(updated.paid,100001);assert.equal(updated.payments.length,3);assert.equal(b.payments.length,2);
@@ -81,11 +81,12 @@ test('booking retains item identity, settlement currency and original quote revi
 test('settlement does not close travel and completion respects the last checkout',()=>{
  let b=ready();
  b=step(b,'RECEIVE',{amount:b.deposit,ref:'DEP'});
- b=step(step(b,'CONFIRM'),'VOUCHER');
+ b=step(step(step(b,'CONFIRM'),'GUIDE',{skip:'yes'}),'VOUCHER');
  assert.throws(()=>step(b,'COMPLETE'));
  b=step(b,'RECEIVE',{amount:b.total-b.paid,ref:'REST'});
  assert.equal(b.status,'VOUCHER');
  const itinerary={...quote,lines:[{category:'spa'},{category:'golf',date:'2029-12-01',end:'2029-12-04'}]};
+ b=step(b,'DEPART');
  const finish=(at:number)=>transition(b,{},itinerary,2,'COMPLETE',{},true,true,at);
  assert.throws(()=>finish(now));
  b=finish(Date.parse('2029-12-05'));
@@ -109,7 +110,7 @@ test('a reversed deposit invalidates the voucher but reversing only the balance 
  let b=ready();
  assert.throws(()=>step(b,'RECEIVE',{ref:'DEP',amount:b.deposit},true,false));
  b=step(b,'RECEIVE',{ref:'DEP',amount:b.deposit});
- b=step(step(b,'CONFIRM'),'VOUCHER');
+ b=step(step(step(b,'CONFIRM'),'GUIDE',{skip:'yes'}),'VOUCHER');
  b=step(b,'RECEIVE',{ref:'REST',amount:b.total-b.paid});
  const reverse=(index:number)=>step(b,'REVERSE',{ref:'REV-'+index,reason:'correction',reverse:b.payments[index].id});
  b=reverse(1);
@@ -122,4 +123,32 @@ test('a reversed deposit invalidates the voucher but reversing only the balance 
  assert.equal(b.voucher,undefined);
  assert.equal(b.payments.reduce((sum,p)=>sum+p.amount,0),0);
  assert.equal(b.paid,0);
+});
+
+test('guide is independent of sales assignment and requires settled deposit and service confirmation',()=>{
+ let b=ready();
+ const guide={guide:'Guide',contact:'Contact'};
+ assert.throws(()=>step(b,'GUIDE',guide));
+ b=step(step(b,'RECEIVE',{amount:b.deposit,ref:'DEP'}),'CONFIRM');
+ assert.throws(()=>step(b,'VOUCHER'));
+ assert.throws(()=>step(b,'GUIDE',guide,false));
+ b=step(b,'GUIDE',guide);
+ assert.equal(b.guide?.name,guide.guide);
+ b=step(step(b,'VOUCHER'),'DEPART');
+ assert.ok(b.departed);
+ assert.throws(()=>step(b,'DEPART'));
+});
+
+test('supplementing party details cannot change settlement, identity or services',()=>{
+ const original=start();
+ const input={members:'Family',notes:'Pickup',total:0,paid:1,contact:'changed'};
+ assert.throws(()=>step(original,'PARTY',input,true));
+ const updated=step(original,'PARTY',input,false);
+ assert.equal(updated.party.notes,input.notes);
+ assert.equal(updated.party.contact,original.party.contact);
+ assert.equal(updated.total,original.total);
+ assert.equal(updated.paid,0);
+ assert.deepEqual(updated.items,original.items);
+ assert.throws(()=>step(updated,'PARTY',{arrival:'bad date'},false));
+ assert.throws(()=>step(ready(),'PARTY',input,false));
 });

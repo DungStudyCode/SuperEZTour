@@ -11,7 +11,7 @@ type Call=(body:Record<string,unknown>)=>Promise<ChatResult>;
 type Row={id:string;ref:string;unread:number;status:string;destination?:string;reminder?:string};
 type Message={id:string;kind:string;content:string;sent:string;admin:boolean};
 export type ChatResult={recovery?:Recovery;detail?:Detail;bookings?:BookingRow[];quotations?:Ledger;destination?:string;messages?:Message[];items?:Row[];file?:string;agent?:string;status?:string;seen?:string;typing?:boolean;templates?:{label:string;content:string}[];reminder?:string};
-type Props={seed?:Seed;customerName?:string;replyKo?:boolean;active?:boolean;destination?:(id:string)=>string;call:Call;admin?:boolean;ko?:boolean};
+type Props={cover?:(id:string)=>string|undefined;seed?:Seed;customerName?:string;replyKo?:boolean;active?:boolean;destination?:(id:string)=>string;call:Call;admin?:boolean;ko?:boolean};
 const labels=(ko?:boolean)=>(kr:string,vi:string)=>ko?kr:vi;
 export async function customerChat(body:Record<string,unknown>):Promise<ChatResult>{
  const r=await fetch('/api/v1/customer/chat',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)});
@@ -19,7 +19,7 @@ export async function customerChat(body:Record<string,unknown>):Promise<ChatResu
  return r.json();
 }
 
-export function Inbox({call,admin,ko,open,destination}:{open:(id:string)=>void}&Props){
+export function Inbox({call,admin,ko,open,destination,compact}:{compact?:boolean;open:(id:string)=>void}&Props){
  const [state,status]=useState('');
  const [loading,load]=useState(true);
  const [unavailable,setUnavailable]=useState(false);
@@ -51,13 +51,13 @@ export function Inbox({call,admin,ko,open,destination}:{open:(id:string)=>void}&
  </select>
  <button aria-pressed={only} onClick={()=>filter(!only)}>{t('읽지 않음','Chưa đọc')}</button>
  {loading?<small role="status">{t('불러오는 중…','Đang tải…')}</small>:error?<span role="alert">{t('다시 연결 중','Đang kết nối lại')}</span>:!rows.length&&<small>{t('대화가 없습니다','Chưa có hội thoại')}</small>}
- {admin ? rows.length>0&&<div className="scroll-table"><table>
+ {admin&&!compact ? rows.length>0&&<div className="scroll-table"><table>
  <thead><tr><th>{t('상담 번호','Mã yêu cầu')}</th><th>{t('상태','Trạng thái')}</th><th>{t('읽지 않음','Chưa đọc')}</th><th>{t('알림','Nhắc lịch')}</th></tr></thead>
  <tbody>{rows.map(x=><tr key={x.ref}>
  <td><button className="link-button" onClick={()=>open(x.id)}>{x.ref}</button></td><td>{states[x.status]}</td>
  <td>{x.unread>0?<b>{x.unread}</b>:'0'}</td><td>{x.reminder?<time dateTime={x.reminder}>{new Date(x.reminder).toLocaleString(ko?'ko-KR':'vi-VN')}</time>:'—'}</td>
  </tr>)}</tbody></table></div>
- :rows.map(x=><button key={x.ref} onClick={()=>open(x.ref)}><span><strong>{x.destination&&destination?.(x.destination)} · {states[x.status]}</strong><br/>{x.ref}</span>{x.unread>0&&<b>{x.unread}</b>}</button>)}
+ :rows.map(x=><button key={x.ref} onClick={()=>open(admin?x.id:x.ref)}><span><strong>{x.destination&&destination?.(x.destination)} · {states[x.status]}</strong><br/>{x.ref}</span>{x.unread>0&&<b>{x.unread}</b>}</button>)}
  </section>
 }
 
@@ -66,7 +66,7 @@ const replies=[
  ['예약 가능 여부를 확인해 드릴게요.','Mình sẽ kiểm tra tình trạng còn chỗ.'],
  ['여행 날짜를 알려 주세요.','Bạn cho mình xin ngày đi nhé.']
 ];
-export function Chat({seed,call,destination,customerName,active:visible=true,admin=false,ko=false,replyKo=ko,reference,back}:{reference:string;back?:()=>void}&Props){
+export function Chat({seed,cover,call,destination,customerName,active:visible=true,admin=false,ko=false,replyKo=ko,reference,back}:{reference:string;back?:()=>void}&Props){
  const t=labels(ko);
  const [direct,directBooking]=useState(!!new URLSearchParams(location.search).get('booking'));
  const [quote,openQuote]=useState<number>();
@@ -198,6 +198,22 @@ export function Chat({seed,call,destination,customerName,active:visible=true,adm
    }else apply(r,!!args.before);
   }catch{fail(offline)}
  }
+ const [trip,setTrip]=useState<{proposal?:Ledger['versions'][number];booking?:Detail['booking']}>({});
+ const event=messages.filter(m=>m.kind==='quotation'||m.kind==='booking').at(-1)?.id;
+ useEffect(()=>{
+  if(admin||!visible||!identity.current)return;
+  let active=true;
+  async function load(){
+   const ledger=(await call({ref:reference,action:'quotes'})).quotations;
+   const proposal=ledger?.versions[0];
+   const booking=proposal?.state==='ACCEPTED'&&ledger?.bookingEnabled?
+    (await call({ref:reference,action:'booking',version:proposal.version})).detail?.booking:undefined;
+   if(active)setTrip({proposal,booking});
+  }
+  void load().catch(()=>{if(active)setTrip({})});
+  return()=>{active=false};
+ },[admin,visible,reference,event,call,data.destination]);
+ const proposal=trip.proposal,booking=trip.booking;
  const locked=busy||!!retry.current||!identity.current;
  useEffect(()=>{
   if(admin)return;
@@ -208,7 +224,7 @@ export function Chat({seed,call,destination,customerName,active:visible=true,adm
  },[admin,messages]);
  const title=admin?(customerName||t('고객','Khách hàng')):data.agent||t('상담사 배정 대기 중','Đang chờ tiếp nhận');
  const copy=(s:string)=>navigator.clipboard.writeText(s).catch(()=>fail(t('복사할 수 없습니다','Không thể sao chép')));
- return <section className={'sez-chat '+(admin?'sez-staff':'')} data-lenis-prevent>
+ const conversation=<section className={'sez-chat '+(admin?'sez-staff':'')} data-lenis-prevent>
  <header>{back&&<button aria-label={t('뒤로','Quay lại')} onClick={back}><ChevronLeft size={20}/></button>}<b>{title[0]}</b><div><strong>{title}</strong><small>{admin?(data.agent||t('배정 대기 중','Chưa phân công')):t('여행 상담','Tư vấn chuyến đi')}</small></div>
  {admin&&<button onClick={()=>openQuote(0)}>{t('견적 작성','Tạo báo giá')}</button>}
  {quote!==undefined&&<Quotation stamp={messages.filter(x=>x.kind==='quotation'&&x.admin!==admin).at(-1)?.id} host={admin?feed.current?.closest('[role="dialog"]'):null} seed={seed} direct={direct} initial={quote} request={request} admin={admin} ko={ko} close={()=>{directBooking(false);openQuote(undefined)}}/>}
@@ -245,5 +261,23 @@ export function Chat({seed,call,destination,customerName,active:visible=true,adm
  <textarea disabled={locked||!!file} maxLength={3000} placeholder={mode==='kakao'?'KakaoTalk ID':t('메시지를 입력하세요','Nhập tin nhắn')} value={draft} onChange={e=>{edit(e.target.value);if(mode!=='contact'&&typing.current<Date.now()){typing.current=Date.now()+1400;signal.current()}}} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send()}}}/>
  <button className="sez-send" aria-label={t('보내기','Gửi')} disabled={busy||!identity.current||(!retry.current&&!draft.trim()&&!file)} onClick={()=>void send()}>{busy?'…':retry.current?'↻':<ArrowUp size={18}/>}</button>
  </footer></>}
- </section>
+ </section>;
+ if(admin)return conversation;
+ return <div className="sez-journey">{conversation}
+ <aside aria-label={t('나의 여행','Chuyến đi của bạn')}>
+ <h3>{t('나의 여행','Chuyến đi của bạn')}</h3>
+ <strong style={data.destination&&cover?.(data.destination)?{backgroundImage:"linear-gradient(#09223d33,#09223df0),url("+cover(data.destination)+")",backgroundSize:"cover",backgroundPosition:"center",paddingTop:78}:undefined}>{proposal?.snapshot.title||destination?.(data.destination||'')}</strong>
+ {!proposal&&<p>{t('상담 후 이곳에서 일정을 확인하세요.','Lịch trình và báo giá sẽ xuất hiện tại đây khi tư vấn viên gửi phương án.')}</p>}
+ {proposal&&<>
+ <ol>{proposal.snapshot.lines.map((x,i)=><li key={i}><small>{x.date} {x.end}</small><br/>{ko?x.ko:x.vi}<p>{ko?x.optionKo:x.option}</p></li>)}</ol>
+ <button onClick={()=>{directBooking(false);openQuote(proposal.version)}}>{t('견적서','Báo giá')} · V{proposal.version} / PDF</button>
+ {booking&&<>
+ <h4>{booking.code}</h4><strong>{bookingLabel(booking.status,ko)}</strong>
+ <p>{t('잔액','Còn lại')} · {(booking.total-booking.paid).toLocaleString(ko?'ko-KR':'vi-VN')} {booking.currency}</p>
+ {booking.status==='DEPOSIT'&&<p>{t('상담사에게 송금 정보를 확인하고 이체 후 신고해 주세요.','Xác nhận thông tin chuyển khoản với tư vấn viên. Sau khi chuyển, báo giao dịch trong Booking và chờ đối soát.')}</p>}
+ {booking.guide&&<p>{t('가이드','HDV')} · {booking.guide.name} · {booking.guide.contact}</p>}
+ <button onClick={()=>{directBooking(true);openQuote(proposal.version)}}>{booking.voucher?t('예약 및 바우처','Booking & Voucher'):t('예약 상세','Chi tiết Booking')}</button>
+ </>}
+ </>}
+ </aside></div>
 }

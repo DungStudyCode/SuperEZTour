@@ -118,8 +118,15 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
       let revision=crypto.randomUUID();
       await chat(true,{action:'SENT',version:1,revision:'',op:revision,quote});
       const op=crypto.randomUUID();
-      await chat(false,{action:'ACCEPTED',version:1,revision,op});
-      revision=op;
+      const accept={action:'ACCEPTED',version:1,revision,op,quote:{currency}};
+      await chat(false,accept);
+      const {detail:created}=await chat(false,{action:'booking',version:1});
+      await chat(false,accept);
+      const {detail:again}=await chat(false,{action:'booking',version:1});
+      assert.equal(again.booking.id,created.booking.id);
+      assert.equal(again.booking.currency,currency);
+      assert.equal(again.history.filter((e:{kind:string})=>e.kind==='CREATE').length,1);
+      revision=created.revision;
       const step=async(side:boolean,command:string,data:object={})=>{
         const req={action:'booking',version:1,revision,op:crypto.randomUUID(),quote:{command,...data}};
         const {detail}=await chat(side,req);
@@ -127,7 +134,7 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
         if(command==='RECEIVE')assert.equal((await chat(side,req)).detail.booking.paid,detail.booking.paid);
         return detail.booking;
       };
-      const b=await step(false,'CREATE',{currency,name:'QA',contact:'qa@example.invalid',adults:2,children:0});
+      const b=created.booking;
       assert.equal(b.status,'CHECKING');
       await step(true,'ITEM',{item:b.items[0].id,state:'BOOKED',supplier:'QA',reference:'QA1'});
       await step(true,'DEPOSIT',{percent:20,due:new Date(Date.now()+3600000).toISOString()});
@@ -135,7 +142,9 @@ test('localhost browser to disposable PostgreSQL: verification, profile and two-
       assert.equal((await step(false,'REPORT',payment)).paid,0);
       await step(true,'RECEIVE',payment);
       await step(true,'CONFIRM');
+      await step(true,'GUIDE',{skip:'yes'});
       await step(true,'VOUCHER');
+      await step(true,'DEPART');
       await step(true,'COMPLETE');
       assert.equal((await chat(false,{action:'booking',version:1})).detail.booking.status,'COMPLETED');
       console.info(currency,'completed');

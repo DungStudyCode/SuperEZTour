@@ -12,6 +12,7 @@ import './customerChat.css';
 
 const ChatContext = createContext(null);
 export const useChatWindow = () => useContext(ChatContext);
+const cover = id => VIETNAM_DESTINATIONS.find(x => x.id === id)?.image;
 const destination = (id, ko) => VIETNAM_DESTINATIONS.find(x => x.id === id)?.[ko ? 'nameKr' : 'nameVi'] || id;
 
 export function ChatHistory() {
@@ -115,7 +116,7 @@ export function ChatProvider({ children }) {
           <button onClick={minimize} aria-label={isKorean ? '최소화' : 'Thu gọn'}><Minus size={18} /></button>
           <button onClick={dismiss} aria-label={isKorean ? '닫기' : 'Đóng'}><X size={18} /></button>
         </div>
-        {thread ? <Chat key={thread} reference={thread} call={customerChat} ko={isKorean}
+        {thread ? <Chat cover={cover} key={thread} reference={thread} call={customerChat} ko={isKorean}
           destination={id => destination(id, isKorean)} back={() => select('')} active={visible} /> : <ChatHistory />}
       </dialog>
     </>, document.body)}
@@ -133,7 +134,7 @@ export default function ChatPage() {
   return (
     <main className="customer-chat-page container" aria-label={label}>
       {thread ? (
-        <Chat key={thread} reference={thread} call={customerChat} ko={isKorean}
+        <Chat cover={cover} key={thread} reference={thread} call={customerChat} ko={isKorean}
           destination={name} back={() => navigate('/consultation/chat')} />
       ) : (
         <Inbox call={customerChat} ko={isKorean} destination={name}

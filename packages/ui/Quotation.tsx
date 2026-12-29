@@ -13,7 +13,7 @@ type Version={version:number;state:string;revision:string;feedback?:string;snaps
 export type Ledger={bookingEnabled?:boolean;replaceable?:boolean;versions:Version[];draft?:Draft;revision:string;finance:boolean;internal?:{note:string;costs:{krw:number;vnd:number}[];profitK:number;profitV:number;costK:number;costV:number}};
 type Request=(args:Record<string,unknown>)=>Promise<{quotations?:Ledger;detail?:Detail}>;
 type Item={name?:{ko:string;vi:string};productId?:string;productRevision?:number;productCode?:string;categoryId?:string;quantity?:number;configuration?:{departureDate?:string|null;serviceDate?:string|null;checkIn?:string|null;checkOut?:string|null;packageId?:string|null;stayId?:string|null};estimate?:{currency:string;amount:number}|null;packageName?:{ko:string;vi:string}|null;cover?:{url?:string};id?:string;price?:{amount:number;currency:string};revision?:number};
-export type Seed={title:string;items:Item[]};
+export type Seed={departure?:string|null;days?:number|null;title:string;items:Item[]};
 const labels:Record<string,string[]>={SENT:['전송됨','Đã gửi'],VIEWED:['검토 중','Đã xem'],ACCEPTED:['동의 완료','Đã đồng ý'],CANCELLED:['취소됨','Đã hủy'],CHANGE_REQUESTED:['수정 요청','Yêu cầu sửa'],SUPERSEDED:['이전 견적','Đã thay thế'],EXPIRED:['기간 만료','Hết hạn']};
 const money=(n=0,v=false)=>n.toLocaleString('vi-VN')+(v?' ₫':' ₩');
 function line(i:Item):Line{
@@ -29,13 +29,13 @@ export function QuoteCard({content,open,ko,book}:{book:(v:number)=>void;content:
  const {version,state,feedback,totalK,totalV}=JSON.parse(content);
  return <><button className="qt-card" onClick={()=>open(version)}><FileText size={18}/><strong>{ko?'여행 견적서':'Báo giá chuyến đi'} · V{version}</strong>
  <span>{labels[state]?.[ko?0:1]}</span>{totalK!=null&&<span>{money(totalK)} · {money(totalV,true)}</span>} {feedback&&<span>{feedback}</span>}</button>
- {state==='ACCEPTED'&&bookingAvailable&&<button className="qt-card" onClick={()=>book(version)}>{ko?'예약 계속하기':'Tiếp tục đặt dịch vụ'}</button>}</>
+ {state==='ACCEPTED'&&bookingAvailable&&<button className="qt-card" onClick={()=>book(version)}>{ko?'예약 보기':'Xem Booking'}</button>}</>
 }
 export function Quotation({request,admin,ko,seed,close,initial,host,stamp,direct}:{direct?:boolean;stamp?:string;host?:Element|null;request:Request;admin:boolean;ko:boolean;seed?:Seed;close:()=>void;initial:number}){
  const [booking,book]=useState(!!direct);
  const lastStamp=useRef(stamp);
  const dialog=useRef<HTMLDialogElement>(null),[ledger,set]=useState<Ledger>(),[form,edit]=useState<Draft>(),[selected,select]=useState(initial),[preview,show]=useState(false);
- const [vi,language]=useState(!ko),[v,currency]=useState(false),[err,error]=useState(''),[busy,wait]=useState(false),[dirty,mark]=useState(false),[feedback,write]=useState(''),[query,search]=useState(''),[items,list]=useState<Item[]>([]),[replace,replaceAt]=useState(-1);
+ const [vi,language]=useState(!ko),[v,currency]=useState(!ko),[err,error]=useState(''),[busy,wait]=useState(false),[dirty,mark]=useState(false),[feedback,write]=useState(''),[query,search]=useState(''),[items,list]=useState<Item[]>([]),[replace,replaceAt]=useState(-1);
  const t=(k:string,s:string)=>vi?s:k;
  const latest=ledger?.versions[0],version=ledger?.versions.find(x=>x.version===selected),editing=admin&&!selected;
  const snap=editing?ledger?.draft:version?.snapshot;
@@ -57,6 +57,7 @@ export function Quotation({request,admin,ko,seed,close,initial,host,stamp,direct
     edit(undefined);current.current=undefined;
    }
    set(result);
+   if(action==='ACCEPTED'&&result.bookingEnabled)book(true);
    if(action==='DRAFT'&&current.current===args.quote)mark(false);
    if(action==='SENT'||action==='CANCELLED'){select(result.versions[0].version);show(false);edit(undefined);current.current=undefined}
    if(action==='CHANGE_REQUESTED')write('');
@@ -104,7 +105,7 @@ export function Quotation({request,admin,ko,seed,close,initial,host,stamp,direct
  },[query]);
  function dismiss(){if(!busy&&(!dirty||confirm(t('저장하지 않고 닫을까요?','Đóng và bỏ thay đổi chưa lưu?'))))close()}
  function act(action:string){
-  if(confirm(t('확인하시겠어요?','Xác nhận thao tác này?')))void send(action,action==='SENT'?args:{version:selected,revision:version?.revision,content:feedback})
+  if(confirm(action==='ACCEPTED'&&ledger?.bookingEnabled?t('견적에 동의하고 예약을 요청할까요?','Đồng ý và tạo yêu cầu Booking bằng '+(v?'VND':'KRW')+'?'):t('확인하시겠어요?','Xác nhận thao tác này?')))void send(action,action==='SENT'?args:{version:selected,revision:version?.revision,content:feedback,...(action==='ACCEPTED'?{quote:{currency:v?'VND':'KRW'}}:{})})
  }
  const previous=ledger?.versions.find(x=>x.version===(selected||args.version)-1)?.snapshot;
  const total=(d:Draft)=>v?d.totalV!:d.totalK!;
@@ -131,11 +132,21 @@ export function Quotation({request,admin,ko,seed,close,initial,host,stamp,direct
  {editable&&<><input aria-label={t('일정','Hành trình')} value={form.title} onChange={e=>change({title:e.target.value})}/>
  <h3>{t('견적 내역','Chi tiết báo giá')} · {form.lines.length}</h3>
  <label><Search size={16}/> {replace<0?t('서비스 추가','Thêm dịch vụ'):t('교체','Thay thế')+' #'+(replace+1)}<input type="search" maxLength={120} value={query} onChange={e=>search(e.target.value)}/></label>
- {items.map(i=><button key={i.id} onClick={()=>{const lines=form.lines.slice();lines[replace<0?lines.length:replace]=line(i);change({lines});search('');list([]);replaceAt(-1)}}>{vi?i.name?.vi:i.name?.ko}</button>)}
+ {items.map(i=><button key={i.id} onClick={()=>{const lines=form.lines.slice();const next=line(i);if(replace>=0){next.date=lines[replace].date;next.end=lines[replace].end}lines[replace<0?lines.length:replace]=next;change({lines});search('');list([]);replaceAt(-1)}}>{vi?i.name?.vi:i.name?.ko}</button>)}
+ <div className="qt-days">
+ {Array.from({length:Math.min(999,seed?.days||1)},(_,index)=>{
+ const date=seed?.departure?new Date(Date.parse(seed.departure)+86400000*index).toISOString().slice(0,10):'';
+ return <button key={index} disabled={form.lines.length>=40} onClick={()=>change({lines:[...form.lines,{...line({}),date}]})}>+ {t('일차','Ngày')} {index+1} · {date}</button>
+ })}
+ </div>
  {form.lines.map((l,i)=>{
+  const move=(delta:number)=>{const lines=[...form.lines];lines.splice(i,1);lines.splice(i+delta,0,l);change({lines})};
   const patch=(p:Partial<Line>)=>change({lines:form.lines.map((r,j)=>i===j?{...r,...p}:r)});
   return <section key={i}><div className="qt-row">{l.image&&<img src={l.image} alt="" onError={e=>{e.currentTarget.hidden=true}}/>}<strong>{vi?l.vi:l.ko} · {l.code}</strong>
   {!dirty&&snap?.lines[i]&&<b>{money(v?snap.lines[i].sumV:snap.lines[i].sumK,v)}</b>}</div>
+  <button disabled={!i} onClick={()=>move(-1)} aria-label={t('위로','Lên')}>↑</button>
+  <button disabled={i===form.lines.length-1} onClick={()=>move(1)} aria-label={t('아래로','Xuống')}>↓</button>
+  {!l.productId&&<div className="qt-grid"><label>KO<input value={l.ko} onChange={e=>patch({ko:e.target.value})}/></label><label>VI<input value={l.vi} onChange={e=>patch({vi:e.target.value})}/></label></div>}
   <div className="qt-grid">{(['qty','date','end','optionKo','option','krw','vnd','extraK','extraV',...ledger?.finance?['costK','costV'] as const:[]] as const).map((key,j)=>{
   const num=typeof l[key]==='number';
   return <label key={key}>{(vi?['SL','Ngày dùng','Kết thúc','Gói KO','Gói VI','Đơn giá ₩','Đơn giá ₫','Phụ thu ₩','Phụ thu ₫','Vốn ₩','Vốn ₫']:['수량','이용일','종료일','옵션 KO','옵션 VI','단가 ₩','단가 ₫','추가 ₩','추가 ₫','원가 ₩','원가 ₫'])[j]}
@@ -147,7 +158,7 @@ export function Quotation({request,admin,ko,seed,close,initial,host,stamp,direct
  <label>{t('유효 기간','Hiệu lực đến')}<input type="date" value={form.expires} onChange={e=>change({expires:e.target.value})}/></label></div>
  {(['termsKo','termsVi'] as const).map(k=><label key={k}>{t('조건','Điều kiện')} {k.slice(-2).toUpperCase()}<textarea value={form[k]} onChange={e=>change({[k]:e.target.value})}/></label>)}
  {ledger?.finance&&<details><summary>{t('내부 정보','Chi phí & ghi chú nội bộ')}</summary><textarea value={form.note} onChange={e=>change({note:e.target.value})}/>
- {financial&&!dirty&&<p>{t('원가','Vốn')} {money(financial.costK)} / {money(financial.costV,true)} · {t('이익','Lợi nhuận')} {money(financial.profitK)} / {money(financial.profitV,true)}</p>}</details>}
+ {financial&&!dirty&&(financial.costs.length&&financial.costs.every(x=>x.krw>0&&x.vnd>0)?<p>{t('원가','Vốn')} {money(financial.costK)} / {money(financial.costV,true)} · {t('이익','Lợi nhuận')} {money(financial.profitK)} / {money(financial.profitV,true)}</p>:<p>{t('원가 정보 부족','Chưa đủ dữ liệu tính lợi nhuận')}</p>)}</details>}
  </>}
  {!editable&&snap&&<>
  <div className="qt-hero" style={snap.lines[0]?.image?{backgroundImage:'linear-gradient(90deg,#102b40cb,transparent),url("'+snap.lines[0].image+'")'}:undefined}>
@@ -161,11 +172,11 @@ export function Quotation({request,admin,ko,seed,close,initial,host,stamp,direct
  </>}
  {snap&&(!dirty||!editing)&&<div className="qt-total"><p>{t('소계','Tạm tính')} · {money(total(snap)+(v?snap.discountV:snap.discountK),v)}</p>{t('할인','Ưu đãi')} −{money(v?snap.discountV:snap.discountK,v)}
  <h3>{t('총 견적 금액','Tổng báo giá')} · {money(total(snap),v)}</h3></div>}
- {!editable&&snap&&<><p>{vi?snap.termsVi:snap.termsKo}</p><small>{t('견적 동의는 예약 또는 결제가 아닙니다.','Đồng ý phương án tư vấn không tạo đặt chỗ hoặc thanh toán.')}</small></>}
+ {!editable&&snap&&<><p>{vi?snap.termsVi:snap.termsKo}</p><small>{ledger?.bookingEnabled?t('동의 시 예약 요청이 생성됩니다. 서비스 확정 및 결제는 별도입니다.','Đồng ý sẽ tạo yêu cầu Booking. Dịch vụ và thanh toán cần xác nhận riêng.'):t('견적 동의는 예약 또는 결제가 아닙니다.','Đồng ý phương án tư vấn không tạo đặt chỗ hoặc thanh toán.')}</small></>}
  {!admin&&version&&['SENT','VIEWED'].includes(version.state)&&<textarea placeholder={t('수정 요청 사항','Nội dung cần điều chỉnh')} value={feedback} onChange={e=>write(e.target.value)}/>}
  </main>
  <footer><button disabled={busy} onClick={dismiss}>Chat</button>
- {ledger?.bookingEnabled&&version?.state==='ACCEPTED'&&<button className="qt-primary bk-open" onClick={()=>book(true)}>{admin?t('예약 관리','Quản lý đặt dịch vụ'):t('예약 계속하기','Tiếp tục đặt dịch vụ')}</button>}
+ {ledger?.bookingEnabled&&version?.state==='ACCEPTED'&&<button className="qt-primary bk-open" onClick={()=>book(true)}>{admin?t('예약 관리','Quản lý đặt dịch vụ'):t('예약 보기','Xem Booking')}</button>}
  {editing&&form&&<><small>{dirty?t('미저장','Chưa lưu'):t('저장됨','Đã lưu')}</small>
  <button disabled={busy||dirty} onClick={()=>show(!preview)}>{preview?t('편집','Chỉnh sửa'):t('미리보기','Xem trước')}</button>
  <button className="qt-primary" disabled={busy||dirty||!form.lines.length} onClick={()=>act('SENT')}><Send size={14}/>{t('견적 보내기','Gửi báo giá')}</button></>}

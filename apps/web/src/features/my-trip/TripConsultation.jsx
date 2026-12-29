@@ -37,6 +37,8 @@ export default function TripConsultation({ trip, checks, locale, tr, enabled, re
           : null,
       };
     });
+    const { startDate, endDate } = trip.travelWindow || {};
+    const ages = trip.party?.childAges || [];
     openNewConsultation({
       source: 'my-trip',
       editService,
@@ -44,7 +46,12 @@ export default function TripConsultation({ trip, checks, locale, tr, enabled, re
       tripNames: Object.fromEntries(
         trip.items.map((x) => [x.id, x.displaySnapshot?.name?.[locale] || x.displaySnapshot?.name?.ko]),
       ),
-      tripSnapshot: { destinationId: trip.primaryDestinationId, departureDate: trip.travelWindow?.startDate },
+      tripSnapshot: {
+        destinationId: trip.primaryDestinationId,
+        departureDate: startDate,
+        duration: startDate && endDate ? { days: 1 + (Date.parse(endDate) - Date.parse(startDate)) / 86400000 } : undefined,
+        guests: trip.party?.adults ? { adults: trip.party.adults, children: ages.length, ages } : undefined,
+      },
       tripRequest: {
         tripId: trip.id,
         destinationIds: trip.destinationIds,

@@ -71,6 +71,11 @@ function contactValue(draft) {
   return draft[draft.method]?.trim() || '';
 }
 
+function tripNotes(draft, locale) {
+  const ages = draft.ages?.slice(0, draft.guests.children) || [];
+  return [ages.length && (locale === 'ko' ? '아동 나이: ' : 'Tuổi trẻ em: ') + ages.join(', '), draft.notes.trim()].filter(Boolean).join('\n');
+}
+
 export function validateConsultation(draft, config, today = seoulToday()) {
   const errors = {};
   if (draft.departure.status !== 'undecided' &&
@@ -86,7 +91,7 @@ export function validateConsultation(draft, config, today = seoulToday()) {
   else if (draft.method === 'kakao' && (!value || value.length > 100 || /\p{Cc}/u.test(value))) errors.contact = 'kakao';
   if(draft.method==='whatsapp'&&!/^\+[1-9]\d{7,14}$/.test(value)) errors.contact='whatsapp';
   if(draft.method==='kakao'&&!/^[\p{L}\p{N}_.-]{2,100}$/u.test(value))errors.contact='kakao';
-  if (draft.notes.length > notesLimit) errors.notes = 'notes';
+  if (tripNotes(draft, 'vi').length > notesLimit) errors.notes = 'notes';
   return errors;
 }
 
@@ -113,7 +118,7 @@ export function buildConsultationPayload(draft, { config, locale, today }) {
         guests: draft.guests,
         itineraryId: draft.itineraryId,
         preferences: draft.preferences,
-        specialRequests: draft.notes.trim() || null,
+        specialRequests: tripNotes(draft, locale) || null,
       },
       privacy: { policyVersion: config.policyVersion, accepted: true },
     },
@@ -144,6 +149,7 @@ export function quickSeed(legacy, options = {}) {
     departure: (legacy.source === 'trip-builder' || options.tripRequest || options.catalogProductId || options.honeymoonSnapshot || options.privateTour || options.golfSnapshot || options.dailyTourSnapshot) && snapshot?.departureDate
       ? { status: 'exact', date: snapshot.departureDate } : { status: 'undecided', date: null },
     duration: integer(days, 1) ? { status: 'fixed', days } : { status: 'undecided', days: null },
+    ...(Array.isArray(snapshotGuests?.ages) && { ages: snapshotGuests.ages.slice(0,guests.children) }),
     guests, name: '', method: consultationConfig[legacy.destinationId]?.verified.kakao ? 'kakao' : 'phone',
     phone: '', email: '', kakao: '', notes: legacy.specialRequests || '', acceptedPolicy: null,
     itineraryId: options.itinerary?.id ?? legacy.journeyId ?? null,
@@ -163,7 +169,7 @@ export function resumeQuickDraft(previous, seed, options = {}) {
   if (seed.entry.source === 'trip-builder' && snapshot?.departureDate) updates.departure = seed.departure;
   if (options.itinerary?.days != null || snapshot?.duration?.days != null) updates.duration = seed.duration;
   if (options.itinerary?.id) updates.itineraryId = seed.itineraryId;
-  if (snapshot?.guests) updates.guests = seed.guests;
+  if (snapshot?.guests) { updates.guests = seed.guests; updates.ages = seed.ages || []; }
   if (snapshot?.preferences) updates.preferences = seed.preferences;
   const conflicts = Object.keys(updates).filter((key) =>
     previous.edited[key] && JSON.stringify(previous[key]) !== JSON.stringify(updates[key]));

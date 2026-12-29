@@ -81,6 +81,7 @@ export const ConsultationProvider = ({ children }) => {
       return next;
     }),
   }));
+  const productDestination = useRef(null);
   const triggerRef = useRef(null);
 
   const startQuick = useCallback((legacy, options = {}) => {
@@ -452,6 +453,7 @@ export const ConsultationProvider = ({ children }) => {
     resolveQuickConflict,
     discardQuick,
     triggerRef,
+    productDestination,
     
     // Actions
     openNewConsultation,

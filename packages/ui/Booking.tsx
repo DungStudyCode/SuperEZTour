@@ -7,6 +7,7 @@ import './Booking.css';
 
 type Call=(args:Record<string,unknown>)=>Promise<{detail?:Detail;bookings?:BookingRow[];messages?:{id:string;kind:string;content:string}[]}>;
 const words:Record<string,string[]>={
+ PARTY:['일행 정보 변경','Cập nhật đoàn'],GUIDE:['가이드 배정','Bố trí HDV'],DEPART:['출발','Khởi hành'],
  COMPLETED:['여행 완료','Hoàn thành'],COMPLETE:['여행 완료 처리','Hoàn thành chuyến đi'],
  CHECKING:['확인 중','Đang kiểm tra'],AVAILABLE:['가능','Có chỗ'],HELD:['임시 확보','Giữ chỗ'],BOOKED:['예약 완료','Đã đặt'],UNAVAILABLE:['마감','Hết chỗ'],
  ISSUE:['대안 협의','Cần trao đổi'],DEPOSIT:['입금 대기','Chờ đặt cọc'],CONFIRMED:['예약 확정','Đã xác nhận'],VOUCHER:['확인서 발행','Đã phát hành phiếu'],
@@ -128,7 +129,7 @@ export function BookingPanel({call,admin,ko,quote,version,back,chat,refresh}:{ca
  {data.finance&&<label>{t('원가','Giá vốn')} {unit}<input name="cost" type="number" min={0} defaultValue={check?.cost}/></label>}</div>
  <label>{t('내부 메모','Ghi chú nội bộ')}<textarea name="note" defaultValue={check?.note}/></label>
  {live&&b.status!=='VOUCHER'&&actions('ITEM')}</form></details>}</section>})}
- {admin&&data.finance&&<p>{t('예상 이익','Lợi nhuận dự kiến')} {fmt(data.profit!)}</p>}
+ {admin&&data.finance&&<p>{t('예상 이익','Lợi nhuận dự kiến')} {data.profit==null?t('원가 정보 부족','Chưa đủ dữ liệu tính lợi nhuận'):fmt(data.profit)}</p>}
  {admin&&open&&ready&&<form onSubmit={submit('DEPOSIT')}><div className="qt-grid">
  <label>{t('예약금 비율','Tỷ lệ cọc')} %<input name="percent" type="number" min={1} max={100}/></label>
  <label>{t('또는 금액','Hoặc số tiền')} {unit}<input name="amount" type="number" min={1}/></label>
@@ -143,8 +144,18 @@ export function BookingPanel({call,admin,ko,quote,version,back,chat,refresh}:{ca
  {b.payments.map(r=><div key={r.id}><p>{when(r.at)} · {r.ref} · {fmt(r.amount)}</p>
  {data.finance&&b.status!=='COMPLETED'&&!r.reverse&&!b.payments.some(p=>p.reverse===r.id)&&<details><summary>{label('REVERSE')}</summary><form onSubmit={submit('REVERSE',{reverse:r.id})}><input required name="ref" placeholder={t('거래 번호','Mã giao dịch')}/><input required name="reason" placeholder={t('사유','Lý do')}/>{actions('REVERSE')}</form></details>}</div>)}
  {admin&&b.status==='DEPOSIT'&&<button disabled={!paid||!booked||busy} data-command="CONFIRM" onClick={()=>write('CONFIRM')}>{label('CONFIRM')}</button>}
- {admin&&b.status==='CONFIRMED'&&<button disabled={busy} data-command="VOUCHER" onClick={()=>write('VOUCHER')}>{label('VOUCHER')}</button>}
- {admin&&b.status==='VOUCHER'&&b.paid===b.total&&!quote.lines.some(line=>(line.end||line.date)>new Date(Date.now()+7*3600000).toISOString().slice(0,10))&&<button disabled={busy} onClick={()=>confirm(t('여행이 종료되었나요?','Xác nhận chuyến đi đã kết thúc?'))&&write('COMPLETE')}>{label('COMPLETE')}</button>}
+ {!admin&&open&&<details><summary>{t('추가 정보','Bổ sung thông tin đoàn')}</summary><form onSubmit={submit('PARTY')}>
+ {(['members','flight','arrival','notes'] as const).map((k,i)=><label key={k}>{(ko?['일행','항공편','도착','요청']:['Thành viên','Chuyến bay','Giờ đến','Yêu cầu'])[i]}<input name={k} type={k==='arrival'?'datetime-local':'text'} defaultValue={k==='arrival'&&Number.isFinite(Date.parse(b.party.arrival))?new Date(Date.parse(b.party.arrival)-new Date(b.party.arrival).getTimezoneOffset()*60000).toISOString().slice(0,16):b.party[k]}/></label>)}<button>{t('저장','Lưu')}</button></form></details>}
+ {b.guide&&<p>{t('가이드','Hướng dẫn viên')} · {b.guide.name} · {b.guide.contact}</p>}
+ {b.guideSkipped&&<p>{t('가이드 없음','Không cần HDV')}</p>}
+ {b.departed&&<p>{t('출발','Đã khởi hành')} · {when(b.departed)}</p>}
+ {admin&&b.status==='CONFIRMED'&&<><form onSubmit={submit('GUIDE')}>
+ <label>{t('가이드','Hướng dẫn viên')}<input name="guide" required maxLength={100} defaultValue={b.guide?.name}/></label>
+ <label>{t('연락처','Liên hệ HDV')}<input name="contact" required maxLength={254} defaultValue={b.guide?.contact}/></label>
+ <button disabled={busy}>{t('가이드 배정','Phân công HDV')}</button></form><button disabled={busy} onClick={()=>write('GUIDE',{skip:'yes'})}>{t('가이드 불필요','Không cần HDV')}</button></>}
+ {admin&&b.status==='VOUCHER'&&!b.departed&&<button disabled={busy} onClick={()=>confirm(t('출발을 확인할까요?','Xác nhận đoàn đã khởi hành?'))&&write('DEPART')}>{t('출발','Khởi hành')}</button>}
+ {admin&&b.status==='CONFIRMED'&&(b.guide||b.guideSkipped)&&<button disabled={busy} data-command="VOUCHER" onClick={()=>write('VOUCHER')}>{label('VOUCHER')}</button>}
+ {admin&&b.status==='VOUCHER'&&b.departed&&b.paid===b.total&&!quote.lines.some(line=>(line.end||line.date)>new Date(Date.now()+7*3600000).toISOString().slice(0,10))&&<button disabled={busy} onClick={()=>confirm(t('여행이 종료되었나요?','Xác nhận chuyến đi đã kết thúc?'))&&write('COMPLETE')}>{label('COMPLETE')}</button>}
  {admin&&late&&<button disabled={busy||!!b.paid||!!b.report} onClick={()=>write('EXPIRE')}>{label('EXPIRE')}</button>}
  {(live||admin&&b.status==='CANCEL_REQUESTED')&&<details><summary>{t('변경 및 취소','Thay đổi và hủy')}</summary>
  {(admin?['CANCEL',...(live&&!b.paid&&!b.voucher?['REQUOTE']:[])]:['CANCEL_REQUEST']).map(cmd=><form key={cmd} onSubmit={submit(cmd)}><input name="reason" required placeholder={t('사유','Lý do')}/>{actions(cmd,admin&&!!(b.paid||b.report))}</form>)}</details>}

@@ -62,6 +62,7 @@ export function LeadsPage(){
   if(value)next.set('assignee',value);else next.delete('assignee');
   setPages([]);setSearch(next)
  }
+ if(leadId&&isUuid(leadId))return <LeadDrawer inline key={leadId} id={leadId} close={()=>navigate('/leads'+query,{replace:true})}/>;
  return <div className={style.crm}>
  <Heading title={t('Yêu cầu tư vấn','상담 요청')} subtitle={t('Tiếp nhận và theo dõi hành trình của khách hàng','상담 접수 및 고객 여정 관리')}/>
  <div className={style.bookingSummary}>{labels.map((name,i)=>{
@@ -109,7 +110,7 @@ export function LeadsPage(){
  <div className="scroll-table"><table><thead>{table.getHeaderGroups().map(g=><tr key={g.id}>{g.headers.map(h=><th scope="col" key={h.id}>{flexRender(h.column.columnDef.header,h.getContext())}</th>)}</tr>)}</thead><tbody>{table.getRowModel().rows.map(row=><tr key={row.original.id}>{row.getVisibleCells().map(c=><td key={c.id}>{flexRender(c.column.columnDef.cell,c.getContext())}</td>)}</tr>)}</tbody></table></div>}
  <Pager previous={pages.length?()=>{toPage(pages[pages.length-1]);setPages(pages.slice(0,-1));}:cursor?()=>toPage(''):undefined} next={result.data?.nextCursor?()=>{setPages([...pages,cursor]);toPage(result.data!.nextCursor!);}:undefined}/>
  </Panel>}
- {leadId&&(isUuid(leadId)?<LeadDrawer key={leadId} id={leadId} close={()=>navigate('/leads'+query,{replace:true})}/>:<Modal drawer title="Không tìm thấy lead" description="Mã lead không hợp lệ." close={()=>navigate('/leads'+query,{replace:true})}><StateView kind="empty"/></Modal>)}
+ {leadId&&(<Modal drawer title="Không tìm thấy lead" description="Mã lead không hợp lệ." close={()=>navigate('/leads'+query,{replace:true})}><StateView kind="empty"/></Modal>)}
  </div>;
 }
 

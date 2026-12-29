@@ -14,6 +14,7 @@ import island from './P3.jpg';
 import coast from './D1.jpg';
 import hue from './D6.jpg';
 import './QuickConsultationForm.css';
+import './ConsultationV2.css';
 
 const photos = { 'phu-quoc': island, 'da-nang': coast, hue };
 const interests = {
@@ -76,10 +77,10 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
   const profile = useCustomerAccount()?.profile;
   const tr = (ko, vi) => (lang === 'ko' ? ko : vi);
   const { editQuick: set, submitQuick, retryQuick, resolveQuickConflict, discardQuick } = useConsultation();
-  const [modalStep, setModalStep] = useState(0);
+  const [gallery, showGallery] = useState(false);
+  const [query, search] = useState('');
   const [warning, warn] = useState('');
-  const step = page ? (d.pageStep ?? 0) : modalStep;
-  const go = page ? value => set('pageStep', value) : setModalStep;
+
   const [selected, select] = useState(() => d.tripRequest?.items.map((x) => x.itemId) || []);
   const base = useRef(d.fullTrip || d.tripRequest);
   const snapshot =
@@ -92,29 +93,15 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
   const name = (p) => (lang === 'ko' ? p?.nameKr : p?.nameVi);
   const prefs = d.preferences;
   // A currency switch must not reinterpret an amount the customer already entered.
-  const budgetCurrency = page && prefs.budget ? prefs.budget.currency : currency;
+  const budgetCurrency = prefs.budget?.currency || currency;
   const changePref = (k, v) => set('preferences', { ...prefs, [k]: v });
   const day = d.departure.date,
     days = d.duration.days;
   const dayLabel = day || tr('날짜 미정', 'Chưa chốt ngày');
-  const titles = product
-    ? [tr('선택한 서비스', 'Dịch vụ đã chọn')]
-    : [
-        tr('어디로 떠나고 싶으세요?', 'Bạn muốn đi đâu?'),
-        tr('어떤 여행을 원하세요?', 'Bạn thích chuyến đi thế nào?'),
-      ];
-  titles.push(
-    tr('연락처를 알려 주세요', 'Thông tin liên hệ'),
-    tr('신청 내용을 확인해 주세요', 'Kiểm tra yêu cầu'),
-  );
-  const labels = [
-    tr('여행', 'Chuyến đi'),
-    ...(product ? [] : [tr('취향', 'Sở thích')]),
-    tr('연락처', 'Liên hệ'),
-    tr('확인', 'Xác nhận'),
-  ];
-  const review = step === titles.length - 1,
-    contact = step === titles.length - 2;
+  const setDays = days => set('duration', { days: days || null, status: days ? 'fixed' : 'undecided' });
+  const end = day && days && days <= 999 && Number.isFinite(Date.parse(day)) ? new Date(Date.parse(day)+(days-1)*86400000).toISOString().slice(0,10) : '';
+  const fold = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d');
+  const options = gallery ? places.filter(p=>fold([p.nameVi,p.nameKr,p.id].join(' ')).includes(fold(query.trim()))) : [...new Set([current,...places.filter(p=>photos[p.id])])].filter(Boolean).slice(0,3);
   const state = submission?.state,
     locked = locksDraft(state);
   const stale = submission?.fields?.some((f) =>
@@ -158,7 +145,7 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
     if (page) window.scrollTo(0, 0);
     else overlay.current.scrollTop = 0;
     panel.current?.focus({ preventScroll: true });
-  }, [step, overlay, page]);
+  }, [overlay, page]);
   useEffect(() => {
     if (product || !d.entry) return;
     const { destinationId, guests, departure, duration } = d;
@@ -201,27 +188,24 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
       (Boolean(day) !== Boolean(stay.configuration.checkOut) || (day && day >= stay.configuration.checkOut))
     ) {
       warn(tr('체크인과 체크아웃 날짜를 확인하세요', 'Kiểm tra ngày nhận và trả phòng'));
-      go(0);
+
       return;
     }
     if (errors.date || errors.duration || errors.guests) {
       warn(tr('여행 정보를 확인해 주세요', 'Kiểm tra ngày và số khách'));
-      go(0);
+
       return;
     }
     if (trip && base.current.items.length && !selected.length) {
       warn(tr('서비스를 선택하세요', 'Chọn dịch vụ'));
       return;
     }
-    if (contact && (errors.name || errors.contact || errors.notes)) {
+    if (errors.name || errors.contact || errors.notes) {
       warn(tr('이름과 연락처를 확인하세요', 'Kiểm tra tên và liên hệ'));
       return;
     }
     warn('');
-    if (!review) {
-      go(step + 1);
-      return;
-    }
+
     if (submitQuick(lang).status !== 'pending') warn(tr('신청 내용을 확인하세요', 'Kiểm tra lại yêu cầu'));
   }
   function chips(k, choices) {
@@ -278,7 +262,7 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
     </div>
   );
   return (
-    <main>
+    <main className="consultV2">
       <aside>
         <img
           src={photos[current?.id] || current?.image || island}
@@ -289,13 +273,7 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
         />
         <div>
           <div className="tag">SUPER EZ · VIETNAM</div>
-          <h1 style={{ color: 'white' }}>
-            {trip
-              ? tr('한 번에 상담하는 내 여행', 'Một chuyến đi, một yêu cầu')
-              : product
-                ? tr('내가 고른 여행 상품', 'Tư vấn dịch vụ bạn chọn')
-                : tr('나만의 베트남 여행', 'Chuyến đi theo cách của bạn')}
-          </h1>
+          <h1>{tr('여행지 · ', 'Hẹn bạn ở ')}{name(current)}</h1>
           <p>
             {tr(
               '원하는 여행을 알려 주시면 맞춤 일정을 제안해 드립니다.',
@@ -306,22 +284,9 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
         {summary}
       </aside>
       <article>
-        <div className="line">
-          {labels.map((l, i) => (
-            <Fragment key={l}>
-              {i > 0 && <span className="bar" />}
-              <div
-                className={'step ' + (step === i ? 'active' : step > i ? 'done' : '')}
-                aria-current={step === i ? 'step' : undefined}
-              >
-                <i>{step > i ? '✓' : i + 1}</i>
-                {l}
-              </div>
-            </Fragment>
-          ))}
-        </div>
+
         <h2 ref={panel} tabIndex={-1} data-initial-focus>
-          {titles[step]}
+          {tr('나의 여행', 'Chuyến đi của bạn')}
         </h2>
         {!policy && (
           <div className="sub" role="status">
@@ -330,48 +295,25 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
         )}
         <form onSubmit={next} onChange={() => warn('')}>
           <fieldset disabled={locked}>
-            {step === 0 && !product && (
-              <>
-                <div className="places">
-                  {Object.entries(photos).map(([id, img]) => (
-                    <button
-                      type="button"
-                      className={'place ' + (d.destinationId === id ? 'on' : '')}
-                      key={id}
-                      onClick={() => set('destinationId', id)}
-                    >
-                      <img src={img} alt="" />
-                      {name(places.find((p) => p.id === id))}
-                      {d.destinationId === id && (
-                        <span>
-                          <Check size={15} />
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-                <select
-                  aria-label={tr('여행지', 'Điểm đến')}
-                  value={d.destinationId}
-                  onChange={(e) => set('destinationId', e.target.value)}
-                >
-                  {places.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {name(p)}
-                    </option>
-                  ))}
-                </select>
-              </>
-            )}
-            {product && (step === 0 || review) && (
+            {!product && <>
+              <button type="button" aria-expanded={gallery} onClick={()=>showGallery(!gallery)}>{gallery?tr('추천 여행지','Điểm đến nổi bật'):tr('모든 여행지','Tất cả điểm đến')}</button>
+              {gallery && <input type="search" aria-label={tr('여행지 검색','Tìm điểm đến')} placeholder={tr('여행지 검색','Tìm điểm đến')} value={query} onChange={e=>search(e.target.value)}/>}
+              <div className="places">
+                {options.map(p=><button type="button" key={p.id} aria-pressed={p===current} className={'place '+(p===current?'on':'')} onClick={()=>{set('destinationId',p.id);showGallery(false);search('')}}>
+                  <img src={photos[p.id]||p.image} alt=""/><span>{name(p)}</span>{p===current&&<Check size={16}/>}
+                </button>)}
+              </div>
+              {!options.length&&<p>{tr('검색 결과 없음','Không tìm thấy điểm đến')}</p>}
+            </>}
+            {product && (
               <>
                 <p>
                   {d.catalogSummary || d.tourDisplay?.name?.[lang]} {d.tourDisplay?.options?.[lang]}
                 </p>
                 {d.honeymoonDisplay?.join(' · ')}
-                {(trip && !review ? base.current.items : items).map((x) => (
+                {(trip ? base.current.items : items).map((x) => (
                   <div className="item line" key={x.itemId}>
-                    {trip && !review && (
+                    {trip && (
                       <input
                         type="checkbox"
                         aria-label={d.tripNames?.[x.itemId]}
@@ -404,7 +346,7 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
                         {x.configuration.time && <> · {x.configuration.time}</>}
                       </div>
                     </div>
-                    {trip && !review && d.editService && (
+                    {trip && d.editService && (
                       <button
                         type="button"
                         onClick={() => {
@@ -422,14 +364,14 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
                     </strong>
                   </div>
                 ))}
-                {!review && (
+                {product && (
                   <button type="button" onClick={onClose}>
                     {tr('선택 수정', 'Sửa lựa chọn')}
                   </button>
                 )}
               </>
             )}
-            {step === 0 && (!product || trip || stay) && (
+            {(!product || trip || stay) && (
               <div className="grid">
                 <div>
                   <label htmlFor="depart">
@@ -474,23 +416,16 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
                   </div>
                 ) : (
                   <div>
-                    <label htmlFor="days">{tr('여행 기간', 'Thời lượng')}</label>
-                    <input
-                      id="days"
-                      type="number"
-                      placeholder={tr('기간 미정', 'Chưa rõ số ngày')}
-                      min={1}
-                      max={999}
-                      value={days ?? ''}
-                      onChange={(e) =>
-                        set('duration', {
-                          days: Number(e.target.value) || null,
-                          status: e.target.value ? 'fixed' : 'undecided',
-                        })
-                      }
-                    />
+                    <label htmlFor="end-date">{tr('귀국일','Ngày về')}</label>
+                    <input type="date" id="end-date" disabled={!day} min={day||undefined} value={end}
+                      onChange={e=>setDays(e.target.value ? 1+(Date.parse(e.target.value)-Date.parse(day))/86400000 : null)}/>
                   </div>
                 )}
+                {!stay && <div className="group lengths">
+                  {[2,3,4,5].map(n=><button type="button" key={n} aria-pressed={days===n} className={n===days?'on':''} onClick={()=>setDays(n)}>{tr((n-1)+'박 '+n+'일',n+'N'+(n-1)+'Đ')}</button>)}
+                  <label>{tr('여행 일수','Tùy chỉnh (ngày)')}<input type="number" min={1} max={999} value={days??''} onChange={e=>setDays(Number(e.target.value))}/></label>
+                  {days>0&&<output>{tr((days-1)+'박 '+days+'일',days+' ngày '+(days-1)+' đêm')}</output>}
+                </div>}
                 {['adults', 'children'].map((k, i) => (
                   <div key={k}>
                     <div className="label">{i ? tr('아동', 'Trẻ em') : tr('성인', 'Người lớn')}</div>
@@ -501,7 +436,10 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
                           <button
                             type="button"
                             disabled={d.guests[k] + n < 1 - i || d.guests[k] + n > 999}
-                            onClick={() => set('guests', { ...d.guests, [k]: d.guests[k] + n })}
+                            onClick={() => {
+                              if (k === 'children' && n < 0) set('ages', (d.ages || []).slice(0,d.guests.children-1));
+                              set('guests', { ...d.guests, [k]: d.guests[k] + n });
+                            }}
                           >
                             {n < 0 ? '−' : '+'}
                           </button>
@@ -512,8 +450,10 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
                 ))}
               </div>
             )}
-            {!product && step === 1 && (
-              <>
+            {(!product || trip || stay) && <div className="grid">{Array.from({length:d.guests.children},(_,i)=><label key={i}>{tr('아동 나이','Tuổi bé')} {i+1}
+              <input type="number" min="0" max="17" required value={d.ages?.[i]??''} onChange={e=>{const ages=[...(d.ages||[])];ages[i]=e.target.value;set('ages',ages)}}/></label>)}</div>}
+            {!product && (<>
+                <details><summary>{tr('여행 스타일 및 서비스','Sở thích và dịch vụ')}</summary>
                 <div className="label">{tr('여행 스타일', 'Sở thích')}</div>
                 {chips(
                   'interests',
@@ -524,10 +464,10 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
                   'services',
                   marketCategories.map((c) => [c.id, c.name[lang]]),
                 )}
-                <label htmlFor="budget">
+</details>                <label htmlFor="budget">
                   {tr('최대 예산', 'Ngân sách tối đa')} · {budgetCurrency}
                 </label>
-                {page && budgetCurrency !== currency && (
+                {budgetCurrency !== currency && (
                   <p>{tr('입력한 예산의 통화를 유지합니다. 새 통화로 입력하려면 금액을 지워 주세요.', 'Ngân sách giữ nguyên đơn vị đã nhập. Xóa số tiền để nhập theo đơn vị mới.')}</p>
                 )}
                 <input
@@ -546,7 +486,7 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
                 />
               </>
             )}
-            {contact && (
+
               <fieldset disabled={!policy}>
                 <label htmlFor="hqc-name">{tr('이름', 'Họ tên')} *</label>
                 <input
@@ -596,22 +536,7 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
                   </>
                 )}
               </fieldset>
-            )}
-            {review && (
-              <>
-                {summary}
-                <p>
-                  {[
-                    ...(prefs.interests || []).map((k) => tr(...interests[k])),
-                    ...marketCategories
-                      .filter((c) => prefs.services?.includes(c.id))
-                      .map((c) => c.name[lang]),
-                  ].join(' · ')}
-                </p>
-                <p>
-                  {d.name} · {methods[d.method]} · {d[d.method]}
-                </p>
-                <p>{d.notes}</p>
+
                 <small>
                   {tr(
                     '예상 금액은 확정 견적이 아닙니다.',
@@ -630,8 +555,6 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
                     'Tôi đồng ý cho sử dụng thông tin cá nhân để tư vấn.',
                   )}
                 </label>
-              </>
-            )}
             {d.pending && (
               <div className="group">
                 {[true, false].map((x) => (
@@ -641,18 +564,16 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
                 ))}
               </div>
             )}
-            {review && d.quoteChannel && (
+            {d.quoteChannel && (
               <a href="/privacy" target="_blank" rel="noreferrer">
                 {tr('개인정보 처리방침', 'Chính sách bảo mật')}
               </a>
             )}
             {warning && <p role="alert">{warning}</p>}
             <div className="foot">
-              <button type="button" onClick={() => (step ? go(step - 1) : onClose())}>
-                {step ? tr('이전', 'Quay lại') : tr('닫기', 'Đóng')}
-              </button>
-              <button className="cta" disabled={stale || !!d.pending || (!policy && (contact || review))}>
-                {review ? tr('상담 신청', 'Gửi yêu cầu') : tr('다음', 'Tiếp tục')}
+
+              <button className="cta" disabled={stale || !!d.pending || !policy}>
+                {tr('상담 신청 및 채팅 시작','Gửi yêu cầu & mở Chat')}
                 <ArrowRight size={16} />
               </button>
             </div>

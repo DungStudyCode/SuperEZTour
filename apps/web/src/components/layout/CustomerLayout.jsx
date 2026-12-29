@@ -6,7 +6,7 @@ import { normalizeDestinationSlug } from '../../features/destinations/data/desti
 export default function CustomerLayout({ children }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { openNewConsultation } = useConsultation();
+  const { openNewConsultation, productDestination } = useConsultation();
   const destination = useMatch('/destinations/:slug/*');
   const destinationRoot = useMatch('/destinations/:slug');
   const preview = useMatch('/marketplace/admin-preview/*');
@@ -24,6 +24,9 @@ export default function CustomerLayout({ children }) {
       return openNewConsultation({ ...options, destinationId, source: 'destination-header' });
     }
     if (!options?.destinationId && ['navbar', 'mobile-menu'].includes(options?.source)) {
+      if (productDestination.current) {
+        return openNewConsultation({ source: 'direct', destinationId: productDestination.current });
+      }
       return navigate('/consultation');
     }
     return openNewConsultation(options);

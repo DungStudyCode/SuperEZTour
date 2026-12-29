@@ -52,3 +52,19 @@
 .customer-chat-page .sez-chat {
   height: min(710px, calc(100dvh - var(--shared-header-height, 82px) - 64px));
 }
+
+.customer-chat-window:has(.sez-journey){width:min(1080px,calc(100vw - 38px));font-family:Arial,'Malgun Gothic',sans-serif}
+.sez-journey{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);min-height:0;overflow:hidden;background:#edf4f4;gap:12px;padding:12px}
+.sez-journey .sez-chat,.sez-journey aside{min-width:0;overflow-wrap:anywhere;background:white;color:#143447;border-radius:14px;font:14px/1.55 Arial,'Malgun Gothic',sans-serif}
+.sez-journey aside{padding:20px;overflow:auto;max-height:min(620px,calc(100dvh - 130px))}
+.sez-journey aside>strong{display:block;background:#12374a;color:white;padding:18px;border-radius:14px}
+.sez-journey aside button{display:block;width:100%;background:#007c72;border:0;border-radius:10px;color:white;padding:12px;cursor:pointer}
+.sez-journey ol{padding-left:24px}
+.sez-journey li{border-bottom:1px solid #e2ebed;padding:10px 0}
+@media(max-width:760px){
+ .customer-chat-window:has(.sez-journey){width:100%}
+ .sez-journey{display:flex;flex-direction:column;flex:1;padding:6px;gap:6px}
+ .sez-journey aside{max-height:25dvh;padding:10px;flex:none}
+ .sez-journey h3{margin:0 0 6px}
+ .sez-journey .sez-chat{min-height:0;flex:1}
+}

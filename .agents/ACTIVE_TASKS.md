@@ -1,5 +1,7 @@
 # Active Tasks
 
+WEB_AGENT · CONSULTATION-BOOKING-UX-V2 · PARTIALLY_VERIFIED · HYBRID · Chrome cô lập Guest VI/VND và Account KO/KRW đến COMPLETED. Chờ kiểm tra gói chuyên biệt và Owner xem localhost. Chưa deploy. Xem docs/PROJECT_STATUS.md.
+
 WEB_AGENT · PRODUCTION-LIVE-OPERATIONS-01 · PARTIALLY_VERIFIED · HYBRID · Đã mở Tư vấn đến Booking thủ công, Gateway OFF. Web 30759e4, Admin f724462, API 01a842f. Còn hiệu năng và đối soát thật. [Báo cáo](../docs/reports/shared/PRODUCTION-STABILIZATION-01_RELEASE_REPORT.md).
 
 WEB_AGENT · PRODUCTION-STABILIZATION-01 · REVIEW · SHARED · PRODUCTION_DEPLOYED_WITH_LIMITATIONS · All 42b30fc, grants c9edf61, DB 053. [Báo cáo](../docs/reports/shared/PRODUCTION-STABILIZATION-01_RELEASE_REPORT.md).
