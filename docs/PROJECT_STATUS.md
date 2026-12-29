@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+**QUOTATION-UX-V2.1-PRICE** · Hiện giá tham khảo theo phiên bản tour, tiền tệ và đơn vị ngay khi chọn. Chrome cô lập 390/768/1440, VND/KRW, thiếu tuổi, đủ tuổi, không trẻ em và giữ giá thỏa thuận khi đổi tiền. Không thay đổi API hoặc deploy.
+
 **QUOTATION-UX-V2.1 · 30/12/2026** · Chrome và PostgreSQL cô lập. Tour riêng thiếu tuổi 1.800.000 VND, đủ tuổi Catalog 11.100.000 VND → thỏa thuận 2.400.000 VND, không trẻ em 640.000 KRW. Chín nhóm còn lại cùng báo giá thỏa thuận 19.800.000 VND, đối chiếu đủ từng dòng trong Booking. My Trip Spa + HDV 3.700.000 VND. Chặn xác nhận phòng thiếu thông tin (422). Typecheck Admin/API và 31 test đạt. Chưa xác minh từng biến thể giá Catalog ngoài tour riêng. Một phần mã giá đã vào d2165c9 từ phiên khác. Không migration hoặc deploy.
 
 **CUSTOMER-QUOTATION-UX-V2 · 30/12/2026** · Chrome và PostgreSQL cô lập. Preview → V1 → sửa → V2 → Booking VI/VND và KO/KRW, 1920/1366/768/390 px, gallery, PDF đủ ngày, dịch vụ Spa. Đối chiếu DB và 6 PDF. Typecheck API/Admin, 15 test đạt. 10 nhóm đã kiểm tra ở tầng tính báo giá. Chưa chạy riêng E2E PDP/My Trip từng nhóm. Bổ sung dữ liệu snapshot, không migration, chưa deploy.

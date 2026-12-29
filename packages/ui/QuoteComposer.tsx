@@ -1,4 +1,4 @@
-import {ServicePrice} from './ServicePrice';
+import {ServicePrice,tourPriceText,type TourReference} from './ServicePrice';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {Pencil,Plus,Trash2,Search} from 'lucide-react';
 import {line,type Item,type Line,type Seed,type Ledger,type Draft} from './Quotation';
@@ -41,6 +41,7 @@ export function Composer({form,change,ledger,vi,v,currency,seed,chat,actions,dir
   },240);
   return ()=>{clearTimeout(timer);ac.abort()};
  },[target,dest,duration,q,p?.days]);
+ const [reference,setReference]=useState<TourReference|null>(null);
  const live=useRef(lines);live.current=lines;
  if(!p)return null;
  const base=p.tour?lines[0]:undefined;
@@ -126,7 +127,7 @@ export function Composer({form,change,ledger,vi,v,currency,seed,chat,actions,dir
   {ledger.finance&&<>{amount(t('Vốn ₩','원가 ₩'),l.costK||0,costK=>patch(i,{costK}))}{amount(t('Vốn ₫','원가 ₫'),l.costV||0,costV=>patch(i,{costV}))}</>}
   </div>
  }
- const pricing=(l:Line,i:number,show:boolean)=><ServicePrice key={i+':'+l.productId} line={l} seed={seed} vi={vi} v={v} date={l.day!=null?date(l.day):l.date||p.start} dated={!!p.tour} patch={x=>patch(i,x)} advanced={editor(l,i)} total={total(v)} discount={v?form.discountV:form.discountK} setDiscount={n=>change(v?{discountV:n}:{discountK:n})} show={show} terms={x=>{if(i===0&&base&&!form.termsKo&&!form.termsVi)change({termsVi:x.vi,termsKo:x.ko})}}/>;
+ const pricing=(l:Line,i:number,show:boolean)=><ServicePrice onReference={l===base?setReference:undefined} key={i+':'+l.productId} line={l} seed={seed} vi={vi} v={v} date={l.day!=null?date(l.day):l.date||p.start} dated={!!p.tour} patch={x=>patch(i,x)} advanced={editor(l,i)} total={total(v)} discount={v?form.discountV:form.discountK} setDiscount={n=>change(v?{discountV:n}:{discountK:n})} show={show} terms={x=>{if(i===0&&base&&!form.termsKo&&!form.termsVi)change({termsVi:x.vi,termsKo:x.ko})}}/>;
  const overlap=lines.some((l,i)=>l.from&&l.to&&(l.from>=l.to||lines.some((m,j)=>j<i&&m.from&&m.to&&(m.day??m.date)===(l.day??l.date)&&m.from<l.to!&&l.from!<m.to)));
  return <div className="qc" ref={el=>{if(el)el.inert=loading}}>
  <div><div className="qc-card"><h3>{t('Thông tin khách','고객 정보')}</h3><strong>{seed?.customer}</strong><p>{vi?seed?.title:seed?.titleKo||seed?.title}</p>
@@ -136,6 +137,7 @@ export function Composer({form,change,ledger,vi,v,currency,seed,chat,actions,dir
  <div className="qc-cover" style={base?.image?{backgroundImage:'linear-gradient(90deg,#102b40db,#102b4030),url("'+base.image+'")'}:undefined}>
  <small>{base?.code||seed?.destination} · {p.days} {t('ngày','일')}</small>
  <h2>{base?(vi?base.vi:base.ko):t('Lịch trình chuyến đi','여행 일정')}</h2>
+ {base&&reference&&reference.productId===base.productId&&reference.revision===base.revision&&reference.currency===(v?'VND':'KRW')&&<div className="qc-cover-price" role="status">{tourPriceText(reference,vi)}</div>}
  <button onClick={()=>{search('');choose(-1)}}>{base?t('Đổi tour','투어 변경'):t('Chọn tour','투어 선택')}</button></div>
  {picker}
  {field(t('Hành trình','일정'),form.title,title=>change({title}))}

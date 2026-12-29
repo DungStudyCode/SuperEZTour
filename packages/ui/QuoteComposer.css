@@ -71,3 +71,7 @@
 @media(max-width:520px){.qc-pricing{padding:10px}.qc-pricing .qc-fields{gap:4px 8px}.qc-pricing .qc-row{flex-wrap:wrap}}
 
 .qc-pricing input[type=checkbox]{width:auto;margin-right:6px}
+
+.qc-cover-price{width:fit-content;padding:6px 10px;margin:0 0 12px;background:#0b2343dc;color:white;border-radius:8px;font-weight:600}
+.qc-price-ref{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:10px 12px;margin-top:10px;border-radius:10px;background:#e7f0ff;color:#174b9c}
+.qc-price-ref span{font-size:13px}

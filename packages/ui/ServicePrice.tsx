@@ -5,7 +5,20 @@ import type {Line,Seed} from './Quotation';
 type Pair={vi:string;ko:string};
 type Option={key:string;title:Pair};
 type Product={id:string;revision:number;slug:string;golf?:{packages:Option[];facts:{holes:number}};dailyTour?:{transferEnabled:boolean;hotelEnabled:boolean;tiers:Option[];pickupZones:Option[]};honeymoon?:{stays:{key:string;label:Pair}[];experiences:{optional:boolean;upgradeKey:string;title:Pair}[]}};
-type Props={line:Line;seed?:Seed;vi:boolean;v:boolean;date:string;dated:boolean;patch:(p:Partial<Line>)=>void;advanced:ReactNode;discount:number;setDiscount:(n:number)=>void;total:number;show:boolean;terms:(p:Pair)=>void};
+export type TourReference={productId:string;revision:string;currency:string;amount:number;unit:'person'|'group';mode:string;tier?:{from:number;to:number}|null};
+export function tourPriceText(price:TourReference,vi:boolean){
+ const t=(a:string,b:string)=>vi?a:b;
+ const range=price.tier&&price.tier.from>0
+  ? (price.tier.to>price.tier.from?price.tier.from+'–'+price.tier.to:price.tier.from)+t(' khách','명'):'';
+ return [
+  price.mode==='starting'?t('Từ','최저'):'',
+  price.amount.toLocaleString(vi?'vi-VN':'ko-KR'),
+  price.currency==='VND'?'₫':'₩',
+  price.unit==='group'?t('/ đoàn','/ 팀'):t('/ người','/ 인'),
+  range?'· '+range:''
+ ].filter(Boolean).join(' ');
+}
+type Props={onReference?:(value:TourReference|null)=>void;line:Line;seed?:Seed;vi:boolean;v:boolean;date:string;dated:boolean;patch:(p:Partial<Line>)=>void;advanced:ReactNode;discount:number;setDiscount:(n:number)=>void;total:number;show:boolean;terms:(p:Pair)=>void};
 const fields:Record<string,string[]>={
  'private-tours':['adults','children'],'daily-tours':['pickup','hotel'],honeymoon:['nights','upgrades'],
  golf:['players','holes','time'],'attraction-tickets':['ticket','units'],cruises:['route','cabin','units'],
@@ -23,13 +36,14 @@ async function get(path:string,signal:AbortSignal,body?:unknown){
  if(!res.ok)throw Error();
  return res.json();
 }
-export function ServicePrice({line:l,seed,vi,v,date,dated,patch,advanced,discount,setDiscount,total,show,terms}:Props){
+export function ServicePrice({onReference,line:l,seed,vi,v,date,dated,patch,advanced,discount,setDiscount,total,show,terms}:Props){
  const t=(a:string,b:string)=>vi?a:b,lang=vi?'vi':'ko';
  const currency=v?'VND':'KRW',key=v?'vnd':'krw',saved=v?'manualV':'manualK',extra=v?'extraV':'extraK';
  const cat=l.category,privateTour=cat==='private-tours',paid=!l.billing||l.billing==='extra';
  const source=seed?.items.find(x=>x.productId===l.productId);
  const config=source?.configuration;
  const [detail,set]=useState<Product>(),[packages,options]=useState<Option[]>([]);
+ const [reference,setReference]=useState<TourReference|null>(null);
  const [pending,busy]=useState(false),[error,fail]=useState(false);
  const latest=useRef({patch,l,terms});latest.current={patch,l,terms};
  const eligible=paid&&!!l.productId&&pricedCategory(cat);
@@ -55,14 +69,29 @@ export function ServicePrice({line:l,seed,vi,v,date,dated,patch,advanced,discoun
    const product:Product=await get('/'+slug,ac.signal);
    if(product.id!==l.productId||String(product.revision)!==l.revision){fail(true);return}
    set(product);
-   if(privateTour){
-    const pricing=await get('/'+slug+'/pricing',ac.signal);
-    options(pricing.packages.map((x:{id:string;name:Pair})=>({key:x.id,title:x.name})));
-   }else options(product.golf?.packages||product.honeymoon?.stays.map(x=>({key:x.key,title:x.label}))||[]);
+   if(!privateTour)options(product.golf?.packages||product.honeymoon?.stays.map(x=>({key:x.key,title:x.label}))||[]);
   };
   void load().catch(()=>{if(!ac.signal.aborted)fail(true)});
   return ()=>ac.abort();
  },[l.productId,l.revision,eligible]);
+ useEffect(()=>{
+  setReference(null);
+  onReference?.(null);
+  if(!privateTour||!eligible)return;
+  const slug=l.slug||detail?.slug;
+  if(!slug)return;
+  const ac=new AbortController();
+  void get('/'+slug+'/pricing?currency='+currency,ac.signal).then(pricing=>{
+   if(ac.signal.aborted||pricing.currency!==currency||String(pricing.revision)!==l.revision)return;
+   options(pricing.packages.map((x:{id:string;name:Pair})=>({key:x.id,title:x.name})));
+   const ref=pricing.reference;
+   if(!Number.isSafeInteger(ref?.amount)||ref.amount<=0||!['person','group'].includes(ref.unit))return;
+   const value={...ref,productId:l.productId,revision:l.revision,currency};
+   setReference(value);
+   onReference?.(value);
+  }).catch(()=>{/* A missing reference must not block negotiated pricing. */});
+  return ()=>ac.abort();
+ },[privateTour,eligible,l.slug||detail?.slug,l.productId,l.revision,currency,onReference]);
  const active=eligible&&l.mode!=='manual'&&!missing;
  const signature=JSON.stringify([date,currency,l.packageId,u,adults,ages,config?.pickupZoneId]);
  useEffect(()=>{
@@ -143,6 +172,7 @@ export function ServicePrice({line:l,seed,vi,v,date,dated,patch,advanced,discoun
  <button aria-pressed={manual} onClick={()=>manualPrice(l.mode==='manual'?l[key]*l.qty:l[saved]||l[key]*l.qty)}>{t('Giá thỏa thuận','협의 가격')}</button>
  </div>
  {missing&&<small>{t('Chưa đủ tuổi từng bé. Có thể nhập giá thỏa thuận.','아동 나이가 없어 협의 가격을 입력할 수 있습니다.')}</small>}
+ {reference?.currency===currency&&<div className="qc-price-ref"><span>{t('Giá niêm yết','상품 기준가')}</span><strong>{tourPriceText(reference,vi)}</strong></div>}
  {pending&&<small>{t('Đang tính giá…','계산 중…')}</small>}
  {number((privateTour?t('Giá trọn gói','전체 가격'):t('Giá dịch vụ','서비스 가격'))+' '+currency,l.qty*l[key],manualPrice)}
  <div className="qc-fields">{number(t('Phụ thu','추가 요금'),l[extra],x=>patch({[extra]:x}))}{number(t('Giảm giá toàn báo giá','전체 할인'),discount,setDiscount)}</div>
