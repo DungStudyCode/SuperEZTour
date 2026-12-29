@@ -57,3 +57,18 @@ test('service and mixed My Trip quotes retain all registry categories without re
   assert.doesNotMatch(JSON.stringify(snapshot),/supplier|costK|profit|internal/);
  }
 });
+
+test('single settlement currency supports negotiated quotes without ages or inactive prices',()=>{
+ for(const currency of ['KRW','VND']){
+  const active=currency==='VND'?'vnd':'krw',other=active==='vnd'?'krw':'vnd';
+  const item={...line,mode:'manual',manualK:22,manualV:33,[other]:undefined,usage:{supplier:'private',children:'1'}};
+  const request={...draft,currency,plan:{tour:false,deposit:20,children:1,adults:2},lines:[item,{...item,billing:'included'}]};
+  const {snapshot}=calculateQuote(request,true,false);
+  assert.equal(snapshot.lines[1].sumV+snapshot.lines[1].sumK,0);
+  assert.equal(snapshot.totalV,currency==='VND'?1020000:0);
+  assert.equal(snapshot.totalK,currency==='KRW'?61000:0);
+  assert.doesNotMatch(JSON.stringify(snapshot),/supplier|manualK|manualV|costK|profit|internal/);
+  assert.throws(()=>calculateQuote({...request,lines:[{...item,[active]:0}]},true,false));
+  assert.throws(()=>calculateQuote({...request,currency:'USD'},true,false));
+ }
+});

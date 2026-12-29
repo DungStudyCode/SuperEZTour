@@ -21,7 +21,7 @@ const when=(s:string)=>new Date(s).toLocaleString();
 export function BookingPanel({call,admin,ko,quote,version,back,chat,refresh}:{call:Call;admin:boolean;ko:boolean;quote:Draft;version:number;back:()=>void;chat:()=>void;refresh:()=>void}){
  const services=useRef<HTMLElement>(null),payments=useRef<HTMLDivElement>(null),history=useRef<HTMLDetailsElement>(null);
  const [alternate,showOther]=useState(false);
- const [data,set]=useState<Detail>(),[error,fail]=useState(false),[busy,lock]=useState(false),[currency,pick]=useState('KRW');
+ const [data,set]=useState<Detail>(),[error,fail]=useState(false),[busy,lock]=useState(false),[currency,pick]=useState<string>(quote.currency||'KRW');
  const pending=useRef(false),op=useRef({key:'',id:''}),api=useRef(call);api.current=call;
  const t=(k:string,v:string)=>ko?k:v,label=(key:string)=>bookingLabel(key,ko);
  useEffect(()=>{
@@ -84,7 +84,7 @@ export function BookingPanel({call,admin,ko,quote,version,back,chat,refresh}:{ca
  const actions=(command:string,disabled=false)=><button data-command={command} className="qt-primary" disabled={busy||disabled}>{label(command)}</button>;
  return <main className="bk" data-version={version}>
  <div className="bk-tools"><button onClick={back}>{t('견적서','Báo giá')} · V{version}</button>
-  {b&&<button type="button" aria-pressed={alternate} onClick={()=>showOther(!alternate)}>{unit} ⇄ {other}</button>}
+  {b&&!quote.currency&&<button type="button" aria-pressed={alternate} onClick={()=>showOther(!alternate)}>{unit} ⇄ {other}</button>}
  <button onClick={chat}><MessageCircle size={16}/> Chat</button>
  {b?.voucher&&!admin&&['VOUCHER','COMPLETED'].includes(b.status)&&<button onClick={()=>window.print()}><Printer size={16}/> PDF</button>}</div>
  {error&&<p role="alert">{t('정보와 기한, 처리 상태를 확인하고 다시 시도해 주세요.','Kiểm tra dữ liệu, thời hạn và trạng thái trước khi thử lại.')}</p>}
@@ -101,7 +101,7 @@ export function BookingPanel({call,admin,ko,quote,version,back,chat,refresh}:{ca
  {quote.lines.some(l=>['private-tours','private-transport','accommodation','honeymoon'].includes(l.category))&&<div className="qt-grid">
  <label>{t('항공편','Chuyến bay')}<input name="flight" maxLength={60}/></label><label>{t('도착 시간','Giờ đến')}<input name="arrival" type="datetime-local"/></label></div>}
  <label>{t('요청 사항','Yêu cầu riêng')}<textarea name="notes" maxLength={2000}/></label>
- <label>{t('결제 통화','Đồng tiền thanh toán')}<select name="currency" value={currency} onChange={e=>pick(e.target.value)}>{['KRW','VND'].map(c=><option key={c}>{c}</option>)}</select></label>
+ <label>{t('결제 통화','Đồng tiền thanh toán')}<select name="currency" value={currency} onChange={e=>pick(e.target.value)}>{(quote.currency?[quote.currency]:['KRW','VND']).map(c=><option key={c}>{c}</option>)}</select></label>
  <h3>{fmt((currency==='KRW'?quote.totalK:quote.totalV)!)}</h3>{actions('CREATE')}</form>}
  {data&&!b&&admin&&<p>{t('고객 정보 대기','Chờ khách gửi thông tin')}</p>}
  {b&&data&&<div key={data.revision}>
@@ -111,7 +111,7 @@ export function BookingPanel({call,admin,ko,quote,version,back,chat,refresh}:{ca
  <button onClick={()=>payments.current?.scrollIntoView({block:'start'})}>{t('입금 내역','Thanh toán')}</button>
  <button onClick={()=>{if(history.current){history.current.open=true;history.current.scrollIntoView({block:'start'})}}}>{t('처리 내역','Lịch sử')}</button>
  </div>}
- {alternate&&<p className="bk-compare">{t('견적 비교','Đối chiếu báo giá')} · {money((other==='KRW'?quote.totalK:quote.totalV)!,other)}</p>}
+ {alternate&&!quote.currency&&<p className="bk-compare">{t('견적 비교','Đối chiếu báo giá')} · {money((other==='KRW'?quote.totalK:quote.totalV)!,other)}</p>}
  <div className="qt-total" ref={payments}><small>{t('결제 통화','Tiền thanh toán')} · {unit}</small><strong>{fmt(b.total)}</strong><p>{t('예약금','Cọc')} {fmt(b.deposit)} · {t('입금','Đã thu')} {fmt(b.paid)} · {t('잔액','Còn lại')} {fmt(['CANCELLED','EXPIRED','REQUOTE'].includes(b.status)?0:b.total-b.paid)}</p>
  {b.due&&<span><Clock3 size={14}/>{when(b.due)}</span>} {late?label('EXPIRED'):b.report?t('입금 확인 중','Chờ đối soát'):paid?t('예약금 확인','Đủ cọc'):''}</div>
  {b.report?.proof&&admin&&<button onClick={chat}>{t('증빙 열기 · 채팅','Xem chứng từ trong Chat')} #{b.report.proof}</button>}

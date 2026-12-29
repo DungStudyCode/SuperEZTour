@@ -152,3 +152,14 @@ test('supplementing party details cannot change settlement, identity or services
  assert.throws(()=>step(updated,'PARTY',{arrival:'bad date'},false));
  assert.throws(()=>step(ready(),'PARTY',input,false));
 });
+
+test('a negotiated single-currency quote cannot change currency or confirm inventory on acceptance',()=>{
+ const q={...quote,currency:'VND',totalK:0};
+ const create=(currency:string)=>transition(undefined,{},q,1,'CREATE',{name:'Guest',contact:'Guest',adults:2,children:1,currency},false,false,now);
+ assert.throws(()=>create('KRW'));
+ const b=create('VND');
+ assert.equal(b.total,q.totalV);
+ assert.equal(b.paid,0);
+ assert.ok(b.items.every(i=>i.state==='CHECKING'));
+ assert.throws(()=>transition(b,{},q,1,'ITEM',{item:b.items[0].id,state:'BOOKED'},true,true,now));
+});

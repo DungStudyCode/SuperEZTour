@@ -23,7 +23,14 @@ export function line(i:Item):Line{
  const c=i.configuration,p=i.estimate??i.price,qty=i.estimate?1:i.quantity||1;
  const unit=i.estimate?.amount||0;
  const opt=c?.packageId||c?.stayId||'';
- return {slug:i.slug,packageId:c?.packageId||c?.stayId||'',productId:i.productId||i.id||'',category:marketCategory(i)||'',revision:String(i.productRevision??i.revision??''),code:i.productCode||'',ko:i.name?.ko||'',vi:i.name?.vi||'',qty,
+ const cfg=(c||{}) as Record<string,unknown>;
+ const data:Record<string,unknown>={adults:c?.adults,children:c?.childAges?.length,ages:c?.childAges?.join(','),players:c?.players,holes:c?.holes,
+  time:cfg.startTime||cfg.pickupTime||c?.preferredTimeWindow,duration:cfg.durationMinutes,language:cfg.languageCode,scope:cfg.areaId,
+  room:cfg.roomTypeId,rooms:cfg.roomCount,guests:cfg.guests??cfg.groupSize??cfg.passengers,
+  route:[cfg.pickupPlaceId,cfg.dropoffPlaceId].filter(Boolean).join(' → '),cabin:cfg.cabinTypeId,pickup:c?.pickupZoneId,hotel:cfg.hotel,ticket:cfg.ticketTypeId,treatment:cfg.treatmentId,
+  units:i.quantity,upgrades:c?.upgradeIds?.join(','),...Object.fromEntries(Object.entries(c?.tierCounts??{}).map(([k,n])=>['tier-'+k,n]))};
+ const usage=Object.fromEntries(Object.entries(data).filter(([,x])=>x!=null&&x!=='').map(([k,x])=>[k,String(x)]));
+ return {usage,slug:i.slug,packageId:c?.packageId||c?.stayId||'',productId:i.productId||i.id||'',category:marketCategory(i)||'',revision:String(i.productRevision??i.revision??''),code:i.productCode||'',ko:i.name?.ko||'',vi:i.name?.vi||'',qty,
  image:/^\/(assets|api\/v1\/catalog\/media|media)\//.test(i.cover?.url||'')?i.cover!.url!:'',
  date:c?.departureDate||c?.serviceDate||c?.checkIn||'',end:c?.checkOut||'',option:i.packageName?.vi||opt,optionKo:i.packageName?.ko||opt,
  krw:p?.currency==='KRW'?Math.round(unit):0,vnd:p?.currency==='VND'?Math.round(unit):0,extraK:0,extraV:0};

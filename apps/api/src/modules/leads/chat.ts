@@ -87,7 +87,7 @@ async function conversation(db:PoolClient,id:string,status:string,b:Input,owner:
   if(!enabled)return denied();
   limit((staff||id)+':booking:'+id,100);
   if(status==='CLOSED'&&b.quote)throw new ApiError(409,'CHAT_CLOSED');
-  return booking(db,id,b,staff,finance);
+  return booking(db,id,b,staff,finance,catalog);
  }
  if(['quotes','DRAFT','SENT','VIEWED','CHANGE_REQUESTED','ACCEPTED','CANCELLED'].includes(b.action)){
   if(!b.ref)invalid();

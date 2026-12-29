@@ -4,7 +4,7 @@ import {Pencil,Plus,Trash2,Search} from 'lucide-react';
 import {line,type Item,type Line,type Seed,type Ledger,type Draft} from './Quotation';
 import './QuoteComposer.css';
 
-type Product=Item&{slug:string;illustrative:boolean;destinationIds:string[];durationNights?:number;itinerary?:Array<{activities:Array<{startTime:string;endTime:string;titleVi:string;titleKo:string;descriptionVi:string;descriptionKo:string;image?:{url:string}}>}>;content?:Array<{type:string;title?:{ko:string;vi:string};body?:{ko:string;vi:string}}>};
+type Product=Item&{summary?:{vi:string;ko:string};slug:string;illustrative:boolean;destinationIds:string[];durationNights?:number;itinerary?:Array<{activities:Array<{startTime:string;endTime:string;titleVi:string;titleKo:string;descriptionVi:string;descriptionKo:string;image?:{url:string}}>}>;content?:Array<{type:string;title?:{ko:string;vi:string};body?:{ko:string;vi:string}}>};
 async function catalog(path:string,signal?:AbortSignal){
  const res=await fetch('/api/v1/catalog/products'+path,{signal});
  if(!res.ok)throw Error();
@@ -50,12 +50,16 @@ export function Composer({form,change,ledger,vi,v,currency,seed,chat,actions,dir
  const date=(i:number)=>p.start?new Date(Date.parse(p.start)+86400000*i).toISOString().slice(0,10):'';
  const patch=(index:number,fields:Partial<Line>)=>{
   if(fields.qty!=null||fields.krw!=null||fields.vnd!=null)fields.mode??='manual';
+  if(fields.usage&&index===0&&base){
+   const u=fields.usage;
+   if(u.adults||u.children!=null)change({plan:{...p,adults:u.adults?Number(u.adults):p.adults,children:u.children!==undefined?Number(u.children):p.children}});
+  }
   const next=live.current.map((l,i)=>i===index?{...l,...fields}:l);
   live.current=next;change({lines:next});
  };
  function insert(l:Line,index:number){
   const next=lines.slice(),old=lines[index];
-  next[index]={...l,day:old?.day??active,from:old?.from,to:old?.to,billing:old?.billing||'extra'};
+  next[index]={...l,day:!p?.tour&&l.date?undefined:old?.day??active,from:old?.from,to:old?.to,billing:old?.billing||'extra'};
   change({lines:next});edit(index);choose(undefined);
  }
  async function select(item:Product){
@@ -64,7 +68,15 @@ export function Composer({form,change,ledger,vi,v,currency,seed,chat,actions,dir
   try{
    const detail:Product=await catalog('/'+item.slug);
    const l={...line(detail),slug:detail.slug};
-   if(!tour){insert(l,target!);return}
+   if(!tour){
+    const source=seed?.items.find(x=>x.productId===detail.id&&Number(x.productRevision??x.revision)===detail.revision);
+    const selected=source?line(source):l;
+    const use={...selected.usage};
+    if(['spa-wellness','local-guides','private-transport','accommodation'].includes(l.category)&&!use.guests&&seed?.adults!=null)use.guests=String(seed.adults+(seed.children??0));
+    if(l.category==='honeymoon'&&detail.durationNights!=null)use.nights=String(detail.durationNights);
+    insert({...selected,usage:use,slug:detail.slug,image:l.image,category:l.category,revision:l.revision,
+     option:selected.option||detail.summary?.vi||'',optionKo:selected.optionKo||detail.summary?.ko||''},target!);return
+   }
    const source=seed?.items.find(x=>x.productId===detail.id&&Number(x.productRevision??x.revision)===detail.revision);
    const days=Math.max(detail.itinerary?.length||0,detail.durationNights!=null?detail.durationNights+1:p!.days);
    const schedule=detail.itinerary?.flatMap((d,day)=>d.activities.map(a=>({...line({cover:a.image}),day,billing:'included',from:a.startTime,to:a.endTime,vi:a.titleVi,ko:a.titleKo,option:a.descriptionVi||'',optionKo:a.descriptionKo||''})))||[];
@@ -76,9 +88,12 @@ export function Composer({form,change,ledger,vi,v,currency,seed,chat,actions,dir
    };
    const terms=(lang:'ko'|'vi')=>policies.map(x=>x.body?.[lang]).filter(Boolean).join('\n');
    const chosen=source?line(source):l;
+   const ageList=source?.configuration?.childAges??seed?.ages;
+   chosen.usage={...chosen.usage,...(seed?.adults!=null&&{adults:String(source?.configuration?.adults??seed.adults)}),
+     ...(seed?.children!=null&&{children:String(ageList?.length??seed.children)}),...(ageList&&{ages:ageList.join(',')})};
    const packageId=source?seed?.packageId||source.configuration?.packageId||'':'';
    
-   change({title:vi?l.vi:l.ko,plan:{...p!,tour:true,days,destination:seed?.destinationName?.(detail.destinationIds[0]),included:sections('includ'),excluded:sections('exclud')},discountK:0,discountV:0,termsVi:terms('vi'),termsKo:terms('ko'),lines:[{...l,packageId,day:0,option:chosen.option,optionKo:chosen.optionKo,krw:source?chosen.krw:0,vnd:source?chosen.vnd:0,qty:chosen.qty},...schedule]});
+   change({title:vi?l.vi:l.ko,plan:{...p!,tour:true,days,destination:seed?.destinationName?.(detail.destinationIds[0]),included:sections('includ'),excluded:sections('exclud')},discountK:0,discountV:0,termsVi:terms('vi'),termsKo:terms('ko'),lines:[{...l,usage:chosen.usage,packageId,day:0,option:chosen.option,optionKo:chosen.optionKo,krw:source?chosen.krw:0,vnd:source?chosen.vnd:0,qty:chosen.qty},...schedule]});
    choose(undefined);edit(-1);pick(0);
   }catch{fail(true)}finally{load(false)}
  }
@@ -102,7 +117,7 @@ export function Composer({form,change,ledger,vi,v,currency,seed,chat,actions,dir
   <label>{t('Ngày','일차')}<select value={l.day??0} onChange={e=>{const day=Number(e.target.value);patch(i,{day,date:date(day)});pick(day)}}>{days.map(j=><option key={j} value={j}>{j+1} · {date(j)}</option>)}</select></label>
 
   {field(t('Từ','시작'),l.from||'',from=>patch(i,{from}),'time')}{field(t('Đến','종료'),l.to||'',to=>patch(i,{to}),'time')}
-  {!p?.tour&&<>{field(t('Ngày dùng','이용일'),l.date,date=>patch(i,{date,day:undefined}),'date')}{field(t('Ngày kết thúc','종료일'),l.end,end=>patch(i,{end}),'date')}</>}
+
   <button onClick={()=>{search('');choose(i)}}>{t('Thay dịch vụ','서비스 교체')}</button><button onClick={()=>{change({lines:lines.filter((_,j)=>j!==i)});edit(-1)}}><Trash2 size={15}/></button>
   </>}
   {(!l.billing||l.billing==='extra')&&<>
@@ -111,7 +126,7 @@ export function Composer({form,change,ledger,vi,v,currency,seed,chat,actions,dir
   {ledger.finance&&<>{amount(t('Vốn ₩','원가 ₩'),l.costK||0,costK=>patch(i,{costK}))}{amount(t('Vốn ₫','원가 ₫'),l.costV||0,costV=>patch(i,{costV}))}</>}
   </div>
  }
- const pricing=(l:Line,i:number,show:boolean)=><ServicePrice key={i+':'+l.productId} line={l} seed={seed} vi={vi} v={v} date={l.day!=null?date(l.day):l.date||p.start} patch={x=>patch(i,x)} advanced={editor(l,i)} total={total(v)} discount={v?form.discountV:form.discountK} setDiscount={n=>change(v?{discountV:n}:{discountK:n})} show={show} terms={x=>{if(i===0&&base&&!form.termsKo&&!form.termsVi)change({termsVi:x.vi,termsKo:x.ko})}}/>;
+ const pricing=(l:Line,i:number,show:boolean)=><ServicePrice key={i+':'+l.productId} line={l} seed={seed} vi={vi} v={v} date={l.day!=null?date(l.day):l.date||p.start} dated={!!p.tour} patch={x=>patch(i,x)} advanced={editor(l,i)} total={total(v)} discount={v?form.discountV:form.discountK} setDiscount={n=>change(v?{discountV:n}:{discountK:n})} show={show} terms={x=>{if(i===0&&base&&!form.termsKo&&!form.termsVi)change({termsVi:x.vi,termsKo:x.ko})}}/>;
  const overlap=lines.some((l,i)=>l.from&&l.to&&(l.from>=l.to||lines.some((m,j)=>j<i&&m.from&&m.to&&(m.day??m.date)===(l.day??l.date)&&m.from<l.to!&&l.from!<m.to)));
  return <div className="qc" ref={el=>{if(el)el.inert=loading}}>
  <div><div className="qc-card"><h3>{t('Thông tin khách','고객 정보')}</h3><strong>{seed?.customer}</strong><p>{vi?seed?.title:seed?.titleKo||seed?.title}</p>
@@ -155,6 +170,6 @@ export function Composer({form,change,ledger,vi,v,currency,seed,chat,actions,dir
  {overlap&&<p role="alert">{t('Giờ trùng hoặc không hợp lệ','시간 중복 또는 오류')}</p>}
  {!form.expires&&<small>{t('Chọn hạn hiệu lực để gửi','유효 기간을 선택하세요')}</small>}
  {invalid&&<p role="alert">{t('Kiểm tra tên, số lượng và giá theo tiền tệ đang chọn.','한·베 이름, 수량 및 유료 서비스의 선택 통화 가격을 입력하세요.')}</p>}
- <fieldset disabled={loading||overlap||invalid||missing||!form.expires||!!base&&!p.start}>{actions}</fieldset></div>
+ <fieldset disabled={loading||overlap||invalid||total(v)<=0||missing||!form.expires||!!base&&!p.start}>{actions}</fieldset></div>
  </div></div>
 }

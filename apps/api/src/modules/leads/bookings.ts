@@ -1,11 +1,15 @@
 import {randomUUID,createHash} from 'node:crypto';
-import type {PoolClient} from 'pg';
+import {readCourse} from '../catalog/golf.ts';
+import {estimateDaily,readDailyTour} from '../catalog/daily-tour.ts';
+import {currencyPolicy} from '../catalog/currency.ts';
+import {marketCategory} from '@superez/contracts/marketplace';
+import type {Pool,PoolClient} from 'pg';
 import type {Booking,Detail,ItemState,SupplierCheck} from '../../../../../packages/contracts/booking.d.ts';
 import {etag} from '../admin-leads/policy.ts';
 import {ApiError} from '../../shared/errors.ts';
 
 type Fields=Record<string,unknown>;
-type Quote={currency?:string;plan?:{depositK:number;depositV:number};title?:string;totalK:number;totalV:number;expires:string;lines:{category:string;productId?:string;revision?:string;date?:string;end?:string}[]};
+type Quote={currency?:string;plan?:{depositK:number;depositV:number};title?:string;totalK:number;totalV:number;expires:string;lines:{usage?:Record<string,string>;packageId?:string;category:string;productId?:string;revision?:string;date?:string;end?:string}[]};
 type Input={op?:string;version?:number;revision?:string;quote?:unknown;kind?:string};
 function reject():never{throw new ApiError(422,'INVALID_BOOKING')}
 function stale():never{throw new ApiError(409,'BOOKING_CONFLICT')}
@@ -143,7 +147,44 @@ export function transition(old:Booking|undefined,internal:Private,q:Quote,versio
  return b;
 }
 // Called only after the session/assignment check and FOR UPDATE on the conversation.
-export async function booking(db:PoolClient,id:string,input:Input,staff?:string,finance=false){
+// An agreed amount is not evidence that inventory can serve this party.
+async function verifyQuotedCapacity(pool:Pool|undefined,q:Quote,b:Booking,itemId:unknown){
+ const item=b.items.find(x=>x.id===itemId);
+ if(!q.currency||!item?.productId)return;
+ if(!pool)stale();
+ const line=q.lines[item.line],use=line.usage??{};
+ const {rows:[product]}=await pool.query(`SELECT slug,category_id AS "categoryId",service_format AS "serviceFormat",
+ styles,revision,min_guests,max_guests,content FROM superez_catalog.published_products
+ WHERE id::text=$1 AND revision::text=$2 AND NOT illustrative AND sales_status IN ('open','inquiry')`,[item.productId,item.revision]);
+ if(!product)stale();
+ const category=marketCategory(product);
+ const daily=readDailyTour(product.content);
+ const tiers=Object.fromEntries(Object.entries(use).filter(([key])=>key.startsWith('tier-')).map(([key,n])=>[key.slice(5),Number(n)]));
+ const group=category==='golf'?Number(use.players):daily?Object.values(tiers).reduce((a,n)=>a+n,0):
+  category==='private-tours'?Number(use.adults??b.party.adults)+Number(use.children??b.party.children):
+  Number(use.guests||(['cruises','attraction-tickets'].includes(category)?use.units:null)||b.party.adults+b.party.children);
+ if(!Number.isSafeInteger(group)||group<1||group<(product.min_guests??1)||group>(product.max_guests??Infinity))reject();
+ if(!line.date)reject();
+ if(category==='private-tours'&&!daily){
+  const children=Number(use.children??b.party.children);
+  const ages=use.ages?.split(',')??[];
+  if(!Number.isInteger(children)||children<0||group<=children||ages.length!==children||ages.some(x=>!/^\d{1,2}$/.test(x)||Number(x)>17))reject();
+ }
+ if(category==='golf'){
+  const course=readCourse(product.content);
+  if(!line.date||!use.time||!course||Number(use.holes)!==course.facts.holes||!course.packages.some(p=>p.key===line.packageId))reject();
+ }
+ if(category==='accommodation'&&(!line.date||!line.end||line.end<=line.date||!use.room||!(Number(use.rooms)>0)))reject();
+ if(category==='honeymoon'&&(!line.packageId||group!==2||b.party.children))reject();
+ if(category==='private-transport'&&(!use.route||!use.time))reject();
+ if(category==='local-guides'&&(!use.language||!use.time||!use.scope))reject();
+ if(category==='spa-wellness'&&(!use.time||!(Number(use.duration)>0)))reject();
+ if(daily){
+  if(daily.transferEnabled&&!use.pickup)reject();
+  estimateDaily(daily,{currency:q.currency,serviceDate:line.date,tierCounts:tiers,pickupZoneId:use.pickup||null,hotel:use.hotel||''},product.revision,await currencyPolicy(pool));
+ }
+}
+export async function booking(db:PoolClient,id:string,input:Input,staff?:string,finance=false,catalog?:Pool){
  const v=input.version;if(!v)reject();
  await db.query(`SELECT set_config('superez.booking_scope',$1,true),set_config('superez.booking_write',$1,true),
  set_config('superez.booking_staff',$2,true),set_config('superez.quote_lead',$1,true)`,[id,staff?'yes':'no']);
@@ -165,6 +206,7 @@ export async function booking(db:PoolClient,id:string,input:Input,staff?:string,
   else{
    if(revision!==input.revision)stale();
    const b:Booking=transition(current,internal,accepted.snapshot,v,kind,d,!!staff,finance,Date.now());
+   if(kind==='ITEM'&&['AVAILABLE','HELD','BOOKED'].includes(String(d.state)))await verifyQuotedCapacity(catalog,accepted.snapshot,b,d.item);
    if(b.report?.proof&&kind==='REPORT'){
     if(!/^\d{1,18}$/.test(b.report.proof)||!(await db.query("SELECT 1 FROM superez_leads.chat_messages WHERE lead_id=$1 AND id=$2 AND staff IS NULL AND kind IN ('pdf','image')",[id,b.report.proof])).rowCount)reject();
    }

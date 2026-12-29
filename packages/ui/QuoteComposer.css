@@ -69,3 +69,5 @@
 .qc-pricing details{margin:4px 0;border-top:1px solid #dce6f0}
 .qc-pricing .qc-fields>*{min-width:0}
 @media(max-width:520px){.qc-pricing{padding:10px}.qc-pricing .qc-fields{gap:4px 8px}.qc-pricing .qc-row{flex-wrap:wrap}}
+
+.qc-pricing input[type=checkbox]{width:auto;margin-right:6px}

@@ -1,5 +1,7 @@
 # Active Tasks
 
+WEB_AGENT · QUOTATION-UX-V2.1 · PARTIALLY_VERIFIED · SHARED · Giá theo dịch vụ, Chrome 10 nhóm đến Booking, My Trip. Chưa deploy. Xem docs/PROJECT_STATUS.md.
+
 WEB_AGENT · CUSTOMER-QUOTATION-UX-V2 · PARTIALLY_VERIFIED · SHARED · Chrome Admin/Customer, PDF, Booking VI/VND và KO/KRW. Chưa deploy. Xem docs/PROJECT_STATUS.md.
 
 WEB_AGENT · QUOTATION-UX-V2 · PARTIALLY_VERIFIED · SHARED · Chrome VI/VND, KO/KRW → Booking V2, dịch vụ lẻ. Chưa deploy. Xem docs/PROJECT_STATUS.md.
