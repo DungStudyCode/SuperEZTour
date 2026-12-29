@@ -4,25 +4,23 @@ import { ArrowRight, Check, Copy, MessageCircle } from 'lucide-react';
 
 const messages = {
   ko: {
-    flag: '테스트 접수증', title: '상담 요청이 접수되었습니다',
-    detail: '입력하신 테스트 요청이 저장되었습니다. 실제 상담은 진행되지 않습니다.',
+    flag: 'SUPER EZ TOUR', title: '상담 요청이 접수되었습니다',
+    detail: '상담 시 접수 번호를 알려 주세요.',
     reference: '접수 번호', copy: '접수 번호 복사', copied: '접수 번호를 복사했습니다.',
     select: '복사할 수 없습니다. 아래 번호를 선택해 복사해 주세요.',
-    close: '여행 계속 둘러보기', fresh: '새 테스트 요청 시작',
+    close: '여행 계속 둘러보기', fresh: '새 요청',
   },
   vi: {
-    flag: 'Biên nhận thử nghiệm', title: 'Yêu cầu tư vấn đã được tiếp nhận',
-    detail: 'Hệ thống đã lưu yêu cầu thử nghiệm. Yêu cầu này không mở một phiên tư vấn thực tế.',
+    flag: 'SUPER EZ TOUR', title: 'Yêu cầu tư vấn đã được tiếp nhận',
+    detail: 'Giữ mã yêu cầu để trao đổi với tư vấn viên.',
     reference: 'Mã yêu cầu', copy: 'Sao chép mã yêu cầu', copied: 'Đã sao chép mã yêu cầu.',
     select: 'Không thể tự sao chép. Hãy chọn và sao chép mã bên dưới.',
-    close: 'Tiếp tục khám phá', fresh: 'Bắt đầu yêu cầu thử nghiệm mới',
+    close: 'Tiếp tục khám phá', fresh: 'Yêu cầu mới',
   },
 };
 
 export default function QuickConsultationReceipt({ receipt, language, close, newInquiry, embedded = true }) {
-  const l = {...messages[language],...(receipt.quote?(language==='ko'
-    ?{flag:'SUPER EZ TOUR',detail:'상담 시 접수 번호를 알려 주세요.',fresh:'새 요청'}
-    :{flag:'SUPER EZ TOUR',detail:'Giữ mã yêu cầu để trao đổi với tư vấn viên.',fresh:'Yêu cầu mới'}):{})};
+  const l = messages[language];
   const chat = useChatWindow();
   const heading = useRef(null);
   const reference = useRef(null);
