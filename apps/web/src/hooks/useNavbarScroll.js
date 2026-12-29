@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { getLenis } from '../utils/lenisManager';
+import { getLenis } from '../utils/activeScroll';
 
 const COMPACT_ENTER_Y = 40;
 const COMPACT_EXIT_Y = 12;

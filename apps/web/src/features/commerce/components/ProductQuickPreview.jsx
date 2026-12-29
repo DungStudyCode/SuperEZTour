@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { seoulToday } from '@superez/contracts';
 import { useLanguage } from '../../../context/LanguageContext';
-import { getLenis } from '../../../utils/lenisManager';
+import { getLenis } from '../../../utils/activeScroll';
 import { OPTION_GROUP_KINDS, PRICING_MODELS } from '../catalog/productSchema.js';
 import { isProductVisible } from '../catalog/publicationPolicy.js';
 import {

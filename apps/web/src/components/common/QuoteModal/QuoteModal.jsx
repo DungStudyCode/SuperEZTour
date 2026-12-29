@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useConsultation } from '../../../context/ConsultationContext';
-import { getLenis } from '../../../utils/lenisManager';
+import { getLenis } from '../../../utils/activeScroll';
 import './QuoteModal.css';
 
 const QuickConsultationForm = lazy(() => import('./QuickConsultationForm'));

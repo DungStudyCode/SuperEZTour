@@ -2,7 +2,8 @@ import {comparablePrice,filterThreshold} from '../../features/commerce/displayCu
 import { marketCategories, marketCategory, marketPrice } from '@superez/contracts/marketplace';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-const root = '/api/v1/catalog';
+import { readCatalog } from './catalogRequest.js';
+export { readCatalog };
 const REVALIDATE_MIN_INTERVAL_MS = 1500;
 
 const listPath = (path, query) => {
@@ -19,21 +20,6 @@ export const catalogPaths = {
   detail: slug => `/products/${encodeURIComponent(slug)}`,
   related: slug => `/products/${encodeURIComponent(slug)}/related`,
 };
-
-export async function readCatalog(path, signal) {
-  const response = await fetch(root + path, {
-    signal,
-    cache: 'no-store',
-    headers: { Accept: 'application/json' },
-  });
-  if (!response.ok) {
-    throw Object.assign(new Error('Catalog unavailable'), { status: response.status });
-  }
-  if (!response.headers.get('content-type')?.startsWith('application/json')) {
-    throw new Error('Catalog response is not JSON');
-  }
-  return response.json();
-}
 
 // Filter display groups before slicing so each page and its hasMore flag agree.
 export async function discover(path, signal) {

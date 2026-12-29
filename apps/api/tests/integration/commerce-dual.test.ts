@@ -867,7 +867,7 @@ test('Catalog, trip and CRM · '+scenario+' · '+(process.env.COMMERCE_LOCALE||'
     }
   }
   // The tour and ticket prices were edited above. Existing leads must never be re-priced or re-labelled.
-  assert.equal(history.size,12);
+  assert.equal(history.size,marketCategories.length);
   for(const [id,{leadId,item}] of history){
     const changed=await pool.query(`update superez_catalog.products
       set name_vi='Changed',name_ko='변경',sales_status='closed',
@@ -877,7 +877,7 @@ test('Catalog, trip and CRM · '+scenario+' · '+(process.env.COMMERCE_LOCALE||'
     const detail=(await request('/api/v1/admin/leads/'+leadId)).json();
     assert.deepEqual(detail.myTrip?.items[0]??detail.accommodation,item);
   }
-  // Exercise every placement combination on the 12 managed fixtures, including explicit opt-out.
+  // Exercise every placement combination on all managed fixtures, including explicit opt-out.
   const managedIds=[...history.keys()];
   const channels=['homepage','marketplace','destination'];
   const managed=await pool.query('select id,slug,product_code from superez_catalog.products where id=any($1::uuid[])',[managedIds]);

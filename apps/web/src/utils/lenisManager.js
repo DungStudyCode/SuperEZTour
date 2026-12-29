@@ -1,11 +1,12 @@
 import Lenis from 'lenis';
+import { lenisInstance, setActiveScroll } from './activeScroll';
+export { getLenis } from './activeScroll';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { getRenderingState, RENDERING_TIERS } from '../core/performance/AdaptiveRenderingEngine.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
-let lenisInstance = null;
 let tickerCallback = null;
 let scrollHandler = null;
 
@@ -27,7 +28,7 @@ export function initSmoothScroll() {
     return lenisInstance;
   }
 
-  lenisInstance = new Lenis({
+  setActiveScroll(new Lenis({
     duration: 1.2,
     easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     orientation: 'vertical',
@@ -36,7 +37,7 @@ export function initSmoothScroll() {
     wheelMultiplier: 0.95,
     touchMultiplier: 1.5,
     infinite: false,
-  });
+  }));
 
   scrollHandler = () => {
     ScrollTrigger.update();
@@ -70,10 +71,6 @@ export function destroySmoothScroll() {
       scrollHandler = null;
     }
     lenisInstance.destroy();
-    lenisInstance = null;
+    setActiveScroll(null);
   }
-}
-
-export function getLenis() {
-  return lenisInstance;
 }
