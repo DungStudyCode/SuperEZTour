@@ -24,3 +24,20 @@ test('rejects invalid units, overflow, reversed dates and unsafe media paths',()
  for(const patch of [{qty:0},{qty:1.2},{vnd:0},{krw:-1},{extraK:1e15},{date:'2030-01-02',end:'2030-01-01'},{image:'https://example.org/'},{image:'/assets/../admin'}])
   assert.throws(()=>calculateQuote({...draft,lines:[{...line,...patch}]},true,false));
 });
+
+test('catalog itinerary keeps included activities out of independent totals and dates follow departure',()=>{
+ const plan={tour:true,start:'2099-01-31',days:3,deposit:20,bundle:true};
+ const base={...line,productId:'tour',revision:'1',day:0};
+ const activity={...line,day:1,billing:'included',from:'09:00',to:'10:00'};
+ const q={...draft,plan,lines:[base,activity,{...activity,from:'10:00',to:'11:00',billing:'free'}]};
+ const {snapshot}=calculateQuote(q,true,true);
+ assert.equal(snapshot.lines[1].date,'2099-02-01');
+ assert.equal(snapshot.lines[0].end,'2099-02-02');
+ assert.equal(snapshot.totalV,1020000);
+ assert.equal(snapshot.totalK,61000);
+ assert.equal(snapshot.plan?.depositV,204000);
+ assert.equal(snapshot.plan?.depositK,12200);
+ assert.throws(()=>calculateQuote({...q,lines:[base,activity,activity]},true,true));
+ assert.throws(()=>calculateQuote({...q,lines:[line]},true,true));
+ assert.throws(()=>calculateQuote({...q,plan:{...plan,deposit:101}},true,true));
+});

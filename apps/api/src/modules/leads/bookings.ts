@@ -5,7 +5,7 @@ import {etag} from '../admin-leads/policy.ts';
 import {ApiError} from '../../shared/errors.ts';
 
 type Fields=Record<string,unknown>;
-type Quote={title?:string;totalK:number;totalV:number;expires:string;lines:{category:string;productId?:string;revision?:string;date?:string;end?:string}[]};
+type Quote={plan?:{depositK:number;depositV:number};title?:string;totalK:number;totalV:number;expires:string;lines:{category:string;productId?:string;revision?:string;date?:string;end?:string}[]};
 type Input={op?:string;version?:number;revision?:string;quote?:unknown;kind?:string};
 function reject():never{throw new ApiError(422,'INVALID_BOOKING')}
 function stale():never{throw new ApiError(409,'BOOKING_CONFLICT')}
@@ -46,7 +46,7 @@ export function transition(old:Booking|undefined,internal:Private,q:Quote,versio
       id:randomUUID(),line:index,productId:line.productId||'',revision:line.revision||'',
       category:line.category,date:line.date||'',state:'CHECKING',hold:''
     })),
-    total:currency==='KRW'?q.totalK:q.totalV,paid:0,deposit:0,due:'',payments:[]} satisfies Booking;
+    total:currency==='KRW'?q.totalK:q.totalV,paid:0,deposit:(currency==='KRW'?q.plan?.depositK:q.plan?.depositV)??0,due:'',payments:[]} satisfies Booking;
  }
  if(!old||old.status==='COMPLETED')stale();
  const b=structuredClone(old);

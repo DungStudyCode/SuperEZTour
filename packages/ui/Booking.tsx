@@ -80,7 +80,7 @@ export function BookingPanel({call,admin,ko,quote,version,back,chat,refresh}:{ca
  const open=b&&['CHECKING','ISSUE'].includes(b.status),live=b&&!['COMPLETED','EXPIRED','CANCELLED','REQUOTE','CANCEL_REQUESTED'].includes(b.status);
  const ready=b?.items.every(x=>['AVAILABLE','HELD','BOOKED'].includes(x.state)),booked=b?.items.every(x=>x.state==='BOOKED');
  const paid=b&&b.paid>=b.deposit&&b.deposit>0,late=b?.status==='DEPOSIT'&&!paid&&Date.parse(b.due)<=Date.now();
- const step=!b?0:b.voucher?4:paid?3:b.deposit?2:1;
+ const step=!b?0:b.voucher?4:paid?3:b.status==='DEPOSIT'?2:1;
  const actions=(command:string,disabled=false)=><button data-command={command} className="qt-primary" disabled={busy||disabled}>{label(command)}</button>;
  return <main className="bk" data-version={version}>
  <div className="bk-tools"><button onClick={back}>{t('견적서','Báo giá')} · V{version}</button>
@@ -119,8 +119,8 @@ export function BookingPanel({call,admin,ko,quote,version,back,chat,refresh}:{ca
  {b.items.map((x,i)=>{
  const line=quote.lines[i],check=data.internal?.[x.id];
  return <section key={x.id} ref={i===0?services:undefined}><div className="qt-row">{line.image&&<img alt="" src={line.image} onError={e=>e.currentTarget.hidden=true}/>}
- <div><strong>{ko?line.ko:line.vi} × {line.qty}</strong><small>{ko?line.optionKo:line.option} {line.date} {line.end}</small></div>
- <div><strong>{label(x.state)}</strong><small>{x.hold&&when(x.hold)}</small>{fmt((unit==='KRW'?line.sumK:line.sumV)!)}</div></div>
+ <div><strong>{ko?line.ko:line.vi} × {line.qty}</strong><small>{ko?line.optionKo:line.option} {line.date} {line.end} {line.from} {line.to}</small></div>
+ <div><strong>{label(x.state)}</strong><small>{x.hold&&when(x.hold)}</small>{!quote.plan?.bundle&&fmt((unit==='KRW'?line.sumK:line.sumV)!)}</div></div>
  {admin&&<details><summary>{check?.supplier||label('ITEM')} · {check?.reference}</summary><form onSubmit={submit('ITEM',{item:x.id})}>
  <div className="qt-grid"><label>{t('상태','Trạng thái')}<select name="state" defaultValue={x.state}>{['CHECKING','AVAILABLE','HELD','BOOKED','UNAVAILABLE'].map(s=><option value={s} key={s}>{label(s)}</option>)}</select></label>
  <label>{t('공급사','Nhà cung cấp')}<input name="supplier" defaultValue={check?.supplier}/></label>

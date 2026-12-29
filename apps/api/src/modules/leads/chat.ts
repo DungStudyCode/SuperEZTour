@@ -73,7 +73,7 @@ function recovery(owner:string,ref:string){
  const key=createHash('sha256').update(JSON.stringify(['chat-outbox',owner,ref])).digest('hex');
  return {key,tag:createHash('sha256').update(key).digest('hex')};
 }
-async function conversation(db:PoolClient,id:string,status:string,b:Input,owner:string,staff?:string,finance=false,enabled=false){
+async function conversation(db:PoolClient,id:string,status:string,b:Input,owner:string,staff?:string,finance=false,enabled=false,catalog?:Pool){
  const mine=staff?'staff':'customer',other=staff?'customer':'staff';
  const text=b.content?.trim()||'';
  if(text.includes('\0'))invalid();
@@ -93,7 +93,7 @@ async function conversation(db:PoolClient,id:string,status:string,b:Input,owner:
   if(!b.ref)invalid();
   limit((staff||id)+':quote:'+id,60);
   if(status==='CLOSED'&&!['quotes','VIEWED'].includes(b.action))throw new ApiError(409,'QUOTATION_CONFLICT');
-  return {quotations:await quotations(db,id,b,staff,finance,enabled)};
+  return {quotations:await quotations(db,id,b,staff,finance,enabled,catalog)};
  }
  if(b.action==='file'){
   const {rows:[file]}=await db.query("SELECT encode(attachment,'base64') AS file FROM superez_leads.chat_messages WHERE lead_id=$1 AND id=$2 AND kind IN ('pdf','image')",[id,b.before]);
@@ -170,7 +170,7 @@ export function registerChat(app:FastifyInstance,pool:Pool,accounts:Pool,enabled
   });
  });
 }
-export function registerStaffChat(app:FastifyInstance,route:LeadRoute,pool:Pool,enabled=false){
+export function registerStaffChat(app:FastifyInstance,route:LeadRoute,pool:Pool,enabled=false,catalog?:Pool){
  const response={200:{type:'object',additionalProperties:true}};
  const watch=chatStreams(app,pool);
  route('GET','/chat/stream',{}, {},async(_r,reply,p)=>{
@@ -196,7 +196,7 @@ export function registerStaffChat(app:FastifyInstance,route:LeadRoute,pool:Pool,
    }
    if(!b.ref||!/^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.test(b.ref))return denied();
    const lead=await lockedLead(db,p,b.ref,'chat');
-   return conversation(db,b.ref,lead.status,b,p.sessionDigest,p.id,p.role==='ADMIN',enabled);
+   return conversation(db,b.ref,lead.status,b,p.sessionDigest,p.id,p.role==='ADMIN',enabled,catalog);
   });
  });
 }

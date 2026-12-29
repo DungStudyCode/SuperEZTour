@@ -11,7 +11,7 @@ type Call=(body:Record<string,unknown>)=>Promise<ChatResult>;
 type Row={id:string;ref:string;unread:number;status:string;destination?:string;reminder?:string};
 type Message={id:string;kind:string;content:string;sent:string;admin:boolean};
 export type ChatResult={recovery?:Recovery;detail?:Detail;bookings?:BookingRow[];quotations?:Ledger;destination?:string;messages?:Message[];items?:Row[];file?:string;agent?:string;status?:string;seen?:string;typing?:boolean;templates?:{label:string;content:string}[];reminder?:string};
-type Props={cover?:(id:string)=>string|undefined;seed?:Seed;customerName?:string;replyKo?:boolean;active?:boolean;destination?:(id:string)=>string;call:Call;admin?:boolean;ko?:boolean};
+type Props={embedded?:boolean;cover?:(id:string)=>string|undefined;seed?:Seed;customerName?:string;replyKo?:boolean;active?:boolean;destination?:(id:string)=>string;call:Call;admin?:boolean;ko?:boolean};
 const labels=(ko?:boolean)=>(kr:string,vi:string)=>ko?kr:vi;
 export async function customerChat(body:Record<string,unknown>):Promise<ChatResult>{
  const r=await fetch('/api/v1/customer/chat',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)});
@@ -66,7 +66,7 @@ const replies=[
  ['예약 가능 여부를 확인해 드릴게요.','Mình sẽ kiểm tra tình trạng còn chỗ.'],
  ['여행 날짜를 알려 주세요.','Bạn cho mình xin ngày đi nhé.']
 ];
-export function Chat({seed,cover,call,destination,customerName,active:visible=true,admin=false,ko=false,replyKo=ko,reference,back}:{reference:string;back?:()=>void}&Props){
+export function Chat({embedded,seed,cover,call,destination,customerName,active:visible=true,admin=false,ko=false,replyKo=ko,reference,back}:{reference:string;back?:()=>void}&Props){
  const t=labels(ko);
  const [direct,directBooking]=useState(!!new URLSearchParams(location.search).get('booking'));
  const [quote,openQuote]=useState<number>();
@@ -226,8 +226,8 @@ export function Chat({seed,cover,call,destination,customerName,active:visible=tr
  const copy=(s:string)=>navigator.clipboard.writeText(s).catch(()=>fail(t('복사할 수 없습니다','Không thể sao chép')));
  const conversation=<section className={'sez-chat '+(admin?'sez-staff':'')} data-lenis-prevent>
  <header>{back&&<button aria-label={t('뒤로','Quay lại')} onClick={back}><ChevronLeft size={20}/></button>}<b>{title[0]}</b><div><strong>{title}</strong><small>{admin?(data.agent||t('배정 대기 중','Chưa phân công')):t('여행 상담','Tư vấn chuyến đi')}</small></div>
- {admin&&<button onClick={()=>openQuote(0)}>{t('견적 작성','Tạo báo giá')}</button>}
- {quote!==undefined&&<Quotation stamp={messages.filter(x=>x.kind==='quotation'&&x.admin!==admin).at(-1)?.id} host={admin?feed.current?.closest('[role="dialog"]'):null} seed={seed} direct={direct} initial={quote} request={request} admin={admin} ko={ko} close={()=>{directBooking(false);openQuote(undefined)}}/>}
+ {admin&&!embedded&&<button onClick={()=>openQuote(0)}>{t('견적 작성','Tạo báo giá')}</button>}
+ {quote!==undefined&&<Quotation chat={lang=>admin&&!embedded?<Chat embedded admin reference={reference} call={call} ko={lang} replyKo={replyKo} customerName={customerName}/>:null} stamp={messages.filter(x=>x.kind==='quotation'&&x.admin!==admin).at(-1)?.id} host={admin?feed.current?.closest('[role="dialog"]'):null} seed={seed} direct={direct} initial={quote} request={request} admin={admin} ko={ko} close={()=>{directBooking(false);openQuote(undefined)}}/>}
  <button className="kakao"  disabled={locked} onClick={()=>{choose(admin?'contact':'kakao');attach(undefined);edit('')}}>KakaoTalk</button></header>
  {!admin&&<div className="sez-ref">{data.destination&&<strong>{destination?.(data.destination)} · </strong>}{reference}</div>}
  <div ref={feed} className="sez-feed" role="log" onScroll={e=>{

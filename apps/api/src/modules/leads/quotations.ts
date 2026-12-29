@@ -1,4 +1,4 @@
-import type {PoolClient} from 'pg';
+import type {Pool,PoolClient} from 'pg';
 import {ApiError} from '../../shared/errors.ts';
 
 type Input={action:string;op?:string;revision?:string;version?:number;quote?:unknown;content?:string};
@@ -25,30 +25,48 @@ function date(v:unknown){
 }
 export function calculateQuote(raw:unknown,publish:boolean,finance:boolean){
  const q=obj(raw),expires=date(q.expires);
- if(!Array.isArray(q.lines)||q.lines.length>40)invalid();
+ if(!Array.isArray(q.lines)||q.lines.length>(q.plan?180:40))invalid();
  if(publish&&(!q.lines.length||!expires||Date.parse(expires+'T23:59:59+07:00')<=Date.now()))invalid();
+ const plan=q.plan==null?undefined:obj(q.plan);
+ const tour=plan?.tour===true,deposit=amount(plan?.deposit??0,100);
+ const days=amount(plan?.days??1,365),start=date(plan?.start);
+ if(!days||publish&&tour&&!start)invalid();
+ const slots=new Map<string,string[][]>();
  const costs:{krw:number;vnd:number}[]=[];
- const lines=q.lines.map(value=>{
+ const lines=q.lines.map((value,index)=>{
   const l=obj(value),qty=amount(l.qty,10000),ko=str(l.ko),vi=str(l.vi);
-  const krw=amount(l.krw),vnd=amount(l.vnd),extraK=amount(l.extraK),extraV=amount(l.extraV);
-  if(publish&&(!qty||!ko||!vi||!krw||!vnd))invalid();
+  const billing=str(l.billing,12)||'extra';
+  if(!['extra','included','free'].includes(billing)||tour&&!index&&billing!=='extra')invalid();
+  const paid=billing==='extra',day=amount(l.day??0,days-1);
+  const from=str(l.from,5),to=str(l.to,5);
+  const when=plan&&start&&l.day!=null?new Date(Date.parse(start)+day*86400000).toISOString().slice(0,10):date(l.date);
+  if(publish&&(from||to)){
+   if(!when||![from,to].every(x=>/^([01]\d|2[0-3]):[0-5]\d$/.test(x))||from>=to)invalid();
+   const seen=slots.get(when)||[];
+   if(seen.some(([a,b])=>from<b&&to>a))invalid();
+   slots.set(when,[...seen,[from,to]]);
+  }
+  const krw=paid?amount(l.krw):0,vnd=paid?amount(l.vnd):0,extraK=paid?amount(l.extraK):0,extraV=paid?amount(l.extraV):0;
+  if(publish&&(!qty||!ko||!vi||paid&&(!krw||!vnd)))invalid();
   const image=str(l.image,512);
   if(image&&(!/^\/(?:assets|media|api\/v1\/catalog\/media)\/[\w./%-]+$/.test(image)||image.includes('..')||image.includes('%')))invalid();
   if(finance)costs.push({krw:amount(l.costK??0),vnd:amount(l.costV??0)});
   return {ko,vi,qty,krw,vnd,extraK,extraV,image,productId:str(l.productId),code:str(l.code),category:str(l.category),
-   revision:str(l.revision),date:date(l.date),end:date(l.end),option:str(l.option,600),optionKo:str(l.optionKo,600),
+   revision:str(l.revision),...(plan?{slug:str(l.slug,80),packageId:str(l.packageId),billing,from,to,...(l.day!=null?{day}:{})}:{}),date:when,end:tour&&!index&&start?new Date(Date.parse(start)+(days-1)*86400000).toISOString().slice(0,10):date(l.end),option:str(l.option,4000),optionKo:str(l.optionKo,4000),
    sumK:amount(qty*krw+extraK,1e14),sumV:amount(qty*vnd+extraV,1e14)};
  });
  if(lines.some(l=>l.date&&l.end&&l.end<l.date))invalid();
  const discountK=amount(q.discountK),discountV=amount(q.discountV);
  const totalK=amount(lines.reduce((a,l)=>a+l.sumK,0)-discountK,4e15);
  const totalV=amount(lines.reduce((a,l)=>a+l.sumV,0)-discountV,4e15);
- const snapshot={lines,expires,totalK,totalV,discountK,discountV,title:str(q.title),termsKo:str(q.termsKo,2000),termsVi:str(q.termsVi,2000)};
+ if(publish&&!tour&&plan&&lines.some(l=>l.category==="private-tours"&&!l.productId))invalid();
+ if(publish&&tour&&(!lines[0]?.productId||!lines[0].revision||lines[0].date!==start))invalid();
+ const snapshot={...(plan?{plan:{tour,start,days,deposit,bundle:plan.bundle===true,depositK:Math.round(totalK*deposit/100),depositV:Math.round(totalV*deposit/100)}}:{}),lines,expires,totalK,totalV,discountK,discountV,title:str(q.title),termsKo:str(q.termsKo,2000),termsVi:str(q.termsVi,2000)};
  const costK=costs.reduce((s,c)=>s+c.krw,0),costV=costs.reduce((s,c)=>s+c.vnd,0);
  return {snapshot,internal:finance?{costs,costK,costV,profitK:totalK-costK,profitV:totalV-costV,note:str(q.note,2000)}:undefined};
 }
 
-export async function quotations(db:PoolClient,id:string,b:Input,staff?:string,finance=false,enabled=false){
+export async function quotations(db:PoolClient,id:string,b:Input,staff?:string,finance=false,enabled=false,catalog?:Pool){
  await db.query("SELECT set_config('superez.quote_lead',$1,true),set_config('superez.quote_staff',$2,true),set_config('superez.quote_finance',$3,true)",[id,staff?'yes':'no',finance?'yes':'no']);
  const load=async()=>{
   const {rows}=await db.query(`SELECT DISTINCT ON (e.version) e.version,e.state,e.feedback,e.op,
@@ -61,6 +79,9 @@ export async function quotations(db:PoolClient,id:string,b:Input,staff?:string,f
   for(const row of rows){
    const terminal=['ACCEPTED','CANCELLED'].includes(row.state);
    const state=terminal?row.state:row.version<latest?'SUPERSEDED':Date.parse(row.snapshot.expires+'T23:59:59+07:00')<=Date.now()?'EXPIRED':row.state;
+   if(!staff&&row.snapshot.plan?.bundle){
+    row.snapshot.lines=row.snapshot.lines.map((l:Obj)=>({...l,krw:0,vnd:0,sumK:0,sumV:0,extraK:0,extraV:0}));
+   }
    versions.push({version:row.version,state,feedback:row.feedback,at:row.created_at,snapshot:row.snapshot,revision:row.op});
   }
   const draft=staff?(await db.query("SELECT snapshot,op FROM superez_leads.quotation_events WHERE lead_id=$1 AND version=$2 AND state='DRAFT' ORDER BY id DESC LIMIT 1",[id,latest+1])).rows[0]:undefined;
@@ -107,6 +128,16 @@ export async function quotations(db:PoolClient,id:string,b:Input,staff?:string,f
  }else if(!latest||b.version!==latest.version||b.revision!==latest.revision||
    !(state==='VIEWED'?['SENT']:state==='CANCELLED'?['SENT','VIEWED','CHANGE_REQUESTED']:['SENT','VIEWED']).includes(latest.state))conflict();
  const result=writing?calculateQuote(b.quote,state==='SENT',finance):undefined;
+ if(state==='SENT'&&result?.snapshot.plan){
+  const {rows:[lead]}=await db.query("SELECT preferences ? 'privateTour' AND NOT preferences ? 'myTrip' AS requires_tour FROM superez_leads.leads WHERE id=$1",[id]);
+  if(lead?.requires_tour&&!result.snapshot.plan.tour)invalid();
+  if(!result.snapshot.totalK||!result.snapshot.totalV)invalid();
+ }
+ if(state==='SENT'&&result?.snapshot.plan?.tour){
+  const base=result.snapshot.lines[0];
+  const found=await catalog?.query("SELECT 1 FROM superez_catalog.published_products WHERE id::text=$1 AND revision::text=$2 AND category_id='private-tours' AND NOT illustrative AND sales_status IN ('open','inquiry')",[base.productId,base.revision]);
+  if(!found?.rowCount)conflict();
+ }
  await db.query('INSERT INTO superez_leads.quotation_events(lead_id,op,version,actor,state,snapshot,feedback) VALUES($1,$2,$3,$4,$5,$6,$7)',[id,b.op,version,staff,state,result?.snapshot,feedback]);
  if(result?.internal)await db.query('INSERT INTO superez_leads.quotation_internal VALUES($1,$2,$3)',[id,b.op,result.internal]);
  if(state!=='DRAFT')await db.query("INSERT INTO superez_leads.chat_messages(lead_id,op,staff,kind,content) VALUES($1,$2,$3,'quotation',$4)",[id,b.op,staff,JSON.stringify({version,state,feedback,totalK:result?.snapshot.totalK,totalV:result?.snapshot.totalV})]);
