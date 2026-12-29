@@ -125,26 +125,25 @@ Giữ một nguồn canonical qua Shared API. Kiểm tra backup và restore, bui
 - Khi bị chặn, chỉ dừng phần bị ảnh hưởng và tiếp tục các phần độc lập. Báo ngay nếu phát hiện rủi ro nghiêm trọng.
 - Gom mọi quyền, thao tác và quyết định cần Owner vào một checklist duy nhất, nêu lý do và phương án đề xuất cho từng mục. Chỉ hỏi bổ sung khi phát sinh trở ngại mới không thể dự đoán.
 
-## TOKEN EFFICIENCY & SCOPED EXECUTION
+## GLOBAL TOKEN EFFICIENCY & EXECUTION RULES
 
-Áp dụng cho mọi Agent và mọi nhiệm vụ. Tái sử dụng bằng chứng kiểm thử còn hiệu lực.
+Bắt buộc với mọi Agent hiện tại và tương lai, trên toàn dự án. Hướng dẫn ở thư mục con chỉ được bổ sung quy định tương thích.
 
-1. Chỉ đọc mã nguồn, log và tài liệu liên quan trực tiếp đến nhiệm vụ.
-2. Không quét toàn bộ repository cho nhiệm vụ nhỏ.
-3. Ưu tiên tìm theo symbol, hàm hoặc component và chỉ đọc đoạn cần thiết.
-4. Không đọc lại tài liệu hoặc tệp vừa kiểm tra nếu nội dung chưa thay đổi.
-5. Không audit lại hạng mục đã có bằng chứng đạt, trừ khi thay đổi ảnh hưởng đến hạng mục đó.
-6. Giới hạn đầu ra terminal, chỉ đọc lỗi và thông tin cần thiết.
-7. Không đưa toàn bộ JSON, log, lockfile hoặc đầu ra build vào ngữ cảnh.
-8. Ưu tiên kiểm tra tự động bằng assertion thay cho phân tích hàng loạt ảnh chụp màn hình.
-9. Chỉ chụp và kiểm tra trực quan những màn hình và trạng thái bị ảnh hưởng.
-10. Không chạy hồi quy toàn dự án cho thay đổi nhỏ.
-11. Không yêu cầu kiểm thử cả 10 loại sản phẩm nếu thay đổi chỉ ảnh hưởng một module.
-12. Với chức năng dùng chung, kiểm tra tất cả module bị ảnh hưởng bằng kiểm thử tự động phù hợp.
-13. Không tạo báo cáo, tài liệu hoặc kế hoạch triển khai dài dòng khi không cần thiết.
-14. Báo cáo ngắn gọn, tập trung vào thay đổi, kết quả kiểm thử và trở ngại.
-15. Không tự mở rộng phạm vi ngoài nhiệm vụ.
-16. Không sử dụng nhiều agent song song cho công việc đơn giản.
+1. Chỉ đọc mã nguồn, tài liệu, dependency và log liên quan trực tiếp đến nhiệm vụ.
+2. Không quét hoặc audit lại toàn dự án cho nhiệm vụ nhỏ. Không dùng nhiều Agent song song cho việc đơn giản.
+3. Không đọc lại tệp, log hoặc tài liệu chưa thay đổi. Với log nối tiếp, chỉ lấy phần mới.
+4. Ưu tiên tìm theo từ khóa, symbol, hàm hoặc component và đọc đúng đoạn cần thiết.
+5. Giới hạn đầu ra terminal ở lỗi và kết quả quan trọng. Không đưa toàn bộ JSON, log, lockfile hoặc đầu ra build vào ngữ cảnh.
+6. Gom các lệnh kiểm tra độc lập khi phù hợp.
+7. Dùng script tự động tổng hợp kết quả kiểm thử và giám sát, tránh để Agent liên tục đọc log hoặc kiểm tra thủ công.
+8. Chạy hồi quy trong phạm vi ảnh hưởng. Mở rộng khi thay đổi hạ tầng dùng chung hoặc có nguy cơ hồi quy. Kiểm thử tự động tất cả module bị ảnh hưởng bởi chức năng chung. Không kiểm thử cả 10 loại sản phẩm khi chỉ một module bị ảnh hưởng.
+9. Dùng assertion tự động để hạn chế ảnh chụp trùng lặp và artifact không cần thiết. Kiểm tra trực quan các màn hình và trạng thái bị ảnh hưởng theo quy định UI/UX.
+10. Tái sử dụng kết quả kiểm thử còn hiệu lực. Chỉ đánh giá lại hạng mục đã đạt khi có thay đổi ảnh hưởng đến bằng chứng đó.
+11. Không tự mở rộng nhiệm vụ, refactor hoặc tối ưu ngoài phạm vi được giao.
+12. Không lặp lại phương án đã thất bại khi chưa có thông tin mới.
+13. Ưu tiên thực hiện xuyên suốt, tránh cập nhật trung gian dư thừa. Gom yêu cầu Owner hỗ trợ theo mục **AUTONOMOUS EXECUTION**.
+14. Báo cáo cuối ngắn gọn, tập trung vào kết quả, lỗi và trở ngại. Tránh tạo tài liệu hoặc kế hoạch dài dòng không cần thiết.
+15. Khi ngữ cảnh dài, lưu checkpoint ngắn trong mục task hoặc báo cáo hiện có, ghi tiến độ, quyết định và việc còn lại để tiếp tục mà không phải audit lại.
 
 ### Phân loại phạm vi thực thi
 
@@ -154,7 +153,7 @@ Giữ một nguồn canonical qua Shared API. Kiểm tra backup và restore, bui
 | MEDIUM | Thêm chức năng hoặc chỉnh nghiệp vụ trong một module | Module đó và các dependency trực tiếp. |
 | LARGE | Nền tảng dùng chung, API contract, cơ sở dữ liệu, xác thực hoặc kiến trúc | Toàn bộ phạm vi ảnh hưởng thực tế. |
 
-Giữ nguyên quy định **MANDATORY END-TO-END VERIFICATION & DEFINITION OF DONE**. Mức độ kiểm thử phải tương ứng với phạm vi thay đổi. Không được tiết kiệm token bằng cách bỏ qua validation, bỏ qua kiểm tra bảo mật hoặc giả mạo kết quả kiểm thử.
+Giữ nguyên tiêu chuẩn **MANDATORY END-TO-END VERIFICATION & DEFINITION OF DONE**. Tiết kiệm token không được làm giảm chất lượng hoặc bỏ qua validation, E2E, bảo mật, backup, rollback hay xác minh thực tế theo phạm vi thay đổi. Không giả mạo kết quả kiểm thử.
 
 ## Quản trị tài liệu
 
