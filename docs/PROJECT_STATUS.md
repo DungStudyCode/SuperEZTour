@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+**QUOTATION-AGE-RATE** · No separate child rates → adult pricing without age. Chrome isolated Booking 2+1, VND 16,500,000. Service confirmation not exercised.
+
 **QUOTATION-UX-V2.1-PRICE** · Hiện giá tham khảo theo phiên bản tour, tiền tệ và đơn vị ngay khi chọn. Chrome cô lập 390/768/1440, VND/KRW, thiếu tuổi, đủ tuổi, không trẻ em và giữ giá thỏa thuận khi đổi tiền. Không thay đổi API hoặc deploy.
 
 **QUOTATION-UX-V2.1 · 30/12/2026** · Chrome và PostgreSQL cô lập. Tour riêng thiếu tuổi 1.800.000 VND, đủ tuổi Catalog 11.100.000 VND → thỏa thuận 2.400.000 VND, không trẻ em 640.000 KRW. Chín nhóm còn lại cùng báo giá thỏa thuận 19.800.000 VND, đối chiếu đủ từng dòng trong Booking. My Trip Spa + HDV 3.700.000 VND. Chặn xác nhận phòng thiếu thông tin (422). Typecheck Admin/API và 31 test đạt. Chưa xác minh từng biến thể giá Catalog ngoài tour riêng. Một phần mã giá đã vào d2165c9 từ phiên khác. Không migration hoặc deploy.

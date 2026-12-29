@@ -8,7 +8,7 @@ import {
 import type {TourPricing} from '../admin/tour-pricing.ts';
 
 type Params={slug:string};
-type Selection={adults:number; childAges?:number[]; departureDate?:string|null;
+type Selection={adults:number; children?:number; childAges?:number[]; departureDate?:string|null;
   packageId?:string|null; surchargeIds?:string[]};
 
 const id={type:'string',pattern:'^[A-Za-z0-9_-]{1,64}$'};
@@ -18,6 +18,7 @@ type Query = {currency?:TourPricing['currency']};
 const querystring={type:'object',additionalProperties:false,properties:{currency:{type:'string',enum:['KRW','VND']}}};
 const body={type:'object',additionalProperties:false,required:['adults'],properties:{
   adults:{type:'integer',minimum:0,maximum:1000},
+  children:{type:'integer',minimum:0,maximum:1000},
   childAges:{type:'array',maxItems:1000,items:{type:'integer',minimum:0,maximum:17}},
   departureDate:{type:['string','null'],pattern:'^\\d{4}-\\d{2}-\\d{2}$'},
   packageId:{...id,type:['string','null']},
@@ -66,7 +67,10 @@ function invalid(path:string,code:string):never{
 
 export function estimateTourPricing(pricing:TourPricing, selection:Selection, allowLargeGroup=false){
   const {adults,childAges=[],departureDate=null,packageId=null,surchargeIds=[]}=selection;
-  const partySize=adults+childAges.length;
+  const children=selection.children??childAges.length;
+  const separateRates=!!pricing.childRules?.length;
+  if(children<childAges.length||separateRates&&children!==childAges.length)invalid('childAges','CHILD_AGE_NOT_CONFIGURED');
+  const partySize=adults+children;
   const oversized=partySize>Math.min(pricing.maxGuests??1000,1000);
   if(partySize<Math.max(pricing.minGuests??1,1)||(oversized&&!allowLargeGroup)){
     invalid('partySize','GUEST_RANGE');
@@ -82,7 +86,7 @@ export function estimateTourPricing(pricing:TourPricing, selection:Selection, al
     ))invalid(`surchargeIds.${index}`,'OPTION_UNAVAILABLE_FOR_DATE');
   }
   const counts=new Map<string,number>();
-  for(const [index,age] of childAges.entries()){
+  if(separateRates)for(const [index,age] of childAges.entries()){
     const rule=(pricing.childRules??[]).find(item=>item.ageFrom<=age&&age<=item.ageTo);
     if(!rule){
       if(pricing.mode==='quote-only')continue;
@@ -91,7 +95,7 @@ export function estimateTourPricing(pricing:TourPricing, selection:Selection, al
     counts.set(rule.id,(counts.get(rule.id)??0)+1);
   }
   const pricingForEstimate=oversized ? {...pricing,mode:'quote-only' as const} : pricing;
-  const result=previewPricing(pricingForEstimate,adults,{
+  const result=previewPricing(pricingForEstimate,separateRates?adults:partySize,{
     children:Array.from(counts,([ruleId,count])=>({ruleId,count})),departureDate,packageId,surchargeIds,
   },true);
   if(pricingForEstimate.mode!=='quote-only'&&result.total===null)throw new ApiError(409,'TOUR_PRICE_UNAVAILABLE');

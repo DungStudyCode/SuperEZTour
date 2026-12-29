@@ -51,7 +51,10 @@ export function ServicePrice({onReference,line:l,seed,vi,v,date,dated,patch,adva
  const adults=u.adults??config?.adults??seed?.adults;
  const children=Math.min(99,Math.max(0,Number(u.children??config?.childAges?.length??seed?.children??0)||0));
  const ages=Array.from({length:children},(_,i)=>u.ages!==undefined?u.ages.split(',')[i]??'':String(config?.childAges?.[i]??seed?.ages?.[i]??''));
- const missing=privateTour&&ages.some(x=>!/^\d{1,2}$/.test(x)||Number(x)>17);
+ const [uniformKey,uniform]=useState('');
+ const rateKey=[l.productId,l.revision,currency].join(':');
+ const sameRate=privateTour&&uniformKey===rateKey;
+ const missing=privateTour&&!sameRate&&ages.some(x=>!/^\d{1,2}$/.test(x)||Number(x)>17);
  const defaults:Record<string,unknown>={adults,children,players:config?.players,holes:config?.holes??detail?.golf?.facts.holes,time:config?.preferredTimeWindow,guests:adults!=null?Number(adults)+children:undefined,units:source?.quantity,room:source?.packageName?.[lang],pickup:config?.pickupZoneId,upgrades:config?.upgradeIds?.join(',')};
  const value=(name:string)=>String(u[name]??defaults[name]??'');
  function usage(name:string,x:string){
@@ -75,6 +78,7 @@ export function ServicePrice({onReference,line:l,seed,vi,v,date,dated,patch,adva
   return ()=>ac.abort();
  },[l.productId,l.revision,eligible]);
  useEffect(()=>{
+  uniform('');
   setReference(null);
   onReference?.(null);
   if(!privateTour||!eligible)return;
@@ -83,6 +87,7 @@ export function ServicePrice({onReference,line:l,seed,vi,v,date,dated,patch,adva
   const ac=new AbortController();
   void get('/'+slug+'/pricing?currency='+currency,ac.signal).then(pricing=>{
    if(ac.signal.aborted||pricing.currency!==currency||String(pricing.revision)!==l.revision)return;
+   if(Array.isArray(pricing.childRules)&&!pricing.childRules.length&&pricing.mode!=='quote-only')uniform(rateKey);
    options(pricing.packages.map((x:{id:string;name:Pair})=>({key:x.id,title:x.name})));
    const ref=pricing.reference;
    if(!Number.isSafeInteger(ref?.amount)||ref.amount<=0||!['person','group'].includes(ref.unit))return;
@@ -93,7 +98,7 @@ export function ServicePrice({onReference,line:l,seed,vi,v,date,dated,patch,adva
   return ()=>ac.abort();
  },[privateTour,eligible,l.slug||detail?.slug,l.productId,l.revision,currency,onReference]);
  const active=eligible&&l.mode!=='manual'&&!missing;
- const signature=JSON.stringify([date,currency,l.packageId,u,adults,ages,config?.pickupZoneId]);
+ const signature=JSON.stringify([date,currency,l.packageId,u,adults,ages,sameRate,config?.pickupZoneId]);
  useEffect(()=>{
   if(!active||!detail){
    if(missing&&l.mode==='catalog'&&l[key])patch({[key]:0,mode:'catalog'});
@@ -105,7 +110,8 @@ export function ServicePrice({onReference,line:l,seed,vi,v,date,dated,patch,adva
    const calculate=async()=>{
     if(privateTour){
      if(!date||!adults)return;
-     return get(path+'/pricing/estimate?currency='+currency,ac.signal,{adults:Number(adults),childAges:ages.map(Number),departureDate:date,packageId:l.packageId||null,surchargeIds:source?seed?.surcharges||[]:[]});
+     // Count adult-rate units only for estimation. Keep the actual party in the quote.
+     return get(path+'/pricing/estimate?currency='+currency,ac.signal,{adults:Number(adults)+(sameRate?children:0),childAges:sameRate?[]:ages.map(Number),departureDate:date,packageId:l.packageId||null,surchargeIds:source?seed?.surcharges||[]:[]});
     }
     if(cat==='golf'){
      if(!l.packageId||!value('players')||!date||!value('time')||Number(value('holes'))!==detail.golf?.facts.holes)return;
@@ -164,13 +170,14 @@ export function ServicePrice({onReference,line:l,seed,vi,v,date,dated,patch,adva
  })}</div>:name==='pickup'&&detail?.dailyTour?.pickupZones.length?<label key={name}>{t(...labels[name])}<select value={value(name)} onChange={e=>usage(name,e.target.value)}><option value="">—</option>{detail.dailyTour.pickupZones.map(x=><option key={x.key} value={x.key}>{x.title[lang]}</option>)}</select></label>:
  <label key={name}>{t(...labels[name])}<input type={numeric.has(name)?'number':'text'} min="0" value={value(name)} onChange={e=>{if(!numeric.has(name)||/^\d{0,3}$/.test(e.target.value)&&(name!=='children'||+e.target.value<=99))usage(name,e.target.value)}}/></label>)}
  {detail?.dailyTour?.tiers.map(x=><div key={x.key}>{number(x.title[lang],Number(u['tier-'+x.key]??config?.tierCounts?.[x.key]??0),n=>usage('tier-'+x.key,String(n)))}</div>)}
- {privateTour&&ages.map((a,i)=><label key={i}>{t('Tuổi trẻ em ','아동 나이 ')}{i+1}<input type="number" min="0" max="17" value={a} onChange={e=>usage('ages',ages.map((x,j)=>j===i?e.target.value:x).join(','))}/></label>)}
+ {privateTour&&!sameRate&&ages.map((a,i)=><label key={i}>{t('Tuổi trẻ em ','아동 나이 ')}{i+1}<input type="number" min="0" max="17" value={a} onChange={e=>usage('ages',ages.map((x,j)=>j===i?e.target.value:x).join(','))}/></label>)}
  </div>
  {paid&&<>
  <div className="qc-flex">
  {eligible&&<button disabled={missing||!manual||pending} aria-pressed={!manual} onClick={()=>{fail(false);patch({mode:'catalog',[saved]:l.mode==='manual'?l[key]*l.qty:l[saved],[key]:0,qty:1})}}>{t('Giá Catalog','카탈로그 가격')}</button>}
  <button aria-pressed={manual} onClick={()=>manualPrice(l.mode==='manual'?l[key]*l.qty:l[saved]||l[key]*l.qty)}>{t('Giá thỏa thuận','협의 가격')}</button>
  </div>
+ {sameRate&&children>0&&<small>{t('Trẻ em tính cùng giá người lớn.','아동에게도 성인 요금이 적용됩니다.')}</small>}
  {missing&&<small>{t('Chưa đủ tuổi từng bé. Có thể nhập giá thỏa thuận.','아동 나이가 없어 협의 가격을 입력할 수 있습니다.')}</small>}
  {reference?.currency===currency&&<div className="qc-price-ref"><span>{t('Giá niêm yết','상품 기준가')}</span><strong>{tourPriceText(reference,vi)}</strong></div>}
  {pending&&<small>{t('Đang tính giá…','계산 중…')}</small>}

@@ -1,3 +1,4 @@
+import { estimateTourPricing } from '../../src/modules/catalog/tour-pricing-routes.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { marketPricing, previewPricing, projectPricing, type TourPricing } from '../../src/modules/admin/tour-pricing.ts';
@@ -202,4 +203,16 @@ test('tier, group, child, per-person fee, package and seasonal discount use sele
   const group:TourPricing={...legacy,mode:'group',groupAmount:2000000,groupPrices:{VND:2000000,KRW:110000}};
   assert.equal(previewPricing(marketPricing(group,'KRW',policy),5).total,110000);
   assert.equal(previewPricing(marketPricing(group,'VND',policy),5).total,2000000);
+});
+
+test('children pay the adult rate only when there is no age policy', () => {
+  const fixed: TourPricing = {mode:'fixed', currency:'KRW', minGuests:1, maxGuests:5, fixed:10000, tiers:[]};
+  assert.equal(estimateTourPricing(fixed,{adults:2,children:1}).total,30000);
+  assert.equal(estimateTourPricing(fixed,{adults:2,childAges:[6]}).total,30000);
+  assert.equal(estimateTourPricing(fixed,{adults:2}).total,20000);
+  assert.throws(()=>estimateTourPricing(fixed,{adults:5,children:1}));
+  fixed.childRules=[{id:'kid',labelVi:'QA',labelKo:'QA',ageFrom:0,ageTo:9,pricingType:'fixed',value:3000}];
+  assert.equal(estimateTourPricing(fixed,{adults:2,childAges:[6]}).total,23000);
+  assert.throws(()=>estimateTourPricing(fixed,{adults:2,childAges:[10]}));
+  assert.throws(()=>estimateTourPricing(fixed,{adults:2,children:1}));
 });

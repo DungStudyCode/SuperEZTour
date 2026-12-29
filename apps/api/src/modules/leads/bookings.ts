@@ -168,7 +168,13 @@ async function verifyQuotedCapacity(pool:Pool|undefined,q:Quote,b:Booking,itemId
  if(category==='private-tours'&&!daily){
   const children=Number(use.children??b.party.children);
   const ages=use.ages?.split(',')??[];
-  if(!Number.isInteger(children)||children<0||group<=children||ages.length!==children||ages.some(x=>!/^\d{1,2}$/.test(x)||Number(x)>17))reject();
+  if(!Number.isInteger(children)||children<0||group<=children)reject();
+  if(children>0){
+   const {rows:[pricing]}=await pool.query("SELECT configuration FROM superez_catalog.public_private_tour_pricing WHERE slug=$1 AND revision=$2",[product.slug,product.revision]);
+   const config=pricing?.configuration;
+   const sameRate=config&&config.mode!=='quote-only'&&!(config.childRules??[]).length;
+   if(!sameRate&&(ages.length!==children||ages.some(x=>!/^\d{1,2}$/.test(x)||Number(x)>17)))reject();
+  }
  }
  if(category==='golf'){
   const course=readCourse(product.content);
