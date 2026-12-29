@@ -547,8 +547,12 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
                   <input
                     required
                     type="checkbox"
-                    checked={!!d.acceptedPolicy}
-                    onChange={(e) => set('acceptedPolicy', e.target.checked ? policy?.policyVersion : null)}
+                    checked={policy ? !!policy.policyVersion && d.acceptedPolicy === policy.policyVersion : !!d.draftConsent}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      set('draftConsent', !policy && checked);
+                      set('acceptedPolicy', checked && policy ? policy.policyVersion : null);
+                    }}
                   />
                   {tr(
                     '상담을 위한 개인정보 수집 및 이용에 동의합니다.',
