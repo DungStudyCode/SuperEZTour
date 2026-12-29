@@ -1,3 +1,4 @@
+import { bookingAvailable } from './bookingAvailability';
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {FileText,Printer,Send,X,Trash2,Search} from 'lucide-react';
@@ -28,7 +29,7 @@ export function QuoteCard({content,open,ko,book}:{book:(v:number)=>void;content:
  const {version,state,feedback,totalK,totalV}=JSON.parse(content);
  return <><button className="qt-card" onClick={()=>open(version)}><FileText size={18}/><strong>{ko?'여행 견적서':'Báo giá chuyến đi'} · V{version}</strong>
  <span>{labels[state]?.[ko?0:1]}</span>{totalK!=null&&<span>{money(totalK)} · {money(totalV,true)}</span>} {feedback&&<span>{feedback}</span>}</button>
- {state==='ACCEPTED'&&import.meta.env.MODE==='test'&&<button className="qt-card" onClick={()=>book(version)}>{ko?'예약 계속하기':'Tiếp tục đặt dịch vụ'}</button>}</>
+ {state==='ACCEPTED'&&bookingAvailable&&<button className="qt-card" onClick={()=>book(version)}>{ko?'예약 계속하기':'Tiếp tục đặt dịch vụ'}</button>}</>
 }
 export function Quotation({request,admin,ko,seed,close,initial,host,stamp,direct}:{direct?:boolean;stamp?:string;host?:Element|null;request:Request;admin:boolean;ko:boolean;seed?:Seed;close:()=>void;initial:number}){
  const [booking,book]=useState(!!direct);

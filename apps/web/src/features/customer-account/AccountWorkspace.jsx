@@ -1,4 +1,5 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { bookingAvailable } from '../../../../../packages/ui/bookingAvailability';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useParams } from 'react-router-dom';
 import { BookingList } from '../../../../../packages/ui/Booking';
 import { customerChat } from '../../../../../packages/ui/Chat';
@@ -14,7 +15,7 @@ import './accountWorkspace.css';
 const tabs = [
   ['profile', CircleUserRound, '개인 정보', 'Thông tin cá nhân'],
   ['requests', ClipboardList, '상담 요청', 'Yêu cầu tư vấn'],
-  ...(import.meta.env.MODE==='test'?[['bookings',CalendarCheck,'예약 내역','Đặt dịch vụ']]:[]),
+  ...(bookingAvailable?[['bookings',CalendarCheck,'예약 내역','Đặt dịch vụ']]:[]),
   ['messages', MessageCircle, '상담 메시지', 'Tin nhắn tư vấn'],
   ['security', Shield, '계정 보안', 'Bảo mật tài khoản'],
 ];

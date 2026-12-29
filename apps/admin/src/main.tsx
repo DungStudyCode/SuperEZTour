@@ -1,3 +1,4 @@
+import { bookingAvailable } from '../../../packages/ui/bookingAvailability';
 import {CurrencyPage,PriceManagement} from './features/products/MarketPricing';
 import {LocaleProvider} from './app/locale';
 import ReactDOM from 'react-dom/client';
@@ -42,7 +43,7 @@ function AdminOnly({children}:{children:ReactNode}){const {state}=useSession();r
 ReactDOM.createRoot(document.getElementById('root')!).render(<QueryClientProvider client={cache}><LocaleProvider><SessionProvider><BrowserRouter basename="/admin"><Suspense fallback={<StateView kind="loading"/>}><Routes>
  <Route element={<Guard/>}><Route element={<Shell/>}><Route index element={<Navigate to="/dashboard" replace/>}/>
  <Route path="login"/><Route path="change-password"/><Route path="dashboard" element={<DashboardPage/>}/>
- {import.meta.env.MODE==='test'&&<Route path="bookings" element={<BookingsPage/>}/>}
+ {bookingAvailable&&<Route path="bookings" element={<BookingsPage/>}/>}
  <Route path="leads" element={<LeadsPage/>}/><Route path="leads/:leadId" element={<LeadsPage/>}/>
  <Route path="customers/:customerId?" element={<AdminOnly><Customers/></AdminOnly>}/>
  <Route path="notifications" element={<NotificationCenter/>}/>
