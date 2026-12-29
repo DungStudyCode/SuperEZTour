@@ -1,5 +1,7 @@
 # Active Tasks
 
+WEB_AGENT · QUOTE-BAR · Chrome VI/KO · 1440/768/390/375 px · compact Customer quote toolbar.
+
 WEB_AGENT · QUOTATION-AGE-RATE · PARTIALLY_VERIFIED · Admin tour pricing, API and Booking. Isolated Chrome through Booking, no deploy.
 
 WEB_AGENT · QUOTATION-UX-V2.1-PRICE · Gợi ý giá tour theo Catalog và tiền tệ. Chrome cô lập VI/KO → Booking, chưa deploy.

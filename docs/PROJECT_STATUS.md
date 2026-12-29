@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+**QUOTE-BAR** · Customer and preview toolbar, 44px desktop and 46px mobile. Chrome isolated, no deploy.
+
 **QUOTATION-AGE-RATE** · No separate child rates → adult pricing without age. Chrome isolated Booking 2+1, VND 16,500,000. Service confirmation not exercised.
 
 **QUOTATION-UX-V2.1-PRICE** · Hiện giá tham khảo theo phiên bản tour, tiền tệ và đơn vị ngay khi chọn. Chrome cô lập 390/768/1440, VND/KRW, thiếu tuổi, đủ tuổi, không trẻ em và giữ giá thỏa thuận khi đổi tiền. Không thay đổi API hoặc deploy.

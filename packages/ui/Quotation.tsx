@@ -136,7 +136,7 @@ export function Quotation({chat,request,admin,ko,seed,close,initial,host,stamp,d
 </>;
  const display={quote:snap!,vi,v,previous,number:selected||args.version,status:version?labels[expired&&['SENT','VIEWED','CHANGE_REQUESTED'].includes(version.state)?'EXPIRED':version.state]?.[vi?1:0]||version.state:t('미리보기','Xem trước')};
  return createPortal(<dialog className={editable?"qt qt-wide":viewing?"qt cq":"qt"} onKeyDown={e=>e.stopPropagation()} ref={dialog} onCancel={e=>{if(e.target===e.currentTarget){e.preventDefault();dismiss()}}}>
- <header><strong>{viewing?<span className="cq-brand">Super <em>EZ</em> Tour</span>:<FileText size={19}/>}  {booking?t('예약 관리','Đặt dịch vụ'):editing&&!preview?t('견적 작성','Soạn báo giá'):t('여행 견적서','Báo giá của bạn')} · V{selected||args.version}</strong>
+ <header><strong>{!viewing&&<FileText size={19}/>}  {booking?t('예약 관리','Đặt dịch vụ'):editing&&!preview?t('견적 작성','Soạn báo giá'):t('여행 견적서','Báo giá của bạn')} · V{selected||args.version}</strong>
  <button onClick={()=>language(!vi)}>{vi?'VI':'KO'} ⇄</button>
  <button hidden={booking} disabled={!!chosen&&(!editing||preview)} onClick={()=>currency(!v)}>{v?'VND':'KRW'} {chosen&&(!editing||preview)?'':'⇄'}</button>
  {viewing&&<button onClick={()=>window.print()} aria-label="PDF"><Printer size={18}/></button>}
