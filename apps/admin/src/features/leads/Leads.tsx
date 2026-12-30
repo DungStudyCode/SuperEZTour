@@ -173,8 +173,8 @@ export function BookingsPage(){
   notify(t('Đã xử lý','처리')+' '+(targets.size-failed)+' / '+targets.size+(failed?' · '+t('Kiểm tra lại phân công','배정을 다시 확인하세요'):''));
  }
  function download(data:BookingRow[]){
-  const headings=ko?['예약 번호','상담 번호','견적','고객','목적지','날짜','인원','서비스','통화','합계','입금','잔액','상태','담당자','수정일']:['Mã đơn','Lead','Phiên bản','Khách','Điểm đến','Ngày đi','Số khách','Dịch vụ','Tiền tệ','Tổng','Đã thu','Còn lại','Trạng thái','Nhân viên','Cập nhật'];
-  const values=data.map(x=>[x.code,x.lead,'V'+x.version,x.name,x.destination,x.date,x.guests,x.count,x.currency,x.total,x.paid,x.balance,label(x.status),x.agent,x.updated]);
+  const headings=ko?['예약 번호','상담 번호','고객','목적지','날짜','인원','서비스','통화','합계','입금','잔액','상태','담당자','수정일']:['Mã đơn','Lead','Khách','Điểm đến','Ngày đi','Số khách','Dịch vụ','Tiền tệ','Tổng','Đã thu','Còn lại','Trạng thái','Nhân viên','Cập nhật'];
+  const values=data.map(x=>[x.code,x.lead,x.name,x.destination,x.date,x.guests,x.count,x.currency,x.total,x.paid,x.balance,label(x.status),x.agent,x.updated]);
   const content=[headings,...values].map(row=>row.map(value=>{
    const text=String(value).replace(/[\r\n\t]/g,' ');
    return '"'+(/^\s*[=+@-]/.test(text)?"'":'')+text.replaceAll('"','""')+'"';
@@ -222,7 +222,7 @@ export function BookingsPage(){
  {(ko?['예약 번호','고객','지역','출발일','서비스','상태','총액','잔액','담당자']:['Mã Booking','Khách hàng','Điểm đến','Khởi hành','Dịch vụ','Trạng thái','Tổng tiền','Còn lại','Phụ trách']).map((h,i)=><th key={h}>{h}</th>)}</tr></thead>
  <tbody>{visible.map(x=><tr key={x.code}>
  {manager&&<td><input aria-label={x.code} type="checkbox" checked={chosen.has(x.code)} onChange={e=>check([x],e.target.checked)}/></td>}
- <td><button className="link-button" onClick={()=>change({lead:x.ref,booking:String(x.version)})}>{x.code}</button><small>V{x.version} · {dateTime(x.updated)}</small></td>
+ <td><button className="link-button" onClick={()=>change({lead:x.ref,booking:String(x.version)})}>{x.code}</button><small>{dateTime(x.updated)}</small></td>
  <td>{x.name}<small>{x.guests} {t('khách','명')}</small></td><td>{x.destination}<small>{x.categories[0]}</small></td><td>{x.date||'—'}</td>
  <td>{x.ready}/{x.count}<progress max={x.count} value={x.ready}/></td><td><strong>{label(x.status)}</strong><small>{x.reported?titles[2]:x.overdue?t('Quá hạn','연체'):''}</small></td>
  <td>{money(x.total,x)}<small>{t('Đã thu','입금')} {money(x.paid,x)}</small></td><td>{money(x.balance,x)}</td>

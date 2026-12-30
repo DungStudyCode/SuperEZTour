@@ -224,7 +224,7 @@ export function useDraftStatus(props:Props){
  return <>{status}{conflict&&<>
    <button type="button" onClick={()=>setViewConflict(!viewConflict)}>{t('Xem bản xung đột','충돌한 변경 보기')}</button>
    {viewConflict&&<Modal title={t('Bản xung đột','충돌한 변경')} close={()=>setViewConflict(false)}
-     description={t('Phiên bản đã thay đổi. Sao chép nội dung cần giữ trước khi bỏ bản tạm.','버전이 변경되었습니다. 임시본을 삭제하기 전에 필요한 내용을 복사하세요.')}>
+     description={t('Dữ liệu đã thay đổi. Sao chép nội dung cần giữ trước khi bỏ bản tạm.','데이터가 변경되었습니다. 임시본을 삭제하기 전에 필요한 내용을 복사하세요.')}>
      <textarea rows={14} style={{width:'100%'}} readOnly aria-label={t('Thay đổi chưa lưu','저장하지 않은 변경')} value={conflict.raw}/>
      <button type="button" onClick={()=>{
        if(!confirm(t('Bỏ bản tạm cũ?','이전 임시본을 삭제할까요?')))return;

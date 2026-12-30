@@ -66,7 +66,7 @@ const replies=[
  ['예약 가능 여부를 확인해 드릴게요.','Mình sẽ kiểm tra tình trạng còn chỗ.'],
  ['여행 날짜를 알려 주세요.','Bạn cho mình xin ngày đi nhé.']
 ];
-export function Chat({onTrip,embedded,seed,cover,call,destination,customerName,active:visible=true,admin=false,ko=false,replyKo=ko,reference,back}:{reference:string;back?:()=>void}&Props){
+export function Chat({desk,onTrip,embedded,seed,cover,call,destination,customerName,active:visible=true,admin=false,ko=false,replyKo=ko,reference,back}:{desk?:boolean;reference:string;back?:()=>void}&Props){
  const t=labels(ko);
  const [direct,directBooking]=useState(!!new URLSearchParams(location.search).get('booking'));
  const [quote,openQuote]=useState<number>();
@@ -205,19 +205,20 @@ export function Chat({onTrip,embedded,seed,cover,call,destination,customerName,a
  const [trip,setTrip]=useState<{proposal?:Ledger['versions'][number];booking?:Detail['booking']}>({});
  const event=messages.filter(m=>m.kind==='quotation'||m.kind==='booking').at(-1)?.id;
  useEffect(()=>{
-  if(admin||!visible||!identity.current)return;
+  if((admin&&(!desk||!event))||!visible||!identity.current)return;
   let active=true;
   async function load(){
    const ledger=(await call({ref:reference,action:'quotes'})).quotations;
    const proposal=ledger?.versions[0];
-   const booking=proposal?.state==='ACCEPTED'&&ledger?.bookingEnabled?
+   const booking=!admin&&proposal?.state==='ACCEPTED'&&ledger?.bookingEnabled?
     (await call({ref:reference,action:'booking',version:proposal.version})).detail?.booking:undefined;
    if(active)setTrip({proposal,booking});
   }
   void load().catch(()=>{if(active)setTrip({})});
   return()=>{active=false};
- },[admin,visible,reference,event,call,data.destination]);
+ },[admin,desk,visible,reference,event,call,data.destination]);
  const proposal=trip.proposal,booking=trip.booking;
+ const hero=desk&&(proposal?.snapshot.lines.find(line=>line.image)?.image||seed?.items.find(item=>item.cover?.url)?.cover?.url);
  const locked=busy||!!retry.current||!identity.current;
  useEffect(()=>{
   if(admin)return;
@@ -233,6 +234,12 @@ export function Chat({onTrip,embedded,seed,cover,call,destination,customerName,a
  {admin&&!embedded&&<button onClick={()=>openQuote(0)}>{t('견적 작성','Tạo báo giá')}</button>}
  {quote!==undefined&&<Quotation chat={lang=>admin&&!embedded?<Chat embedded admin reference={reference} call={call} ko={lang} replyKo={replyKo} customerName={customerName}/>:null} stamp={messages.filter(x=>x.kind==='quotation'&&x.admin!==admin).at(-1)?.id} host={admin?feed.current?.closest('[role="dialog"]'):null} seed={seed} direct={direct} initial={quote} request={request} admin={admin} ko={ko} close={()=>{directBooking(false);openQuote(undefined)}}/>}
  <button className="kakao"  disabled={locked} onClick={()=>{choose(admin?'contact':'kakao');attach(undefined);edit('')}}>KakaoTalk</button></header>
+ {desk&&seed&&<div className="td-banner">
+  {hero&&<img key={hero} src={hero} alt="" onError={e=>{e.currentTarget.hidden=true}}/>}
+  <div><strong>{proposal?.snapshot.title||(ko?seed.titleKo:seed.title)||seed.title}</strong>
+  <span>{[seed.departure,seed.days&&seed.days+t('일',' ngày'),((seed.adults||0)+(seed.children||0))+t('명',' khách')].filter(Boolean).join(' · ')}</span></div>
+  {proposal&&<button onClick={()=>visit(proposal.version)}>{t('일정 보기','Xem lịch trình')}</button>}
+ </div>}
  {!admin&&<div className="sez-ref">{data.destination&&<strong>{destination?.(data.destination)} · </strong>}{reference}</div>}
  <div ref={feed} className="sez-feed" role="log" onScroll={e=>{
   const box=e.currentTarget;
@@ -274,7 +281,7 @@ export function Chat({onTrip,embedded,seed,cover,call,destination,customerName,a
  {!proposal&&<p>{t('상담 후 이곳에서 일정을 확인하세요.','Lịch trình và báo giá sẽ xuất hiện tại đây khi tư vấn viên gửi phương án.')}</p>}
  {proposal&&<>
  <ol>{proposal.snapshot.lines.map((x,i)=><li key={i}><small>{x.date} {x.end}</small><br/>{ko?x.ko:x.vi}<p>{ko?x.optionKo:x.option}</p></li>)}</ol>
- <button onClick={()=>{visit(proposal.version)}}>{t('견적서','Báo giá')} · V{proposal.version} / PDF</button>
+ <button onClick={()=>{visit(proposal.version)}}>{t('견적서','Báo giá')} / PDF</button>
  {booking&&<>
  <h4>{booking.code}</h4><strong>{bookingLabel(booking.status,ko)}</strong>
  <p>{t('잔액','Còn lại')} · {(booking.total-booking.paid).toLocaleString(ko?'ko-KR':'vi-VN')} {booking.currency}</p>

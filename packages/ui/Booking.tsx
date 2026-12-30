@@ -85,13 +85,13 @@ export function BookingPanel({payment,pay,standalone,call,admin,ko,quote,version
  const actions=(command:string,disabled=false)=><button data-command={command} className="qt-primary" disabled={busy||disabled}>{label(command)}</button>;
  if(standalone&&!admin&&b&&data)return <CustomerBooking transfer={data.transfer} payment={payment} pay={pay} key={b.code} {...{b,quote,ko,version,back,chat,busy,error,late,open:!!open,live:!!live,submit,label}} history={data.history}/>;
  return <main className="bk" data-version={version}>
- <div className="bk-tools"><button onClick={back}>{t('견적서','Báo giá')} · V{version}</button>
+ <div className="bk-tools"><button onClick={back}>{t('견적서','Báo giá')}</button>
   {b&&!quote.currency&&<button type="button" aria-pressed={alternate} onClick={()=>showOther(!alternate)}>{unit} ⇄ {other}</button>}
  <button onClick={chat}><MessageCircle size={16}/> Chat</button>
  {b?.voucher&&!admin&&['VOUCHER','COMPLETED'].includes(b.status)&&<button onClick={()=>window.print()}><Printer size={16}/> PDF</button>}</div>
  {error&&<p role="alert">{t('정보와 기한, 처리 상태를 확인하고 다시 시도해 주세요.','Kiểm tra dữ liệu, thời hạn và trạng thái trước khi thử lại.')}</p>}
  {!data&&!error&&<p role="status">…</p>}
- <div className="qt-hero" style={quote.lines[0]?.image?{backgroundImage:'linear-gradient(90deg,#072741ed,#07274188),url("'+quote.lines[0].image+'")',backgroundSize:'cover'}:undefined}><small>SUPER EZ TOUR · {b?.code||'V'+version}</small>
+ <div className="qt-hero" style={quote.lines[0]?.image?{backgroundImage:'linear-gradient(90deg,#072741ed,#07274188),url("'+quote.lines[0].image+'")',backgroundSize:'cover'}:undefined}><small>SUPER EZ TOUR · {b?.code||quote.title}</small>
  <h2>{quote.title}</h2>{b?label(b.status):t('예약자 정보','Thông tin đặt dịch vụ')} {b?.voucher&&when(b.voucher)}</div>
  <ol>{[t('정보','Hồ sơ'),t('확인','Kiểm tra'),t('입금','Đặt cọc'),t('예약','Chốt đơn'),t('확정','Phiếu')].map((s,i)=><li key={s} aria-current={step===i?'step':undefined} className={i<=step?'bk-on':''}>{i<step?<CheckCircle2 size={15}/>:i+1} {s}</li>)}</ol>
  {data&&!b&&!admin&&<form onSubmit={submit('CREATE')}>
@@ -186,7 +186,7 @@ export function BookingList({call,ko,open,manage,dashboard}:{dashboard?:(rows:Bo
  <select {...control('order')}><option value="">{t('최근순','Mới cập nhật')}</option><option value="date">{t('출발일','Ngày đi')}</option><option value="debt">{t('통화별 잔액','Công nợ theo tiền tệ')}</option></select>
  <button onClick={()=>{update({});go(0)}}>{t('초기화','Xóa bộ lọc')}</button></div>
  <div className="scroll-table"><table><thead><tr>{(ko?['예약','고객','여행','서비스','합계','입금','잔액','상태','담당자','수정일']:['Mã đơn','Khách','Chuyến đi','Dịch vụ','Tổng','Đã thu','Còn lại','Trạng thái','Phụ trách','Cập nhật']).map(x=><th key={x}>{x}</th>)}</tr></thead>
- <tbody>{rows.slice(page*15,page*15+15).map(x=><tr key={x.code}><td><button className="link-button" onClick={()=>open(x)}>{x.code}</button><small>V{x.version}</small></td><td>{x.name} · {x.guests}</td><td>{x.destination} {x.date}</td><td>{x.count}</td>{[x.total,x.paid,x.balance].map((n,i)=><td key={i}>{money(n,x.currency)}</td>)}<td>{(['ISSUE','CANCEL_REQUESTED'].includes(x.status)||x.overdue||x.reported)&&'⚠ '}{bookingLabel(x.status,ko)}</td><td>{manage?<button className="link-button" onClick={()=>manage(x)}>{x.agent||t('담당자 배정','Phân công')} · CRM</button>:x.agent}</td><td>{when(x.updated)}</td></tr>)}</tbody></table></div>
+ <tbody>{rows.slice(page*15,page*15+15).map(x=><tr key={x.code}><td><button className="link-button" onClick={()=>open(x)}>{x.code}</button></td><td>{x.name} · {x.guests}</td><td>{x.destination} {x.date}</td><td>{x.count}</td>{[x.total,x.paid,x.balance].map((n,i)=><td key={i}>{money(n,x.currency)}</td>)}<td>{(['ISSUE','CANCEL_REQUESTED'].includes(x.status)||x.overdue||x.reported)&&'⚠ '}{bookingLabel(x.status,ko)}</td><td>{manage?<button className="link-button" onClick={()=>manage(x)}>{x.agent||t('담당자 배정','Phân công')} · CRM</button>:x.agent}</td><td>{when(x.updated)}</td></tr>)}</tbody></table></div>
  {!rows.length&&<p>{manage?t('예약 내역이 없습니다','Chưa có đơn'):t('여행이 없습니다','Chưa có chuyến đi')}</p>}
  <button disabled={!page} onClick={()=>go(page-1)}>‹</button> {page+1} <button disabled={(page+1)*15>=rows.length} onClick={()=>go(page+1)}>›</button></div>
 }

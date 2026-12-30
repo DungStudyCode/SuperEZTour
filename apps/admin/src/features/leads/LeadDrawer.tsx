@@ -106,7 +106,7 @@ function ConsultationCustomer({id,lead}:{id:string;lead:Detail}){
  </section>;
 }
 
-export function LeadDrawer({id,close,inline=false}:{id:string;close:()=>void;inline?:boolean}){
+export function LeadDrawer({id,close,inline=false,desk}:{desk?:{booked:boolean;list:import('react').ReactNode;summary:import('react').ReactNode};id:string;close:()=>void;inline?:boolean}){
  const {t,locale}=useLocale();
  const {api,state}=useSession(),cache=useQueryClient();
  const navigate=useNavigate();
@@ -123,7 +123,7 @@ export function LeadDrawer({id,close,inline=false}:{id:string;close:()=>void;inl
   cache.removeQueries({predicate:({queryKey})=>
    (queryKey[0]==='notes'||queryKey[0]==='activity')&&queryKey[2]===path});
  },[cache,detail.isError,path]);
- const refresh=async()=>{await Promise.all([cache.invalidateQueries({queryKey:['lead']}),cache.invalidateQueries({queryKey:['leads']}),cache.invalidateQueries({queryKey:['dashboard']}),cache.invalidateQueries({queryKey:['activity']})]);};
+ const refresh=async()=>{await Promise.all([cache.invalidateQueries({queryKey:['lead']}),cache.invalidateQueries({queryKey:['leads']}),cache.invalidateQueries({queryKey:['trip-desk']}),cache.invalidateQueries({queryKey:['dashboard']}),cache.invalidateQueries({queryKey:['activity']})]);};
  const choice=(value:Flow,label:string)=> <button type="button" onClick={()=>setFlow(value)}>{label}</button>;
  const next=(status:Status)=>statuses[statuses.indexOf(status)+1];
  const discard=()=>!draft||window.confirm('Bỏ ghi chú chưa lưu?');
@@ -135,9 +135,10 @@ export function LeadDrawer({id,close,inline=false}:{id:string;close:()=>void;inl
  },[draft]);
  const contents=<>
  {detail.isPending?<StateView kind="loading"/>:detail.isError?<div className="stack"><ErrorMessage error={detail.error}/><button onClick={()=>void detail.refetch()}>Tải lại</button></div>:lead&&<div className="stack">
- <div><Badge status={lead.status}/>{state.kind==='ready' && state.identity.role==='ADMIN' && 'customerId' in lead && typeof lead.customerId==='string' && lead.customerId && <Link to={'/customers/'+encodeURIComponent(lead.customerId)}>{t("Hồ sơ khách hàng","고객 프로필")}</Link>}</div>
- <div className={style.actions}>{lead.permissions.assign&&choice('assignment',t('Phân công','담당자 배정'))}{lead.permissions.changeStatus&&next(lead.status)&&next(lead.status)!=='CLOSED'&&choice('status',t('Chuyển trạng thái','상태 변경'))}{lead.permissions.changeStatus&&choice('close',t('Đóng lead','상담 종료'))}{lead.permissions.reopen&&choice('reopen',t('Mở lại lead','상담 재개'))}</div>
- <div className={style.conversation}><aside className={style.threads}><h3>{t("Hội thoại","상담 채팅")}</h3><Inbox compact admin destination={id=>getDestinationLabel(id,locale==='ko'?'ko':'vi')||id} ko={locale==="ko"} call={chatCall} open={next=>{if(next!==id&&discard())navigate("/leads/"+next)}}/></aside><Chat key={id} admin seed={{destinationName:id=>({vi:getDestinationLabel(id,'vi')||'',ko:getDestinationLabel(id,'ko')||''}),adults:lead.adults,children:lead.children,ages:tour?.childAges,packageId:tour?.package?.id,surcharges:tour?.surcharges.map(s=>s.id),customer:lead.nameMasked??id,destination:lead.destination,budget:lead.preferences.budget,request:[...lead.preferences.interests||[],...lead.preferences.services||[],...lead.preferences.attractionIds,...lead.preferences.culinaryIds].join(', '),tour:!!tour&&!lead.myTrip,departure:lead.departureDate,days:lead.durationDays,
+ {!desk&&<><div><Badge status={lead.status}/>{state.kind==='ready' && state.identity.role==='ADMIN' && 'customerId' in lead && typeof lead.customerId==='string' && lead.customerId && <Link to={'/customers/'+encodeURIComponent(lead.customerId)}>{t("Hồ sơ khách hàng","고객 프로필")}</Link>}</div>
+<div className={style.actions}>{lead.permissions.assign&&choice('assignment',t('Phân công','담당자 배정'))}{lead.permissions.changeStatus&&next(lead.status)&&next(lead.status)!=='CLOSED'&&choice('status',desk&&lead.status==='NEW'?t('Tiếp nhận yêu cầu','상담 접수'):t('Chuyển trạng thái','상태 변경'))}{lead.permissions.changeStatus&&choice('close',t('Đóng lead','상담 종료'))}{lead.permissions.reopen&&choice('reopen',t('Mở lại lead','상담 재개'))}</div>
+</>}
+ <div className={style.conversation+(desk?' td-conversation':'')}>{desk?desk.list:<aside className={style.threads}><h3>{t("Hội thoại","상담 채팅")}</h3><Inbox compact admin destination={id=>getDestinationLabel(id,locale==='ko'?'ko':'vi')||id} ko={locale==="ko"} call={chatCall} open={next=>{if(next!==id&&discard())navigate("/leads/"+next)}}/></aside>}<Chat desk={!!desk} key={id} admin seed={{destinationName:id=>({vi:getDestinationLabel(id,'vi')||'',ko:getDestinationLabel(id,'ko')||''}),adults:lead.adults,children:lead.children,ages:tour?.childAges,packageId:tour?.package?.id,surcharges:tour?.surcharges.map(s=>s.id),customer:lead.nameMasked??id,destination:lead.destination,budget:lead.preferences.budget,request:[...lead.preferences.interests||[],...lead.preferences.services||[],...lead.preferences.attractionIds,...lead.preferences.culinaryIds].join(', '),tour:!!tour&&!lead.myTrip,departure:lead.departureDate,days:lead.durationDays,
    titleKo:[getDestinationLabel(lead.destination,'ko'),lead.departureDate,lead.adults+' + '+lead.children].filter(Boolean).join(' · '),
    title:[getDestinationLabel(lead.destination,'vi'),lead.departureDate,lead.adults+' + '+lead.children].filter(Boolean).join(' · '),
    items:lead.myTrip?.items.length?lead.myTrip.items.map(item=>{
@@ -161,7 +162,14 @@ export function LeadDrawer({id,close,inline=false}:{id:string;close:()=>void;inl
      name:{ko:lead.accommodation.nameKo||lead.accommodation.productId,vi:lead.accommodation.nameVi||lead.accommodation.productId},
      configuration:lead.accommodation,packageName:{ko:lead.accommodation.roomId||'',vi:lead.accommodation.roomNameVi||''}
    }]:[]
- }} customerName={lead.nameMasked??undefined} reference={id} call={chatCall} ko={locale==='ko'} replyKo={lead.locale==='ko'}/><div>
+ }} customerName={lead.nameMasked??undefined} reference={id} call={chatCall} ko={locale==='ko'} replyKo={lead.locale==='ko'}/><div>{desk?.summary}
+ {desk&&<div className="td-steps">
+ {!desk.booked&&lead.permissions.changeStatus&&next(lead.status)&&next(lead.status)!=='CLOSED'&&choice('status',lead.status==='NEW'?t('Tiếp nhận yêu cầu','상담 접수'):t('Chuyển trạng thái','상태 변경'))}
+ {lead.permissions.assign&&choice('assignment',t('Phân công tư vấn','상담사 배정'))}
+ {lead.permissions.changeStatus&&choice('close',t('Đóng tư vấn','상담 종료'))}
+ {lead.permissions.reopen&&choice('reopen',t('Mở lại tư vấn','상담 재개'))}
+ {state.kind==='ready'&&state.identity.role==='ADMIN'&&'customerId' in lead&&typeof lead.customerId==='string'&&lead.customerId&&<Link to={'/customers/'+encodeURIComponent(lead.customerId)}>{t('Hồ sơ khách hàng','고객 프로필')}</Link>}
+ </div>}
  <div className={style.tabs} aria-label="Nội dung lead">{(['summary','notes','activity'] as const).map((value,i)=><button key={value} aria-pressed={tab===value} onClick={()=>{if(value!==tab&&discard()){setDraft(false);setFlow(undefined);setTab(value);}}}>{[t('Tổng quan','요약'),t('Ghi chú','메모'),t('Hoạt động','활동')][i]}</button>)}</div>
  {tab==='summary'&&<><div className={style.summary}>{state.kind==='ready' && state.identity.role==='ADMIN' && 'customerId' in lead && typeof lead.customerId==='string' && lead.customerId && <ConsultationCustomer id={lead.customerId} lead={lead}/>}<section><h3>{t('Khách hàng','고객')}</h3><dl><dt>{t('Họ tên','이름')}</dt><dd>{lead.nameMasked??'—'}</dd><dt>{t('Liên hệ','연락처')} · {lead.contactMethod==='whatsapp'?'WhatsApp':lead.contactMethod==='kakao'?'KakaoTalk':lead.contactMethod}</dt><dd>{lead.contactMasked??'—'}</dd><dt>{t('Ngôn ngữ','언어')}</dt><dd>{lead.locale==='ko'?t('Tiếng Hàn','한국어'):t('Tiếng Việt','베트남어')}</dd>{lead.specialRequests&&<><dt>{t('Yêu cầu đặc biệt','특별 요청')}</dt><dd>{lead.specialRequests}</dd></>}<dt>{t('Đồng ý lưu dữ liệu','정보 저장 동의')}</dt><dd>{lead.consent?dateTime(lead.consent.acceptedAt):'—'}</dd></dl></section>
  <section><h3>{t('Chuyến đi','여행 정보')}</h3><dl><dt>{t('Điểm đến','여행지')}</dt><dd>{destinations[lead.destination]??lead.destination}</dd><dt>{t('Ngày đi','출발일')}</dt><dd>{lead.departureDate??t('Chưa chốt','미정')}</dd><dt>{t('Số ngày','기간')}</dt><dd>{lead.durationDays??t('Chưa chốt','미정')}</dd><dt>{t('Khách','인원')}</dt><dd>{lead.adults} {t('người lớn','성인')} · {lead.children} {t('trẻ em','아동')}</dd> {lead.preferences.desiredTier&&<><dt>{t('Hạng mong muốn','희망 등급')}</dt><dd>{lead.preferences.desiredTier==='ADVICE'?'Cần tư vấn thêm':<ProductTierBadge tier={lead.preferences.desiredTier} locale={lead.locale}/>}</dd></>}<dt>{t('Sở thích','관심사')}</dt><dd>{[...lead.preferences.attractionIds,...lead.preferences.culinaryIds].join(', ')||'—'}</dd><dt>{t('Phân công','담당자')}</dt><dd>{lead.assigneeId?t('Đã phân công','배정 완료'):t('Chưa phân công','배정 대기 중')}</dd></dl></section></div>
@@ -180,7 +188,7 @@ export function LeadDrawer({id,close,inline=false}:{id:string;close:()=>void;inl
      {lead.accommodation.roomNameVi&&<p>{lead.accommodation.roomNameVi}</p>}
    </>}
    <ProductTierBadge tier={lead.accommodation.productTier}/>
-   <p>{lead.accommodation.categoryId&&lead.accommodation.categoryId+' · '}{lead.accommodation.productId} · {t('Phiên bản','버전')} {lead.accommodation.revision}</p>
+   <p>{lead.accommodation.categoryId&&lead.accommodation.categoryId+' · '}{lead.accommodation.productId}</p>
    {lead.accommodation.roomId&&<p>{t('Hạng phòng','객실 유형')} · {lead.accommodation.roomId}</p>}
  </section>}
  {lead.myTrip&&<section><h3>Yêu cầu chuyến đi tại thời điểm gửi</h3>
@@ -189,7 +197,7 @@ export function LeadDrawer({id,close,inline=false}:{id:string;close:()=>void;inl
    <h4>{destinations[id]??id}{id===lead.myTrip?.primaryDestinationId?' · Điểm đến chính':''}</h4>
    <ul>{lead.myTrip?.items.filter(item=>item.destinationId===id).map(item=><li key={item.itemId}>
      <strong><ProductTierBadge tier={'productTier' in item?item.productTier:item.actualTier} locale={lead.locale}/>{item.productCode&&item.productCode+" · "}{item.name.vi} · {item.name.ko}</strong>
-     {item.productId&&<p>{item.categoryId&&item.categoryId+' · '}{item.productId} · {t('Phiên bản','버전')} {item.productRevision}</p>}
+     {item.productId&&<p>{item.categoryId&&item.categoryId+' · '}{item.productId}</p>}
      {(item.configuration.packageId || item.configuration.stayId)&&<p>
        {t('Gói dịch vụ','패키지')} · {item.configuration.packageId ?? item.configuration.stayId}
        {[item.packageName?.vi,item.packageName?.ko,item.golf?.title.ko,item.honeymoon?.stay.ko].filter(Boolean).map(value=>' · '+value).join('')}
@@ -212,7 +220,7 @@ export function LeadDrawer({id,close,inline=false}:{id:string;close:()=>void;inl
  </section>}
  {tour&&<div className={style.summary}><section><h3>Tour riêng tại thời điểm gửi</h3><dl>
  <dt>Tour</dt><dd><ProductTierBadge tier={'productTier' in tour?tour.productTier:tour.actualTier} locale={lead.locale}/>{tour.productCode&&tour.productCode+" · "}{tour.name.vi} · {tour.name.ko}</dd>
- <dt>{t('Phiên bản','버전')}</dt><dd>{[tour.categoryId,tour.destinationId,tour.productId,tour.revision].filter(v=>v!=null).join(' · ')}</dd>
+ <dt>{t('Sản phẩm','상품')}</dt><dd>{[tour.categoryId,tour.destinationId,tour.productId].filter(v=>v!=null).join(' · ')}</dd>
  {tour.unitAmount!=null&&<><dt>{t('Đơn giá','단가')}</dt><dd>{tour.unitAmount.toLocaleString()} {tour.currency} / {tour.pricingUnit}</dd></>}
  <dt>Ngày khởi hành</dt><dd>{tour.departureDate??t('Chưa chốt','미정')}</dd>
  <dt>Đoàn khách</dt><dd>{tour.adults} người lớn · {tour.childAges.length} trẻ em{tour.childAges.length>0&&` (tuổi ${tour.childAges.join(', ')})`}</dd>
@@ -230,7 +238,7 @@ export function LeadDrawer({id,close,inline=false}:{id:string;close:()=>void;inl
  </div>}
  </>;
  if(inline)return <section className={style.workspace}>
- <header><button onClick={()=>{if(discard())close()}}>← {t('Danh sách','목록')}</button><strong>{t('CRM tư vấn','상담 관리')}</strong><small>{lead?.reference}</small></header>
+ {!desk&&<header><button onClick={()=>{if(discard())close()}}>← {t('Danh sách','목록')}</button><strong>{t('CRM tư vấn','상담 관리')}</strong><small>{lead?.reference}</small></header>}
  {contents}</section>;
  return <Modal drawer title={(!detail.isError&&lead?.reference)||'Chi tiết lead'} description={t('Yêu cầu tư vấn và hội thoại','상담 신청 및 메시지')} closeLabel={t('Đóng','닫기')} close={()=>{if(discard())close();}}>{contents}</Modal>;
 }

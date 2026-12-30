@@ -11,7 +11,7 @@ import {prepareMedia} from '../catalog/media-storage.ts';
 import {transaction} from '../../database/pool.ts';
 import {ApiError} from '../../shared/errors.ts';
 import {customerIdForLead,customerOrigin,requireBrowserOrigin} from '../customer/security.ts';
-import {lockedLead,scopedCte,actorParams} from '../admin-leads/store.ts';
+import {lockedLead,scopedCte,actorParams,summary,summaryColumns,maskedJoin} from '../admin-leads/store.ts';
 import {requireLeadPrincipal} from '../admin-leads/policy.ts';
 import type {LeadRoute} from '../admin-leads/routes.ts';
 
@@ -188,8 +188,15 @@ export function registerStaffChat(app:FastifyInstance,route:LeadRoute,pool:Pool,
   const b=r.body as Input;
   return transaction(pool,async db=>{
    if(b.action==='bookings'&&enabled){
-    const leads=await db.query(`${scopedCte} SELECT id,public_reference AS ref,destination_id AS destination,assignee_id,record_version FROM scoped`,actorParams(p));
-    return bookings(db,leads.rows,true);
+    const leads=await db.query(`${scopedCte} SELECT ${summaryColumns},l.departure_date,l.updated_at,
+      q.content AS quote,m.sent AS recent FROM scoped l ${maskedJoin}
+      LEFT JOIN LATERAL (SELECT content FROM superez_leads.chat_messages WHERE lead_id=l.id AND kind='quotation' ORDER BY id DESC LIMIT 1) q ON true
+      LEFT JOIN LATERAL (SELECT sent FROM superez_leads.chat_messages WHERE lead_id=l.id ORDER BY id DESC LIMIT 1) m ON true
+      ORDER BY greatest(l.updated_at,m.sent) DESC,l.id`,actorParams(p));
+    const trips=leads.rows.map(row=>({...summary(row),date:row.departure_date,updated:row.recent||row.updated_at,
+      quote:row.quote?JSON.parse(row.quote).state:undefined}));
+    const data=await bookings(db,leads.rows.map(l=>({...l,ref:l.public_reference,destination:l.destination_id})),true,true,p.role==='ADMIN');
+    return {...data,trips};
    }
    if(b.action==='list'){
     const items=await db.query(`${scopedCte}

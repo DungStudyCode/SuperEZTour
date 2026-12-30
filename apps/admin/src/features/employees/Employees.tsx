@@ -61,7 +61,7 @@ export function Employees(){
  {(['profile','change-role',x.status==='ACTIVE'?'disable':'reactivate','reset-password','revoke-sessions'] as Action[]).map(a=><option value={a} key={a}>{labels[a]}</option>)}</select></td></tr>)}</tbody></table></div>}
  <Pager previous={previous.length?()=>{setAfter(previous.at(-1)!);setPrevious(previous.slice(0,-1));}:undefined} next={list.data?.nextCursor?()=>{setPrevious([...previous,after]);setAfter(list.data!.nextCursor!);}:undefined}/>
  </Panel>
- {editing&&(editing.action==='create'||detail.data&&!detail.isFetching?<EmployeeAction key={editing.action+editing.id} action={editing.action} employee={detail.data} close={()=>setEditing(undefined)} save={saved}/>:<Modal title={labels[editing.action]} description="Đang kiểm tra phiên bản nhân viên." close={()=>setEditing(undefined)}>{detail.isError?<ErrorMessage error={detail.error}/>:<StateView kind="loading"/>}</Modal>)}
+ {editing&&(editing.action==='create'||detail.data&&!detail.isFetching?<EmployeeAction key={editing.action+editing.id} action={editing.action} employee={detail.data} close={()=>setEditing(undefined)} save={saved}/>:<Modal title={labels[editing.action]} description="Đang kiểm tra thông tin nhân viên." close={()=>setEditing(undefined)}>{detail.isError?<ErrorMessage error={detail.error}/>:<StateView kind="loading"/>}</Modal>)}
  {secret&&<Temporary value={secret} close={()=>setSecret(undefined)}/>}
  </>;
 }

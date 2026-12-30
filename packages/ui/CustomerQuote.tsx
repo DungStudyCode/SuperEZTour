@@ -16,7 +16,7 @@ function Gallery({images,index,close,title}:{images:string[];index:number;close:
  </dialog>
 }
 
-export function CustomerQuote({bookingView,quote:q,previous,vi,v,number,status,actions,history,printing}:Props){
+export function CustomerQuote({bookingView,quote:q,previous,vi,v,status,actions,history,printing}:Props){
  const [day,pick]=useState(0),[photo,show]=useState<number>(),[bad,skip]=useState<string[]>([]);
  const lang=vi?'vi':'ko',t=(a:string,b:string)=>vi?a:b;
  const p=q.plan,base=p?.tour?q.lines[0]:undefined;
@@ -71,14 +71,14 @@ export function CustomerQuote({bookingView,quote:q,previous,vi,v,number,status,a
  {list(t('Chính sách','이용 약관'),vi?q.termsVi:q.termsKo)}
  </div>
  {!printing&&<div className="cq-box cq-history">{history}
- {previous&&<details><summary>{t('So với phiên bản trước','이전 견적 비교')} {!previous.currency||previous.currency===q.currency?'· Δ '+money(total(q)-total(previous)):''}</summary>
- <strong>V{number-1} · {previous.title} · {previous.currency&&previous.currency!==q.currency?((previous.currency==="VND"?previous.totalV:previous.totalK)?.toLocaleString()+" "+previous.currency):money(total(previous))}</strong>
+ {previous&&<details><summary>{t('So với báo giá trước','이전 견적 비교')} {!previous.currency||previous.currency===q.currency?'· Δ '+money(total(q)-total(previous)):''}</summary>
+ <strong>{previous.title} · {previous.currency&&previous.currency!==q.currency?((previous.currency==="VND"?previous.totalV:previous.totalK)?.toLocaleString()+" "+previous.currency):money(total(previous))}</strong>
  {previous.lines.map((l,i)=><p key={i}>{l[lang]} · {details(l)} {formatDate(l.date)} {l.from} {l.to} × {l.qty} {!previous.plan?.bundle&&(!previous.currency||previous.currency===q.currency)&&price(l)}</p>)}
  <p>{vi?previous.termsVi:previous.termsKo}</p></details>}</div>}
  {bookingView?.details}
  </div>
  {bookingView?bookingView.summary:<aside className="cq-box cq-summary">
- <div className="cq-row"><span>{t('Báo giá','견적서')} · V{number}</span><b><CheckCircle2 size={13}/>{status}</b></div>
+ <div className="cq-row"><span>{t('Báo giá','견적서')}</span><b><CheckCircle2 size={13}/>{status}</b></div>
  <h3>{p?.bundle?t('Giá trọn gói','패키지 금액'):t('Tổng báo giá','총 견적 금액')}</h3>
  <strong className="cq-amount">{money(total(q))}</strong>
  {!p?.bundle&&<div className="cq-breakdown">{q.lines.filter(l=>!l.billing||l.billing==='extra').map((l,i)=><div key={i}>

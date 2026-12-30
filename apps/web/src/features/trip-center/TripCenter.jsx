@@ -96,7 +96,7 @@ export default function TripCenter({booking=false}){
       return <Link key={link} to={link} className="tc-card">
         <div className="tc-photo"><Icon size={34}/>{quote?.image&&<img src={quote.image} alt="" loading="lazy" onError={e=>e.target.hidden=true}/>}</div>
         <div className="tc-info">
-          <div><strong>{label(state(item))}</strong> {item.code} · V{item.version}</div>
+          <div><strong>{label(state(item))}</strong> {item.code}</div>
           <h2>{name||item.title||title}</h2>
           <div><CalendarDays size={15}/>{date(item.date,ko)} {guests!=null&&<><Users size={15}/>{guests}{t(' khách','명')}</>}</div>
           {!booking&&<small>{t('Hiệu lực đến','유효 기한')} {date(item.expires,ko)}</small>}

@@ -7,7 +7,7 @@ export const number=(value:number)=>new Intl.NumberFormat('vi-VN').format(value)
 export const destinations:Record<string,string>={'ha-noi':'Hà Nội','da-nang':'Đà Nẵng'};
 export const disclosureReasons={INITIAL_CONTACT:'Liên hệ lần đầu',FOLLOW_UP:'Liên hệ tiếp theo',CONTACT_VERIFICATION:'Xác minh liên hệ',CONSULTATION_PREPARATION:'Chuẩn bị tư vấn',OTHER:'Lý do khác'};
 export const closureReasons={CUSTOMER_CANCELLED:'Khách hủy',NO_RESPONSE:'Không phản hồi',NOT_INTERESTED:'Không còn quan tâm',DUPLICATE:'Trùng yêu cầu',INVALID_REQUEST:'Yêu cầu không hợp lệ',SPAM:'Tin rác',OTHER:'Lý do khác'};
-const statusMessages:Record<number,string>={401:'Phiên đăng nhập đã hết hạn.',403:'Bạn không có quyền thực hiện thao tác này.',404:'Không tìm thấy dữ liệu hoặc bạn không có quyền truy cập.',409:'Thao tác xung đột với trạng thái hiện tại.',412:'Dữ liệu vừa thay đổi. Hãy tải lại và kiểm tra trước khi lưu.',422:'Thông tin chưa đúng định dạng. Hãy kiểm tra lại các trường.',428:'Cần tải lại phiên bản hiện tại trước khi lưu.',429:'Bạn đã đạt giới hạn thao tác. Hãy chờ rồi thử lại.',503:'Dịch vụ tạm thời không khả dụng.'};
+const statusMessages:Record<number,string>={401:'Phiên đăng nhập đã hết hạn.',403:'Bạn không có quyền thực hiện thao tác này.',404:'Không tìm thấy dữ liệu hoặc bạn không có quyền truy cập.',409:'Thao tác xung đột với trạng thái hiện tại.',412:'Dữ liệu vừa thay đổi. Hãy tải lại và kiểm tra trước khi lưu.',422:'Thông tin chưa đúng định dạng. Hãy kiểm tra lại các trường.',428:'Cần tải lại dữ liệu hiện tại trước khi lưu.',429:'Bạn đã đạt giới hạn thao tác. Hãy chờ rồi thử lại.',503:'Dịch vụ tạm thời không khả dụng.'};
 const publishFieldLabels:Record<string,string>={
   name:'Tên hiển thị VI & KO',
   summary:'Mô tả ngắn VI & KO',
@@ -32,7 +32,7 @@ export function errorText(error:unknown){
       ? `Chưa đủ điều kiện công khai. Cần kiểm tra: ${names.join(', ')}.`
       : 'Sản phẩm chưa đủ điều kiện xuất bản. Hãy kiểm tra lại danh sách điều kiện.';
   }
-  if(error.code==='CATALOG_REVISION_CONFLICT')return 'Dữ liệu sản phẩm vừa thay đổi ở phiên bản mới hơn. Hãy tải lại trang trước khi thao tác.';
+  if(error.code==='CATALOG_REVISION_CONFLICT')return 'Dữ liệu sản phẩm vừa thay đổi. Hãy tải lại trang trước khi thao tác.';
   if(error.code==='INVALID_PUBLICATION_TRANSITION')return 'Trạng thái công khai hoặc trạng thái bán hiện tại không cho phép chuyển đổi này.';
   if(error.code==='DUPLICATE_PRODUCT_SLUG')return 'Slug sản phẩm đã tồn tại. Vui lòng chọn slug khác.';
   if(error.code==='DUPLICATE_PRODUCT_CODE')return 'Mã sản phẩm đã được sử dụng cho sản phẩm khác.';

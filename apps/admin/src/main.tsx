@@ -19,6 +19,7 @@ import '@superez/contracts/styles/typography.css';
 import './app/styles.css';
 const DashboardPage=lazy(()=>import('./features/dashboard/Dashboard').then(m=>({default:m.DashboardPage})));
 const Customers=lazy(()=>import('./features/customers/Customers').then(module=>({default:module.ConnectedCustomers})));
+const TripDesk=lazy(()=>import('./features/leads/TripDesk'));
 const BookingsPage=lazy(()=>import('./features/leads/Leads').then(m=>({default:m.BookingsPage})));
 const LeadsPage=lazy(()=>import('./features/leads/Leads').then(m=>({default:m.LeadsPage})));
 const Employees=lazy(()=>import('./features/employees/Employees').then(m=>({default:m.Employees})));
@@ -44,6 +45,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(<QueryClientProvide
  <Route element={<Guard/>}><Route element={<Shell/>}><Route index element={<Navigate to="/dashboard" replace/>}/>
  <Route path="login"/><Route path="change-password"/><Route path="dashboard" element={<DashboardPage/>}/>
  {bookingAvailable&&<Route path="bookings" element={<BookingsPage/>}/>}
+ <Route path="trips/:leadId?" element={<TripDesk/>}/><Route path="payments" element={<TripDesk payments/>}/>
  <Route path="leads" element={<LeadsPage/>}/><Route path="leads/:leadId" element={<LeadsPage/>}/>
  <Route path="customers/:customerId?" element={<AdminOnly><Customers/></AdminOnly>}/>
  <Route path="notifications" element={<NotificationCenter/>}/>

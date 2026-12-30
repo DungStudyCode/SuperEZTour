@@ -700,8 +700,8 @@ export function evaluateProductCompleteness(input: {
       labelVi: 'Dịch vụ đi kèm',
       labelKo: '부가 서비스',
       status: addonsStatus,
-      detailVi: 'Chưa hỗ trợ trong phiên bản hiện tại',
-      detailKo: '현재 버전에서 개발 중입니다',
+      detailVi: 'Chưa hỗ trợ ở thời điểm này',
+      detailKo: '현재 개발 중입니다',
     },
     {
       id: 'services',

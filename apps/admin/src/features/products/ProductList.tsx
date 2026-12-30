@@ -293,7 +293,7 @@ function ProductGrid({account,category}:{account:string;category:string}){
  {actions.filter(k=>eligible(row,k)).map(k=><button key={k} onClick={()=>confirm(k,[row])}>{k==='publish'?(row.grid.price.quote?t('Công khai & nhận tư vấn','공개 및 상담 접수'):t('Công khai & mở bán','공개 및 판매 시작')):labels[k]}</button>)}
  <DeleteProduct id={row.id} close={close}/></>}</>}
  {dialog==='confirm'&&<>
- <p>{t('Xác nhận thao tác trên','선택한 상품')} {targets.length} {t('sản phẩm. Chỉ các bản ghi đúng trạng thái và phiên bản mới được cập nhật.','개를 처리합니다. 상태와 버전이 유효한 상품만 변경됩니다.')}</p>
+ <p>{t('Xác nhận thao tác trên','선택한 상품')} {targets.length} {t('sản phẩm. Chỉ các bản ghi có trạng thái hợp lệ và chưa thay đổi mới được cập nhật.','개를 처리합니다. 상태가 유효하고 변경되지 않은 상품만 변경됩니다.')}</p>
  {action==='tier'&&<><TierPicker value={bulkTier} onChange={setBulkTier}/><p>{t('Chỉ cập nhật hạng sản phẩm. Giữ nguyên hạng từng gói.','상품 등급만 변경하며 패키지 등급은 유지됩니다.')}</p></>}
  {action==='publish'&&<p>{t('Sản phẩm đủ điều kiện sẽ mở bán hoặc nhận tư vấn theo cấu hình.','조건을 충족하면 설정에 따라 판매 또는 상담을 시작합니다.')}</p>}
  {action==='channels'&&<><p>{t('Thay thế các vị trí đang bật bằng lựa chọn dưới đây.','기존 노출 위치를 다음 선택으로 교체합니다.')}</p>
@@ -304,7 +304,7 @@ function ProductGrid({account,category}:{account:string;category:string}){
  {dialog==='report'&&report.map(item=>{
  const target=targets.find(x=>x.id===item.id)!;
  const ok=item.status==='OK';
- const reason=item.status==='CATALOG_REVISION_CONFLICT'?t('Đã có thay đổi, tải lại','버전 충돌'):item.status==='INVALID_PUBLICATION_TRANSITION'?t('Trạng thái không phù hợp','상태 불일치'):item.status;
+ const reason=item.status==='CATALOG_REVISION_CONFLICT'?t('Đã có thay đổi, tải lại','데이터 충돌'):item.status==='INVALID_PUBLICATION_TRANSITION'?t('Trạng thái không phù hợp','상태 불일치'):item.status;
  return <p key={item.id}>{target.productCode} · {ok?t('Thành công','완료'):t('Thất bại','실패')+' · '+reason+(item.field?' · '+(labels[item.field]||item.field):'')}
  {ok&&action==='publish'&&<ProductIdentity record={{...target,publication:'published'}} detail/>}</p>})}
  </div></Modal>}

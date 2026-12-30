@@ -85,7 +85,7 @@ function Inspector({asset,close,changed}:{asset:MediaAsset;close:()=>void;change
    {expanded&&<Modal title={asset.filename} description={asset.mime??''} close={()=>expand(false)}><div className="ml-full">{preview}</div></Modal>}
    <p>{asset.width} × {asset.height} · {formatBytes(asset.bytes)} · {asset.mime}</p>
    <code title={asset.id}>{asset.id}</code>
-   {asset.revision==null&&<p>{t('Phiên bản thư viện hiện tại chỉ hỗ trợ xem trước tệp này.','현재 라이브러리에서는 이 파일을 미리 볼 수 있습니다.')}</p>}
+   {asset.revision==null&&<p>{t('Thư viện hiện tại chỉ hỗ trợ xem trước tệp này.','현재 라이브러리에서는 이 파일을 미리 볼 수 있습니다.')}</p>}
    <ErrorMessage error={info.error||error}/>
    {data&&<>
    <h4>{t('Đang sử dụng','사용 중')} ({data.usage.length})</h4>

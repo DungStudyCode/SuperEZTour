@@ -240,7 +240,7 @@ export async function booking(db:PoolClient,id:string,input:Input,staff?:string,
  return {detail};
 }
 
-export async function bookings(db:PoolClient,leads:{id:string;ref:string;destination:string;assignee_id?:string;record_version?:number}[],admin:boolean,includeDeposit=false){
+export async function bookings(db:PoolClient,leads:{id:string;ref:string;destination:string;assignee_id?:string;record_version?:number}[],admin:boolean,includeDeposit=false,finance=false){
  const ids=leads.map(x=>x.id);
  await db.query("SELECT set_config('superez.booking_scope',$1,true)",[ids.join(',')]);
  const {rows}=await db.query(`WITH latest AS (
@@ -254,6 +254,8 @@ export async function bookings(db:PoolClient,leads:{id:string;ref:string;destina
   const b:Booking=r.snapshot;
   const balance=['CANCELLED','REQUOTE','EXPIRED'].includes(b.status)?0:b.total-b.paid;
   result.push({...(admin?{assignee:l.assignee_id,tag:etag(l.record_version!)}:{}),
+    ...(admin?{departed:b.departed,guideAssigned:!!b.guide||b.guideSkipped}:{}),
+    ...(admin&&finance?{transactions:b.payments,completedAt:b.status==='COMPLETED'?r.at:undefined}:{}),
     ...(includeDeposit?{deposit:b.deposit}:{}),ready:b.items.filter(i=>i.state==='BOOKED'||i.state==='AVAILABLE'||i.state==='HELD'&&Date.parse(i.hold)>Date.now()).length,balance,reported:!!b.report,overdue:expired(b,Date.now()),code:b.code,status:b.status,total:b.total,paid:b.paid,version:b.version,currency:b.currency,ref:admin?l.id:l.ref,lead:l.ref,
     destination:l.destination,agent:r.agent||'',updated:r.at,name:b.party.name,guests:b.party.adults+b.party.children,due:b.due,
     count:b.items.length,title:b.title,categories:b.items.map(x=>x.category),

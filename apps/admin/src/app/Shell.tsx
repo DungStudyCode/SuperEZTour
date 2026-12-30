@@ -40,12 +40,12 @@ export function Shell(){
         <nav aria-label="Chính">
           {navigation.map(group=>{
             const links=group.links.filter(link=>!link.admin||isAdmin);
-            return links.length>0&&<section key={group.title} className={styles.group} aria-label={group.title}>
-              <p>{group.title}</p>
+            return links.length>0&&<section key={group.title} className={styles.group} aria-label={group.title==='Tài chính'?t(group.title,'재무'):group.title}>
+              <p>{group.title==='Tài chính'?t(group.title,'재무'):group.title}</p>
               {links.map(link=>{
                 const Icon=link.icon;
                 return link.children?<div className={styles.productMenu} key={link.path}>
-                  <button type="button" title={link.label} aria-expanded={expanded} aria-controls="admin-product-menu" className={productRoute?styles.active:undefined}
+                  <button type="button" title={navLabel(link.path,link.label)} aria-expanded={expanded} aria-controls="admin-product-menu" className={productRoute?styles.active:undefined}
                     onClick={()=>{if(compact&&!mobile){setCompact(false);setOpened(true);}else setOpened(!expanded);}}>
                     <Icon size={19}/><span>{navLabel(link.path,link.label)}</span><ChevronDown size={15} className={styles.disclosure}/>
                   </button>
