@@ -1166,6 +1166,21 @@
   .ei-ch05-head { flex-direction: column; align-items: flex-start; gap: 4px; }
 }
 
+/* PQ10-06: Seamless top atmospheric feather entering Chapter 02 (Hàm Ninh) on Mobile */
+@media (max-width: 767px) {
+  .ei-ch02::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 48px;
+    background: linear-gradient(180deg, rgba(16, 47, 56, 0.94) 0%, rgba(16, 47, 56, 0) 100%);
+    pointer-events: none;
+    z-index: 9;
+  }
+}
+
 /* Reduced Motion: calm readable flow with 100% content & interaction */
 .ei-world.is-reduced .ei-track { height: auto; }
 .ei-world.is-reduced .ei-sticky { position: relative; height: auto; min-height: 68svh; }

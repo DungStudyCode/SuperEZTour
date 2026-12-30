@@ -8,7 +8,7 @@
  *   03 dong-dao      — ĐÔNG ĐẢO           / 푸꾸옥 동부      / East Phu Quoc
  *   04 nam-dao       — NAM ĐẢO            / 푸꾸옥 남부      / South Phu Quoc
  *   05 cum-ba-dao    — CỤM 3 ĐẢO          / 푸꾸옥 3섬       / Three Islands
- *   06 hon-thom      — HÒN THƠM           / 혼똠섬           / Hon Thom
+ *   06 hon-thom      — HÒN THƠM           / 혼똔 섬           / Hon Thom
  */
 
 export const SIGNATURE_EYEBROW = 'SUPER EZ TOUR · ISLAND COLLECTION';
@@ -83,7 +83,7 @@ export const ISLAND_SIGNATURE_CONFIG = Object.freeze({
     worldId: 'hon-thom',
     orderCode: '06',
     headlineVi: ['HÒN THƠM'],
-    headlineKo: ['혼똠섬'],
+    headlineKo: ['혼똔 섬'],
     signatureText: 'Hon Thom',
     cameraMode: 'cable-rise',
     objectPosition: '50% 50%',

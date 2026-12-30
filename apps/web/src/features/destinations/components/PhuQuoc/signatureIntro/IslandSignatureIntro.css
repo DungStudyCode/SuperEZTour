@@ -93,6 +93,11 @@
     linear-gradient(180deg, rgba(5, 22, 36, 0.26) 0%, rgba(5, 22, 36, 0.04) 32%, rgba(5, 22, 36, 0.07) 66%, rgba(5, 20, 34, 0.50) 100%);
 }
 
+/* Mobile-only seamless exit veil (100% hidden on Desktop & Tablet >= 768px) */
+.isig-exit-veil {
+  display: none;
+}
+
 /* ---------- Centered Monumental PA3 Composition ---------- */
 .isig-center-stack {
   position: relative;
@@ -406,7 +411,7 @@
   }
 }
 
-/* ---------- Mobile (<= 767px) ---------- */
+/* ---------- Mobile (<= 767px) — WEB-PQ-SIGNATURE-10 Polish ---------- */
 @media (max-width: 767px) {
   .isig-track {
     height: 190svh;
@@ -416,43 +421,191 @@
     min-height: 460px;
   }
 
+  /* PQ10-06: Seamless atmospheric exit veil blending into each world's Chapter 02 */
+  .isig-exit-veil {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    opacity: var(--isig-exit-op, 0);
+    will-change: opacity;
+    background: linear-gradient(
+      180deg,
+      rgba(11, 34, 52, 0.16) 0%,
+      rgba(11, 34, 52, 0.42) 48%,
+      rgba(11, 34, 52, 0.96) 100%
+    );
+  }
+
+  .isig-world-trung-tam-tay .isig-exit-veil {
+    background: linear-gradient(
+      180deg,
+      rgba(24, 17, 15, 0.12) 0%,
+      rgba(24, 17, 15, 0.46) 46%,
+      rgba(24, 17, 15, 0.98) 100%
+    );
+  }
+
+  .isig-world-dong-dao .isig-exit-veil {
+    background: linear-gradient(
+      180deg,
+      rgba(16, 47, 56, 0.14) 0%,
+      rgba(16, 47, 56, 0.50) 48%,
+      rgba(16, 47, 56, 0.98) 100%
+    );
+  }
+
+  .isig-world-hon-thom .isig-exit-veil {
+    background: linear-gradient(
+      180deg,
+      rgba(7, 63, 87, 0.12) 0%,
+      rgba(7, 63, 87, 0.48) 48%,
+      rgba(7, 63, 87, 0.98) 100%
+    );
+  }
+
+  .isig-world-nam-dao .isig-exit-veil,
+  .isig-world-cum-ba-dao .isig-exit-veil {
+    background: linear-gradient(
+      180deg,
+      rgba(8, 30, 46, 0.14) 0%,
+      rgba(8, 30, 46, 0.48) 50%,
+      rgba(8, 30, 46, 0.98) 100%
+    );
+  }
+
   .isig-center-stack,
   .isig-world-bac-dao .isig-center-stack {
     max-width: 100%;
-    padding-inline: 18px;
-    margin-top: -3svh;
+    padding-inline: 16px;
+    margin-top: -3.5svh;
   }
 
+  /* PQ10-02: Softer editorial text shadows (keeps panoramas bright & airy) */
   .isig-eyebrow {
     font-size: 10px;
-    letter-spacing: 0.22em;
-    margin-bottom: 14px;
+    letter-spacing: 0.24em;
+    margin-bottom: 10px;
+    text-shadow: 0 1px 10px rgba(6, 18, 30, 0.46), 0 1px 2px rgba(6, 18, 30, 0.34);
   }
 
   .isig-headline {
     font-size: clamp(44px, 14.5vw, 76px);
-    line-height: 1.08;
+    line-height: 1.06;
     letter-spacing: 0.04em;
     white-space: normal;
+    text-wrap: balance;
+    text-shadow: 0 4px 20px rgba(6, 18, 32, 0.38), 0 1px 6px rgba(6, 18, 32, 0.28);
   }
 
   .isig-stage.is-multiline .isig-headline {
-    font-size: clamp(36px, 10.6vw, 58px);
-    line-height: 1.1;
+    font-size: clamp(34px, 10.2vw, 54px);
+    line-height: 1.08;
   }
 
   :lang(ko) .isig-headline {
     font-size: clamp(40px, 12.2vw, 68px);
   }
 
+  /* PQ10-02: Tighter PA3 lockup — pull signature ~10-14px closer & boost scale ~7% */
   .isig-signature-wrap {
+    width: 88%;
+    min-width: 220px;
+    margin-top: -0.68rem;
+  }
+
+  /* Gently clear Vietnamese under-dot on `CỤM 3 ĐẢO` */
+  .isig-world-cum-ba-dao .isig-signature-wrap {
+    margin-top: -0.22rem;
+    width: 86%;
+  }
+
+  /* Clear Hangul bottom stroke balance on `혼똔 섬` / `푸꾸옥` */
+  :lang(ko) .isig-signature-wrap {
+    margin-top: -0.52rem;
+  }
+
+  .isig-world-hon-thom .isig-signature-wrap {
     width: 82%;
-    min-width: 210px;
-    margin-top: 0.35rem;
+    margin-top: -0.34rem;
+  }
+
+  /* PQ10-03: Central & West Coast balanced 2-line title + wider single-line signature */
+  .isig-world-trung-tam-tay .isig-media > img {
+    object-position: 40% 58% !important;
+  }
+
+  .isig-world-trung-tam-tay .isig-center-stack {
+    padding-inline: 12px;
+    margin-top: -2svh;
+  }
+
+  .isig-world-trung-tam-tay .isig-scrim {
+    background:
+      radial-gradient(ellipse 92% 38% at 50% 48%, rgba(28, 16, 10, 0.44) 0%, rgba(28, 16, 10, 0.16) 58%, rgba(20, 14, 10, 0.02) 100%),
+      linear-gradient(180deg, rgba(16, 18, 24, 0.20) 0%, rgba(16, 18, 24, 0.02) 32%, rgba(16, 18, 24, 0.05) 66%, rgba(14, 18, 24, 0.46) 100%);
+  }
+
+  .isig-world-trung-tam-tay .isig-headline {
+    font-size: clamp(32px, 9.6vw, 48px);
+    line-height: 1.09;
+    letter-spacing: 0.03em;
+  }
+
+  :lang(ko) .isig-world-trung-tam-tay .isig-headline {
+    font-size: clamp(38px, 11.4vw, 56px);
+    line-height: 1.12;
+  }
+
+  .isig-world-trung-tam-tay .isig-signature-wrap {
+    width: 94%;
+    max-width: calc(100vw - 24px);
+    margin-top: -0.34rem;
+  }
+
+  /* PQ10-04: East Island — shift sun glare rightward & add soft localized contrast under text */
+  .isig-world-dong-dao .isig-media > img {
+    object-position: 32% 54% !important;
+  }
+
+  .isig-world-dong-dao .isig-scrim {
+    background:
+      radial-gradient(ellipse 92% 30% at 50% 51%, rgba(12, 24, 34, 0.46) 0%, rgba(16, 26, 32, 0.18) 62%, rgba(20, 14, 10, 0.0) 100%),
+      linear-gradient(180deg, rgba(14, 24, 32, 0.18) 0%, rgba(14, 24, 32, 0.02) 34%, rgba(14, 24, 32, 0.05) 66%, rgba(10, 26, 34, 0.48) 100%);
+  }
+
+  .isig-world-dong-dao .isig-signature-wrap {
+    width: 89%;
+    margin-top: -0.64rem;
+  }
+
+  /* PQ10-04: South Island — lift lockup into lush green hillside above bright sand & red roofs */
+  .isig-world-nam-dao .isig-media > img {
+    object-position: 48% 36% !important;
+  }
+
+  .isig-world-nam-dao .isig-center-stack {
+    margin-top: -16svh;
+  }
+
+  .isig-world-nam-dao .isig-scrim {
+    background:
+      radial-gradient(ellipse 94% 32% at 50% 39%, rgba(5, 22, 34, 0.50) 0%, rgba(5, 22, 34, 0.22) 60%, rgba(5, 22, 34, 0.02) 100%),
+      linear-gradient(180deg, rgba(5, 22, 36, 0.24) 0%, rgba(5, 22, 36, 0.04) 36%, rgba(5, 22, 36, 0.04) 68%, rgba(5, 20, 34, 0.48) 100%);
+  }
+
+  .isig-world-nam-dao .isig-headline {
+    text-shadow: 0 3px 18px rgba(4, 18, 28, 0.52), 0 1px 5px rgba(4, 18, 28, 0.36);
+  }
+
+  .isig-world-nam-dao .isig-signature-wrap {
+    width: 89%;
+    margin-top: -0.58rem;
   }
 
   .isig-stage.is-multiline .isig-signature-wrap {
-    margin-top: 0.45rem;
+    margin-top: -0.34rem;
   }
 
   .isig-progress-bar,
@@ -476,17 +629,35 @@
 /* Narrow phones (320px - 360px) */
 @media (max-width: 359px) {
   .isig-headline {
-    font-size: 40px;
+    font-size: 38px;
   }
 
   .isig-stage.is-multiline .isig-headline {
-    font-size: 32px;
+    font-size: 30px;
   }
 
-  .isig-signature-wrap {
-    width: 88%;
+  .isig-world-trung-tam-tay .isig-headline {
+    font-size: 30px;
+  }
+
+  :lang(ko) .isig-world-trung-tam-tay .isig-headline {
+    font-size: 34px;
+  }
+
+  .isig-signature-wrap,
+  .isig-world-trung-tam-tay .isig-signature-wrap {
+    width: 95%;
     min-width: 180px;
   }
+}
+
+.is-returning .isig-progress-bar,
+.is-exiting .isig-progress-bar,
+.is-returning .isig-nav-arrow,
+.is-exiting .isig-nav-arrow,
+.is-returning .isig-prog-dot,
+.is-exiting .isig-prog-dot {
+  pointer-events: none !important;
 }
 
 /* Reduced Motion — Complete Static PA3 Composition */

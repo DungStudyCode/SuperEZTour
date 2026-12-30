@@ -68,7 +68,7 @@ const WORLD_UI = Object.freeze({
     connectedTitle: '함께 이어가기 좋은 세계',
     jumpHere: '바로 들어가기',
     controls: {
-      'hon-thom': ['안토이 출발', '바다 위 횡단', '혼톰 도착'],
+      'hon-thom': ['안토이 출발', '바다 위 횡단', '혼똔 도착'],
       'hon-mong-tay': ['수평선 접근', '산호 해역', '해변 상륙'],
       'hon-gam-ghi': ['수면 위', '수면 아래 진입', '산호 성역'],
       'bac-dao': ['낮의 숲', '노을 빛', '밤의 축제'],

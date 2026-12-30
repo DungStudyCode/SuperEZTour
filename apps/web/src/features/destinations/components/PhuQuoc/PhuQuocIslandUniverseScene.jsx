@@ -220,6 +220,23 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
     };
   }, []);
 
+  // PQ10-07: Guarantee RETURNING_TO_MAP / ENTERING_WORLD never hang even after rapid clicks or hash sync
+  useEffect(() => {
+    if (state.phase === UNIVERSE_PHASES.RETURNING_TO_MAP) {
+      const tid = window.setTimeout(() => {
+        dispatch({ type: 'FINISH_RETURN_TO_MAP', token: state.transitionToken });
+      }, RETURN_MS + 40);
+      return () => window.clearTimeout(tid);
+    }
+    if (state.phase === UNIVERSE_PHASES.ENTERING_WORLD) {
+      const tid = window.setTimeout(() => {
+        dispatch({ type: 'FINISH_ENTER_WORLD', token: state.transitionToken });
+      }, ENTER_MS + 80);
+      return () => window.clearTimeout(tid);
+    }
+    return undefined;
+  }, [state.phase, state.transitionToken]);
+
   // Lock outer document scroll strictly while a fullscreen world overlay is open
   const worldOpen = isWorldLockedOpen(state.phase);
   useEffect(() => {
@@ -291,6 +308,7 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
         section: resolvedSection,
         landmarkId: options.landmarkId || null,
         instant,
+        token: nextToken,
       });
       if (!instant) {
         transitionTimerRef.current = window.setTimeout(() => {
@@ -315,7 +333,7 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
     const instant = Boolean(reducedMotion);
     const nextToken = transitionTokenRef.current + 1;
     transitionTokenRef.current = nextToken;
-    dispatch({ type: 'RETURN_TO_MAP', instant });
+    dispatch({ type: 'RETURN_TO_MAP', instant, token: nextToken });
 
     const restoreScroll = () => {
       if (typeof window === 'undefined') return;
@@ -489,7 +507,11 @@ const PhuQuocIslandUniverseScene = ({ onOpenConsultModal }) => {
           revealProgress={revealProgress}
           hasInteracted={hasInteracted}
           transitionState={mapTransitionState}
-          transitionWorldId={state.activeWorldId || state.lastVisitedWorldId}
+          transitionWorldId={
+            mapTransitionState === 'returning'
+              ? state.lastVisitedWorldId
+              : state.activeWorldId || state.lastVisitedWorldId
+          }
           onMarkInteracted={handleMarkInteracted}
           onPreviewWorld={handlePreviewWorld}
           onClearPreview={handleClearPreview}

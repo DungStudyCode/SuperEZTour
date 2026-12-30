@@ -73,6 +73,8 @@ const IslandSignatureIntro = ({
       stage.style.setProperty('--isig-nav-op', t.navOp.toFixed(3));
       stage.style.setProperty('--isig-nav-y', `${t.navY.toFixed(1)}px`);
       stage.style.setProperty('--isig-stage-fade', t.stageFade.toFixed(3));
+      const exitVeil = clamp01((t.p - 0.80) / 0.19);
+      stage.style.setProperty('--isig-exit-op', (exitVeil * exitVeil).toFixed(3));
       stage.dataset.pulse = t.isPulseActive ? 'true' : 'false';
 
       // Per-world subtle camera motion driven strictly by p
@@ -191,6 +193,9 @@ const IslandSignatureIntro = ({
 
         {/* Soft Localized Atmospheric Scrim (keeps full panorama bright & clear!) */}
         <div className="isig-scrim" aria-hidden="true" />
+
+        {/* Mobile Seamless Scene Exit Veil (hidden on Desktop/Tablet >= 768px) */}
+        <div className="isig-exit-veil" aria-hidden="true" />
 
         {/* Centered PA3 Monumental Composition */}
         <div className="isig-center-stack">

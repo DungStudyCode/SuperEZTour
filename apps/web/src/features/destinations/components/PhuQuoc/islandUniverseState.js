@@ -125,7 +125,7 @@ export function islandUniverseReducer(state, action) {
         return state;
       }
       // Allow switching cleanly if user clicks another world during return or preview or inside world
-      const nextToken = state.transitionToken + 1;
+      const nextToken = typeof action.token === 'number' ? action.token : state.transitionToken + 1;
       const instant = Boolean(action.instant);
       return {
         ...state,
@@ -161,7 +161,7 @@ export function islandUniverseReducer(state, action) {
       ) {
         return state;
       }
-      const nextToken = state.transitionToken + 1;
+      const nextToken = typeof action.token === 'number' ? action.token : state.transitionToken + 1;
       const instant = Boolean(action.instant);
       const visitedIds = addVisited(state.visitedIds, state.activeWorldId);
       if (instant) {
@@ -181,6 +181,9 @@ export function islandUniverseReducer(state, action) {
         ...state,
         phase: UNIVERSE_PHASES.RETURNING_TO_MAP,
         lastVisitedWorldId: state.activeWorldId,
+        // PQ10-07: Clear previewWorldId immediately on exit so `.has-preview` never locks
+        // pins/dock with `pointer-events: none` during or after returning to the map.
+        previewWorldId: null,
         visitedIds,
         transitionToken: nextToken,
       };

@@ -96,3 +96,7 @@ test('PQ09-03: Timeline is deterministic forward/reverse & hits exact Section 6 
   // Reverse scroll determinacy check
   assert.deepEqual(computeSignatureTimeline(0.45), s45);
 });
+
+test('PQ10-05: Hon Thom Korean signature headline matches canonical name (혼똔 섬)', () => {
+  assert.deepEqual(ISLAND_SIGNATURE_CONFIG['hon-thom'].headlineKo, ['혼똔 섬']);
+});

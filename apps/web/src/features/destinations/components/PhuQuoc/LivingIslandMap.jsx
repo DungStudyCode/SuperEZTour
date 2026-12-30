@@ -127,6 +127,7 @@ const LivingIslandMap = ({
   );
   const [htmlPins, setHtmlPins] = useState([]);
   const dragRef = useRef({ active: false, startX: 0, startY: 0, origX: 0, origY: 0 });
+  const returnCooldownUntilRef = useRef(0);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return undefined;
@@ -247,11 +248,12 @@ const LivingIslandMap = ({
     };
   }, [isCompactBudget, reducedMotion]);
 
-  // Reset manual zoom/pan smoothly when returning to map
+  // Reset manual zoom/pan smoothly when returning to map + guard against focus/hover rebound
   useEffect(() => {
     if (transitionState === 'returning') {
       setZoom(1);
       setPan({ x: 0, y: 0 });
+      returnCooldownUntilRef.current = Date.now() + 950;
     }
   }, [transitionState]);
 
@@ -308,7 +310,19 @@ const LivingIslandMap = ({
   }, []);
 
   const handleTargetHover = useCallback(
-    (id) => {
+    (id, e) => {
+      // PQ10-07: Never open preview from hover/synthetic touch during world exit cooldown
+      if (transitionState !== 'idle' || Date.now() < returnCooldownUntilRef.current) {
+        return;
+      }
+      // Keyboard programmatic focus restore on dialog close should not reopen preview
+      if (e?.type === 'focus' && e?.target && typeof e.target.matches === 'function') {
+        try {
+          if (!e.target.matches(':focus-visible')) return;
+        } catch {
+          return;
+        }
+      }
       // WEB-PQ-MOBILE-V2.2: Never auto-open preview from hover/synthetic touch events on mobile!
       if (
         typeof window !== 'undefined' &&
@@ -320,20 +334,24 @@ const LivingIslandMap = ({
       onMarkInteracted?.();
       onPreviewWorld?.(id);
     },
-    [onMarkInteracted, onPreviewWorld]
+    [onMarkInteracted, onPreviewWorld, transitionState]
   );
 
   const handleTargetClick = useCallback(
     (id, e) => {
       e?.stopPropagation?.();
+      if (transitionState !== 'idle') return;
       onMarkInteracted?.();
-      if (window.matchMedia('(hover: hover)').matches || previewWorldId === id) {
+      if (
+        (typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) ||
+        previewWorldId === id
+      ) {
         onEnterWorld?.(id);
       } else {
         onPreviewWorld?.(id);
       }
     },
-    [onEnterWorld, onMarkInteracted, onPreviewWorld, previewWorldId]
+    [onEnterWorld, onMarkInteracted, onPreviewWorld, previewWorldId, transitionState]
   );
 
   // Continuous choreography opacities & transforms derived from scroll revealProgress
@@ -629,7 +647,7 @@ const LivingIslandMap = ({
                       tabIndex={0}
                       aria-label={copy.name}
                       onMouseEnter={() => handleTargetHover(ch.id)}
-                      onFocus={() => handleTargetHover(ch.id)}
+                      onFocus={(e) => handleTargetHover(ch.id, e)}
                       onClick={(e) => handleTargetClick(ch.id, e)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
@@ -862,7 +880,7 @@ const LivingIslandMap = ({
                       role="button"
                       aria-label={`${copy.name}${isVisited ? ` (${ui.visitedBadge})` : ''}`}
                       onMouseEnter={() => handleTargetHover(ch.id)}
-                      onFocus={() => handleTargetHover(ch.id)}
+                      onFocus={(e) => handleTargetHover(ch.id, e)}
                       onClick={(e) => handleTargetClick(ch.id, e)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
@@ -1143,7 +1161,7 @@ const LivingIslandMap = ({
                   } ${isVisited ? 'is-visited' : ''}`}
                 style={{ opacity: pillReveal, transform: reducedMotion ? undefined : `translate3d(0, ${((1 - pillReveal) * 10).toFixed(1)}px, 0)` }}
                 onMouseEnter={() => handleTargetHover(ch.id)}
-                onFocus={() => handleTargetHover(ch.id)}
+                onFocus={(e) => handleTargetHover(ch.id, e)}
                 onClick={(e) => handleTargetClick(ch.id, e)}
               >
                 <span className="pq-pill-code">{ch.code}</span>

@@ -1082,6 +1082,11 @@
     z-index: 25;
   }
 
+  .pq-living-map:not(.has-preview) .pq-map-dock,
+  .pq-living-map:not(.has-preview) .pq-map-html-overlay {
+    pointer-events: auto;
+  }
+
   .pq-living-map.has-preview .pq-map-dock,
   .pq-living-map.has-preview .pq-map-attribution,
   .pq-living-map.has-preview .pq-map-html-overlay {

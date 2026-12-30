@@ -481,8 +481,8 @@ const HonThomWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway }) 
       {/* ═══ Signature Journey Navigation Bar ═══ */}
       <header className="ht-topbar">
         <div className="ht-top-left">
-          <button type="button" className="ht-top-btn" onClick={onReturnToMap}>
-            ← <span>{copy.backToMap}</span>
+          <button type="button" className="ht-top-btn ht-back-btn" onClick={onReturnToMap} aria-label={copy.backToMap}>
+            ← <span className="ht-lbl-desktop">{copy.backToMap}</span><span className="ht-lbl-mobile">{locale === 'ko' ? '지도' : 'Bản đồ'}</span>
           </button>
           <button type="button" className="ht-top-btn ht-top-map" onClick={() => scrollToScene('park-map', 0.62)}>
             <HonThomGlyph icon="compass" size={14} /> <span>{copy.parkMapBtn}</span>
@@ -521,8 +521,8 @@ const HonThomWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway }) 
           </button>
         </div>
 
-        <Link to={HON_THOM_SERVICES_ROUTE} className="ht-top-btn is-gold" onClick={onExitToGateway}>
-          <span>{copy.servicesCta}</span> ↗
+        <Link to={HON_THOM_SERVICES_ROUTE} className="ht-top-btn is-gold ht-services-btn" onClick={onExitToGateway} aria-label={copy.servicesCta}>
+          <span className="ht-lbl-desktop">{copy.servicesCta}</span><span className="ht-lbl-mobile">{locale === 'ko' ? '상품' : 'Dịch vụ'}</span> ↗
         </Link>
       </header>
 
@@ -536,7 +536,7 @@ const HonThomWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway }) 
         >
           <div className="ht-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="ht-sheet-head">
-              <strong>{locale === 'ko' ? '혼똠 10개 챕터 (12개 장면)' : '10 chương · 12 phân cảnh Hòn Thơm'}</strong>
+              <strong>{locale === 'ko' ? '혼똔 10개 챕터 (12개 장면)' : '10 chương · 12 phân cảnh Hòn Thơm'}</strong>
               <button
                 type="button"
                 className="ht-top-btn"

@@ -985,6 +985,21 @@
   .wc-dinh-node { font-size: 0.7rem; padding: 3px 8px 3px 3px; }
 }
 
+/* PQ10-06: Seamless top atmospheric feather entering Chapter 02 (Ông Lang) on Mobile */
+@media (max-width: 767px) {
+  .wc-track-ong .wc-sticky-stage::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 44px;
+    background: linear-gradient(180deg, rgba(24, 17, 15, 0.94) 0%, rgba(24, 17, 15, 0) 100%);
+    pointer-events: none;
+    z-index: 9;
+  }
+}
+
 /* Reduced Motion: calm, readable editorial flow */
 .wc-world-stage.is-reduced .wc-track { height: auto; }
 .wc-world-stage.is-reduced .wc-sticky-stage { position: relative; height: auto; min-height: 74svh; }

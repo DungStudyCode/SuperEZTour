@@ -72,7 +72,7 @@ export const HON_THOM_MAP_STOPS = Object.freeze([
     x: 18,
     y: 28,
     mediaKey: 'south-cable-station-real',
-    ko: { name: '혼똠 케이블카 역', tag: '도착 관문', desc: '남부 안터이에서 바다 위를 건너 도착하는 모험의 출발점입니다.' },
+    ko: { name: '혼똔 케이블카 역', tag: '도착 관문', desc: '남부 안터이에서 바다 위를 건너 도착하는 모험의 출발점입니다.' },
     vi: { name: 'Ga đến Hòn Thơm', tag: 'Cửa ngõ đảo', desc: 'Điểm dừng cuối tuyến cáp treo vượt biển, mở ra hành trình vui chơi trên đảo.' },
   },
   {
@@ -378,7 +378,7 @@ export const COASTER_STAGES = Object.freeze([
 export const EAGLE_STOPS = Object.freeze([
   { id: 'ground', at: 0.06, ko: { label: '지상', title: '하늘을 향한 유리 캐빈 탑승' }, vi: { label: 'Mặt đất', title: 'Bắt đầu từ chân tháp kính' } },
   { id: 'trees', at: 0.34, ko: { label: '수관 위', title: '야자수와 놀이공원이 발아래로' }, vi: { label: 'Trên tán cây', title: 'Tán rừng và đường ray lùi dần' } },
-  { id: 'island', at: 0.62, ko: { label: '섬 전경', title: '혼똠 전체의 윤곽이 선명한 고도' }, vi: { label: 'Toàn đảo', title: 'Ôm trọn công viên nước & bãi biển' } },
+  { id: 'island', at: 0.62, ko: { label: '섬 전경', title: '혼똔 전체의 윤곽이 선명한 고도' }, vi: { label: 'Toàn đảo', title: 'Ôm trọn công viên nước & bãi biển' } },
   { id: 'horizon', at: 0.88, ko: { label: '파노라마', title: '안터이 군도와 끝없는 남쪽 수평선' }, vi: { label: 'Toàn cảnh', title: 'Kéo thả ngang để khám phá vùng trời' } },
 ]);
 
@@ -461,14 +461,14 @@ export const HON_THOM_DINING = Object.freeze([
   {
     id: 'dessert',
     mediaKey: 'south-dish-coconut-ice-real',
-    ko: { name: '아이스크림 & 디저트', tag: 'DESSERT', flavor: '부드럽고 고소한 달콤함', serve: '뷔페 디저트 · 스낵 부스', family: '물놀이 후 인기 간식', krTip: '시원한 코코넛 계열 디저트로 오후의 열기를 가라앉혀 보세요.', desc: '달콤한 과일과 아이스크림으로 혼똠의 하루를 산뜻하게 마무리하는 코너입니다.' },
+    ko: { name: '아이스크림 & 디저트', tag: 'DESSERT', flavor: '부드럽고 고소한 달콤함', serve: '뷔페 디저트 · 스낵 부스', family: '물놀이 후 인기 간식', krTip: '시원한 코코넛 계열 디저트로 오후의 열기를 가라앉혀 보세요.', desc: '달콤한 과일과 아이스크림으로 혼똔의 하루를 산뜻하게 마무리하는 코너입니다.' },
     vi: { name: 'Kem dừa & tráng miệng', tag: 'TRÁNG MIỆNG', flavor: 'Béo dịu, mát lạnh sau giờ nắng', serve: 'Quầy tráng miệng & điểm ăn nhẹ', family: 'Rất được trẻ nhỏ yêu thích', krTip: 'Thích hợp thưởng thức vào đầu giờ chiều trước khi ra bãi biển.', desc: 'Điểm nhấn ngọt ngào khép lại bữa trưa trên đảo phiêu lưu Hòn Thơm.' },
   },
 ]);
 
 /** Scene 11 — Before You Go: 10 verified practical travel guide groups */
 export const HON_THOM_GUIDE = Object.freeze([
-  { id: 'transfer', icon: 'cabin', mediaKey: 'south-cable-aerial-real', ko: { title: '혼똠 이동 방법', body: '안터이 역에서 해상 케이블카를 타고 이동합니다. 기상 상황에 따라 운행 시간이 변동될 수 있으니 출발 전 최신 공지를 확인하세요.', tip: '성수기에는 오전 시간대가 한결 여유롭습니다.' }, vi: { title: 'Di chuyển đến Hòn Thơm', body: 'Từ ga An Thới, du khách đi cáp treo vượt biển để sang đảo. Thời gian vận hành có thể thay đổi theo thời tiết, hãy kiểm tra thông báo trước giờ đi.', tip: 'Khung giờ sáng thường thoáng hơn và nắng đẹp dịu.' } },
+  { id: 'transfer', icon: 'cabin', mediaKey: 'south-cable-aerial-real', ko: { title: '혼똔 이동 방법', body: '안터이 역에서 해상 케이블카를 타고 이동합니다. 기상 상황에 따라 운행 시간이 변동될 수 있으니 출발 전 최신 공지를 확인하세요.', tip: '성수기에는 오전 시간대가 한결 여유롭습니다.' }, vi: { title: 'Di chuyển đến Hòn Thơm', body: 'Từ ga An Thới, du khách đi cáp treo vượt biển để sang đảo. Thời gian vận hành có thể thay đổi theo thời tiết, hãy kiểm tra thông báo trước giờ đi.', tip: 'Khung giờ sáng thường thoáng hơn và nắng đẹp dịu.' } },
   { id: 'swimwear', icon: 'tube', mediaKey: 'hon-thom-aquatopia-aerial', ko: { title: '수영복 및 복장 준비', body: '아쿠아토피아 이용 시 금속 장식이 없는 수영복과 편한 샌들, 갈아입을 여벌 옷을 준비해 주세요.', tip: '햇빛 차단을 위한 래시가드 착용이 편리합니다.' }, vi: { title: 'Chuẩn bị đồ bơi và trang phục', body: 'Nên mặc đồ bơi gọn nhẹ không gắn khóa kim loại cứng khi trượt máng nước và mang theo quần áo khô để thay sau khi tắm biển.', tip: 'Áo bơi chống nắng (rashguard) rất hữu ích cho cả người lớn và trẻ em.' } },
   { id: 'essentials', icon: 'palm', mediaKey: 'hon-thom-bai-trao-wide', ko: { title: '챙겨 가면 좋은 준비물', body: '자외선 차단제, 선글라스, 모자, 방수 팩, 개인 수건 등을 준비하면 하루 종일 쾌적합니다.', tip: '슬라이드 탑승 전 느슨한 물품은 모두 분리해 보관하세요.' }, vi: { title: 'Vật dụng cần mang theo', body: 'Kem chống nắng, kính râm, mũ rộng vành, túi chống nước cho điện thoại và khăn cá nhân giúp hành trình trọn vẹn hơn.', tip: 'Tháo rời phụ kiện lỏng trước khi tham gia các trò tốc độ cao.' } },
   { id: 'lockers', icon: 'gate', mediaKey: 'hon-thom-aqua-wave', ko: { title: '물품 보관함 및 탈의실', body: '워터파크 내부에 탈의실·샤워 공간과 유료 물품 보관함이 마련되어 있습니다. 위치와 이용료는 현장에서 확인하세요.', tip: '귀중품은 호텔 금고에 두고 최소한의 소지품만 챙기는 것이 좋습니다.' }, vi: { title: 'Tủ gửi đồ và khu vực thay đồ', body: 'Bên trong Aquatopia có khu thay đồ, tắm tráng và tủ khóa gửi đồ. Hãy kiểm tra vị trí và mức phí dịch vụ trực tiếp tại quầy.', tip: 'Nên để lại trang sức giá trị cao tại khách sạn.' } },
@@ -489,7 +489,7 @@ export const HON_THOM_COPY = Object.freeze({
       eyebrow: 'HON THOM · PHU QUOC SOUTH',
       display: 'HON THOM',
       tagline: 'THE ISLAND OF ADVENTURE',
-      title: '모험의 섬, 혼똠',
+      title: '모험의 섬, 혼똔',
       lead: '케이블카에서 내려 에메랄드 바다와 워터파크, 숲속 목재 롤러코스터, 지중해풍 해변 라운지까지 하루가 온전히 모험이 되는 섬입니다.',
       cue: '스크롤하여 섬으로 내려가기',
       annotations: [
@@ -500,7 +500,7 @@ export const HON_THOM_COPY = Object.freeze({
     },
     s02: {
       eyebrow: 'CHOOSE YOUR ADVENTURE',
-      title: '혼똠 탐험 지도',
+      title: '혼똔 탐험 지도',
       lead: '원하는 구역을 눌러 바로 이동하거나 아래로 스크롤해 전체 여정을 따라가세요. (※ 이해를 돕기 위한 안내용 개념도입니다.)',
       hint: '아이콘에 마우스를 올리거나 터치해 미리 보고, 눌러서 해당 분경으로 이동하세요.',
       goBtn: '이 구역으로 이동',
@@ -534,7 +534,7 @@ export const HON_THOM_COPY = Object.freeze({
     s07: {
       eyebrow: 'SIGNATURE EXPERIENCE 03 · EAGLE’S EYE',
       title: '이글스 아이 · 하늘 위의 시선',
-      lead: '유리 캐빈을 따라 천천히 상승하며 혼똠과 안터이 군도의 수평선을 넓게 감상합니다.',
+      lead: '유리 캐빈을 따라 천천히 상승하며 혼똔과 안터이 군도의 수평선을 넓게 감상합니다.',
       panHint: '파노라마 위에서 좌우로 드래그해 주변 경관을 둘러보세요',
       resetBtn: '시선 초기화',
     },
@@ -556,16 +556,16 @@ export const HON_THOM_COPY = Object.freeze({
     },
     s11: {
       eyebrow: 'BEFORE YOU GO',
-      title: '혼똠 방문 전 필수 가이드',
+      title: '혼똔 방문 전 필수 가이드',
       lead: '복장, 물품 보관, 아이·부모님 동반 팁과 복귀 케이블카 확인 사항까지 한눈에 정리했습니다.',
     },
     s12: {
       eyebrow: 'YOUR NEXT ADVENTURE',
       title: '오늘의 모험을 실제 여정으로',
-      lead: '케이블카부터 워터파크, 해변 휴식까지 혼똠의 하루를 내 일정에 맞게 설계해 보세요.',
+      lead: '케이블카부터 워터파크, 해변 휴식까지 혼똔의 하루를 내 일정에 맞게 설계해 보세요.',
       primaryCta: '여행 상품 둘러보기',
       secondaryCta: '푸꾸옥 지도로 돌아가기',
-      visitedLabel: '오늘 둘러본 혼똠 구역',
+      visitedLabel: '오늘 둘러본 혼똔 구역',
     },
   },
   vi: {
