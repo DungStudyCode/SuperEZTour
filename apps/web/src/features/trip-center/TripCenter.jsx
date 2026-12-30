@@ -43,20 +43,27 @@ export default function TripCenter({booking=false}){
   const {id}=useParams();
   const {isKorean:ko}=useLanguage();
   const account=useCustomerAccount();
-  const {owner,quotes,bookings,loading,error,retry}=useTripCenter();
+  const {owner,quotes,bookings,loading,error,retry,refs}=useTripCenter();
   const [filter,select]=useState('');
   const prompt=useRef(false);
   const t=(vi,kr)=>ko?kr:vi;
   const title=booking?t('Đơn đặt dịch vụ','예약 내역'):t('Báo giá của tôi','내 견적서');
   const {row,version}=resolveTrip(id,quotes,bookings,booking)||{};
   useEffect(()=>{window.scrollTo(0,0)},[id,booking]);
-  const blocked=owner==='guest'&&!loading&&!error&&(id?!row:!quotes.length);
+  const direct=id?.match(/^(SEZ-[A-F0-9]{32})-v([1-9]\d*)$/);
+  const fallback=direct && (owner!=='guest' ? loading||error||refs?.includes(direct[1]) : refs?.includes(direct[1]));
+  const allowed=fallback && (!booking || bookings.some(b=>b.ref===direct[1]&&b.version===Number(direct[2])));
+  const blocked=owner==='guest'&&!loading&&!error&&(id?!row&&!allowed:!quotes.length&&!bookings.length&&!refs?.length);
   useEffect(()=>{
     if(!blocked){prompt.current=false;return}
     if(!prompt.current&&!account.panel){prompt.current=true;account.open(document.activeElement)}
   },[account,blocked]);
   const message=(text,action,button)=><main className="tc-index"><h1>{title}</h1><p role="status">{text}</p>
     {action&&<button type="button" onClick={action}>{button}</button>}</main>;
+  // The authenticated quotes endpoint checks ownership and version independently.
+  if (account?.sessionCheck && allowed) {
+    return <Document key={owner+id+ko} row={row||{ref:direct[1]}} version={Number(direct[2])} booking={booking} ko={ko}/>;
+  }
   if(loading)return message(t('Đang tải…','불러오는 중…'));
   if(error)return message(t('Không thể tải dữ liệu.','불러오지 못했습니다.'),retry,t('Thử lại','다시 시도'));
   if(blocked)return message(t('Đăng nhập để xem chuyến đi của bạn.','여행 정보를 보려면 로그인하세요.'),
