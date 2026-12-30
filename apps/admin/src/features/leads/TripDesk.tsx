@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useState,useRef} from 'react';
 import {Link,useNavigate,useParams,useLocation} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
 import {Search} from 'lucide-react';
@@ -12,14 +12,54 @@ import {getDestinationLabel} from '../products/tourOverviewModel';
 import {stage,type Ledger} from './tripLedger';
 import {Payments} from './Payments';
 import './tripDesk.css';
+import {apiQuery,type AdminClient} from '../../api/client';
+import type {Lead,Page} from '../../api/types';
+import type {Detail} from '../../../../../packages/contracts/booking.d.ts';
+
+type DeskData=Ledger&{legacy?:boolean};
+async function loadDesk(api:AdminClient,finance:boolean,signal:AbortSignal,previous?:Ledger):Promise<DeskData>{
+ const {data}=await api.write<Ledger>('/chat','lead_chat',{action:'bookings'},{signal});
+ if(Array.isArray(data.trips)||!Array.isArray(data.bookings))return data;
+ // Older gateways serve leads and booking history separately.
+ const trips:Ledger['trips']=[];
+ if(!finance){
+  let cursor='';
+  do{
+   const page:Page<Lead>=await api.get('/leads'+apiQuery({cursor}),'lead_list',signal);
+   trips.push(...page.items.map(l=>({...l,date:l.tripDate,updated:l.receivedAt})));
+   cursor=page.nextCursor||'';
+  }while(cursor);
+ }
+ const cached=new Map(previous?.bookings.map(row=>[row.code,row]));
+ const bookings=[...data.bookings];
+ for(let i=0;i<bookings.length;i+=3){
+  await Promise.all(bookings.slice(i,i+3).map(async(row,j)=>{
+   if(!finance&&!['CONFIRMED','VOUCHER'].includes(row.status))return;
+   const old=cached.get(row.code);
+   if(old&&old.updated===row.updated&&old.status===row.status&&old.paid===row.paid){
+    bookings[i+j]={...row,departed:old.departed,guideAssigned:old.guideAssigned,
+     transactions:old.transactions,deposit:old.deposit,completedAt:old.completedAt};
+    return;
+   }
+   const {data:{detail}}=await api.write<{detail:Detail}>('/chat','lead_chat',
+    {action:'booking',ref:row.ref,version:row.version},{signal});
+   const b=detail.booking;
+   if(!b||b.code!==row.code||b.paid!==row.paid||b.status!==row.status||
+      (finance&&(!detail.finance||!Array.isArray(b.payments))))throw new Error('Booking snapshot unavailable');
+   bookings[i+j]={...row,departed:b.departed,guideAssigned:!!(b.guide||b.guideSkipped),
+    ...(finance?{transactions:b.payments,deposit:b.deposit,completedAt:b.status==='COMPLETED'?row.updated:undefined}:{})};
+  }));
+ }
+ return {trips,bookings,legacy:true};
+}
 
 export default function TripDesk({payments=false}:{payments?:boolean}){
  const {api,state}=useSession(),{t,locale}=useLocale(),{leadId}=useParams(),navigate=useNavigate();
  const location=useLocation();
  const [tab,choose]=useState(0),[text,find]=useState('');
  const admin=state.kind==='ready'&&state.identity.role==='ADMIN',ko=locale==='ko';
- const {data,error,refetch}=useQuery({queryKey:['trip-desk',state.kind==='ready'?state.identity.id:'',admin],
-  queryFn:async()=> (await api.write<Ledger>('/chat','lead_chat',{action:'bookings'})).data,
+ const {data,error,refetch,dataUpdatedAt}=useQuery({queryKey:['trip-desk',state.kind==='ready'?state.identity.id:'',admin,payments],
+  queryFn:({signal,client,queryKey}):Promise<DeskData>=>loadDesk(api,payments,signal,client.getQueryData<Ledger>(queryKey)),
   enabled:!payments||admin,refetchInterval:20000});
  useEffect(()=>{
   if(payments&&!admin)return;
@@ -27,6 +67,35 @@ export default function TripDesk({payments=false}:{payments?:boolean}){
   const off=subscribeChat(true,()=>{if(!timer)timer=window.setTimeout(()=>{timer=0;void refetch()},350)});
   return()=>{off();clearTimeout(timer)};
  },[admin,payments,refetch]);
+ // Legacy summaries omit quote state. Enrich without blocking the first render.
+ const [quotes,setQuotes]=useState(new Map<string,string>());
+ const checked=useRef(new Map<string,number>());
+ useEffect(()=>{
+  if(!data?.legacy||payments)return;
+  const booked=new Set(data.bookings.map(b=>b.ref));
+  const controller=new AbortController(),signal=controller.signal;
+  const pending=data.trips.filter(l=>!booked.has(l.id)&&l.status!=='CLOSED'&&
+   (checked.current.get(l.id+':'+l.version)||0)<Date.now()-(leadId===l.id?10000:180000));
+  async function enrich(){
+   for(let i=0;i<pending.length&&!signal.aborted;i+=2){
+    await Promise.all(pending.slice(i,i+2).map(async l=>{
+     const {data:r}=await api.write<{quotations:{versions:{state:string}[]}}>('/chat','lead_chat',
+      {action:'quotes',ref:l.id},{signal});
+     if(signal.aborted)return;
+     checked.current.set(l.id+':'+l.version,Date.now());
+     const state=r.quotations.versions[0]?.state;
+     setQuotes(old=>{
+      if(old.get(l.id)===state)return old;
+      const next=new Map(old);
+      if(state)next.set(l.id,state);else next.delete(l.id);
+      return next;
+     });
+    }));
+   }
+  }
+  void enrich().catch(()=>controller.abort());
+  return()=>controller.abort();
+ },[api,data,payments,leadId,dataUpdatedAt]);
  if(payments&&!admin)return <p>{t('Không có quyền xem tài chính','재무 조회 권한이 없습니다.')}</p>;
  if(error)return <><ErrorMessage error={error}/><button onClick={()=>void refetch()}>{t('Thử lại','다시 시도')}</button></>;
  if(!data)return <StateView kind="loading"/>;
@@ -36,7 +105,7 @@ export default function TripDesk({payments=false}:{payments?:boolean}){
  const latest=new Map([...data.bookings].reverse().map(b=>[b.ref,b]));
  const rows=data.trips.map(l=>{
   const b=latest.get(l.id),name=b?.name||l.nameMasked||l.reference,destination=getDestinationLabel(l.destination,ko?'ko':'vi')||l.destination;
-  return {l,b,name,destination,step:stage(l,b)};
+  return {l,b,name,destination,step:stage(data.legacy?{...l,quote:quotes.get(l.id)}:l,b)};
  }).filter(({l,b,name,destination})=>[name,destination,l.reference,b?.code,l.contactMasked,b?.agent].join(' ').toLowerCase().includes(text.trim().toLowerCase()));
  const visible=rows.filter(r=>!tab||r.step===tab);
  const selected=leadId?visible.find(x=>x.l.id===leadId):visible[0];
