@@ -63,7 +63,7 @@
 .td-admin .td-bill small{display:block}
 
 .td-admin nav button{flex:none;white-space:nowrap}
-.td-columns .td-conversation>.sez-chat{width:100%;max-width:none;margin:0;height:clamp(540px,calc(100dvh - 225px),910px)}
+.td-columns .td-conversation>.sez-chat{position:relative;top:auto;width:100%;max-width:none;margin:0;height:clamp(540px,calc(100dvh - 225px),910px)}
 .td-steps{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:0 0 15px}
 .td-steps button:first-child{background:var(--blue);color:white;border-color:transparent}
 .td-banner{isolation:isolate;position:relative;display:flex;align-items:center;gap:10px;justify-content:space-between;flex:none;overflow:hidden;background:#153e60;color:white;border-radius:12px;margin:12px;padding:17px;min-height:102px;flex-wrap:wrap}
@@ -73,3 +73,28 @@
 .td-banner strong{display:block;font-size:18px;line-height:1.3;margin-bottom:6px}
 .td-banner span{font-size:13px}
 .td-admin .td-banner button{border:1px solid #ffffff80;border-radius:20px;background:#072748b0;color:white;padding:8px 13px}
+
+/* Keep independent scrolling inside the three panels, below the status tabs. */
+.td-columns :is(.td-list>div,.td-conversation>div:last-child,.sez-feed){
+  overscroll-behavior:contain;
+  isolation:isolate;
+  overflow-anchor:none;
+}
+@media(min-width:1151px){
+  .td-admin:has(>.td-columns){
+    display:grid;
+    grid-template-rows:auto auto minmax(0,1fr);
+    height:calc(100dvh - 103px);
+    min-height:570px;
+  }
+  .td-admin>.td-columns{container-type:size;min-height:0}
+  .td-columns>.td-list,.td-columns .td-conversation>.sez-chat,.td-columns .td-conversation>div:last-child{
+    height:100cqh;
+    max-height:none;
+    min-height:0;
+  }
+  .td-columns>.td-list{display:grid;grid-template-rows:auto minmax(0,1fr)}
+  .td-columns>.td-list>div{max-height:none;min-height:0}
+  .td-admin>.td-columns .td-conversation{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(265px,1fr)}
+  .td-admin:has(>.td-columns)>nav{flex-wrap:nowrap;overflow-x:auto;min-width:0}
+}
