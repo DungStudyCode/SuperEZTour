@@ -1,0 +1,80 @@
+.tc-reader .qt.tc-document>main.sez-payment{
+ --ink:#102e3b;--sea:#007969;--edge:#dbe6e6;--soft:#f3f8f7;
+ background:#eef4f4;color:var(--ink);font:15px/1.5 Arial,"Malgun Gothic",sans-serif;
+ padding:30px max(16px,calc((100% - 1110px)/2)) 110px;max-width:none;display:block;overflow-wrap:anywhere
+}
+.sez-payment :is(h1,h2,p){margin:0;color:inherit}
+.sez-payment h1{font-size:30px;line-height:1.35}
+.sez-payment h2{font-size:20px;display:flex;gap:12px;align-items:center;margin-bottom:20px}
+.sez-payment i,.sez-payment .pay-state>svg{font:700 13px Arial;background:#e1f4ef;color:var(--sea);border-radius:50%;display:grid;place-items:center;width:29px;height:29px}
+.sez-payment small{font-size:13px;color:#52666d}
+.sez-payment strong{display:block;font-size:25px;line-height:1.3;font-weight:800;margin:6px 0}
+.qt .sez-payment .pay-options button[aria-pressed=false],.qt .sez-payment aside button:not(.pay-main){background:white}
+.sez-payment button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:11px;cursor:pointer;font:600 14px/1.4 Arial,sans-serif;background:white;color:var(--ink);border:1px solid var(--edge);padding:11px 14px;min-height:40px}
+.sez-payment button:is(:hover,[aria-pressed=true]):not(:focus-visible){outline:none}
+.sez-payment button:hover{border-color:var(--sea)}
+.sez-payment button:focus-visible{outline:3px solid #28b59a;outline-offset:2px}
+.sez-payment button svg,.sez-payment p svg{width:17px;height:17px;flex:none}
+.sez-payment .pay-heading,.sez-payment .pay-field,.sez-payment .pay-totals>div{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sez-payment .pay-heading{margin-bottom:20px}
+.qt .sez-payment .pay-heading button{background:transparent}
+.sez-payment .pay-grid{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:22px;align-items:start}
+.sez-payment :is(section,aside,dialog){margin:0;background:white;border-radius:19px;border:1px solid var(--edge);padding:26px;min-width:0}
+.sez-payment section+section{margin-top:16px}
+.sez-payment .pay-options,.sez-payment .pay-transfer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.sez-payment .pay-options button{position:relative;display:block;text-align:left;padding:18px;border-radius:14px}
+.sez-payment .pay-options button:after{content:'';position:absolute;right:15px;top:16px;border:2px solid var(--edge);width:15px;height:15px;box-sizing:border-box;border-radius:50%}
+.sez-payment .pay-options button[aria-pressed=true]{border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea);background:#f0faf8}
+.sez-payment .pay-options button[aria-pressed=true]:after{border:5px solid var(--sea)}
+.sez-payment .pay-options button[aria-pressed=true] strong,.sez-payment aside strong,.sez-payment p svg{color:var(--sea)}
+.sez-payment .pay-transfer{grid-template-columns:42% minmax(0,1fr);gap:24px;align-items:center}
+.sez-payment .pay-qr,.sez-payment .pay-totals{background:var(--soft);padding:14px;border-radius:13px}
+.sez-payment .pay-qr{text-align:center;display:grid;justify-items:center;gap:6px}
+.sez-payment .pay-qr button,.sez-payment .pay-field button{padding:6px;background:var(--soft);color:var(--sea);border:0}
+.sez-payment .pay-qr>button{width:min(100%,210px);padding:0}
+.sez-payment canvas{display:block;width:100%!important;height:auto!important;border-radius:10px}
+.sez-payment .pay-field{padding:10px 0;border-bottom:1px solid var(--soft)}
+.sez-payment .pay-field b{display:block;font-size:16px}
+.sez-payment .pay-warning{padding:13px;margin-top:16px;background:#fff8e9;color:#764708;border-radius:12px;font-size:14px}
+.sez-payment .pay-grid aside{position:sticky;top:100px;padding:0;overflow:hidden}
+.sez-payment .pay-cover{background:#123d50;color:white;position:relative;display:flex;align-items:end;min-height:156px;padding:20px;font-size:21px;line-height:1.3}
+.sez-payment .pay-cover img,.sez-payment .pay-cover:after{position:absolute;inset:0;object-fit:cover;width:100%;height:100%;content:''}
+.sez-payment .pay-cover:after{background:linear-gradient(transparent,#062737eb)}
+.sez-payment .pay-cover b{overflow-wrap:anywhere;position:relative;z-index:1}
+.sez-payment .pay-body{padding:22px}
+.sez-payment .pay-body p{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.sez-payment .pay-totals{margin:18px 0 32px;font-size:14px}
+.sez-payment .pay-totals>div+div{margin-top:8px}
+.sez-payment .pay-totals>div:last-child{border-top:1px solid var(--edge);padding-top:10px}
+.sez-payment aside strong{font-size:30px}
+.sez-payment .pay-body button,.sez-payment button.pay-main{width:100%;margin-top:12px;min-height:48px}
+.sez-payment button.pay-main{background:var(--sea);color:white;border:0;font-size:16px}
+.sez-payment button:disabled{opacity:.6;cursor:wait}
+.sez-payment .pay-body>small:last-child{display:block;margin-top:10px;text-align:center}
+.sez-payment .pay-state{text-align:center;padding:50px 20px}
+.sez-payment .pay-state>svg{margin:auto;width:58px;height:58px;padding:13px}
+.sez-payment .pay-state h2{justify-content:center;margin:18px 0}
+.sez-payment dialog{margin:auto;width:min(460px,94vw);max-height:90dvh;color:var(--ink)}
+.sez-payment dialog::backdrop{background:#102e3b88}
+.sez-payment dialog h2{margin:0}
+.sez-payment dialog form{margin-top:18px}
+@media(max-width:1000px){
+ .sez-payment .pay-grid{grid-template-columns:minmax(0,1fr) 295px;gap:12px}
+ .sez-payment :is(section,.pay-body){padding:15px}
+ .sez-payment .pay-options strong{font-size:20px}
+}
+@media(max-width:830px){
+ .sez-payment .pay-grid{grid-template-columns:minmax(0,1fr)}
+ .sez-payment .pay-grid aside{position:static}
+}
+@media(max-width:540px){
+ .sez-payment .pay-heading{flex-wrap:wrap}
+ .sez-payment h1{font-size:24px}
+ .sez-payment h2{font-size:17px}
+ .sez-payment .pay-transfer{grid-template-columns:minmax(0,1fr);gap:8px}
+ .sez-payment .pay-options{gap:6px}
+ .sez-payment .pay-options button{font-size:12px;padding:30px 8px 10px}
+ .sez-payment .pay-options button:after{top:9px;left:9px}
+ .sez-payment .pay-options strong{font-size:16px}
+ .sez-payment .pay-options small{font-size:11px}
+}

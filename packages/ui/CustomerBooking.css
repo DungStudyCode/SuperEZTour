@@ -25,7 +25,7 @@
 .cb-detail .cb-amounts>div:last-child{color:var(--teal);border-top:1px solid #d0e5df;padding-top:9px}
 .cb-detail .cb-period{display:flex;align-items:center;gap:6px;font-weight:bold;font-size:14px}
 .cb-detail .cb-actions,.cb-detail .cb-dialog form{display:grid;gap:10px;margin-top:18px}
-.cb-detail .cb-actions>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cb-detail .cq-bottom button.cb-primary{white-space:normal;line-height:1.2;padding:6px 10px}
 .cb-detail .cb-actions button{padding:8px 6px;min-height:44px;font-size:14px}
 .cb-detail button.cb-primary{background:var(--teal);border-color:var(--teal);color:white;min-height:46px;font-weight:bold}
 .cb-detail .cb-dialog{position:fixed;inset:0;margin:auto;border:0;border-radius:18px;width:min(510px,94vw);max-height:88dvh;overflow:auto;padding:24px;color:#112f40}
@@ -82,3 +82,7 @@
  .cb-detail .cq-tabs button{padding:9px 8px;font-size:13px}
  .cb-detail .cb-actions{padding-bottom:22px}
 }
+
+.cb-detail .cq-bottom button.cb-chat{background:white;color:var(--teal);border:1px solid var(--border);padding:6px;width:36px}
+.cb-detail .cq-bottom button:not(.cb-chat){flex:1;white-space:normal;line-height:1.2;padding:6px;min-width:0;font-size:13px}
+.cb-detail .cq-bottom strong{font-size:clamp(12px,3.5vw,17px);max-width:40%;overflow-wrap:anywhere}

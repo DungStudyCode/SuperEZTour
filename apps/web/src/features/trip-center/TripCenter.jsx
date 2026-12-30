@@ -1,6 +1,6 @@
 import { resolveTrip } from './tripCenterModel';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useMatch, useParams } from 'react-router-dom';
 import { CalendarDays, Users, ArrowRight, FileText, CalendarCheck, MessageCircle } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useCustomerAccount } from '../customer-account/CustomerAccount';
@@ -20,6 +20,7 @@ const refresh=()=>window.dispatchEvent(new Event('trip-center-refresh'));
 
 function Document({row,version,booking,ko}){
   const navigate=useNavigate();
+  const payment=useMatch('/bookings/:id/payment');
   const {ref}=row;
   const request=useCallback(async body=>{
     try {
@@ -35,7 +36,7 @@ function Document({row,version,booking,ko}){
   return <div className="tc-reader">
     <Quotation initial={version} direct={booking} request={request} admin={false} ko={ko}
       stamp={row.version+'-'+row.state} close={()=>navigate('/consultation/chat#'+ref)}
-      page={{back:()=>navigate(booking?'/bookings':'/quotations'),visit:(v,b)=>navigate(tripUrl(ref,v,b))}}/>
+      page={{payment:!!payment, pay:()=>navigate(tripUrl(ref,version,true)+'/payment'),back:()=>navigate(booking?'/bookings':'/quotations'),visit:(v,b)=>navigate(tripUrl(ref,v,b))}}/>
   </div>;
 }
 

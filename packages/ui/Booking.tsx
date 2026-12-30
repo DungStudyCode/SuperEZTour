@@ -19,7 +19,7 @@ const words:Record<string,string[]>={
 export const bookingLabel=(key:string,ko:boolean)=>words[key]?.[ko?0:1]||key;
 const money=(n:number,c:string)=>new Intl.NumberFormat(c==='KRW'?'ko-KR':'vi-VN',{currency:c,style:'currency',maximumFractionDigits:0}).format(n);
 const when=(s:string)=>new Date(s).toLocaleString();
-export function BookingPanel({standalone,call,admin,ko,quote,version,back,chat,refresh}:{standalone?:boolean;call:Call;admin:boolean;ko:boolean;quote:Draft;version:number;back:()=>void;chat:()=>void;refresh:()=>void}){
+export function BookingPanel({payment,pay,standalone,call,admin,ko,quote,version,back,chat,refresh}:{payment?:boolean;pay?:()=>void;standalone?:boolean;call:Call;admin:boolean;ko:boolean;quote:Draft;version:number;back:()=>void;chat:()=>void;refresh:()=>void}){
  const services=useRef<HTMLElement>(null),payments=useRef<HTMLDivElement>(null),history=useRef<HTMLDetailsElement>(null);
  const [alternate,showOther]=useState(false);
  const [data,set]=useState<Detail>(),[error,fail]=useState(false),[busy,lock]=useState(false),[currency,pick]=useState<string>(quote.currency||'KRW');
@@ -83,7 +83,7 @@ export function BookingPanel({standalone,call,admin,ko,quote,version,back,chat,r
  const paid=b&&b.paid>=b.deposit&&b.deposit>0,late=b?.status==='DEPOSIT'&&!paid&&Date.parse(b.due)<=Date.now();
  const step=!b?0:b.voucher?4:paid?3:b.status==='DEPOSIT'?2:1;
  const actions=(command:string,disabled=false)=><button data-command={command} className="qt-primary" disabled={busy||disabled}>{label(command)}</button>;
- if(standalone&&!admin&&b&&data)return <CustomerBooking key={b.code} {...{b,quote,ko,version,back,chat,busy,error,late,open:!!open,live:!!live,submit,label}} history={data.history}/>;
+ if(standalone&&!admin&&b&&data)return <CustomerBooking transfer={data.transfer} payment={payment} pay={pay} key={b.code} {...{b,quote,ko,version,back,chat,busy,error,late,open:!!open,live:!!live,submit,label}} history={data.history}/>;
  return <main className="bk" data-version={version}>
  <div className="bk-tools"><button onClick={back}>{t('견적서','Báo giá')} · V{version}</button>
   {b&&!quote.currency&&<button type="button" aria-pressed={alternate} onClick={()=>showOther(!alternate)}>{unit} ⇄ {other}</button>}
@@ -138,10 +138,10 @@ export function BookingPanel({standalone,call,admin,ko,quote,version,back,chat,r
  <label>{t('또는 금액','Hoặc số tiền')} {unit}<input name="amount" type="number" min={1}/></label>
  <label>{t('기한','Thời hạn')}<input type="datetime-local" name="due" required/></label></div>{actions('DEPOSIT',!!b.report)}</form>}
  {b.report&&<p>{label('REPORT')} · {b.report.ref} · {fmt(b.report.amount)} {b.report.proof&&'#'+b.report.proof}</p>}
- {admin&&b.report&&<form onSubmit={submit('REJECT')}><input name="reason" required placeholder={t('사유','Lý do')}/>{actions('REJECT')}</form>}
- {!late&&['DEPOSIT','CONFIRMED','VOUCHER'].includes(b.status)&&b.total>b.paid&&(admin?data.finance:!b.report)&&<form onSubmit={submit(admin?'RECEIVE':'REPORT')}>
- <div className="qt-grid"><label>{t('금액','Số tiền')} {unit}<input name="amount" required type="number" min={1} max={b.total-b.paid} defaultValue={b.report?.amount||Math.max(0,b.deposit-b.paid)||b.total-b.paid}/></label>
- <label>{t('거래 번호','Mã giao dịch')}<input name="ref" required minLength={3} defaultValue={b.report?.ref}/></label></div>
+ {admin&&data.finance&&b.report&&<form onSubmit={submit('REJECT')}><input name="reason" required placeholder={t('사유','Lý do')}/>{actions('REJECT')}</form>}
+ {!late&&['DEPOSIT','CONFIRMED','VOUCHER'].includes(b.status)&&b.total>b.paid&&(admin?data.finance:!b.report)&&<form key={b.report?.ref||data.revision} onSubmit={submit(admin?'RECEIVE':'REPORT')}>
+ <div className="qt-grid"><label>{t('금액','Số tiền')} {unit}<input name="amount" required type="number" min={1} max={b.total-b.paid} readOnly={!!b.report} defaultValue={b.report?.amount||Math.max(0,b.deposit-b.paid)||b.total-b.paid}/></label>
+ <label>{t('거래 번호','Mã giao dịch')}<input name="ref" required minLength={3} readOnly={!!b.report} defaultValue={b.report?.ref}/></label></div>
  {!admin&&<label>{t('입금 증빙 · 채팅에 첨부','Chứng từ · đính kèm vào Chat')}<input name="proof" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"/></label>}
  {actions(admin?'RECEIVE':'REPORT')}</form>}
  {b.payments.map(r=><div key={r.id}><p>{when(r.at)} · {r.ref} · {fmt(r.amount)}</p>

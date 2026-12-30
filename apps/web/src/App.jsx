@@ -220,6 +220,7 @@ function AppContent() {
                 <Route path="/blog/:slug" element={<ErrorBoundary isolated><BlogArticleDetailPage destinationMode={false} /></ErrorBoundary>} />
                 <Route path="/quotations/:id?" element={<TripCenter key="quotes" />} />
                 <Route path="/bookings/:id?" element={<TripCenter key="bookings" booking />} />
+                <Route path="/bookings/:id/payment" element={<TripCenter key="payment" booking />} />
                 <Route path="/my-trip" element={<MyTrip />} />
                 <Route path="/account/:section?/:requestId?" element={<AccountWorkspace />} />
                 {Marketplace && <Route path={marketplacePath} element={<Marketplace />} />}

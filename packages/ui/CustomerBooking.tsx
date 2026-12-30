@@ -1,32 +1,34 @@
 import {useRef,useState,useEffect,type FormEvent} from 'react';
-import {CalendarDays,Check,FileText,MessageSquare,UserRound,Printer,Clock3,TicketCheck} from 'lucide-react';
+import {CalendarDays,Check,MessageSquare,Printer,Clock3} from 'lucide-react';
 import {marketCategories} from '@superez/contracts/marketplace';
 import type {Booking,Detail} from '../contracts/booking.d.ts';
 import type {Draft} from './Quotation';
 import {CustomerQuote} from './CustomerQuote';
 import './CustomerBooking.css';
+import {CustomerPayment} from './CustomerPayment';
 
 type Props={
+ transfer?:Detail['transfer'];payment?:boolean;pay?:()=>void;
  b:Booking;quote:Draft;ko:boolean;version:number;back:()=>void;chat:()=>void;
  busy:boolean;error:boolean;late:boolean;open:boolean;live:boolean;
  submit:(command:string)=>(event:FormEvent<HTMLFormElement>)=>Promise<void>;
  label:(s:string)=>string;history:Detail['history'];
 };
 
-export function CustomerBooking({b,quote,ko,version,back,chat,busy,error,late,open,live,submit,label,history}:Props){
+export function CustomerBooking({transfer,payment,pay,b,quote,ko,version,back,chat,busy,error,late,open,live,submit,label,history}:Props){
  const t=(vi:string,kr:string)=>ko?kr:vi;
  const money=(n:number)=>n.toLocaleString(ko?'ko-KR':'vi-VN')+(b.currency==='KRW'?' ₩':' ₫');
  const date=(s:string,time=false)=>new Intl.DateTimeFormat(ko?'ko-KR':'vi-VN',{
   year:'numeric',month:'2-digit',day:'2-digit',hour:time?'2-digit':undefined,minute:time?'2-digit':undefined,timeZone:'Asia/Ho_Chi_Minh'
  }).format(new Date(s));
- const [panel,show]=useState<'detail'|'payment'|'voucher'>();
+ const [panel,show]=useState<'detail'|'guide'|'voucher'>();
  const dialog=useRef<HTMLDialogElement>(null);
- const price=useRef<HTMLElement>(null);
  const party=b.party;
  const completed=b.status==='COMPLETED';
  const voucher=!!b.voucher&&(completed||b.status==='VOUCHER');
  const closed=['EXPIRED','CANCELLED','REQUOTE'].includes(b.status);
- const canPay=!late&&['DEPOSIT','CONFIRMED','VOUCHER'].includes(b.status)&&b.total>b.paid&&!b.report;
+ const ready=b.items.length>0&&b.items.every(x=>x.state==='BOOKED'||x.state==='AVAILABLE'||(x.state==='HELD'&&Date.parse(x.hold)>Date.now()));
+ const canPay=ready&&!late&&['DEPOSIT','CONFIRMED','VOUCHER'].includes(b.status)&&b.total>b.paid&&!b.report;
  const balance=closed?0:b.total-b.paid;
  const step=completed?4:b.voucher||b.status==='CONFIRMED'?3:b.status==='DEPOSIT'?2:1;
  const warning=closed||b.status==='ISSUE'||b.status==='CANCEL_REQUESTED'||late;
@@ -48,10 +50,10 @@ export function CustomerBooking({b,quote,ko,version,back,chat,busy,error,late,op
  const people=ko?'성인 '+party.adults+'명 · 아동 '+party.children+'명':party.adults+' người lớn · '+party.children+' trẻ em';
  const category=marketCategories.find(x=>x.id===base?.category)?.name[ko?'ko':'vi'];
  const snapshot={...quote,lines,plan:plan?{...plan,adults:party.adults,children:party.children}:plan};
- const payLabel=t('Hướng dẫn chuyển khoản','송금 안내');
+ const payLabel=t('Thanh toán','결제');
  const chatLabel=t('Chat với tư vấn viên','상담원과 채팅');
- const voucherLabel=t('Xem Voucher','바우처 보기');
- const detailLabel=t('Chi tiết đơn','예약 정보');
+ const detailLabel=t('Quản lý đặt dịch vụ','예약 관리');
+ const guideLabel=t('Thông tin HDV','가이드 정보');
  const guide=b.guide&&<p><b>{t('Hướng dẫn viên','가이드')}</b><br/>{b.guide.name} · {b.guide.contact}</p>;
  const progress=<div className="cb-steps">{(ko?['예약 요청','확인','결제','준비 완료','완료']:['Đã đặt','Xác nhận','Thanh toán','Sẵn sàng','Hoàn thành']).map((name,i)=>
   <div key={i} className={!closed&&i<=step?'cb-on':''} aria-current={!closed&&i===step?'step':undefined}>
@@ -67,14 +69,12 @@ export function CustomerBooking({b,quote,ko,version,back,chat,busy,error,late,op
   <div>{t('Đã thanh toán','결제 금액')}<b>{money(b.paid)}</b></div>
   <div>{t('Còn lại','잔금')}<b>{money(balance)}</b></div>
  </div>;
+ const primary=<button type="button" className="cb-primary" onClick={pay}>{payLabel}</button>;
  const actions=<div className="cb-actions">
-  {canPay&&<button className="cb-primary" onClick={()=>show('payment')}>{payLabel}</button>}
-  {voucher&&<button className="cb-primary" onClick={()=>show('voucher')}><TicketCheck size={17}/>{voucherLabel}</button>}
-  <button className={!canPay&&!voucher?'cb-primary':''} onClick={chat}><MessageSquare size={16}/>{chatLabel}</button>
-  <div><button onClick={back}><FileText size={15}/>{t('Báo giá','견적')} V{version}</button>
-  <button onClick={()=>show('detail')}><UserRound size={15}/>{detailLabel}</button></div>
+  {primary}
+  <button type="button" onClick={chat}><MessageSquare size={16}/>{chatLabel}</button>
  </div>;
- const summary=<aside className="cq-box cq-summary" ref={price}>
+ const summary=<aside className="cq-box cq-summary">
   <div className="cq-row"><span>{b.code}</span>{category&&<b>{category}</b>}</div>
   <h3>{t('Tổng tiền chuyến đi','총 여행 금액')}</h3>
   <strong className="cq-amount">{money(b.total)}</strong><p>{people} · {b.currency}</p>
@@ -84,7 +84,8 @@ export function CustomerBooking({b,quote,ko,version,back,chat,busy,error,late,op
   {actions}
  </aside>;
  const mobile=<div className="cq-bottom"><strong>{money(b.total)}</strong>
-  <button onClick={()=>price.current?.scrollIntoView({block:'start'})}>{t('Xem đơn','예약 보기')}</button></div>;
+  {primary}
+  <button className="cb-chat" onClick={chat} aria-label={chatLabel}><MessageSquare size={18}/></button></div>;
  useEffect(()=>{
   const el=dialog.current;
   if(!el||!panel)return;
@@ -99,26 +100,18 @@ export function CustomerBooking({b,quote,ko,version,back,chat,busy,error,late,op
   {voucher&&<p>Voucher · {date(b.voucher!,true)} (UTC+7)</p>}
   {panel==='voucher'&&voucher&&<ul>{lines.map((l,i)=><li key={i}>{l.date&&date(l.date)} {l.from} {l[ko?'ko':'vi']} {l.qty>1?' × '+l.qty:''}</li>)}</ul>}
  </div>;
+ if(payment)return <CustomerPayment {...{b,transfer,ko,back,chat,busy,error,submit,period,people,money,status,hint,canPay,history}}
+  title={base?.[ko?'ko':'vi']||b.title} image={lines.find(l=>l.image)?.image} />;
  return <main className="bk cq cb-detail" data-version={version}>
   <CustomerQuote quote={snapshot} vi={!ko} v={b.currency==='VND'} number={version} status={status} history={null} actions={null}
    bookingView={{progress,notice,summary,mobile,details:errorText}}/>
   {panel&&<dialog ref={dialog} className="cb-dialog" aria-labelledby="cb-heading" data-lenis-prevent
    onCancel={e=>{e.preventDefault();show(undefined)}}>
-   <div className="cb-dialog-title"><h2 id="cb-heading">{panel==='payment'?payLabel:panel==='voucher'?'Voucher':detailLabel}</h2>
+   <div className="cb-dialog-title"><h2 id="cb-heading">{panel==='guide'?guideLabel:panel==='voucher'?'Voucher':detailLabel}</h2>
     <button type="button" onClick={()=>show(undefined)} aria-label={t('Đóng','닫기')}>×</button></div>
    {errorText}
    {panel==='voucher'&&voucher&&<>{ticket}<button className="cb-primary" onClick={()=>window.print()}><Printer size={16}/> PDF</button></>}
-   {panel==='payment'&&<>{amounts}
-    {canPay?<><p>{t('Nhận thông tin tài khoản từ tư vấn viên trong Chat. Khi chuyển khoản, ghi mã đơn trong nội dung. Sau đó gửi mã giao dịch để đối soát.','채팅에서 송금 계좌를 확인하세요. 예약 번호를 송금 메모에 기재한 후 거래 번호를 보내 주세요.')}</p>
-     <strong>{b.code} · {b.currency}</strong>
-     <button onClick={()=>{show(undefined);chat()}}>{chatLabel}</button>
-     <form onSubmit={submit('REPORT')}>
-      <label>{t('Số tiền','금액')} {b.currency}<input type="number" name="amount" required min={1} max={balance} defaultValue={Math.max(0,b.deposit-b.paid)||balance}/></label>
-      <label>{t('Mã giao dịch','거래 번호')}<input name="ref" required minLength={3} maxLength={90}/></label>
-      <label>{t('Chứng từ · đính kèm vào Chat','입금 증빙 · 채팅에 첨부')}<input name="proof" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"/></label>
-      <button className="cb-primary" disabled={busy} data-command="REPORT">{label('REPORT')}</button>
-     </form></>:<p role="status">{hint}</p>}
-   </>}
+   {panel==='guide'&&guide}
    {panel==='detail'&&<>{ticket}
     <p>{[party.members,party.flight,party.arrival&&date(party.arrival,true),party.notes].filter(Boolean).join(' · ')}</p>
     {b.reason&&<p>{b.reason}</p>}

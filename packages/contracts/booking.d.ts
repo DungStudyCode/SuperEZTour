@@ -10,7 +10,8 @@ export type Booking={
  report?:{ref:string;amount:number;proof:string};voucher?:string;reason?:string
 };
 export type SupplierCheck={supplier:string;reference:string;note:string;cost?:number};
-export type Detail={booking?:Booking;revision:string;history:{at:string;kind:string}[];internal?:Record<string,SupplierCheck>;profit?:number;finance:boolean;defaults?:Partial<Party>};
+export type Transfer={bank:string;holder:string;account:string;options:{amount:number;ref:string;qr?:string}[]};
+export type Detail={transfer?:Transfer;booking?:Booking;revision:string;history:{at:string;kind:string}[];internal?:Record<string,SupplierCheck>;profit?:number;finance:boolean;defaults?:Partial<Party>};
 export type BookingRow=Pick<Booking,'code'|'status'|'total'|'paid'|'version'|'currency'> & {
  assignee?:string;tag?:string;ready:number;balance:number;reported:boolean;overdue:boolean;ref:string;lead:string;destination:string;agent:string;updated:string;name:string;date:string;guests:number;categories:string[];count:number;due:string;title:string
 };

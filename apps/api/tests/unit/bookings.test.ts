@@ -1,3 +1,4 @@
+import {transferFor} from '../../src/modules/leads/bookingTransfer.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {transition} from '../../src/modules/leads/bookings.ts';
@@ -162,4 +163,46 @@ test('a negotiated single-currency quote cannot change currency or confirm inven
  assert.equal(b.paid,0);
  assert.ok(b.items.every(i=>i.state==='CHECKING'));
  assert.throws(()=>transition(b,{},q,1,'ITEM',{item:b.items[0].id,state:'BOOKED'},true,true,now));
+});
+
+test('customer transfer is bound to the booking, receiver, amount and revision',t=>{
+ const b=ready();
+ const env={BANK:'Isolated',BIN:'000000',HOLDER:'TEST',ACCOUNT:'0000000000'};
+ for(const [key,value] of Object.entries(env)){
+  const name='SUPEREZ_TRANSFER_VND_'+key,old=process.env[name];
+  t.after(()=>{if(old===undefined)delete process.env[name];else process.env[name]=old});
+  process.env[name]=value;
+ }
+ const options=transferFor(b,'first',now)!.options;
+ assert.deepEqual(options.map(x=>x.amount),[200001,1000001]);
+ assert.notEqual(options[0].ref,options[1].ref);
+ assert.ok(options[0].qr?.includes('5406200001'));
+ assert.ok(options[0].qr?.includes(options[0].ref));
+ assert.notEqual(transferFor(ready(),'first',now)?.options[0].ref,options[0].ref);
+ assert.notEqual(transferFor(b,'next',now)?.options[0].ref,options[0].ref);
+ assert.equal(transferFor(start(),'first',now),undefined);
+ assert.equal(transferFor(b,'first',now+3600001),undefined);
+ const pending=step(b,'REPORT',options[0],false);
+ assert.equal(pending.paid,0);
+ assert.equal(transferFor(pending,'second',now),undefined);
+ assert.throws(()=>step(pending,'REJECT',{reason:'mismatch'},true,false));
+ assert.throws(()=>step(pending,'RECEIVE',options[1]));
+ const paid=step(pending,'RECEIVE',options[0]);
+ assert.deepEqual(transferFor(paid,'third',now)?.options.map(x=>x.amount),[800000]);
+ delete process.env.SUPEREZ_TRANSFER_VND_BIN;
+ assert.equal(transferFor(b,'first',now),undefined);
+});
+
+test('KRW uses its own configured manual account without a VND QR',t=>{
+ const b={...ready(),currency:'KRW' as const};
+ for(const [k,v] of Object.entries({BANK:'Isolated',ACCOUNT:'0000000000',HOLDER:'TEST'})){
+  const key='SUPEREZ_TRANSFER_KRW_'+k,old=process.env[key];
+  t.after(()=>{if(old===undefined)delete process.env[key];else process.env[key]=old});
+  process.env[key]=v;
+ }
+ const instructions=transferFor(b,'first',now)!;
+ assert.equal(instructions.options[0].qr,undefined);
+ assert.equal(instructions.options[0].amount,b.deposit);
+ delete process.env.SUPEREZ_TRANSFER_KRW_ACCOUNT;
+ assert.equal(transferFor(b,'first',now),undefined);
 });

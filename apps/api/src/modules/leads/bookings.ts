@@ -1,3 +1,4 @@
+import {transferFor} from './bookingTransfer.ts';
 import {randomUUID,createHash} from 'node:crypto';
 import {readCourse} from '../catalog/golf.ts';
 import {estimateDaily,readDailyTour} from '../catalog/daily-tour.ts';
@@ -99,6 +100,7 @@ export function transition(old:Booking|undefined,internal:Private,q:Quote,versio
   b.report={amount:amount(d.amount,b.total-b.paid),ref:str(d.ref,90,true),proof:str(d.proof,24)};
   break;
  case 'REJECT':
+  if(!finance)deny();
   if(!b.report)stale();
   b.reason=str(d.reason,300,true);delete b.report;break;
  case 'RECEIVE':
@@ -211,6 +213,7 @@ export async function booking(db:PoolClient,id:string,input:Input,staff?:string,
   if(prior.rowCount){if(prior.rows[0].fingerprint!==key)stale()}
   else{
    if(revision!==input.revision)stale();
+   if(kind==='REPORT'&&(!current||!transferFor(current,revision)?.options.some(x=>x.ref===d.ref&&x.amount===d.amount)))stale();
    const b:Booking=transition(current,internal,accepted.snapshot,v,kind,d,!!staff,finance,Date.now());
    if(kind==='ITEM'&&['AVAILABLE','HELD','BOOKED'].includes(String(d.state)))await verifyQuotedCapacity(catalog,accepted.snapshot,b,d.item);
    if(b.report?.proof&&kind==='REPORT'){
@@ -227,7 +230,7 @@ export async function booking(db:PoolClient,id:string,input:Input,staff?:string,
    revision=op;current=b;
   }
  }
- const detail:Detail={booking:current,revision,finance,history:(await db.query('SELECT at,kind FROM superez_leads.booking_events WHERE lead_id=$1 AND version=$2 ORDER BY seq DESC',[id,v])).rows};
+ const detail:Detail={transfer:!staff&&current?transferFor(current,revision):undefined,booking:current,revision,finance,history:(await db.query('SELECT at,kind FROM superez_leads.booking_events WHERE lead_id=$1 AND version=$2 ORDER BY seq DESC',[id,v])).rows};
 
  if(staff){
   if(finance&&current&&current.items.every(x=>(internal[x.id]?.cost??0)>0))detail.profit=current.total-Object.values(internal).reduce((s,x)=>s+(x.cost||0),0);

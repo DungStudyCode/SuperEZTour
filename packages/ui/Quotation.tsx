@@ -41,7 +41,7 @@ export function QuoteCard({content,open,ko,book}:{book:(v:number)=>void;content:
  <span>{labels[state]?.[ko?0:1]}</span>{totalK!=null&&<span>{currency?money(currency==='VND'?totalV:totalK,currency==='VND'):money(totalK)+' · '+money(totalV,true)}</span>} {feedback&&<span>{feedback}</span>}</button>
  {state==='ACCEPTED'&&bookingAvailable&&<button className="qt-card" onClick={()=>book(version)}>{ko?'예약 보기':'Xem Booking'}</button>}</>
 }
-export function Quotation({page,chat,request,admin,ko,seed,close,initial,host,stamp,direct}: {page?:{back:()=>void;visit:(version:number,booking:boolean)=>void};chat?:(ko:boolean)=>React.ReactNode;direct?:boolean;stamp?:string;host?:Element|null;request:Request;admin:boolean;ko:boolean;seed?:Seed;close:()=>void;initial:number}){
+export function Quotation({page,chat,request,admin,ko,seed,close,initial,host,stamp,direct}: {page?:{payment?:boolean;pay?:()=>void;back:()=>void;visit:(version:number,booking:boolean)=>void};chat?:(ko:boolean)=>React.ReactNode;direct?:boolean;stamp?:string;host?:Element|null;request:Request;admin:boolean;ko:boolean;seed?:Seed;close:()=>void;initial:number}){
  const [booking,book]=useState(!!direct);
  const lastStamp=useRef(stamp);
  const dialog=useRef<HTMLDialogElement>(null),[ledger,set]=useState<Ledger>(),[form,edit]=useState<Draft>(),[selected,select]=useState(initial),[preview,show]=useState(false);
@@ -144,8 +144,8 @@ export function Quotation({page,chat,request,admin,ko,seed,close,initial,host,st
  {viewing&&<button onClick={()=>window.print()} aria-label="PDF"><Printer size={18}/></button>}
  {!page&&<button disabled={busy} onClick={dismiss} aria-label={t('닫기','Đóng')}><X size={18}/></button>}</header>
  {page&&ledger&&!version&&<p role="alert">{t('견적서를 찾을 수 없습니다.','Không tìm thấy phiên bản báo giá.')}</p>}
- {booking&&ledger?.bookingEnabled&&version?.state==='ACCEPTED'&&snap?<BookingPanel standalone={!!page} call={request} admin={admin} ko={!vi} quote={snap} version={version.version}
- back={()=>page?page.visit(selected,false):book(false)} chat={close} refresh={()=>{book(false);void send('quotes')}}/>:<>
+ {booking&&ledger?.bookingEnabled&&version?.state==='ACCEPTED'&&snap?<BookingPanel payment={page?.payment} pay={page?.pay} standalone={!!page} call={request} admin={admin} ko={!vi} quote={snap} version={version.version}
+ back={()=>page?page.visit(selected,!!page.payment):book(false)} chat={close} refresh={()=>{book(false);void send('quotes')}}/>:<>
  <main>
  {err&&<p role="alert">{err} <button onClick={()=>{
    const attempt=retry.current;
