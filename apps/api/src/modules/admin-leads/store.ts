@@ -35,7 +35,8 @@ export function detail(l:Row,p:Principal) {
     ? l.preferences[key].filter((item:unknown)=>typeof item==='string'&&/^[a-z0-9-]{1,80}$/.test(item)).slice(0,16):[];
   return {...summary(l),source:l.source,entryRoute:l.entry_route,mutationTag:etag(l.record_version),updatedAt:l.updated_at,closureReason:l.closure_reason,closedAt:l.closed_at,
     departureDate:l.departure_date,durationDays:l.duration_days,adults:l.adults,children:l.children,locale:l.locale,itineraryId:l.itinerary_id,
-    preferences:{...(l.preferences?.budget&&{budget:l.preferences.budget}),
+    preferences:{...(['KRW','VND'].includes(l.preferences?.preferredCurrency)&&{preferredCurrency:l.preferences.preferredCurrency}),
+      ...(l.preferences?.budget&&{budget:l.preferences.budget}),
       ...(l.preferences?.services&&{services:choices('services')}),...(l.preferences?.interests&&{interests:choices('interests')}),
       ...(l.preferences?.desiredTier&&{desiredTier:l.preferences.desiredTier}),attractionIds:choices('attractionIds'),culinaryIds:choices('culinaryIds')},
     ...(l.preferences?.accommodation ? {accommodation:{

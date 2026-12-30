@@ -103,6 +103,13 @@ export async function customerIdForLead(pool: Pool, request: FastifyRequest) {
   requireBrowserOrigin(request, customerOrigin(request));
   return transaction(pool, async db => (await identify(db, request)).id);
 }
+// Existing conversations may still use a guest capability. New intake never may.
+export async function requireConsultationCustomer(pool: Pool | undefined, request: FastifyRequest) {
+  if (!pool) throw new ApiError(503, 'INTAKE_UNAVAILABLE');
+  const id = await customerIdForLead(pool, request);
+  if (!id) throw new ApiError(401, 'AUTH_REQUIRED');
+  return id;
+}
 let pending = 0;
 function derive(password: string, salt: Buffer) {
   if (pending >= 2) throw new ApiError(503, 'CUSTOMER_AUTH_BUSY');

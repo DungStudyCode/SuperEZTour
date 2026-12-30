@@ -32,7 +32,7 @@ export interface LeadRequest {
     duration: { status: 'undecided' | 'fixed'; days: number | null };
     guests: { adults: number; children: number };
     itineraryId: string | null;
-    preferences: { budget?:{currency:"KRW"|"VND";maximum:number};interests?:string[];services?:string[]; desiredTier?:import('@superez/contracts/marketplace').ProductTier|'ADVICE'; attractionIds: string[]; culinaryIds: string[] };
+    preferences: { preferredCurrency?:"KRW"|"VND"; budget?:{currency:"KRW"|"VND";maximum:number};interests?:string[];services?:string[]; desiredTier?:import('@superez/contracts/marketplace').ProductTier|'ADVICE'; attractionIds: string[]; culinaryIds: string[] };
     specialRequests: string | null;
   };
   privacy: { policyVersion: string; accepted: true };
@@ -124,6 +124,7 @@ export function canonicalize(input: LeadRequest, policy: Pick<Config, 'policy' |
     trip: {
       ...input.trip,
       preferences: {
+        ...(preferences.preferredCurrency&&{preferredCurrency:preferences.preferredCurrency}),
         ...(preferences.budget&&{budget:preferences.budget}),
         ...(preferences.interests&&{interests:preferences.interests}),
         ...(preferences.services&&{services:preferences.services}),

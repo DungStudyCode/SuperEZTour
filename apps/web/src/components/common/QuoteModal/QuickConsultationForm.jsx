@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ArrowRight, CalendarDays, Check, Users, X } from 'lucide-react';
 import { useCustomerAccount } from '../../../features/customer-account/CustomerAccount';
+import { draftKey } from '../../../services/consultationResume';
 import { getVerifiedCustomerContact } from '../../../features/customer-account/customerApi';
 import { marketCategories } from '@superez/contracts/marketplace';
 import { useConsultation } from '../../../context/ConsultationContext';
@@ -26,7 +27,7 @@ const interests = {
   photo: ['사진 촬영', 'Chụp ảnh'],
 };
 const methods = { kakao: 'KakaoTalk', email: 'Email', phone: '☎ +82 / +84', whatsapp: 'WhatsApp' };
-const cacheKey = () => 'sez.consult:' + location.pathname;
+const cacheKey = () => draftKey(location.pathname, getVerifiedCustomerContact()?.id);
 
 export default function QuickConsultationForm({ onClose, page = false }) {
   const { quickDraft: d, submission, quickPolicy: policy, newQuickInquiry } = useConsultation();
@@ -118,10 +119,10 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
   for (const { estimate: e } of items) if (e) totals[e.currency] = (totals[e.currency] || 0) + e.amount;
   if (d.privateTour?.observedTotal != null) totals[d.privateTour.currency] = d.privateTour.observedTotal;
   const panel = useRef(null);
-  const owner = useRef(d.accountId || null);
+  const owner = useRef(null);
   useEffect(() => {
     const account = getVerifiedCustomerContact();
-    if (owner.current && account?.id !== owner.current) {
+    if (account && d.accountId && account.id !== d.accountId) {
       onClose();
       return;
     }
@@ -129,6 +130,7 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
     owner.current = account.id;
     if (!d.edited.name && account.name) set('name', account.name);
     if (!d.edited.email && account.email) set('email', account.email);
+    if (!d.edited.kakao && account.kakao) set('kakao', account.kakao);
     if (!d.edited.phone && account.phone) set('phone', account.phone);
     if (
       !d.edited.method &&
@@ -140,7 +142,7 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
       policy?.verified.email
     )
       set('method', 'email');
-  }, [profile, d.edited, onClose, policy, set]);
+  }, [profile, d.accountId, d.edited, onClose, policy, set]);
   useEffect(() => {
     if (page) window.scrollTo(0, 0);
     else overlay.current.scrollTop = 0;

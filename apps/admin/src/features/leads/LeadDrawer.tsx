@@ -13,6 +13,7 @@ import {statuses} from '../../api/types';
 import {useSession} from '../../app/session';
 import {Badge,ErrorMessage,Modal,StateView} from '../../ui/components';
 import {closureReasons,dateTime,destinations,statusLabel} from '../../ui/format';
+import type {CustomerDetail} from '../customers/model';
 import {Disclosure} from './Disclosure';
 import {Notes,History} from './Records';
 import style from './leads.module.css';
@@ -77,6 +78,34 @@ function LeadAction({flow,lead,path,close,refresh}:{flow:WriteFlow;lead:Detail;p
  <div className="actions">{stale?<button type="button" onClick={()=>void refresh().then(close)}>Tải lại lead</button>:<button className="primary" disabled={busy}>Xác nhận</button>}<button type="button" disabled={busy} onClick={close}>Hủy</button></div>
  </form></Modal>;
 }
+function ConsultationCustomer({id,lead}:{id:string;lead:Detail}){
+ const {api,state}=useSession();
+ const {t}=useLocale();
+ const profile=useQuery({
+  queryKey:['customer-ui','customer:'+(state.kind==='ready'?state.identity.id:''),'detail',id],
+  queryFn:({signal})=>api.get<CustomerDetail>('/customers/'+encodeURIComponent(id),'customer_detail',signal),
+  retry:false,
+ });
+ const customer=profile.data;
+ if(profile.isError)return <button type="button" onClick={()=>void profile.refetch()}>{t('Tải lại hồ sơ khách hàng','고객 프로필 다시 불러오기')}</button>;
+ if(!customer)return null;
+ const requests=customer.consultationRequests??[];
+ const currency=lead.preferences.preferredCurrency??lead.preferences.budget?.currency??lead.privateTour?.currency??lead.myTrip?.items.find(i=>i.estimate)?.estimate?.currency;
+ return <section>
+  <h3>{customer.avatarUrl&&<img src={customer.avatarUrl} width={32} height={32} alt=""/>} {customer.name} · {requests.length>1?t('Khách quay lại','재방문 고객'):t('Khách mới','신규 고객')}</h3>
+  <dl>
+   <dt>{t('Mã khách hàng','고객 ID')}</dt><dd style={{overflowWrap:'anywhere'}}>{id}</dd>
+   {customer.email&&<><dt>Email</dt><dd style={{overflowWrap:'anywhere'}}>{customer.email}</dd></>}
+   {customer.phone&&<><dt>{t('Điện thoại','전화번호')}</dt><dd>{customer.phone}</dd></>}
+   {customer.locale&&<><dt>{t('Ngôn ngữ hồ sơ','계정 언어')}</dt><dd>{customer.locale.toUpperCase()}</dd></>}
+   {currency&&<><dt>{lead.preferences.preferredCurrency?t('Tiền tệ ưu tiên','선호 통화'):t('Tiền tệ yêu cầu','상담 통화')}</dt><dd>{currency}</dd></>}
+  </dl>
+  <details><summary>{t('Tư vấn, Chat, báo giá và Booking','상담, 채팅, 견적 및 예약')} ({requests.length})</summary>
+   {requests.map(r=><p key={r.id}><Link style={{overflowWrap:'anywhere'}} to={'/leads/'+encodeURIComponent(r.leadId||r.id)}>{r.title}</Link></p>)}
+  </details>
+ </section>;
+}
+
 export function LeadDrawer({id,close,inline=false}:{id:string;close:()=>void;inline?:boolean}){
  const {t,locale}=useLocale();
  const {api,state}=useSession(),cache=useQueryClient();
@@ -134,7 +163,7 @@ export function LeadDrawer({id,close,inline=false}:{id:string;close:()=>void;inl
    }]:[]
  }} customerName={lead.nameMasked??undefined} reference={id} call={chatCall} ko={locale==='ko'} replyKo={lead.locale==='ko'}/><div>
  <div className={style.tabs} aria-label="Nội dung lead">{(['summary','notes','activity'] as const).map((value,i)=><button key={value} aria-pressed={tab===value} onClick={()=>{if(value!==tab&&discard()){setDraft(false);setFlow(undefined);setTab(value);}}}>{[t('Tổng quan','요약'),t('Ghi chú','메모'),t('Hoạt động','활동')][i]}</button>)}</div>
- {tab==='summary'&&<><div className={style.summary}><section><h3>{t('Khách hàng','고객')}</h3><dl><dt>{t('Họ tên','이름')}</dt><dd>{lead.nameMasked??'—'}</dd><dt>{t('Liên hệ','연락처')} · {lead.contactMethod==='whatsapp'?'WhatsApp':lead.contactMethod==='kakao'?'KakaoTalk':lead.contactMethod}</dt><dd>{lead.contactMasked??'—'}</dd><dt>{t('Ngôn ngữ','언어')}</dt><dd>{lead.locale==='ko'?t('Tiếng Hàn','한국어'):t('Tiếng Việt','베트남어')}</dd>{lead.specialRequests&&<><dt>{t('Yêu cầu đặc biệt','특별 요청')}</dt><dd>{lead.specialRequests}</dd></>}<dt>{t('Đồng ý lưu dữ liệu','정보 저장 동의')}</dt><dd>{lead.consent?dateTime(lead.consent.acceptedAt):'—'}</dd></dl></section>
+ {tab==='summary'&&<><div className={style.summary}>{state.kind==='ready' && state.identity.role==='ADMIN' && 'customerId' in lead && typeof lead.customerId==='string' && lead.customerId && <ConsultationCustomer id={lead.customerId} lead={lead}/>}<section><h3>{t('Khách hàng','고객')}</h3><dl><dt>{t('Họ tên','이름')}</dt><dd>{lead.nameMasked??'—'}</dd><dt>{t('Liên hệ','연락처')} · {lead.contactMethod==='whatsapp'?'WhatsApp':lead.contactMethod==='kakao'?'KakaoTalk':lead.contactMethod}</dt><dd>{lead.contactMasked??'—'}</dd><dt>{t('Ngôn ngữ','언어')}</dt><dd>{lead.locale==='ko'?t('Tiếng Hàn','한국어'):t('Tiếng Việt','베트남어')}</dd>{lead.specialRequests&&<><dt>{t('Yêu cầu đặc biệt','특별 요청')}</dt><dd>{lead.specialRequests}</dd></>}<dt>{t('Đồng ý lưu dữ liệu','정보 저장 동의')}</dt><dd>{lead.consent?dateTime(lead.consent.acceptedAt):'—'}</dd></dl></section>
  <section><h3>{t('Chuyến đi','여행 정보')}</h3><dl><dt>{t('Điểm đến','여행지')}</dt><dd>{destinations[lead.destination]??lead.destination}</dd><dt>{t('Ngày đi','출발일')}</dt><dd>{lead.departureDate??t('Chưa chốt','미정')}</dd><dt>{t('Số ngày','기간')}</dt><dd>{lead.durationDays??t('Chưa chốt','미정')}</dd><dt>{t('Khách','인원')}</dt><dd>{lead.adults} {t('người lớn','성인')} · {lead.children} {t('trẻ em','아동')}</dd> {lead.preferences.desiredTier&&<><dt>{t('Hạng mong muốn','희망 등급')}</dt><dd>{lead.preferences.desiredTier==='ADVICE'?'Cần tư vấn thêm':<ProductTierBadge tier={lead.preferences.desiredTier} locale={lead.locale}/>}</dd></>}<dt>{t('Sở thích','관심사')}</dt><dd>{[...lead.preferences.attractionIds,...lead.preferences.culinaryIds].join(', ')||'—'}</dd><dt>{t('Phân công','담당자')}</dt><dd>{lead.assigneeId?t('Đã phân công','배정 완료'):t('Chưa phân công','배정 대기 중')}</dd></dl></section></div>
   {lead.source&&<p>{t('Nguồn','접수 경로')} · {lead.source} · {lead.entryRoute}</p>}
  {lead.preferences.budget&&<p>{t('Ngân sách tối đa','최대 예산')} · {lead.preferences.budget.maximum.toLocaleString()} {lead.preferences.budget.currency}</p>}

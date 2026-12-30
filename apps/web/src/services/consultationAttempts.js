@@ -24,11 +24,12 @@ async function sendOnce(attempt) {
       '/api/v1/catalog/products/' + encodeURIComponent(slug) + '/' + kind + '-quote',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Customer-Id': attempt.customerId },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(20000),
       },
     );
+    if (response.status === 401) return { state: 'reauth' };
     const data = await response.json();
     if (response.ok && /^SEZ-[A-F0-9]{32}$/.test(data.reference))
       return { state: 'success', receipt: { reference: data.reference, quote: true } };
@@ -74,7 +75,6 @@ export function createConsultationAttempts({
       const {
         key: _key,
         body: _body,
-        customerId: _customerId,
         quoteChannel: _channel,
         ...presentation
       } = value;
@@ -91,8 +91,12 @@ export function createConsultationAttempts({
       result = { state: 'unknown' };
     }
     if (active.get(id) !== running) return;
+    if (result.state === 'reauth') {
+      globalThis.dispatchEvent?.(new Event('customer-session-changed'));
+      result = { state: 'rejected' };
+    }
     if (result.state === 'success') {
-      update(id, { state: 'success', receipt: result.receipt });
+      update(id, { state: 'success', receipt: result.receipt, ...(running.customerId && {customerId:running.customerId}) });
       accepted(id, running.draftId);
     } else if (['validation', 'rejected'].includes(result.state) && !running.possiblyCommitted) {
       update(id, { ...result, draftId: running.draftId });
@@ -109,7 +113,7 @@ export function createConsultationAttempts({
     }
   }
   return {
-    submit(id, payload, customerId, quoteChannel) {
+    submit(id, payload, customerId, quoteChannel, currency) {
       if (locksDraft(active.get(id)?.state)) return;
       const pending = marker(id, 'read');
       const attemptKey = pending || key();
@@ -117,6 +121,7 @@ export function createConsultationAttempts({
       return send(id, {
         key: attemptKey,
         quoteChannel,
+        currency,
         possiblyCommitted: !!pending,
         draftId: payload.requestId,
         body: JSON.stringify(payload),

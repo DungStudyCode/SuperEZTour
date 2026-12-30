@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+**CONSULTATION-AUTH-01** · Chrome + isolated PostgreSQL. Login or registration resumes all 10 PDP types. General, PDP and My Trip through Booking KO/VI KRW/VND. Guest denied on 5 endpoints, legacy sync/send allowed. Checked session expiry, reload, account isolation, retry and second device. 40 tests. External Kakao and email verification not exercised. No canonical migration or deployment.
+
 **QUOTE-BAR** · Customer and preview toolbar, 44px desktop and 46px mobile. Chrome isolated, no deploy.
 
 **QUOTATION-AGE-RATE** · No separate child rates → adult pricing without age. Chrome isolated Booking 2+1, VND 16,500,000. Service confirmation not exercised.

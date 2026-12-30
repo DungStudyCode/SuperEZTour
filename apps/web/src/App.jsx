@@ -5,7 +5,8 @@ import { LanguageProvider } from './context/LanguageContext';
 import CustomerLayout from './components/layout/CustomerLayout';
 import { ConsultationProvider, useConsultation } from './context/ConsultationContext';
 import ChatPage, { ChatProvider, useChatWindow } from './features/customer-account/ChatPage';
-import { CustomerAccountProvider } from './features/customer-account/CustomerAccount';
+import { CustomerAccountProvider, useCustomerAccount } from './features/customer-account/CustomerAccount';
+import { rememberSelection, clearSelection, pendingSelection } from './services/consultationResume';
 import { marketplaceEnabled, marketplacePath } from './pages/Marketplace/paths';
 import {
   lazyWithRetry,
@@ -73,8 +74,68 @@ function RouteLifecycleSweeper() {
   return null;
 }
 
+// Mount before QuoteModal sets its siblings inert. The draft stays in the
+// consultation provider while the existing account dialog owns focus.
+function ConsultationAccess({ children, cancel }) {
+  const account = useCustomerAccount();
+  const { quickDraft, discardQuick, submission, editQuick, consultationOptions } = useConsultation();
+  const initial = useRef(account?.sessionCheck || 0);
+  const prompted = useRef(false);
+  const checked = account?.sessionCheck > initial.current;
+  const id = account?.profile?.id;
+  const owner = quickDraft?.accountId || submission?.customerId;
+  useEffect(() => {
+    window.dispatchEvent(new Event('customer-session-changed'));
+  }, []);
+  useEffect(() => {
+    if (!checked) return;
+    if (id) {
+      clearSelection();
+      prompted.current = false;
+      if (owner && owner !== id) {
+        cancel();
+        discardQuick();
+      } else if (quickDraft && !owner) editQuick('accountId', id);
+      return;
+    }
+    if (account.panel) return;
+    if (prompted.current) {
+      clearSelection();
+      cancel();
+    }
+    else {
+      prompted.current = true;
+      if (!owner && quickDraft) rememberSelection(consultationOptions || {
+        source: quickDraft.entry.source, destinationId: quickDraft.destinationId,
+        page: location.pathname === '/consultation',
+      });
+      account.open(document.activeElement);
+    }
+  }, [account, checked, id, owner, cancel, discardQuick, quickDraft, editQuick, consultationOptions]);
+  if (!checked || !id || (owner && owner !== id)) return null;
+  return children;
+}
+
 function CustomerOverlays() {
-  const { modalOpen, drawerOpen } = useConsultation();
+  const { modalOpen, drawerOpen, closeConsultation, openNewConsultation } = useConsultation();
+  const account = useCustomerAccount();
+  const navigate = useNavigate();
+  const {pathname} = useLocation();
+  const resume = useRef(undefined);
+  useEffect(() => {
+    if (!account?.sessionCheck || modalOpen || resume.current === null) return;
+    const saved = resume.current ?? pendingSelection();
+    resume.current = null;
+    if (!saved) return;
+    if (saved.path !== pathname) {
+      if (account.profile && (pathname === '/account/profile' || pathname === '/')) {
+        resume.current = saved;
+        navigate(saved.path,{replace:true});
+      } else clearSelection();
+      return;
+    }
+    if (!saved.selection.page) openNewConsultation(saved.selection);
+  }, [account, modalOpen, navigate, openNewConsultation, pathname]);
   const [floatingReady, setFloatingReady] = useState(false);
   const chat = useChatWindow();
   const consultationPage = useMatch('/consultation/*');
@@ -114,25 +175,26 @@ function CustomerOverlays() {
   if (dailyPreview || golfPreview || previewTour || previewAcc || previewCatalog) return null;
   return <>
     {drawerOpen&&<ErrorBoundary isolated><Suspense fallback={null}><ExperienceDrawer /></Suspense></ErrorBoundary>}
-    {modalOpen&&<ErrorBoundary isolated><Suspense fallback={null}><QuoteModal /></Suspense></ErrorBoundary>}
+    {modalOpen&&<ConsultationAccess cancel={closeConsultation}><ErrorBoundary isolated><Suspense fallback={null}><QuoteModal /></Suspense></ErrorBoundary></ConsultationAccess>}
     {floatingReady&&!consultationPage&&!chat?.visible&&<ErrorBoundary isolated><Suspense fallback={null}><FloatingActions /></Suspense></ErrorBoundary>}
   </>;
 }
 
 function ConsultationPage() {
+  const sessionReady = !!useCustomerAccount()?.sessionCheck;
   const { openNewConsultation, quickDraft, pageActive, submission, modalOpen } = useConsultation();
   const navigate = useNavigate();
   const started = useRef(false);
   const ready = pageActive && (!!quickDraft || submission?.state === 'success');
   useEffect(() => {
-    if (modalOpen) return;
+    if (modalOpen || !sessionReady) return;
     if (!started.current || !ready) {
       started.current = true;
       openNewConsultation({ source: 'consultation', page: true });
     }
-  }, [modalOpen, openNewConsultation, ready]);
+  }, [modalOpen, sessionReady, openNewConsultation, ready]);
   return <>
-    {ready && !modalOpen && <QuickConsultationForm page onClose={() => navigate('/')} />}
+    {ready && !modalOpen && <ConsultationAccess cancel={() => navigate('/', {replace:true})}><QuickConsultationForm page onClose={() => navigate('/')} /></ConsultationAccess>}
   </>;
 }
 

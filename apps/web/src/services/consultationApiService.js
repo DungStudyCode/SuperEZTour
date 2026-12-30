@@ -50,6 +50,7 @@ export async function submitConsultationAttempt(attempt, { fetcher = fetch, time
     const response = await fetcher(version === 2 ? '/api/v2/leads' : '/api/v1/leads', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': attempt.key,
+        ...(attempt.currency && { 'X-Consultation-Currency': attempt.currency }),
         ...(attempt.customerId && { 'X-Customer-Id': attempt.customerId }) },
       body: attempt.body,
       credentials: 'same-origin',
@@ -58,6 +59,7 @@ export async function submitConsultationAttempt(attempt, { fetcher = fetch, time
       signal: controller.signal,
     });
     if (response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return { state: 'unknown' };
+    if (response.status === 401) return { state: 'reauth' };
     const body = await response.json();
     if (response.status === 201 || response.status === 200) {
       return isReceipt(body) ? { state: 'success', receipt: body } : { state: 'unknown' };

@@ -53,7 +53,7 @@ export function registerCustomerAdmin(route:Register,pool:Pool) {
   route('GET','/customers/:customerId',async(request,_reply,actor)=>{
     const id=idOf(request);
     return transaction(pool,async db=>{
-      const {rows:[row]}=await db.query<AccountRow>(`SELECT id,name,email,phone,registered_method,created_at,last_login_at,status,verified_at,avatar_key
+      const {rows:[row]}=await db.query<AccountRow>(`SELECT id,name,email,phone,locale,registered_method,created_at,last_login_at,status,verified_at,avatar_key
         FROM superez_customer.accounts WHERE id=$1 AND status<>'deleted'`,[id]);
       if(!row)throw new ApiError(404,'CUSTOMER_NOT_FOUND');
       const {rows:trips}=await db.query(`SELECT id,snapshot->>'name' AS name,snapshot->>'updatedAt' AS "updatedAt"
@@ -65,7 +65,7 @@ export function registerCustomerAdmin(route:Register,pool:Pool) {
       const {rows:history}=await db.query(`SELECT id, event AS description,occurred_at AS "occurredAt",employee_id AS "employeeId",reason
         FROM superez_customer.activity WHERE customer_id=$1 ORDER BY occurred_at DESC,id LIMIT 100`,[id]);
       await activity(db,id,'admin_viewed',actor);
-      return {...dto(row),canManage:true,trips,consultationRequests,history};
+      return {...dto(row),locale:row.locale,canManage:true,trips,consultationRequests,history};
     });
   });
   route('POST','/customers/:customerId/action',async(request,_reply,actor)=>{

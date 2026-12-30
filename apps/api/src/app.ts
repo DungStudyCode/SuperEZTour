@@ -103,13 +103,13 @@ export async function buildApp(config: Config, options: { pool?: Pool; customer?
     if(config.mode==='production' && !ingress)throw Error('Protected customer ingress required');
     app.addHook('onRequest',async request=>{
       const path=request.routeOptions.url;
-      if(path?.startsWith('/api/v1/customer/')||path==='/api/v1/leads'||path==='/api/v2/leads'||(config.mode==='test'&&path?.endsWith('-quote')))
+      if(path?.startsWith('/api/v1/customer/')||path==='/api/v1/leads'||path==='/api/v2/leads'||(path?.startsWith('/api/v1/catalog/products/')&&path.endsWith('-quote')))
         bindCustomerOrigin(request,customer.origin,ingress,customer.publicPassword);
     });
     registerCustomerRoutes(app, customerPool, customer);
   }
   registerLeadRoutes(app, pool, config, now, customer && customerPool ? {pool:customerPool,origin:customer.origin} : undefined);
-  if (config.catalogEnabled) registerCatalogRoutes(app, pool, config.catalogPreview, config.mode==='test' ? customer?.origin : undefined,config.mode==='test'?customerPool:undefined);
+  if (config.catalogEnabled) registerCatalogRoutes(app, pool, config.catalogPreview, config.mode==='test' ? customer?.origin : undefined,customerPool);
   registerPublicBlogRoutes(app, pool);
   if (config.admin) {
     const admin = config.admin;

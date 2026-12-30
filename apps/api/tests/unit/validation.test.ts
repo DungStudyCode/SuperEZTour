@@ -121,7 +121,7 @@ test('injection validates strict schemas, docs, size, type, rate, and safe failu
   assert.equal((await send({ x: 'x'.repeat(17000) })).statusCode, 413);
   const unavailable = await send(synthetic());
   assert.equal(unavailable.statusCode, 503, unavailable.body);
-  assert.equal(unavailable.json().error.code, 'DATABASE_UNAVAILABLE');
+  assert.equal(unavailable.json().error.code, 'INTAKE_UNAVAILABLE'); // Customer service not configured
   assert.equal(unavailable.headers['cache-control'], 'no-store');
   let limited = unavailable;
   for (let n = 0; n < 16 && limited.statusCode !== 429; n++) limited = await send(synthetic());
@@ -133,7 +133,7 @@ test('injection validates strict schemas, docs, size, type, rate, and safe failu
   assert.equal((await app.inject('/api/v1/leads/synthetic')).statusCode, 404);
   const docs = await app.inject('/docs/json');
   assert.equal(docs.statusCode, 200);
-  assert.ok(docs.json().paths['/api/v1/leads'].post.responses['409']);
+  for(const status of ['401','403','409']) assert.ok(docs.json().paths['/api/v1/leads'].post.responses[status]);
 });
 
 test('forwarded addresses cannot bypass the local rate-limit key', async (t) => {

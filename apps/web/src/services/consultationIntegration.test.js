@@ -183,3 +183,18 @@ test('uncertain network failure retains only the opaque retry key through reload
   assert.deepEqual(keys,['1','1']);
   assert.equal(store.size,0);
 });
+
+test('expired consultation returns to account login without discarding the editable draft', async () => {
+  const result = await submitConsultationAttempt(snapshot, {
+    fetcher: async () => new Response('{}', {status:401,headers:{'Content-Type':'application/json'}}),
+  });
+  assert.equal(result.state, 'reauth');
+  const attempts = createConsultationAttempts({
+    key: () => 'auth-session-attempt',
+    transport: async () => result,
+    publish: () => {},
+    accepted: () => assert.fail('should not accept'),
+  });
+  await attempts.submit('consultation', {requestId:'draft'}, 'account-1');
+  assert.equal(attempts.canEdit('consultation'), true);
+});

@@ -1,3 +1,4 @@
+import { draftKey } from '../services/consultationResume';
 import { getVerifiedCustomerContact } from '../features/customer-account/customerApi';
 import React, { createContext, useContext, useState, useCallback, useMemo, useRef } from 'react';
 import { isValidCalendarDate } from '@superez/contracts';
@@ -59,7 +60,7 @@ const createInitialDraft = (isKorean = false) => ({
 });
 
 export const ConsultationProvider = ({ children }) => {
-  const { isKorean } = useLanguage();
+  const { isKorean, currency } = useLanguage();
 
   // Consultation UI status
   const [modalOpen, setModalOpen] = useState(false);
@@ -85,9 +86,10 @@ export const ConsultationProvider = ({ children }) => {
   const triggerRef = useRef(null);
 
   const startQuick = useCallback((legacy, options = {}) => {
+    const account=getVerifiedCustomerContact();
     if(!legacy.destinationId){
       let saved;
-      try { saved=JSON.parse(sessionStorage.getItem('sez.consult:'+location.pathname)||'null'); } catch { /* private browsing */ }
+      try { saved=JSON.parse(sessionStorage.getItem(draftKey(location.pathname,account?.id))||'null'); } catch { /* private browsing */ }
       legacy={...legacy,destinationId:resolveCanonicalDestinationId(saved?.destinationId)||'phu-quoc'};
     }
     const id = options.page ? 'page:consultation' : options.dailyTourSnapshot||options.golfSnapshot ? 'service:'+window.location.pathname : options.tripRequest ? 'trip:'+options.tripRequest.tripId : options.catalogProductId ? 'catalog:'+options.catalogProductId : options.honeymoonSnapshot ? 'honeymoon:'+options.honeymoonSnapshot.items[0].productId : options.privateTour ? `tour:${options.privateTour.productId}:${legacy.source}` : legacy.destinationId;
@@ -104,7 +106,6 @@ export const ConsultationProvider = ({ children }) => {
         ? rawRoute.replace(/\/itinerary$/, '')
         : rawRoute;
     const seed = quickSeed({ ...legacy, route: normalizedRoute }, options);
-    const account=getVerifiedCustomerContact();
     seed.accountId=account?.id;
     if(options.productName)seed.productName=options.productName;
     seed.name=account?.name||'';
@@ -133,7 +134,7 @@ export const ConsultationProvider = ({ children }) => {
     }
     if(!options.tripRequest&&!options.catalogSnapshot&&!options.privateTour&&!options.honeymoonSnapshot&&!options.golfSnapshot&&!options.dailyTourSnapshot){
       try {
-        const saved=JSON.parse(sessionStorage.getItem('sez.consult:'+rawRoute)||'null');
+        const saved=JSON.parse(sessionStorage.getItem(draftKey(rawRoute,account?.id))||'null');
         if(saved?.destinationId===seed.destinationId&&!options.itinerary&&!options.tripSnapshot){
           if(Number.isInteger(saved.guests?.adults)&&Number.isInteger(saved.guests?.children))seed.guests=saved.guests;
           if(isValidCalendarDate(saved.departure?.date))seed.departure=saved.departure;
@@ -197,18 +198,19 @@ export const ConsultationProvider = ({ children }) => {
   const canSendHere = !!quickPolicy && (quickEntry.route === window.location.pathname || quickEntry.route+'/itinerary'===window.location.pathname);
 
   const submitQuick = useCallback((locale) => {
-    if (!canSendHere || !attempts.canEdit(quickId) || quickDraft.pending) return { status: 'unavailable' };
+    const customerId = getVerifiedCustomerContact()?.id;
+    if (!customerId || quickDraft?.accountId !== customerId || !canSendHere || !attempts.canEdit(quickId) || quickDraft.pending) return { status: 'unavailable' };
     const result = buildConsultationPayload(quickDraft, { config: quickPolicy, locale });
     if (result.status === 'valid') {
-      attempts.submit(quickId, result.payload, getVerifiedCustomerContact()?.id ?? 'guest',quickDraft.quoteChannel);
+      attempts.submit(quickId, result.payload, customerId,quickDraft.quoteChannel,currency);
       return { status: 'pending' };
     }
     return result;
-  }, [canSendHere, attempts, quickId, quickDraft, quickPolicy]);
+  }, [canSendHere, attempts, quickId, quickDraft, quickPolicy, currency]);
 
   const retryQuick = useCallback(() => {
-    if (canSendHere) attempts.retry(quickId);
-  }, [attempts, canSendHere, quickId]);
+    if (canSendHere && quickDraft?.accountId && quickDraft.accountId === getVerifiedCustomerContact()?.id) attempts.retry(quickId);
+  }, [attempts, canSendHere, quickId, quickDraft]);
 
   /**
    * Helper to derive destination display name from ID
@@ -437,6 +439,7 @@ export const ConsultationProvider = ({ children }) => {
 
   const value = useMemo(() => ({
     // State
+    consultationOptions: quickEntry?.tourOptions,
     pageActive: quickId === 'page:consultation',
     draft,
     modalOpen,

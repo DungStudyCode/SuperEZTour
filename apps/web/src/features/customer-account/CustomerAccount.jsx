@@ -19,6 +19,7 @@ export function CustomerAccountProvider({ children, verifiedProfile, onSignOut, 
   const navigate = useNavigate();
   const [panel, setPanel] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [sessionCheck, setSessionCheck] = useState(0);
   const [state, setState] = useState('guest');
   const [config, setConfig] = useState(null);
   const [configAttempt, setConfigAttempt] = useState(0);
@@ -35,8 +36,9 @@ export function CustomerAccountProvider({ children, verifiedProfile, onSignOut, 
       const next = await customerRequest('/session');
       if (generationId !== generation.current) return;
       sessionActive.current = true;
-      setVerifiedCustomerContact(next.emailVerified ? next : { id: next.id });
+      setVerifiedCustomerContact(next);
       setProfile(next);
+      setPanel(currentPanel => ['signIn','register','verify'].includes(currentPanel) ? null : currentPanel);
       setState('ready');
       await connectTripAccount(next.id);
     } catch (error) {
@@ -48,6 +50,7 @@ export function CustomerAccountProvider({ children, verifiedProfile, onSignOut, 
         error.code === 'SESSION_EXPIRED' || current ? 'expired' : 'guest');
       await connectTripAccount(null);
     }
+    if (generationId === generation.current) setSessionCheck(generationId);
     if (broadcast) {
       const channel = new BroadcastChannel('superez-customer-session');
       channel.postMessage('changed');
@@ -195,7 +198,7 @@ export function CustomerAccountProvider({ children, verifiedProfile, onSignOut, 
   };
 
   return (
-    <AccountContext.Provider value={{ profile: displayed, open: actions.open, signOut, adapter }}>
+    <AccountContext.Provider value={{ profile: displayed, sessionCheck, panel, open: actions.open, signOut, adapter }}>
       {children}
       {panel && (
         <Suspense fallback={null}>

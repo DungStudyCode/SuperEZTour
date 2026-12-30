@@ -137,6 +137,7 @@
       "emailVerified": {
         "type": "boolean"
       },
+      "locale": { "enum": ["ko", "vi"] },
       "canManage": {
         "type": "boolean"
       },

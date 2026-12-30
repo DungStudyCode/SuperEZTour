@@ -1,5 +1,7 @@
 # Active Tasks
 
+WEB_AGENT · CONSULTATION-AUTH-01 · SHARED · PARTIALLY_VERIFIED · Auth + CRM, isolated Chrome 3 flows through Booking, 10 PDP gates. No deploy.
+
 WEB_AGENT · QUOTE-BAR · Chrome VI/KO · 1440/768/390/375 px · compact Customer quote toolbar.
 
 WEB_AGENT · QUOTATION-AGE-RATE · PARTIALLY_VERIFIED · Admin tour pricing, API and Booking. Isolated Chrome through Booking, no deploy.

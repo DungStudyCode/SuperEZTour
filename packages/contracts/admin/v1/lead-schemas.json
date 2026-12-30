@@ -550,6 +550,7 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+      "preferredCurrency": {"enum":["KRW","VND"]},
       "budget": {"type":"object","additionalProperties":false,"required":["currency","maximum"],"properties":{"currency":{"enum":["KRW","VND"]},"maximum":{"type":"integer","minimum":1,"maximum":1000000000}}},
       "interests": {"type":"array","maxItems":6,"uniqueItems":true,"items":{"enum":["rest","discover","family","honeymoon","food","photo"]}},
       "services": {"type":"array","uniqueItems":true,"maxItems":10,"items":{"enum":["private-tours","golf","daily-tours","honeymoon","attraction-tickets","cruises","accommodation","private-transport","spa-wellness","local-guides"]}},

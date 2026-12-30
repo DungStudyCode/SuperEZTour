@@ -135,6 +135,12 @@ test('customer account end-to-end API and isolated PostgreSQL', {timeout:120000}
   await register(second);
   const other=await session(second);
   assert.deepEqual((await read(other)).trips,[]);
+  for(const headers of [{},{'x-customer-id':self.id}] as Record<string,string>[]) {
+    const guest=await call('POST','/api/v1/leads',synthetic(),undefined,{'idempotency-key':randomUUID(),...headers});
+    assert.equal(guest.statusCode,401);
+  }
+  const switched=await call('POST','/api/v1/leads',synthetic(),other,{'idempotency-key':randomUUID(),'x-customer-id':self.id});
+  assert.equal(switched.statusCode,401);
   const lead=await call('POST','/api/v1/leads',synthetic(),s1,{'idempotency-key':randomUUID()});
   assert.equal(lead.statusCode,201,lead.body);
   assert.equal((await call('GET',p+'/account',undefined,s1)).json().requests.length,1);

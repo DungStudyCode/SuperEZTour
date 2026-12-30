@@ -2,8 +2,8 @@ import {chatStreams} from './chat-stream.ts';
 import {readCookie} from '../customer/security.ts';
 import {booking,bookings} from './bookings.ts';
 import {quotations} from './quotations.ts';
-import {createHash,randomBytes,randomUUID} from 'node:crypto';
-import type {FastifyInstance,FastifyReply,FastifyRequest} from 'fastify';
+import {createHash,randomUUID} from 'node:crypto';
+import type {FastifyInstance,FastifyRequest} from 'fastify';
 import type {Pool,PoolClient} from 'pg';
 import sharp from 'sharp';
 import {prepareMedia} from '../catalog/media-storage.ts';
@@ -14,14 +14,9 @@ import {lockedLead,scopedCte,actorParams} from '../admin-leads/store.ts';
 import {requireLeadPrincipal} from '../admin-leads/policy.ts';
 import type {LeadRoute} from '../admin-leads/routes.ts';
 
-export function guestHash(r:FastifyRequest,reply?:FastifyReply){
- let token=r.headers.cookie?.match(/(?:^|;\s*)__Host-sezchat=([\w-]{43})(?:;|$)/)?.[1];
- if(!token){
-  if(!reply)return;
-  token=randomBytes(32).toString('base64url');
-  const prior=reply.getHeader('set-cookie');
-  reply.header('set-cookie',[...(prior?[prior].flat().map(String):[]),'__Host-sezchat='+token+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=1209600']);
- }
+function guestHash(r:FastifyRequest){
+ const token=r.headers.cookie?.match(/(?:^|;\s*)__Host-sezchat=([\w-]{43})(?:;|$)/)?.[1];
+ if(!token)return;
  return createHash('sha256').update(token).digest('hex');
 }
 const body={type:'object',additionalProperties:false,properties:{
@@ -34,11 +29,15 @@ const body={type:'object',additionalProperties:false,properties:{
 type Input={action:string;owner?:string;revision?:string;version?:number;quote?:unknown;ref?:string;op?:string;kind?:string;content?:string;file?:string;label?:string;before?:string;seen?:string;typing?:boolean};
 // Specialized intake functions may return a previous receipt. Only link a new
 // conversation inserted by this transaction, never a supplied public reference.
-export async function linkNewInquiry(db:PoolClient,ref:string,customer?:string){
- if(!customer)return;
- await db.query(`INSERT INTO superez_customer.consultations(lead_id,customer_id)
+export async function linkNewInquiry(db:PoolClient,ref:string,customer:string,accounts:Pool|undefined){
+ const inserted=await db.query(`INSERT INTO superez_customer.consultations(lead_id,customer_id)
  SELECT l.id,$2 FROM superez_leads.leads l JOIN superez_leads.chat c ON c.lead_id=l.id
  WHERE l.public_reference=$1 AND c.xmin::text=pg_current_xact_id()::xid::text AND c.guest_hash IS NULL`,[ref,customer]);
+ if(!inserted.rowCount){
+  // The intake role can insert links but has no permission to read account history.
+  const owned=await accounts?.query(`SELECT 1 FROM superez_customer.consultations a JOIN superez_leads.leads l ON l.id=a.lead_id WHERE l.public_reference=$1 AND a.customer_id=$2`,[ref,customer]);
+  if(!owned?.rowCount)throw new ApiError(409,'IDEMPOTENCY_CONFLICT');
+ }
 }
 
 function invalid():never{throw new ApiError(422,'INVALID_CHAT_MESSAGE')}
@@ -136,7 +135,7 @@ export function registerChat(app:FastifyInstance,pool:Pool,accounts:Pool,enabled
   reply.header('cache-control','private, no-store');
   requireBrowserOrigin(r,customerOrigin(r));
   const customer=await customerIdForLead(accounts,r);
-  const guest=guestHash(r),b=r.body as Input;
+  const guest=customer?undefined:guestHash(r),b=r.body as Input;
   const ids=customer?(await accounts.query('SELECT lead_id FROM superez_customer.consultations WHERE customer_id=$1',[customer])).rows.map(x=>x.lead_id):[];
   if(b.action==='watch'){
    const rows=await pool.query('SELECT lead_id AS id FROM superez_leads.chat WHERE (guest_hash=$1 AND expires_at>now()) OR lead_id=ANY($2::uuid[])',[guest,ids]);

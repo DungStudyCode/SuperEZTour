@@ -5,6 +5,7 @@ export type Customer = {
   status: CustomerStatus; emailVerified?: boolean;
 };
 export type CustomerDetail = Customer & {
+  locale?: 'ko' | 'vi';
   canManage: boolean;
   trips?: { id:string; name:string; updatedAt?:string }[];
   consultationRequests?: { id:string; leadId?:string; title:string; createdAt?:string }[];

@@ -77,6 +77,10 @@ Giữ một nguồn canonical qua Shared API. Kiểm tra backup và restore, bui
 - Tách **shared logic** (Authentication, Chat, Notification, My Trip, Consultation, KO/VI, KRW/VND) thành component/hook dùng chung và gắn vào từng Navbar theo đúng phong cách của trang đó.
 - Sau khi sửa Navbar, kiểm tra trực tiếp trên trình duyệt thật (KO/VI, desktop, tablet, mobile, scroll sticky/hide, dropdown/drawer và khách vãng lai/đăng nhập).
 
+## CONSULTATION-AUTH-01
+
+Tạo Lead hoặc hội thoại mới từ tư vấn chung, PDP và My Trip cho cả 10 loại sản phẩm bắt buộc có Customer Session hợp lệ. Dùng modal tài khoản hiện hữu, bảo toàn lựa chọn khi đăng nhập và tách bản nháp theo tài khoản. Backend xác thực phiên, lấy Customer ID từ phiên, giữ snapshot và liên kết CRM trong cùng giao dịch. Giữ quyền xem sản phẩm, cấu hình và My Trip tạm cho Guest. Guest cũ tiếp tục hội thoại, báo giá và Booking bằng quyền hợp lệ. Chỉ liên kết sau xác minh sở hữu, tuyệt đối không ghép bằng email hoặc số điện thoại. Kiểm thử hết phiên, đổi tài khoản, chống truy cập chéo và Guest cũ theo [API Contract](packages/contracts/consultation/v1/README.md).
+
 ## GLOBAL PRODUCT CONSISTENCY & DEVELOPMENT STANDARDS
 
 Áp dụng bắt buộc cho mọi coding agent hiện tại và tương lai.
