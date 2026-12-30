@@ -3,7 +3,7 @@ import {CalendarDays,Users,Images,ChevronLeft,ChevronRight,X,CheckCircle2,Clock3
 import type {Draft,Line} from './Quotation';
 import './CustomerQuote.css';
 
-type Props={bookingView?:{progress:ReactNode;notice:ReactNode;summary:ReactNode;mobile:ReactNode;details:ReactNode};quote:Draft;previous?:Draft;vi:boolean;v:boolean;number:number;status:string;actions:ReactNode;history:ReactNode;printing?:boolean};
+type Props={bookingView?:{today?:string;progress:ReactNode;notice:ReactNode;summary:ReactNode;mobile:ReactNode;details:ReactNode};quote:Draft;previous?:Draft;vi:boolean;v:boolean;number:number;status:string;actions:ReactNode;history:ReactNode;printing?:boolean};
 const formatDate=(date?:string)=>date?.split('-').reverse().join('/')||'';
 function Gallery({images,index,close,title}:{images:string[];index:number;close:()=>void;title:string}){
  const ref=useRef<HTMLDialogElement>(null);
@@ -31,6 +31,8 @@ export function CustomerQuote({bookingView,quote:q,previous,vi,v,status,actions,
  const date=(i:number)=>p?.start?new Date(Date.parse(p.start)+86400000*i).toISOString().slice(0,10):'';
  const days=p?.tour&&q.lines.length>1?Array.from({length:p.days},(_,i)=>i):[0];
  const schedule=days.length>1;
+ const current=bookingView?.today?days.findIndex(i=>date(i)===bookingView.today):-1;
+ useEffect(()=>{if(current>=0)pick(current)},[current]);
  const range=[p?.start||base?.date,base?.end].filter((x,i,a)=>x&&a.indexOf(x)===i).map(formatDate).join(' – ');
  const price=(l:Line)=>l.billing==='included'?t('Đã bao gồm','포함'):l.billing==='free'?t('Miễn phí','무료'):money((v?l.sumV:l.sumK)!);
  const details=(l:Line)=>l[vi?'option':'optionKo'];
@@ -51,7 +53,7 @@ export function CustomerQuote({bookingView,quote:q,previous,vi,v,status,actions,
  <div className="cq-box">
  <div className="cq-row"><h2>{base?t('Lịch trình của bạn','여행 일정'):t('Dịch vụ của bạn','서비스 내역')}</h2>{activities.some(l=>l.from)&&<small>{t('Giờ Việt Nam','베트남 현지 시각')}</small>}</div>
  {base&&details(base)&&<p>{details(base)}</p>}
- {schedule&&!printing&&<div className="cq-tabs">{days.map(i=><button key={i} aria-pressed={i===day} onClick={()=>pick(i)}>{t('Ngày ','일차 ')}{i+1} <small>{formatDate(date(i)).slice(0,5)}</small></button>)}</div>}
+ {schedule&&!printing&&<div className="cq-tabs">{days.map(i=><button key={i} aria-current={current===i?"date":undefined} aria-pressed={i===day} onClick={()=>pick(i)}>{t('Ngày ','일차 ')}{i+1} <small>{formatDate(date(i)).slice(0,5)}</small></button>)}</div>}
  {days.filter(i=>printing||i===day).map(i=>{
  const lines=activities.filter(l=>!schedule||(l.day??0)===i).sort((a,b)=>(a.from||'').localeCompare(b.from||''));
  return <div className="cq-day" key={i}>{printing&&schedule&&<h3>{t('Ngày ','일차 ')}{i+1} · {formatDate(date(i))}</h3>}

@@ -206,3 +206,21 @@ test('KRW uses its own configured manual account without a VND QR',t=>{
  delete process.env.SUPEREZ_TRANSFER_KRW_ACCOUNT;
  assert.equal(transferFor(b,'first',now),undefined);
 });
+
+test('approved meeting details, optional guide and revocation after deposit reversal',()=>{
+ const initial=ready();
+ const paid=step(initial,'RECEIVE',{amount:initial.deposit,ref:'LIFE01'});
+ const confirmed=step(paid,'CONFIRM');
+ const data={guide:'Guide',contact:'Contact',kakao:'guide1',photo:'/media/guide.webp',phone:'+84 123456789',meetingTime:'08:00',place:'Lobby',vehicle:'Bus',meetingNote:'Bring ticket'};
+ assert.throws(()=>step(confirmed,'GUIDE',{...data,photo:'https://external.example/guide.jpg'}));
+ assert.throws(()=>step(confirmed,'GUIDE',{...data,meetingTime:'25:30'}));
+ const assigned=step(confirmed,'GUIDE',data);
+ assert.equal(assigned.meeting?.time,'08:00');
+ assert.equal(assigned.guide?.kakao,'guide1');
+ const skipped=step(assigned,'GUIDE',{skip:'yes',place:'Gate'});
+ assert.equal(skipped.guide,undefined);
+ assert.equal(skipped.meeting?.place,'Gate');
+ const reversed=step(assigned,'REVERSE',{reverse:paid.payments[0].id,ref:'REV01',reason:'Correction'});
+ assert.equal(reversed.meeting,undefined);
+ assert.equal(reversed.guide,undefined);
+});

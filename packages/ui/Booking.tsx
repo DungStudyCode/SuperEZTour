@@ -53,6 +53,7 @@ export function BookingPanel({payment,pay,standalone,call,admin,ko,quote,version
  const submit=(command:string,extra:Record<string,unknown>={})=>async(e:FormEvent<HTMLFormElement>)=>{
   e.preventDefault();
   const values:Record<string,unknown>={...extra};
+  if(command==='GUIDE'&&(e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='skip')values.skip='yes';
   for(const [k,val] of new FormData(e.currentTarget)){
    if(typeof val!=='string'){
     if(!val.size)continue;
@@ -83,7 +84,7 @@ export function BookingPanel({payment,pay,standalone,call,admin,ko,quote,version
  const paid=b&&b.paid>=b.deposit&&b.deposit>0,late=b?.status==='DEPOSIT'&&!paid&&Date.parse(b.due)<=Date.now();
  const step=!b?0:b.voucher?4:paid?3:b.status==='DEPOSIT'?2:1;
  const actions=(command:string,disabled=false)=><button data-command={command} className="qt-primary" disabled={busy||disabled}>{label(command)}</button>;
- if(standalone&&!admin&&b&&data)return <CustomerBooking transfer={data.transfer} payment={payment} pay={pay} key={b.code} {...{b,quote,ko,version,back,chat,busy,error,late,open:!!open,live:!!live,submit,label}} history={data.history}/>;
+ if(standalone&&!admin&&b&&data)return <CustomerBooking rebook={async(op,content)=>{await call({action:'send',kind:'text',op,content})}} transfer={data.transfer} payment={payment} pay={pay} key={b.code} {...{b,quote,ko,version,back,chat,busy,error,late,open:!!open,live:!!live,submit,label}} history={data.history}/>;
  return <main className="bk" data-version={version}>
  <div className="bk-tools"><button onClick={back}>{t('견적서','Báo giá')}</button>
   {b&&!quote.currency&&<button type="button" aria-pressed={alternate} onClick={()=>showOther(!alternate)}>{unit} ⇄ {other}</button>}
@@ -155,7 +156,14 @@ export function BookingPanel({payment,pay,standalone,call,admin,ko,quote,version
  {admin&&b.status==='CONFIRMED'&&<><form onSubmit={submit('GUIDE')}>
  <label>{t('가이드','Hướng dẫn viên')}<input name="guide" required maxLength={100} defaultValue={b.guide?.name}/></label>
  <label>{t('연락처','Liên hệ HDV')}<input name="contact" required maxLength={254} defaultValue={b.guide?.contact}/></label>
- <button disabled={busy}>{t('가이드 배정','Phân công HDV')}</button></form><button disabled={busy} onClick={()=>write('GUIDE',{skip:'yes'})}>{t('가이드 불필요','Không cần HDV')}</button></>}
+ <label>{t('전화번호','Điện thoại HDV')}<input name="phone" type="tel" maxLength={40} defaultValue={b.guide?.phone}/></label>
+ <label>KakaoTalk<input name="kakao" maxLength={80} defaultValue={b.guide?.kakao}/></label>
+ <label>{t('가이드 사진 경로','Đường dẫn ảnh HDV')}<input name="photo" placeholder="/media/…" maxLength={500} defaultValue={b.guide?.photo}/></label>
+ <label>{t('픽업 시간','Giờ đón')} (UTC+7)<input name="meetingTime" type="time" defaultValue={b.meeting?.time}/></label>
+ <label>{t('픽업 장소','Điểm đón')}<input name="place" maxLength={240} defaultValue={b.meeting?.place}/></label>
+ <label>{t('차량 정보','Thông tin xe')}<input name="vehicle" maxLength={180} defaultValue={b.meeting?.vehicle}/></label>
+ <label>{t('여행자 안내','Lưu ý cho khách')}<textarea name="meetingNote" maxLength={800} defaultValue={b.meeting?.note}/></label>
+ <button disabled={busy}>{t('가이드 배정','Phân công HDV')}</button><button disabled={busy} value="skip" formNoValidate>{t('가이드 불필요','Không cần HDV')}</button></form></>}
  {admin&&b.status==='VOUCHER'&&!b.departed&&<button disabled={busy} onClick={()=>confirm(t('출발을 확인할까요?','Xác nhận đoàn đã khởi hành?'))&&write('DEPART')}>{t('출발','Khởi hành')}</button>}
  {admin&&b.status==='CONFIRMED'&&(b.guide||b.guideSkipped)&&<button disabled={busy} data-command="VOUCHER" onClick={()=>write('VOUCHER')}>{label('VOUCHER')}</button>}
  {admin&&b.status==='VOUCHER'&&b.departed&&b.paid===b.total&&!quote.lines.some(line=>(line.end||line.date)>new Date(Date.now()+7*3600000).toISOString().slice(0,10))&&<button disabled={busy} onClick={()=>confirm(t('여행이 종료되었나요?','Xác nhận chuyến đi đã kết thúc?'))&&write('COMPLETE')}>{label('COMPLETE')}</button>}

@@ -65,11 +65,17 @@ export function transition(old:Booking|undefined,internal:Private,q:Quote,versio
   if(d.arrival&&!Number.isFinite(Date.parse(str(d.arrival,60))))reject();
   b.party={...b.party,members:str(d.members,3000),flight:str(d.flight,60),arrival:str(d.arrival,60),notes:str(d.notes,2000)};
   break;
- case 'GUIDE':
+ case 'GUIDE':{
   if(b.status!=='CONFIRMED'||b.paid<b.deposit||!b.paid)stale();
   b.guideSkipped=d.skip==='yes';
-  b.guide=b.guideSkipped?undefined:{name:str(d.guide,100,true),contact:str(d.contact,254,true)};
+  const photo=str(d.photo,500),phone=str(d.phone,40),time=str(d.meetingTime,5);
+  if(photo&&!/^\/(?:assets|media|api\/v1\/catalog\/media)\/[a-zA-Z0-9_/-]+\.(?:png|jpe?g|webp|avif)$/i.test(photo))reject();
+  if(phone&&!/^\+?[0-9 ()-]{6,39}$/.test(phone))reject();
+  if(time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))reject();
+  b.guide=b.guideSkipped?undefined:{name:str(d.guide,100,true),contact:str(d.contact,254,true),phone,photo,kakao:str(d.kakao,80)};
+  b.meeting={time,place:str(d.place,240),vehicle:str(d.vehicle,180),note:str(d.meetingNote,800)};
   break;
+ }
  case 'DEPART':
   if(b.status!=='VOUCHER'||b.departed||b.paid<b.deposit)stale();
   if(q.lines.length&&q.lines.every(x=>x.date&&x.date>new Date(now+7*3600000).toISOString().slice(0,10)))stale();
@@ -119,7 +125,7 @@ export function transition(old:Booking|undefined,internal:Private,q:Quote,versio
   if(!reversal)delete b.report;
   else{
    b.reason=str(d.reason,300,true);
-   if(b.paid<b.deposit&&['CONFIRMED','VOUCHER'].includes(b.status)){b.status='DEPOSIT';delete b.guide;delete b.guideSkipped;delete b.departed;delete b.voucher}
+   if(b.paid<b.deposit&&['CONFIRMED','VOUCHER'].includes(b.status)){b.status='DEPOSIT';delete b.meeting;delete b.guide;delete b.guideSkipped;delete b.departed;delete b.voucher}
   }
   break;
  }

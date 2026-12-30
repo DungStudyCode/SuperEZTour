@@ -9,6 +9,7 @@ import './CustomerBooking.css';
 import {CustomerPayment} from './CustomerPayment';
 
 type Props={
+ rebook:(op:string,content:string)=>Promise<void>;
  transfer?:Detail['transfer'];payment?:boolean;pay?:()=>void;
  b:Booking;quote:Draft;ko:boolean;version:number;back:()=>void;chat:()=>void;
  busy:boolean;error:boolean;late:boolean;open:boolean;live:boolean;
@@ -16,7 +17,7 @@ type Props={
  label:(s:string)=>string;history:Detail['history'];
 };
 
-export function CustomerBooking({transfer,payment,pay,b,quote,ko,version,back,chat,busy,error,late,open,live,submit,label,history}:Props){
+export function CustomerBooking({rebook,transfer,payment,pay,b,quote,ko,version,back,chat,busy,error,late,open,live,submit,label,history}:Props){
  const t=(vi:string,kr:string)=>ko?kr:vi;
  const money=(n:number)=>n.toLocaleString(ko?'ko-KR':'vi-VN')+(b.currency==='KRW'?' ₩':' ₫');
  const date=(s:string,time=false)=>new Intl.DateTimeFormat(ko?'ko-KR':'vi-VN',{
@@ -30,19 +31,43 @@ export function CustomerBooking({transfer,payment,pay,b,quote,ko,version,back,ch
  const closed=['EXPIRED','CANCELLED','REQUOTE'].includes(b.status);
  const ready=b.items.length>0&&b.items.every(x=>x.state==='BOOKED'||x.state==='AVAILABLE'||(x.state==='HELD'&&Date.parse(x.hold)>Date.now()));
  const canPay=ready&&!late&&['DEPOSIT','CONFIRMED','VOUCHER'].includes(b.status)&&b.total>b.paid&&!b.report;
- const simulated=import.meta.env.DEV&&!payment&&!closed&&!completed?readPreview(b).reduce((sum,r)=>sum+r.amount,0):0;
+ const confirmed=['CONFIRMED','VOUCHER','COMPLETED'].includes(b.status);
+ const underway=!!b.departed&&confirmed&&!completed;
+ const localDay=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+ const [today,setToday]=useState(localDay);
+ useEffect(()=>{
+  if(!underway)return;
+  setToday(localDay());
+  const timer=setInterval(()=>setToday(localDay()),60000);
+  return ()=>clearInterval(timer);
+ },[underway]);
+ const [request,setRequest]=useState<'idle'|'sending'|'sent'|'failed'>('idle');
+ const requestId=useRef('');
+ async function again(){
+  const content=t('Tôi muốn đặt lại chuyến đi ','여행 재예약을 요청합니다. ')+b.code+' · '+b.title;
+  if(request==='sending'||request==='sent'||!confirm(content+'\n'+t('Gửi yêu cầu qua Chat?','채팅으로 요청을 보낼까요?')))return;
+  requestId.current||=crypto.randomUUID();
+  setRequest('sending');
+  try{await rebook(requestId.current,content);setRequest('sent')}
+  catch{setRequest('failed')}
+ }
+ const simulated=import.meta.env.DEV&&!payment&&!closed&&!confirmed&&!b.paid&&!b.report?readPreview(b).reduce((sum,r)=>sum+r.amount,0):0;
  const displayedPaid=b.paid+simulated;
  const balance=closed?0:b.total-displayedPaid;
  const previewLabel=import.meta.env.DEV&&simulated>0
   ?balance?t('Mô phỏng · Đã đặt cọc','모의 결제 · 예약금 결제 완료'):t('Mô phỏng · Đã thanh toán đủ','모의 결제 · 전액 결제 완료')
   :'';
- const step=completed?4:previewLabel?2:b.voucher||b.status==='CONFIRMED'?3:b.status==='DEPOSIT'?2:1;
+ const step=completed?4:confirmed?3:b.status==='DEPOSIT'||previewLabel?2:1;
  const warning=closed||b.status==='ISSUE'||b.status==='CANCEL_REQUESTED'||late;
- const status=b.report&&!closed?t('Đang đối soát','입금 확인 중'):late?t('Đã quá hạn cọc','예약금 기한 경과'):
-   b.departed&&!completed&&!warning?t('Đang khởi hành','여행 중'):b.status==='CHECKING'?t('Đang kiểm tra dịch vụ','서비스 확인 중'):label(b.status);
+ const status=completed?t('Hoàn thành','여행 완료'):underway?t('Đang diễn ra','여행 중'):confirmed?t('Sẵn sàng','준비 완료'):b.report&&!closed?t('Đang đối soát','입금 확인 중'):late?t('Đã quá hạn cọc','예약금 기한 경과'):
+   b.status==='DEPOSIT'&&b.paid>=b.deposit?t('Chờ xác nhận dịch vụ','서비스 확정 대기'):
+   b.status==='CHECKING'?t('Đang kiểm tra dịch vụ','서비스 확인 중'):label(b.status);
  const hint=b.report&&!closed?t('Chúng tôi đã nhận thông báo chuyển khoản. Số tiền đã thu chỉ cập nhật sau khi đối soát.','송금 신고를 받았습니다. 확인 후 결제 금액에 반영됩니다.'):
   warning?b.reason||t('Vui lòng liên hệ tư vấn viên để kiểm tra đơn.','상담원에게 예약 상태를 문의해 주세요.'):
   completed?t('Chuyến đi đã hoàn thành. Cảm ơn bạn đã đồng hành cùng Super EZ Tour.','여행이 완료되었습니다. 함께해 주셔서 감사합니다.'):
+  underway?t('Chúc bạn có một hành trình tuyệt vời!','즐거운 여행 되세요!'):
+  confirmed?(voucher?t('Phiếu chuyến đi đã sẵn sàng.','여행 바우처가 준비되었습니다.'):t('Dịch vụ đã được xác nhận.','서비스 예약이 확정되었습니다.')):
+  b.paid===b.total?t('Đã thanh toán đủ. Đang chờ xác nhận dịch vụ.','결제가 완료되었습니다. 서비스 확정을 기다리고 있습니다.'):
   b.status==='CHECKING'?t('Tư vấn viên đang kiểm tra chỗ cho bạn. Bạn chưa cần chuyển tiền.','예약 가능 여부를 확인하고 있습니다. 아직 송금하지 마세요.'):
   b.status==='DEPOSIT'&&b.paid>=b.deposit?t('Đã thu đủ cọc. Đang chờ xác nhận đơn.','예약금 확인 완료. 예약 확정 대기 중입니다.'):
   canPay?t('Kiểm tra số tiền và thông tin chuyển khoản trước khi thanh toán.','송금 전 금액과 계좌 정보를 확인하세요.'):
@@ -60,7 +85,24 @@ export function CustomerBooking({transfer,payment,pay,b,quote,ko,version,back,ch
  const chatLabel=t('Chat với tư vấn viên','상담원과 채팅');
  const detailLabel=t('Quản lý đặt dịch vụ','예약 관리');
  const guideLabel=t('Thông tin HDV','가이드 정보');
- const guide=b.guide&&<p><b>{t('Hướng dẫn viên','가이드')}</b><br/>{b.guide.name} · {b.guide.contact}</p>;
+ const g=confirmed&&!b.guideSkipped?b.guide:undefined;
+ const meeting=confirmed?b.meeting:undefined;
+ const pickup=lines.find(l=>l.usage?.pickup);
+ const place=meeting?.place||(confirmed?pickup?.usage?.hotel||pickup?.usage?.pickup:'');
+ const time=meeting?.time||(confirmed?pickup?.from:'');
+ const guide=<>
+  {g&&<div className="cb-person">{g.photo&&<img src={g.photo} alt="" onError={e=>e.currentTarget.hidden=true}/>}
+   <div><b>{guideLabel} · {g.name}</b>
+    {g.contact!==g.phone&&g.contact!==g.kakao&&<p>{g.contact}</p>}
+    {g.phone&&<p><a href={'tel:'+g.phone.replace(/[^+0-9]/g,'')}>{g.phone}</a></p>}
+    {g.kakao&&<p>KakaoTalk · {g.kakao}</p>}</div></div>}
+  {(time||place)&&<p><b>{t('Đón khách','픽업')}</b> · {[time&&time+' (UTC+7)',place].filter(Boolean).join(' · ')}</p>}
+  {meeting?.vehicle&&<p><b>{t('Xe','차량')}</b> · {meeting.vehicle}</p>}
+  {meeting?.note&&<p><b>{t('Lưu ý','안내')}</b> · {meeting.note}</p>}
+ </>;
+ const ticketLabel=t('Xem Voucher','바우처 보기');
+ const settled=b.paid===b.total;
+ const review=()=>document.querySelector('.cb-detail .cq-row h2')?.scrollIntoView({block:'center'});
  const progress=<div className="cb-steps">{(ko?['예약 요청','확인','결제','준비 완료','완료']:['Đã đặt','Xác nhận','Thanh toán','Sẵn sàng','Hoàn thành']).map((name,i)=>
   <div key={i} className={!closed&&i<=step?'cb-on':''} aria-current={!closed&&i===step?'step':undefined}>
     <span>{!closed&&(i<step||completed||(i===2&&previewLabel&&!balance))?<Check size={16}/>:i+1}</span>{import.meta.env.DEV&&i===2&&previewLabel?t('Thanh toán (mô phỏng)','모의 결제'):name}
@@ -69,13 +111,24 @@ export function CustomerBooking({transfer,payment,pay,b,quote,ko,version,back,ch
   <span><CalendarDays size={22}/></span><div><strong>{previewLabel||status}</strong><p>{previewLabel?status+' · '+t('Không thu tiền thật.','실제 청구 없음.'):hint}</p>
   {b.status==='DEPOSIT'&&b.due&&displayedPaid<b.deposit&&<p>{t('Hạn cọc','예약금 기한')} · {date(b.due,true)} (UTC+7)</p>}
   {b.status==='ISSUE'&&b.items.filter(i=>i.state==='UNAVAILABLE').map(i=><p key={i.id}>{lines[i.line]?.[ko?'ko':'vi']} · {label(i.state)}</p>)}
-  {guide}</div></section>;
+  {confirmed&&<p>{settled?t('Đã thanh toán đủ','결제 완료'):t('Còn lại ','잔액 ')+money(b.total-b.paid)}</p>}
+  {guide}
+  {confirmed&&b.report&&<p>{t('Đang đối soát','입금 확인 중')} · {money(b.report.amount)}</p>}
+  {voucher&&(!settled||completed)&&<button type="button" onClick={()=>show('voucher')}>{ticketLabel}</button>}
+  {completed&&<><p>{period} · {people} · {money(b.total)}</p>
+   <details><summary>{t('Lịch sử thanh toán','결제 내역')}</summary>
+    {b.payments.map(r=><p key={r.id}>{date(r.at,true)} · {r.reverse?t('Đảo giao dịch','결제 취소'):t('Đã thu','수납')} · {money(r.amount)}</p>)}
+   </details>
+   <button type="button" disabled={request==='sending'||request==='sent'} onClick={again}>{request==='sent'?t('Đã gửi yêu cầu','요청 전송 완료'):request==='failed'?t('Gửi lại yêu cầu','다시 보내기'):t('Yêu cầu đặt lại','재예약 요청')}</button></>}
+  </div></section>;
  const amounts=<div className="qt-total cb-amounts">
   {b.deposit>0&&<div>{t('Tiền cọc','예약금')}<b>{money(b.deposit)}</b></div>}
   <div>{previewLabel?t('Đã thanh toán (mô phỏng)','결제 금액 (모의)'):t('Đã thanh toán','결제 금액')}<b>{money(displayedPaid)}</b></div>
   <div>{t('Còn lại','잔금')}<b>{money(balance)}</b></div>
  </div>;
- const primary=<button type="button" className="cb-primary" onClick={pay}>{payLabel}</button>;
+ const primary=completed||closed?<button type="button" className="cb-primary" onClick={review}>{t('Xem lại chuyến đi','여행 다시 보기')}</button>:
+  settled||b.report||b.status==='CANCEL_REQUESTED'?<button type="button" className="cb-primary" onClick={()=>show(voucher?'voucher':'detail')}>{voucher?ticketLabel:t('Xem chi tiết','상세 보기')}</button>:
+  <button type="button" className="cb-primary" onClick={pay}>{b.paid?t("Thanh toán còn lại","잔금 결제"):payLabel}</button>;
  const actions=<div className="cb-actions">
   {primary}
   <button type="button" onClick={chat}><MessageSquare size={16}/>{chatLabel}</button>
@@ -86,7 +139,7 @@ export function CustomerBooking({transfer,payment,pay,b,quote,ko,version,back,ch
   <strong className="cq-amount">{money(b.total)}</strong><p>{people} · {b.currency}</p>
   {amounts}
   {period&&<div className="cb-period"><CalendarDays size={16}/>{period}</div>}
-  {base?.from&&<p><Clock3 size={14}/> {base.from} {base.usage?.pickup}</p>}
+  {!place&&base?.from&&<p><Clock3 size={14}/> {base.from} {base.usage?.pickup}</p>}
   {actions}
  </aside>;
  const mobile=<div className="cq-bottom"><strong>{money(b.total)}</strong>
@@ -118,13 +171,13 @@ export function CustomerBooking({transfer,payment,pay,b,quote,ko,version,back,ch
   title={base?.[ko?'ko':'vi']||b.title} image={lines.find(l=>l.image)?.image} />;
  return <main className="bk cq cb-detail" data-version={version}>
   <CustomerQuote quote={snapshot} vi={!ko} v={b.currency==='VND'} number={version} status={status} history={null} actions={null}
-   bookingView={{progress,notice,summary,mobile,details:errorText}}/>
+   bookingView={{today:underway?today:undefined,progress,notice,summary,mobile,details:errorText}}/>
   {panel&&<dialog ref={dialog} className="cb-dialog" aria-labelledby="cb-heading" data-lenis-prevent
    onCancel={e=>{e.preventDefault();show(undefined)}}>
    <div className="cb-dialog-title"><h2 id="cb-heading">{panel==='guide'?guideLabel:panel==='voucher'?'Voucher':detailLabel}</h2>
     <button type="button" onClick={()=>show(undefined)} aria-label={t('Đóng','닫기')}>×</button></div>
    {errorText}
-   {panel==='voucher'&&voucher&&<>{ticket}<button className="cb-primary" onClick={()=>window.print()}><Printer size={16}/> PDF</button></>}
+   {panel==='voucher'&&voucher&&<>{ticket}<button className="cb-primary" onClick={()=>window.print()}><Printer size={16}/> {t('In / Lưu PDF','인쇄 / PDF 저장')}</button></>}
    {panel==='guide'&&guide}
    {panel==='detail'&&<>{ticket}
     <p>{[party.members,party.flight,party.arrival&&date(party.arrival,true),party.notes].filter(Boolean).join(' · ')}</p>
