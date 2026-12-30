@@ -1,14 +1,14 @@
 import { resolveTrip } from './tripCenterModel';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useMatch, useParams } from 'react-router-dom';
-import { CalendarDays, Users, ArrowRight, FileText, CalendarCheck, MessageCircle } from 'lucide-react';
+import { CalendarDays, Users, ArrowRight, FileText, MessageCircle } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useCustomerAccount } from '../customer-account/CustomerAccount';
 import { customerChat } from '../../../../../packages/ui/Chat';
 import { Quotation } from '../../../../../packages/ui/Quotation';
-import { bookingLabel } from '../../../../../packages/ui/Booking';
 import { pending, tripUrl, useTripCenter } from './TripCenterContext';
 import './tripCenter.css';
+import MyTrips from './MyTrips.jsx';
 
 const labels = {
   PENDING:['Chờ xác nhận','확인 대기'], CHANGE_REQUESTED:['Yêu cầu chỉnh sửa','수정 요청'],
@@ -44,7 +44,7 @@ export default function TripCenter({booking=false}){
   const {id}=useParams();
   const {isKorean:ko}=useLanguage();
   const account=useCustomerAccount();
-  const {owner,quotes,bookings,loading,error,retry,refs}=useTripCenter();
+  const {owner,quotes,bookings,inquiries,loading,error,retry,refs}=useTripCenter();
   const [filter,select]=useState('');
   const prompt=useRef(false);
   const t=(vi,kr)=>ko?kr:vi;
@@ -54,7 +54,7 @@ export default function TripCenter({booking=false}){
   const direct=id?.match(/^(SEZ-[A-F0-9]{32})-v([1-9]\d*)$/);
   const fallback=direct && (owner!=='guest' ? loading||error||refs?.includes(direct[1]) : refs?.includes(direct[1]));
   const allowed=fallback && (!booking || bookings.some(b=>b.ref===direct[1]&&b.version===Number(direct[2])));
-  const blocked=owner==='guest'&&!loading&&!error&&(id?!row&&!allowed:!quotes.length&&!bookings.length&&!refs?.length);
+  const blocked=owner==='guest'&&!loading&&!error&&(id?!row&&!allowed:booking||!quotes.length&&!bookings.length&&!refs?.length);
   useEffect(()=>{
     if(!blocked){prompt.current=false;return}
     if(!prompt.current&&!account.panel){prompt.current=true;account.open(document.activeElement)}
@@ -74,12 +74,13 @@ export default function TripCenter({booking=false}){
       return message(t('Không tìm thấy thông tin hoặc bạn không có quyền truy cập.','정보가 없거나 접근 권한이 없습니다.'),retry,t('Tải lại','새로고침'));
     return <Document key={owner+id+ko} {...{row,version,booking,ko}}/>;
   }
-  const list=booking?bookings:quotes;
-  const filters=booking?[...new Set(bookings.map(state))]:Object.keys(labels);
-  const label=s=>!s?t('Tất cả','전체'):booking?bookingLabel(s,ko):labels[s]?.[ko?1:0]||s;
+  if(booking)return <MyTrips key={owner} {...{inquiries,quotes,bookings,ko}}/>;
+  const list=quotes;
+  const filters=Object.keys(labels);
+  const label=s=>!s?t('Tất cả','전체'):labels[s]?.[ko?1:0]||s;
   const active=filters.includes(filter)?filter:'';
   const rows=list.filter(x=>!active||state(x)===active).sort((a,b)=>Date.parse(b.updated||b.sent)-Date.parse(a.updated||a.sent));
-  const Icon=booking?CalendarCheck:FileText;
+  const Icon=FileText;
   return <main className="tc-index">
     <h1>{title} <small>{list.length}</small></h1>
     <div className="tc-filter">{['',...filters].map(key=><button key={key} aria-pressed={key===active}
@@ -87,7 +88,7 @@ export default function TripCenter({booking=false}){
     {!rows.length&&<div className="tc-empty"><Icon size={34}/><p>{t('Chưa có kết quả.','표시할 내역이 없습니다.')}</p>
       <Link to="/consultation/chat"><MessageCircle size={16}/> Chat</Link></div>}
     <div className="tc-grid">{rows.map(item=>{
-      const quote=booking?quotes.find(q=>q.ref===item.ref&&q.version===item.version):item;
+      const quote=item;
       const currency=item.currency||(ko?'KRW':'VND');
       const amount=item.total??(currency==='KRW'?item.totalK:item.totalV);
       const guests=item.guests??(item.adults!=null?item.adults+(item.children||0):null);

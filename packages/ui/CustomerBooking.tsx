@@ -99,6 +99,14 @@ export function CustomerBooking({transfer,payment,pay,b,quote,ko,version,back,ch
   return ()=>el.close();
  },[panel]);
  const errorText=error&&<p role="alert">{t('Không thể cập nhật. Kiểm tra lại thông tin và thời hạn.','내용과 기한을 확인한 후 다시 시도하세요.')}</p>;
+ useEffect(()=>{
+  if(payment)return;
+  if(location.hash==='#voucher'&&voucher)show('voucher');
+  if(location.hash==='#itinerary'){
+   const frame=requestAnimationFrame(()=>document.querySelector('.cb-detail .cq-row h2')?.scrollIntoView({block:'center'}));
+   return ()=>cancelAnimationFrame(frame);
+  }
+ },[payment,voucher]);
  const ticket=<div className="cb-ticket">
   <small>SUPER EZ TOUR · {b.code}</small>
   <h2>{b.title}</h2><p>{period}</p><p>{party.name} · {party.contact}</p><p>{people}</p>
