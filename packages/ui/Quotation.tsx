@@ -1,7 +1,7 @@
 import { bookingAvailable } from './bookingAvailability';
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
-import {FileText,Printer,Send,X,Undo2,MessageSquare,Check,Pencil} from 'lucide-react';
+import {ArrowLeft,FileText,Printer,Send,X,Undo2,MessageSquare,Check,Pencil} from 'lucide-react';
 import './Quotation.css';
 import {CustomerQuote} from './CustomerQuote';
 import {Composer} from './QuoteComposer';
@@ -41,7 +41,7 @@ export function QuoteCard({content,open,ko,book}:{book:(v:number)=>void;content:
  <span>{labels[state]?.[ko?0:1]}</span>{totalK!=null&&<span>{currency?money(currency==='VND'?totalV:totalK,currency==='VND'):money(totalK)+' · '+money(totalV,true)}</span>} {feedback&&<span>{feedback}</span>}</button>
  {state==='ACCEPTED'&&bookingAvailable&&<button className="qt-card" onClick={()=>book(version)}>{ko?'예약 보기':'Xem Booking'}</button>}</>
 }
-export function Quotation({chat,request,admin,ko,seed,close,initial,host,stamp,direct}: {chat?:(ko:boolean)=>React.ReactNode;direct?:boolean;stamp?:string;host?:Element|null;request:Request;admin:boolean;ko:boolean;seed?:Seed;close:()=>void;initial:number}){
+export function Quotation({page,chat,request,admin,ko,seed,close,initial,host,stamp,direct}: {page?:{back:()=>void;visit:(version:number,booking:boolean)=>void};chat?:(ko:boolean)=>React.ReactNode;direct?:boolean;stamp?:string;host?:Element|null;request:Request;admin:boolean;ko:boolean;seed?:Seed;close:()=>void;initial:number}){
  const [booking,book]=useState(!!direct);
  const lastStamp=useRef(stamp);
  const dialog=useRef<HTMLDialogElement>(null),[ledger,set]=useState<Ledger>(),[form,edit]=useState<Draft>(),[selected,select]=useState(initial),[preview,show]=useState(false);
@@ -73,7 +73,9 @@ export function Quotation({chat,request,admin,ko,seed,close,initial,host,stamp,d
     edit(undefined);current.current=undefined;
    }
    set({...result,ages:result.ages??ledger?.ages});
-   if(action==='ACCEPTED'&&result.bookingEnabled)book(true);
+   if(action==='ACCEPTED'&&result.bookingEnabled&&result.versions.some(x=>x.version===selected&&x.state==='ACCEPTED')){
+    if(page)page.visit(selected,true);else book(true);
+   }
    if(action==='DRAFT'&&current.current===args.quote)mark(false);
    if(action==='SENT'||action==='CANCELLED'){history.current=[];select(result.versions[0].version);show(false);edit(undefined);current.current=undefined}
    if(action==='CHANGE_REQUESTED')write('');
@@ -84,8 +86,8 @@ export function Quotation({chat,request,admin,ko,seed,close,initial,host,stamp,d
   }catch{error(fail)}finally{pending.current=false;wait(false)}
  }
  useEffect(()=>{
-  const el=dialog.current!;el.showModal();void send('quotes');
-  return ()=>el.close()
+  const el=dialog.current;el?.showModal();void send('quotes');
+  return ()=>el?.close()
  },[]);
  useEffect(()=>{
   if(!ledger)return;
@@ -132,17 +134,18 @@ export function Quotation({chat,request,admin,ko,seed,close,initial,host,stamp,d
  const expired=!!snap&&Date.parse(snap.expires+'T23:59:59+07:00')<=now;
  const actionable=!admin&&version&&version===latest&&['SENT','VIEWED'].includes(version.state)&&!expired;
  const historyNav=<> {ledger&&<nav>{admin&&(ledger.replaceable||latest?.state!=='ACCEPTED')&&<button disabled={busy||dirty} onClick={()=>{select(0);show(false)}}>{t('초안','Bản nháp')}</button>}
- {ledger.versions.map(x=><button disabled={busy||dirty} aria-pressed={selected===x.version} key={x.version} onClick={()=>{select(x.version);show(false)}}>V{x.version} · {labels[x.state]?.[vi?1:0]}</button>)}</nav>}
+ {ledger.versions.map(x=><button disabled={busy||dirty} aria-pressed={selected===x.version} key={x.version} onClick={()=>{if(page)return page.visit(x.version,false);select(x.version);show(false)}}>V{x.version} · {labels[x.state]?.[vi?1:0]}</button>)}</nav>}
 </>;
  const display={quote:snap!,vi,v,previous,number:selected||args.version,status:version?labels[expired&&['SENT','VIEWED','CHANGE_REQUESTED'].includes(version.state)?'EXPIRED':version.state]?.[vi?1:0]||version.state:t('미리보기','Xem trước')};
- return createPortal(<dialog className={editable?"qt qt-wide":viewing?"qt cq":"qt"} onKeyDown={e=>e.stopPropagation()} ref={dialog} onCancel={e=>{if(e.target===e.currentTarget){e.preventDefault();dismiss()}}}>
- <header><strong>{!viewing&&<FileText size={19}/>}  {booking?t('예약 관리','Đặt dịch vụ'):editing&&!preview?t('견적 작성','Soạn báo giá'):t('여행 견적서','Báo giá của bạn')} · V{selected||args.version}</strong>
+ const content=<>
+  <header>{page&&<button className="tc-back" onClick={page.back} aria-label={t('뒤로','Quay lại')}><ArrowLeft size={18}/></button>}<strong>{!viewing&&<FileText size={19}/>}  {booking?t('예약 관리','Đặt dịch vụ'):editing&&!preview?t('견적 작성','Soạn báo giá'):t('여행 견적서','Báo giá của bạn')} · V{selected||args.version}</strong>
  <button onClick={()=>language(!vi)}>{vi?'VI':'KO'} ⇄</button>
  <button hidden={booking} disabled={!!chosen&&(!editing||preview)} onClick={()=>currency(!v)}>{v?'VND':'KRW'} {chosen&&(!editing||preview)?'':'⇄'}</button>
  {viewing&&<button onClick={()=>window.print()} aria-label="PDF"><Printer size={18}/></button>}
- <button disabled={busy} onClick={dismiss} aria-label={t('닫기','Đóng')}><X size={18}/></button></header>
+ {!page&&<button disabled={busy} onClick={dismiss} aria-label={t('닫기','Đóng')}><X size={18}/></button>}</header>
+ {page&&ledger&&!version&&<p role="alert">{t('견적서를 찾을 수 없습니다.','Không tìm thấy phiên bản báo giá.')}</p>}
  {booking&&ledger?.bookingEnabled&&version?.state==='ACCEPTED'&&snap?<BookingPanel call={request} admin={admin} ko={!vi} quote={snap} version={version.version}
- back={()=>book(false)} chat={close} refresh={()=>{book(false);void send('quotes')}}/>:<>
+ back={()=>page?page.visit(selected,false):book(false)} chat={close} refresh={()=>{book(false);void send('quotes')}}/>:<>
  <main>
  {err&&<p role="alert">{err} <button onClick={()=>{
    const attempt=retry.current;
@@ -159,7 +162,7 @@ export function Quotation({chat,request,admin,ko,seed,close,initial,host,stamp,d
  </>}/>}
  {viewing&&<CustomerQuote key={display.number} {...display} history={<>{historyNav}{version?.feedback&&<p>{version.feedback}</p>}</>} actions={<>
  {actionable&&<button className="cq-agree" disabled={busy} onClick={()=>act('ACCEPTED')}><Check size={17}/>{t('견적 동의','Đồng ý lịch trình và giá')}</button>}
- {ledger?.bookingEnabled&&version?.state==='ACCEPTED'&&<button className="cq-agree bk-open" disabled={busy} onClick={()=>book(true)}>{admin?t('예약 관리','Quản lý đặt dịch vụ'):t('예약 보기','Xem Booking')}</button>}
+ {ledger?.bookingEnabled&&version?.state==='ACCEPTED'&&<button className="cq-agree bk-open" disabled={busy} onClick={()=>page?page.visit(selected,true):book(true)}>{admin?t('예약 관리','Quản lý đặt dịch vụ'):t('예약 보기','Xem Booking')}</button>}
  {editing&&form&&<><button disabled={busy||dirty} onClick={()=>show(false)}>{t('편집','Chỉnh sửa')}</button>
  <button className="cq-agree" disabled={busy||dirty||!form.lines.length} onClick={()=>act('SENT')}><Send size={14}/>{t('견적 보내기','Gửi báo giá')}</button></>}
  <button disabled={busy} onClick={dismiss}><MessageSquare size={16}/> Chat</button>
@@ -172,5 +175,7 @@ export function Quotation({chat,request,admin,ko,seed,close,initial,host,stamp,d
  {viewing&&createPortal(<div className="qt cq cq-print"><CustomerQuote {...display} printing history={null} actions={null}/></div>,document.body)}
  </main>
  </>}
- </dialog>,host||document.body)
+ </>;
+ if(page)return <section className={viewing?'qt cq tc-document':'qt tc-document'}>{content}</section>;
+ return createPortal(<dialog className={editable?"qt qt-wide":viewing?"qt cq":"qt"} onKeyDown={e=>e.stopPropagation()} ref={dialog} onCancel={e=>{if(e.target===e.currentTarget){e.preventDefault();dismiss()}}}>{content}</dialog>,host||document.body)
 }

@@ -11,7 +11,7 @@ type Call=(body:Record<string,unknown>)=>Promise<ChatResult>;
 type Row={id:string;ref:string;unread:number;status:string;destination?:string;reminder?:string};
 type Message={id:string;kind:string;content:string;sent:string;admin:boolean};
 export type ChatResult={recovery?:Recovery;detail?:Detail;bookings?:BookingRow[];quotations?:Ledger;destination?:string;messages?:Message[];items?:Row[];file?:string;agent?:string;status?:string;seen?:string;typing?:boolean;templates?:{label:string;content:string}[];reminder?:string};
-type Props={embedded?:boolean;cover?:(id:string)=>string|undefined;seed?:Seed;customerName?:string;replyKo?:boolean;active?:boolean;destination?:(id:string)=>string;call:Call;admin?:boolean;ko?:boolean};
+type Props={onTrip?:(version:number,booking:boolean)=>void;embedded?:boolean;cover?:(id:string)=>string|undefined;seed?:Seed;customerName?:string;replyKo?:boolean;active?:boolean;destination?:(id:string)=>string;call:Call;admin?:boolean;ko?:boolean};
 const labels=(ko?:boolean)=>(kr:string,vi:string)=>ko?kr:vi;
 export async function customerChat(body:Record<string,unknown>):Promise<ChatResult>{
  const r=await fetch('/api/v1/customer/chat',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)});
@@ -66,14 +66,18 @@ const replies=[
  ['예약 가능 여부를 확인해 드릴게요.','Mình sẽ kiểm tra tình trạng còn chỗ.'],
  ['여행 날짜를 알려 주세요.','Bạn cho mình xin ngày đi nhé.']
 ];
-export function Chat({embedded,seed,cover,call,destination,customerName,active:visible=true,admin=false,ko=false,replyKo=ko,reference,back}:{reference:string;back?:()=>void}&Props){
+export function Chat({onTrip,embedded,seed,cover,call,destination,customerName,active:visible=true,admin=false,ko=false,replyKo=ko,reference,back}:{reference:string;back?:()=>void}&Props){
  const t=labels(ko);
  const [direct,directBooking]=useState(!!new URLSearchParams(location.search).get('booking'));
  const [quote,openQuote]=useState<number>();
+ function visit(version:number,booking=false){
+  if(!admin&&onTrip)return onTrip(version,booking);
+  directBooking(booking);openQuote(version);
+ }
  // Resolve the Lead Detail portal after the chat feed has mounted.
  useEffect(()=>{
   const version=Number(new URLSearchParams(location.search).get('booking'));
-  if(Number.isSafeInteger(version)&&version>0)openQuote(version);
+  if(Number.isSafeInteger(version)&&version>0)visit(version,true);
  },[]);
  const [draft,edit]=useState(''),[data,set]=useState<ChatResult>({}),[messages,show]=useState<Message[]>([]);
  const [error,fail]=useState(''),[busy,wait]=useState(false),[lang,switchLang]=useState(replyKo),[mode,choose]=useState('text'),[more,page]=useState(false);
@@ -237,7 +241,7 @@ export function Chat({embedded,seed,cover,call,destination,customerName,active:v
  {more&&<button onClick={()=>action({action:'sync',before:messages[0]?.id})}>{t('이전 메시지','Tin trước')}</button>}
  {messages.map(x=><article key={x.id} className={x.kind==='contact'?'internal':x.admin===admin?'out':''}>
  <small>{x.kind==='contact'?t('카카오톡 · 내부 기록','KakaoTalk · Nội bộ'):x.admin?t('상담사','Nhân viên'):t('고객','Khách hàng')}</small>
- {x.kind==='booking'?<button className="qt-card" onClick={()=>{directBooking(true);openQuote(JSON.parse(x.content).version)}}>{JSON.parse(x.content).code} · {bookingLabel(JSON.parse(x.content).kind,!!ko)}</button>:x.kind==='quotation'?<QuoteCard content={x.content} ko={ko} open={openQuote} book={v=>{directBooking(true);openQuote(v)}}/>:['image','pdf'].includes(x.kind)?<button onClick={()=>action({action:'file',before:x.id,label:x.kind})}><Paperclip size={14}/> {x.content} · #{x.id}</button>:<p>{x.kind==='kakao'&&'KakaoTalk ID · '}{x.content}</p>}
+ {x.kind==='booking'?<button className="qt-card" onClick={()=>{visit(JSON.parse(x.content).version,true)}}>{JSON.parse(x.content).code} · {bookingLabel(JSON.parse(x.content).kind,!!ko)}</button>:x.kind==='quotation'?<QuoteCard content={x.content} ko={ko} open={v=>visit(v)} book={v=>visit(v,true)}/>:['image','pdf'].includes(x.kind)?<button onClick={()=>action({action:'file',before:x.id,label:x.kind})}><Paperclip size={14}/> {x.content} · #{x.id}</button>:<p>{x.kind==='kakao'&&'KakaoTalk ID · '}{x.content}</p>}
  {admin&&x.kind==='kakao'&&<button onClick={()=>copy(x.content)}><Copy size={14}/> ID</button>}
  <small>{new Date(x.sent).toLocaleString(ko?'ko-KR':'vi-VN',{dateStyle:'short',timeStyle:'short'})} {x.admin===admin&&x.kind!=='contact'&&(BigInt(data.seen||0)>=BigInt(x.id)?t('읽음','Đã đọc'):t('전송됨','Đã gửi'))}</small>
  </article>)}
@@ -270,13 +274,13 @@ export function Chat({embedded,seed,cover,call,destination,customerName,active:v
  {!proposal&&<p>{t('상담 후 이곳에서 일정을 확인하세요.','Lịch trình và báo giá sẽ xuất hiện tại đây khi tư vấn viên gửi phương án.')}</p>}
  {proposal&&<>
  <ol>{proposal.snapshot.lines.map((x,i)=><li key={i}><small>{x.date} {x.end}</small><br/>{ko?x.ko:x.vi}<p>{ko?x.optionKo:x.option}</p></li>)}</ol>
- <button onClick={()=>{directBooking(false);openQuote(proposal.version)}}>{t('견적서','Báo giá')} · V{proposal.version} / PDF</button>
+ <button onClick={()=>{visit(proposal.version)}}>{t('견적서','Báo giá')} · V{proposal.version} / PDF</button>
  {booking&&<>
  <h4>{booking.code}</h4><strong>{bookingLabel(booking.status,ko)}</strong>
  <p>{t('잔액','Còn lại')} · {(booking.total-booking.paid).toLocaleString(ko?'ko-KR':'vi-VN')} {booking.currency}</p>
  {booking.status==='DEPOSIT'&&<p>{t('상담사에게 송금 정보를 확인하고 이체 후 신고해 주세요.','Xác nhận thông tin chuyển khoản với tư vấn viên. Sau khi chuyển, báo giao dịch trong Booking và chờ đối soát.')}</p>}
  {booking.guide&&<p>{t('가이드','HDV')} · {booking.guide.name} · {booking.guide.contact}</p>}
- <button onClick={()=>{directBooking(true);openQuote(proposal.version)}}>{booking.voucher?t('예약 및 바우처','Booking & Voucher'):t('예약 상세','Chi tiết Booking')}</button>
+ <button onClick={()=>{visit(proposal.version,true)}}>{booking.voucher?t('예약 및 바우처','Booking & Voucher'):t('예약 상세','Chi tiết Booking')}</button>
  </>}
  </>}
  </aside></div>

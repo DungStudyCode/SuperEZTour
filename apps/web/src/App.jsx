@@ -198,6 +198,7 @@ function ConsultationPage() {
   </>;
 }
 
+const TripCenter = lazyWithRetry(() => import('./features/trip-center/TripCenter'));
 function AppContent() {
   useEffect(() => {
     const stopMonitor = startFpsHealthMonitor();
@@ -217,6 +218,8 @@ function AppContent() {
                 <Route path="/consultation" element={<ConsultationPage />} />
                 <Route path="/blog" element={<ErrorBoundary isolated><BlogListingPage destinationMode={false} /></ErrorBoundary>} />
                 <Route path="/blog/:slug" element={<ErrorBoundary isolated><BlogArticleDetailPage destinationMode={false} /></ErrorBoundary>} />
+                <Route path="/quotations/:id?" element={<TripCenter key="quotes" />} />
+                <Route path="/bookings/:id?" element={<TripCenter key="bookings" booking />} />
                 <Route path="/my-trip" element={<MyTrip />} />
                 <Route path="/account/:section?/:requestId?" element={<AccountWorkspace />} />
                 {Marketplace && <Route path={marketplacePath} element={<Marketplace />} />}

@@ -1,3 +1,4 @@
+import {tripCenter} from './trip-center.ts';
 import {chatStreams} from './chat-stream.ts';
 import {readCookie} from '../customer/security.ts';
 import {booking,bookings} from './bookings.ts';
@@ -20,7 +21,7 @@ function guestHash(r:FastifyRequest){
  return createHash('sha256').update(token).digest('hex');
 }
 const body={type:'object',additionalProperties:false,properties:{
- action:{type:'string',enum:['watch','booking','bookings','quotes','DRAFT','SENT','VIEWED','CHANGE_REQUESTED','ACCEPTED','CANCELLED','list','sync','send','file','template','remove','remind']},
+ action:{type:'string',enum:['watch','trips','booking','bookings','quotes','DRAFT','SENT','VIEWED','CHANGE_REQUESTED','ACCEPTED','CANCELLED','list','sync','send','file','template','remove','remind']},
  owner:{type:'string',maxLength:64},revision:{type:'string',maxLength:36},version:{type:'integer',minimum:1},quote:{type:'object',additionalProperties:true},
  ref:{type:'string',maxLength:60},op:{type:'string',format:'uuid'},kind:{type:'string',enum:['text','image','pdf','kakao','contact']},
  content:{type:'string',maxLength:3000},file:{type:'string',maxLength:1398104},label:{type:'string',maxLength:60},
@@ -137,6 +138,10 @@ export function registerChat(app:FastifyInstance,pool:Pool,accounts:Pool,enabled
   const customer=await customerIdForLead(accounts,r);
   const guest=customer?undefined:guestHash(r),b=r.body as Input;
   const ids=customer?(await accounts.query('SELECT lead_id FROM superez_customer.consultations WHERE customer_id=$1',[customer])).rows.map(x=>x.lead_id):[];
+  if(b.action==='trips'){
+   if(!customer&&!guest)return {quotes:[],bookings:[]};
+   return transaction(pool,db=>tripCenter(db,guest,ids,enabled));
+  }
   if(b.action==='watch'){
    const rows=await pool.query('SELECT lead_id AS id FROM superez_leads.chat WHERE (guest_hash=$1 AND expires_at>now()) OR lead_id=ANY($2::uuid[])',[guest,ids]);
    return watch(reply,rows.rows);

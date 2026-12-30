@@ -1,3 +1,4 @@
+import { tripUrl } from '../trip-center/tripCenterModel';
 ﻿import { bookingAvailable } from '../../../../../packages/ui/bookingAvailability';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useParams } from 'react-router-dom';
@@ -248,7 +249,7 @@ export default function AccountWorkspace({ adapter }) {
           t('변경 사항을 저장했습니다.', 'Đã lưu thay đổi.')}</p>}
         {tab==='profile' && <Profile emailChangeEnabled={state.data.security?.emailChangeEnabled} key={state.data.profile.revision} profile={state.data.profile} save={save} busy={busy} t={t} />}
         {tab==='bookings' && <section className="ac-card"><BookingList call={customerChat} ko={isKorean}
-          open={x=>window.location.assign('/consultation/chat?booking='+x.version+'#'+x.ref)}/></section>}
+          open={x=>window.location.assign(tripUrl(x.ref,x.version,true))}/></section>}
         {tab==='messages' && <section className="ac-card"><ChatHistory /></section>}
         {tab==='requests' && <Requests requests={state.data.requests || []} t={t} format={format} />}
         {tab==='security' && <Security sessions={state.data.sessions || []} save={save} confirm={setCommand} t={t} busy={busy} format={format}

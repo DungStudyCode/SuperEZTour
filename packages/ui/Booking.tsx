@@ -119,7 +119,8 @@ export function BookingPanel({call,admin,ko,quote,version,back,chat,refresh}:{ca
  {b.items.map((x,i)=>{
  const line=quote.lines[i],check=data.internal?.[x.id];
  return <section key={x.id} ref={i===0?services:undefined}><div className="qt-row">{line.image&&<img alt="" src={line.image} onError={e=>e.currentTarget.hidden=true}/>}
- <div><strong>{ko?line.ko:line.vi} × {line.qty}</strong><small>{ko?line.optionKo:line.option} {line.date} {line.end} {line.from} {line.to}</small></div>
+ <div>{!admin&&quote.plan?.tour&&line.day!=null&&<small>{ko?(line.day+1)+'일차':'Ngày '+(line.day+1)}</small>}
+ <strong>{ko?line.ko:line.vi} × {line.qty}</strong><small>{ko?line.optionKo:line.option} {line.date} {line.end} {line.from} {line.to}{!admin&&!line.from&&line.usage?.time?' · '+line.usage.time:''}</small></div>
  <div><strong>{label(x.state)}</strong><small>{x.hold&&when(x.hold)}</small>{!quote.plan?.bundle&&fmt((unit==='KRW'?line.sumK:line.sumV)!)}</div></div>
  {admin&&<details><summary>{check?.supplier||label('ITEM')} · {check?.reference}</summary><form onSubmit={submit('ITEM',{item:x.id})}>
  <div className="qt-grid"><label>{t('상태','Trạng thái')}<select name="state" defaultValue={x.state}>{['CHECKING','AVAILABLE','HELD','BOOKED','UNAVAILABLE'].map(s=><option value={s} key={s}>{label(s)}</option>)}</select></label>

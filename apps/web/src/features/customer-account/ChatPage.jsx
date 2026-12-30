@@ -1,3 +1,4 @@
+import { TripCenterProvider, tripUrl } from '../trip-center/TripCenterContext';
 import {subscribeChat} from '../../../../../packages/ui/chatStream';
 import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -92,6 +93,7 @@ export function FloatingChatButton({ below = false, anchorPosition }) {
 }
 
 export function ChatProvider({ children }) {
+  const navigate = useNavigate();
   const { isKorean } = useLanguage();
   const { modalOpen, drawerOpen } = useConsultation();
   const account = useCustomerAccount();
@@ -102,6 +104,8 @@ export function ChatProvider({ children }) {
   const dialog = useRef(null);
   const previous = useRef(identity);
   const standalone = useMatch('/consultation/chat');
+  const { hash } = useLocation();
+  const watchedThread = standalone ? hash.slice(1) : thread || '';
   const consultation = useMatch('/consultation');
   const visible = !standalone && expanded && !modalOpen && !drawerOpen;
   const open = useCallback(ref => {
@@ -159,7 +163,7 @@ export function ChatProvider({ children }) {
   const minimize = () => expand(false);
   const dismiss = () => { expand(false); select(null); };
   return <ChatContext.Provider value={{ open, unread, visible }}>
-    {children}
+    <TripCenterProvider thread={watchedThread}>{children}</TripCenterProvider>
     {consultation && !expanded && !modalOpen && !drawerOpen && createPortal(<FloatingChatButton />, document.body)}
     {!standalone && thread !== null && createPortal(<>
       <dialog className="customer-chat-window" ref={dialog} aria-label={label} data-lenis-prevent
@@ -171,7 +175,7 @@ export function ChatProvider({ children }) {
           <button onClick={dismiss} aria-label={isKorean ? '닫기' : 'Đóng'}><X size={18} /></button>
         </div>
         {thread ? <Chat cover={cover} key={thread} reference={thread} call={customerChat} ko={isKorean}
-          destination={id => destination(id, isKorean)} back={() => select('')} active={visible} /> : <ChatHistory />}
+          onTrip={(v,b)=>{minimize();navigate(tripUrl(thread,v,b))}} destination={id => destination(id, isKorean)} back={() => select('')} active={visible} /> : <ChatHistory />}
       </dialog>
     </>, document.body)}
   </ChatContext.Provider>;
@@ -189,7 +193,7 @@ export default function ChatPage() {
     <main className="customer-chat-page container" aria-label={label}>
       {thread ? (
         <Chat cover={cover} key={thread} reference={thread} call={customerChat} ko={isKorean}
-          destination={name} back={() => navigate('/consultation/chat')} />
+          onTrip={(v,b)=>navigate(tripUrl(thread,v,b))} destination={name} back={() => navigate('/consultation/chat')} />
       ) : (
         <Inbox call={customerChat} ko={isKorean} destination={name}
           open={ref => navigate({ hash: ref })} />
