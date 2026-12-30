@@ -4,12 +4,17 @@ import type {PaymentProps} from './CustomerPayment';
 import './LocalPayment.css';
 
 type Props=Pick<PaymentProps,'b'|'ko'|'back'|'chat'|'period'|'people'|'title'|'image'>;
-type Receipt={method:number;amount:number;kind:'deposit'|'full'|'rest'};
+import {readPreview,savePreview,type Receipt} from './paymentPreview';
 
 export default function LocalPayment({b,ko,back,chat,period,people,title,image}:Props){
  const t=(vi:string,kr:string)=>ko?kr:vi;
  const money=(value:number)=>b.currency==='KRW'?'₩'+value.toLocaleString('ko-KR'):value.toLocaleString('vi-VN')+' ₫';
- const [receipts,record]=useState<Receipt[]>([]);
+ const [receipts,record]=useState<Receipt[]>(()=>readPreview(b));
+ const [storageError,warn]=useState(false);
+ const update=(next:Receipt[])=>{
+  warn(!savePreview(b,next));
+  record(next);
+ };
  const [method,select]=useState(0);
  const [full,chooseFull]=useState(false);
  const [success,finish]=useState(false);
@@ -42,7 +47,7 @@ export default function LocalPayment({b,ko,back,chat,period,people,title,image}:
  const settle=()=>{
   if(!dialog.current?.open||!active||amount<=0||amount>due)return;
   dialog.current.close();
-  record([...receipts,{method,amount,kind}]);
+  update([...receipts,{method,amount,kind}]);
   finish(true);
   goTop();
  };
@@ -53,6 +58,7 @@ export default function LocalPayment({b,ko,back,chat,period,people,title,image}:
  return <main className="sez-payment lp">
   <div className="pay-heading"><div><h1>{t('Thanh toán chuyến đi','여행 결제')}</h1><small>{b.code}　·　{demo}</small></div>
    <button onClick={back}><ChevronLeft/>{t('Chuyến đi của tôi','내 여행')}</button></div>
+  {storageError&&<p role="alert">{t('Trình duyệt không lưu được mô phỏng trong tab này.','이 탭에 모의 결제 내역을 저장할 수 없습니다.')}</p>}
   <div className="pay-grid"><div>
    {active?<>{split&&<section><h2><i>1</i>{t('Chọn khoản thanh toán','결제 금액 선택')}</h2>
     <div className="pay-options">{option(false,deposit)}{option(true,due)}</div></section>}
@@ -69,6 +75,7 @@ export default function LocalPayment({b,ko,back,chat,period,people,title,image}:
     </section>}
    {!!receipts.length&&<section className="lp-history"><h2>{t('Lịch sử thanh toán mô phỏng','모의 결제 내역')}</h2>
     {receipts.map((r,i)=><div key={i}><span><Check/>{methods[r.method][0]}<small>{names[r.kind]}</small></span><b>{money(r.amount)}</b></div>)}
+    <button onClick={()=>{update([]);finish(false);chooseFull(false);select(0);goTop()}}>{t('Đặt lại mô phỏng','모의 결제 초기화')}</button>
    </section>}
   </div>
   <aside><div className="pay-cover">{image&&!missing&&<img alt="" src={image} onError={()=>hideImage(true)}/>}<b>{title}</b></div>

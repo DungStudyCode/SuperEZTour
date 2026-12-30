@@ -1,3 +1,4 @@
+import {readPreview} from './paymentPreview';
 import {useRef,useState,useEffect,type FormEvent} from 'react';
 import {CalendarDays,Check,MessageSquare,Printer,Clock3} from 'lucide-react';
 import {marketCategories} from '@superez/contracts/marketplace';
@@ -29,8 +30,13 @@ export function CustomerBooking({transfer,payment,pay,b,quote,ko,version,back,ch
  const closed=['EXPIRED','CANCELLED','REQUOTE'].includes(b.status);
  const ready=b.items.length>0&&b.items.every(x=>x.state==='BOOKED'||x.state==='AVAILABLE'||(x.state==='HELD'&&Date.parse(x.hold)>Date.now()));
  const canPay=ready&&!late&&['DEPOSIT','CONFIRMED','VOUCHER'].includes(b.status)&&b.total>b.paid&&!b.report;
- const balance=closed?0:b.total-b.paid;
- const step=completed?4:b.voucher||b.status==='CONFIRMED'?3:b.status==='DEPOSIT'?2:1;
+ const simulated=import.meta.env.DEV&&!payment&&!closed&&!completed?readPreview(b).reduce((sum,r)=>sum+r.amount,0):0;
+ const displayedPaid=b.paid+simulated;
+ const balance=closed?0:b.total-displayedPaid;
+ const previewLabel=import.meta.env.DEV&&simulated>0
+  ?balance?t('Mô phỏng · Đã đặt cọc','모의 결제 · 예약금 결제 완료'):t('Mô phỏng · Đã thanh toán đủ','모의 결제 · 전액 결제 완료')
+  :'';
+ const step=completed?4:previewLabel?2:b.voucher||b.status==='CONFIRMED'?3:b.status==='DEPOSIT'?2:1;
  const warning=closed||b.status==='ISSUE'||b.status==='CANCEL_REQUESTED'||late;
  const status=b.report&&!closed?t('Đang đối soát','입금 확인 중'):late?t('Đã quá hạn cọc','예약금 기한 경과'):
    b.departed&&!completed&&!warning?t('Đang khởi hành','여행 중'):b.status==='CHECKING'?t('Đang kiểm tra dịch vụ','서비스 확인 중'):label(b.status);
@@ -57,16 +63,16 @@ export function CustomerBooking({transfer,payment,pay,b,quote,ko,version,back,ch
  const guide=b.guide&&<p><b>{t('Hướng dẫn viên','가이드')}</b><br/>{b.guide.name} · {b.guide.contact}</p>;
  const progress=<div className="cb-steps">{(ko?['예약 요청','확인','결제','준비 완료','완료']:['Đã đặt','Xác nhận','Thanh toán','Sẵn sàng','Hoàn thành']).map((name,i)=>
   <div key={i} className={!closed&&i<=step?'cb-on':''} aria-current={!closed&&i===step?'step':undefined}>
-    <span>{!closed&&(i<step||completed)?<Check size={16}/>:i+1}</span>{name}
+    <span>{!closed&&(i<step||completed||(i===2&&previewLabel&&!balance))?<Check size={16}/>:i+1}</span>{import.meta.env.DEV&&i===2&&previewLabel?t('Thanh toán (mô phỏng)','모의 결제'):name}
   </div>)}</div>;
  const notice=<section className={'cq-box cb-notice'+(warning?' cb-warning':'')} role="status">
-  <span><CalendarDays size={22}/></span><div><strong>{status}</strong><p>{hint}</p>
-  {b.status==='DEPOSIT'&&b.due&&b.paid<b.deposit&&<p>{t('Hạn cọc','예약금 기한')} · {date(b.due,true)} (UTC+7)</p>}
+  <span><CalendarDays size={22}/></span><div><strong>{previewLabel||status}</strong><p>{previewLabel?status+' · '+t('Không thu tiền thật.','실제 청구 없음.'):hint}</p>
+  {b.status==='DEPOSIT'&&b.due&&displayedPaid<b.deposit&&<p>{t('Hạn cọc','예약금 기한')} · {date(b.due,true)} (UTC+7)</p>}
   {b.status==='ISSUE'&&b.items.filter(i=>i.state==='UNAVAILABLE').map(i=><p key={i.id}>{lines[i.line]?.[ko?'ko':'vi']} · {label(i.state)}</p>)}
   {guide}</div></section>;
  const amounts=<div className="qt-total cb-amounts">
   {b.deposit>0&&<div>{t('Tiền cọc','예약금')}<b>{money(b.deposit)}</b></div>}
-  <div>{t('Đã thanh toán','결제 금액')}<b>{money(b.paid)}</b></div>
+  <div>{previewLabel?t('Đã thanh toán (mô phỏng)','결제 금액 (모의)'):t('Đã thanh toán','결제 금액')}<b>{money(displayedPaid)}</b></div>
   <div>{t('Còn lại','잔금')}<b>{money(balance)}</b></div>
  </div>;
  const primary=<button type="button" className="cb-primary" onClick={pay}>{payLabel}</button>;
