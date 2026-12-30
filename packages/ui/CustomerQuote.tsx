@@ -3,7 +3,7 @@ import {CalendarDays,Users,Images,ChevronLeft,ChevronRight,X,CheckCircle2,Clock3
 import type {Draft,Line} from './Quotation';
 import './CustomerQuote.css';
 
-type Props={quote:Draft;previous?:Draft;vi:boolean;v:boolean;number:number;status:string;actions:ReactNode;history:ReactNode;printing?:boolean};
+type Props={bookingView?:{progress:ReactNode;notice:ReactNode;summary:ReactNode;mobile:ReactNode;details:ReactNode};quote:Draft;previous?:Draft;vi:boolean;v:boolean;number:number;status:string;actions:ReactNode;history:ReactNode;printing?:boolean};
 const formatDate=(date?:string)=>date?.split('-').reverse().join('/')||'';
 function Gallery({images,index,close,title}:{images:string[];index:number;close:()=>void;title:string}){
  const ref=useRef<HTMLDialogElement>(null);
@@ -16,7 +16,7 @@ function Gallery({images,index,close,title}:{images:string[];index:number;close:
  </dialog>
 }
 
-export function CustomerQuote({quote:q,previous,vi,v,number,status,actions,history,printing}:Props){
+export function CustomerQuote({bookingView,quote:q,previous,vi,v,number,status,actions,history,printing}:Props){
  const [day,pick]=useState(0),[photo,show]=useState<number>(),[bad,skip]=useState<string[]>([]);
  const lang=vi?'vi':'ko',t=(a:string,b:string)=>vi?a:b;
  const p=q.plan,base=p?.tour?q.lines[0]:undefined;
@@ -45,7 +45,9 @@ export function CustomerQuote({quote:q,previous,vi,v,number,status,actions,histo
  {!!images.length&&<button className="cq-photos" onClick={()=>show(0)}><Images size={16}/> {t('Xem ảnh','사진 보기')} · {images.length}</button>}
  </div>
  {photo!==undefined&&<Gallery images={images} index={photo} close={()=>show(undefined)} title={title}/>}
+ {bookingView?.progress}
  <div className="cq-layout"><div className="cq-left">
+ {bookingView?.notice}
  <div className="cq-box">
  <div className="cq-row"><h2>{base?t('Lịch trình của bạn','여행 일정'):t('Dịch vụ của bạn','서비스 내역')}</h2>{activities.some(l=>l.from)&&<small>{t('Giờ Việt Nam','베트남 현지 시각')}</small>}</div>
  {base&&details(base)&&<p>{details(base)}</p>}
@@ -73,8 +75,9 @@ export function CustomerQuote({quote:q,previous,vi,v,number,status,actions,histo
  <strong>V{number-1} · {previous.title} · {previous.currency&&previous.currency!==q.currency?((previous.currency==="VND"?previous.totalV:previous.totalK)?.toLocaleString()+" "+previous.currency):money(total(previous))}</strong>
  {previous.lines.map((l,i)=><p key={i}>{l[lang]} · {details(l)} {formatDate(l.date)} {l.from} {l.to} × {l.qty} {!previous.plan?.bundle&&(!previous.currency||previous.currency===q.currency)&&price(l)}</p>)}
  <p>{vi?previous.termsVi:previous.termsKo}</p></details>}</div>}
+ {bookingView?.details}
  </div>
- <aside className="cq-box cq-summary">
+ {bookingView?bookingView.summary:<aside className="cq-box cq-summary">
  <div className="cq-row"><span>{t('Báo giá','견적서')} · V{number}</span><b><CheckCircle2 size={13}/>{status}</b></div>
  <h3>{p?.bundle?t('Giá trọn gói','패키지 금액'):t('Tổng báo giá','총 견적 금액')}</h3>
  <strong className="cq-amount">{money(total(q))}</strong>
@@ -86,7 +89,8 @@ export function CustomerQuote({quote:q,previous,vi,v,number,status,actions,histo
  {balance!=null&&<div className="cq-row">{t('Còn lại sau cọc','잔금')}<b>{money(balance)}</b></div>}</div>}
  <div className="cq-exp"><Clock3 size={16}/> {t('Hạn đến','유효 기간')} {formatDate(q.expires)} (UTC+7)</div>
  {!printing&&<div className="cq-controls">{actions}</div>}
- </aside></div>
- {!printing&&<div className="cq-bottom"><strong>{money(total(q))}</strong><button onClick={e=>e.currentTarget.closest('.cq-page')?.querySelector('.cq-summary')?.scrollIntoView({block:'start'})}>{t('Xem báo giá','견적 보기')}</button></div>}
+ </aside>}</div>
+ {bookingView?.mobile}
+ {!bookingView&&!printing&&<div className="cq-bottom"><strong>{money(total(q))}</strong><button onClick={e=>e.currentTarget.closest('.cq-page')?.querySelector('.cq-summary')?.scrollIntoView({block:'start'})}>{t('Xem báo giá','견적 보기')}</button></div>}
  </div>
 }

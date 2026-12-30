@@ -1,3 +1,4 @@
+import {CustomerBooking} from './CustomerBooking';
 import {subscribeChat} from './chatStream';
 import {useEffect,useRef,useState,type ReactNode,type FormEvent} from 'react';
 import {Printer,CheckCircle2,Clock3,MessageCircle} from 'lucide-react';
@@ -18,7 +19,7 @@ const words:Record<string,string[]>={
 export const bookingLabel=(key:string,ko:boolean)=>words[key]?.[ko?0:1]||key;
 const money=(n:number,c:string)=>new Intl.NumberFormat(c==='KRW'?'ko-KR':'vi-VN',{currency:c,style:'currency',maximumFractionDigits:0}).format(n);
 const when=(s:string)=>new Date(s).toLocaleString();
-export function BookingPanel({call,admin,ko,quote,version,back,chat,refresh}:{call:Call;admin:boolean;ko:boolean;quote:Draft;version:number;back:()=>void;chat:()=>void;refresh:()=>void}){
+export function BookingPanel({standalone,call,admin,ko,quote,version,back,chat,refresh}:{standalone?:boolean;call:Call;admin:boolean;ko:boolean;quote:Draft;version:number;back:()=>void;chat:()=>void;refresh:()=>void}){
  const services=useRef<HTMLElement>(null),payments=useRef<HTMLDivElement>(null),history=useRef<HTMLDetailsElement>(null);
  const [alternate,showOther]=useState(false);
  const [data,set]=useState<Detail>(),[error,fail]=useState(false),[busy,lock]=useState(false),[currency,pick]=useState<string>(quote.currency||'KRW');
@@ -82,6 +83,7 @@ export function BookingPanel({call,admin,ko,quote,version,back,chat,refresh}:{ca
  const paid=b&&b.paid>=b.deposit&&b.deposit>0,late=b?.status==='DEPOSIT'&&!paid&&Date.parse(b.due)<=Date.now();
  const step=!b?0:b.voucher?4:paid?3:b.status==='DEPOSIT'?2:1;
  const actions=(command:string,disabled=false)=><button data-command={command} className="qt-primary" disabled={busy||disabled}>{label(command)}</button>;
+ if(standalone&&!admin&&b&&data)return <CustomerBooking key={b.code} {...{b,quote,ko,version,back,chat,busy,error,late,open:!!open,live:!!live,submit,label}} history={data.history}/>;
  return <main className="bk" data-version={version}>
  <div className="bk-tools"><button onClick={back}>{t('견적서','Báo giá')} · V{version}</button>
   {b&&!quote.currency&&<button type="button" aria-pressed={alternate} onClick={()=>showOther(!alternate)}>{unit} ⇄ {other}</button>}

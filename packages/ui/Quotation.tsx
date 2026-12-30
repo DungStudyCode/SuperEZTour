@@ -144,7 +144,7 @@ export function Quotation({page,chat,request,admin,ko,seed,close,initial,host,st
  {viewing&&<button onClick={()=>window.print()} aria-label="PDF"><Printer size={18}/></button>}
  {!page&&<button disabled={busy} onClick={dismiss} aria-label={t('닫기','Đóng')}><X size={18}/></button>}</header>
  {page&&ledger&&!version&&<p role="alert">{t('견적서를 찾을 수 없습니다.','Không tìm thấy phiên bản báo giá.')}</p>}
- {booking&&ledger?.bookingEnabled&&version?.state==='ACCEPTED'&&snap?<BookingPanel call={request} admin={admin} ko={!vi} quote={snap} version={version.version}
+ {booking&&ledger?.bookingEnabled&&version?.state==='ACCEPTED'&&snap?<BookingPanel standalone={!!page} call={request} admin={admin} ko={!vi} quote={snap} version={version.version}
  back={()=>page?page.visit(selected,false):book(false)} chat={close} refresh={()=>{book(false);void send('quotes')}}/>:<>
  <main>
  {err&&<p role="alert">{err} <button onClick={()=>{
