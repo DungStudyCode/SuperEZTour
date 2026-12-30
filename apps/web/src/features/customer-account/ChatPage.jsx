@@ -36,6 +36,61 @@ export function ChatTrigger() {
   </button>;
 }
 
+export function FloatingChatButton({ below = false, anchorPosition }) {
+  const chat = useChatWindow();
+  const { isKorean } = useLanguage();
+  const button = useRef(null);
+  const unread = chat?.unread ?? 0;
+  const previous = useRef(unread);
+  const route = useLocation();
+  useEffect(() => {
+    const el = button.current;
+    if (!el || anchorPosition === null) return;
+    if (below) {
+      el.style.removeProperty('--chat-clearance');
+      return;
+    }
+    // Account for fixed checkout bars without moving the assistant or the page.
+    function avoidFooter() {
+      const anchor = el.closest('.seza-floating-root');
+      const box = (anchor || el).getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      let clearance = 0;
+      for (const node of document.elementsFromPoint(x, innerHeight - 8)) {
+        if (node.contains(el) || node.closest('.seza-floating-root')) continue;
+        if (!['fixed', 'sticky'].includes(getComputedStyle(node).position)) continue;
+        const rect = node.getBoundingClientRect();
+        if (rect.height < innerHeight / 2) clearance = Math.max(clearance, innerHeight - rect.top + 10);
+      }
+      const space = anchor ? innerHeight - box.top : 0;
+      el.style.setProperty('--chat-clearance', Math.max(0, clearance - space) + 'px');
+    }
+    avoidFooter();
+    window.addEventListener('resize', avoidFooter);
+    document.addEventListener('scrollend', avoidFooter);
+    return () => {
+      window.removeEventListener('resize', avoidFooter);
+      document.removeEventListener('scrollend', avoidFooter);
+    };
+  }, [below, anchorPosition, route.pathname]);
+  useEffect(() => {
+    if (unread > previous.current && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      button.current?.animate?.([{ scale: '1' }, { scale: '1.09' }, { scale: '1' }], 420);
+    }
+    previous.current = unread;
+  }, [unread]);
+  if (!chat || chat.visible) return null;
+  const label = isKorean ? '상담 채팅' : 'Chat với tư vấn viên';
+  const count = isKorean ? '읽지 않은 메시지 ' + unread + '개' : unread + ' tin chưa đọc';
+  return <button ref={button} className="customer-chat-resume" data-below={below || undefined}
+    type="button" aria-label={unread ? label + ' · ' + count : label} aria-haspopup="dialog"
+    onClick={() => chat.open()}>
+    <MessageCircle size={24} strokeWidth={1.9} aria-hidden="true" />
+    {unread > 0 && <span className="chat-count" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
+    <span className="chat-tip" aria-hidden="true">{label}</span>
+  </button>;
+}
+
 export function ChatProvider({ children }) {
   const { isKorean } = useLanguage();
   const { modalOpen, drawerOpen } = useConsultation();
@@ -47,6 +102,7 @@ export function ChatProvider({ children }) {
   const dialog = useRef(null);
   const previous = useRef(identity);
   const standalone = useMatch('/consultation/chat');
+  const consultation = useMatch('/consultation');
   const visible = !standalone && expanded && !modalOpen && !drawerOpen;
   const open = useCallback(ref => {
     if (typeof ref === 'string') select(ref);
@@ -62,7 +118,7 @@ export function ChatProvider({ children }) {
     previous.current = identity;
     let active = true;
     async function refresh() {
-      if (!document.hidden && (thread !== null || document.querySelector('.header-messages'))) {
+      if (!document.hidden && (thread !== null || document.querySelector('.header-messages, .customer-chat-resume'))) {
         try {
           const { items } = await customerChat({ action: 'list' });
           if (active) badge(items.reduce((total, item) => total + item.unread, 0));
@@ -104,10 +160,8 @@ export function ChatProvider({ children }) {
   const dismiss = () => { expand(false); select(null); };
   return <ChatContext.Provider value={{ open, unread, visible }}>
     {children}
+    {consultation && !expanded && !modalOpen && !drawerOpen && createPortal(<FloatingChatButton />, document.body)}
     {!standalone && thread !== null && createPortal(<>
-      {!expanded && !modalOpen && !drawerOpen && <button className="customer-chat-resume" onClick={() => open()} aria-label={label}>
-        <MessageCircle size={21} />{unread > 0 && <span>{unread}</span>}
-      </button>}
       <dialog className="customer-chat-window" ref={dialog} aria-label={label} data-lenis-prevent
         onCancel={event => { event.preventDefault(); minimize(); }}
         onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); minimize(); } }}>

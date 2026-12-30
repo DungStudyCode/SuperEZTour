@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowUp, Minus, RotateCcw, X, ChevronRight } from 'lucide-react';
+import { FloatingChatButton } from '../../../features/customer-account/ChatPage';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useConsultation } from '../../../context/ConsultationContext';
 import {
@@ -687,6 +688,9 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
         }}
         aria-label={t('travelAssistant.panelTitle')}
       >
+        {!panelOpen && !modalOpen && !drawerOpen && (
+          <FloatingChatButton anchorPosition={isDragging ? null : position} below={position.y < (showBackToTop ? 192 : 144)} />
+        )}
         {/* Back to Top Button (Moves together with Mascot, exact 8-10px gap above) */}
         {showBackToTop && !panelOpen && (
           <button
