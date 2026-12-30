@@ -1,0 +1,28 @@
+.tc-reader .qt.tc-document:has(>main.sez-payment.lp)>header{display:none}
+.tc-reader .qt.tc-document>main.sez-payment.lp{font-family:Arial,"Noto Sans CJK KR","Malgun Gothic",sans-serif}
+.sez-payment.lp section{margin:0}
+.sez-payment.lp section+section{margin-top:16px}
+.sez-payment.lp .lp-method{width:100%;justify-content:flex-start;text-align:left;padding:15px;gap:14px;border-radius:13px;background:white;margin-top:10px;font-size:16px}
+.sez-payment.lp .lp-method[aria-pressed=true]{background:#f1fbf8;border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
+.sez-payment.lp .lp-method:after{content:"";margin-left:auto;border:2px solid var(--edge);border-radius:50%;width:18px;height:18px;flex:none;box-sizing:border-box}
+.sez-payment.lp .lp-method[aria-pressed=true]:after{border:5px solid var(--sea)}
+.sez-payment.lp .lp-mark{display:inline-flex;align-items:center;justify-content:center;width:82px;height:40px;flex:none;border-radius:9px;font:900 17px Arial;gap:3px}
+.sez-payment.lp .lp-brand-0{background:#fee500;color:#271716}
+.sez-payment.lp .lp-brand-1{background:#00b960;color:white}
+.sez-payment.lp .lp-brand-2{background:#eef2ff;color:#123882;font-style:italic}
+.sez-payment.lp .lp-info{margin-top:18px;padding:13px;background:var(--soft);color:#49616a;border-radius:12px;font-size:13px}
+.sez-payment.lp .lp-center{text-align:center}
+.sez-payment.lp .lp-history>div{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--edge)}
+.sez-payment.lp .lp-history svg{width:16px;vertical-align:middle;color:var(--sea);margin-right:6px}
+.sez-payment.lp :is(.lp-method,.lp-history) small{display:block;font-weight:400}
+.sez-payment.lp :is(dialog,.pay-state)>button{width:100%;margin-top:12px}
+.sez-payment.lp dialog{margin:auto}
+.sez-payment.lp .pay-totals{margin-bottom:20px}
+.sez-payment.lp .pay-state .pay-totals{text-align:left}
+@media(max-width:540px){
+ .sez-payment.lp .lp-method{gap:10px;padding:12px 9px;font-size:14px}
+ .sez-payment.lp .lp-method small{font-size:11px}
+ .sez-payment.lp .lp-mark{width:66px;height:34px;font-size:14px}
+ .sez-payment.lp .pay-state{padding:24px 12px}
+ .sez-payment.lp dialog{padding:16px}
+}

@@ -1,16 +1,27 @@
-import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {lazy,Suspense,useEffect,useRef,useState,type FormEvent} from 'react';
 import {CalendarDays,Check,ChevronLeft,Copy,Download,Maximize,MessageSquare,Users,X,Clock3} from 'lucide-react';
 import {QRCodeCanvas} from 'qrcode.react';
 import type {Booking,Detail} from '../contracts/booking.d.ts';
 import './CustomerPayment.css';
 
-type Props={
+export type PaymentProps={
  b:Booking;transfer:Detail['transfer'];ko:boolean;back:()=>void;chat:()=>void;busy:boolean;error:boolean;
  submit:(command:string)=>(event:FormEvent<HTMLFormElement>)=>Promise<void>;
  period:string;people:string;money:(n:number)=>string;status:string;hint:string;canPay:boolean;
  history:Detail['history'];title:string;image?:string;
 };
-export function CustomerPayment({b,transfer,ko,back,chat,busy,error,submit,period,people,money,status,hint,canPay,history,title,image}:Props){
+const LocalPayment=import.meta.env.DEV?lazy(()=>import('./LocalPayment')):null;
+
+export function CustomerPayment(props:PaymentProps){
+ if(LocalPayment&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
+  const {b,ko,back,chat,period,people,title,image}=props;
+  return <Suspense fallback={null}><LocalPayment key={[b.id,b.currency,b.total,b.paid,b.deposit].join(':')}
+    {...{b,ko,back,chat,period,people,title,image}}/></Suspense>;
+ }
+ return <ManualPayment {...props}/>;
+}
+
+function ManualPayment({b,transfer,ko,back,chat,busy,error,submit,period,people,money,status,hint,canPay,history,title,image}:PaymentProps){
  const t=(vi:string,kr:string)=>ko?kr:vi;
  const [choice,choose]=useState(''),[modal,open]=useState(''),[copied,copy]=useState('');
  const [badImage,hide]=useState(false);
