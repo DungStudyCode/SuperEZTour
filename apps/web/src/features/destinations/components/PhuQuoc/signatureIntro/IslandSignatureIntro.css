@@ -1,0 +1,512 @@
+/* ==========================================================================
+   WEB-PQ-09 — PA3 SIGNATURE DESTINATION CINEMATIC INTRO
+   Shared across all 6 Phu Quoc Island Universe Worlds
+   Luxury Ivory Serif (#FAF6EE) · Champagne Gold Signature (#EAC36B / #F1CD80)
+   Zero heavy overlays | Zero autoplay | Pure scroll-driven storytelling
+   ========================================================================== */
+
+.isig-track {
+  position: relative;
+  width: 100%;
+  height: 235svh;
+  margin: 0;
+  padding: 0;
+}
+
+.isig-track.is-reduced {
+  height: 100svh;
+}
+
+.isig-stage {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: var(--isig-vh, calc(100svh - 58px));
+  min-height: 480px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: #0b2234;
+  color: #faf6ee;
+  isolation: isolate;
+
+  --isig-p: 0;
+  --isig-eyebrow-op: 0.9;
+  --isig-eyebrow-y: 0px;
+  --isig-title-op: 0.96;
+  --isig-title-scale: 0.96;
+  --isig-title-y: 6px;
+  --isig-sig-op: 0;
+  --isig-sig-y: 0px;
+  --isig-nav-draw: 0;
+  --isig-nav-dots: 0;
+  --isig-nav-arrows: 0;
+  --isig-nav-op: 0;
+  --isig-nav-y: 12px;
+  --isig-stage-fade: 1;
+  --isig-cam-scale: 1.03;
+  --isig-cam-x: 0%;
+  --isig-cam-y: 0px;
+}
+
+/* ---------- Panorama Media Layer ---------- */
+.isig-media {
+  position: absolute;
+  inset: -3%;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.isig-media > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: translate3d(var(--isig-cam-x, 0%), var(--isig-cam-y, 0px), 0) scale(var(--isig-cam-scale, 1.03));
+  will-change: transform;
+}
+
+/* Gentle radial center scrim — clearer text legibility without darkening full panorama */
+.isig-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: var(--isig-stage-fade, 1);
+  background:
+    radial-gradient(ellipse 68% 50% at 50% 48%, rgba(6, 20, 34, 0.44) 0%, rgba(6, 20, 34, 0.20) 56%, rgba(6, 20, 34, 0.05) 100%),
+    linear-gradient(180deg, rgba(6, 20, 34, 0.26) 0%, rgba(6, 20, 34, 0.05) 30%, rgba(6, 20, 34, 0.06) 66%, rgba(6, 20, 34, 0.48) 100%);
+}
+
+.isig-stage.isig-tone-warm .isig-scrim {
+  background:
+    radial-gradient(ellipse 66% 50% at 50% 48%, rgba(24, 16, 10, 0.38) 0%, rgba(24, 16, 10, 0.16) 56%, rgba(20, 14, 10, 0.04) 100%),
+    linear-gradient(180deg, rgba(16, 18, 24, 0.24) 0%, rgba(16, 18, 24, 0.03) 32%, rgba(16, 18, 24, 0.06) 66%, rgba(14, 18, 24, 0.48) 100%);
+}
+
+.isig-stage.isig-tone-ocean .isig-scrim {
+  background:
+    radial-gradient(ellipse 70% 52% at 50% 48%, rgba(5, 22, 36, 0.46) 0%, rgba(5, 22, 36, 0.20) 56%, rgba(5, 22, 36, 0.05) 100%),
+    linear-gradient(180deg, rgba(5, 22, 36, 0.26) 0%, rgba(5, 22, 36, 0.04) 32%, rgba(5, 22, 36, 0.07) 66%, rgba(5, 20, 34, 0.50) 100%);
+}
+
+/* ---------- Centered Monumental PA3 Composition ---------- */
+.isig-center-stack {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  /* Reserve safe horizontal padding so title/signature never touches right chapter rail */
+  width: 100%;
+  max-width: min(1240px, calc(100vw - 64px));
+  padding-inline: clamp(16px, 4vw, 88px);
+  box-sizing: border-box;
+  pointer-events: none;
+  margin-top: -1.5svh;
+}
+
+/* Reserve extra right clearance specifically on Northern Island where the vertical index rail lives */
+.isig-world-bac-dao .isig-center-stack {
+  padding-right: clamp(20px, 11vw, 176px);
+  padding-left: clamp(20px, 5vw, 96px);
+}
+
+/* Layer 1 — Brand Eyebrow (No pill!) */
+.isig-eyebrow {
+  display: block;
+  font-family: var(--font-primary, 'Times New Roman', serif);
+  font-size: clamp(11px, 0.92vw, 15px);
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(255, 252, 244, 0.96);
+  text-shadow: 0 2px 14px rgba(5, 16, 28, 0.68), 0 1px 4px rgba(5, 16, 28, 0.55);
+  margin-bottom: clamp(14px, 2.2svh, 28px);
+  opacity: var(--isig-eyebrow-op, 1);
+  transform: translate3d(0, var(--isig-eyebrow-y, 0px), 0);
+  will-change: transform, opacity;
+}
+
+/* Layer 2 — Monumental Serif Headline (Times New Roman + KO fallback) */
+.isig-title-mask {
+  position: relative;
+  overflow: visible;
+  padding-block: 0.14em 0.08em;
+}
+
+.isig-headline {
+  margin: 0;
+  font-family: 'Times New Roman', 'Noto Serif KR', Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(56px, 10.6vw, 168px);
+  line-height: 1.06;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  color: #fffdf7;
+  text-shadow:
+    0 8px 32px rgba(6, 18, 32, 0.58),
+    0 2px 10px rgba(6, 18, 32, 0.44);
+  opacity: var(--isig-title-op, 1);
+  transform: translate3d(0, var(--isig-title-y, 0px), 0) scale(var(--isig-title-scale, 1));
+  transform-origin: center center;
+  will-change: transform, opacity;
+  white-space: nowrap;
+}
+
+.isig-headline-line {
+  display: block;
+}
+
+.isig-stage.is-multiline .isig-headline {
+  font-size: clamp(46px, 7.6vw, 122px);
+  line-height: 1.08;
+  letter-spacing: 0.045em;
+}
+
+/* Korean typography refinement (clean Hangul balance, zero stretched spacing) */
+:lang(ko) .isig-headline,
+.isig-headline:lang(ko) {
+  font-family: 'Noto Serif KR', 'Batang', 'Times New Roman', Georgia, serif;
+  letter-spacing: 0.04em;
+  font-weight: 500;
+  font-size: clamp(50px, 8.8vw, 144px);
+}
+
+:lang(ko) .isig-stage.is-multiline .isig-headline {
+  font-size: clamp(42px, 6.8vw, 112px);
+}
+
+/* Layer 3 — Handwritten Champagne Gold Signature SVG (Clean separation below headline, zero text overlap!) */
+.isig-signature-wrap {
+  position: relative;
+  z-index: 4;
+  width: min(var(--isig-sig-width, 72%), 760px);
+  min-width: 240px;
+  margin-top: clamp(0.15rem, 0.8vw, 0.7rem);
+  opacity: var(--isig-sig-op, 0);
+  transform: translate3d(0, var(--isig-sig-y, 0px), 0);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.isig-stage.is-multiline .isig-signature-wrap {
+  margin-top: clamp(0.25rem, 0.9vw, 0.85rem);
+}
+
+.isig-signature-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Layer 4 — Slim Horizontal Chapter Progress Bar (Real Chapter Count!) */
+.isig-progress-bar {
+  position: absolute;
+  left: 50%;
+  bottom: max(clamp(32px, 5.6svh, 54px), env(safe-area-inset-bottom, 18px));
+  transform: translate3d(-50%, var(--isig-nav-y, 0px), 0);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.4vw, 18px);
+  width: min(720px, calc(100vw - 48px));
+  padding-inline: 8px;
+  opacity: var(--isig-nav-op, 0);
+  will-change: transform, opacity;
+  pointer-events: auto;
+}
+
+.isig-world-bac-dao .isig-progress-bar {
+  width: min(680px, calc(100vw - 260px));
+  bottom: max(clamp(36px, 6svh, 54px), env(safe-area-inset-bottom, 18px));
+}
+
+.isig-nav-arrow {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(250, 246, 238, 0.36);
+  background: rgba(8, 22, 36, 0.24);
+  color: #faf6ee;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: var(--isig-nav-arrows, 0);
+  backdrop-filter: blur(6px);
+  transition: border-color 200ms ease, background-color 200ms ease, color 200ms ease;
+}
+
+.isig-nav-arrow:hover {
+  border-color: #f1cd80;
+  color: #f1cd80;
+  background: rgba(8, 22, 36, 0.48);
+}
+
+.isig-nav-arrow:focus-visible {
+  outline: 2px solid #f1cd80;
+  outline-offset: 2px;
+}
+
+.isig-prog-code {
+  font-family: var(--font-primary, 'Times New Roman', serif);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(250, 246, 238, 0.90);
+  text-shadow: 0 1px 6px rgba(6, 16, 28, 0.55);
+  flex-shrink: 0;
+  opacity: var(--isig-nav-dots, 0);
+}
+
+.isig-prog-rail {
+  position: relative;
+  flex: 1;
+  height: 24px;
+  display: flex;
+  align-items: center;
+}
+
+.isig-prog-line-base {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(250, 246, 238, 0.24);
+  transform: translateY(-50%);
+}
+
+.isig-prog-line-draw {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.2px;
+  background: linear-gradient(90deg, rgba(241, 205, 128, 0.92), rgba(250, 246, 238, 0.68));
+  transform: translateY(-50%) scaleX(var(--isig-nav-draw, 0));
+  transform-origin: left center;
+}
+
+.isig-prog-markers {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.isig-prog-dot {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1.4px solid rgba(250, 246, 238, 0.85);
+  background: rgba(8, 22, 36, 0.36);
+  cursor: pointer;
+  opacity: var(--isig-nav-dots, 0);
+  transition: transform 220ms ease, background-color 220ms ease, border-color 220ms ease;
+}
+
+/* Generous invisible tap target without altering visual dot size */
+.isig-prog-dot::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+
+.isig-prog-dot.is-active {
+  background: #f1cd80;
+  border-color: #f1cd80;
+  transform: scale(1.18);
+  box-shadow: 0 0 0 4px rgba(241, 205, 128, 0.22);
+}
+
+.isig-stage[data-pulse="true"] .isig-prog-dot.is-active {
+  animation: isigMarkerPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes isigMarkerPulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(241, 205, 128, 0.20); }
+  50% { box-shadow: 0 0 0 8px rgba(241, 205, 128, 0.04); }
+}
+
+.isig-prog-dot:hover {
+  border-color: #f1cd80;
+  transform: scale(1.3);
+}
+
+.isig-prog-dot:focus-visible {
+  outline: 2px solid #f1cd80;
+  outline-offset: 4px;
+}
+
+.isig-prog-tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  transform: translateX(-50%) translateY(4px);
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(8, 22, 36, 0.86);
+  border: 1px solid rgba(241, 205, 128, 0.32);
+  color: #faf6ee;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.isig-prog-dot:hover .isig-prog-tooltip,
+.isig-prog-dot:focus-visible .isig-prog-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ---------- Tablet (768px - 1120px) ---------- */
+@media (max-width: 1120px) {
+  .isig-track {
+    height: 210svh;
+  }
+
+  .isig-world-bac-dao .isig-center-stack {
+    padding-inline: clamp(20px, 5vw, 56px);
+  }
+
+  .isig-world-bac-dao .isig-progress-bar {
+    width: min(620px, calc(100vw - 48px));
+    bottom: max(92px, calc(env(safe-area-inset-bottom, 16px) + 74px));
+  }
+
+  .isig-headline {
+    font-size: clamp(50px, 11vw, 118px);
+  }
+
+  .isig-stage.is-multiline .isig-headline {
+    font-size: clamp(40px, 8.2vw, 88px);
+  }
+
+  .isig-signature-wrap {
+    width: min(78%, 540px);
+    margin-top: clamp(0.2rem, 1vw, 0.65rem);
+  }
+}
+
+/* ---------- Mobile (<= 767px) ---------- */
+@media (max-width: 767px) {
+  .isig-track {
+    height: 190svh;
+  }
+
+  .isig-stage {
+    min-height: 460px;
+  }
+
+  .isig-center-stack,
+  .isig-world-bac-dao .isig-center-stack {
+    max-width: 100%;
+    padding-inline: 18px;
+    margin-top: -3svh;
+  }
+
+  .isig-eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    margin-bottom: 14px;
+  }
+
+  .isig-headline {
+    font-size: clamp(44px, 14.5vw, 76px);
+    line-height: 1.08;
+    letter-spacing: 0.04em;
+    white-space: normal;
+  }
+
+  .isig-stage.is-multiline .isig-headline {
+    font-size: clamp(36px, 10.6vw, 58px);
+    line-height: 1.1;
+  }
+
+  :lang(ko) .isig-headline {
+    font-size: clamp(40px, 12.2vw, 68px);
+  }
+
+  .isig-signature-wrap {
+    width: 82%;
+    min-width: 210px;
+    margin-top: 0.35rem;
+  }
+
+  .isig-stage.is-multiline .isig-signature-wrap {
+    margin-top: 0.45rem;
+  }
+
+  .isig-progress-bar,
+  .isig-world-bac-dao .isig-progress-bar {
+    width: calc(100vw - 32px);
+    bottom: max(22px, env(safe-area-inset-bottom, 16px));
+    gap: 8px;
+    padding-inline: 0;
+  }
+
+  .isig-nav-arrow {
+    width: 34px;
+    height: 34px;
+  }
+
+  .isig-prog-tooltip {
+    display: none;
+  }
+}
+
+/* Narrow phones (320px - 360px) */
+@media (max-width: 359px) {
+  .isig-headline {
+    font-size: 40px;
+  }
+
+  .isig-stage.is-multiline .isig-headline {
+    font-size: 32px;
+  }
+
+  .isig-signature-wrap {
+    width: 88%;
+    min-width: 180px;
+  }
+}
+
+/* Reduced Motion — Complete Static PA3 Composition */
+@media (prefers-reduced-motion: reduce) {
+  .isig-track {
+    height: 100svh;
+  }
+
+  .isig-stage,
+  .isig-eyebrow,
+  .isig-headline,
+  .isig-signature-wrap,
+  .isig-progress-bar,
+  .isig-prog-dot,
+  .isig-nav-arrow {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .isig-stage[data-pulse="true"] .isig-prog-dot.is-active {
+    animation: none !important;
+  }
+}

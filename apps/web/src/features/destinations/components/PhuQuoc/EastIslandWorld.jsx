@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { recordWorldChapterProgress } from './phuQuocSessionState';
 import MobileWorldNav from './mobile/MobileWorldNav';
+import IslandSignatureIntro from './signatureIntro/IslandSignatureIntro';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -547,17 +548,18 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
       {/* Main Internal Scroll Container (data-lenis-prevent -> zero wheel hijack!) */}
       <div ref={scrollerRef} className="ei-scroller" data-lenis-prevent>
         <div className="ei-scroll-content">
-          {/* ═══ CHAPTER 01 — THE FIRST LIGHT ═══ */}
-          <div ref={registerTrack('first-light')} className="ei-track ei-track-ch01" data-ei-chapter="first-light">
-            <section className="ei-sticky ei-ch01">
-              <div className="ei-ch01-media">
-                <img
-                  src={getPhuQuocMediaSrc(EAST_MEDIA_KEYS.sunriseHero)}
-                  alt={copy.ch01.title}
-                  decoding="async"
-                />
-              </div>
-              <div className="ei-ch01-warmwash" aria-hidden="true" />
+          {/* ═══ CHAPTER 01 — PA3 SIGNATURE DESTINATION INTRO — East Phu Quoc ═══ */}
+          <div ref={registerTrack('first-light')} data-ei-chapter="first-light">
+            <IslandSignatureIntro
+              worldId="dong-dao"
+              locale={locale}
+              imageSrc={getPhuQuocMediaSrc(EAST_MEDIA_KEYS.sunriseHero)}
+              imageAlt={copy.ch01.title}
+              scrollerRef={scrollerRef}
+              chapters={EAST_ISLAND_CHAPTERS.map((ch) => ({ id: ch.id, code: ch.code, label: ch[locale] || ch.ko }))}
+              onSelectChapter={(ch) => scrollToChapter(ch.id, 0)}
+              reducedMotion={reducedMotion}
+            >
               <EastCanvasLayer
                 drawFn={drawEastSunriseWater}
                 progressRef={ch01ProgressRef}
@@ -566,16 +568,7 @@ const EastIslandWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway 
                 density={particleDensity}
                 isCompact={isCompact}
               />
-              <div className="ei-ch01-display" aria-hidden="true">
-                <span>{copy.ch01.display}</span>
-              </div>
-              <div className="ei-ch01-copy">
-                <span className="ei-eyebrow">{copy.ch01.eyebrow}</span>
-                <h1>{copy.ch01.title}</h1>
-                <p>{copy.ch01.lead}</p>
-                <span className="ei-scroll-cue">{copy.ch01.scrollHint} ↓</span>
-              </div>
-            </section>
+            </IslandSignatureIntro>
           </div>
 
           {/* ═══ CHAPTER 02 — HAM NINH FISHING VILLAGE ═══ */}

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { recordWorldChapterProgress } from './phuQuocSessionState';
 import MobileWorldNav from './mobile/MobileWorldNav';
+import IslandSignatureIntro from './signatureIntro/IslandSignatureIntro';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -491,14 +492,29 @@ const NorthernIslandWorld = ({
       };
 
       const computeSliceReveal = (p, count) => {
-        if (count <= 1) return clamp01((p - 0.14) / 0.14);
+        if (count <= 1) return clamp01((p - 0.16) / 0.50);
         const scaled = clamp01(p) * count;
         const idx = Math.min(count - 1, Math.floor(scaled));
         const lp = idx === count - 1 && p >= 1 ? 1 : scaled - idx;
-        const fadeIn = clamp01((lp - 0.20) / 0.16);
+        const fadeIn = clamp01((lp - 0.16) / 0.50);
         if (idx === count - 1) return fadeIn;
         const fadeOut = 1 - clamp01((lp - 0.90) / 0.10);
         return Math.min(fadeIn, fadeOut);
+      };
+
+      const applyStaggerVars = (el, rev) => {
+        const clamped = clamp01(rev);
+        const scrimOp = clamp01(clamped / 0.35);
+        el.style.setProperty('--ni-reveal', scrimOp.toFixed(3));
+        el.style.setProperty('--ni-reveal-y', `${lerp(22, 0, clamped).toFixed(1)}px`);
+        // Sequential top-to-bottom waterfall for direct children 1..6 of .ni-scene-content
+        for (let i = 1; i <= 6; i += 1) {
+          const start = (i - 1) * 0.14;
+          const span = 0.28;
+          const s = clamp01((clamped - start) / span);
+          el.style.setProperty(`--ni-r${i}`, s.toFixed(3));
+          el.style.setProperty(`--ni-ry${i}`, `${lerp(20, 0, s).toFixed(1)}px`);
+        }
       };
 
       const bindTrack = (id, onProgress) => {
@@ -507,8 +523,7 @@ const NorthernIslandWorld = ({
         const count = IMAGE_FIRST_COUNTS[id];
         const isImageFirst = count != null;
         if (isImageFirst) {
-          el.style.setProperty('--ni-reveal', '0');
-          el.style.setProperty('--ni-reveal-y', '28px');
+          applyStaggerVars(el, 0);
           el.classList.add('is-reveal-hidden');
         }
         ScrollTrigger.create({
@@ -524,9 +539,8 @@ const NorthernIslandWorld = ({
             if (isImageFirst) {
               const isLocked = !!LOCK_REFS[id]?.current;
               const rev = isLocked ? 1 : computeSliceReveal(p, count);
-              el.style.setProperty('--ni-reveal', rev.toFixed(3));
-              el.style.setProperty('--ni-reveal-y', `${lerp(28, 0, rev).toFixed(1)}px`);
-              el.classList.toggle('is-reveal-hidden', rev < 0.2);
+              applyStaggerVars(el, rev);
+              el.classList.toggle('is-reveal-hidden', rev < 0.08);
             }
             if (self.isActive) setNav(id);
             onProgress?.(p, el);
@@ -541,10 +555,10 @@ const NorthernIslandWorld = ({
         wildPRef.current = p;
         el.style.setProperty('--ni-wild-scale', lerp(1.02, 1.22, p).toFixed(4));
         el.style.setProperty('--ni-wild-y', `${lerp(0, -24, p).toFixed(1)}px`);
-        el.style.setProperty('--ni-foliage-x', `${(p * 78).toFixed(1)}%`);
-        el.style.setProperty('--ni-foliage-y', `${(p * 12).toFixed(1)}%`);
-        el.style.setProperty('--ni-foliage-rot', `${(p * 10).toFixed(1)}deg`);
-        el.style.setProperty('--ni-foliage-op', wildLockedRef.current ? '0' : Math.max(0, 1 - p * 3.8).toFixed(3));
+        el.style.setProperty('--ni-foliage-x', `${(Math.min(1, p * 9.5) * 86).toFixed(1)}%`);
+        el.style.setProperty('--ni-foliage-y', `${(Math.min(1, p * 9.5) * 14).toFixed(1)}%`);
+        el.style.setProperty('--ni-foliage-rot', `${(Math.min(1, p * 9.5) * 12).toFixed(1)}deg`);
+        el.style.setProperty('--ni-foliage-op', wildLockedRef.current ? '0' : Math.max(0, 1 - p * 10.5).toFixed(3));
         if (!wildLockedRef.current) {
           const idx = Math.min(NORTHERN_ISLAND_FOREST_ITEMS.length - 1, Math.floor(clamp01(p) * NORTHERN_ISLAND_FOREST_ITEMS.length));
           if (idx !== lastDiscrete.wildIdx) {
@@ -590,7 +604,7 @@ const NorthernIslandWorld = ({
 
       // CH03 — VinWonders: Iris reveal + per-realm image-first wave across all 6 worlds
       bindTrack('wonders', (p, el) => {
-        const iris = clamp01(p / 0.08);
+        const iris = clamp01(p / 0.055);
         const rad = lerp(24, 150, iris).toFixed(1);
         el.style.setProperty('--ni-iris-clip', `circle(${rad}% at 50% 48%)`);
         el.style.setProperty('--ni-wonders-scale', lerp(1.12, 1.04, iris).toFixed(4));
@@ -637,7 +651,7 @@ const NorthernIslandWorld = ({
       // CH06 — Gành Dầu: Split-horizon coastal widening clip-path reveal + per-stop image-first wave
       bindTrack('ganh-dau', (p, el) => {
         ganhPRef.current = p;
-        const open = clamp01(p / 0.16);
+        const open = clamp01(p / 0.12);
         const insetX = lerp(14, 0, open).toFixed(2);
         const insetY = lerp(8, 0, open).toFixed(2);
         el.style.setProperty('--ni-ganh-clip', `inset(${insetY}% ${insetX}% ${insetY}% ${insetX}% round ${lerp(28, 0, open).toFixed(1)}px)`);
@@ -851,28 +865,36 @@ const NorthernIslandWorld = ({
         </button>
       </header>
 
-      {/* Vertical Progress Navigation Rail */}
+      {/* Architectural Chapter Index Rail */}
       <aside
         ref={railAsideRef}
         className="ni-vertical-rail"
         style={{ '--rail-p': '0%' }}
         aria-label={copy.worldName}
       >
-        <div className="ni-rail-track" aria-hidden="true">
-          <div ref={railFillRef} className="ni-rail-fill" style={{ height: '0%' }} />
-          <div ref={railDotRef} className="ni-rail-dot" style={{ top: '0%' }} />
+        <div className="ni-rail-head" aria-hidden="true">
+          <strong>{String(Math.max(1, copy.chaptersNav.findIndex((c) => c.id === activeNavId) + 1)).padStart(2, '0')}</strong>
+          <span>/ {String(copy.chaptersNav.length).padStart(2, '0')}</span>
         </div>
-        <div className="ni-rail-items">
-          {copy.chaptersNav.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className={activeNavId === c.id ? 'is-active' : ''}
-              onClick={() => jumpToChapter(c.id, 0)}
-            >
-              {c.label}
-            </button>
-          ))}
+        <div className="ni-rail-body">
+          <div className="ni-rail-track" aria-hidden="true">
+            <div ref={railFillRef} className="ni-rail-fill" style={{ height: '0%' }} />
+            <div ref={railDotRef} className="ni-rail-dot" style={{ top: '0%' }} />
+          </div>
+          <div className="ni-rail-items">
+            {copy.chaptersNav.map((c, idx) => (
+              <button
+                key={c.id}
+                type="button"
+                className={activeNavId === c.id ? 'is-active' : ''}
+                aria-current={activeNavId === c.id ? 'location' : undefined}
+                onClick={() => jumpToChapter(c.id, 0)}
+              >
+                <span className="ni-rail-num">{String(idx + 1).padStart(2, '0')}</span>
+                <span className="ni-rail-label">{c.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </aside>
 
@@ -882,32 +904,17 @@ const NorthernIslandWorld = ({
         className="ni-scroller"
         data-lenis-prevent
       >
-        {/* 00. OPENING — Real 1920x1280 Phu Quoc shoreline */}
-        <section className="ni-opening">
-          <div className="ni-opening-cam">
-            <CrossfadeMediaLayer
-              mediaKey={NORTHERN_ISLAND_MEDIA_KEYS.opening}
-              alt={copy.worldName}
-              objectPosition="50% 62%"
-              transform="scale(1.02)"
-              priority
-            />
-          </div>
-          <div className="ni-scrim-soft" aria-hidden="true" />
-          <div className="ni-opening-copy">
-            <span className="ni-eyebrow">{copy.opening.eyebrow}</span>
-            <h1>
-              {copy.opening.title.split('\n').map((l, i) => (
-                <React.Fragment key={l}>{i > 0 ? <br /> : null}{l}</React.Fragment>
-              ))}
-            </h1>
-            <p>{copy.opening.lead}</p>
-            <button type="button" className="ni-scroll-cue" onClick={() => jumpToChapter('wild', 0)}>
-              <span>{copy.opening.scrollHint}</span>
-              <ChevronDown size={15} aria-hidden="true" />
-            </button>
-          </div>
-        </section>
+        {/* 00. PA3 SIGNATURE DESTINATION INTRO — North Phu Quoc */}
+        <IslandSignatureIntro
+          worldId="bac-dao"
+          locale={locale}
+          imageSrc={getPhuQuocMediaSrc(NORTHERN_ISLAND_MEDIA_KEYS.opening)}
+          imageAlt={copy.worldName}
+          scrollerRef={scrollRef}
+          chapters={copy.chaptersNav.map((c, idx) => ({ id: c.id, code: String(idx + 1).padStart(2, '0'), label: c.label }))}
+          onSelectChapter={(ch) => jumpToChapter(ch.id, 0)}
+          reducedMotion={reducedMotion}
+        />
 
         {/* 01. VƯỜN QUỐC GIA PHÚ QUỐC — 3 distinct real forest views */}
         <div ref={registerRef('wild')} className="ni-track ni-track-md" data-ni-chapter="wild">

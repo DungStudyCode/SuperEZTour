@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { recordWorldChapterProgress } from './phuQuocSessionState';
 import MobileWorldNav from './mobile/MobileWorldNav';
+import IslandSignatureIntro from './signatureIntro/IslandSignatureIntro';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -515,28 +516,20 @@ const ThreeIslandsWorld = ({
       {/* ═══ Internal Scroller (position: relative + data-lenis-prevent) ═══ */}
       <div ref={scrollerRef} className="ti-scroller" data-lenis-prevent>
         <div>
-          {/* ═══ CH01 — LET'S SET SAIL ═══ */}
-          <div ref={registerTrack('set-sail')} className="ti-track ti-track-ch01" data-ti-chapter="set-sail">
-            <section className="ti-sticky ti-ch01">
-              <div className="ti-ch01-sea">
-                <img src={getPhuQuocMediaSrc('underwater-surface-horizon')} alt={copy.ch01.title} />
-              </div>
-              <div className="ti-ch01-canoe-layer">
-                <img src={getPhuQuocMediaSrc('ti-set-sail-canoe')} alt={copy.ch01.lead} />
-              </div>
+          {/* ═══ CH01 — PA3 SIGNATURE DESTINATION INTRO — Three Islands ═══ */}
+          <div ref={registerTrack('set-sail')} data-ti-chapter="set-sail">
+            <IslandSignatureIntro
+              worldId="cum-ba-dao"
+              locale={locale}
+              imageSrc={getPhuQuocMediaSrc('underwater-surface-horizon')}
+              imageAlt={copy.ch01.title}
+              scrollerRef={scrollerRef}
+              chapters={THREE_ISLANDS_CHAPTERS.map((ch) => ({ id: ch.id, code: ch.code, label: ch[locale] || ch.ko }))}
+              onSelectChapter={(ch) => scrollToChapter(ch.id, ch.id === 'overview' ? 0.05 : 0.25)}
+              reducedMotion={reducedMotion}
+            >
               <OceanCanvas drawFn={drawIslandOceanShimmer} progressRef={ch01PRef} active={activeChapter === 'set-sail' && !reducedMotion} maxDpr={maxDpr} density={particleDensity} />
-              <svg className="ti-ch01-wake" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M120 490 Q460 390 880 310" stroke="rgba(248,243,232,0.52)" strokeWidth="4" strokeDasharray="14 10" fill="none" />
-              </svg>
-              <div className="ti-ch01-wash" aria-hidden="true" />
-              <div className="ti-ch01-display" aria-hidden="true"><span>{copy.ch01.displayTitle}</span></div>
-              <div className="ti-ch01-copy">
-                <span className="ti-eyebrow">{copy.ch01.eyebrow}</span>
-                <h1>{copy.ch01.title}</h1>
-                <p>{copy.ch01.lead}</p>
-                <span className="ti-cue">↓ {copy.ch01.scrollHint}</span>
-              </div>
-            </section>
+            </IslandSignatureIntro>
           </div>
 
           {/* ═══ CH02 — THREE ISLANDS EXPANDING GALLERY ═══ */}

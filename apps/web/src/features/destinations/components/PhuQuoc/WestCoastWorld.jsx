@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { recordWorldChapterProgress } from './phuQuocSessionState';
 import MobileWorldNav from './mobile/MobileWorldNav';
+import IslandSignatureIntro from './signatureIntro/IslandSignatureIntro';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -693,41 +694,27 @@ const WestCoastWorld = ({
       </header>
 
       <div ref={scrollerRef} className="wc-scroller" data-lenis-prevent>
-        {/* ═══ SC01 — BỜ TÂY (Camera pushes toward the sea + depth parallax + typography choreography) ═══ */}
-        <div ref={registerRef('west-coast')} className="wc-track wc-track-opening" data-wc-chapter="west-coast">
-          <section className="wc-sticky-stage wc-opening">
-            <div className="wc-opening-cam">
-              <WestMediaFrame
-                mediaKey={WEST_COAST_MEDIA_KEYS.westCoast}
-                alt={copy.name}
-                objectPosition="50% 56%"
-                priority
-              >
-                <WestCanvas
-                  drawFn={drawSunsetHorizonGlow}
-                  phase={0.28}
-                  maxDpr={maxDpr}
-                  density={particleDensity}
-                  isCompact={isCompact}
-                  reducedMotion={reducedMotion}
-                />
-                <div className="wc-opening-scrim" aria-hidden="true" />
-              </WestMediaFrame>
-            </div>
-            <div className="wc-opening-copy">
-              <span className="wc-eyebrow">{copy.opening.chapter} · {copy.opening.eyebrow}</span>
-              <h1>
-                {copy.opening.title.split('\n').map((l, i) => (
-                  <React.Fragment key={l}>{i > 0 ? <br /> : null}{l}</React.Fragment>
-                ))}
-              </h1>
-              <p>{copy.opening.lead}</p>
-              <button type="button" className="wc-scroll-btn" onClick={() => scrollToSection('ong-lang', 0)}>
-                <span>{copy.opening.cta}</span>
-                <ChevronDown size={15} aria-hidden="true" />
-              </button>
-            </div>
-          </section>
+        {/* ═══ SC01 — PA3 SIGNATURE DESTINATION INTRO — Central & West Coast ═══ */}
+        <div ref={registerRef('west-coast')} data-wc-chapter="west-coast">
+          <IslandSignatureIntro
+            worldId="trung-tam-tay"
+            locale={locale}
+            imageSrc={getPhuQuocMediaSrc(WEST_COAST_MEDIA_KEYS.westCoast)}
+            imageAlt={copy.name}
+            scrollerRef={scrollerRef}
+            chapters={WEST_COAST_TIMELINE.map((t, idx) => ({ id: t.id, code: String(idx + 1).padStart(2, '0'), label: t[locale] || t.ko }))}
+            onSelectChapter={(ch) => scrollToSection(ch.id, 0)}
+            reducedMotion={reducedMotion}
+          >
+            <WestCanvas
+              drawFn={drawSunsetHorizonGlow}
+              phase={0.28}
+              maxDpr={maxDpr}
+              density={particleDensity}
+              isCompact={isCompact}
+              reducedMotion={reducedMotion}
+            />
+          </IslandSignatureIntro>
         </div>
 
         {/* ═══ SC02 — ÔNG LANG (Cove parallax + horizontal storytelling cards) ═══ */}

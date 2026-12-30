@@ -5,6 +5,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { getPhuQuocMediaSrc } from '../../data/media/phu-quoc.media';
 import { createManagedRafLoop, useRenderingTier } from '../../../../core/performance';
+import IslandSignatureIntro from './signatureIntro/IslandSignatureIntro';
 import {
   AQUA_GROUPS,
   AQUA_RIDES,
@@ -566,13 +567,18 @@ const HonThomWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway }) 
 
       <div ref={scrollerRef} className="ht-scroller" data-lenis-prevent>
         <div>
-          {/* ═══ SCENE 01 — WELCOME TO HON THOM (Approach -> Descent -> Title Reveal) ═══ */}
-          <div ref={registerTrack('arrival')} className="ht-track ht-track-s01" data-ht-scene="arrival">
-            <section className="ht-sticky ht-s01">
-              <div className="ht-s01-media">
-                <img src={getPhuQuocMediaSrc(HON_THOM_MEDIA.approach)} alt={copy.s01.title} decoding="async" />
-              </div>
-              <div className="ht-s01-scrim" aria-hidden="true" />
+          {/* ═══ SCENE 01 — PA3 SIGNATURE DESTINATION INTRO — Hon Thom ═══ */}
+          <div ref={registerTrack('arrival')} data-ht-scene="arrival">
+            <IslandSignatureIntro
+              worldId="hon-thom"
+              locale={locale}
+              imageSrc={getPhuQuocMediaSrc(HON_THOM_MEDIA.approach)}
+              imageAlt={copy.s01.title}
+              scrollerRef={scrollerRef}
+              chapters={HON_THOM_NAV.map((n) => ({ id: n.target, code: n.code, label: n[locale] || n.ko }))}
+              onSelectChapter={(ch) => scrollToScene(ch.id, ch.id === 'park-map' ? 0.62 : 0)}
+              reducedMotion={reducedMotion}
+            >
               <HonThomCanvasLayer
                 drawFn={drawHonThomOceanGlow}
                 progressRef={p01Ref}
@@ -581,25 +587,7 @@ const HonThomWorld = ({ locale = 'ko', phase, onReturnToMap, onExitToGateway }) 
                 density={particleDensity}
                 isCompact={isCompact}
               />
-              <div className="ht-s01-annotations" aria-hidden="true">
-                {copy.s01.annotations.map((ann) => (
-                  <div key={ann.label} className="ht-s01-pin" style={{ left: `${ann.x}%`, top: `${ann.y}%` }}>
-                    <span className="ht-s01-dot" />
-                    <span>{ann.label}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="ht-s01-display">
-                <span className="ht-s01-tagline">{copy.s01.tagline}</span>
-                <strong>{copy.s01.display}</strong>
-              </div>
-              <div className="ht-s01-copy">
-                <span className="ht-eyebrow">{copy.s01.eyebrow}</span>
-                <h1>{copy.s01.title}</h1>
-                <p>{copy.s01.lead}</p>
-                <span className="ht-cue">{copy.s01.cue} ↓</span>
-              </div>
-            </section>
+            </IslandSignatureIntro>
           </div>
 
           {/* ═══ SCENE 02 — CHOOSE YOUR ADVENTURE (Interactive Illustrated Island Park Map) ═══ */}

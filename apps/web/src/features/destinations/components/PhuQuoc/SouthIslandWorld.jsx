@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { recordWorldChapterProgress } from './phuQuocSessionState';
 import MobileWorldNav from './mobile/MobileWorldNav';
+import IslandSignatureIntro from './signatureIntro/IslandSignatureIntro';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -570,13 +571,18 @@ const SouthIslandWorld = ({
 
       <div ref={scrollerRef} className="si-scroller" data-lenis-prevent>
         <div>
-          {/* ═══ CH01 — WELCOME TO THE SOUTH (Aerial Cinematic Descent) ═══ */}
-          <div ref={registerTrack('welcome')} className="si-track si-track-ch01" data-si-chapter="welcome">
-            <section className="si-sticky si-ch01">
-              <div className="si-ch01-media">
-                <img src={getPhuQuocMediaSrc(SOUTH_MEDIA.opening)} alt={copy.ch01.title} decoding="async" />
-              </div>
-              <div className="si-ch01-wash" aria-hidden="true" />
+          {/* ═══ CH01 — PA3 SIGNATURE DESTINATION INTRO — South Phu Quoc ═══ */}
+          <div ref={registerTrack('welcome')} data-si-chapter="welcome">
+            <IslandSignatureIntro
+              worldId="nam-dao"
+              locale={locale}
+              imageSrc={getPhuQuocMediaSrc(SOUTH_MEDIA.opening)}
+              imageAlt={copy.ch01.title}
+              scrollerRef={scrollerRef}
+              chapters={SOUTH_CHAPTERS.map((ch) => ({ id: ch.id, code: ch.code, label: ch[locale] || ch.ko }))}
+              onSelectChapter={(ch) => scrollToChapter(ch.id, 0, true)}
+              reducedMotion={reducedMotion}
+            >
               <SouthCanvasLayer
                 drawFn={drawSouthDaylightOcean}
                 progressRef={ch01PRef}
@@ -585,14 +591,7 @@ const SouthIslandWorld = ({
                 density={particleDensity}
                 isCompact={isCompact}
               />
-              <div className="si-ch01-display" aria-hidden="true"><span>{copy.ch01.display}</span></div>
-              <div className="si-ch01-copy">
-                <span className="si-eyebrow">{copy.ch01.eyebrow}</span>
-                <h1>{copy.ch01.title}</h1>
-                <p>{copy.ch01.lead}</p>
-                <span className="si-cue">{copy.ch01.cue} ↓</span>
-              </div>
-            </section>
+            </IslandSignatureIntro>
           </div>
 
           {/* ═══ CH02 — BAI SAO (Interactive Shoreline, ZERO starfish!) ═══ */}
