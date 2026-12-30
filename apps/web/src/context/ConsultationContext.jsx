@@ -228,6 +228,7 @@ export const ConsultationProvider = ({ children }) => {
    * Completely clears previous session's destination, theme, notes, etc.
    */
   const openNewConsultation = useCallback((rawOptions = {}) => {
+    if (rawOptions?.tripRequest || rawOptions?.source === 'my-trip') rawOptions = {source:'navbar'};
     // Generate new unique session ID
     const newSessionId = `CS-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
     

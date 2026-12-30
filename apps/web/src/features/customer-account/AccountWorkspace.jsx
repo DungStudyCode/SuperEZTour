@@ -1,22 +1,22 @@
 import { tripUrl } from '../trip-center/tripCenterModel';
 ﻿import { bookingAvailable } from '../../../../../packages/ui/bookingAvailability';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useParams } from 'react-router-dom';
 import { BookingList } from '../../../../../packages/ui/Booking';
 import { customerChat } from '../../../../../packages/ui/Chat';
 import { CalendarCheck } from 'lucide-react';
 import { ChatHistory } from './ChatPage';
-import { MessageCircle, ArrowUpRight, CircleUserRound, ClipboardList, Shield, Smartphone, BriefcaseBusiness } from 'lucide-react';
+import { MessageCircle, ArrowUpRight, CircleUserRound, ClipboardList, Shield, Smartphone } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useConsultation } from '../../context/ConsultationContext';
 import { useCustomerAccount } from './CustomerAccount';
-import { readLocalTripCandidates, useAccountData, validateAccountForm } from './accountWorkspaceModel';
+import { useAccountData, validateAccountForm } from './accountWorkspaceModel';
 import './accountWorkspace.css';
 
 const tabs = [
   ['profile', CircleUserRound, '개인 정보', 'Thông tin cá nhân'],
   ['requests', ClipboardList, '상담 요청', 'Yêu cầu tư vấn'],
-  ...(bookingAvailable?[['bookings',CalendarCheck,'예약 내역','Đặt dịch vụ']]:[]),
+  ...(bookingAvailable?[['bookings',CalendarCheck,'내 여행','Chuyến đi của tôi']]:[]),
   ['messages', MessageCircle, '상담 메시지', 'Tin nhắn tư vấn'],
   ['security', Shield, '계정 보안', 'Bảo mật tài khoản'],
 ];
@@ -25,7 +25,6 @@ const actions = {
   revoke: ['이 기기에서 로그아웃', 'Đăng xuất thiết bị này'],
   revokeAll: ['모든 기기에서 로그아웃', 'Đăng xuất tất cả thiết bị'],
   remove: ['계정 삭제', 'Xóa tài khoản'],
-  merge: ['여행 합치기', 'Hợp nhất chuyến đi'],
 };
 
 function Avatar({ url, name }) {
@@ -45,8 +44,6 @@ function Confirmation({ command, close, apply, t }) {
     <form onSubmit={event=>{event.preventDefault();const password=new FormData(event.currentTarget).get("password");apply(password);}}><h2 id="ac-confirm-title">{title}</h2>
     <p>{command.kind === 'remove'
       ? t('계정을 삭제하면 다시 복구할 수 없습니다.', 'Tài khoản đã xóa sẽ không thể khôi phục.')
-      : command.kind === 'merge'
-        ? t('선택한 여행을 기존 계정의 여행과 합칩니다.', 'Các chuyến đã chọn sẽ được hợp nhất vào tài khoản.')
         : t('선택한 기기의 로그인 세션을 종료합니다.', 'Phiên đăng nhập trên thiết bị đã chọn sẽ kết thúc.')}</p>
     {command.kind === 'remove' && !command.kakao && <label>{t('현재 비밀번호', 'Mật khẩu hiện tại')}<input name="password" type="password" autoComplete="current-password" required /></label>}
     <div className="ac-actions">
@@ -136,25 +133,6 @@ function Requests({ requests, t, format }) {
   </section>;
 }
 
-function MergeTrips({ trips, confirm, busy, t }) {
-  if (!trips.length) return null;
-  return <form className="ac-card ac-form ac-merge" onSubmit={event => {
-    event.preventDefault();
-    const ids = new FormData(event.currentTarget).getAll('trip');
-    const choices = [...event.currentTarget.querySelectorAll('input[name=trip]')];
-    choices[0].setCustomValidity(ids.length ? '' : t('여행을 선택해 주세요.', 'Chọn chuyến đi để hợp nhất.'));
-    if (!ids.length) return event.currentTarget.reportValidity();
-    confirm({kind:'merge', ids});
-  }}>
-    <h2>{t('이 브라우저에 저장된 여행', 'Chuyến đi lưu trong trình duyệt')}</h2>
-    <p>{t('계정에 추가할 여행을 선택해 주세요.', 'Chọn các chuyến bạn muốn thêm vào tài khoản.')}</p>
-    <fieldset disabled={busy} onChange={event => event.currentTarget.querySelector('input[name=trip]')?.setCustomValidity('')}>
-      {trips.map(trip => <label className="ac-choice" key={trip.id}><input type="checkbox" name="trip" value={trip.id} />{trip.name}</label>)}
-      <button className="ac-primary" type="submit">{t(...actions.merge)}</button>
-      <Link to="/my-trip">{t('내 여행 열기', 'Mở My Trip')}</Link>
-    </fieldset>
-  </form>;
-}
 
 export default function AccountWorkspace({ adapter }) {
   const { isKorean } = useLanguage();
@@ -164,8 +142,6 @@ export default function AccountWorkspace({ adapter }) {
   const t = (ko, vi) => isKorean ? ko : vi;
   adapter = adapter ?? account?.adapter;
   const { state, reload } = useAccountData(adapter);
-  const mergeIds = state.kind === 'ready' ? state.data.mergeEligibleIds : null;
-  const localTrips = useMemo(() => readLocalTripCandidates(mergeIds), [mergeIds]);
   const [command, setCommand] = useState(null);
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -180,11 +156,6 @@ export default function AccountWorkspace({ adapter }) {
     setNotice(null);
     try {
       if (!adapter?.perform) throw Error();
-      if (kind === 'merge') {
-        const trips = readLocalTripCandidates(mergeIds).filter(trip => payload.ids.includes(trip.id));
-        if (trips.length !== payload.ids.length) throw Error();
-        await adapter.perform(kind, { trips });
-      } else {
         const result = await adapter.perform(kind === 'remove' ? 'delete' : kind, payload);
         if (result?.redirecting) return;
         if (result?.emailChangePending) {
@@ -192,7 +163,6 @@ export default function AccountWorkspace({ adapter }) {
           reload();
           return;
         }
-      }
       if (form?.isConnected && kind === 'password') form.reset();
       setNotice({success:true});
       reload();
@@ -239,10 +209,8 @@ export default function AccountWorkspace({ adapter }) {
     {state.kind === 'ready' ? <div className="ac-frame">
       <nav className="ac-nav" aria-label={t('계정 메뉴', 'Menu tài khoản')}>
         {tabs.map(([id, Icon, ko, vi]) => <NavLink end={id==='profile'} key={id} to={'/account/'+id}><Icon size={18} aria-hidden="true" />{t(ko,vi)}</NavLink>)}
-        <Link to="/my-trip"><BriefcaseBusiness size={18} aria-hidden="true" />{t('내 여행', 'Chuyến đi của tôi')}</Link>
       </nav>
       <div className="ac-content">
-        <MergeTrips trips={localTrips} busy={busy} confirm={setCommand} t={t} />
         {busy && <p className="ac-status" role="status">{t("처리 중…", "Đang xử lý…")}</p>}
         {notice && <p className="ac-status" role={notice.error ? 'alert' : 'status'}>{notice.error ? errors[notice.error] :
           notice.pendingEmail ? t('새 이메일 주소로 받은 인증 링크를 확인해 주세요.', 'Mở liên kết xác minh tại địa chỉ email mới.') :

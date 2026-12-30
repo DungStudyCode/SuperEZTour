@@ -29,7 +29,6 @@ const QuickConsultationForm = lazyWithRetry(() => import('./components/common/Qu
 const QuoteModal = lazyWithRetry(() => import('./components/common/QuoteModal/QuoteModal'));
 const FloatingActions = lazyWithRetry(() => import('./components/layout/FloatingActions/FloatingActions'));
 const AccountWorkspace = lazyWithRetry(() => import('./features/customer-account/AccountWorkspace'));
-const MyTrip = lazyWithRetry(() => import('./features/my-trip/MyTrip'));
 const BlogListingPage = lazyWithRetry(() =>
   import('./features/blog/SignatureTravelJournal').then((m) => ({ default: m.BlogListingPage }))
 );
@@ -221,7 +220,7 @@ function AppContent() {
                 <Route path="/quotations/:id?" element={<TripCenter key="quotes" />} />
                 <Route path="/bookings/:id?" element={<TripCenter key="bookings" booking />} />
                 <Route path="/bookings/:id/payment" element={<TripCenter key="payment" booking />} />
-                <Route path="/my-trip" element={<MyTrip />} />
+                <Route path="/my-trip/*" element={<Navigate replace to="/bookings" />} />
                 <Route path="/account/:section?/:requestId?" element={<AccountWorkspace />} />
                 {Marketplace && <Route path={marketplacePath} element={<Marketplace />} />}
                 {ProductDetail && <Route path={`${marketplacePath}/products/:slug`} element={<ProductDetail />} />}

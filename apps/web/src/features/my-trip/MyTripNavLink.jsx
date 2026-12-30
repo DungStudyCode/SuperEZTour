@@ -2,22 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { BriefcaseBusiness, ChevronDown, FileText, CalendarCheck } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
-import { loadTrips } from './store';
 import './myTrip.css';
 import { useTripCenter } from '../trip-center/TripCenterContext';
 import '../trip-center/tripCenter.css';
-
-function readActiveTripItemCount() {
-  try {
-    const data = loadTrips();
-    const active =
-      data?.trips?.find((entry) => entry.id === data.activeTripId) || data?.trips?.[0] || null;
-    if (!Array.isArray(active?.items)) return 0;
-    return active.items.reduce((sum, item) => sum + (Number.isInteger(item.quantity) ? item.quantity : 1), 0);
-  } catch {
-    return 0;
-  }
-}
 
 export default function MyTripNavLink({
   className = 'home-commerce-trip',
@@ -28,27 +15,13 @@ export default function MyTripNavLink({
 }) {
   const { isKorean } = useLanguage();
   const location = useLocation();
-  const [itemCount, setItemCount] = useState(readActiveTripItemCount);
-
-  useEffect(() => {
-    const sync = () => setItemCount(readActiveTripItemCount());
-    sync();
-    window.addEventListener('storage', sync);
-    window.addEventListener('my-trip-updated', sync);
-    return () => {
-      window.removeEventListener('storage', sync);
-      window.removeEventListener('my-trip-updated', sync);
-    };
-  }, []);
-
   const displayLabel = label || (isKorean ? '내 여행' : 'Chuyến đi của tôi');
   const [expanded, toggle] = useState(false);
   const root = useRef(null);
   const center = useTripCenter();
   const entries = [
-    ['/my-trip',isKorean?'내 여행':'Chuyến đi của tôi',BriefcaseBusiness,itemCount],
-    ['/quotations',isKorean?'내 견적서':'Báo giá của tôi',FileText,center?.quoteCount || 0],
-    ['/bookings',isKorean?'예약 내역':'Đơn đặt dịch vụ',CalendarCheck,center?.bookingCount || 0],
+    ['/quotations',isKorean?'내 견적':'Báo giá của tôi',FileText,center?.quoteCount || 0],
+    ['/bookings',isKorean?'내 여행':'Chuyến đi của tôi',CalendarCheck,center?.bookingCount || 0],
   ];
   const total = entries.reduce((n,entry)=>n+entry[3],0);
   const badge = n => n>0 ? <span className="mt-nav-badge">{badgeLimit && n>badgeLimit ? badgeLimit+'+' : n}</span> : null;

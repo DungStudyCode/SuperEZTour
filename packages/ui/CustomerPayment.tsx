@@ -54,7 +54,7 @@ export function CustomerPayment({b,transfer,ko,back,chat,busy,error,submit,perio
  const qr=target?.qr;
  return <main className="sez-payment">
   <div className="pay-heading"><div><h1>{t('Thanh toán chuyến đi','여행 결제')}</h1><small>{b.code}　·　{status}</small></div>
-   <button onClick={back}><ChevronLeft/>{t('Chi tiết đặt dịch vụ','예약 상세')}</button></div>
+   <button onClick={back}><ChevronLeft/>{t('Chuyến đi của tôi','내 여행')}</button></div>
   <div className="pay-grid"><div>
    {error&&<p role="alert">{t('Chưa thể cập nhật. Hãy tải lại để kiểm tra trước khi chuyển tiền.','새로고침 후 입금 상태를 확인하세요.')}</p>}
    {rejected&&<p className="pay-warning" role="status">{t('Chưa xác nhận được giao dịch','입금 확인이 거절되었습니다')} · {b.reason}</p>}

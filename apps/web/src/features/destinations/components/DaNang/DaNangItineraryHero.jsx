@@ -1,9 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
-  BriefcaseBusiness,
   Compass,
   MapPin,
   MessageCircle,
@@ -12,7 +11,6 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { useTripBuilder } from '../../context/TripBuilderContext';
-import { loadTrips } from '../../../my-trip/store';
 import { getLenis } from '../../../../utils/lenisManager';
 import { getDestinationDiscoveryPath } from '../../data/destinationRoutes.config';
 import './DaNangItineraryHero.css';
@@ -33,7 +31,7 @@ const COPY = Object.freeze({
     kicker: 'DA NANG PRIVATE SERVICES & EXPERIENCES',
     title: '다낭 프라이빗 여행 상품과\n맞춤 서비스',
     subtitle:
-      '검증된 프라이빗 패키지, 5성급 리조트, 데이투어와 미식·스파, 공항 필수 케어까지 한눈에 비교하고 내 여행에 담아 바로 상담받으세요.',
+      '검증된 프라이빗 패키지, 5성급 리조트, 데이투어와 미식·스파, 공항 필수 케어까지 한눈에 비교하고 바로 상담받으세요.',
     primaryCta: '맞춤 일정 설계하기',
     secondaryCta: '1:1 전담 상담 받기',
     plateBadge: '100% 프라이빗 · 쇼핑 강요 0%',
@@ -41,18 +39,16 @@ const COPY = Object.freeze({
     quickNavAria: '다낭 여행 상품 및 서비스 섹션 바로가기',
     savedPlaces: '탐방에서 담은 명소',
     savedDishes: '선호 미식',
-    myTripLabel: '내 여행에 담긴 서비스',
     unitPlace: '곳',
     unitDish: '가지',
     unitItem: '개',
-    reviewTrip: '내 여행 보기',
   },
   vi: {
     backToDiscovery: 'Quay lại Khám phá Đà Nẵng',
     kicker: 'KHÁM PHÁ DỊCH VỤ ĐÀ NẴNG',
     title: 'Khám phá dịch vụ và\ntrải nghiệm riêng tại Đà Nẵng',
     subtitle:
-      'Chọn gói tour riêng, tham khảo lịch trình đề xuất, so sánh lưu trú, trải nghiệm bản địa và dịch vụ thiết yếu — đồng bộ liền mạch cùng My Trip và tư vấn 1:1.',
+      'Chọn gói tour riêng, tham khảo lịch trình đề xuất, so sánh lưu trú, trải nghiệm bản địa và dịch vụ thiết yếu — nhận tư vấn 1:1.',
     primaryCta: 'Thiết kế chuyến đi riêng',
     secondaryCta: 'Nhận tư vấn 1:1',
     plateBadge: 'Tour riêng 100% · 0% ép mua sắm',
@@ -60,28 +56,12 @@ const COPY = Object.freeze({
     quickNavAria: 'Đi nhanh đến các nhóm dịch vụ Đà Nẵng',
     savedPlaces: 'Địa điểm đã lưu từ Khám phá',
     savedDishes: 'Ẩm thực yêu thích',
-    myTripLabel: 'Dịch vụ trong My Trip',
     unitPlace: 'điểm',
     unitDish: 'món',
     unitItem: 'dịch vụ',
-    reviewTrip: 'Mở My Trip',
   },
 });
 
-function readActiveTripItemCount() {
-  try {
-    const data = loadTrips();
-    const active =
-      data?.trips?.find((entry) => entry.id === data.activeTripId) || data?.trips?.[0] || null;
-    if (!Array.isArray(active?.items)) return 0;
-    return active.items.reduce(
-      (sum, item) => sum + (Number.isInteger(item.quantity) ? item.quantity : 1),
-      0
-    );
-  } catch {
-    return 0;
-  }
-}
 
 const DaNangItineraryHero = ({ destination, onOpenConsultModal }) => {
   const { isKorean } = useLanguage();
@@ -89,18 +69,6 @@ const DaNangItineraryHero = ({ destination, onOpenConsultModal }) => {
   const lang = isKorean ? 'ko' : 'vi';
   const copy = COPY[lang];
 
-  const [myTripCount, setMyTripCount] = useState(readActiveTripItemCount);
-
-  useEffect(() => {
-    const sync = () => setMyTripCount(readActiveTripItemCount());
-    sync();
-    window.addEventListener('storage', sync);
-    window.addEventListener('my-trip-updated', sync);
-    return () => {
-      window.removeEventListener('storage', sync);
-      window.removeEventListener('my-trip-updated', sync);
-    };
-  }, []);
 
   const savedPlacesCount = Array.isArray(tripState?.selectedAttractions)
     ? tripState.selectedAttractions.length
@@ -108,7 +76,7 @@ const DaNangItineraryHero = ({ destination, onOpenConsultModal }) => {
   const savedDishesCount = Array.isArray(tripState?.culinaryPreferences)
     ? tripState.culinaryPreferences.length
     : 0;
-  const hasSavedContext = savedPlacesCount > 0 || savedDishesCount > 0 || myTripCount > 0;
+  const hasSavedContext = savedPlacesCount > 0 || savedDishesCount > 0;
 
   const discoveryPath = getDestinationDiscoveryPath(destination?.id || 'da-nang');
   const heroPlateImage =
@@ -213,18 +181,6 @@ const DaNangItineraryHero = ({ destination, onOpenConsultModal }) => {
                   </button>
                 )}
 
-                {myTripCount > 0 && (
-                  <Link to="/my-trip" className="dn-itin-hero__context-pill dn-itin-hero__context-pill--trip">
-                    <BriefcaseBusiness size={13} aria-hidden="true" />
-                    <span>
-                      {copy.myTripLabel}:{' '}
-                      <strong>
-                        {myTripCount} {copy.unitItem}
-                      </strong>
-                    </span>
-                    <ArrowRight size={12} aria-hidden="true" />
-                  </Link>
-                )}
               </div>
             )}
 

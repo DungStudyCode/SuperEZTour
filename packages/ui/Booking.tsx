@@ -177,7 +177,7 @@ export function BookingList({call,ko,open,manage,dashboard}:{dashboard?:(rows:Bo
  &&(['destination','status','agent','date'] as const).every(k=>!filters[k]||r[k]===filters[k])&&(!filters.category||r.categories.includes(filters.category))&&(!filters.debt||(r.balance?'due':'paid')===filters.debt));
  if(filters.order==='debt')rows.sort((a,b)=>a.currency.localeCompare(b.currency)||b.balance-a.balance);
  if(filters.order==='date')rows.sort((a,b)=>a.date.localeCompare(b.date));
- return <div className="bk-list">{dashboard?dashboard(rows):<h2>{t('예약 관리','Quản lý đặt dịch vụ')} · {rows.length}</h2>}
+ return <div className="bk-list">{dashboard?dashboard(rows):<h2>{manage?t('예약 관리','Quản lý đặt dịch vụ'):t('내 여행','Chuyến đi của tôi')} · {rows.length}</h2>}
  <div className="bk-filters"><input {...control('search')} type="search" placeholder={t('예약 번호, 고객, 상담, 견적','Mã đơn, khách, Lead, báo giá')}/>
  <input {...control('date')} type="date" aria-label={t('출발','Ngày đi')}/>
  {(['status','destination','category','agent'] as const).map((k,i)=><select key={k} {...control(k)}><option value="">{(ko?['상태','지역','서비스','상담사']:['Trạng thái','Điểm đến','Loại','Nhân viên'])[i]}</option>
@@ -187,6 +187,6 @@ export function BookingList({call,ko,open,manage,dashboard}:{dashboard?:(rows:Bo
  <button onClick={()=>{update({});go(0)}}>{t('초기화','Xóa bộ lọc')}</button></div>
  <div className="scroll-table"><table><thead><tr>{(ko?['예약','고객','여행','서비스','합계','입금','잔액','상태','담당자','수정일']:['Mã đơn','Khách','Chuyến đi','Dịch vụ','Tổng','Đã thu','Còn lại','Trạng thái','Phụ trách','Cập nhật']).map(x=><th key={x}>{x}</th>)}</tr></thead>
  <tbody>{rows.slice(page*15,page*15+15).map(x=><tr key={x.code}><td><button className="link-button" onClick={()=>open(x)}>{x.code}</button><small>V{x.version}</small></td><td>{x.name} · {x.guests}</td><td>{x.destination} {x.date}</td><td>{x.count}</td>{[x.total,x.paid,x.balance].map((n,i)=><td key={i}>{money(n,x.currency)}</td>)}<td>{(['ISSUE','CANCEL_REQUESTED'].includes(x.status)||x.overdue||x.reported)&&'⚠ '}{bookingLabel(x.status,ko)}</td><td>{manage?<button className="link-button" onClick={()=>manage(x)}>{x.agent||t('담당자 배정','Phân công')} · CRM</button>:x.agent}</td><td>{when(x.updated)}</td></tr>)}</tbody></table></div>
- {!rows.length&&<p>{t('예약 내역이 없습니다','Chưa có đơn')}</p>}
+ {!rows.length&&<p>{manage?t('예약 내역이 없습니다','Chưa có đơn'):t('여행이 없습니다','Chưa có chuyến đi')}</p>}
  <button disabled={!page} onClick={()=>go(page-1)}>‹</button> {page+1} <button disabled={(page+1)*15>=rows.length} onClick={()=>go(page+1)}>›</button></div>
 }

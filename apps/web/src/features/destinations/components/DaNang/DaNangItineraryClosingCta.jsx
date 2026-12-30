@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
-  BriefcaseBusiness,
   CheckCircle2,
   Compass,
   MapPin,
@@ -13,7 +12,6 @@ import {
 import { useLanguage } from '../../../../context/LanguageContext';
 import { useConsultation } from '../../../../context/ConsultationContext';
 import { useTripBuilder } from '../../context/TripBuilderContext';
-import { loadTrips } from '../../../my-trip/store';
 import { getDestinationDiscoveryPath } from '../../data/destinationRoutes.config';
 import './DaNangItineraryClosingCta.css';
 
@@ -22,11 +20,9 @@ const getClosingCopy = (nameKo, nameVi, lang) => (lang === 'ko' ? {
   title: `우리 일행만을 위한 ${nameKo} 여정,\n지금 전담 컨시어지와 완성하세요.`,
   desc: '탐방에서 담은 명소와 선택한 서비스 구성을 바탕으로 1:1 전담 상담원이 최적의 동선과 투명한 견적을 안내해 드립니다.',
   primaryCta: '여행 완성 및 1:1 맞춤 상담',
-  myTripCta: '내 여행 확인하기',
   backDiscoveryCta: `${nameKo} 탐방 다시 보기`,
   savedPlacesLabel: '선택한 명소',
   selectedServicesLabel: '선택한 서비스 항목',
-  myTripCountLabel: '내 여행 담긴 상품',
   unitPlace: '곳',
   unitService: '개',
   unitItem: '개',
@@ -36,31 +32,15 @@ const getClosingCopy = (nameKo, nameVi, lang) => (lang === 'ko' ? {
   title: `Hoàn thiện chuyến đi ${nameVi}\nvà nhận tư vấn riêng 1:1`,
   desc: 'Dựa trên các địa điểm bạn đã lưu và dịch vụ bạn quan tâm, chuyên viên Super EZ Tour sẽ tối ưu lịch trình thực tế và gửi phương án chi tiết theo đúng nhu cầu đoàn.',
   primaryCta: 'Hoàn thiện chuyến đi & Nhận tư vấn',
-  myTripCta: 'Xem My Trip của tôi',
   backDiscoveryCta: `Quay lại Khám phá ${nameVi}`,
   savedPlacesLabel: 'Địa điểm đã chọn',
   selectedServicesLabel: 'Hạng mục dịch vụ',
-  myTripCountLabel: 'Dịch vụ trong My Trip',
   unitPlace: 'điểm',
   unitService: 'mục',
   unitItem: 'dịch vụ',
   guarantee: '100% Tour riêng theo đoàn · 0% ép mua sắm · Hỗ trợ song ngữ Việt – Hàn',
 });
 
-function readActiveTripItemCount() {
-  try {
-    const data = loadTrips();
-    const active =
-      data?.trips?.find((entry) => entry.id === data.activeTripId) || data?.trips?.[0] || null;
-    if (!Array.isArray(active?.items)) return 0;
-    return active.items.reduce(
-      (sum, item) => sum + (Number.isInteger(item.quantity) ? item.quantity : 1),
-      0
-    );
-  } catch {
-    return 0;
-  }
-}
 
 const DaNangItineraryClosingCta = ({ destination, onOpenConsultModal }) => {
   const { isKorean } = useLanguage();
@@ -71,18 +51,6 @@ const DaNangItineraryClosingCta = ({ destination, onOpenConsultModal }) => {
   const nameVi = destination?.nameVi || 'Đà Nẵng';
   const copy = getClosingCopy(nameKo, nameVi, lang);
 
-  const [myTripCount, setMyTripCount] = useState(readActiveTripItemCount);
-
-  useEffect(() => {
-    const sync = () => setMyTripCount(readActiveTripItemCount());
-    sync();
-    window.addEventListener('storage', sync);
-    window.addEventListener('my-trip-updated', sync);
-    return () => {
-      window.removeEventListener('storage', sync);
-      window.removeEventListener('my-trip-updated', sync);
-    };
-  }, []);
 
   const savedPlacesCount = Array.isArray(tripState?.selectedAttractions)
     ? tripState.selectedAttractions.length
@@ -95,7 +63,7 @@ const DaNangItineraryClosingCta = ({ destination, onOpenConsultModal }) => {
   ].filter(Boolean).length;
 
   const hasProgressSummary =
-    savedPlacesCount > 0 || selectedServiceCount > 0 || myTripCount > 0;
+    savedPlacesCount > 0 || selectedServiceCount > 0;
 
   const discoveryPath = getDestinationDiscoveryPath(destination?.id || 'da-nang');
 
@@ -107,7 +75,6 @@ const DaNangItineraryClosingCta = ({ destination, onOpenConsultModal }) => {
       selectedServiceCount > 0
         ? `${copy.selectedServicesLabel}: ${selectedServiceCount} ${copy.unitService}`
         : null,
-      myTripCount > 0 ? `${copy.myTripCountLabel}: ${myTripCount} ${copy.unitItem}` : null,
     ].filter(Boolean);
 
     const payload = {
@@ -176,17 +143,6 @@ const DaNangItineraryClosingCta = ({ destination, onOpenConsultModal }) => {
                     </span>
                   </span>
                 )}
-                {myTripCount > 0 && (
-                  <span className="dn-itin-closing__chip">
-                    <BriefcaseBusiness size={13} aria-hidden="true" />
-                    <span>
-                      {copy.myTripCountLabel}:{' '}
-                      <strong>
-                        {myTripCount} {copy.unitItem}
-                      </strong>
-                    </span>
-                  </span>
-                )}
               </div>
             )}
 
@@ -208,13 +164,6 @@ const DaNangItineraryClosingCta = ({ destination, onOpenConsultModal }) => {
             </button>
 
             <div className="dn-itin-closing__secondary-row">
-              <Link to="/my-trip" className="dn-itin-closing__btn-secondary">
-                <BriefcaseBusiness size={15} aria-hidden="true" />
-                <span>
-                  {copy.myTripCta}
-                  {myTripCount > 0 ? ` (${myTripCount})` : ''}
-                </span>
-              </Link>
 
               <Link to={discoveryPath} className="dn-itin-closing__btn-ghost">
                 <ArrowLeft size={15} aria-hidden="true" />

@@ -241,7 +241,7 @@ export function Chat({onTrip,embedded,seed,cover,call,destination,customerName,a
  {more&&<button onClick={()=>action({action:'sync',before:messages[0]?.id})}>{t('이전 메시지','Tin trước')}</button>}
  {messages.map(x=><article key={x.id} className={x.kind==='contact'?'internal':x.admin===admin?'out':''}>
  <small>{x.kind==='contact'?t('카카오톡 · 내부 기록','KakaoTalk · Nội bộ'):x.admin?t('상담사','Nhân viên'):t('고객','Khách hàng')}</small>
- {x.kind==='booking'?<button className="qt-card" onClick={()=>{visit(JSON.parse(x.content).version,true)}}>{JSON.parse(x.content).code} · {bookingLabel(JSON.parse(x.content).kind,!!ko)}</button>:x.kind==='quotation'?<QuoteCard content={x.content} ko={ko} open={v=>visit(v)} book={v=>visit(v,true)}/>:['image','pdf'].includes(x.kind)?<button onClick={()=>action({action:'file',before:x.id,label:x.kind})}><Paperclip size={14}/> {x.content} · #{x.id}</button>:<p>{x.kind==='kakao'&&'KakaoTalk ID · '}{x.content}</p>}
+ {x.kind==='booking'?<button className="qt-card" onClick={()=>{visit(JSON.parse(x.content).version,true)}}>{JSON.parse(x.content).code} · {bookingLabel(JSON.parse(x.content).kind,!!ko)}</button>:x.kind==='quotation'?<QuoteCard admin={admin} content={x.content} ko={ko} open={v=>visit(v)} book={v=>visit(v,true)}/>:['image','pdf'].includes(x.kind)?<button onClick={()=>action({action:'file',before:x.id,label:x.kind})}><Paperclip size={14}/> {x.content} · #{x.id}</button>:<p>{x.kind==='kakao'&&'KakaoTalk ID · '}{x.content}</p>}
  {admin&&x.kind==='kakao'&&<button onClick={()=>copy(x.content)}><Copy size={14}/> ID</button>}
  <small>{new Date(x.sent).toLocaleString(ko?'ko-KR':'vi-VN',{dateStyle:'short',timeStyle:'short'})} {x.admin===admin&&x.kind!=='contact'&&(BigInt(data.seen||0)>=BigInt(x.id)?t('읽음','Đã đọc'):t('전송됨','Đã gửi'))}</small>
  </article>)}
@@ -278,9 +278,9 @@ export function Chat({onTrip,embedded,seed,cover,call,destination,customerName,a
  {booking&&<>
  <h4>{booking.code}</h4><strong>{bookingLabel(booking.status,ko)}</strong>
  <p>{t('잔액','Còn lại')} · {(booking.total-booking.paid).toLocaleString(ko?'ko-KR':'vi-VN')} {booking.currency}</p>
- {booking.status==='DEPOSIT'&&<p>{t('상담사에게 송금 정보를 확인하고 이체 후 신고해 주세요.','Xác nhận thông tin chuyển khoản với tư vấn viên. Sau khi chuyển, báo giao dịch trong Booking và chờ đối soát.')}</p>}
+ {booking.status==='DEPOSIT'&&<p>{t('상담사에게 송금 정보를 확인하고 이체 후 신고해 주세요.','Xác nhận thông tin chuyển khoản với tư vấn viên. Sau khi chuyển, báo giao dịch trong Chuyến đi của tôi và chờ đối soát.')}</p>}
  {booking.guide&&<p>{t('가이드','HDV')} · {booking.guide.name} · {booking.guide.contact}</p>}
- <button onClick={()=>{visit(proposal.version,true)}}>{booking.voucher?t('예약 및 바우처','Booking & Voucher'):t('예약 상세','Chi tiết Booking')}</button>
+ <button onClick={()=>{visit(proposal.version,true)}}>{t('내 여행','Chuyến đi của tôi')}</button>
  </>}
  </>}
  </aside></div>

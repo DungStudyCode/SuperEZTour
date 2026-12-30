@@ -48,7 +48,7 @@ export default function TripCenter({booking=false}){
   const [filter,select]=useState('');
   const prompt=useRef(false);
   const t=(vi,kr)=>ko?kr:vi;
-  const title=booking?t('Đơn đặt dịch vụ','예약 내역'):t('Báo giá của tôi','내 견적서');
+  const title=booking?t('Chuyến đi của tôi','내 여행'):t('Báo giá của tôi','내 견적');
   const {row,version}=resolveTrip(id,quotes,bookings,booking)||{};
   useEffect(()=>{window.scrollTo(0,0)},[id,booking]);
   const direct=id?.match(/^(SEZ-[A-F0-9]{32})-v([1-9]\d*)$/);

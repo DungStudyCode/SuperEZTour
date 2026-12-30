@@ -1,7 +1,6 @@
 import {useConsultation} from '../../../context/ConsultationContext';
 import {displayCurrency,estimateContext} from '../displayCurrency';
 import {checkProduct,createItem,refreshItem} from '../../my-trip/catalog';
-import {saveItemToActiveTrip} from '../../my-trip/store';
 import {serviceSelection} from './productSelection.js';
 import ProductCode from './ProductCode';
 import {TimePicker} from '../../../../../../packages/ui/TimePicker';
@@ -99,8 +98,7 @@ function ConfigurationPanel({ product, tr, locale, selection, onSelection, actio
           value={selection[key] ?? ''} onChange={e => onSelection(key,e.target.value)} />}</label>)}
     </div>
     <div className="pd-cost"><p>{tr('카탈로그 가격입니다. 옵션과 총액 계산은 준비 중입니다.','Giá lấy từ Catalog. Tùy chọn và tính tổng đang chuẩn bị.')}</p></div>
-    <button type="button" className="pd-primary" disabled={!action} onClick={() => action('trip')}>{tr('여행에 추가','Thêm vào chuyến đi')}</button>
-    <button type="button" className="pd-secondary" disabled={!action} onClick={() => action('quote')}>{tr('견적 요청','Yêu cầu báo giá')}</button>
+    <button type="button" className="pd-primary" disabled={!action} onClick={() => action('quote')}>{tr('견적 요청','Yêu cầu báo giá')}</button>
   </aside>;
 }
 
@@ -166,12 +164,11 @@ export default function ProductDetailFoundation({
   const pending=useRef(false);
   const feedback=result&&<p role="status" className="pd-section">
     {result==='loading'?tr('확인 중…','Đang kiểm tra…'):result==='changed'?tr('상품이 변경되었습니다. 새로고침해 주세요.','Sản phẩm đã thay đổi. Hãy tải lại trang.'):
-     result==='error'?tr('선택한 서비스를 확인할 수 없습니다. 다시 시도해 주세요.','Chưa thể xác nhận dịch vụ. Vui lòng thử lại.'):
-     <Link to="/my-trip">{result==='saved'?tr('저장되었습니다. 내 여행 보기','Đã lưu. Xem chuyến đi'):tr('이미 담긴 서비스입니다. 내 여행 보기','Đã có dịch vụ này. Xem chuyến đi')}</Link>}
+     tr('선택한 서비스를 확인할 수 없습니다. 다시 시도해 주세요.','Chưa thể xác nhận dịch vụ. Vui lòng thử lại.')}
   </p>;
   const [pricingConditions, setPricingConditions] = useState(null);
   const enabled=!preview&&!product.illustrative&&['open','inquiry'].includes(product.salesStatus);
-  async function handleAction(action) {
+  async function handleAction() {
     if(!enabled||pending.current)return;
     pending.current=true;
     setResult('loading');
@@ -183,7 +180,6 @@ export default function ProductDetailFoundation({
         return;
       }
       const {configuration,quantity,guests}=serviceSelection(fresh,selection);
-      if(action==='quote'){
         const item={...createItem(fresh,destinationId,configuration),quantity};
         const quote=marketPrice(fresh)?await refreshItem(item,undefined,displayCurrency(locale)):{state:'QUOTE_REQUIRED'};
         if(!['VALID','QUOTE_REQUIRED'].includes(quote.state)){setResult('changed');return;}
@@ -199,11 +195,6 @@ export default function ProductDetailFoundation({
           specialRequests:details.filter(Boolean).join(' · '),tripSnapshot:{destinationId,guests,departureDate:selection.requestedDate}});
         setResult('');
         return;
-      }
-      const item={...createItem(fresh,destinationId,configuration),quantity};
-      const envelope=await saveItemToActiveTrip(item,tr('새 여행','Chuyến đi mới'));
-      const trip=envelope.trips.find(x=>x.id===envelope.activeTripId);
-      setResult(trip?.items.some(x=>x.id===item.id)?'saved':'duplicate');
     } catch {
       setResult('error');
     } finally { pending.current=false; }
@@ -328,7 +319,7 @@ export default function ProductDetailFoundation({
         {fullWidthGallery && <>
           {experience?.renderHeader
             ? experience.renderHeader({ product: activeProduct, locale, tr, place, eyebrowBrand,
-                saveTrip: enabled ? () => handleAction('save') : undefined, tripFeedback: feedback, savingTrip: result==='loading' })
+                tripFeedback: feedback })
             : renderProductHeader()}
           {galleryEl}
           {experience?.renderBelowGallery

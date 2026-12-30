@@ -1038,7 +1038,6 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
   const [drawerRoom, setDrawerRoom] = useState(null);
   const [drawerPhotoIdx, setDrawerPhotoIdx] = useState(0);
   const [drawerStayOpen, setDrawerStayOpen] = useState(false);
-  const [journeyConfirmed, setJourneyConfirmed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCollection, setActiveCollection] = useState(() => {
     const first = UNIT_TYPE_ORDER.find((ut) => accData.rooms.some((r) => r.unitType === ut));
@@ -1109,7 +1108,6 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
   const openRoomDrawer = (room, { openStayConfig = false } = {}) => {
     setDrawerRoom(room);
     setDrawerPhotoIdx(0);
-    setJourneyConfirmed(false);
     if (openStayConfig && !isClosed && !preview) {
       onSelection('accRoomId', room.id);
       setDrawerStayOpen(true);
@@ -1121,7 +1119,6 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
   const closeRoomDrawer = () => {
     setDrawerRoom(null);
     setDrawerStayOpen(false);
-    setJourneyConfirmed(false);
   };
 
   const handleCheckInChange = (nextCheckIn) => {
@@ -1687,17 +1684,6 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
                     </div>
                   )}
 
-                  {journeyConfirmed && (
-                    <div className="sig-s04-confirmed-note" role="status">
-                      <Check size={15} aria-hidden="true" />
-                      <p>
-                        {tr(
-                          '현재 Trip Builder 연동 준비 단계이며 실제 예약이나 결제는 진행되지 않습니다.',
-                          'Đã ghi nhận lựa chọn tham khảo. Trip Builder đang ở giai đoạn chuẩn bị; chưa phát sinh đặt chỗ hay thanh toán.',
-                        )}
-                      </p>
-                    </div>
-                  )}
                 </div>
               )}
             </div>
@@ -1731,16 +1717,7 @@ function SignatureCollectionSection({ product, locale, selection, onSelection, p
                   <span>{tr('이 객실로 일정 설정하기', 'Chọn hạng phòng & thiết lập lịch')}</span>
                   <ArrowRight size={16} aria-hidden="true" />
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  className="sig-s04-btn-primary"
-                  onClick={() => setJourneyConfirmed(true)}
-                >
-                  <Check size={16} aria-hidden="true" />
-                  <span>{tr('내 여행에 이 숙소 담기', 'Thêm lưu trú vào hành trình')}</span>
-                </button>
-              )}
+              ) : null}
             </footer>
           </aside>
         </div>
@@ -2245,7 +2222,7 @@ function prioritizeAccommodationGallery(rawProduct, accData) {
   };
 }
 
-function SignatureAccommodationHeader({ product, locale, place, eyebrowBrand, accData, preview, saveTrip, tripFeedback, savingTrip }) {
+function SignatureAccommodationHeader({ product, locale, place, eyebrowBrand, accData, preview, tripFeedback }) {
   const isKo = locale === 'ko';
   const property = accData?.property;
   const starNum = property?.starRating ? Number(property.starRating) : 0;
@@ -2272,9 +2249,6 @@ function SignatureAccommodationHeader({ product, locale, place, eyebrowBrand, ac
       <h1 className="sig-s01-title">{product.name[locale]}</h1><ProductCode product={product} locale={locale} />
       {acceptsStayQuotes(product, preview) && <>
         <StayQuote product={product} locale={locale} />
-        {saveTrip && <button type="button" className="sig-s04-btn-select" disabled={savingTrip} onClick={saveTrip}>
-          {isKo ? '내 여행에 숙박 요청 저장' : 'Lưu nhu cầu lưu trú vào hành trình'}
-        </button>}
         {tripFeedback}
       </>}
 

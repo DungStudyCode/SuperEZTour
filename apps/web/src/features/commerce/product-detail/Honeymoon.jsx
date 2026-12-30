@@ -3,12 +3,10 @@ import {ProductMedia} from './ProductMediaGallery';
 import ProductCode from './ProductCode';
 import {displayCurrency,estimateContext,formattedMoney} from '../displayCurrency.js';
 import {useEffect,useRef,useState} from 'react';
-import {Link} from 'react-router-dom';
-import {Bookmark,Images,ChevronLeft,ChevronRight,X,Check,Minus,ChevronDown,MapPin,CalendarDays,UsersRound,Sparkle,Copy,ArrowDown,Plus,Sunrise,Sun,Sunset,PlaneLanding,PlaneTakeoff,Utensils,BedDouble,Car} from 'lucide-react';
+import {Images,ChevronLeft,ChevronRight,X,Check,Minus,ChevronDown,MapPin,CalendarDays,UsersRound,Sparkle,Copy,ArrowDown,Plus,Sunrise,Sun,Sunset,PlaneLanding,PlaneTakeoff,Utensils,BedDouble,Car} from 'lucide-react';
 import {seoulToday} from '@superez/contracts';
 import {useCatalog,catalogPaths} from '../../../pages/Marketplace/catalogClient';
 import {createItem,checkProduct,honeymoonEstimate} from '../../my-trip/catalog';
-import {saveItemToActiveTrip} from '../../my-trip/store';
 import './honeymoon.css';
 import {SafeRichTextOverview} from './SafeRichTextOverview';
 
@@ -176,13 +174,12 @@ export default function Honeymoon({product,locale:l,tr,place,openNewConsultation
       {canBook&&<button disabled={locked||invalidDate||!amount||mobile&&!serviceDate} onClick={()=>ask('book')}>{booking}</button>}
       {invalidDate&&<small role="alert">{tr('출발일을 확인해 주세요','Kiểm tra ngày khởi hành')}</small>}
       {mobile&&canBook&&!serviceDate&&<small>{tr('출발일을 선택하세요','Chọn ngày khởi hành để đặt gói')}</small>}
-      <button className="trip" disabled={locked||invalidDate||!!starting&&!amount} onClick={()=>ask('trip')}><Bookmark/>{label('trip')}</button>
       <button className={canBook?'secondary':''} disabled={locked||invalidDate||!!starting&&!amount} onClick={()=>ask('consult')}>{contact}</button>
     </div>
   }
   async function submit(e){
     e.preventDefault();if(locked)return;
-    const c={...selection(e.currentTarget,product.categoryId),stayId,serviceDate:serviceDate||null,upgradeIds,packageRequest:action==='book'},consult=action!=='trip';
+    const c={...selection(e.currentTarget,product.categoryId),stayId,serviceDate:serviceDate||null,upgradeIds,packageRequest:action==='book'};;
     set('busy');
     try{
       const fresh=await checkProduct(product.slug,product.id,destinationId);
@@ -192,7 +189,6 @@ export default function Honeymoon({product,locale:l,tr,place,openNewConsultation
         if(checked.total!==amount){price({...checked,key});set('reconfirm');return}
       }
       const item=createItem(fresh,destinationId,c);
-      if(consult){
         const actual=chosen?.packageTier??product.productTier;
         const display=[product.productCode,actual&&'EZ '+actual,action==='book'?booking:contact,h.name[l],amount&&money(amount),...result?.upgrades?.map(x=>text(x.title))||[],c.serviceDate||tr('날짜 미정','Chưa chọn ngày'),h.stays.find(o=>o.key===c.stayId).label[l],h.occasions.find(o=>o.key===c.occasionId).label[l],c.coupleNotes].filter(Boolean);
         formDialog.current.close();
@@ -202,10 +198,6 @@ export default function Honeymoon({product,locale:l,tr,place,openNewConsultation
             itemId:item.id,productId:item.productId,categoryId:item.categoryId,destinationId,configuration:item.configuration,quantity:1,estimate:amount?{amount,currency,pricingRevision:product.revision,...estimateContext(l,product.id)}:null,observedProductRevision:product.revision
           }]}});
         set('');
-      }else{
-        const result=await saveItemToActiveTrip(item,tr('새 여행','Chuyến đi mới'));
-        set(result.trips.find(t=>t.id===result.activeTripId)?.items.some(i=>i.id===item.id)?'saved':'duplicate');
-      }
     }catch{set('error')}
   }
   const selected=h.days[day]||h.days[0];
@@ -330,15 +322,15 @@ export default function Honeymoon({product,locale:l,tr,place,openNewConsultation
     </div><aside>{panel()}</aside></div>
     {!preview&&<div className="hm-bar"><span><strong style={{display:"block"}}>{total}</strong></span><button onClick={()=>sheet.current.showModal()}>{canBook?tr('예약 요청','Đặt gói'):contact}</button></div>}
     <dialog className="hm-sheet" ref={sheet} aria-label={packageTitle}>{panel(true)}</dialog>
-    <dialog className="hm-request" ref={formDialog} data-lenis-prevent aria-label={label(action==='trip'?'trip':'cta')}>
+    <dialog className="hm-request" ref={formDialog} data-lenis-prevent aria-label={label('cta')}>
       <button className="hm-close" aria-label={tr('닫기','Đóng')} onClick={()=>formDialog.current.close()}><X/></button>
       <form className="hm-fields" id="hm-form" onSubmit={submit}>
         <div className="hm-kicker">{place} · {duration}</div><h2>{text(h.name)}</h2>
         <p>{amount?formattedMoney(amount,currency,l)+' · '+guests:label('quote')}</p>
         <p>{serviceDate} · {text(h.stays.find(x=>x.key===stayId)?.label)} {result?.upgrades?.map(x=>text(x.title)).join(' · ')}</p>
         <Preferences h={h} l={l} detailsOnly/>
-        <button disabled={locked}>{action==='trip'?label('trip'):action==='book'?booking:contact}</button>
-      <div role="status">{state==='reconfirm'?tr('가격이 변경되었습니다. 새 금액을 확인해 주세요.','Giá đã thay đổi. Vui lòng xác nhận lại tổng mới.'):state==='changed'?<button type="button" onClick={()=>location.reload()}>{tr('상품이 변경되었습니다. 다시 확인해 주세요.','Gói đã thay đổi. Tải lại để chọn lại.')}</button>:state==='error'?tr('다시 시도해 주세요.','Vui lòng thử lại.'):['saved','duplicate'].includes(state)?<Link to="/my-trip">{state==='saved'?tr('저장됨','Đã lưu'):tr('이미 저장됨','Đã có trong chuyến đi')} · My Trip</Link>:null}</div>
+        <button disabled={locked}>{action==='book'?booking:contact}</button>
+      <div role="status">{state==='reconfirm'?tr('가격이 변경되었습니다. 새 금액을 확인해 주세요.','Giá đã thay đổi. Vui lòng xác nhận lại tổng mới.'):state==='changed'?<button type="button" onClick={()=>location.reload()}>{tr('상품이 변경되었습니다. 다시 확인해 주세요.','Gói đã thay đổi. Tải lại để chọn lại.')}</button>:state==='error'?tr('다시 시도해 주세요.','Vui lòng thử lại.'):null}</div>
       </form>
     </dialog>
     <dialog ref={dialog} className="hm-light" aria-label={galleryTitle} data-lenis-prevent

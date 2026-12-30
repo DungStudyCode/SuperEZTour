@@ -7,7 +7,6 @@ import { useConsultation } from '../../../context/ConsultationContext';
 import {
   OFFICIAL_MASCOT_ASSET,
   createDefaultAiAdapter,
-  readTripSelectionCount,
 } from './travelAssistantContract';
 import {
   AiAssistantIcon,
@@ -136,7 +135,6 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
   const [showBubble, setShowBubble] = useState(false);
   const [bubbleDismissed, setBubbleDismissed] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
-  const [tripCount, setTripCount] = useState(() => readTripSelectionCount());
   const [viewportMaxHeight, setViewportMaxHeight] = useState(null);
 
   // AI chat state (ready for future backend adapter; no fake messages)
@@ -209,17 +207,6 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
     };
   }, [bubbleDismissed, panelOpen]);
 
-  // Sync persisted Trip Builder selection count on focus/storage/route changes
-  useEffect(() => {
-    const syncTripCount = () => setTripCount(readTripSelectionCount());
-    syncTripCount();
-    window.addEventListener('storage', syncTripCount);
-    window.addEventListener('focus', syncTripCount);
-    return () => {
-      window.removeEventListener('storage', syncTripCount);
-      window.removeEventListener('focus', syncTripCount);
-    };
-  }, [location.pathname, panelOpen]);
 
   // Adapt mobile panel height when virtual keyboard opens (visualViewport)
   useEffect(() => {
@@ -399,14 +386,9 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
     }
   };
 
-  const handleOpenMyTrip = () => {
+  const handleOpenTrips = () => {
     setPanelOpen(false);
-    const localTripEl = document.getElementById('trip-builder');
-    if (localTripEl) {
-      localTripEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
-    }
-    navigate('/destinations/da-nang/itinerary#trip-builder');
+    navigate('/bookings');
   };
 
   // Future AI backend message sender (never generates fake replies when adapter.isAvailable === false)
@@ -450,10 +432,6 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
     handleSendMessage(lastFailedPrompt);
   };
 
-  const tripCountBadge =
-    tripCount > 0
-      ? t('travelAssistant.menu.trip.countLabel').replace('{{count}}', String(tripCount))
-      : null;
 
   const mascotSize = getMascotSize(viewport.w);
   const isMobileViewport = viewport.w <= 640;
@@ -645,19 +623,16 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
                 <button
                   type="button"
                   className="seza-menu-item"
-                  onClick={handleOpenMyTrip}
+                  onClick={handleOpenTrips}
                 >
                   <span className="seza-menu-icon">
                     <TravelLuggageIcon size={28} />
                   </span>
                   <span className="seza-menu-copy">
                     <span className="seza-menu-title-row">
-                      <span className="seza-menu-title">{t('travelAssistant.menu.trip.title')}</span>
-                      {tripCountBadge && (
-                        <span className="seza-trip-count-pill">{tripCountBadge}</span>
-                      )}
+                      <span className="seza-menu-title">{isKorean ? '내 여행' : 'Chuyến đi của tôi'}</span>
                     </span>
-                    <span className="seza-menu-desc">{t('travelAssistant.menu.trip.desc')}</span>
+                    <span className="seza-menu-desc">{isKorean ? '여행 일정과 결제 확인' : 'Xem lịch trình và thanh toán'}</span>
                   </span>
                   <ChevronRight size={16} className="seza-menu-chevron" aria-hidden="true" />
                 </button>

@@ -158,7 +158,7 @@ export default function Header({ onOpenQuoteModal, hideScrollProgress = false })
                           <span>{account.profile.email}</span>
                         </li>
                         <li><Link to="/account/profile" onClick={() => setActiveMenu(null)}><UserRound size={16} aria-hidden="true" />{tr("개인 정보", "Thông tin cá nhân")}</Link></li>
-                        <li><Link to="/my-trip" onClick={() => setActiveMenu(null)}><BriefcaseBusiness size={16} aria-hidden="true" />{tripLabel}</Link></li>
+                        <li><Link to="/bookings" onClick={() => setActiveMenu(null)}><BriefcaseBusiness size={16} aria-hidden="true" />{tr('내 여행', 'Chuyến đi của tôi')}</Link></li>
                         <li><Link to="/account/requests" onClick={() => setActiveMenu(null)}>{tr("상담 요청", "Yêu cầu tư vấn")}</Link></li>
                         <li><Link to="/account/security" onClick={() => setActiveMenu(null)}>{tr("계정 보안", "Bảo mật tài khoản")}</Link></li>
                         <li><button type="button" onClick={() => {

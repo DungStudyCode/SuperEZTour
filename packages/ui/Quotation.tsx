@@ -35,11 +35,11 @@ export function line(i:Item):Line{
  date:c?.departureDate||c?.serviceDate||c?.checkIn||'',end:c?.checkOut||'',option:i.packageName?.vi||opt,optionKo:i.packageName?.ko||opt,
  krw:p?.currency==='KRW'?Math.round(unit):0,vnd:p?.currency==='VND'?Math.round(unit):0,extraK:0,extraV:0};
 }
-export function QuoteCard({content,open,ko,book}:{book:(v:number)=>void;content:string;open:(n:number)=>void;ko:boolean}){
+export function QuoteCard({content,open,ko,book,admin}:{admin?:boolean;book:(v:number)=>void;content:string;open:(n:number)=>void;ko:boolean}){
  const {version,state,feedback,totalK,totalV,currency}=JSON.parse(content);
  return <><button className="qt-card" onClick={()=>open(version)}><FileText size={18}/><strong>{ko?'여행 견적서':'Báo giá chuyến đi'} · V{version}</strong>
  <span>{labels[state]?.[ko?0:1]}</span>{totalK!=null&&<span>{currency?money(currency==='VND'?totalV:totalK,currency==='VND'):money(totalK)+' · '+money(totalV,true)}</span>} {feedback&&<span>{feedback}</span>}</button>
- {state==='ACCEPTED'&&bookingAvailable&&<button className="qt-card" onClick={()=>book(version)}>{ko?'예약 보기':'Xem Booking'}</button>}</>
+ {state==='ACCEPTED'&&bookingAvailable&&<button className="qt-card" onClick={()=>book(version)}>{admin?(ko?'예약 보기':'Xem Booking'):(ko?'내 여행':'Chuyến đi của tôi')}</button>}</>
 }
 export function Quotation({page,chat,request,admin,ko,seed,close,initial,host,stamp,direct}: {page?:{payment?:boolean;pay?:()=>void;back:()=>void;visit:(version:number,booking:boolean)=>void};chat?:(ko:boolean)=>React.ReactNode;direct?:boolean;stamp?:string;host?:Element|null;request:Request;admin:boolean;ko:boolean;seed?:Seed;close:()=>void;initial:number}){
  const [booking,book]=useState(!!direct);
@@ -113,7 +113,7 @@ export function Quotation({page,chat,request,admin,ko,seed,close,initial,host,st
 
  function dismiss(){if(!busy&&(!dirty||confirm(t('저장하지 않고 닫을까요?','Đóng và bỏ thay đổi chưa lưu?'))))close()}
  function act(action:string){
-  if(confirm(action==='ACCEPTED'&&ledger?.bookingEnabled?t('견적에 동의하고 예약을 요청할까요?','Đồng ý và tạo yêu cầu Booking bằng '+(v?'VND':'KRW')+'?'):t('확인하시겠어요?','Xác nhận thao tác này?')))void send(action,action==='SENT'?args:{version:selected,revision:version?.revision,content:feedback,...(action==='ACCEPTED'?{quote:{currency:v?'VND':'KRW'}}:{})})
+  if(confirm(action==='ACCEPTED'&&ledger?.bookingEnabled?t('견적에 동의하고 예약을 요청할까요?','Đồng ý và thêm vào Chuyến đi của tôi bằng '+(v?'VND':'KRW')+'?'):t('확인하시겠어요?','Xác nhận thao tác này?')))void send(action,action==='SENT'?args:{version:selected,revision:version?.revision,content:feedback,...(action==='ACCEPTED'?{quote:{currency:v?'VND':'KRW'}}:{})})
  }
  const previous=ledger?.versions.find(x=>x.version===(selected||args.version)-1)?.snapshot;
 
@@ -138,7 +138,7 @@ export function Quotation({page,chat,request,admin,ko,seed,close,initial,host,st
 </>;
  const display={quote:snap!,vi,v,previous,number:selected||args.version,status:version?labels[expired&&['SENT','VIEWED','CHANGE_REQUESTED'].includes(version.state)?'EXPIRED':version.state]?.[vi?1:0]||version.state:t('미리보기','Xem trước')};
  const content=<>
-  <header>{page&&<button className="tc-back" onClick={page.back} aria-label={t('뒤로','Quay lại')}><ArrowLeft size={18}/></button>}<strong>{!viewing&&<FileText size={19}/>}  {booking?t('예약 관리','Đặt dịch vụ'):editing&&!preview?t('견적 작성','Soạn báo giá'):t('여행 견적서','Báo giá của bạn')} · V{selected||args.version}</strong>
+  <header>{page&&<button className="tc-back" onClick={page.back} aria-label={t('뒤로','Quay lại')}><ArrowLeft size={18}/></button>}<strong>{!viewing&&<FileText size={19}/>}  {booking?(admin?t('예약 관리','Đặt dịch vụ'):t('내 여행','Chuyến đi của tôi')):editing&&!preview?t('견적 작성','Soạn báo giá'):t('여행 견적서','Báo giá của bạn')} · V{selected||args.version}</strong>
  <button onClick={()=>language(!vi)}>{vi?'VI':'KO'} ⇄</button>
  <button hidden={booking} disabled={!!chosen&&(!editing||preview)} onClick={()=>currency(!v)}>{v?'VND':'KRW'} {chosen&&(!editing||preview)?'':'⇄'}</button>
  {viewing&&<button onClick={()=>window.print()} aria-label="PDF"><Printer size={18}/></button>}
@@ -162,7 +162,7 @@ export function Quotation({page,chat,request,admin,ko,seed,close,initial,host,st
  </>}/>}
  {viewing&&<CustomerQuote key={display.number} {...display} history={<>{historyNav}{version?.feedback&&<p>{version.feedback}</p>}</>} actions={<>
  {actionable&&<button className="cq-agree" disabled={busy} onClick={()=>act('ACCEPTED')}><Check size={17}/>{t('견적 동의','Đồng ý lịch trình và giá')}</button>}
- {ledger?.bookingEnabled&&version?.state==='ACCEPTED'&&<button className="cq-agree bk-open" disabled={busy} onClick={()=>page?page.visit(selected,true):book(true)}>{admin?t('예약 관리','Quản lý đặt dịch vụ'):t('예약 보기','Xem Booking')}</button>}
+ {ledger?.bookingEnabled&&version?.state==='ACCEPTED'&&<button className="cq-agree bk-open" disabled={busy} onClick={()=>page?page.visit(selected,true):book(true)}>{admin?t('예약 관리','Quản lý đặt dịch vụ'):t('내 여행','Chuyến đi của tôi')}</button>}
  {editing&&form&&<><button disabled={busy||dirty} onClick={()=>show(false)}>{t('편집','Chỉnh sửa')}</button>
  <button className="cq-agree" disabled={busy||dirty||!form.lines.length} onClick={()=>act('SENT')}><Send size={14}/>{t('견적 보내기','Gửi báo giá')}</button></>}
  <button disabled={busy} onClick={dismiss}><MessageSquare size={16}/> Chat</button>
@@ -170,7 +170,7 @@ export function Quotation({page,chat,request,admin,ko,seed,close,initial,host,st
  {actionable&&<><button disabled={busy} onClick={()=>toggle(!revise)}><Pencil size={15}/>{t('수정 요청','Yêu cầu sửa')}</button>
  {revise&&<><textarea autoFocus aria-label={t('수정 요청 사항','Nội dung cần điều chỉnh')} placeholder={t('수정 요청 사항','Nội dung cần điều chỉnh')} value={feedback} onChange={e=>write(e.target.value)}/>
  <button className="cq-agree" disabled={busy||!feedback.trim()} onClick={()=>act('CHANGE_REQUESTED')}>{t('요청 보내기','Gửi yêu cầu sửa')}</button></>}</>}
- <small>{ledger?.bookingEnabled?t('동의 시 예약 요청이 생성됩니다. 결제는 별도입니다.','Đồng ý tạo yêu cầu Booking, chưa phát sinh thanh toán.'):t('예약이나 결제는 진행되지 않습니다.','Đồng ý chưa tạo đặt chỗ hoặc thanh toán.')}</small>
+ <small>{ledger?.bookingEnabled?t('동의 시 예약 요청이 생성됩니다. 결제는 별도입니다.','Đồng ý để thêm vào Chuyến đi của tôi, chưa phát sinh thanh toán.'):t('예약이나 결제는 진행되지 않습니다.','Đồng ý chưa tạo đặt chỗ hoặc thanh toán.')}</small>
  </>}/>}
  {viewing&&createPortal(<div className="qt cq cq-print"><CustomerQuote {...display} printing history={null} actions={null}/></div>,document.body)}
  </main>

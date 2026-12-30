@@ -201,7 +201,7 @@ function AccountMenu({ profile, actions, t }) {
       </div>
       <div className="customer-account-menu">
         <button type="button" onClick={() => actions.show('profile')}><UserRound size={19} aria-hidden="true" />{t('profile')}<ArrowRight size={17} aria-hidden="true" /></button>
-        <Link to="/my-trip" onClick={actions.close}>{isKorean ? '내 여행' : 'Chuyến đi của tôi'}<ArrowRight size={17} aria-hidden="true" /></Link>
+        <Link to="/bookings" onClick={actions.close}>{isKorean ? '내 여행' : 'Chuyến đi của tôi'}<ArrowRight size={17} aria-hidden="true" /></Link>
         <Link to="/account/requests" onClick={actions.close}>{t("requests")}</Link>
         <Link to="/account/security" onClick={actions.close}>{t("security")}</Link>
         <button type="button" onClick={actions.signOut}><LogOut size={19} aria-hidden="true" />{t('signOut')}</button>

@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
   ArrowUpRight,
-  BriefcaseBusiness,
   Calendar,
   Check,
   Clock,
@@ -17,10 +16,7 @@ import {
 import { catalogPaths, readCatalog } from '../../../../pages/Marketplace/catalogClient';
 import { mediaUrl } from '../../../../pages/Marketplace/marketplaceData';
 import { getLenis } from '../../../../utils/lenisManager';
-import { checkProduct, createItem } from '../../../my-trip/catalog';
-import { saveItemToActiveTrip } from '../../../my-trip/store';
 import {
-  canAddProductToMyTrip,
   formatCanonicalProductPrice,
   formatProductDurationMeta,
   formatProductGuestMeta,
@@ -50,7 +46,6 @@ export const CommerceQuickPreviewDrawer = ({
   const [detail, setDetail] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
-  const [tripState, setTripState] = useState('idle'); // idle | saving | saved | duplicate | error
 
   useEffect(() => {
     if (!product) return undefined;
@@ -80,7 +75,6 @@ export const CommerceQuickPreviewDrawer = ({
     const controller = new AbortController();
     setLoadingDetail(true);
     setActivePhotoIndex(0);
-    setTripState('idle');
 
     readCatalog(catalogPaths.detail(product.slug), controller.signal)
       .then((data) => {
@@ -138,23 +132,8 @@ export const CommerceQuickPreviewDrawer = ({
   const displayedPhoto = galleryUrls[activePhotoIndex] || coverSrc;
   const closed = isProductClosedOrIllustrative(active);
   const open = isProductOpen(active);
-  const allowMyTrip = canAddProductToMyTrip(active);
   const detailUrl = resolveProductDetailUrl(active);
 
-  const handleAddToMyTrip = async () => {
-    if (!allowMyTrip || tripState === 'saving') return;
-    setTripState('saving');
-    try {
-      const destId = active.destinationIds?.[0] || destinationId;
-      const verified = await checkProduct(active.slug, active.id, destId);
-      const item = createItem(verified, destId, { kind: verified.categoryId });
-      const saved = await saveItemToActiveTrip(item, isKo ? '다낭 여행' : 'Chuyến đi Đà Nẵng');
-      const activeTrip = saved.trips.find((t) => t.id === saved.activeTripId);
-      setTripState(activeTrip?.items.some((i) => i.id === item.id) ? 'saved' : 'duplicate');
-    } catch {
-      setTripState('error');
-    }
-  };
 
   const handleConsult = () => {
     onClose?.();
@@ -262,8 +241,8 @@ export const CommerceQuickPreviewDrawer = ({
                 <Info size={14} aria-hidden="true" />
                 <span>
                   {isKo
-                    ? '현재 예시 구성으로만 열람 가능하며 온라인 예약 및 내 여행 담기는 지원되지 않습니다.'
-                    : 'Sản phẩm minh họa chưa mở bán — chỉ xem thông tin, không hỗ trợ đặt dịch vụ hoặc thêm vào Chuyến đi.'}
+                    ? '상품 정보를 확인해 주세요.'
+                    : 'Vui lòng kiểm tra thông tin sản phẩm.'}
                 </span>
               </p>
             )}
@@ -327,33 +306,6 @@ export const CommerceQuickPreviewDrawer = ({
 
           {!closed && (
             <div className="dch-drawer__secondary-actions">
-              {allowMyTrip && (
-                <button
-                  type="button"
-                  className="dch-btn dch-btn--outline"
-                  onClick={handleAddToMyTrip}
-                  disabled={tripState === 'saving' || tripState === 'saved'}
-                >
-                  <BriefcaseBusiness size={15} aria-hidden="true" />
-                  <span>
-                    {tripState === 'saving'
-                      ? isKo
-                        ? '저장 중...'
-                        : 'Đang lưu...'
-                      : tripState === 'saved'
-                        ? isKo
-                          ? '내 여행에 담김'
-                          : 'Đã thêm vào Chuyến đi'
-                        : tripState === 'duplicate'
-                          ? isKo
-                            ? '이미 담긴 상품'
-                            : 'Đã có trong Chuyến đi'
-                          : isKo
-                            ? '내 여행에 담기'
-                            : 'Thêm vào chuyến đi'}
-                  </span>
-                </button>
-              )}
 
               <button type="button" className="dch-btn dch-btn--ghost" onClick={handleConsult}>
                 <MessageCircle size={15} aria-hidden="true" />
@@ -362,11 +314,6 @@ export const CommerceQuickPreviewDrawer = ({
             </div>
           )}
 
-          {(tripState === 'saved' || tripState === 'duplicate') && (
-            <Link to="/my-trip" className="dch-drawer__trip-link" onClick={onClose}>
-              {isKo ? '내 여행(My Trip)에서 확인하기 →' : 'Mở Chuyến đi của tôi (My Trip) →'}
-            </Link>
-          )}
         </div>
       </div>
     </div>,

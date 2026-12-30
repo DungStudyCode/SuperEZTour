@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   Bed,
-  Briefcase,
   Calendar,
   Car,
   Check,
@@ -21,13 +20,10 @@ import {
 import { useConsultation } from '../../../../context/ConsultationContext';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { getDaNangMediaSrc } from '../../data/media/da-nang.media';
-import { loadTrips } from '../../../my-trip/store';
 import {
   isCulinarySelected,
-  readPrivateTours,
   useTripBuilder,
 } from '../../context/TripBuilderContext';
-import SavedPrivateTours from './SavedPrivateTours';
 import './TripBuilderMorph.css';
 
 const STEPS_VI = Object.freeze([
@@ -51,68 +47,6 @@ const SERVICE_TABS = Object.freeze([
   { id: 'flight', Icon: Plane, vi: 'Vé máy bay', ko: '항공권' },
 ]);
 
-function readSyncedTripProducts(destinationSlug) {
-  const synced = [];
-  const seen = new Set();
-
-  // 1. Sync from My Trip store (Homepage, Marketplace, PDP)
-  try {
-    const store = loadTrips();
-    const activeTrip = store?.trips?.find((t) => t.id === store.activeTripId) || store?.trips?.[0];
-    if (Array.isArray(activeTrip?.items)) {
-      for (const item of activeTrip.items) {
-        const destIds = item.destinationIds || item.displaySnapshot?.destinationIds || [];
-        const matchesDest =
-          !destinationSlug || destIds.length === 0 || destIds.includes(destinationSlug);
-        if (!matchesDest) continue;
-        const key = item.productId || item.id;
-        if (seen.has(key)) continue;
-        seen.add(key);
-
-        // Strictly use valid Backend price only (never Reference Price)
-        const priceObj = item.verifiedPrice || item.backendEstimate || null;
-        const validAmount =
-          priceObj && Number.isSafeInteger(priceObj.amount) && priceObj.amount > 0
-            ? priceObj.amount
-            : null;
-
-        synced.push({
-          id: key,
-          name: item.displaySnapshot?.name || { ko: item.title || '', vi: item.title || '' },
-          salesStatus: item.salesStatus || 'open',
-          validAmount,
-          currency: priceObj?.currency || 'KRW',
-          source: 'my-trip',
-        });
-      }
-    }
-  } catch {
-    // Ignore storage read error
-  }
-
-  // 2. Sync from Saved Private Tours (PDP Trip Builder)
-  try {
-    const savedTours = readPrivateTours();
-    for (const entry of savedTours) {
-      if (seen.has(entry.productId)) continue;
-      seen.add(entry.productId);
-      const validAmount =
-        Number.isSafeInteger(entry.total) && entry.total > 0 ? entry.total : null;
-      synced.push({
-        id: entry.productId,
-        name: entry.name || { ko: entry.slug, vi: entry.slug },
-        salesStatus: entry.salesStatus || 'open',
-        validAmount,
-        currency: entry.currency || 'KRW',
-        source: 'private-tour',
-      });
-    }
-  } catch {
-    // Ignore storage read error
-  }
-
-  return synced;
-}
 
 const TripBuilderMorph = ({ destinationConfig }) => {
   const {
@@ -153,20 +87,8 @@ const TripBuilderMorph = ({ destinationConfig }) => {
   const [activeServiceTab, setActiveServiceTab] = useState('accommodation');
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
   const [formErrors, setFormErrors] = useState({});
-  const [syncedProducts, setSyncedProducts] = useState(() => readSyncedTripProducts(destSlug));
   const sectionRef = useRef(null);
 
-  // Keep synced products fresh on focus / storage updates
-  useEffect(() => {
-    const refreshSynced = () => setSyncedProducts(readSyncedTripProducts(destSlug));
-    refreshSynced();
-    window.addEventListener('storage', refreshSynced);
-    window.addEventListener('focus', refreshSynced);
-    return () => {
-      window.removeEventListener('storage', refreshSynced);
-      window.removeEventListener('focus', refreshSynced);
-    };
-  }, [destSlug]);
 
   // Refresh downstream ScrollTrigger positions softly on height change (no forced scroll!)
   useEffect(() => {
@@ -332,9 +254,6 @@ const TripBuilderMorph = ({ destinationConfig }) => {
     return matched ? matched.name : spotId;
   });
 
-  const closedSyncedProducts = syncedProducts.filter(
-    (p) => p.salesStatus === 'closed' || p.salesStatus === 'paused'
-  );
 
   const steps = isKorean ? STEPS_KO : STEPS_VI;
   const currentStep = Math.min(Math.max(Number(tripState.currentStep) || 1, 1), 4);
@@ -509,34 +428,6 @@ const TripBuilderMorph = ({ destinationConfig }) => {
           </div>
         )}
 
-        {syncedProducts.length > 0 && (
-          <div className="td-sum-synced">
-            <span className="td-sum-synced-title">
-              <Briefcase size={13} aria-hidden="true" />
-              <span>
-                {tr(
-                  `동기화된 상품 (${syncedProducts.length})`,
-                  `Sản phẩm đã đồng bộ (${syncedProducts.length})`
-                )}
-              </span>
-            </span>
-            <ul>
-              {syncedProducts.map((prod) => (
-                <li key={prod.id}>
-                  <span>{prod.name?.[lang] || prod.name?.vi || prod.name?.ko}</span>
-                  <small>
-                    {prod.validAmount
-                      ? new Intl.NumberFormat(isKorean ? 'ko-KR' : 'vi-VN', {
-                          style: 'currency',
-                          currency: prod.currency,
-                        }).format(prod.validAmount)
-                      : tr('별도 견적', 'Báo giá riêng')}
-                  </small>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </div>
 
       <div className="td-sum-guarantee">
@@ -555,7 +446,6 @@ const TripBuilderMorph = ({ destinationConfig }) => {
       aria-labelledby="td-heading"
     >
       <div className="td-container">
-        <SavedPrivateTours />
 
         {/* Compact Luxury Header */}
         <header className="td-header">
@@ -638,13 +528,13 @@ const TripBuilderMorph = ({ destinationConfig }) => {
                     </h3>
                   </div>
 
-                  {(syncedProducts.length > 0 || tripState.selectedAttractions.length > 0) && (
+                  {(tripState.selectedAttractions.length > 0) && (
                     <div className="td-sync-notice">
                       <Sparkles size={14} aria-hidden="true" />
                       <span>
                         {tr(
-                          `기존에 선택한 ${syncedProducts.length}개 상품과 ${tripState.selectedAttractions.length}개 명소가 자동 반영되었습니다.`,
-                          `Đã tự động đồng bộ ${syncedProducts.length} sản phẩm và ${tripState.selectedAttractions.length} địa điểm bạn đã chọn.`
+                          `선택한 ${tripState.selectedAttractions.length}개 명소가 자동 반영되었습니다.`,
+                          `Đã tự động đồng bộ ${tripState.selectedAttractions.length} địa điểm bạn đã chọn.`
                         )}
                       </span>
                     </div>
@@ -1083,11 +973,6 @@ const TripBuilderMorph = ({ destinationConfig }) => {
                   </div>
 
                   <p className="td-status-note">{summaryLines}</p>
-                  {closedSyncedProducts.length > 0 && (
-                    <p className="td-warn-note" role="alert">
-                      {tr('저장된 상품 중 현재 판매 중단된 항목이 포함되어 있습니다.', 'Có sản phẩm đã lưu đang tạm ngừng bán.')}
-                    </p>
-                  )}
                 </div>
               )}
             </div>

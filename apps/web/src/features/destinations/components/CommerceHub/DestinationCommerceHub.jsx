@@ -30,8 +30,6 @@ import {
 import ErrorBoundary from '../../../../components/common/ErrorBoundary/ErrorBoundary';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { getLenis } from '../../../../utils/lenisManager';
-import { checkProduct, createItem } from '../../../my-trip/catalog';
-import { saveItemToActiveTrip } from '../../../my-trip/store';
 import {
   DaNangCommerceSectionSlot,
   useDaNangCommerce,
@@ -41,7 +39,6 @@ import {
   DA_NANG_COMMERCE_HUB_CONFIG,
   HASH_TO_HUB_CATEGORY,
   HUB_CATEGORY_KEYS,
-  canAddProductToMyTrip,
   classifyHubCategory,
   filterProductsByCategory,
   formatCanonicalProductPrice,
@@ -155,7 +152,6 @@ const DestinationCommerceHub = ({
   const [activeItinModalPlan, setActiveItinModalPlan] = useState(null);
   const [isStickyVisible, setIsStickyVisible] = useState(false);
   const [isHeaderHidden, setIsHeaderHidden] = useState(false);
-  const [tripFeedbackById, setTripFeedbackById] = useState({});
 
   const heroRef = useRef(null);
   const sentinelRef = useRef(null);
@@ -497,28 +493,6 @@ const DestinationCommerceHub = ({
     [destination?.id, config.destinationId, locale, onOpenConsultModal]
   );
 
-  const handleQuickAddToMyTrip = useCallback(
-    async (product) => {
-      if (!canAddProductToMyTrip(product)) return;
-      const pid = product.id;
-      setTripFeedbackById((prev) => ({ ...prev, [pid]: 'saving' }));
-      try {
-        const destId = product.destinationIds?.[0] || config.destinationId;
-        const verified = await checkProduct(product.slug, product.id, destId);
-        const item = createItem(verified, destId, { kind: verified.categoryId });
-        const saved = await saveItemToActiveTrip(
-          item,
-          isKorean ? `${destName} 여행` : `Chuyến đi ${destName}`
-        );
-        const activeTrip = saved.trips.find((t) => t.id === saved.activeTripId);
-        const added = activeTrip?.items.some((i) => i.id === item.id);
-        setTripFeedbackById((prev) => ({ ...prev, [pid]: added ? 'saved' : 'duplicate' }));
-      } catch {
-        setTripFeedbackById((prev) => ({ ...prev, [pid]: 'error' }));
-      }
-    },
-    [config.destinationId, destName, isKorean]
-  );
 
   const searchResults = useMemo(
     () => searchCatalogProducts(rawItems, searchQuery),
@@ -814,8 +788,6 @@ const DestinationCommerceHub = ({
                             locale={locale}
                             onQuickPreview={setQuickPreviewProduct}
                             onConsult={handleOpenConsultForProduct}
-                            onAddMyTrip={handleQuickAddToMyTrip}
-                            tripFeedback={tripFeedbackById[item.id]}
                           />
                         ))}
                       </div>
@@ -837,8 +809,6 @@ const DestinationCommerceHub = ({
                             locale={locale}
                             onQuickPreview={setQuickPreviewProduct}
                             onConsult={handleOpenConsultForProduct}
-                            onAddMyTrip={handleQuickAddToMyTrip}
-                            tripFeedback={tripFeedbackById[item.id]}
                           />
                         ))}
                       </div>
@@ -1188,8 +1158,6 @@ const DestinationCommerceHub = ({
                           locale={locale}
                           onQuickPreview={setQuickPreviewProduct}
                           onConsult={handleOpenConsultForProduct}
-                          onAddMyTrip={handleQuickAddToMyTrip}
-                          tripFeedback={tripFeedbackById[item.id]}
                         />
                       ))}
                     </div>
@@ -1229,8 +1197,6 @@ const DestinationCommerceHub = ({
                           locale={locale}
                           onQuickPreview={setQuickPreviewProduct}
                           onConsult={handleOpenConsultForProduct}
-                          onAddMyTrip={handleQuickAddToMyTrip}
-                          tripFeedback={tripFeedbackById[item.id]}
                         />
                       ))}
                     </div>
@@ -1278,8 +1244,6 @@ const DestinationCommerceHub = ({
                           locale={locale}
                           onQuickPreview={setQuickPreviewProduct}
                           onConsult={handleOpenConsultForProduct}
-                          onAddMyTrip={handleQuickAddToMyTrip}
-                          tripFeedback={tripFeedbackById[item.id]}
                         />
                       ))}
                     </div>
@@ -1325,8 +1289,6 @@ const DestinationCommerceHub = ({
                           locale={locale}
                           onQuickPreview={setQuickPreviewProduct}
                           onConsult={handleOpenConsultForProduct}
-                          onAddMyTrip={handleQuickAddToMyTrip}
-                          tripFeedback={tripFeedbackById[item.id]}
                         />
                       ))}
                     </div>
@@ -1490,8 +1452,6 @@ const DestinationCommerceHub = ({
                           locale={locale}
                           onQuickPreview={setQuickPreviewProduct}
                           onConsult={handleOpenConsultForProduct}
-                          onAddMyTrip={handleQuickAddToMyTrip}
-                          tripFeedback={tripFeedbackById[item.id]}
                         />
                       ))}
                     </div>
@@ -1537,8 +1497,6 @@ const DestinationCommerceHub = ({
                                   locale={locale}
                                   onQuickPreview={setQuickPreviewProduct}
                                   onConsult={handleOpenConsultForProduct}
-                                  onAddMyTrip={handleQuickAddToMyTrip}
-                                  tripFeedback={tripFeedbackById[item.id]}
                                 />
                               ))}
                             </div>
@@ -1559,8 +1517,6 @@ const DestinationCommerceHub = ({
                                   locale={locale}
                                   onQuickPreview={setQuickPreviewProduct}
                                   onConsult={handleOpenConsultForProduct}
-                                  onAddMyTrip={handleQuickAddToMyTrip}
-                                  tripFeedback={tripFeedbackById[item.id]}
                                 />
                               ))}
                             </div>

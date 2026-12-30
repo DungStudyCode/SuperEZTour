@@ -1,12 +1,10 @@
 import {unifiedTestPolicy} from '../../../../services/consultationIntake';
 import {useLanguage} from '../../../../context/LanguageContext';
-import {CalendarDays,ChevronDown,Plus,Minus,MessageCircle,BookmarkPlus,NotebookPen} from 'lucide-react';
+import {CalendarDays,ChevronDown,Plus,Minus,MessageCircle,NotebookPen} from 'lucide-react';
 import StayQuote from '../accommodation/StayQuote';
 import {useEffect,useState,useRef} from 'react';
-import {Link} from 'react-router-dom';
 import {dailyEstimate} from './dailyTourModel';
 import {checkProduct,createItem} from '../../../my-trip/catalog';
-import {saveItemToActiveTrip} from '../../../my-trip/store';
 
 export default function DailyTourRequest({product,tour,locale,tr,openNewConsultation,preview,onPriceLabel}) {
   const [inquiry,setInquiry]=useState(null);
@@ -46,7 +44,6 @@ export default function DailyTourRequest({product,tour,locale,tr,openNewConsulta
       if(current?.token!==estimate?.token){setResult({signature,value:current});setState('');setError(tr('요금이 변경되었습니다. 확인 후 다시 진행하세요.','Giá đã thay đổi. Vui lòng kiểm tra rồi tiếp tục.'));return}
       const config=tour.tiers.length?{...configuration,estimateToken:current.token}:{kind:product.categoryId,serviceDate:date||null};
       const item=createItem(verified,product.destinationIds[0],config);
-      if(event.nativeEvent.submitter?.value==='consult'){
         const snapshot={tripId:crypto.randomUUID(),destinationIds:[item.destinationId],requestKind:'SERVICES',items:[{
           itemId:item.id,productId:item.productId,categoryId:item.categoryId,destinationId:item.destinationId,configuration:item.configuration,
           quantity:1,observedProductRevision:product.revision,estimate:current?.total!=null?{amount:current.total,currency,pricingRevision:product.revision,rateRevision:current.rateRevision}:null,
@@ -58,9 +55,6 @@ export default function DailyTourRequest({product,tour,locale,tr,openNewConsulta
               children:tour.tiers.filter(t=>t.role!=='adult').reduce((a,t)=>a+counts[t.key],0)}}});
         }else setInquiry({trip:snapshot,summary});
         setState('');return;
-      }
-      const saved=await saveItemToActiveTrip(item,tr('새 여행','Chuyến đi mới'));
-      setState(saved.trips.find(t=>t.id===saved.activeTripId)?.items.some(i=>i.id===item.id)?'saved':'duplicate');
     }catch{setError(tr('상품을 다시 확인해 주세요. 새로고침 후 다시 시도하세요.','Vui lòng tải lại trang để kiểm tra sản phẩm và thử lại.'));setState('')}
   }
   const panel=useRef(null);
@@ -104,9 +98,8 @@ export default function DailyTourRequest({product,tour,locale,tr,openNewConsulta
       <div className="pending">{!date?tr('출발일을 선택해 주세요','Chọn ngày để xem tổng tiền'):error?tr('선택 확인','Kiểm tra lựa chọn'):tr('요금 확인 중…','Đang tính giá…')}</div>}
     </div>
     {error&&<p role="alert">{error}</p>}
-    <div className="booking-actions"><button className="cta" value="trip" disabled={!available||!estimate||state==='saving'}><BookmarkPlus size={17}/>{tr('내 여행에 추가','Thêm vào chuyến đi')}</button>
+    <div className="booking-actions">
     <button className="cta orange" value="consult" disabled={!available||(tour.tiers.length>0&&!estimate)||state==='saving'}><MessageCircle size={17}/>{tr('상담 요청','Tư vấn')}</button></div>
-    {['saved','duplicate'].includes(state)&&<Link to="/my-trip" role="status">{tr('내 여행 보기','Xem chuyến đi')}</Link>}
     <p className="status-note">{tr('예약 가능 여부와 최종 요금은 상담 후 확정됩니다.','Khả năng đáp ứng và giá cuối cùng được xác nhận khi tư vấn.')}</p>
   </form><div className="mobilebar"><div className="price"><small>{estimate?totalLabel:tr('성인 1인 기준','Giá từ / người lớn')}</small><strong>{estimate?money(estimate.subtotal):adultPrice?money(adultPrice):tr('요금 문의','Liên hệ báo giá')}</strong></div><a className="cta" href="#daily-booking">{estimate?tr('선택 확인','Xem lựa chọn'):tr('날짜와 인원 선택','Chọn ngày và khách')}</a></div>{available&&inquiry&&<StayQuote product={product} locale={locale} daily={inquiry} onDismiss={()=>setInquiry(null)}/>}</>;
 }

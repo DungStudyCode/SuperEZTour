@@ -693,9 +693,6 @@ function ConfigurationPanel({ product, locale, tr, formatPriceBasis, selection, 
           <ArrowRight size={17} className="pa3-cta-arrow" aria-hidden="true" />
         </button>
 
-        <button type="button" className="pa3-cta-secondary" disabled={!action} onClick={() => action('trip')}>
-          {tr('내 여행에 담기', 'Lưu vào hành trình')}
-        </button>
 
         <p className="pa3-footer-tagline">Travel Easy, Travel Your Way.</p>
       </div>
