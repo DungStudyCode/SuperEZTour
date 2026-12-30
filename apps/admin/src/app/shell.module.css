@@ -75,3 +75,19 @@
 .deferred{margin-left:auto;width:5px;height:5px;border:1px solid #8994a0;border-radius:50%;flex:none}
 .shell[data-compact=true] .deferred{display:none}
 @media(max-width:820px){.header{padding:0 8px}.main{padding:15px 12px 26px}.sidebar{width:min(220px,82vw)}}
+
+/* Payments scrolls below the toolbar, including its vertical scrollbar. */
+.workspace:has(> .main > :global(.td-finance)){
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr);
+  overflow:clip;
+  scrollbar-gutter:auto;
+}
+.workspace:has(> .main > :global(.td-finance)) > .header{position:relative}
+.main:has(> :global(.td-finance)){
+  margin:0;
+  min-width:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
