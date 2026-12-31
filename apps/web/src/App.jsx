@@ -217,7 +217,8 @@ function AppContent() {
                 <Route path="/consultation" element={<ConsultationPage />} />
                 <Route path="/blog" element={<ErrorBoundary isolated><BlogListingPage destinationMode={false} /></ErrorBoundary>} />
                 <Route path="/blog/:slug" element={<ErrorBoundary isolated><BlogArticleDetailPage destinationMode={false} /></ErrorBoundary>} />
-                <Route path="/quotations/:id?" element={<TripCenter key="quotes" />} />
+                <Route path="/quotations" element={<Navigate replace to="/bookings?tab=quotes" />} />
+                <Route path="/quotations/:id" element={<TripCenter key="quotes" />} />
                 <Route path="/bookings/:id?" element={<TripCenter key="bookings" booking />} />
                 <Route path="/bookings/:id/payment" element={<TripCenter key="payment" booking />} />
                 <Route path="/my-trip/*" element={<Navigate replace to="/bookings" />} />

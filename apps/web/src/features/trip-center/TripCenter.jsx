@@ -1,21 +1,14 @@
 import { resolveTrip } from './tripCenterModel';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useMatch, useParams } from 'react-router-dom';
-import { CalendarDays, Users, ArrowRight, FileText, MessageCircle } from 'lucide-react';
+import { useCallback, useEffect, useRef } from 'react';
+import { useNavigate, useMatch, useParams } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useCustomerAccount } from '../customer-account/CustomerAccount';
 import { customerChat } from '../../../../../packages/ui/Chat';
 import { Quotation } from '../../../../../packages/ui/Quotation';
-import { pending, tripUrl, useTripCenter } from './TripCenterContext';
+import { tripUrl, useTripCenter } from './TripCenterContext';
 import './tripCenter.css';
 import MyTrips from './MyTrips.jsx';
 
-const labels = {
-  PENDING:['Chờ xác nhận','확인 대기'], CHANGE_REQUESTED:['Yêu cầu chỉnh sửa','수정 요청'],
-  ACCEPTED:['Đã đồng ý','동의 완료'], EXPIRED:['Hết hạn','기간 만료'], CANCELLED:['Đã hủy','취소됨'],
-};
-const date = (day,ko) => day && Number.isFinite(Date.parse(day)) ? new Intl.DateTimeFormat(ko?'ko-KR':'vi-VN',{timeZone:'UTC'}).format(new Date(day)) : '—';
-const state = row => pending(row.state)?'PENDING':row.state||row.status;
 const refresh=()=>window.dispatchEvent(new Event('trip-center-refresh'));
 
 function Document({row,version,booking,ko}){
@@ -36,7 +29,7 @@ function Document({row,version,booking,ko}){
   return <div className="tc-reader">
     <Quotation initial={version} direct={booking} request={request} admin={false} ko={ko}
       stamp={row.version+'-'+row.state} close={()=>navigate('/consultation/chat#'+ref)}
-      page={{payment:!!payment, pay:()=>navigate(tripUrl(ref,version,true)+'/payment'),back:()=>navigate(booking?'/bookings':'/quotations'),visit:(v,b)=>navigate(tripUrl(ref,v,b))}}/>
+      page={{payment:!!payment, pay:()=>navigate(tripUrl(ref,version,true)+'/payment'),back:()=>navigate(booking?'/bookings':'/bookings?tab=quotes'),visit:(v,b)=>navigate(tripUrl(ref,v,b))}}/>
   </div>;
 }
 
@@ -45,10 +38,9 @@ export default function TripCenter({booking=false}){
   const {isKorean:ko}=useLanguage();
   const account=useCustomerAccount();
   const {owner,quotes,bookings,inquiries,loading,error,retry,refs}=useTripCenter();
-  const [filter,select]=useState('');
   const prompt=useRef(false);
   const t=(vi,kr)=>ko?kr:vi;
-  const title=booking?t('Chuyến đi của tôi','내 여행'):t('Báo giá của tôi','내 견적');
+  const title=booking?t('Chuyến đi của tôi','내 여행'):t('Báo giá','견적');
   const {row,version}=resolveTrip(id,quotes,bookings,booking)||{};
   useEffect(()=>{window.scrollTo(0,0)},[id,booking]);
   const direct=id?.match(/^(SEZ-[A-F0-9]{32})-v([1-9]\d*)$/);
@@ -74,36 +66,5 @@ export default function TripCenter({booking=false}){
       return message(t('Không tìm thấy thông tin hoặc bạn không có quyền truy cập.','정보가 없거나 접근 권한이 없습니다.'),retry,t('Tải lại','새로고침'));
     return <Document key={owner+id+ko} {...{row,version,booking,ko}}/>;
   }
-  if(booking)return <MyTrips key={owner} {...{inquiries,quotes,bookings,ko}}/>;
-  const list=quotes;
-  const filters=Object.keys(labels);
-  const label=s=>!s?t('Tất cả','전체'):labels[s]?.[ko?1:0]||s;
-  const active=filters.includes(filter)?filter:'';
-  const rows=list.filter(x=>!active||state(x)===active).sort((a,b)=>Date.parse(b.updated||b.sent)-Date.parse(a.updated||a.sent));
-  const Icon=FileText;
-  return <main className="tc-index">
-    <h1>{title} <small>{list.length}</small></h1>
-    <div className="tc-filter">{['',...filters].map(key=><button key={key} aria-pressed={key===active}
-      onClick={()=>select(key)}>{label(key)}</button>)}</div>
-    {!rows.length&&<div className="tc-empty"><Icon size={34}/><p>{t('Chưa có kết quả.','표시할 내역이 없습니다.')}</p>
-      <Link to="/consultation/chat"><MessageCircle size={16}/> Chat</Link></div>}
-    <div className="tc-grid">{rows.map(item=>{
-      const quote=item;
-      const currency=item.currency||(ko?'KRW':'VND');
-      const amount=item.total??(currency==='KRW'?item.totalK:item.totalV);
-      const guests=item.guests??(item.adults!=null?item.adults+(item.children||0):null);
-      const name=quote&&[quote.vi,quote.ko].includes(item.title)?quote[ko?'ko':'vi']:item.title;
-      const link=tripUrl(item.ref,item.version,booking);
-      return <Link key={link} to={link} className="tc-card">
-        <div className="tc-photo"><Icon size={34}/>{quote?.image&&<img src={quote.image} alt="" loading="lazy" onError={e=>e.target.hidden=true}/>}</div>
-        <div className="tc-info">
-          <div><strong>{label(state(item))}</strong> {item.code}</div>
-          <h2>{name||item.title||title}</h2>
-          <div><CalendarDays size={15}/>{date(item.date,ko)} {guests!=null&&<><Users size={15}/>{guests}{t(' khách','명')}</>}</div>
-          {!booking&&<small>{t('Hiệu lực đến','유효 기한')} {date(item.expires,ko)}</small>}
-          <footer><b>{amount==null?'—':amount.toLocaleString(ko?'ko-KR':'vi-VN')+' '+currency}</b><ArrowRight size={19}/></footer>
-        </div>
-      </Link>;
-    })}</div>
-  </main>;
+  return <MyTrips key={owner} {...{inquiries,quotes,bookings,ko}}/>;
 }

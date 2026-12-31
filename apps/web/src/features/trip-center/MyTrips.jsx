@@ -1,18 +1,32 @@
-import {useState} from 'react';
-import {Link} from 'react-router-dom';
+import {useEffect,useRef,useState} from 'react';
+import {Link,useSearchParams} from 'react-router-dom';
 import {MapPin,CalendarDays,Users,ArrowRight,ArrowUpDown,MessageCircle,Plane} from 'lucide-react';
 import {VIETNAM_DESTINATIONS} from '../../data/vietnamDestinations';
+import {tripUrl} from './tripCenterModel';
 import {myTrips} from './myTrips.js';
 import './myTrips.css';
 
 export default function MyTrips({inquiries,quotes,bookings,ko}){
- const [tab,setTab]=useState(0),[sort,order]=useState(0);
+ const [params,update]=useSearchParams(),[sort,order]=useState(0);
+ const keys=['','quotes','payment','upcoming','active','history'];
+ const tab=Math.max(0,keys.indexOf(params.get('tab')));
+ function setTab(index){
+  const next=new URLSearchParams(params);
+  if(index)next.set('tab',keys[index]);else next.delete('tab');
+  update(next,{replace:true,preventScrollReset:true});
+ }
  const t=(vi,kr)=>ko?kr:vi;
  const tabs=t(['Tất cả','Tư vấn & báo giá','Thanh toán','Sắp đi','Đang đi','Lịch sử'],['전체','상담 및 견적','결제','예정','여행 중','지난 여행']);
  const states=t(['Đang tư vấn','Đã báo giá','Chờ thanh toán','Đã đặt cọc','Đã xác nhận','Đang diễn ra','Hoàn thành','Đã hủy'],['상담 중','견적 도착','결제 대기','예약금 결제','예약 확정','여행 중','여행 완료','취소됨']);
  const actions=t(['Tiếp tục trò chuyện','Xem báo giá','Thanh toán','Thanh toán còn lại','Xem phiếu chuyến đi','Xem lịch trình','Xem lại chuyến đi','Xem chi tiết'],['상담 계속하기','견적 보기','결제하기','잔금 결제','여행 바우처 보기','일정 보기','여행 다시 보기','상세 보기']);
  const locale=ko?'ko-KR':'vi-VN',date=value=>new Date(value).toLocaleDateString(locale,{timeZone:'UTC'});
  const all=myTrips(inquiries,quotes,bookings);
+ const previous=useRef(new Map());
+ useEffect(()=>{
+  const moved=tab&&all.find(r=>previous.current.get(r.ref)===tab&&r.group!==tab);
+  previous.current=new Map(all.map(r=>[r.ref,r.group]));
+  if(moved&&!all.some(r=>r.group===tab))setTab(moved.group);
+ },[all,tab]);
  const rows=all.filter(r=>!tab||r.group===tab);
  if(sort)rows.sort((a,b)=>!a.start||!b.start?Number(!a.start)-Number(!b.start):a.start.localeCompare(b.start)*(sort===1?1:-1));
  const chatLabel=t('Trò chuyện với tư vấn viên','상담사와 채팅');
@@ -35,7 +49,10 @@ export default function MyTrips({inquiries,quotes,bookings,ko}){
    const total=b?.total??(currency==='KRW'?q?.totalK:currency==='VND'?q?.totalV:null);
    const money=n=>n==null?'—':n.toLocaleString(locale)+(currency==='KRW'?' ₩':' ₫');
    const status=b?.status||q?.state;
-   const extra={CANCEL_REQUESTED:t('Yêu cầu hủy','취소 요청'),EXPIRED:t('Hết hạn','만료'),REQUOTE:t('Báo giá lại','재견적'),CHANGE_REQUESTED:t('Đã yêu cầu sửa','수정 요청'),ACCEPTED:t('Đã đồng ý','동의 완료')};
+   const extra={CANCEL_REQUESTED:t('Yêu cầu hủy','취소 요청'),EXPIRED:t('Hết hạn','만료'),REQUOTE:t('Báo giá lại','재견적'),CHANGE_REQUESTED:t('Đã yêu cầu sửa','수정 요청'),ACCEPTED:states[2]};
+   const cta=status==='EXPIRED'&&!b?t('Yêu cầu báo giá lại','재견적 요청'):
+    status==='ACCEPTED'&&!b?t('Xem báo giá đã chốt','확정 견적 보기'):status==='CHANGE_REQUESTED'?t('Theo dõi và Chat','진행 상황 및 채팅'):
+    b?.reported||status==='CANCEL_REQUESTED'?actions[7]:step===7||step===6?t('Xem lịch sử','내역 보기'):actions[step];
    const label=b?.reported?t('Chờ đối soát','입금 확인 중'):extra[status]||states[step];
    const hint=b?.reported?t('Tư vấn viên đang kiểm tra khoản chuyển.','입금 내역을 확인하고 있습니다.'):
     b?.guideAssigned?t('Đã phân công hướng dẫn viên.','가이드가 배정되었습니다.'):
@@ -59,9 +76,11 @@ export default function MyTrips({inquiries,quotes,bookings,ko}){
      <small>{b?b.balance>0?t('Còn phải thanh toán','남은 결제 금액'):t('Tổng giá trị chuyến đi','총 여행 금액'):q?t('Giá đề xuất cho cả đoàn','총 견적 금액'):t('Hỗ trợ chuyến đi','여행 지원')}</small>
      <b>{b?money(b.balance>0?b.balance:total):q?money(total):t('Tư vấn viên','여행 상담사')}</b>
      {b&&<><progress aria-label={t('Tiến độ thanh toán','결제 진행률')} max={total||1} value={b.paid}/><small>{t('Đã trả ','결제 완료 ')}{money(b.paid)} / {money(total)}{!b.balance&&step!==7?' · '+t('Còn lại ','잔액 ')+money(0):''}</small></>}
-     <div><Link to={action}>{b?.reported||status==='CANCEL_REQUESTED'?actions[7]:actions[step]} <ArrowRight size={17}/></Link>
+     <div><Link to={action}>{cta} <ArrowRight size={17}/></Link>
      {action!==chat&&<Link to={chat} aria-label={chatLabel}><MessageCircle size={19}/></Link>}</div>
-     {detail!==action&&<Link to={detail}>{t('Chi tiết chuyến đi','여행 상세')}</Link>}
+     {detail!==action&&<Link to={detail}>{b?t('Chi tiết chuyến đi','여행 상세'):actions[1]}</Link>}
+     {b&&step===4&&b.balance>0&&!b.reported&&<Link to={detail+'/payment'}>{actions[3]}</Link>}
+     {b&&<Link to={tripUrl(ref,b.version)}>{t('Xem báo giá đã chốt','확정 견적 보기')}</Link>}
     </div>
    </article>
   })}

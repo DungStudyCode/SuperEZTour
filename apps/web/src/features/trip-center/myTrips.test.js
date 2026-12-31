@@ -35,3 +35,14 @@ test('service end dates, missing dates and old records',()=>{
  assert.equal(myTrips([],[],[booking])[0].nights,null);
  assert.equal(myTrips([],[],[]).length,0);
 });
+
+test('quote follow-up keeps the conversation, original document and group',()=>{
+ for(const state of ['CHANGE_REQUESTED','EXPIRED']){
+  const [row]=myTrips([lead],[{...quote,state}]);
+  assert.equal(row.group,1);
+  assert.equal(row.action,row.chat);
+  assert.equal(row.detail,'/quotations/ref-v2');
+ }
+ assert.equal(myTrips([lead],[{...quote,state:'ACCEPTED'}])[0].group,2);
+ assert.equal(myTrips([lead],[quote],[{...booking,status:'VOUCHER',paid:30,balance:70}])[0].step,4);
+});
