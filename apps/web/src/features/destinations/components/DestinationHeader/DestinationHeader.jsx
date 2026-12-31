@@ -19,7 +19,6 @@ import {
 import { getLenis } from '../../../../utils/lenisManager';
 import { useNavbarScroll, readCurrentScrollY } from '../../../../hooks/useNavbarScroll';
 import { CustomerAccountButton } from '../../../customer-account/CustomerAccount';
-import { ChatTrigger } from '../../../customer-account/ChatPage';
 import MyTripNavLink from '../../../my-trip/MyTripNavLink';
 import './DestinationHeader.css';
 
@@ -97,8 +96,9 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
   const location = useLocation();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isLangOpen, setIsLangOpen] = useState(false);
   const { isScrolled, isHidden, scrollProgress, suppressAutoHide } = useNavbarScroll({
-    pauseHide: isMobileMenuOpen,
+    pauseHide: isMobileMenuOpen || isLangOpen,
   });
   const [activeSection, setActiveSection] = useState('');
   const [mountedSectionIds, setMountedSectionIds] = useState(() => new Set());
@@ -141,8 +141,10 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
   const isPhuQuoc = destId === 'phu-quoc';
   const isEditorialSplitHeader = isDaNang || isPhuQuoc;
   const isSplitDestination = isSplitExperienceDestination(destId);
+  const isLightSubRoute = /\/(itinerary|blog|marketplace)(\/|$)/i.test(location.pathname);
+  const isTransparentTop = !isLightSubRoute && !isScrolled;
   const hasBrandDestIcon = Boolean(!isHanoi && SIGNATURE_DESTINATION_ICONS[destId]);
-  const showHotline = !isHanoi && !isEditorialSplitHeader;
+  const showHotline = false;
 
   // Destination dynamic localized name
   const destDisplayName = isKorean
@@ -799,7 +801,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
     <>
       <header
         ref={headerRef}
-        className={`dest-header ${isScrolled ? 'dest-header-scrolled' : ''} ${
+        className={`dest-header ${isTransparentTop ? 'is-nav-transparent' : 'is-nav-ivory'} ${isScrolled ? 'dest-header-scrolled' : ''} ${
           isHidden ? 'dest-header-hidden' : ''
         }`}
         data-destination={destId}
@@ -817,7 +819,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
                   : t('destinationNav.backHome', 'Về trang chủ Super EZ Tour')
               }
             >
-              <BrandLogo variant="light" size="navbar" />
+              <BrandLogo variant={isTransparentTop ? 'dark' : 'light'} size="navbar" />
             </Link>
             <div className="dest-header-divider" aria-hidden="true" />
             {isSplitDestination ? (
@@ -899,20 +901,23 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
             })}
           </nav>
 
-          {/* Group 3 (Right): Chat, Account, My Trip, KO/VI Language Switcher & Primary CTA (Far Right) */}
+          {/* Group 3 (Right): Account, My Trip, Hairline, Language V2 & Champagne CTA */}
           <div className="dest-header-actions">
-            <ChatTrigger />
-            <CustomerAccountButton />
             <MyTripNavLink
               className="dest-header-trip"
               label={tripLabelDesktop}
             />
 
+            <i className="dest-tools-divider" aria-hidden="true" />
+
             <LanguageSelector
               variant="destination"
               idPrefix="dest-header"
               onSelectLanguage={handleLanguageChange}
+              onOpenChange={setIsLangOpen}
             />
+
+            <CustomerAccountButton />
 
             {showHotline && (
               <a
@@ -935,7 +940,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
               className="dest-header-btn-quote"
             >
               <span>{ctaLabel}</span>
-              {!isEditorialSplitHeader && <ArrowUpRight size={16} aria-hidden="true" />}
+              <ArrowUpRight size={17} strokeWidth={1.7} className="dest-cta-arrow" aria-hidden="true" />
             </button>
 
             <button
@@ -987,7 +992,7 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
                   : t('destinationNav.backHome', 'Về trang chủ Super EZ Tour')
               }
             >
-              <BrandLogo variant="light" size="navbar" />
+              <BrandLogo variant={isTransparentTop ? 'dark' : 'light'} size="navbar" />
             </Link>
             <button
               type="button"
@@ -1074,6 +1079,10 @@ const DestinationHeader = ({ destination, onOpenConsultModal }) => {
               onClick={() => setIsMobileMenuOpen(false)}
             />
           </nav>
+
+          <div className="dest-mobile-account-slot">
+            <CustomerAccountButton showLabel />
+          </div>
 
           <div className="dest-mobile-footer">
             <button

@@ -2,7 +2,7 @@ import { TripCenterProvider, tripUrl } from '../trip-center/TripCenterContext';
 import {subscribeChat} from '../../../../../packages/ui/chatStream';
 import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MessageCircle, Minus, X } from 'lucide-react';
+import { MessageCircle, MessageCircleMore, Minus, X } from 'lucide-react';
 import { useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { VIETNAM_DESTINATIONS } from '../../data/vietnamDestinations';
 import { useLanguage } from '../../context/LanguageContext';
@@ -86,7 +86,7 @@ export function FloatingChatButton({ below = false, anchorPosition }) {
   return <button ref={button} className="customer-chat-resume" data-below={below || undefined}
     type="button" aria-label={unread ? label + ' · ' + count : label} aria-haspopup="dialog"
     onClick={() => chat.open()}>
-    <MessageCircle size={24} strokeWidth={1.9} aria-hidden="true" />
+    <MessageCircleMore size={24} strokeWidth={1.85} aria-hidden="true" />
     {unread > 0 && <span className="chat-count" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
     <span className="chat-tip" aria-hidden="true">{label}</span>
   </button>;
@@ -121,7 +121,18 @@ export function ChatProvider({ children }) {
     }
     previous.current = identity;
     let active = true;
+    let pending = false, queued = false;
     async function refresh() {
+      if (pending) { queued = true; return; }
+      pending = true;
+      try {
+        do {
+          queued = false;
+          await refreshBadge();
+        } while (active && queued);
+      } finally { pending = false; }
+    }
+    async function refreshBadge() {
       if (!document.hidden && (thread !== null || document.querySelector('.header-messages, .customer-chat-resume'))) {
         try {
           const { items } = await customerChat({ action: 'list' });
@@ -133,9 +144,19 @@ export function ChatProvider({ children }) {
       }
 
     }
-    const off = subscribeChat(false, refresh,thread||"");
-    return () => { active = false; off(); };
-  }, [identity, thread, visible]);
+    // One badge read per burst, independent of the active conversation's live feed.
+    let timer, lastRead = 0;
+    const off = subscribeChat(false, () => {
+      if (timer) return;
+      const delay = Math.max(0, lastRead + 650 - Date.now());
+      timer = window.setTimeout(() => {
+        timer = undefined;
+        lastRead = Date.now();
+        void refresh();
+      }, delay);
+    }, watchedThread);
+    return () => { active = false; clearTimeout(timer); off(); };
+  }, [identity, thread, visible, watchedThread]);
   useEffect(() => {
     const el = dialog.current;
     if (!el || !visible) return;
@@ -170,9 +191,15 @@ export function ChatProvider({ children }) {
         onCancel={event => { event.preventDefault(); minimize(); }}
         onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); minimize(); } }}>
         <div className="customer-chat-tools">
-          <MessageCircle size={18} /><strong>{label}</strong>
-          <button onClick={minimize} aria-label={isKorean ? '최소화' : 'Thu gọn'}><Minus size={18} /></button>
-          <button onClick={dismiss} aria-label={isKorean ? '닫기' : 'Đóng'}><X size={18} /></button>
+          <span className="customer-chat-badge" aria-hidden="true">
+            <MessageCircleMore size={18} strokeWidth={1.9} />
+          </span>
+          <div className="customer-chat-heading">
+            <strong>{label}</strong>
+            <small>{isKorean ? '프라이빗 여행 상담' : 'Hỗ trợ hành trình riêng'}</small>
+          </div>
+          <button type="button" onClick={minimize} aria-label={isKorean ? '최소화' : 'Thu gọn'}><Minus size={17} /></button>
+          <button type="button" onClick={dismiss} aria-label={isKorean ? '닫기' : 'Đóng'}><X size={17} /></button>
         </div>
         {thread ? <Chat cover={cover} key={thread} reference={thread} call={customerChat} ko={isKorean}
           onTrip={(v,b)=>{minimize();navigate(tripUrl(thread,v,b))}} destination={id => destination(id, isKorean)} back={() => select('')} active={visible} /> : <ChatHistory />}

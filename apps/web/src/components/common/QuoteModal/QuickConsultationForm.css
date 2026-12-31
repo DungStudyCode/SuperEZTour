@@ -617,13 +617,6 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .receipt {
-    margin: 10vh auto;
-    max-width: min(560px, 96%);
-  }
-  .receipt button {
-    margin-top: 16px;
-  }
   article .ticket {
     background: #f4f7fa;
     margin-top: 16px;

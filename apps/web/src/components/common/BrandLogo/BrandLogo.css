@@ -1,62 +1,76 @@
-/* Super EZ Tour — ZIZI Mascot + SUPER EZ TOUR Wordmark Lockup */
+/* Super EZ Tour — ZIZI Mascot + SUPER EZ TOUR Wordmark Lockup (PA2 V2) */
 
 .se-brand-logo {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   background: transparent;
   border: none;
   padding: 0;
   line-height: 1;
   user-select: none;
   transform-origin: left center;
-  transition: transform var(--navbar-transition, 0.35s cubic-bezier(0.22, 1, 0.36, 1));
+  transition: transform var(--navbar-transition, 0.35s cubic-bezier(0.16, 1, 0.3, 1)),
+              color 280ms ease;
 }
 
+/* Single Fixed Mascot Size (zero shrink jump on scroll) */
 .se-brand-logo__mascot {
   display: block;
-  width: auto;
-  height: 38px;
-  object-fit: contain;
-  background: transparent;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   flex-shrink: 0;
-  filter: drop-shadow(0 1px 2px rgba(23, 60, 98, 0.14));
+  transition: border-color 280ms ease, background-color 280ms ease;
 }
 
 .se-brand-logo__wordmark {
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
-  font-family: var(--font-primary);
-  font-size: 1.02rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  gap: 5px;
+  font-family: 'Times New Roman', var(--font-primary), serif;
+  font-size: 1.24rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   line-height: 1;
   white-space: nowrap;
 }
 
-/* Light surface (Sky & Cloud Navbar, Destination Header, Mobile Drawer) */
+/* Ivory Glass / Light surface (State B) */
+.se-brand-logo--light .se-brand-logo__mascot {
+  border-color: rgba(16, 46, 64, 0.12);
+  background: rgba(255, 252, 245, 0.8);
+}
+
 .se-brand-logo--light .se-brand-logo__super,
 .se-brand-logo--light .se-brand-logo__tour {
-  color: #173C62;
+  color: var(--nav-navy, #102E40);
 }
 
 .se-brand-logo--light .se-brand-logo__ez {
-  color: #E77936;
+  color: var(--nav-gold-ink, #CA752E);
 }
 
-/* Dark surface (Global Footer, Destination Footer) */
-.se-brand-logo--dark .se-brand-logo__mascot {
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28));
+/* Transparent Hero / Dark surface (State A & Footer) */
+.se-brand-logo--dark .se-brand-logo__mascot,
+.is-nav-transparent .se-brand-logo__mascot {
+  border-color: rgba(255, 255, 255, 0.56);
+  background: rgba(16, 46, 64, 0.22);
 }
 
 .se-brand-logo--dark .se-brand-logo__super,
-.se-brand-logo--dark .se-brand-logo__tour {
-  color: #FFFFFF;
+.se-brand-logo--dark .se-brand-logo__tour,
+.is-nav-transparent .se-brand-logo__super,
+.is-nav-transparent .se-brand-logo__tour {
+  color: var(--nav-ivory, #FFFCF5);
 }
 
-.se-brand-logo--dark .se-brand-logo__ez {
-  color: #F28B49;
+.se-brand-logo--dark .se-brand-logo__ez,
+.is-nav-transparent .se-brand-logo__ez {
+  color: var(--nav-gold, #F1C888);
 }
 
 /* Size: Footer */
@@ -65,31 +79,35 @@
 }
 
 .se-brand-logo--footer .se-brand-logo__mascot {
+  width: 44px;
   height: 44px;
 }
 
 .se-brand-logo--footer .se-brand-logo__wordmark {
-  font-size: 1.16rem;
-  letter-spacing: 0.05em;
+  font-size: 1.18rem;
+  letter-spacing: 0.08em;
 }
 
 /* Size: Mobile drawer */
 .se-brand-logo--mobile {
-  gap: 7px;
+  gap: 8px;
 }
 
 .se-brand-logo--mobile .se-brand-logo__mascot {
-  height: 34px;
+  width: 36px;
+  height: 36px;
 }
 
 .se-brand-logo--mobile .se-brand-logo__wordmark {
-  font-size: 0.96rem;
+  font-size: 1rem;
+  letter-spacing: 0.07em;
 }
 
-/* Scroll shrink & hover synchronization (preserves existing Navbar height & animation) */
-.site-header.header-sticky .se-brand-logo,
-.dest-header.dest-header-scrolled .se-brand-logo {
-  transform: scale(0.92);
+/* Keep consistent mascot size on scroll (single fixed navbar height) */
+.site-header.header-sticky .se-brand-logo--navbar .se-brand-logo__mascot,
+.dest-header.dest-header-scrolled .se-brand-logo--navbar .se-brand-logo__mascot {
+  width: 40px;
+  height: 40px;
 }
 
 .brand-logo-container:hover .se-brand-logo,
@@ -97,38 +115,41 @@
   transform: scale(1.02);
 }
 
-.site-header.header-sticky .brand-logo-container:hover .se-brand-logo,
-.dest-header.dest-header-scrolled .dest-logo-link:hover .se-brand-logo {
-  transform: scale(0.94);
+@media (max-width: 1250px) {
+  .se-brand-logo--navbar .se-brand-logo__wordmark {
+    font-size: 1.08rem;
+  }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 680px) {
   .se-brand-logo--navbar {
-    gap: 6px;
+    gap: 7px;
   }
 
-  .se-brand-logo--navbar .se-brand-logo__mascot {
-    height: 32px;
+  .se-brand-logo--navbar .se-brand-logo__mascot,
+  .site-header.header-sticky .se-brand-logo--navbar .se-brand-logo__mascot,
+  .dest-header.dest-header-scrolled .se-brand-logo--navbar .se-brand-logo__mascot {
+    width: 34px;
+    height: 34px;
   }
 
   .se-brand-logo--navbar .se-brand-logo__wordmark {
-    font-size: 0.9rem;
+    font-size: 0.88rem;
+    letter-spacing: 0.06em;
     gap: 3px;
   }
 }
 
-@media (max-width: 400px) {
-  .se-brand-logo--navbar .se-brand-logo__mascot {
-    height: 29px;
-  }
-
+@media (max-width: 370px) {
   .se-brand-logo--navbar .se-brand-logo__wordmark {
     font-size: 0.82rem;
+    letter-spacing: 0.025em;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .se-brand-logo {
+  .se-brand-logo,
+  .se-brand-logo__mascot {
     transition: none;
   }
 }

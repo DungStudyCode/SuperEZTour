@@ -169,7 +169,7 @@ export function CustomerAccountProvider({ children, verifiedProfile, onSignOut, 
           setPanel(null);
         } else if (view === 'register') {
           const result = await post('/register',{email:input.email,password:input.password,name:input.name,locale,
-            terms:input.terms==='on',privacy:input.privacy==='on',consentVersion:config.consentVersion});
+            terms:input.consent==='on',privacy:input.consent==='on',consentVersion:config.consentVersion});
           if (result.created) {
             await refreshFor(false,true);
             setPanel(null);
@@ -191,7 +191,7 @@ export function CustomerAccountProvider({ children, verifiedProfile, onSignOut, 
       requestVerification: async address => { await post('/resend',{email:address,locale}); setEmail(address); setPanel('verify'); },
       resendVerification: email ? () => post('/resend',{email,locale}) : undefined,
       kakao: config.kakaoEnabled ? async input => {
-        const result = await post('/kakao',{locale,terms:input.terms==='on',privacy:input.privacy==='on',consentVersion:config.consentVersion});
+        const result = await post('/kakao',{locale,terms:input.consent==='on',privacy:input.consent==='on',consentVersion:config.consentVersion});
         window.location.assign(result.url);
       } : undefined,
     }),
@@ -214,11 +214,13 @@ export function useCustomerAccount() {
   return useContext(AccountContext);
 }
 
-export function CustomerAccountButton() {
+export function CustomerAccountButton({ showLabel = false } = {}) {
   const account = useCustomerAccount();
   const { isKorean } = useLanguage();
   if (!account) return null;
-  const label = copy.account[isKorean ? 0 : 1];
+  const label = account.profile
+    ? (isKorean ? '계정' : 'Tài khoản')
+    : copy.account[isKorean ? 0 : 1];
   return (
     <button
       type="button"
@@ -228,7 +230,8 @@ export function CustomerAccountButton() {
       title={label}
       onClick={(event) => account.open(event.currentTarget)}
     >
-      <UserRound size={18} aria-hidden="true" />
+      <UserRound size={18} strokeWidth={1.65} aria-hidden="true" />
+      {showLabel && <span className="customer-account-trigger__label">{label}</span>}
       {account.profile && <span className="customer-account-trigger__signed" aria-hidden="true" />}
     </button>
   );

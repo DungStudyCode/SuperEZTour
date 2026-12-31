@@ -1,4 +1,5 @@
 import {tripCenter} from './trip-center.ts';
+import { linkConsultation } from './customer-link.ts';
 import {chatStreams} from './chat-stream.ts';
 import {readCookie} from '../customer/security.ts';
 import {booking,bookings} from './bookings.ts';
@@ -31,10 +32,10 @@ type Input={action:string;owner?:string;revision?:string;version?:number;quote?:
 // Specialized intake functions may return a previous receipt. Only link a new
 // conversation inserted by this transaction, never a supplied public reference.
 export async function linkNewInquiry(db:PoolClient,ref:string,customer:string,accounts:Pool|undefined){
- const inserted=await db.query(`INSERT INTO superez_customer.consultations(lead_id,customer_id)
- SELECT l.id,$2 FROM superez_leads.leads l JOIN superez_leads.chat c ON c.lead_id=l.id
- WHERE l.public_reference=$1 AND c.xmin::text=pg_current_xact_id()::xid::text AND c.guest_hash IS NULL`,[ref,customer]);
- if(!inserted.rowCount){
+ const fresh=await db.query(`SELECT l.id FROM superez_leads.leads l JOIN superez_leads.chat c ON c.lead_id=l.id
+ WHERE l.public_reference=$1 AND c.xmin::text=pg_current_xact_id()::xid::text AND c.guest_hash IS NULL`,[ref]);
+ if(fresh.rowCount) return linkConsultation(db,fresh.rows[0].id,customer);
+ {
   // The intake role can insert links but has no permission to read account history.
   const owned=await accounts?.query(`SELECT 1 FROM superez_customer.consultations a JOIN superez_leads.leads l ON l.id=a.lead_id WHERE l.public_reference=$1 AND a.customer_id=$2`,[ref,customer]);
   if(!owned?.rowCount)throw new ApiError(409,'IDEMPOTENCY_CONFLICT');
@@ -77,7 +78,7 @@ async function conversation(db:PoolClient,id:string,status:string,b:Input,owner:
  const mine=staff?'staff':'customer',other=staff?'customer':'staff';
  const text=b.content?.trim()||'';
  if(text.includes('\0'))invalid();
- const {rows:[chat]}=await db.query('SELECT * FROM superez_leads.chat WHERE lead_id=$1 FOR UPDATE',[id]);
+ const {rows:[chat]}=await db.query('SELECT *,CASE WHEN $2 THEN superez_leads.chat_agent(lead_id) END AS agent_name FROM superez_leads.chat WHERE lead_id=$1 FOR UPDATE',[id,['sync','send','template','remove','remind'].includes(b.action)]);
  if(!chat)return denied();
  const session=recovery(owner,id);
  if(b.owner&&b.owner!==session.tag)throw new ApiError(401,'SESSION_CHANGED');
@@ -120,12 +121,11 @@ async function conversation(db:PoolClient,id:string,status:string,b:Input,owner:
   await db.query('DELETE FROM superez_leads.chat_templates WHERE staff=$1 AND label=$2',[staff,b.label]);
  }else if(b.action!=='sync')invalid();
  if((b.seen&&BigInt(b.seen)>BigInt(chat[mine+'_seen']))||b.typing||b.action==='send'){
-  await changed();
   await db.query(`UPDATE superez_leads.chat SET ${mine}_seen=greatest(${mine}_seen, (SELECT id FROM superez_leads.chat_messages WHERE lead_id=$1 AND id=$2 AND ($4 OR kind<>'contact'))),
-   ${mine}_typing=CASE WHEN $3 THEN now()+interval '3 seconds' END WHERE lead_id=$1`,[id,b.seen,b.typing===true,!!staff]);
+   ${mine}_typing=CASE WHEN $3 THEN now()+interval '3 seconds' END WHERE lead_id=$1 RETURNING pg_notify('sez_chat',lead_id::text)`,[id,b.seen,b.typing===true,!!staff]);
  }
  const messages=await db.query(`SELECT id,staff IS NOT NULL AS admin,sent,kind,content FROM superez_leads.chat_messages WHERE lead_id=$1 AND ($2 OR kind<>'contact') AND ($3::bigint IS NULL OR id<$3) ORDER BY id DESC LIMIT 40`,[id,!!staff,b.before]);
- return {...(b.action==='sync'?{recovery:session}:{}),messages:messages.rows.reverse(),status,agent:(await db.query('SELECT superez_leads.chat_agent($1) AS name',[id])).rows[0].name,
+ return {...(b.action==='sync'?{recovery:session}:{}),messages:messages.rows.reverse(),status,agent:chat.agent_name,
  typing:chat[other+'_typing']>new Date(),seen:chat[other+'_seen'],
  ...(staff?{reminder:chat.reminder,templates:(await db.query('SELECT label,content FROM superez_leads.chat_templates WHERE staff=$1 ORDER BY label',[staff])).rows}:{})};
 }

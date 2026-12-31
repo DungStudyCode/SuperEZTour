@@ -1,7 +1,7 @@
 import { bookingAvailable } from './bookingAvailability';
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
-import {ArrowLeft,FileText,Printer,Send,X,Undo2,MessageSquare,Check,Pencil} from 'lucide-react';
+import {ArrowLeft,FileText,Globe,Printer,Send,X,Undo2,MessageSquare,Check,Pencil} from 'lucide-react';
 import './Quotation.css';
 import {CustomerQuote} from './CustomerQuote';
 import {Composer} from './QuoteComposer';
@@ -138,11 +138,11 @@ export function Quotation({page,chat,request,admin,ko,seed,close,initial,host,st
 </>;
  const display={quote:snap!,vi,v,previous,number:selected||args.version,status:version?labels[expired&&['SENT','VIEWED','CHANGE_REQUESTED'].includes(version.state)?'EXPIRED':version.state]?.[vi?1:0]||version.state:t('미리보기','Xem trước')};
  const content=<>
-  <header>{page&&<button className="tc-back" onClick={page.back} aria-label={t('뒤로','Quay lại')}><ArrowLeft size={18}/></button>}<strong>{!viewing&&<FileText size={19}/>}  {booking?(admin?t('예약 관리','Đặt dịch vụ'):t('내 여행','Chuyến đi của tôi')):editing&&!preview?t('견적 작성','Soạn báo giá'):t('여행 견적서','Báo giá của bạn')}</strong>
- <button onClick={()=>language(!vi)}>{vi?'VI':'KO'} ⇄</button>
+  {!(page&&viewing&&!admin)&&<header className={page&&booking&&!admin?'tc-booking-bar':undefined}>{page&&<button className="tc-back" onClick={page.back} aria-label={t('뒤로','Quay lại')}><ArrowLeft size={16}/><span className="tc-back-label">{t('뒤로','Quay lại')}</span></button>}<strong>{!viewing&&!(page&&booking&&!admin)&&<FileText size={19}/>}<span className="tc-doc-title">{booking?(admin?t('예약 관리','Đặt dịch vụ'):t('내 여행','Chuyến đi của tôi')):editing&&!preview?t('견적 작성','Soạn báo giá'):t('여행 견적서','Báo giá của bạn')}</span></strong>
+ <button hidden={!!(page&&booking&&!admin)} className="tc-lang-btn" onClick={()=>language(!vi)} aria-label={vi?'Chuyển sang tiếng Hàn':'한국어/베트남어 전환'}><Globe size={15}/><span>{vi?'VI':'KO'}</span></button>
  <button hidden={booking} disabled={!!chosen&&(!editing||preview)} onClick={()=>currency(!v)}>{v?'VND':'KRW'} {chosen&&(!editing||preview)?'':'⇄'}</button>
  {viewing&&<button onClick={()=>window.print()} aria-label="PDF"><Printer size={18}/></button>}
- {!page&&<button disabled={busy} onClick={dismiss} aria-label={t('닫기','Đóng')}><X size={18}/></button>}</header>
+ {!page&&<button disabled={busy} onClick={dismiss} aria-label={t('닫기','Đóng')}><X size={18}/></button>}</header>}
  {page&&ledger&&!version&&<p role="alert">{t('견적서를 찾을 수 없습니다.','Không tìm thấy báo giá.')}</p>}
  {booking&&ledger?.bookingEnabled&&version?.state==='ACCEPTED'&&snap?<BookingPanel payment={page?.payment} pay={page?.pay} standalone={!!page} call={request} admin={admin} ko={!vi} quote={snap} version={version.version}
  back={()=>page?page.visit(selected,!!page.payment):book(false)} chat={close} refresh={()=>{book(false);void send('quotes')}}/>:<>
@@ -160,7 +160,7 @@ export function Quotation({page,chat,request,admin,ko,seed,close,initial,host,st
  <button disabled={busy||dirty} onClick={()=>show(true)}>{t('미리보기','Xem trước')}</button>
  <button className="qt-primary" disabled={busy||dirty||!form.lines.length||!!(form.plan?.tour&&!form.lines[0]?.productId)} onClick={()=>act('SENT')}><Send size={15}/>{t('견적 보내기','Gửi báo giá')}</button>
  </>}/>}
- {viewing&&<CustomerQuote key={display.number} {...display} history={<>{historyNav}{version?.feedback&&<p>{version.feedback}</p>}</>} actions={<>
+ {viewing&&<CustomerQuote key={display.number} {...display} history={(ledger?.versions.length??0)>1||version?.feedback?<>{(ledger?.versions.length??0)>1&&historyNav}{version?.feedback&&<p>{version.feedback}</p>}</>:null} actions={<>
  {actionable&&<button className="cq-agree" disabled={busy} onClick={()=>act('ACCEPTED')}><Check size={17}/>{t('견적 동의','Đồng ý lịch trình và giá')}</button>}
  {ledger?.bookingEnabled&&version?.state==='ACCEPTED'&&<button className="cq-agree bk-open" disabled={busy} onClick={()=>page?page.visit(selected,true):book(true)}>{admin?t('예약 관리','Quản lý đặt dịch vụ'):t('내 여행','Chuyến đi của tôi')}</button>}
  {editing&&form&&<><button disabled={busy||dirty} onClick={()=>show(false)}>{t('편집','Chỉnh sửa')}</button>

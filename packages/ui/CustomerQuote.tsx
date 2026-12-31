@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {CalendarDays,Users,Images,ChevronLeft,ChevronRight,X,CheckCircle2,Clock3} from 'lucide-react';
+import {CalendarDays,Users,Images,ChevronLeft,ChevronRight,X,Check,CheckCircle2,Clock3,Info,Minus,ShieldCheck} from 'lucide-react';
 import type {Draft,Line} from './Quotation';
 import './CustomerQuote.css';
 
@@ -37,7 +37,18 @@ export function CustomerQuote({bookingView,quote:q,previous,vi,v,status,actions,
  const price=(l:Line)=>l.billing==='included'?t('Đã bao gồm','포함'):l.billing==='free'?t('Miễn phí','무료'):money((v?l.sumV:l.sumK)!);
  const details=(l:Line)=>l[vi?'option':'optionKo'];
 
- const list=(label:string,content:string)=><div className="cq-section"><strong>{label}</strong><p>{content||t('Chưa có thông tin','안내 없음')}</p></div>;
+const parseItems=(raw:string,dedupe=false)=>{
+ const out:string[]=[],seen=new Set<string>();
+ for(const line of raw.split(/\r?\n+/)){
+  const clean=line.replace(/^\s*(?:[-•*✓✔✗✕+]|\d+[.)])\s+/,'').trim();
+  if(!clean)continue;
+  const key=clean.toLowerCase();
+  if(dedupe&&seen.has(key))continue;
+  seen.add(key);
+  out.push(clean);
+ }
+ return out;
+};
  const activities=base&&q.lines.length>1?q.lines.slice(1):q.lines;
  return <div className="cq-page">
  <div className={'cq-banner cq-n'+Math.min(images.length,3)}>
@@ -67,12 +78,45 @@ export function CustomerQuote({bookingView,quote:q,previous,vi,v,status,actions,
  {images.includes(l.image)&&<button onClick={()=>show(images.indexOf(l.image))}><img src={l.image} alt={l[lang]} onError={()=>unavailable(l.image)}/></button>}
  </div>)}</div>})}
  </div>
- <div className="cq-box">
- {list(t('Đã bao gồm','포함 사항'),p?.included?.[lang]||q.lines.filter(l=>l.billing==='included'||l.billing==='free').map(l=>l[lang]).join('\n'))}
- {list(t('Chi phí chưa bao gồm','불포함 사항'),p?.excluded?.[lang]||'')}
- {list(t('Chính sách','이용 약관'),vi?q.termsVi:q.termsKo)}
+ <div className="cq-box cq-inclusions">
+ {(()=>{
+  const included=parseItems(p?.included?.[lang]||q.lines.filter(l=>l.billing==='included'||l.billing==='free').map(l=>l[lang]).join('\n'),!p?.included?.[lang]);
+  const excluded=parseItems(p?.excluded?.[lang]||'');
+  const policies=parseItems(vi?q.termsVi:q.termsKo);
+  const emptyNote=(text:string)=><div className="cq-empty-note"><Info size={15} aria-hidden="true"/><span>{text}</span></div>;
+  return <>
+   <section className="cq-info-block cq-info-included">
+    <div className="cq-info-head">
+     <span className="cq-info-icon is-included" aria-hidden="true"><CheckCircle2 size={16}/></span>
+     <h3>{t('Đã bao gồm','포함 사항')}</h3>
+     {included.length>0&&<span className="cq-info-count is-included">{included.length} {t('hạng mục','개 항목')}</span>}
+    </div>
+    {included.length>0?<ul className="cq-check-grid">{included.map((item,i)=><li key={i}><span className="cq-mark is-included" aria-hidden="true"><Check size={12} strokeWidth={3}/></span><span>{item}</span></li>)}</ul>
+     :emptyNote(t('Chưa có thông tin — chuyên viên sẽ xác nhận rõ khi tư vấn.','세부 안내 없음 — 상담 시 담당자가 명확히 안내해 드립니다.'))}
+   </section>
+
+   <section className="cq-info-block cq-info-excluded">
+    <div className="cq-info-head">
+     <span className="cq-info-icon is-excluded" aria-hidden="true"><Minus size={16} strokeWidth={2.5}/></span>
+     <h3>{t('Chi phí chưa bao gồm','불포함 사항')}</h3>
+     {excluded.length>0&&<span className="cq-info-count is-excluded">{excluded.length} {t('hạng mục','개 항목')}</span>}
+    </div>
+    {excluded.length>0?<ul className="cq-check-grid">{excluded.map((item,i)=><li key={i}><span className="cq-mark is-excluded" aria-hidden="true"><Minus size={12} strokeWidth={3}/></span><span>{item}</span></li>)}</ul>
+     :emptyNote(t('Chưa có thông tin — mọi chi phí phát sinh sẽ được báo rõ trước khi xác nhận.','세부 안내 없음 — 추가 비용은 확정 전에 명확히 안내해 드립니다.'))}
+   </section>
+
+   <section className="cq-info-block cq-info-policy">
+    <div className="cq-info-head">
+     <span className="cq-info-icon is-policy" aria-hidden="true"><ShieldCheck size={16}/></span>
+     <h3>{t('Chính sách','이용 약관')}</h3>
+    </div>
+    {policies.length>0?<div className="cq-policy-card">{policies.map((item,i)=><p key={i}>{item}</p>)}</div>
+     :emptyNote(t('Chưa có điều khoản riêng — áp dụng chính sách tiêu chuẩn khi xác nhận dịch vụ.','별도 약관 없음 — 서비스 확정 시 기본 정책이 적용됩니다.'))}
+   </section>
+  </>;
+ })()}
  </div>
- {!printing&&<div className="cq-box cq-history">{history}
+ {!printing&&(history||previous)&&<div className="cq-box cq-history">{history}
  {previous&&<details><summary>{t('So với báo giá trước','이전 견적 비교')} {!previous.currency||previous.currency===q.currency?'· Δ '+money(total(q)-total(previous)):''}</summary>
  <strong>{previous.title} · {previous.currency&&previous.currency!==q.currency?((previous.currency==="VND"?previous.totalV:previous.totalK)?.toLocaleString()+" "+previous.currency):money(total(previous))}</strong>
  {previous.lines.map((l,i)=><p key={i}>{l[lang]} · {details(l)} {formatDate(l.date)} {l.from} {l.to} × {l.qty} {!previous.plan?.bundle&&(!previous.currency||previous.currency===q.currency)&&price(l)}</p>)}

@@ -24,6 +24,9 @@
             "emailVerified"
           ],
           "properties": {
+            "locale": {"enum":["vi","ko"]},
+            "inquiries": {"type":"integer","minimum":0},
+            "tripCount": {"type":"integer","minimum":0},
             "id": {
               "type": "string"
             },

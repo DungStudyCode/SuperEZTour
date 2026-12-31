@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { transaction } from '../../database/pool.ts';
 import { ApiError } from '../../shared/errors.ts';
 import { readDisplay } from '../catalog/media-storage.ts';
-import { activity, bodyOf } from './routes.ts';
+import { activity, bodyOf, eraseAccount } from './routes.ts';
 import { isId } from './security.ts';
 import type { AccountRow } from './security.ts';
 
@@ -28,14 +28,16 @@ export function registerCustomerAdmin(route:Register,pool:Pool) {
     if(typeof search!=='string'||search.length>120||!Number.isInteger(page)||page<1||page>400||
       !['','active','locked'].includes(String(status))||!['','EMAIL','KAKAO'].includes(String(method))||
       !['','verified','unverified'].includes(String(verification)))throw new ApiError(422,'VALIDATION_FAILED');
-    const {rows}=await pool.query<AccountRow>(`SELECT id,name,email,phone,registered_method,created_at,last_login_at,status,verified_at,avatar_key
-      FROM superez_customer.accounts WHERE status<>'deleted'
-      AND ($1='' OR strpos(lower(concat_ws(' ',name,email,phone)),lower($1))>0)
+    const {rows}=await pool.query<AccountRow & {inquiries:number;trips:number}>(`SELECT id,name,email,phone,locale,registered_method,created_at,last_login_at,status,verified_at,avatar_key,
+      (SELECT count(*)::int FROM superez_customer.consultations WHERE customer_id=a.id) AS inquiries,
+      (SELECT count(*)::int FROM superez_customer.trips WHERE customer_id=a.id) AS trips
+      FROM superez_customer.accounts a WHERE status<>'deleted'
+      AND ($1='' OR strpos(lower(concat_ws(' ',name,email,phone,id)),lower($1))>0)
       AND ($2='' OR status=$2) AND ($3='' OR registered_method=$3)
       AND ($4='' OR (verified_at IS NOT NULL)=($4='verified'))
       ORDER BY created_at DESC,id DESC LIMIT 26 OFFSET $5`,[search,status,method,verification,(page-1)*25]);
     request.log.info({actor,requestId:request.id,event:'customer_list',page},'Admin customer access');
-    return {items:rows.slice(0,25).map(dto),hasNext:rows.length>25};
+    return {items:rows.slice(0,25).map(row=>({...dto(row),locale:row.locale,inquiries:row.inquiries,tripCount:row.trips})),hasNext:rows.length>25};
   });
   route('GET','/customers/:customerId/avatar',async(request,reply,actor)=>{
     const {rows:[row]}=await pool.query<Pick<AccountRow,'avatar_key'|'avatar_mime'>>(
@@ -71,12 +73,18 @@ export function registerCustomerAdmin(route:Register,pool:Pool) {
   route('POST','/customers/:customerId/action',async(request,_reply,actor)=>{
     const id=idOf(request), input=bodyOf(request), action=input.kind;
     const reason=typeof input.reason==='string'?input.reason.trim():'';
-    if(!['lock','unlock','revoke'].includes(String(action))||
+    if(typeof action!=='string'||!['lock','unlock','revoke','delete'].includes(action)||
+      (action==='delete'&&(!reason||input.confirmation!==id.slice(-6)))||
       (action==='lock'&&!reason)||reason.length>500||/[\u0000-\u001f\u007f]/.test(reason))throw new ApiError(422,'VALIDATION_FAILED');
     await transaction(pool,async db=>{
       const {rows:[row]}=await db.query<{status:string}>(`SELECT status FROM superez_customer.accounts
         WHERE id=$1 AND status<>'deleted' FOR UPDATE`,[id]);
       if(!row)throw new ApiError(404,'CUSTOMER_NOT_FOUND');
+      if(action==='delete') {
+        await eraseAccount(db,id);
+        await activity(db,id,'admin_deleted',actor,reason);
+        return;
+      }
       if(action==='lock'||action==='unlock') {
         if(row.status===(action==='lock'?'locked':'active'))throw new ApiError(409,'INVALID_ACCOUNT_TRANSITION');
         await db.query('UPDATE superez_customer.accounts SET status=$2,updated_at=clock_timestamp() WHERE id=$1',[id,action==='lock'?'locked':'active']);

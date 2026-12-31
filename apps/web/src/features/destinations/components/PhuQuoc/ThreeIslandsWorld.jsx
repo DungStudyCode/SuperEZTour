@@ -286,44 +286,44 @@ const ThreeIslandsWorld = ({
         setShowIntro((prev) => (prev === (p < 0.16) ? prev : p < 0.16));
       });
 
-      // CH03 — Hòn Móng Tay: Camera from Sea to Shore (hold final p=0.84..1.00)
+      // CH03 — Hòn Móng Tay: 5-Screen Cinematic Story Sequence (4 full-bleed photos + 1 Pearl Sand guide)
       bind('mong-tay', (p, el) => {
-        const ap = clamp01(p / 0.84);
-        ch03PRef.current = ap;
-        el.style.setProperty('--ti-c3-s', (1.14 - ap * 0.12).toFixed(3));
-        el.style.setProperty('--ti-c3-y', `${(-3 + ap * 3).toFixed(2)}%`);
-        const idx = Math.min(MONG_TAY_SPOTS.length - 1, Math.floor(ap * MONG_TAY_SPOTS.length));
+        const beatTotal = MONG_TAY_SPOTS.length + 1;
+        const idx = Math.min(beatTotal - 1, Math.floor(clamp01(p / 0.96) * beatTotal));
+        const localP = clamp01(p * beatTotal - Math.min(MONG_TAY_SPOTS.length - 1, idx));
+        ch03PRef.current = clamp01(p / 0.80);
+        el.style.setProperty('--ti-c3-s', (1.08 - localP * 0.06).toFixed(3));
+        el.style.setProperty('--ti-c3-y', `${(-1.5 + localP * 1.5).toFixed(2)}%`);
         setMongTayIdx((prev) => (prev === idx ? prev : idx));
       });
 
-      // CH04 — Hòn Gầm Ghì: Above & Below Split Waterline (hold p=0.84..1.00)
+      // CH04 — Hòn Gầm Ghì: 6-Screen Underwater Story (Screen 4.1 interactive waterline + 4 full-bleed coral stories + 1 Pearl Sand guide)
       bind('gam-ghi', (p, el) => {
-        const ap = clamp01(p / 0.84);
-        ch04PRef.current = ap;
-        if (!waterDragRef.current) {
+        const beatTotal = GAM_GHI_DISCOVERY.length + 1; // 0..4 photos (0 = interactive waterline), 5 = guide
+        const idx = Math.min(beatTotal - 1, Math.floor(clamp01(p / 0.96) * beatTotal));
+        ch04PRef.current = clamp01(p / 0.84);
+        if (!waterDragRef.current && idx === 0) {
+          const sp = clamp01(p * beatTotal);
           const isMob = typeof window !== 'undefined' && window.innerWidth <= 767;
-          const minY = isMob ? 30 : 14;
-          const maxY = isMob ? 72 : 78;
-          let wy = maxY;
-          if (ap < 0.25) wy = maxY - (ap / 0.25) * (maxY - (maxY - (maxY - minY) * 0.16));
-          else if (ap < 0.45) wy = (maxY - (maxY - minY) * 0.16) - ((ap - 0.25) / 0.20) * ((maxY - minY) * 0.37);
-          else if (ap < 0.75) wy = (maxY - (maxY - minY) * 0.53) - ((ap - 0.45) / 0.30) * ((maxY - minY) * 0.47);
-          else wy = minY;
+          const minY = isMob ? 30 : 20;
+          const maxY = isMob ? 72 : 76;
+          const wy = maxY - sp * (maxY - minY);
           el.style.setProperty('--ti-water-y', `${wy.toFixed(1)}%`);
           setWaterPct(Math.round(wy));
         }
-        el.style.setProperty('--ti-c4-s', (1.04 + ap * 0.06).toFixed(3));
-        el.style.setProperty('--ti-c4-x', `${(-ap * 3.2).toFixed(2)}%`);
-        const idx = Math.min(GAM_GHI_DISCOVERY.length - 1, Math.floor(ap * GAM_GHI_DISCOVERY.length));
+        const localP = clamp01(p * beatTotal - Math.min(GAM_GHI_DISCOVERY.length - 1, idx));
+        el.style.setProperty('--ti-c4-s', (1.06 + localP * 0.04).toFixed(3));
+        el.style.setProperty('--ti-c4-x', `${(-localP * 2.2).toFixed(2)}%`);
         setGamGhiIdx((prev) => (prev === idx ? prev : idx));
       });
 
-      // CH05 — Hòn Mây Rút: Aerial Island Exploration (hold p=0.84..1.00)
+      // CH05 — Hòn Mây Rút: 5-Screen Cinematic Story Sequence (4 full-bleed photos + 1 Pearl Sand guide)
       bind('may-rut', (p, el) => {
-        const ap = clamp01(p / 0.84);
-        el.style.setProperty('--ti-c5-s', (1.14 - ap * 0.12).toFixed(3));
-        el.style.setProperty('--ti-c5-x', `${(2.5 - ap * 5).toFixed(2)}%`);
-        const idx = Math.min(MAY_RUT_SPOTS.length - 1, Math.floor(ap * MAY_RUT_SPOTS.length));
+        const beatTotal = MAY_RUT_SPOTS.length + 1; // 4 photo screens + 1 guide screen
+        const idx = Math.min(beatTotal - 1, Math.floor(clamp01(p / 0.96) * beatTotal));
+        const localP = clamp01(p * beatTotal - Math.min(MAY_RUT_SPOTS.length - 1, idx));
+        el.style.setProperty('--ti-c5-s', (1.08 - localP * 0.06).toFixed(3));
+        el.style.setProperty('--ti-c5-x', `${(1.2 - localP * 2.4).toFixed(2)}%`);
         setMayRutIdx((prev) => (prev === idx ? prev : idx));
       });
 
@@ -415,9 +415,6 @@ const ThreeIslandsWorld = ({
     manualHoverRef.current = null;
   };
 
-  const activeMongTay = MONG_TAY_SPOTS[mongTayIdx] || MONG_TAY_SPOTS[0];
-  const activeGamGhi = GAM_GHI_DISCOVERY[gamGhiIdx] || GAM_GHI_DISCOVERY[0];
-  const activeMayRut = MAY_RUT_SPOTS[mayRutIdx] || MAY_RUT_SPOTS[0];
   const activeActivity = OCEAN_ACTIVITIES[activityIdx] || OCEAN_ACTIVITIES[0];
   const activeDish = SEA_DISHES[dishIdx] || SEA_DISHES[0];
 
@@ -603,206 +600,326 @@ const ThreeIslandsWorld = ({
             </section>
           </div>
 
-          {/* ═══ CH03 — HÒN MÓNG TAY · EXPERIENCE A: THE TROPICAL ESCAPE ═══ */}
+          {/* ═══ CH03 — HÒN MÓNG TAY: 5 FULL-BLEED CINEMATIC SCREENS (4 photo stories + 1 Pearl Sand guide) ═══ */}
           <div ref={registerTrack('mong-tay')} className="ti-track ti-track-ch03" data-ti-chapter="mong-tay">
-            <section className="ti-sticky ti-ch03">
-              <div className="ti-ch03-bg">
+            <section className={`ti-sticky ti-ch05 ti-ch03${mongTayIdx === MONG_TAY_SPOTS.length ? ' is-guide' : ''}`}>
+              <div className="ti-ch03-bg" aria-hidden="true">
                 {MONG_TAY_SPOTS.map((s, idx) => (
-                  <img key={s.id} src={getPhuQuocMediaSrc(s.mediaKey)} alt={s[locale].title} className={mongTayIdx === idx ? 'is-active' : ''} />
-                ))}
-              </div>
-              <OceanCanvas drawFn={drawShoreFoamRipples} progressRef={ch03PRef} active={activeChapter === 'mong-tay' && !reducedMotion} maxDpr={maxDpr} density={particleDensity} />
-              <div className="ti-ch03-scrim" aria-hidden="true" />
-              <div className="ti-spot-layer">
-                {MONG_TAY_SPOTS.map((s, idx) => (
-                  <button
+                  <img
                     key={s.id}
-                    type="button"
-                    className={`ti-spot-pin${mongTayIdx === idx ? ' is-active' : ''}`}
-                    style={{ left: `${s.x}%`, top: `${s.y}%` }}
-                    onClick={() => setMongTayIdx(idx)}
-                  >
-                    <b>{idx + 1}</b>
-                    <span>{s[locale].label}</span>
-                  </button>
+                    src={getPhuQuocMediaSrc(s.mediaKey)}
+                    alt=""
+                    className={mongTayIdx === idx ? 'is-active' : ''}
+                  />
                 ))}
               </div>
-              <div className="ti-ch03-overlay">
-                <div className="ti-ch03-head">
-                  <span className="ti-eyebrow">{copy.ch03.eyebrow}</span>
+              <OceanCanvas drawFn={drawShoreFoamRipples} progressRef={ch03PRef} active={activeChapter === 'mong-tay' && mongTayIdx < MONG_TAY_SPOTS.length && !reducedMotion} maxDpr={maxDpr} density={particleDensity} />
+              <div className="ti-ch05-scrim" aria-hidden="true" />
+
+              <div className={`ti-ch05-story${mongTayIdx < MONG_TAY_SPOTS.length ? ' is-active' : ''}`}>
+                <div className="ti-ch05-story-head">
+                  <span className="ti-eyebrow is-warm">{copy.ch03.eyebrow}</span>
                   <h2>{copy.ch03.name}</h2>
-                  <p>{copy.ch03.tagline}</p>
                 </div>
-                <div className="ti-ch03-bottom">
-                  <article className="ti-spot-card" aria-live="polite">
-                    <span className="ti-eyebrow is-warm">0{mongTayIdx + 1} · {activeMongTay[locale].label}</span>
-                    <h3>{activeMongTay[locale].title}</h3>
-                    <p>{activeMongTay[locale].desc}</p>
-                  </article>
-                  <div className="ti-meta-row">
-                    {copy.ch03.meta.map((m) => (
-                      <div key={m.k} className="ti-meta-cell"><small>{m.k}</small><span>{m.v}</span></div>
+                {(() => {
+                  const spot = MONG_TAY_SPOTS[Math.min(mongTayIdx, MONG_TAY_SPOTS.length - 1)];
+                  const stepLabel = String(Math.min(mongTayIdx, MONG_TAY_SPOTS.length - 1) + 1).padStart(2, '0');
+                  return (
+                    <div key={spot.id} className="ti-ch05-caption">
+                      <span className="ti-ch05-step-tag">
+                        {stepLabel} / 0{MONG_TAY_SPOTS.length + 1} · {spot[locale].label}
+                      </span>
+                      <h3>{spot[locale].title}</h3>
+                      <p>{spot[locale].desc}</p>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              <div
+                className={`ti-ch05-guide${mongTayIdx === MONG_TAY_SPOTS.length ? ' is-active' : ''}`}
+                aria-hidden={mongTayIdx !== MONG_TAY_SPOTS.length}
+              >
+                <div className="ti-ch05-guide-inner">
+                  <div className="ti-ch05-guide-head">
+                    <span className="ti-eyebrow is-dark">
+                      0{MONG_TAY_SPOTS.length + 1} / 0{MONG_TAY_SPOTS.length + 1} · {locale === 'ko' ? '여행 가이드' : 'CẨM NANG NHANH'}
+                    </span>
+                    <h2>{copy.ch03.name}</h2>
+                    <p>{copy.ch03.intro}</p>
+                  </div>
+                  <dl className="ti-ch05-guide-grid">
+                    {copy.ch03.meta.map((m, i) => (
+                      <div key={m.k} className="ti-ch05-guide-item">
+                        <span className="ti-ch05-guide-num">0{i + 1}</span>
+                        <dt>{m.k}</dt>
+                        <dd>{m.v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div className="ti-ch05-filmstrip" aria-label={locale === 'ko' ? '장면 다시 보기' : 'Xem lại từng góc nhìn'}>
+                    {MONG_TAY_SPOTS.map((s, idx) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className="ti-ch05-thumb"
+                        onClick={() => scrollToChapter('mong-tay', (idx + 0.35) / (MONG_TAY_SPOTS.length + 1))}
+                      >
+                        <img src={getPhuQuocMediaSrc(s.mediaKey)} alt={s[locale].label} />
+                        <span>0{idx + 1} · {s[locale].label}</span>
+                      </button>
                     ))}
                   </div>
                 </div>
               </div>
+
+              <nav className="ti-ch05-dots" aria-label={locale === 'ko' ? '혼몽따이 장면 이동' : 'Chọn phân cảnh Hòn Móng Tay'}>
+                {[...MONG_TAY_SPOTS.map((s) => s[locale].label), locale === 'ko' ? '가이드' : 'Cẩm nang'].map((label, idx) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className={`ti-ch05-dot${mongTayIdx === idx ? ' is-active' : ''}`}
+                    aria-label={`0${idx + 1} · ${label}`}
+                    aria-current={mongTayIdx === idx ? 'true' : undefined}
+                    onClick={() => scrollToChapter('mong-tay', (idx + 0.35) / (MONG_TAY_SPOTS.length + 1))}
+                  >
+                    <span className="ti-ch05-dot-mark" aria-hidden="true" />
+                    <span className="ti-ch05-dot-label">0{idx + 1} {label}</span>
+                  </button>
+                ))}
+              </nav>
             </section>
           </div>
 
-          {/* ═══ CH04 — HÒN GẦM GHÌ · EXPERIENCE B: ABOVE & BELOW THE WATER ═══ */}
+          {/* ═══ CH04 — HÒN GẦM GHÌ: 6 FULL-BLEED SCREENS (4.1 interactive waterline + 4.2–4.5 coral stories + 4.6 Pearl Sand guide) ═══ */}
           <div ref={registerTrack('gam-ghi')} className="ti-track ti-track-ch04" data-ti-chapter="gam-ghi">
-            <section
-              className="ti-sticky ti-ch04"
-              onClick={gamGhiSheetOpen ? () => setGamGhiSheetOpen(false) : undefined}
-            >
-              <div className="ti-split-above">
+            <section className={`ti-sticky ti-ch05 ti-ch04${gamGhiIdx === GAM_GHI_DISCOVERY.length ? ' is-guide' : ''}`}>
+              <div className={`ti-split-above${gamGhiIdx > 0 ? ' is-faded' : ''}`} aria-hidden={gamGhiIdx > 0}>
                 <img src={getPhuQuocMediaSrc('ti-gamghi-above')} alt={copy.ch04.aboveLabel} />
               </div>
-              <div className="ti-split-below">
+              <div className={`ti-split-below${gamGhiIdx > 0 ? ' is-full' : ''}`} aria-hidden="true">
                 {GAM_GHI_DISCOVERY.map((item, idx) => (
-                  <img key={item.id} src={getPhuQuocMediaSrc(item.mediaKey)} alt={item[locale].title} className={gamGhiIdx === idx ? 'is-active' : ''} />
+                  <img
+                    key={item.id}
+                    src={getPhuQuocMediaSrc(item.mediaKey)}
+                    alt=""
+                    className={gamGhiIdx === idx || (gamGhiIdx === GAM_GHI_DISCOVERY.length && idx === 0) ? 'is-active' : ''}
+                  />
                 ))}
-                <OceanCanvas drawFn={drawCoralLightRays} progressRef={ch04PRef} active={activeChapter === 'gam-ghi' && !reducedMotion} maxDpr={maxDpr} density={particleDensity} />
+                <OceanCanvas drawFn={drawCoralLightRays} progressRef={ch04PRef} active={activeChapter === 'gam-ghi' && gamGhiIdx < GAM_GHI_DISCOVERY.length && !reducedMotion} maxDpr={maxDpr} density={particleDensity} />
               </div>
 
-              <span className="ti-ch04-tag is-above">{copy.ch04.aboveLabel}</span>
-              <span className="ti-ch04-tag is-below">{copy.ch04.belowLabel}</span>
-
-              <div
-                className="ti-waterline"
-                role="slider"
-                tabIndex={0}
-                aria-label={copy.ch04.dragHint}
-                aria-valuemin={8}
-                aria-valuemax={84}
-                aria-valuenow={waterPct}
-                onPointerDown={(e) => {
-                  waterDragRef.current = true;
-                  e.currentTarget.setPointerCapture?.(e.pointerId);
-                  updateWaterDivider(e.clientY, e.currentTarget.parentElement.getBoundingClientRect());
-                }}
-                onPointerMove={(e) => {
-                  if (!waterDragRef.current) return;
-                  updateWaterDivider(e.clientY, e.currentTarget.parentElement.getBoundingClientRect());
-                }}
-                onPointerUp={() => { waterDragRef.current = false; }}
-                onPointerCancel={() => { waterDragRef.current = false; }}
-                onKeyDown={(e) => {
-                  if (e.key === 'ArrowUp') {
-                    const next = Math.max(8, waterPct - 8);
-                    setWaterPct(next);
-                    trackRefs.current['gam-ghi']?.style.setProperty('--ti-water-y', `${next}%`);
-                  } else if (e.key === 'ArrowDown') {
-                    const next = Math.min(84, waterPct + 8);
-                    setWaterPct(next);
-                    trackRefs.current['gam-ghi']?.style.setProperty('--ti-water-y', `${next}%`);
-                  }
-                }}
-              >
-                <span className="ti-waterline-handle">
-                  <MoveVertical size={13} />
-                  <span>{copy.ch04.dragHint}</span>
-                </span>
-              </div>
-
-              <div className="ti-ch04-head">
-                <span className="ti-eyebrow">{copy.ch04.eyebrow}</span>
-                <h2>{copy.ch04.name}</h2>
-                <p>{copy.ch04.tagline}</p>
-              </div>
-
-              <div
-                className={`ti-ch04-dock${gamGhiSheetOpen ? ' is-sheet-open' : ''}`}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div ref={gamGhiTabsRef} className="ti-ch04-tabs" role="tablist">
-                  {GAM_GHI_DISCOVERY.map((item, idx) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={gamGhiIdx === idx}
-                      className={`ti-pill${gamGhiIdx === idx ? ' is-active' : ''}`}
-                      onClick={() => setGamGhiIdx(idx)}
-                    >
-                      {item[locale].label}
-                    </button>
-                  ))}
-                </div>
-                <div className="ti-ch04-sheet-bar">
-                  <h3 className="ti-ch04-sheet-title">{activeGamGhi[locale].title}</h3>
-                  <button
-                    type="button"
-                    className="ti-ch04-sheet-toggle"
-                    aria-expanded={gamGhiSheetOpen}
-                    onClick={() => setGamGhiSheetOpen((v) => !v)}
+              {gamGhiIdx === 0 && (
+                <>
+                  <span className="ti-ch04-tag is-above">{copy.ch04.aboveLabel}</span>
+                  <span className="ti-ch04-tag is-below">{copy.ch04.belowLabel}</span>
+                  <div
+                    className="ti-waterline"
+                    role="slider"
+                    tabIndex={0}
+                    aria-label={copy.ch04.dragHint}
+                    aria-valuemin={8}
+                    aria-valuemax={84}
+                    aria-valuenow={waterPct}
+                    onPointerDown={(e) => {
+                      waterDragRef.current = true;
+                      e.currentTarget.setPointerCapture?.(e.pointerId);
+                      updateWaterDivider(e.clientY, e.currentTarget.parentElement.getBoundingClientRect());
+                    }}
+                    onPointerMove={(e) => {
+                      if (!waterDragRef.current) return;
+                      updateWaterDivider(e.clientY, e.currentTarget.parentElement.getBoundingClientRect());
+                    }}
+                    onPointerUp={() => { waterDragRef.current = false; }}
+                    onPointerCancel={() => { waterDragRef.current = false; }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowUp') {
+                        const next = Math.max(8, waterPct - 8);
+                        setWaterPct(next);
+                        trackRefs.current['gam-ghi']?.style.setProperty('--ti-water-y', `${next}%`);
+                      } else if (e.key === 'ArrowDown') {
+                        const next = Math.min(84, waterPct + 8);
+                        setWaterPct(next);
+                        trackRefs.current['gam-ghi']?.style.setProperty('--ti-water-y', `${next}%`);
+                      }
+                    }}
                   >
-                    <span>
-                      {gamGhiSheetOpen
-                        ? locale === 'ko' ? '접기' : 'Thu gọn'
-                        : locale === 'ko' ? '상세 안내' : 'Xem lưu ý'}
+                    <span className="ti-waterline-handle">
+                      <MoveVertical size={13} />
+                      <span>{copy.ch04.dragHint}</span>
                     </span>
-                    {gamGhiSheetOpen ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
-                  </button>
-                </div>
-                <div className="ti-ch04-topic-row">
-                  <div>
-                    <h3 className="ti-ch04-desktop-title">{activeGamGhi[locale].title}</h3>
-                    <p>{activeGamGhi[locale].desc}</p>
                   </div>
-                  <div className="ti-meta-row" style={{ marginTop: 0 }}>
-                    {copy.ch04.meta.map((m) => (
-                      <div key={m.k} className="ti-meta-cell"><small>{m.k}</small><span>{m.v}</span></div>
+                </>
+              )}
+
+              <div className="ti-ch05-scrim" aria-hidden="true" />
+
+              <div className={`ti-ch05-story${gamGhiIdx < GAM_GHI_DISCOVERY.length ? ' is-active' : ''}`}>
+                <div className="ti-ch05-story-head">
+                  <span className="ti-eyebrow is-warm">{copy.ch04.eyebrow}</span>
+                  <h2>{copy.ch04.name}</h2>
+                </div>
+                {(() => {
+                  const item = GAM_GHI_DISCOVERY[Math.min(gamGhiIdx, GAM_GHI_DISCOVERY.length - 1)];
+                  const stepLabel = String(Math.min(gamGhiIdx, GAM_GHI_DISCOVERY.length - 1) + 1).padStart(2, '0');
+                  return (
+                    <div key={item.id} className="ti-ch05-caption">
+                      <span className="ti-ch05-step-tag">
+                        {stepLabel} / 0{GAM_GHI_DISCOVERY.length + 1} · {item[locale].label}
+                      </span>
+                      <h3>{item[locale].title}</h3>
+                      <p>{item[locale].desc}</p>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              <div
+                className={`ti-ch05-guide${gamGhiIdx === GAM_GHI_DISCOVERY.length ? ' is-active' : ''}`}
+                aria-hidden={gamGhiIdx !== GAM_GHI_DISCOVERY.length}
+              >
+                <div className="ti-ch05-guide-inner">
+                  <div className="ti-ch05-guide-head">
+                    <span className="ti-eyebrow is-dark">
+                      0{GAM_GHI_DISCOVERY.length + 1} / 0{GAM_GHI_DISCOVERY.length + 1} · {locale === 'ko' ? '안전 및 여행 가이드' : 'CẨM NANG & AN TOÀN'}
+                    </span>
+                    <h2>{copy.ch04.name}</h2>
+                    <p>{copy.ch04.intro}</p>
+                  </div>
+                  <dl className="ti-ch05-guide-grid">
+                    {copy.ch04.meta.map((m, i) => (
+                      <div key={m.k} className="ti-ch05-guide-item">
+                        <span className="ti-ch05-guide-num">0{i + 1}</span>
+                        <dt>{m.k}</dt>
+                        <dd>{m.v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div className="ti-ch05-filmstrip is-5" aria-label={locale === 'ko' ? '장면 다시 보기' : 'Xem lại từng góc nhìn'}>
+                    {GAM_GHI_DISCOVERY.map((item, idx) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="ti-ch05-thumb"
+                        onClick={() => scrollToChapter('gam-ghi', (idx + 0.35) / (GAM_GHI_DISCOVERY.length + 1))}
+                      >
+                        <img src={getPhuQuocMediaSrc(item.mediaKey)} alt={item[locale].label} />
+                        <span>0{idx + 1} · {item[locale].label}</span>
+                      </button>
                     ))}
                   </div>
                 </div>
               </div>
+
+              <nav className="ti-ch05-dots" aria-label={locale === 'ko' ? '혼감기 장면 이동' : 'Chọn phân cảnh Hòn Gầm Ghì'}>
+                {[...GAM_GHI_DISCOVERY.map((item) => item[locale].label), locale === 'ko' ? '가이드' : 'Cẩm nang'].map((label, idx) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className={`ti-ch05-dot${gamGhiIdx === idx ? ' is-active' : ''}`}
+                    aria-label={`0${idx + 1} · ${label}`}
+                    aria-current={gamGhiIdx === idx ? 'true' : undefined}
+                    onClick={() => scrollToChapter('gam-ghi', (idx + 0.35) / (GAM_GHI_DISCOVERY.length + 1))}
+                  >
+                    <span className="ti-ch05-dot-mark" aria-hidden="true" />
+                    <span className="ti-ch05-dot-label">0{idx + 1} {label}</span>
+                  </button>
+                ))}
+              </nav>
             </section>
           </div>
 
-          {/* ═══ CH05 — HÒN MÂY RÚT · EXPERIENCE C: AERIAL ISLAND EXPLORATION ═══ */}
+          {/* ═══ CH05 — HÒN MÂY RÚT: 5 FULL-BLEED CINEMATIC SCREENS (4 photo stories + 1 Pearl Sand guide) ═══ */}
           <div ref={registerTrack('may-rut')} className="ti-track ti-track-ch05" data-ti-chapter="may-rut">
-            <section className="ti-sticky ti-ch05">
-              <div className="ti-ch05-bg">
+            <section className={`ti-sticky ti-ch05${mayRutIdx === MAY_RUT_SPOTS.length ? ' is-guide' : ''}`}>
+              {/* Full-bleed background photos (100% unobstructed on Screens 5.1–5.4) */}
+              <div className="ti-ch05-bg" aria-hidden="true">
                 {MAY_RUT_SPOTS.map((s, idx) => (
-                  <img key={s.id} src={getPhuQuocMediaSrc(s.mediaKey)} alt={s[locale].title} className={mayRutIdx === idx ? 'is-active' : ''} />
+                  <img
+                    key={s.id}
+                    src={getPhuQuocMediaSrc(s.mediaKey)}
+                    alt=""
+                    className={mayRutIdx === idx ? 'is-active' : ''}
+                  />
                 ))}
               </div>
               <div className="ti-ch05-scrim" aria-hidden="true" />
-              <div className="ti-ch05-inner">
-                <div className="ti-ch05-head">
+
+              {/* Screens 5.1–5.4: One full-bleed image + one crisp editorial story at bottom-left */}
+              <div className={`ti-ch05-story${mayRutIdx < MAY_RUT_SPOTS.length ? ' is-active' : ''}`}>
+                <div className="ti-ch05-story-head">
                   <span className="ti-eyebrow is-warm">{copy.ch05.eyebrow}</span>
                   <h2>{copy.ch05.name}</h2>
-                  <p>{copy.ch05.intro}</p>
                 </div>
-                <div>
-                  <div className="ti-ch05-spots">
+                {(() => {
+                  const spot = MAY_RUT_SPOTS[Math.min(mayRutIdx, MAY_RUT_SPOTS.length - 1)];
+                  const stepLabel = String(Math.min(mayRutIdx, MAY_RUT_SPOTS.length - 1) + 1).padStart(2, '0');
+                  return (
+                    <div key={spot.id} className="ti-ch05-caption">
+                      <span className="ti-ch05-step-tag">
+                        {stepLabel} / 0{MAY_RUT_SPOTS.length + 1} · {spot[locale].label}
+                      </span>
+                      <h3>{spot[locale].title}</h3>
+                      <p>{spot[locale].desc}</p>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* Screen 5.5: Clean Pearl Sand editorial guide (zero text over photos!) */}
+              <div
+                className={`ti-ch05-guide${mayRutIdx === MAY_RUT_SPOTS.length ? ' is-active' : ''}`}
+                aria-hidden={mayRutIdx !== MAY_RUT_SPOTS.length}
+              >
+                <div className="ti-ch05-guide-inner">
+                  <div className="ti-ch05-guide-head">
+                    <span className="ti-eyebrow is-dark">
+                      0{MAY_RUT_SPOTS.length + 1} / 0{MAY_RUT_SPOTS.length + 1} · {locale === 'ko' ? '여행 가이드' : 'CẨM NANG NHANH'}
+                    </span>
+                    <h2>{copy.ch05.name}</h2>
+                    <p>{copy.ch05.intro}</p>
+                  </div>
+                  <dl className="ti-ch05-guide-grid">
+                    {copy.ch05.meta.map((m, i) => (
+                      <div key={m.k} className="ti-ch05-guide-item">
+                        <span className="ti-ch05-guide-num">0{i + 1}</span>
+                        <dt>{m.k}</dt>
+                        <dd>{m.v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div className="ti-ch05-filmstrip" aria-label={locale === 'ko' ? '장면 다시 보기' : 'Xem lại từng góc nhìn'}>
                     {MAY_RUT_SPOTS.map((s, idx) => (
                       <button
                         key={s.id}
                         type="button"
-                        className={`ti-ch05-spot${mayRutIdx === idx ? ' is-active' : ''}`}
-                        onClick={() => setMayRutIdx(idx)}
+                        className="ti-ch05-thumb"
+                        onClick={() => scrollToChapter('may-rut', (idx + 0.35) / (MAY_RUT_SPOTS.length + 1))}
                       >
                         <img src={getPhuQuocMediaSrc(s.mediaKey)} alt={s[locale].label} />
-                        <div>
-                          <strong>{s[locale].label}</strong>
-                          <small>{s[locale].title}</small>
-                        </div>
+                        <span>0{idx + 1} · {s[locale].label}</span>
                       </button>
-                    ))}
-                  </div>
-                  <article className="ti-spot-card" style={{ maxWidth: 620, marginBottom: 8 }}>
-                    <h3>{activeMayRut[locale].title}</h3>
-                    <p>{activeMayRut[locale].desc}</p>
-                  </article>
-                  <div className="ti-meta-row" style={{ marginTop: 0 }}>
-                    {copy.ch05.meta.map((m) => (
-                      <div key={m.k} className="ti-meta-cell"><small>{m.k}</small><span>{m.v}</span></div>
                     ))}
                   </div>
                 </div>
               </div>
+
+              {/* Minimal 5-screen dot indicator (scroll or click to jump directly!) */}
+              <nav className="ti-ch05-dots" aria-label={locale === 'ko' ? '혼메이룻 장면 이동' : 'Chọn phân cảnh Hòn Mây Rút'}>
+                {[...MAY_RUT_SPOTS.map((s) => s[locale].label), locale === 'ko' ? '가이드' : 'Cẩm nang'].map((label, idx) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className={`ti-ch05-dot${mayRutIdx === idx ? ' is-active' : ''}`}
+                    aria-label={`0${idx + 1} · ${label}`}
+                    aria-current={mayRutIdx === idx ? 'true' : undefined}
+                    onClick={() => scrollToChapter('may-rut', (idx + 0.35) / (MAY_RUT_SPOTS.length + 1))}
+                  >
+                    <span className="ti-ch05-dot-mark" aria-hidden="true" />
+                    <span className="ti-ch05-dot-label">0{idx + 1} {label}</span>
+                  </button>
+                ))}
+              </nav>
             </section>
           </div>
 

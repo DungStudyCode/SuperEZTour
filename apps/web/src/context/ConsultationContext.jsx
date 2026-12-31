@@ -180,21 +180,9 @@ export const ConsultationProvider = ({ children }) => {
     setModalOpen(false);
   }, [quickId, attempts]);
 
-  const newQuickInquiry = useCallback(() => {
-    if (!quickEntry || quickEntry.route !== window.location.pathname || !attempts.reset(quickId)) return;
-    const { tourOptions, ...entry } = quickEntry;
-    const seed = quickSeed({ ...draft, ...entry, specialRequests: '', sessionId: crypto.randomUUID() }, tourOptions);
-    if(seed.quoteChannel)seed.method='email';
-    setQuickDrafts((previous) => ({ ...previous, [quickId]: seed }));
-  }, [quickId, quickEntry, draft, attempts]);
-
   const quickDraft = quickDrafts[quickId];
   const submission = submissions[quickId];
   const quickPolicy = syntheticPolicy(quickDraft, quickEntry);
-  const showQuickReceipt = submission?.state === 'success' && quickEntry?.route === window.location.pathname && !!syntheticPolicy({
-    catalogSnapshot:quickEntry.tourOptions?.catalogSnapshot, catalogProductId:quickEntry.tourOptions?.catalogProductId,
-    destinationId: quickEntry.destinationId, entry: quickEntry, privateTour: quickEntry.tourOptions?.privateTour, honeymoonSnapshot:quickEntry.tourOptions?.honeymoonSnapshot,
-  }, quickEntry);
   const canSendHere = !!quickPolicy && (quickEntry.route === window.location.pathname || quickEntry.route+'/itinerary'===window.location.pathname);
 
   const submitQuick = useCallback((locale) => {
@@ -449,10 +437,8 @@ export const ConsultationProvider = ({ children }) => {
     quickDraft,
     quickPolicy,
     submission,
-    showQuickReceipt,
     submitQuick,
     retryQuick,
-    newQuickInquiry,
     editQuick,
     resolveQuickConflict,
     discardQuick,
@@ -475,10 +461,8 @@ export const ConsultationProvider = ({ children }) => {
     quickDraft,
     quickPolicy,
     submission,
-    showQuickReceipt,
     submitQuick,
     retryQuick,
-    newQuickInquiry,
     editQuick,
     resolveQuickConflict,
     discardQuick,

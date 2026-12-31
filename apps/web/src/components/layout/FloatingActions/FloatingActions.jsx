@@ -437,6 +437,27 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
   const isMobileViewport = viewport.w <= 640;
   const mascotCenterX = position.x + mascotSize / 2;
   const bubbleSide = mascotCenterX < viewport.w / 2 ? 'right' : 'left';
+  const greeting = useRef(null);
+  useEffect(() => {
+    const bubble = greeting.current;
+    if (!bubble || location.pathname !== '/') return;
+    const avoidControls = () => {
+      const controls = document.querySelector('.pa2-hero-controls')?.getBoundingClientRect();
+      const rect = bubble.getBoundingClientRect();
+      const overlap = controls && rect.left < controls.right + 12 && rect.right > controls.left - 12
+        && rect.top < controls.bottom + 12 && rect.bottom > controls.top - 12;
+      bubble.style.visibility = overlap ? 'hidden' : '';
+    };
+    avoidControls();
+    window.addEventListener('scroll', avoidControls, { passive: true });
+    const observer = new ResizeObserver(avoidControls);
+    observer.observe(bubble);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', avoidControls);
+      bubble.style.visibility = '';
+    };
+  }, [showBubble, panelOpen, isDragging, location.pathname, viewport.w, viewport.h]);
 
   // Smart 4-corner Support Panel positioning on desktop/tablet (never overflows viewport)
   const panelStyle = useMemo(() => {
@@ -681,7 +702,7 @@ const FloatingActions = ({ onOpenQuoteModal, aiAdapter }) => {
 
         {/* Speech Bubble (Auto-flips left/right based on Mascot X position) */}
         {showBubble && !panelOpen && !isDragging && (
-          <div className="seza-speech-bubble" role="status">
+          <div ref={greeting} className="seza-speech-bubble" role="status">
             <button
               type="button"
               className="seza-speech-text-btn"

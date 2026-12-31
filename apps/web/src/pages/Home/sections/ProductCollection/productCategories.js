@@ -80,6 +80,10 @@ const HOMEPAGE_SERVICE_COVERS = Object.freeze({
   golf: '/assets/home/product-collection/home-service-golf.webp',
   'attraction-tickets': '/assets/home/product-collection/home-service-ticket-voucher.webp',
   'private-transport': '/assets/home/product-collection/home-service-utilities.webp',
+  honeymoon: '/assets/home/product-collection/home-service-honeymoon.webp',
+  cruises: '/assets/home/product-collection/home-service-cruises.webp',
+  'spa-wellness': '/assets/home/product-collection/home-service-spa.webp',
+  'local-guides': '/assets/home/product-collection/home-service-local-guides.webp',
 });
 
 export const productCategories = marketCategories.map(({ id, name, order }) => {

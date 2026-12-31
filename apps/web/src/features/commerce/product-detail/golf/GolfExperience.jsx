@@ -64,7 +64,7 @@ function Course(props) {
     <nav className="gf-trail"><Link to={returnTo}><ArrowLeft size={16}/>{tr('상품 둘러보기','Khám phá sản phẩm')}</Link> / <Link to="/marketplace?category=golf">{tr('골프','Golf')}</Link> / {place}</nav>
     <div className={'gc-gallery '+(images.length>=4?'gc-mosaic':'')}>
       <section className="gf-hero">
-        {images.length>0 && <img fetchPriority="high" src={images[0].url} alt={images[0].alt}/>}
+        {images.length>0 && <img fetchpriority="high" src={images[0].url} alt={images[0].alt}/>}
         <div className="gf-caption"><div className="gf-kicker"><Flag size={17}/> {tr('골프 여행','Du lịch Golf')}</div>
           <h1>{product.name[l]}</h1><ProductCode product={product} locale={l} /><div className="gf-place"><MapPin size={17}/>{[place,product.summary[l]].filter(Boolean).join(' · ')}</div>
         </div>
@@ -139,7 +139,7 @@ function RegionalGolf(props) {
     <nav className="gf-trail"><Link to={returnTo}><ArrowLeft size={16}/> Marketplace</Link><span>/</span>
       <Link to="/marketplace?category=golf">{tr('골프','Golf')}</Link><span>/</span>{place}</nav>
     <section className="gf-hero">
-      {own.length > 0 && <img fetchPriority="high" src={own[0].url} alt={own[0].alt}/>}
+      {own.length > 0 && <img fetchpriority="high" src={own[0].url} alt={own[0].alt}/>}
       <div className="gf-caption">
         <div className="gf-kicker"><Flag size={17}/> {tr('골프 여행','Du lịch Golf')}</div>
         <h1>{title}</h1><ProductCode product={product} locale={locale} />

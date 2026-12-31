@@ -343,7 +343,7 @@ export default function PremiumProductCard({
               className="ppc-img ppc-img--primary"
               style={{ objectPosition }}
               loading={priority ? 'eager' : 'lazy'}
-              fetchPriority={priority ? 'high' : undefined}
+              fetchpriority={priority ? 'high' : undefined}
               decoding="async"
               onError={() => setImgFailed(true)}
             />}

@@ -27,23 +27,39 @@
 .tc-info strong{background:#e1f4f0;color:#07665b;border-radius:20px;padding:5px 10px;font-size:13px}
 .tc-info small{display:block;color:#516a7a;margin-top:8px}
 .tc-info footer{margin-top:18px;border-top:1px solid #e4ebef;padding-top:14px;justify-content:space-between;color:#00796b;font-size:18px}
-.tc-reader{padding:0 0 80px}
-.tc-reader .qt.tc-document>header strong{display:flex;align-items:center;gap:6px}
+.tc-reader{padding:0 0 80px;background:#eff4f5}
+.tc-reader .qt.tc-document{display:flex;flex-direction:column;position:relative;width:100%;max-width:100%;height:auto;max-height:none;border-radius:0;margin:0 auto;background:#eff4f5}
+.tc-reader .qt.tc-document>main{overflow:visible;flex:auto;min-width:0}
+.tc-reader .tc-document:not(.cq)>main{max-width:960px;margin:auto;width:100%}
+.tc-reader .tc-document>header{display:flex;position:relative;top:auto;z-index:1;flex-wrap:nowrap;align-items:center;gap:12px;width:100%;max-width:1160px;margin:0 auto;padding:22px 16px 4px;border:0;background:transparent}
+.tc-reader .qt.tc-document>header strong{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0;font-size:18px;font-weight:700;letter-spacing:-0.015em;color:#102f40}
+.tc-reader .qt.tc-document>header .tc-doc-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc-reader .qt.tc-document>header .tc-doc-ver{flex:none;display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:#dff2ee;color:#007367;font-size:12px;font-weight:700;letter-spacing:0.04em}
+.tc-reader .qt.tc-document>header.tc-booking-bar .tc-back{position:relative;margin-right:6px}
+.tc-reader .qt.tc-document>header.tc-booking-bar .tc-back::after{content:"";position:absolute;right:-10px;top:50%;transform:translateY(-50%);width:1px;height:18px;background:#cfdde1;pointer-events:none}
+.tc-reader .qt.tc-document>header button{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 15px;border-radius:999px;border:1px solid #d5e2e6;background:#ffffff;color:#153647;font-size:13.5px;font-weight:600;box-shadow:0 2px 8px rgba(16,47,64,0.05);transition:border-color 180ms ease,color 180ms ease,box-shadow 180ms ease,transform 180ms ease}
+.tc-reader .qt.tc-document>header button[hidden]{display:none}
+.tc-reader .qt.tc-document>header button:hover{outline:none;border-color:#00796d;color:#00796d;box-shadow:0 4px 12px rgba(0,121,109,0.12);transform:translateY(-1px)}
+.tc-reader .qt.tc-document>header button:focus-visible{outline:2px solid #00796d;outline-offset:2px}
+.tc-reader .qt.tc-document>header button svg{margin:0;flex:none}
+.tc-reader .qt.tc-document>header .tc-lang-btn{padding:0 14px;min-width:68px;letter-spacing:0.02em}
+.tc-reader .qt.tc-document:not(.cq)>main.cb-detail{padding-top:14px}
 .tc-reader .qt.tc-document .bk-tools button{display:inline-flex;gap:5px;align-items:center}
 .tc-reader .qt.tc-document .bk-tools svg{margin:0}
 .tc-reader .qt.tc-document .bk .qt-row small{display:block}
 .tc-reader .qt.tc-document .bk .qt-total p{margin:6px 0}
-.tc-reader .qt.tc-document{display:flex;flex-direction:column;position:relative;width:100%;max-width:100%;height:auto;max-height:none;border-radius:0;margin:0 auto}
-.tc-reader .qt.tc-document>main{overflow:visible;flex:auto;min-width:0}
-.tc-reader .tc-document:not(.cq)>main{max-width:960px;margin:auto;width:100%}
-.tc-reader .tc-document>header{display:flex;position:relative;top:auto;z-index:1;flex-wrap:wrap}
-.tc-reader .tc-document .tc-back svg{margin:0}
 @media(max-width:768px){
  .tc-index{padding-top:24px}
  .tc-filter{flex-wrap:nowrap;overflow:auto;padding:3px;white-space:nowrap}
- .tc-reader .qt.tc-document>header{padding:8px;gap:4px}
- .tc-reader .qt.tc-document>header strong{font-size:13px;flex:1}
- .tc-reader .qt.tc-document>header button{font-size:12px;padding:5px;min-width:30px}
+ .tc-reader .qt.tc-document>header{padding:14px 12px 2px;gap:8px}
+ .tc-reader .qt.tc-document>header strong{font-size:15.5px;gap:7px}
+ .tc-reader .qt.tc-document>header .tc-doc-ver{font-size:11px;padding:2px 8px}
+ .tc-reader .qt.tc-document>header button{height:36px;padding:0 12px;font-size:12.5px}
+ .tc-reader .qt.tc-document>header .tc-back{width:36px;padding:0;margin-right:0}
+ .tc-reader .qt.tc-document>header.tc-booking-bar .tc-back::after{display:none}
+ .tc-reader .qt.tc-document>header .tc-back-label{display:none}
+ .tc-reader .qt.tc-document>header .tc-lang-btn{min-width:58px;padding:0 11px}
+ .tc-reader .qt.tc-document:not(.cq)>main.cb-detail{padding-top:10px}
 }
 @media print{.tc-reader{padding:0}.tc-reader .tc-document>header{display:none}}
 

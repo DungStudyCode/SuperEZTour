@@ -153,8 +153,18 @@ export function Chat({desk,onTrip,embedded,seed,cover,call,destination,customerN
   }finally{pending.current=false;wait(false)}
  }
  useEffect(()=>{
-  let active=true,timer=0,typed=0;
+  let active=true,timer=0,typed=0,ack=0,running=false,queued=false;
+  // Keep the first response usable even while typing, read receipts and SSE overlap.
   async function sync(){
+   if(!active)return;
+   if(running){queued=true;return}
+   running=true;
+   try{await read()}finally{
+    running=false;
+    if(active&&queued){queued=false;void sync()}
+   }
+  }
+  async function read(){
    if(visible&&(!document.hidden||!admin)){
     const current=++seq.current;
     const box=feed.current;
@@ -171,7 +181,10 @@ export function Chat({desk,onTrip,embedded,seed,cover,call,destination,customerN
       }
       const previous=last.current;
       apply(r);
-      if(previous!==last.current&&!document.hidden)window.setTimeout(()=>{if(active)signal.current()},120);
+      if(previous!==last.current&&!document.hidden){
+       clearTimeout(ack);
+       ack=window.setTimeout(()=>{if(active&&seen.current!==last.current)signal.current()},120);
+      }
       clearTimeout(timer);
       if(r.typing)timer=window.setTimeout(()=>set(old=>({...old,typing:false})),3100);if(!retry.current)fail(x=>x===offline?'':x);
       else if(nextRetry.current&&Date.now()>=nextRetry.current)void send()}
@@ -190,7 +203,7 @@ export function Chat({desk,onTrip,embedded,seed,cover,call,destination,customerN
   };
   window.addEventListener('beforeunload',warn);
   window.addEventListener('online',online);const off=subscribeChat(admin,sync,reference);
-  return()=>{active=false;off();clearTimeout(attemptTimer.current);clearTimeout(timer);window.removeEventListener('beforeunload',warn);window.removeEventListener('online',online)};
+  return()=>{active=false;off();clearTimeout(ack);clearTimeout(attemptTimer.current);clearTimeout(timer);window.removeEventListener('beforeunload',warn);window.removeEventListener('online',online)};
  },[reference,call,visible]);
  async function action(args:Record<string,unknown>){
   try{

@@ -164,6 +164,7 @@ test('customer account end-to-end API and isolated PostgreSQL', {timeout:120000}
   const detail=await call('GET','/api/v1/admin/customers/'+self.id,undefined,adminCookie);
   assert.equal(detail.json().consultationRequests.length,1);
   const asAdmin=(kind:string)=>call('POST','/api/v1/admin/customers/'+self.id+'/action',{kind,reason:'Synthetic verification'},adminCookie,{'x-csrf-token':adminCsrf});
+  assert.equal((await asAdmin('delete')).statusCode,422); // No typed account confirmation.
   assert.equal((await asAdmin('lock')).statusCode,200);
   assert.equal((await call('GET',p+'/session',undefined,s1)).statusCode,401);
   assert.equal((await login(email)).json().error.code,'ACCOUNT_LOCKED');

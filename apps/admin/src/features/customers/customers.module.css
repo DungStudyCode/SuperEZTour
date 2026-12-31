@@ -2,14 +2,14 @@
 .filters{display:flex;align-items:end;flex-wrap:wrap;gap:12px;padding:16px;margin-bottom:14px;border:1px solid #dce6ef;background:#fff;border-radius:10px}
 .filters label,.form label{display:grid;min-width:0;gap:6px;font-size:.86rem;font-weight:650}
 .filters label:first-child{flex:1 1 190px}
-.filters input,.filters select,.form textarea{width:100%;min-width:0;min-height:40px;padding:7px 9px;border:1px solid #c8d7e4;border-radius:7px;background:white;color:#17344c}
+.filters input,.filters select,.form input,.form textarea{width:100%;min-width:0;min-height:40px;padding:7px 9px;border:1px solid #c8d7e4;border-radius:7px;background:white;color:#17344c}
 .filters button,.actions button,.tabs button{display:inline-flex;align-items:center;gap:7px;min-height:40px}
 .tableRegion{overflow-x:auto;max-width:100%;border:1px solid #dce6ef;border-radius:9px;background:#fff}
-.table{width:100%;min-width:810px;border-collapse:collapse;text-align:start}
+.table{width:100%;min-width:1610px;border-collapse:separate;border-spacing:0;text-align:start}
 .table th,.table td{padding:11px 10px;text-align:start;vertical-align:middle;border-bottom:1px solid #e4ebf2;overflow-wrap:anywhere}
 .table thead{background:#eef4f9;color:#304d65;font-size:.83rem}
 .table tbody tr:last-child td{border-bottom:0}
-.table td:nth-child(2){max-width:210px}
+.table td:nth-child(2){min-width:240px;max-width:270px}
 .table td a,.records a{text-underline-offset:3px}
 .identity{display:flex;align-items:center;gap:9px;min-width:0;overflow-wrap:anywhere}
 .avatar{flex:none;display:grid;place-items:center;width:36px;height:36px;background:#e7f0fa;color:#285577;border-radius:50%;overflow:hidden}
@@ -30,19 +30,46 @@
 .records li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;overflow-wrap:anywhere;padding:10px 0;border-bottom:1px solid #e4ebf2}
 .form{display:grid;gap:12px}
 .workspace :focus-visible,.form :focus-visible,.tabs :focus-visible{outline:2px solid #326f9c;outline-offset:2px}
-@media(max-width:600px){.filters{padding:10px;gap:8px}.filters label{flex:1 1 44%}.filters label:first-child{flex-basis:60%}.tabs button{flex:1 1 45%}}
+.table td .mobileContact{display:none}
 
 
-@media(max-width:600px){
-  .tableRegion{overflow:visible;border:0;background:transparent}
-  .table,.table tbody{display:block;min-width:0}
-  .table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px;background:white;border:1px solid #dce6ef;border-radius:8px;padding:5px 9px;margin-bottom:10px}
-  .table td,.table tbody tr:last-child td{display:block;border:0;height:auto;padding:6px 0;max-width:none}
-  .table td::before{content:attr(data-label);display:block;font-size:.72rem;color:#405b70}
-  .table td:first-child,.table td:nth-child(2){grid-column:1/-1}
-  .table td:first-child::before,.table td:last-child::before{display:none}
-  .table td:last-child{grid-column:1/-1}
-  .table td:last-child a{display:inline-flex;align-items:center;min-height:38px}
+
+.workspace{font-family:system-ui,sans-serif;max-width:100%}
+.toolbar{display:flex;align-items:center;gap:8px;padding:12px 16px;background:white;border:1px solid #dce6ef;border-radius:12px 12px 0 0}
+.toolbar span{margin-right:auto;color:#496478;font-size:.82rem}
+.toolbar button{display:grid;place-items:center;min-height:34px;min-width:34px;padding:4px}
+.tableRegion{border-top:none;border-radius:0 0 12px 12px;scrollbar-color:#96afc3 #eff4f8;max-height:68vh;overflow:auto;scroll-padding-inline:225px 100px}
+.table{font-size:.87rem;font-variant-numeric:tabular-nums}
+.table th,.table td{padding:14px;white-space:nowrap}
+.table th{position:sticky;top:0;z-index:2;background:#eff4f8}
+.table td{background:white}
+.table tr:hover td,.table tr:focus-within td{background:#f4faff}
+.table :is(th,td):first-child,.table :is(th,td):last-child{position:sticky;z-index:1}
+.table :is(th,td):first-child{left:0;box-shadow:1px 0 #e4ebf2;width:225px;min-width:210px;max-width:250px;white-space:normal}
+.table :is(th,td):last-child{right:0;box-shadow:-1px 0 #e4ebf2;text-align:center}
+.table thead tr th:is(:first-child,:last-child){z-index:3}
+.table td:nth-child(2){white-space:normal}
+.table td small{display:block;color:#526879;margin-top:4px}
+.table td a{display:inline-flex;text-decoration:none;background:#eaf3fb;color:#174d78;border-radius:7px;padding:8px 12px;font-weight:600}
+.table td a:hover{background:#d8eaf9}
+.table code{color:#496478}
+.actions .danger{color:#ac2424;background:#fff5f4;border:1px solid #eac1be}
+.actions .danger:hover,.form .danger[type=submit]{background:#ae2525;color:white}
+@media(max-width:760px){
+ .toolbar{display:grid;grid-template-columns:1fr auto auto;gap:2px 6px;padding:10px}
+ .toolbar span{grid-row:2;grid-column:1}
+ .toolbar button{grid-row:1/3}
+ .tabs button{flex:1 1 45%}
+ .table td .mobileContact{display:block;max-width:190px;overflow-wrap:anywhere}
+ .table :is(th,td){padding:10px}
+ .table :is(th,td):last-child{width:84px}
+ .tableRegion{container-type:inline-size}
+ .toolbar strong{font-size:.87rem}
+ .table :is(th,td):first-child{left:auto;min-width:calc(100cqi - 84px);max-width:calc(100cqi - 84px)}
+ .tableRegion{scroll-padding-left:0}
+ .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px}
+ .filters label:first-child{grid-column:1/-1}
+ .filters button{justify-content:center}
+ .filters button[type=submit]{grid-column:1/-1;order:2;background:#174d78;color:white}
+ .filters button[type=reset]{order:1}
 }
-

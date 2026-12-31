@@ -1,4 +1,4 @@
-import {editorLanguage,clearLegacyCurrencyPreference,displayCurrency,subscribeCurrencyLoaded} from '../features/commerce/displayCurrency.js';
+import {editorLanguage,clearLegacyCurrencyPreference,displayCurrency,selectCurrency,subscribeCurrencyLoaded} from '../features/commerce/displayCurrency.js';
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { ensureLocaleFonts } from '../core/performance/localeFontLoader.js';
 import koTranslations from '../locales/ko.json';
@@ -36,6 +36,7 @@ export const LanguageProvider = ({ children }) => {
   const setLanguage = useCallback((newLang) => {
     const validLang = newLang === 'vi' ? 'vi' : 'ko';
     clearLegacyCurrencyPreference();
+    selectCurrency(null);
     setLanguageState(validLang);
     try {
       localStorage.setItem('superez_language', validLang);

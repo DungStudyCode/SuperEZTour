@@ -57,7 +57,7 @@ export const THREE_ISLANDS_COPY = Object.freeze({
       lead: '스크롤하거나 각 섬을 선택해 특징과 추천 체험을 살펴보세요. 지도로 돌아가지 않아도 자유롭게 오갈 수 있습니다.',
     },
     ch03: {
-      eyebrow: 'CHAPTER 03 · EXPERIENCE A · THE TROPICAL ESCAPE',
+      eyebrow: 'CHAPTER 03 · 혼몽따이 섬',
       name: '혼몽따이 섬',
       tagline: '투명한 에메랄드빛 만과 고운 백사장이 맞이하는 첫 번째 정거장',
       intro: '안토이 군도 남부에 자리한 혼몽따이는 얕고 맑은 옥빛 연안과 휘어진 야자수가 어우러진 원시적 해변입니다. 바다에서 해안으로 다가서는 시선으로 섬의 결을 천천히 담아 보세요.',
@@ -69,7 +69,7 @@ export const THREE_ISLANDS_COPY = Object.freeze({
       ],
     },
     ch04: {
-      eyebrow: 'CHAPTER 04 · EXPERIENCE B · THE CORAL GARDEN',
+      eyebrow: 'CHAPTER 04 · 혼감기 섬',
       name: '혼감기 섬',
       tagline: '수면 위와 아래, 두 세계가 맞닿는 자연 산호초 스노클링 포인트',
       intro: '혼감기는 햇살이 깊게 스며드는 맑은 해역 아래 자연 산호초가 펼쳐지는 대표 스노클링 지점입니다. 가운데 수면 경계선을 위아래로 움직여 섬의 바깥과 수중 생태를 동시에 관찰해 보세요.',
@@ -84,7 +84,7 @@ export const THREE_ISLANDS_COPY = Object.freeze({
       ],
     },
     ch05: {
-      eyebrow: 'CHAPTER 05 · EXPERIENCE C · THE HIDDEN PARADISE',
+      eyebrow: 'CHAPTER 05 · 혼메이룻 섬',
       name: '혼메이룻 섬',
       tagline: '쫑(Trong)과 응오아이(Ngoài), 두 얼굴의 고요한 바다 쉼터',
       intro: '안쪽 혼메이룻 쫑은 넓은 백사장과 휴식·점심 공간이 어우러지며, 바깥쪽 응오아이는 화강암 바위와 원시 숲이 맞닿은 한적한 절경입니다. 낮은 수면에서 하늘로 떠오르며 섬의 전체 윤곽을 만나 보세요.',
@@ -152,7 +152,7 @@ export const THREE_ISLANDS_COPY = Object.freeze({
       lead: 'Cuộn trang hoặc chọn từng đảo để khám phá nét riêng ngay trên cùng một màn hình mà không cần quay lại bản đồ.',
     },
     ch03: {
-      eyebrow: 'CHƯƠNG 03 · EXPERIENCE A · THE TROPICAL ESCAPE',
+      eyebrow: 'CHƯƠNG 03 · HÒN MÓNG TAY',
       name: 'Hòn Móng Tay',
       tagline: 'Điểm dừng mở đầu với vịnh nước xanh ngọc và bãi cát trắng cong mịn',
       intro: 'Nằm ở phía Đông cụm ba đảo An Thới, Hòn Móng Tay gây ấn tượng bằng mặt nước nông trong veo, cát trắng mịn và hàng dừa nghiêng tự nhiên. Hãy hạ góc máy từ mặt biển vào bờ để khám phá từng khoảnh khắc đặc trưng.',
@@ -164,7 +164,7 @@ export const THREE_ISLANDS_COPY = Object.freeze({
       ],
     },
     ch04: {
-      eyebrow: 'CHƯƠNG 04 · EXPERIENCE B · THE CORAL GARDEN',
+      eyebrow: 'CHƯƠNG 04 · HÒN GẦM GHÌ',
       name: 'Hòn Gầm Ghì',
       tagline: 'Ranh giới giữa bầu trời xanh và rạn san hô tự nhiên đón nắng',
       intro: 'Vùng nước quanh Hòn Gầm Ghì là điểm snorkeling quen thuộc phía Nam quần đảo An Thới. Di chuột hoặc kéo đường mặt nước để so sánh cảnh quan phía trên và hệ sinh thái rạn san hô bên dưới.',
@@ -179,7 +179,7 @@ export const THREE_ISLANDS_COPY = Object.freeze({
       ],
     },
     ch05: {
-      eyebrow: 'CHƯƠNG 05 · EXPERIENCE C · THE HIDDEN PARADISE',
+      eyebrow: 'CHƯƠNG 05 · HÒN MÂY RÚT',
       name: 'Hòn Mây Rút',
       tagline: 'Hai hòn đảo Trong & Ngoài — khoảng nghỉ chậm rãi cuối hành trình',
       intro: 'Gồm Hòn Mây Rút Trong (bãi cát thoải, không gian nghỉ ngơi & ăn trưa) và Hòn Mây Rút Ngoài (mộc mạc, nhiều ghềnh đá và rừng xanh). Góc nhìn nâng dần từ mặt nước lên cao hé lộ toàn vẹn vẻ đẹp của cụm đôi này.',

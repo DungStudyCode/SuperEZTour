@@ -33,7 +33,7 @@ export default function DailyTourExperience({product,locale:l,tr,returnTo,place,
     if(link)tabs.scrollLeft=link.offsetLeft-(tabs.clientWidth-link.clientWidth)/2;
   },[active]);
   const photo=(image,i,className)=><button type="button" className={className} onClick={()=>show(i)} aria-label={image.alt?.[l]||product.name[l]}>
-    <img src={url(image)} alt={image.alt?.[l]||product.name[l]} width="960" height="640" decoding="async" loading={className==='photo'?'eager':'lazy'} fetchPriority={i?undefined:'high'}/>
+    <img src={url(image)} alt={image.alt?.[l]||product.name[l]} width="960" height="640" decoding="async" loading={className==='photo'?'eager':'lazy'} fetchpriority={i?undefined:'high'}/>
     {className==='photo'&&i===heroCount-1&&<span className="all-photos"><Images size={16}/>{tr('사진 모두 보기','Xem album')} · {images.length}</span>}{className==='step-photo'&&<Maximize2 size={15}/>}</button>;
   return <main lang={l} className="dt" ref={root}><div className="wrap">
     <nav className="breadcrumbs"><Link to={returnTo}>{place}</Link><ChevronRight size={14}/><strong>{tr('데일리 투어','Daily Tour')}</strong></nav>

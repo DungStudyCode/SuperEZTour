@@ -9,7 +9,8 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { VIETNAM_DESTINATIONS as places } from '../../../data/vietnamDestinations';
 import { seoulToday, validateConsultation } from './consultationModel';
 import { locksDraft, retryable } from '../../../services/consultationAttempts';
-import QuickConsultationReceipt from './QuickConsultationReceipt';
+import { useNavigate } from 'react-router-dom';
+import { useChatWindow } from '../../../features/customer-account/ChatPage';
 import { submissionCopy } from './quickSubmissionCopy';
 import island from './P3.jpg';
 import coast from './D1.jpg';
@@ -30,18 +31,27 @@ const methods = { kakao: 'KakaoTalk', email: 'Email', phone: '☎ +82 / +84', wh
 const cacheKey = () => draftKey(location.pathname, getVerifiedCustomerContact()?.id);
 
 export default function QuickConsultationForm({ onClose, page = false }) {
-  const { quickDraft: d, submission, quickPolicy: policy, newQuickInquiry } = useConsultation();
+  const { quickDraft: d, submission, quickPolicy: policy, discardQuick } = useConsultation();
   const { language } = useLanguage();
   const overlay = useRef(null);
+  const navigate = useNavigate();
+  const { open } = useChatWindow();
+  const opened = useRef(null);
+  const reference = submission?.state === 'success' && submission.receipt.reference;
   useEffect(() => {
-    if (submission?.state === 'success') {
+    if (reference && opened.current !== reference) {
+      opened.current = reference;
       try {
         sessionStorage.removeItem(cacheKey());
       } catch {
         /* storage disabled */
       }
+      discardQuick();
+      if (page) navigate('/consultation/chat#' + reference, { replace: true });
+      else open(reference);
     }
-  }, [submission?.state]);
+  }, [reference, discardQuick, navigate, open, page]);
+  if (reference) return null;
   return (
     <div
       className={page ? 'sez-consult sez-consult-page' : 'sez-consult'}
@@ -56,19 +66,7 @@ export default function QuickConsultationForm({ onClose, page = false }) {
           <X size={20} />
         </button>
       )}
-      {submission?.state === 'success' ? (
-        <article className="receipt">
-          <QuickConsultationReceipt
-            receipt={submission.receipt}
-            language={language}
-            close={onClose}
-            embedded={!page}
-            newInquiry={newQuickInquiry}
-          />
-        </article>
-      ) : (
-        d && <Editor key={d.requestId} {...{ d, policy, submission, overlay, onClose, page }} />
-      )}
+      {d && <Editor key={d.requestId} {...{ d, policy, submission, overlay, onClose, page }} />}
     </div>
   );
 }
@@ -595,7 +593,7 @@ function Editor({ d, policy, submission, overlay, onClose, page }) {
         ) : (
           state && (
             <p role="status">
-              {submissionCopy[lang][state] ||
+              {submissionCopy[lang][submission.issue || state] ||
                 tr('선택과 가격을 다시 확인하세요', 'Vui lòng kiểm tra lại lựa chọn và giá')}
             </p>
           )

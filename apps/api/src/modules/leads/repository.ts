@@ -1,3 +1,4 @@
+import { linkConsultation } from './customer-link.ts';
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import { transaction } from '../../database/pool.ts';
@@ -93,9 +94,7 @@ export async function persistLead(pool: Pool, input: LeadRequest, attempt: strin
       row = result.rows[0];
     }
     if (!row) throw new Error('Reference allocation failed');
-    const linked=await db.query(`INSERT INTO superez_customer.consultations(lead_id,customer_id)
-      SELECT $1,id FROM superez_customer.accounts WHERE id=$2 AND status='active'`,[id,customerId]);
-    if(!linked.rowCount)throw new ApiError(403,'ACCOUNT_UNAVAILABLE');
+    await linkConsultation(db,id,customerId);
     await db.query('INSERT INTO superez_leads.lead_private (lead_id,customer_name,contact_method,contact_value,special_requests) VALUES ($1,$2,$3,$4,$5)',
       [id, traveler.name, traveler.contact.method, traveler.contact.value, trip.specialRequests]);
     await db.query('INSERT INTO superez_leads.consent_receipts (lead_id,policy_version,accepted,accepted_at,locale) VALUES ($1,$2,true,$3,$4)',

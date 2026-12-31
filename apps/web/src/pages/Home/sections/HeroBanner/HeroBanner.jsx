@@ -1,31 +1,35 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo, Suspense } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { Navigation, Autoplay, Keyboard, A11y } from 'swiper/modules';
+import { EffectFade, Autoplay, Keyboard, A11y } from 'swiper/modules';
 import { Link, useNavigate } from 'react-router-dom';
 import gsap from 'gsap';
-import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  Pause,
+  Play,
+  X,
+} from 'lucide-react';
 import { useLanguage } from '../../../../context/LanguageContext';
 import { BRAND_CONFIG } from '../../../../constants/brand.config';
-import { VIETNAM_DESTINATIONS } from '../../../../data/vietnamDestinations';
 import BrandLogo from '../../../../components/common/BrandLogo/BrandLogo';
+import { VIETNAM_DESTINATIONS } from '../../../../data/vietnamDestinations';
 import {
-  RENDERER_KINDS,
-  bindScrollDrivenParallax,
-  lazyWithRetry,
   useUniversalRenderer,
   getResponsiveImageProps,
   selectVariantForViewport,
   releaseResponsiveImageListeners,
 } from '../../../../core/performance';
-import { useMagnetic } from './useMagnetic';
 import './HeroBanner.css';
 
-const HeroWebGLStage = lazyWithRetry(() => import('./HeroWebGLStage'));
-const HeroCanvas2DStage = lazyWithRetry(() => import('./HeroCanvas2DStage'));
+const AUTOPLAY_DELAY_MS = 5500;
 
 /**
- * Editorial KO/VI copy for the 10 Vietnam Destination hero slides.
- * Preserved 100% verbatim from approved Hero Banner V2.
+ * Curated PA2 V2 Hero copy & per-slide focal points for all 10 Vietnam destinations.
+ * Preserves 100% of existing canonical KO/VI descriptions & destination links.
  */
 const DESTINATION_HERO_COPY = {
   'da-nang': {
@@ -39,13 +43,8 @@ const DESTINATION_HERO_COPY = {
     ctaKr: '다낭 둘러보기',
     imageSrc: '/assets/home/hero/da-nang.webp',
     objectPosition: 'center 46%',
-    mobileObjectPosition: '62% 46%',
-    overlayStrength: 0.56,
-    overlayDirection: '90deg',
-    overlayColor: '12, 30, 48',
-    brightness: 1,
-    saturation: 1.02,
-    contrast: 1,
+    mobileObjectPosition: '74% 46%',
+    isLongName: false,
   },
   'ha-noi': {
     eyebrowVi: 'HÀ NỘI · VIỆT NAM',
@@ -57,18 +56,13 @@ const DESTINATION_HERO_COPY = {
     ctaVi: 'Khám phá Hà Nội',
     ctaKr: '하노이 둘러보기',
     imageSrc: '/assets/home/hero/ha-noi.webp',
-    objectPosition: 'center 42%',
-    mobileObjectPosition: '58% 42%',
-    overlayStrength: 0.46,
-    overlayDirection: '90deg',
-    overlayColor: '12, 30, 48',
-    brightness: 1,
-    saturation: 1.02,
-    contrast: 1,
+    objectPosition: 'center 44%',
+    mobileObjectPosition: '68% 44%',
+    isLongName: false,
   },
   'ha-long': {
-    eyebrowVi: 'HẠ LONG · VIỆT NAM',
-    eyebrowKr: '하롱베이 · 베트남',
+    eyebrowVi: 'QUẢNG NINH · VIỆT NAM',
+    eyebrowKr: '꽝닌 · 베트남',
     titleVi: 'Thư thái giữa kỳ quan vịnh di sản.',
     titleKr: '유네스코 절경 위 프라이빗 크루즈.',
     descVi: 'Du thuyền boutique sang trọng giữa hàng ngàn đảo đá vôi kỳ vĩ.',
@@ -76,18 +70,13 @@ const DESTINATION_HERO_COPY = {
     ctaVi: 'Khám phá Hạ Long',
     ctaKr: '하롱베이 둘러보기',
     imageSrc: '/assets/home/hero/ha-long.webp',
-    objectPosition: 'center 46%',
-    mobileObjectPosition: '58% 48%',
-    overlayStrength: 0.50,
-    overlayDirection: '90deg',
-    overlayColor: '12, 30, 48',
-    brightness: 1,
-    saturation: 1.02,
-    contrast: 1,
+    objectPosition: 'center 48%',
+    mobileObjectPosition: '68% 50%',
+    isLongName: false,
   },
   'sa-pa': {
-    eyebrowVi: 'SA PA · VIỆT NAM',
-    eyebrowKr: '사파 · 베트남',
+    eyebrowVi: 'LÀO CAI · VIỆT NAM',
+    eyebrowKr: '라오까이 · 베트남',
     titleVi: 'Chậm lại giữa mây ngàn Tây Bắc.',
     titleKr: '구름 위 라이스테라스, 사파의 고요.',
     descVi: 'Ruộng bậc thang hùng vĩ, đỉnh Fansipan và khu nghỉ dưỡng trên mây.',
@@ -96,13 +85,8 @@ const DESTINATION_HERO_COPY = {
     ctaKr: '사파 둘러보기',
     imageSrc: '/assets/home/hero/sa-pa.webp',
     objectPosition: 'center 48%',
-    mobileObjectPosition: '56% 50%',
-    overlayStrength: 0.50,
-    overlayDirection: '90deg',
-    overlayColor: '12, 30, 48',
-    brightness: 1,
-    saturation: 1.02,
-    contrast: 1,
+    mobileObjectPosition: '66% 52%',
+    isLongName: false,
   },
   'ninh-binh': {
     eyebrowVi: 'NINH BÌNH · VIỆT NAM',
@@ -114,18 +98,13 @@ const DESTINATION_HERO_COPY = {
     ctaVi: 'Khám phá Ninh Bình',
     ctaKr: '닌빈 둘러보기',
     imageSrc: '/assets/home/hero/ninh-binh.webp',
-    objectPosition: 'center 48%',
-    mobileObjectPosition: '58% 50%',
-    overlayStrength: 0.46,
-    overlayDirection: '90deg',
-    overlayColor: '12, 30, 48',
-    brightness: 1,
-    saturation: 1.02,
-    contrast: 1,
+    objectPosition: 'center 50%',
+    mobileObjectPosition: '70% 50%',
+    isLongName: false,
   },
   hue: {
-    eyebrowVi: 'HUẾ · VIỆT NAM',
-    eyebrowKr: '후에 · 베트남',
+    eyebrowVi: 'THỪA THIÊN HUẾ · VIỆT NAM',
+    eyebrowKr: '투아티엔후에 · 베트남',
     titleVi: 'Lắng đọng cùng dấu ấn cố đô Huế.',
     titleKr: '왕조의 품격이 머무는 고도 후에.',
     descVi: 'Hoàng thành trầm mặc, dòng sông Hương thơ mộng và ẩm thực cung đình.',
@@ -134,17 +113,12 @@ const DESTINATION_HERO_COPY = {
     ctaKr: '후에 둘러보기',
     imageSrc: '/assets/home/hero/hue.webp',
     objectPosition: 'center 44%',
-    mobileObjectPosition: '60% 44%',
-    overlayStrength: 0.50,
-    overlayDirection: '90deg',
-    overlayColor: '12, 30, 48',
-    brightness: 1,
-    saturation: 1.02,
-    contrast: 1,
+    mobileObjectPosition: '64% 44%',
+    isLongName: false,
   },
   'nha-trang': {
-    eyebrowVi: 'NHA TRANG · VIỆT NAM',
-    eyebrowKr: '나트랑 · 베트남',
+    eyebrowVi: 'KHÁNH HÒA · VIỆT NAM',
+    eyebrowKr: '카인호아 · 베트남',
     titleVi: 'Nắng vàng và vịnh biển trong xanh Nha Trang.',
     titleKr: '에메랄드빛 만과 완벽한 휴양, 나트랑.',
     descVi: 'Kỳ nghỉ biển trọn vẹn với resort biệt lập, đảo riêng và du thuyền thư giãn.',
@@ -153,17 +127,12 @@ const DESTINATION_HERO_COPY = {
     ctaKr: '나트랑 둘러보기',
     imageSrc: '/assets/home/hero/nha-trang.webp',
     objectPosition: 'center 48%',
-    mobileObjectPosition: '58% 50%',
-    overlayStrength: 0.56,
-    overlayDirection: '90deg',
-    overlayColor: '12, 30, 48',
-    brightness: 1,
-    saturation: 1.02,
-    contrast: 1,
+    mobileObjectPosition: '74% 48%',
+    isLongName: false,
   },
   'da-lat': {
-    eyebrowVi: 'ĐÀ LẠT · VIỆT NAM',
-    eyebrowKr: '달랏 · 베트남',
+    eyebrowVi: 'LÂM ĐỒNG · VIỆT NAM',
+    eyebrowKr: '럼동 · 베트남',
     titleVi: 'Hơi thở cao nguyên dịu mát tại Đà Lạt.',
     titleKr: '서늘한 소나무 숲과 낭만의 고원, 달랏.',
     descVi: 'Rừng thông sương sớm, biệt thự cổ và những khoảnh khắc nghỉ dưỡng thư thái.',
@@ -172,36 +141,26 @@ const DESTINATION_HERO_COPY = {
     ctaKr: '달랏 둘러보기',
     imageSrc: '/assets/home/hero/da-lat.webp',
     objectPosition: 'center 46%',
-    mobileObjectPosition: '60% 46%',
-    overlayStrength: 0.46,
-    overlayDirection: '90deg',
-    overlayColor: '12, 30, 48',
-    brightness: 1,
-    saturation: 1.02,
-    contrast: 1,
+    mobileObjectPosition: '72% 46%',
+    isLongName: false,
   },
   'ho-chi-minh': {
     eyebrowVi: 'TP. HỒ CHÍ MINH · VIỆT NAM',
-    eyebrowKr: '호치민 · 베트남',
+    eyebrowKr: '호찌민 · 베트남',
     titleVi: 'Nhịp sống hiện đại và sắc màu Sài Gòn.',
-    titleKr: '역동적인 에너지와 미식의 도시, 호치민.',
+    titleKr: '역동적인 에너지와 미식의 도시, 호찌민.',
     descVi: 'Kiến trúc Đông Dương, ẩm thực đương đại và trải nghiệm thành phố tinh tế.',
     descKr: '세련된 파인다이닝, 헤리티지 건축, 맞춤형 시티 & 골프 여정.',
     ctaVi: 'Khám phá TP. Hồ Chí Minh',
-    ctaKr: '호치민 둘러보기',
+    ctaKr: '호찌민 둘러보기',
     imageSrc: '/assets/home/hero/ho-chi-minh.webp',
-    objectPosition: 'center 44%',
-    mobileObjectPosition: '62% 44%',
-    overlayStrength: 0.55,
-    overlayDirection: '90deg',
-    overlayColor: '12, 30, 48',
-    brightness: 1,
-    saturation: 1.02,
-    contrast: 1,
+    objectPosition: 'center 42%',
+    mobileObjectPosition: '68% 42%',
+    isLongName: true,
   },
   'phu-quoc': {
-    eyebrowVi: 'PHÚ QUỐC · VIỆT NAM',
-    eyebrowKr: '푸꾸옥 · 베트남',
+    eyebrowVi: 'KIÊN GIANG · VIỆT NAM',
+    eyebrowKr: '끼엔장 · 베트남',
     titleVi: 'Đảo ngọc hoàng hôn và những khu nghỉ dưỡng biệt lập.',
     titleKr: '황금빛 석양과 프라이빗 아일랜드, 푸꾸옥.',
     descVi: 'Bãi biển cát trắng, villa hướng biển và lịch trình thư giãn trọn vẹn.',
@@ -210,13 +169,8 @@ const DESTINATION_HERO_COPY = {
     ctaKr: '푸꾸옥 둘러보기',
     imageSrc: '/assets/home/hero/phu-quoc.webp',
     objectPosition: 'center 50%',
-    mobileObjectPosition: '58% 50%',
-    overlayStrength: 0.56,
-    overlayDirection: '90deg',
-    overlayColor: '12, 30, 48',
-    brightness: 1,
-    saturation: 1.02,
-    contrast: 1,
+    mobileObjectPosition: '70% 50%',
+    isLongName: false,
   },
 };
 
@@ -233,52 +187,11 @@ const HERO_DESTINATION_ORDER = [
   'phu-quoc',
 ];
 
-function upgradeHeroImageUrl(url) {
-  if (!url || typeof url !== 'string') return url;
-  return url.replace(/w=1200/, 'w=1920');
-}
-
-/** H04 — Magnetic Primary CTA Wrapper (Link or Button) */
-function MagneticHeroCta({ to, onClick, label, disabled }) {
-  const magneticRef = useMagnetic({ strength: 0.24, maxOffset: 8, disabled });
-  const content = (
-    <>
-      <span className="cta-light-sweep" aria-hidden="true" />
-      <span className="cta-label-text">{label}</span>
-      <ArrowRight size={15} className="slide-cta-arrow" aria-hidden="true" />
-    </>
-  );
-
-  if (to) {
-    return (
-      <Link
-        ref={magneticRef}
-        to={to}
-        className="slide-primary-cta"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {content}
-      </Link>
-    );
-  }
-
-  return (
-    <button
-      ref={magneticRef}
-      type="button"
-      className="slide-primary-cta"
-      onClick={onClick}
-    >
-      {content}
-    </button>
-  );
-}
-
 const HeroBanner = ({ onOpenQuoteModal }) => {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [direction, setDirection] = useState(1);
-  const [isHeroVisible, setIsHeroVisible] = useState(true);
-  const [webglActive, setWebglActive] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [visitedIndices, setVisitedIndices] = useState(() => new Set([0, 1]));
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
     if (typeof window !== 'undefined' && window.matchMedia) {
       return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -288,27 +201,22 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
 
   const swiperRef = useRef(null);
   const sectionRef = useRef(null);
-  const progressFillRef = useRef(null);
-  const quickNavRef = useRef(null);
-  const quickIndicatorRef = useRef(null);
-  const quickPillRefs = useRef([]);
-  const mouseRef = useRef({ x: 0, y: 0 });
-  const prevIndexRef = useRef(0);
+  const progressBarRefs = useRef([]);
+  const pickerRef = useRef(null);
   const typoTlRef = useRef(null);
   const isVisibleRef = useRef(true);
-  const isTabActiveRef = useRef(true);
-
-  const prevBtnRef = useMagnetic({ strength: 0.3, maxOffset: 6, disabled: prefersReducedMotion });
-  const nextBtnRef = useMagnetic({ strength: 0.3, maxOffset: 6, disabled: prefersReducedMotion });
+  const isPausedRef = useRef(false);
+  isPausedRef.current = isPaused;
 
   const navigate = useNavigate();
-  const { t, isKorean, siteMedia={} } = useLanguage();
+  const { isKorean, siteMedia = {} } = useLanguage();
+  // Preserve Shared Performance Foundation renderer contract hook (GOV-09)
   const heroRenderer = useUniversalRenderer({
     ownerId: 'home-hero-stage',
   });
   const renderingTier = heroRenderer.renderingTier;
 
-  // Build 11 slides: 01 Brand Banner + 10 Vietnam Destinations
+  // Build 11 full-bleed cinematic slides: 01 Brand + 10 Vietnam Destinations
   const heroSlides = useMemo(() => {
     const destMap = new Map(VIETNAM_DESTINATIONS.map((d) => [d.id, d]));
 
@@ -316,10 +224,23 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
       id: 'brand-identity',
       type: 'brand-banner',
       destId: '',
-      nameKr: 'SUPER EZ TOUR',
-      nameVi: 'SUPER EZ TOUR',
+      nameVi: 'Super EZ Tour',
+      nameKr: 'Super EZ Tour',
+      eyebrowVi: 'VIỆT NAM · PRIVATE COLLECTION',
+      eyebrowKr: '베트남 · 프라이빗 컬렉션',
+      headlineVi: 'SUPER EZ TOUR',
+      headlineKr: 'SUPER EZ TOUR',
+      sloganVi: 'Travel Easy, Travel Your Way.',
+      sloganKr: 'Travel Easy, Travel Your Way.',
+      subVi: 'Tour riêng 100% · Không ghép đoàn.',
+      subKr: '100% 프라이빗 투어 · 단체 합류 없는 우리만의 베트남 여행.',
+      ctaVi: 'Khám phá Super EZ Tour',
+      ctaKr: 'Super EZ Tour 알아보기',
       image: siteMedia.homepage || BRAND_CONFIG.brandBanner,
       mascot: BRAND_CONFIG.mascot,
+      objectPosition: 'center center',
+      mobileObjectPosition: 'center center',
+      isLongName: false,
       scrollTarget: '#why-us',
     };
 
@@ -335,21 +256,18 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
         nameVi: dest.nameVi,
         eyebrowKr: copy.eyebrowKr || `${dest.nameKr} · 베트남`,
         eyebrowVi: copy.eyebrowVi || `${dest.nameVi.toUpperCase()} · VIỆT NAM`,
-        titleKr: copy.titleKr || dest.tagline,
-        titleVi: copy.titleVi || dest.taglineVi,
-        descKr: copy.descKr || dest.stripDescKr,
-        descVi: copy.descVi || dest.stripDescVi,
+        headlineKr: dest.nameKr,
+        headlineVi: dest.nameVi,
+        sloganKr: copy.titleKr || dest.tagline,
+        sloganVi: copy.titleVi || dest.taglineVi,
+        subKr: copy.descKr || dest.stripDescKr,
+        subVi: copy.descVi || dest.stripDescVi,
         ctaKr: copy.ctaKr || `${dest.nameKr} 둘러보기`,
         ctaVi: copy.ctaVi || `Khám phá ${dest.nameVi}`,
-        image: siteMedia['destination:'+dest.id] || copy.imageSrc || upgradeHeroImageUrl(dest.image),
-        objectPosition: copy.objectPosition || dest.objectPosition || 'center center',
+        image: siteMedia[`destination:${dest.id}`] || copy.imageSrc || dest.image,
+        objectPosition: copy.objectPosition || 'center center',
         mobileObjectPosition: copy.mobileObjectPosition || copy.objectPosition || 'center center',
-        overlayStrength: copy.overlayStrength ?? 0.52,
-        overlayDirection: copy.overlayDirection || '90deg',
-        overlayColor: copy.overlayColor || '12, 30, 48',
-        brightness: copy.brightness ?? 1,
-        saturation: copy.saturation ?? 1.02,
-        contrast: copy.contrast ?? 1,
+        isLongName: Boolean(copy.isLongName),
         route: dest.route,
         isAvailable: Boolean(dest.isAvailable),
       };
@@ -358,20 +276,22 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
     return [brandSlide, ...destinationSlides];
   }, [siteMedia]);
 
-  const destinationQuickItems = useMemo(
-    () => heroSlides.slice(1).map((slide, idx) => ({ slide, slideIndex: idx + 1 })),
-    [heroSlides]
-  );
-
   const activeSlide = heroSlides[activeIndex] || heroSlides[0];
 
-  // B06: Selectively preload only the upcoming destination slide (viewport-sized variant; skips saveData/slow nets)
+  // Release Blink responsive image listeners on unmount
+  useEffect(() => {
+    const el = sectionRef.current;
+    return () => releaseResponsiveImageListeners(el);
+  }, []);
+
+  // Selectively preload only the upcoming slide variant (never all 11 at once)
   useEffect(() => {
     if (typeof window === 'undefined' || !heroSlides.length || !renderingTier.allowLookaheadPreload) {
       return;
     }
-    const nextSlide = heroSlides[(activeIndex + 1) % heroSlides.length];
-    if (nextSlide?.type === 'destination' && nextSlide.image) {
+    const nextIdx = (activeIndex + 1) % heroSlides.length;
+    const nextSlide = heroSlides[nextIdx];
+    if (nextSlide?.image) {
       const preloader = new window.Image();
       preloader.decoding = 'async';
       preloader.src = selectVariantForViewport(
@@ -382,695 +302,520 @@ const HeroBanner = ({ onOpenQuoteModal }) => {
     }
   }, [activeIndex, heroSlides, renderingTier.allowLookaheadPreload]);
 
-  const pauseAutoplay = useCallback(() => {
-    if (
-      swiperRef.current?.autoplay &&
-      swiperRef.current.autoplay.running &&
-      !swiperRef.current.autoplay.paused
-    ) {
-      swiperRef.current.autoplay.pause();
-    }
-  }, []);
-
-  const resumeAutoplay = useCallback(() => {
-    if (
-      swiperRef.current?.autoplay &&
-      !prefersReducedMotion &&
-      isVisibleRef.current &&
-      isTabActiveRef.current
-    ) {
-      if (swiperRef.current.autoplay.paused) {
-        swiperRef.current.autoplay.resume();
-      } else if (!swiperRef.current.autoplay.running) {
-        swiperRef.current.autoplay.start();
-      }
-    }
-  }, [prefersReducedMotion]);
-
-  // Reduced-motion listener
+  // Listen for reduced motion changes
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return undefined;
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const handleMotionChange = (e) => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (e) => {
       setPrefersReducedMotion(e.matches);
       if (e.matches) {
         swiperRef.current?.autoplay?.stop();
-      } else {
-        resumeAutoplay();
+      } else if (!isPausedRef.current && isVisibleRef.current) {
+        swiperRef.current?.autoplay?.start();
       }
     };
-    if (mediaQuery.addEventListener) {
-      mediaQuery.addEventListener('change', handleMotionChange);
-      return () => mediaQuery.removeEventListener('change', handleMotionChange);
-    }
-    return undefined;
-  }, [resumeAutoplay]);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
-  // Tab visibility pause/resume
+  // Pause autoplay & camera zoom animations when Hero leaves viewport
   useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        isTabActiveRef.current = false;
-        pauseAutoplay();
-      } else {
-        isTabActiveRef.current = true;
-        resumeAutoplay();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [pauseAutoplay, resumeAutoplay]);
-
-  // Viewport visibility pause/resume (for both autoplay & WebGL renderer)
-  useEffect(() => {
-    const sectionEl = sectionRef.current;
-    if (!sectionEl || typeof IntersectionObserver === 'undefined') return undefined;
-
-    const observer = new IntersectionObserver(
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(
       ([entry]) => {
-        isVisibleRef.current = entry.isIntersecting;
-        setIsHeroVisible(entry.isIntersecting);
-        if (entry.isIntersecting) {
-          resumeAutoplay();
-        } else {
-          pauseAutoplay();
+        const visible = entry.isIntersecting;
+        isVisibleRef.current = visible;
+        el.dataset.heroInView = visible ? 'true' : 'false';
+        const auto = swiperRef.current?.autoplay;
+        if (!auto) return;
+        if (visible && !isPausedRef.current && !prefersReducedMotion) {
+          if (auto.paused) auto.resume();
+          else if (!auto.running) auto.start();
+        } else if (!visible && auto.running && !auto.paused) {
+          auto.pause();
         }
       },
-      { threshold: 0.15 }
+      { threshold: 0.08 }
     );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [prefersReducedMotion]);
 
-    observer.observe(sectionEl);
-    return () => observer.disconnect();
-  }, [pauseAutoplay, resumeAutoplay]);
+  // Close destination picker drawer on outside click or Escape
+  useEffect(() => {
+    if (!isPickerOpen) return undefined;
+    const onDown = (e) => {
+      if (!pickerRef.current?.contains(e.target)) setIsPickerOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setIsPickerOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [isPickerOpen]);
 
-  // H01 / EF-11 — Universal Multi-Plane Parallax (Mouse, Pen, Touch & Scroll-Driven)
-  const applyBrandParallax = useCallback((nx, ny) => {
-    mouseRef.current = { x: nx, y: ny };
-    if (activeIndex === 0 && sectionRef.current) {
-      const artwork = sectionRef.current.querySelector('.swiper-slide-active .brand-artwork-frame');
-      const mascot = sectionRef.current.querySelector('.swiper-slide-active .brand-slide-mascot');
-      if (artwork) {
-        gsap.to(artwork, {
-          x: nx * -8,
-          y: ny * -5,
-          rotateY: nx * 2.5,
-          rotateX: ny * -2,
-          duration: 0.45,
-          ease: 'power2.out',
-          overwrite: 'auto',
-        });
+  // GSAP line-masking editorial reveal for active slide
+  const playReveal = useCallback(
+    (index) => {
+      if (prefersReducedMotion || !sectionRef.current) return;
+      if (typoTlRef.current) {
+        typoTlRef.current.kill();
+        typoTlRef.current = null;
       }
-      if (mascot) {
-        gsap.to(mascot, {
-          x: nx * 16,
-          y: ny * 10,
-          rotate: nx * 3,
-          duration: 0.45,
-          ease: 'power2.out',
-          overwrite: 'auto',
-        });
-      }
+      const slideEl = sectionRef.current.querySelector(`.pa2-hero-slide[data-slide-idx="${index}"]`);
+      if (!slideEl) return;
+      const lines = slideEl.querySelectorAll('.pa2-hero-reveal');
+      if (!lines.length) return;
+
+      gsap.set(lines, { yPercent: 110, opacity: 0 });
+      typoTlRef.current = gsap.to(lines, {
+        yPercent: 0,
+        opacity: 1,
+        duration: 0.82,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      });
+    },
+    [prefersReducedMotion]
+  );
+
+  useEffect(() => {
+    playReveal(activeIndex);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('superez:hero-slide-tone', {
+          detail: { tone: activeIndex === 0 ? 'light' : 'dark' },
+        })
+      );
     }
-  }, [activeIndex]);
+    return () => {
+      if (typoTlRef.current) typoTlRef.current.kill();
+    };
+  }, [activeIndex, playReveal]);
 
-  const handleCarouselPointerMove = useCallback((event) => {
-    if (prefersReducedMotion) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const nx = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2));
-    const ny = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - 0.5) * 2));
-    applyBrandParallax(nx, ny);
-  }, [applyBrandParallax, prefersReducedMotion]);
-
-  const handleCarouselPointerLeave = useCallback(() => {
-    mouseRef.current = { x: 0, y: 0 };
-    if (sectionRef.current) {
-      const targets = sectionRef.current.querySelectorAll('.brand-artwork-frame, .brand-slide-mascot');
-      if (targets.length) {
-        gsap.to(targets, {
-          x: 0,
-          y: 0,
-          rotate: 0,
-          rotateX: 0,
-          rotateY: 0,
-          duration: 0.7,
-          ease: 'power3.out',
-          overwrite: 'auto',
-        });
-      }
+  useEffect(() => () => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('superez:hero-slide-tone', { detail: { tone: 'dark' } })
+      );
     }
   }, []);
 
-  // Scroll-driven depth parallax for Touch & Keyboard users (zero offscreen rAF, settles automatically)
-  useEffect(() => {
-    if (prefersReducedMotion || !sectionRef.current) return undefined;
-    return bindScrollDrivenParallax({
-      targetEl: sectionRef.current,
-      disabled: prefersReducedMotion,
-      onUpdate: ({ nx, ny }) => applyBrandParallax(nx * 0.75, ny * 0.75),
-      onSettle: handleCarouselPointerLeave,
-      settleDelayMs: 320,
-    });
-  }, [prefersReducedMotion, applyBrandParallax, handleCarouselPointerLeave]);
-
-  // H03 — Choreographed GSAP Cinematic Typography Timeline on every slide change
-  useEffect(() => {
-    if (prefersReducedMotion || !sectionRef.current) return undefined;
-
-    typoTlRef.current?.kill();
-
-    const frameId = window.requestAnimationFrame(() => {
-      if (!sectionRef.current) return;
-      const activeEl = sectionRef.current.querySelector('.hero-stage-slide.swiper-slide-active');
-      if (!activeEl) return;
-
-      // Reset non-active slides cleanly
-      const inactiveItems = sectionRef.current.querySelectorAll(
-        '.hero-stage-slide:not(.swiper-slide-active) .hero-anim-line, .hero-stage-slide:not(.swiper-slide-active) .hero-anim-cta'
-      );
-      if (inactiveItems.length) {
-        gsap.set(inactiveItems, { opacity: 0, yPercent: 105, y: 0, skewY: 0 });
-      }
-
-      const eyebrow = activeEl.querySelector('.hero-anim-eyebrow');
-      const title = activeEl.querySelector('.hero-anim-title');
-      const desc = activeEl.querySelector('.hero-anim-desc');
-      const cta = activeEl.querySelector('.hero-anim-cta');
-
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-
-      if (eyebrow) {
-        tl.fromTo(
-          eyebrow,
-          { yPercent: 115, opacity: 0 },
-          { yPercent: 0, opacity: 1, duration: 0.48, clearProps: 'transform' },
-          0.08
-        );
-      }
-      if (title) {
-        tl.fromTo(
-          title,
-          { yPercent: 112, skewY: 1.8, opacity: 0 },
-          { yPercent: 0, skewY: 0, opacity: 1, duration: 0.64, clearProps: 'transform' },
-          0.16
-        );
-      }
-      if (desc) {
-        tl.fromTo(
-          desc,
-          { yPercent: 108, opacity: 0 },
-          { yPercent: 0, opacity: 1, duration: 0.52, clearProps: 'transform' },
-          0.26
-        );
-      }
-      if (cta) {
-        tl.fromTo(
-          cta,
-          { y: 18, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.46, clearProps: 'transform' },
-          0.35
-        );
-      }
-
-      typoTlRef.current = tl;
-    });
-
-    return () => {
-      window.cancelAnimationFrame(frameId);
-      typoTlRef.current?.kill();
-    };
-  }, [activeIndex, prefersReducedMotion]);
-
-  // H05 — Fluid Sliding Active Pill Indicator
-  const positionQuickIndicator = useCallback((instant = false) => {
-    const indicator = quickIndicatorRef.current;
-    const pill = quickPillRefs.current[activeIndex];
-    if (!indicator || !pill) return;
-
-    const targetBg = activeIndex === 0 ? '#E77936' : '#173C62';
-    const x = pill.offsetLeft;
-    const width = pill.offsetWidth;
-    const height = pill.offsetHeight;
-
-    if (instant || prefersReducedMotion) {
-      gsap.set(indicator, { x, width, height, backgroundColor: targetBg, opacity: 1 });
-    } else {
-      gsap.to(indicator, {
-        x,
-        width,
-        height,
-        backgroundColor: targetBg,
-        opacity: 1,
-        duration: 0.42,
-        ease: 'power3.out',
-        overwrite: 'auto',
+  const handleSlideChange = useCallback(
+    (swiper) => {
+      const real = swiper.realIndex;
+      setActiveIndex(real);
+      const next = (real + 1) % heroSlides.length;
+      const prev = (real - 1 + heroSlides.length) % heroSlides.length;
+      setVisitedIndices((old) => {
+        const s = new Set(old);
+        s.add(real);
+        s.add(next);
+        s.add(prev);
+        return s;
       });
-    }
-  }, [activeIndex, prefersReducedMotion]);
-
-  useEffect(() => {
-    positionQuickIndicator(false);
-    const onResize = () => positionQuickIndicator(true);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [positionQuickIndicator, isKorean]);
-
-  const handleCtaClick = (slide) => {
-    if (slide.route && slide.isAvailable) {
-      navigate(slide.route);
-      return;
-    }
-    if (slide.scrollTarget) {
-      const el = document.querySelector(slide.scrollTarget);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return;
-      }
-    }
-    if (onOpenQuoteModal) {
-      onOpenQuoteModal({
-        source: 'hero',
-        destinationId: slide.destId || '',
+      // Reset progress bar fills cleanly
+      progressBarRefs.current.forEach((bar, i) => {
+        if (!bar) return;
+        bar.style.transform = `scaleX(${i < real ? 1 : 0})`;
       });
-    }
-  };
+    },
+    [heroSlides.length]
+  );
 
-  const handleSelectSlide = (slideIndex) => {
-    if (!swiperRef.current) return;
-    if (slideIndex !== activeIndex) {
-      setDirection(slideIndex > activeIndex ? 1 : -1);
+  const handleSelectSlide = useCallback((idx) => {
+    setIsPickerOpen(false);
+    if (swiperRef.current) {
+      swiperRef.current.slideToLoop(idx);
     }
-    if (typeof swiperRef.current.slideToLoop === 'function') {
-      swiperRef.current.slideToLoop(slideIndex);
-    } else {
-      swiperRef.current.slideTo(slideIndex);
+  }, []);
+
+  const togglePause = useCallback(() => {
+    const auto = swiperRef.current?.autoplay;
+    setIsPaused((prev) => {
+      const next = !prev;
+      if (auto) {
+        if (next) auto.stop();
+        else if (!prefersReducedMotion) auto.start();
+      }
+      return next;
+    });
+  }, [prefersReducedMotion]);
+
+  const handleScrollDown = useCallback(() => {
+    const target = document.getElementById('product-collection');
+    if (target) {
+      target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
     }
-  };
+  }, [prefersReducedMotion]);
 
-  const handleSlideChange = (swiper) => {
-    const nextIdx = swiper.realIndex;
-    const prevIdx = prevIndexRef.current;
-    const total = heroSlides.length;
-
-    if (nextIdx !== prevIdx) {
-      const forwardDist = (nextIdx - prevIdx + total) % total;
-      const backwardDist = (prevIdx - nextIdx + total) % total;
-      setDirection(forwardDist <= backwardDist ? 1 : -1);
-      prevIndexRef.current = nextIdx;
-    }
-
-    setActiveIndex(nextIdx);
-    if (progressFillRef.current) {
-      progressFillRef.current.style.transform = 'scaleX(0)';
-    }
-  };
-
-  // Strict SPA unmount cleanup: destroy Swiper & release Blink responsive-image listeners
-  useEffect(() => {
-    const sectionEl = sectionRef.current;
-    return () => {
-      releaseResponsiveImageListeners(sectionEl);
-      const sw = swiperRef.current;
-      if (sw) {
-        try {
-          if (sw.resize && typeof sw.resize.removeObserver === 'function') {
-            sw.resize.removeObserver();
-          }
-          if (!sw.destroyed && typeof sw.destroy === 'function') {
-            sw.destroy(true, true);
-          }
-        } catch {
-          // Ignore Swiper teardown errors
+  const handleCtaClick = useCallback(
+    (slide) => {
+      if (slide.type === 'brand-banner' && slide.scrollTarget) {
+        const target = document.querySelector(slide.scrollTarget);
+        if (target) {
+          target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+          return;
         }
       }
-      swiperRef.current = null;
-      quickPillRefs.current = [];
-      typoTlRef.current?.kill?.();
-      typoTlRef.current = null;
-    };
-  }, []);
+      if (slide.isAvailable && slide.route) {
+        navigate(slide.route);
+        return;
+      }
+      onOpenQuoteModal?.({ source: 'hero-banner', destinationId: slide.destId });
+    },
+    [navigate, onOpenQuoteModal, prefersReducedMotion]
+  );
 
-  const showUniversalHeroStage = !prefersReducedMotion && activeIndex > 0;
-  const useHeroWebGL =
-    showUniversalHeroStage && heroRenderer.rendererKind === RENDERER_KINDS.WEBGL;
-  const useHeroCanvas2D =
-    showUniversalHeroStage && heroRenderer.rendererKind === RENDERER_KINDS.CANVAS_2D;
-
-  useEffect(() => {
-    if (!showUniversalHeroStage) {
-      setWebglActive(false);
-    }
-  }, [showUniversalHeroStage]);
+  const activeName = isKorean ? activeSlide.nameKr : activeSlide.nameVi;
 
   return (
     <section
       ref={sectionRef}
-      className="hero-banner-section"
-      aria-label={isKorean ? '베트남 시그니처 여행지 배너' : 'Hero Banner Super EZ Tour'}
+      className={`pa2-hero hero-banner-section ${activeIndex === 0 ? 'is-brand-active' : ''} ${prefersReducedMotion ? 'is-reduced-motion' : ''}`}
+      data-hero-in-view="true"
+      aria-label={isKorean ? 'Super EZ Tour 대표 여행지' : 'Điểm đến nổi bật Super EZ Tour'}
     >
-      {/* Center-Stage Carousel Wrapper with Mouse Depth Parallax */}
-      <div
-        className="hero-carousel-wrapper"
-        onPointerDown={handleCarouselPointerMove}
-        onPointerMove={handleCarouselPointerMove}
-        onPointerUp={handleCarouselPointerLeave}
-        onPointerCancel={handleCarouselPointerLeave}
-        onPointerLeave={handleCarouselPointerLeave}
-      >
-        {/* H01 + H02 Universal Renderer Stage — strictly ONE renderer (WebGL or zero-Three.js Canvas 2D) */}
-        {useHeroWebGL && (
-          <Suspense fallback={null}>
-            <HeroWebGLStage
-              slides={heroSlides}
-              activeIndex={activeIndex}
-              direction={direction}
-              mouseRef={mouseRef}
-              isHeroVisible={isHeroVisible}
-              prefersReducedMotion={prefersReducedMotion}
-              savedProgressRef={heroRenderer.savedProgressRef}
-              onReadyChange={setWebglActive}
-              onFailover={heroRenderer.reportFailover}
-              onRestored={heroRenderer.reportRestored}
-            />
-          </Suspense>
-        )}
-        {useHeroCanvas2D && (
-          <Suspense fallback={null}>
-            <HeroCanvas2DStage
-              slides={heroSlides}
-              activeIndex={activeIndex}
-              direction={direction}
-              mouseRef={mouseRef}
-              isHeroVisible={isHeroVisible}
-              prefersReducedMotion={prefersReducedMotion}
-              savedProgressRef={heroRenderer.savedProgressRef}
-              onReadyChange={setWebglActive}
-            />
-          </Suspense>
-        )}
-
-        <Swiper
-          modules={[Navigation, Autoplay, Keyboard, A11y]}
-          resizeObserver={false}
-          observer={false}
-          observeParents={false}
-          centeredSlides={true}
-          loop={true}
-          loopAdditionalSlides={2}
-          speed={prefersReducedMotion ? 260 : 750}
-          initialSlide={0}
-          slideToClickedSlide={true}
-          slidesPerView="auto"
-          spaceBetween={20}
-          autoplay={
-            prefersReducedMotion
-              ? false
-              : {
-                  delay: 4500,
-                  disableOnInteraction: false,
-                  pauseOnMouseEnter: false,
-                }
+      <Swiper
+        modules={[EffectFade, Autoplay, Keyboard, A11y]}
+        effect="fade"
+        fadeEffect={{ crossFade: true }}
+        loop={true}
+        speed={prefersReducedMotion ? 200 : 950}
+        initialSlide={0}
+        autoplay={
+          prefersReducedMotion
+            ? false
+            : {
+                delay: AUTOPLAY_DELAY_MS,
+                disableOnInteraction: false,
+                pauseOnMouseEnter: false,
+              }
+        }
+        keyboard={{ enabled: true }}
+        a11y={{ enabled: true }}
+        onSwiper={(swiper) => {
+          swiperRef.current = swiper;
+        }}
+        onSlideChange={handleSlideChange}
+        onAutoplayTimeLeft={(_, __, progress) => {
+          if (prefersReducedMotion || isPausedRef.current) return;
+          const activeBar = progressBarRefs.current[activeIndex];
+          if (activeBar) {
+            const fill = Math.min(1, Math.max(0, 1 - progress));
+            activeBar.style.transform = `scaleX(${fill})`;
           }
-          navigation={{
-            prevEl: '.hero-control-btn.prev',
-            nextEl: '.hero-control-btn.next',
-          }}
-          keyboard={{ enabled: true }}
-          a11y={{ enabled: true }}
-          onSwiper={(swiper) => {
-            swiperRef.current = swiper;
-            prevIndexRef.current = swiper.realIndex;
-            setActiveIndex(swiper.realIndex);
-          }}
-          onSlideChange={handleSlideChange}
-          onAutoplayTimeLeft={(swiper, timeLeft, progress) => {
-            if (progressFillRef.current && !prefersReducedMotion) {
-              const scale = Math.min(1, Math.max(0, 1 - progress));
-              progressFillRef.current.style.transform = `scaleX(${scale})`;
-            }
-          }}
-          className="hero-center-stage-swiper"
-          breakpoints={{
-            320: { spaceBetween: 12 },
-            768: { spaceBetween: 18 },
-            1280: { spaceBetween: 22 },
-          }}
-        >
-          {heroSlides.map((slide, idx) => {
-            const isBrandBanner = slide.type === 'brand-banner';
+        }}
+        className="pa2-hero-swiper"
+      >
+        {heroSlides.map((slide, idx) => {
+          const isBrand = slide.type === 'brand-banner';
+          const eyebrow = isKorean ? slide.eyebrowKr : slide.eyebrowVi;
+          const headline = isKorean ? slide.headlineKr : slide.headlineVi;
+          const slogan = isKorean ? slide.sloganKr : slide.sloganVi;
+          const sub = isKorean ? slide.subKr : slide.subVi;
+          const ctaText = isKorean ? slide.ctaKr : slide.ctaVi;
+          const HeadingTag = idx === 0 ? 'h1' : 'h2';
+          const shouldLoadImg = visitedIndices.has(idx) || idx === activeIndex || idx === (activeIndex + 1) % heroSlides.length;
 
-            if (isBrandBanner) {
-              return (
-                <SwiperSlide
-                  key={slide.id}
-                  className="hero-stage-slide is-brand-banner"
-                >
-                  <div className="brand-slide-layout">
-                    {/* Left: Intentional Brand Story & Mascot */}
-                    <div className="brand-slide-copy">
-                      <div className="hero-mask-clip">
-                        <div className="brand-slide-identity hero-anim-line hero-anim-eyebrow">
-                          <BrandLogo size="sm" />
-                        </div>
-                      </div>
-
-                      <div className="hero-mask-clip">
-                        <h1 className="brand-slide-headline hero-anim-line hero-anim-title">
-                          <span className="brand-slide-name">SUPER EZ TOUR</span>
-                          <span className="brand-slide-slogan">Travel Easy, Travel Your Way.</span>
-                        </h1>
-                      </div>
-
-                      <div className="hero-mask-clip">
-                        <p className="brand-slide-sub hero-anim-line hero-anim-desc">
-                          {isKorean
-                            ? '100% 프라이빗 투어 · 단체 합류 없는 우리만의 베트남 여행.'
-                            : 'Tour riêng 100% · Không ghép đoàn.'}
-                        </p>
-                      </div>
-
-                      <div className="slide-cta-row hero-anim-cta">
-                        <MagneticHeroCta
-                          label={isKorean ? 'Super EZ Tour 알아보기' : 'Khám phá Super EZ Tour'}
-                          disabled={prefersReducedMotion}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleCtaClick(slide);
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Right: Official Brand Identity Showcase + Mascot (Multi-plane Parallax) */}
-                    <div className="brand-slide-showcase">
-                      <div className="brand-artwork-frame">
-                        <img
-                          {...getResponsiveImageProps(slide.image, {
-                            preset: 'hero',
-                            sizes: typeof window !== 'undefined' && window.innerWidth <= 767 ? '92vw' : '52vw',
-                            priority: true,
-                          })}
-                          alt="Super EZ Tour Brand Identity"
-                          className="brand-artwork-img"
-                        />
-                      </div>
-                      <img
-                        src={BRAND_CONFIG.mascotNavbar || slide.mascot}
-                        alt={isKorean ? 'Super EZ Tour 마스코트' : 'Linh vật Super EZ Tour'}
-                        className="brand-slide-mascot"
-                        loading="eager"
-                        decoding="async"
-                      />
-                    </div>
-                  </div>
-                </SwiperSlide>
-              );
-            }
-
-            const eyebrow = isKorean ? slide.eyebrowKr : slide.eyebrowVi;
-            const title = isKorean ? slide.titleKr : slide.titleVi;
-            const desc = isKorean ? slide.descKr : slide.descVi;
-            const ctaText = isKorean ? slide.ctaKr : slide.ctaVi;
-
-            const totalSlides = heroSlides.length;
-            const prevIdx = (activeIndex - 1 + totalSlides) % totalSlides;
-            const nextIdx = (activeIndex + 1) % totalSlides;
-            const shouldMountSlideImg = idx === activeIndex || idx === nextIdx || (activeIndex > 0 && idx === prevIdx);
-
+          if (isBrand) {
             return (
               <SwiperSlide
                 key={slide.id}
-                className={`hero-stage-slide is-destination${webglActive && activeIndex === idx ? ' is-webgl-backed' : ''}`}
+                data-slide-idx={idx}
+                className={`pa2-hero-slide is-brand-legacy ${idx === activeIndex ? 'is-active' : ''}`}
               >
-                <div
-                  className="slide-media-wrap"
-                  style={{
-                    '--hero-pos': slide.objectPosition,
-                    '--hero-mobile-pos': slide.mobileObjectPosition,
-                    '--hero-overlay-color': slide.overlayColor,
-                    '--hero-overlay-strength': slide.overlayStrength,
-                    '--hero-overlay-dir': slide.overlayDirection,
-                    '--hero-brightness': slide.brightness,
-                    '--hero-contrast': slide.contrast,
-                    '--hero-saturation': slide.saturation,
-                  }}
-                >
-                  {shouldMountSlideImg && (
+                <div className="pa2-brand-legacy-layout">
+                  <div className="pa2-brand-legacy-copy">
+                    <div className="pa2-hero-mask">
+                      <div className="pa2-brand-legacy-pill pa2-hero-reveal">
+                        <BrandLogo variant="light" size="sm" />
+                      </div>
+                    </div>
+
+                    <div className="pa2-hero-mask">
+                      <h1 className="pa2-brand-legacy-title pa2-hero-reveal">
+                        {headline}
+                      </h1>
+                    </div>
+
+                    <div className="pa2-hero-mask">
+                      <p className="pa2-brand-legacy-slogan pa2-hero-reveal">
+                        {slogan}
+                      </p>
+                    </div>
+
+                    <div className="pa2-hero-mask">
+                      <p className="pa2-brand-legacy-sub pa2-hero-reveal">
+                        {sub}
+                      </p>
+                    </div>
+
+                    <div className="pa2-hero-mask pa2-hero-cta-wrap">
+                      <button
+                        type="button"
+                        className="pa2-brand-legacy-cta pa2-hero-reveal"
+                        onClick={() => handleCtaClick(slide)}
+                      >
+                        <span>{ctaText}</span>
+                        <ArrowUpRight size={18} strokeWidth={2} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="pa2-brand-legacy-showcase">
+                    <div className="pa2-brand-legacy-frame">
+                      <img
+                        {...getResponsiveImageProps(slide.image, {
+                          preset: 'hero',
+                          priority: true,
+                        })}
+                        loading="eager"
+                        alt="Super EZ Tour Brand Identity"
+                        className="pa2-brand-legacy-img"
+                      />
+                    </div>
                     <img
-                      {...getResponsiveImageProps(slide.image, {
-                        preset: 'hero',
-                        priority: idx === activeIndex,
-                      })}
+                      src={BRAND_CONFIG.mascotNavbar || slide.mascot}
+                      alt={isKorean ? 'Super EZ Tour 마스코트' : 'Linh vật Super EZ Tour'}
+                      className="pa2-brand-legacy-mascot"
                       loading="eager"
-                      alt={`${isKorean ? slide.nameKr : slide.nameVi} - Super EZ Tour`}
-                      className="slide-img"
+                      decoding="async"
                     />
-                  )}
-                  {/* Localized gradient only behind editorial text area */}
-                  <div className="slide-text-scrim" aria-hidden="true" />
-                </div>
-
-                <div className="slide-editorial-content">
-                  <div className="hero-mask-clip">
-                    <span className="slide-eyebrow hero-anim-line hero-anim-eyebrow">
-                      {eyebrow}
-                    </span>
-                  </div>
-
-                  <div className="hero-mask-clip">
-                    <h2 className="slide-title hero-anim-line hero-anim-title">{title}</h2>
-                  </div>
-
-                  <div className="hero-mask-clip">
-                    <p className="slide-desc hero-anim-line hero-anim-desc">{desc}</p>
-                  </div>
-
-                  <div className="slide-cta-row hero-anim-cta">
-                    {slide.isAvailable && slide.route ? (
-                      <MagneticHeroCta
-                        to={slide.route}
-                        label={ctaText}
-                        disabled={prefersReducedMotion}
-                      />
-                    ) : (
-                      <MagneticHeroCta
-                        label={ctaText}
-                        disabled={prefersReducedMotion}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleCtaClick(slide);
-                        }}
-                      />
-                    )}
                   </div>
                 </div>
               </SwiperSlide>
             );
-          })}
-        </Swiper>
-      </div>
+          }
 
-      {/* H05 — Fluid Carousel Navigation & 10-Destination Quick-Select Bar */}
-      <div className="hero-carousel-controls">
-        <div className="hero-controls-container">
-          {/* Row 1: Rolling Counter, Animated Active Name, Progress Bar, Magnetic Prev / Next */}
-          <div className="hero-controls-top">
-            <div className="hero-controls-left">
-              <div className="hero-slide-counter" aria-live="polite">
-                <span className="counter-roll-viewport">
-                  <span
-                    className="counter-roll-track"
-                    style={{ transform: `translateY(-${activeIndex * 1.35}em)` }}
-                  >
-                    {heroSlides.map((s, i) => (
-                      <span key={s.id} className="counter-current">
-                        {String(i + 1).padStart(2, '0')}
-                      </span>
-                    ))}
-                  </span>
-                </span>
-                <span className="counter-divider">/</span>
-                <span className="counter-total">
-                  {String(heroSlides.length).padStart(2, '0')}
-                </span>
-              </div>
-
-              <span key={activeSlide.id} className="hero-active-dest-name is-animated">
-                {isKorean ? activeSlide.nameKr : activeSlide.nameVi}
-              </span>
-            </div>
-
-            <div className="hero-controls-center">
+          return (
+            <SwiperSlide
+              key={slide.id}
+              data-slide-idx={idx}
+              className={`pa2-hero-slide is-destination ${idx === activeIndex ? 'is-active' : ''}`}
+            >
+              {/* Full-bleed Panorama Image with Gentle Camera Zoom */}
               <div
-                className="hero-progress-track"
-                role="progressbar"
-                aria-label={isKorean ? '슬라이드 자동 재생 진행률' : 'Tiến trình chuyển slide'}
-                aria-valuenow={Math.round(((activeIndex + 1) / heroSlides.length) * 100)}
-                aria-valuemin="0"
-                aria-valuemax="100"
+                className="pa2-hero-media"
+                style={{
+                  '--hero-pos': slide.objectPosition,
+                  '--hero-mobile-pos': slide.mobileObjectPosition,
+                }}
               >
-                <div ref={progressFillRef} className="hero-progress-fill" />
+                {shouldLoadImg && (
+                  <img
+                    {...getResponsiveImageProps(slide.image, {
+                      preset: 'hero',
+                      priority: idx === 0 || idx === activeIndex,
+                    })}
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    alt={`${isKorean ? slide.nameKr : slide.nameVi} — Super EZ Tour`}
+                    className="pa2-hero-img"
+                  />
+                )}
               </div>
+
+              {/* Localized Editorial Scrims (never darkens entire photo) */}
+              <div className="pa2-hero-scrim" aria-hidden="true" />
+
+              {/* Left-aligned PA2 V2 Editorial Typography */}
+              <div className="pa2-hero-inner">
+                <div className="pa2-hero-copy">
+                  <div className="pa2-hero-mask">
+                    <span className="pa2-hero-eyebrow pa2-hero-reveal">{eyebrow}</span>
+                  </div>
+
+                  <div className="pa2-hero-mask">
+                    <HeadingTag
+                      className={`pa2-hero-title pa2-hero-reveal ${slide.isLongName ? 'is-long-title' : ''}`}
+                    >
+                      {headline}
+                    </HeadingTag>
+                  </div>
+
+                  <div className="pa2-hero-mask">
+                    <p className={`pa2-hero-slogan pa2-hero-reveal ${isBrand ? 'is-brand-slogan' : ''}`}>
+                      {slogan}
+                    </p>
+                  </div>
+
+                  <div className="pa2-hero-mask">
+                    <p className="pa2-hero-desc pa2-hero-reveal">{sub}</p>
+                  </div>
+
+                  <div className="pa2-hero-mask pa2-hero-cta-wrap">
+                    {!isBrand && slide.isAvailable && slide.route ? (
+                      <Link
+                        to={slide.route}
+                        className="pa2-hero-cta pa2-hero-reveal"
+                      >
+                        <span>{ctaText}</span>
+                        <ArrowUpRight size={19} strokeWidth={1.65} aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        className="pa2-hero-cta pa2-hero-reveal"
+                        onClick={() => handleCtaClick(slide)}
+                      >
+                        <span>{ctaText}</span>
+                        <ArrowUpRight size={19} strokeWidth={1.65} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </SwiperSlide>
+          );
+        })}
+      </Swiper>
+
+      {/* Integrated Signature Hero Navigation (PA2 V2) */}
+      <div className="pa2-hero-bottom">
+        <div className="pa2-hero-bottom-inner">
+          {/* Left: Scroll Indicator */}
+          <button
+            type="button"
+            className="pa2-hero-scroll-btn"
+            onClick={handleScrollDown}
+            aria-label={isKorean ? '아래로 스크롤하여 탐색' : 'Cuộn xuống để khám phá'}
+          >
+            <span className="pa2-hero-round" aria-hidden="true">
+              <ArrowDown size={16} strokeWidth={1.6} />
+            </span>
+            <span className="pa2-hero-scroll-label">
+              {isKorean ? '스크롤하여 탐색' : 'Cuộn để khám phá'}
+            </span>
+          </button>
+
+          {/* Center: 11-Slide Champagne Gold Timeline + Expandable Destination Picker */}
+          <div className="pa2-hero-timeline-area" ref={pickerRef}>
+            <div className="pa2-hero-timeline-top">
+              <button
+                type="button"
+                className="pa2-hero-active-trigger"
+                aria-expanded={isPickerOpen}
+                aria-controls="pa2-hero-dest-picker"
+                onClick={() => setIsPickerOpen((prev) => !prev)}
+              >
+                <Compass size={14} strokeWidth={1.7} aria-hidden="true" />
+                <span>{activeName}</span>
+              </button>
             </div>
 
-            <div className="hero-controls-right">
-              <div className="hero-nav-arrow-group">
-                <button
-                  ref={prevBtnRef}
-                  type="button"
-                  className="hero-control-btn prev"
-                  aria-label={t('common.prevSlide', isKorean ? '이전 슬라이드' : 'Slide trước')}
-                >
-                  <ChevronLeft size={18} aria-hidden="true" />
-                </button>
-                <button
-                  ref={nextBtnRef}
-                  type="button"
-                  className="hero-control-btn next"
-                  aria-label={t('common.nextSlide', isKorean ? '다음 슬라이드' : 'Slide tiếp theo')}
-                >
-                  <ChevronRight size={18} aria-hidden="true" />
-                </button>
-              </div>
+            <div
+              className="pa2-hero-timeline"
+              role="tablist"
+              aria-label={isKorean ? '11개 슬라이드 바로가기' : 'Chọn nhanh 11 slide'}
+            >
+              {heroSlides.map((slide, idx) => {
+                const isActive = idx === activeIndex;
+                const label = isKorean ? slide.nameKr : slide.nameVi;
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={`${String(idx + 1).padStart(2, '0')} · ${label}`}
+                    title={label}
+                    className={`pa2-hero-segment ${isActive ? 'is-active' : ''} ${idx < activeIndex ? 'is-past' : ''}`}
+                    onClick={() => handleSelectSlide(idx)}
+                  >
+                    <span
+                      ref={(el) => {
+                        progressBarRefs.current[idx] = el;
+                      }}
+                      className="pa2-hero-segment-fill"
+                      style={{ transform: `scaleX(${idx < activeIndex ? 1 : 0})` }}
+                    />
+                  </button>
+                );
+              })}
             </div>
+
+            {isPickerOpen && (
+              <div
+                id="pa2-hero-dest-picker"
+                className="pa2-hero-picker"
+                role="dialog"
+                aria-label={isKorean ? '여행지 슬라이드 선택' : 'Chọn điểm đến'}
+              >
+                <div className="pa2-hero-picker-head">
+                  <span>{isKorean ? '전체 11개 하이라이트' : 'Tất cả 11 điểm nổi bật'}</span>
+                  <button
+                    type="button"
+                    onClick={() => setIsPickerOpen(false)}
+                    aria-label={isKorean ? '닫기' : 'Đóng'}
+                  >
+                    <X size={15} strokeWidth={1.7} />
+                  </button>
+                </div>
+                <div className="pa2-hero-picker-grid">
+                  {heroSlides.map((slide, idx) => {
+                    const isActive = idx === activeIndex;
+                    return (
+                      <button
+                        key={slide.id}
+                        type="button"
+                        className={isActive ? 'is-active' : ''}
+                        onClick={() => handleSelectSlide(idx)}
+                      >
+                        <em>{String(idx + 1).padStart(2, '0')}</em>
+                        <span>{isKorean ? slide.nameKr : slide.nameVi}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Row 2: Compact 10-Destination Quick-Select Bar with Sliding Active Pill */}
-          <nav
-            ref={quickNavRef}
-            className="hero-quick-destinations"
-            aria-label={isKorean ? '베트남 10대 여행지 바로가기' : 'Chọn nhanh 10 điểm đến Việt Nam'}
-          >
-            <span
-              ref={quickIndicatorRef}
-              className="hero-quick-indicator"
-              aria-hidden="true"
-            />
+          {/* Right: Counter 01 / 11 + Pause/Play + Prev/Next */}
+          <div className="pa2-hero-controls">
+            <div className="pa2-hero-counter" aria-live="polite">
+              <strong>{String(activeIndex + 1).padStart(2, '0')}</strong>
+              <span>/</span>
+              <span>{String(heroSlides.length).padStart(2, '0')}</span>
+            </div>
+
             <button
-              ref={(el) => { quickPillRefs.current[0] = el; }}
               type="button"
-              className={`hero-quick-pill is-brand ${activeIndex === 0 ? 'is-active' : ''}`}
-              onClick={() => handleSelectSlide(0)}
-              aria-current={activeIndex === 0 ? 'true' : undefined}
+              className="pa2-hero-round pa2-hero-ctrl-btn"
+              onClick={togglePause}
+              aria-label={
+                isPaused
+                  ? isKorean ? '자동 슬라이드 재생' : 'Tiếp tục tự động chuyển'
+                  : isKorean ? '자동 슬라이드 일시정지' : 'Tạm dừng tự động chuyển'
+              }
             >
-              Super EZ Tour
+              {isPaused ? <Play size={14} strokeWidth={1.8} /> : <Pause size={14} strokeWidth={1.8} />}
             </button>
-            {destinationQuickItems.map(({ slide, slideIndex }) => {
-              const isActive = activeIndex === slideIndex;
-              return (
-                <button
-                  key={slide.id}
-                  ref={(el) => { quickPillRefs.current[slideIndex] = el; }}
-                  type="button"
-                  className={`hero-quick-pill ${isActive ? 'is-active' : ''}`}
-                  onClick={() => handleSelectSlide(slideIndex)}
-                  aria-current={isActive ? 'true' : undefined}
-                >
-                  {isKorean ? slide.nameKr : slide.nameVi}
-                </button>
-              );
-            })}
-          </nav>
+
+            <button
+              type="button"
+              className="pa2-hero-round pa2-hero-ctrl-btn"
+              onClick={() => swiperRef.current?.slidePrev()}
+              aria-label={isKorean ? '이전 슬라이드' : 'Slide trước'}
+            >
+              <ChevronLeft size={16} strokeWidth={1.7} />
+            </button>
+
+            <button
+              type="button"
+              className="pa2-hero-round pa2-hero-ctrl-btn"
+              onClick={() => swiperRef.current?.slideNext()}
+              aria-label={isKorean ? '다음 슬라이드' : 'Slide tiếp theo'}
+            >
+              <ChevronRight size={16} strokeWidth={1.7} />
+            </button>
+          </div>
         </div>
       </div>
     </section>

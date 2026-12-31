@@ -58,6 +58,7 @@ export async function submitConsultationAttempt(attempt, { fetcher = fetch, time
       redirect: 'error',
       signal: controller.signal,
     });
+    if (response.status === 403) return { state: 'rejected', issue: 'forbidden' };
     if (response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return { state: 'unknown' };
     if (response.status === 401) return { state: 'reauth' };
     const body = await response.json();

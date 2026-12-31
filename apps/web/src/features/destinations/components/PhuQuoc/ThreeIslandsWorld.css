@@ -129,9 +129,9 @@
 .ti-track { position: relative; width: 100%; }
 .ti-track-ch01 { height: 310svh; }
 .ti-track-ch02 { height: 460svh; }
-.ti-track-ch03 { height: 380svh; }
-.ti-track-ch04 { height: 440svh; }
-.ti-track-ch05 { height: 380svh; }
+.ti-track-ch03 { height: 600svh; }
+.ti-track-ch04 { height: 700svh; }
+.ti-track-ch05 { height: 600svh; }
 .ti-track-ch06 { height: 560svh; }
 .ti-track-ch08 { height: 480svh; }
 .ti-track-ch09 { height: 220svh; }
@@ -384,7 +384,10 @@
 
 /* ═══ CH04 — HÒN GẦM GHÌ (EXPERIENCE B: ABOVE & BELOW SPLIT WATERLINE) ═══ */
 .ti-ch04 { background: #043246; }
-.ti-split-above, .ti-split-below { position: absolute; inset: 0; overflow: hidden; }
+.ti-split-above, .ti-split-below { position: absolute; inset: 0; overflow: hidden; transition: opacity 560ms ease, clip-path 560ms cubic-bezier(0.22, 1, 0.36, 1); }
+.ti-split-above.is-faded { opacity: 0; pointer-events: none; }
+.ti-split-below.is-full { clip-path: inset(0 0 0 0) !important; }
+.ti-ch05-filmstrip.is-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .ti-split-above img, .ti-split-below img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ti-split-above img { transform: scale(1.03); }
 .ti-split-below { z-index: 2; clip-path: inset(var(--ti-water-y, 50%) 0 0 0); will-change: clip-path; }
@@ -438,7 +441,7 @@
   pointer-events: none;
 }
 .ti-ch04-tag.is-above { top: 18px; }
-.ti-ch04-tag.is-below { bottom: 192px; border-color: rgba(69, 202, 224, 0.55); color: #9df3f8; }
+.ti-ch04-tag.is-below { top: 52px; bottom: auto; border-color: rgba(69, 202, 224, 0.55); color: #9df3f8; }
 
 .ti-ch04-head { position: absolute; top: 16px; left: clamp(16px, 4vw, 52px); z-index: 15; max-width: 600px; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55); pointer-events: none; }
 .ti-ch04-head h2 { margin: 0 0 4px; font-size: clamp(24px, 3vw, 40px); font-weight: 400; color: #fff; }
@@ -475,34 +478,190 @@
 .ti-ch04-topic-row h3 { margin: 0 0 3px; font-size: 18px; font-weight: 400; color: #ffeed2; }
 .ti-ch04-topic-row p { margin: 0; font-size: 12.5px; line-height: 1.45; color: rgba(248, 243, 232, 0.9); }
 
-/* ═══ CH05 — HÒN MÂY RÚT (EXPERIENCE C: AERIAL EXPLORATION) ═══ */
-.ti-ch05 { background: #0c3b48; display: flex; flex-direction: column; justify-content: space-between; }
-.ti-ch05-bg { position: absolute; inset: 0; transform: scale(var(--ti-c5-s, 1.14)) translate3d(var(--ti-c5-x, 2%), 0, 0); will-change: transform; }
-.ti-ch05-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 540ms ease; }
+/* ═══ CH05 — HÒN MÂY RÚT (5 FULL-BLEED CINEMATIC SCREENS: 4 PHOTO STORIES + 1 PEARL SAND GUIDE) ═══ */
+.ti-ch05 { background: #0c3b48; position: sticky; top: 0; overflow: hidden; }
+.ti-ch05-bg { position: absolute; inset: 0; transform: scale(var(--ti-c5-s, 1.06)) translate3d(var(--ti-c5-x, 1%), 0, 0); transition: transform 420ms ease-out; will-change: transform; }
+.ti-ch05-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 680ms cubic-bezier(0.22, 1, 0.36, 1); }
 .ti-ch05-bg img.is-active { opacity: 1; }
-.ti-ch05-scrim { position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, rgba(12, 36, 46, 0.56) 0%, transparent 42%, rgba(8, 28, 38, 0.88) 100%); pointer-events: none; }
-.ti-ch05-inner { position: relative; z-index: 10; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(18px, 3vw, 38px) clamp(16px, 4vw, 52px); }
-.ti-ch05-head { max-width: 720px; }
-.ti-ch05-head h2 { margin: 0 0 6px; font-size: clamp(26px, 3.4vw, 44px); font-weight: 400; color: #fffaf0; }
-.ti-ch05-head p { margin: 0; font-size: 14px; color: rgba(248, 243, 232, 0.94); line-height: 1.5; }
-.ti-ch05-spots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
-.ti-ch05-spot {
-  text-align: left;
+.ti-ch05-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(6, 22, 32, 0.14) 0%, rgba(6, 22, 32, 0) 42%, rgba(6, 22, 32, 0.42) 72%, rgba(5, 18, 28, 0.80) 100%);
+  transition: opacity 520ms ease;
+}
+.ti-ch05.is-guide .ti-ch05-scrim { opacity: 0; }
+
+/* Screens 5.1–5.4: Clean editorial bottom-left overlay (zero boxes!) */
+.ti-ch05-story {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(28px, 4vw, 56px) clamp(20px, 5vw, 68px) clamp(40px, 6vh, 64px);
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  pointer-events: none;
+  transition: opacity 420ms ease, transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ti-ch05-story.is-active {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+}
+.ti-ch05-story-head { max-width: 680px; margin-bottom: 10px; }
+.ti-ch05-story-head h2 {
+  margin: 4px 0 0;
+  font-size: clamp(34px, 5vw, 64px);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  color: #fffaf0;
+  text-shadow: 0 4px 24px rgba(5, 18, 28, 0.45);
+}
+.ti-ch05-caption {
+  max-width: 560px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(241, 205, 128, 0.46);
+  animation: tiCh05In 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes tiCh05In {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.ti-ch05-step-tag {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #f1cd80;
+  margin-bottom: 6px;
+}
+.ti-ch05-caption h3 {
+  margin: 0 0 6px;
+  font-size: clamp(20px, 2.2vw, 28px);
+  font-weight: 400;
+  color: #fffaf0;
+  text-shadow: 0 2px 14px rgba(5, 18, 28, 0.45);
+}
+.ti-ch05-caption p {
+  margin: 0;
+  font-size: clamp(14px, 1.15vw, 16px);
+  line-height: 1.62;
+  color: rgba(248, 243, 232, 0.94);
+  text-shadow: 0 1px 10px rgba(5, 18, 28, 0.45);
+}
+
+/* Screen 5.5: Luminous Pearl Sand Editorial Guide (0% text over any photo!) */
+.ti-ch05-guide {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ti-sand, #f8f4ea);
+  color: #122634;
+  padding: clamp(28px, 4vw, 56px) clamp(20px, 5vw, 68px);
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  pointer-events: none;
+  transition: opacity 480ms ease, transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ti-ch05-guide.is-active {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+}
+.ti-ch05-guide-inner { width: min(1160px, 100%); display: flex; flex-direction: column; gap: clamp(22px, 3.2vh, 36px); }
+.ti-ch05-guide-head { max-width: 720px; }
+.ti-ch05-guide-head h2 { margin: 4px 0 10px; font-size: clamp(30px, 4vw, 52px); font-weight: 400; color: #0e2a3a; }
+.ti-ch05-guide-head p { margin: 0; font-size: clamp(14.5px, 1.15vw, 16.5px); line-height: 1.65; color: #364e5c; }
+.ti-ch05-guide-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(18px, 2.2vw, 32px);
+  border-top: 1px solid rgba(18, 38, 52, 0.14);
+  border-bottom: 1px solid rgba(18, 38, 52, 0.14);
+  padding-block: clamp(18px, 2.8vh, 28px);
+}
+.ti-ch05-guide-item { display: flex; flex-direction: column; gap: 6px; padding-right: 12px; }
+.ti-ch05-guide-num { font-size: 11px; font-weight: 700; letter-spacing: 0.18em; color: #a97834; }
+.ti-ch05-guide-item dt { font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #0e2a3a; }
+.ti-ch05-guide-item dd { margin: 0; font-size: 14px; line-height: 1.55; color: #35505e; }
+.ti-ch05-filmstrip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.ti-ch05-thumb {
+  background: none;
+  border: none;
   padding: 0;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid rgba(248, 243, 232, 0.25);
-  background: rgba(6, 28, 40, 0.78);
-  color: var(--ti-sand);
+  text-align: left;
   cursor: pointer;
   font-family: inherit;
-  transition: border-color 200ms ease, transform 200ms ease;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #1a3747;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.ti-ch05-spot.is-active { border-color: var(--ti-coral); transform: translateY(-3px); }
-.ti-ch05-spot img { width: 100%; height: 74px; object-fit: cover; display: block; }
-.ti-ch05-spot div { padding: 7px 10px; }
-.ti-ch05-spot strong { display: block; font-size: 12.5px; font-weight: 400; color: #fffaf0; }
-.ti-ch05-spot small { font-size: 10.5px; color: rgba(248, 243, 232, 0.78); line-height: 1.3; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ti-ch05-thumb:hover { transform: translateY(-3px); }
+.ti-ch05-thumb img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; display: block; box-shadow: 0 6px 18px rgba(14, 42, 58, 0.12); }
+.ti-ch05-thumb span { font-size: 12.5px; font-weight: 600; color: #244353; }
+
+/* Slim 5-step jump indicator */
+.ti-ch05-dots {
+  position: absolute;
+  right: clamp(18px, 3vw, 44px);
+  bottom: clamp(36px, 5.6vh, 58px);
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.ti-ch05-dot {
+  display: inline-flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  padding: 4px 2px;
+  cursor: pointer;
+  font-family: inherit;
+  color: rgba(248, 243, 232, 0.72);
+  transition: color 200ms ease;
+}
+.ti-ch05.is-guide .ti-ch05-dots {
+  left: 50%;
+  right: auto;
+  bottom: 28px;
+  transform: translateX(-50%);
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+}
+.ti-ch05.is-guide .ti-ch05-dot {
+  flex-direction: column;
+  gap: 5px;
+  color: rgba(18, 38, 52, 0.56);
+}
+.ti-ch05-dot-mark {
+  width: 20px;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+}
+.ti-ch05-dot.is-active { color: #f1cd80; }
+.ti-ch05.is-guide .ti-ch05-dot.is-active { color: #0e2a3a; }
+.ti-ch05-dot.is-active .ti-ch05-dot-mark { width: 34px; background: currentColor; }
+.ti-ch05-dot-label { font-size: 11px; letter-spacing: 0.08em; opacity: 0.78; white-space: nowrap; }
+.ti-ch05-dot.is-active .ti-ch05-dot-label { opacity: 1; font-weight: 600; }
 
 /* ═══ CH06 — OCEAN PLAYGROUND (Interactive Activity Rail) ═══ */
 .ti-ch06 { background: var(--ti-sand); color: #122634; padding: clamp(18px, 2.8vh, 30px) clamp(16px, 4vw, 52px); display: flex; flex-direction: column; justify-content: space-between; }
@@ -671,7 +830,10 @@
   .ti-topbar { grid-template-columns: auto auto; justify-content: space-between; gap: 6px 10px; }
   .ti-nav-center { grid-column: 1 / -1; order: 3; width: 100%; gap: 8px; }
   .ti-chapter-nav { justify-content: flex-start; width: 100%; padding-right: 16px; }
-  .ti-meta-row, .ti-ch05-spots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ti-meta-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ti-ch05-guide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ti-ch05-filmstrip, .ti-ch05-filmstrip.is-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ti-ch05-dot-label { display: none; }
   .ti-act-stage, .ti-dish-card, .ti-ch04-topic-row { grid-template-columns: 1fr; }
   .ti-act-media, .ti-dish-img { min-height: 180px; max-height: 230px; aspect-ratio: auto; }
   .ti-act-thumbs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -693,8 +855,21 @@
   .ti-spot-pin { padding: 4px; }
   .ti-ch04-tag.is-below { bottom: 250px; }
   .ti-ch04-dock { padding: 10px 12px; }
-  .ti-ch05-spots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .ti-ch05-spot img { height: 54px; }
+  .ti-ch05-dots { right: 16px; bottom: 18px; flex-direction: row; gap: 6px; }
+  .ti-ch05.is-guide .ti-ch05-dots {
+    bottom: 14px;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(248, 244, 234, 0.94);
+    box-shadow: 0 4px 14px rgba(14, 42, 58, 0.14);
+  }
+  .ti-ch05-dot-mark { width: 16px; }
+  .ti-ch05-dot.is-active .ti-ch05-dot-mark { width: 26px; }
+  .ti-ch05-story { padding: 20px 18px 60px; }
+  .ti-ch05-guide { align-items: flex-start; overflow-y: auto; padding: 68px 18px 80px; }
+  .ti-ch05-guide-grid { grid-template-columns: 1fr; gap: 14px; padding-block: 16px; }
+  .ti-ch05-filmstrip, .ti-ch05-filmstrip.is-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .ti-act-dl, .ti-dish-dl { grid-template-columns: 1fr; }
   .ti-act-thumbs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ti-dish-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }

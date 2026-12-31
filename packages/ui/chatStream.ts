@@ -11,14 +11,19 @@ export function subscribeChat(admin:boolean,listener:Listener,thread="" ){
   const signal=controller.signal;
   let retry=0,fallback=0,delay=1000,flush=0;
   function wake(){
-   if(!flush)flush=window.setTimeout(()=>{flush=0;listeners.forEach(fn=>fn())},35);
+   if(!flush)flush=window.setTimeout(()=>{flush=0;listeners.forEach(fn=>fn())},12);
   }
   async function connect(){
    retry=0;
    if(signal.aborted)return;
+   // The server sends a heartbeat every 10 s. Recover half-open connections too.
+   const attempt=new AbortController();
+   const stop=()=>attempt.abort();
+   signal.addEventListener('abort',stop);
+   let watchdog=window.setTimeout(stop,15000);
    try{
     const response=await fetch(admin?'/api/v1/admin/chat/stream':'/api/v1/customer/chat',{
-     signal,credentials:'same-origin',cache:'no-store',
+     signal:attempt.signal,credentials:'same-origin',cache:'no-store',
      ...(admin?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'watch'})})
     });
     if(!response.ok||!response.body||!response.headers.get('content-type')?.includes('text/event-stream'))throw Error();
@@ -27,14 +32,17 @@ export function subscribeChat(admin:boolean,listener:Listener,thread="" ){
     while(!signal.aborted){
      const {done,value}=await reader.read();
      if(done)break;
+     clearTimeout(watchdog);
+     watchdog=window.setTimeout(stop,25000);
      buffer+=value;
-     const frames=buffer.split('\n\n');
+     const frames=buffer.split(/\r?\n\r?\n/);
      buffer=frames.pop()||'';
      for(const frame of frames)if(frame.startsWith('data:')){
       clearInterval(fallback);fallback=0;delay=1000;wake();
      }
     }
    }catch{/* Reconnect after a transport error. */}
+   finally{clearTimeout(watchdog);signal.removeEventListener('abort',stop);stop()}
    if(signal.aborted)return;
    if(!fallback)fallback=window.setInterval(wake,2000);
    retry=window.setTimeout(connect,delay);

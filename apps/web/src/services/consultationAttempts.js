@@ -30,12 +30,12 @@ async function sendOnce(attempt) {
       },
     );
     if (response.status === 401) return { state: 'reauth' };
+    if (response.status === 403) return { state: 'rejected', issue: 'forbidden' };
     const data = await response.json();
     if (response.ok && /^SEZ-[A-F0-9]{32}$/.test(data.reference))
       return { state: 'success', receipt: { reference: data.reference, quote: true } };
     if (response.status === 422) return { state: 'validation', fields: data.error?.fields };
     if (response.status === 409) return { state: 'conflict' };
-    if (response.status === 403) return { state: 'rejected' };
     return { state: 'unknown' };
   }
   return submitConsultationAttempt(attempt, { version: attempt.version });
@@ -93,7 +93,7 @@ export function createConsultationAttempts({
     if (active.get(id) !== running) return;
     if (result.state === 'reauth') {
       globalThis.dispatchEvent?.(new Event('customer-session-changed'));
-      result = { state: 'rejected' };
+      result = { state: 'rejected', issue: 'expired' };
     }
     if (result.state === 'success') {
       update(id, { state: 'success', receipt: result.receipt, ...(running.customerId && {customerId:running.customerId}) });

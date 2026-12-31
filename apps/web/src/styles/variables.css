@@ -92,40 +92,42 @@
   --container-max-width: 1240px;
   --container-padding: 20px;
   --header-height-top: 0px;
-  --header-height-main: 76px;
-  --header-height-total: 76px;
-  --header-height-sticky: 76px;
+  --header-height-main: 72px;
+  --header-height-total: 72px;
+  --header-height-sticky: 72px;
   --mobile-bottom-nav-height: 64px;
 
-  /* Global Navbar V2 — Sky & Cloud Shared Tokens (Calibrated to Super EZ Tour Logo) */
+  /* Global Navbar PA2 V2 — Single Fixed Height, Pure Transparent Top -> Ivory Glass */
   --navbar-height-desktop: 76px;
-  --navbar-height-desktop-compact: 62px;
+  --navbar-height-desktop-compact: 76px;
+  --navbar-height-tablet: 72px;
   --navbar-height-mobile: 64px;
-  --navbar-height-mobile-compact: 56px;
-  --navbar-transition: 350ms cubic-bezier(0.16, 1, 0.3, 1);
-  --navbar-sky-primary: #A4D4FC;
-  --navbar-sky-mid: #C7E4FE;
-  --navbar-cloud-soft: #F7FBFF;
-  --navbar-bg-color: #C7E4FE;
-  --navbar-bg-sky-cloud:
-    radial-gradient(ellipse 220px 52px at 10% 58%, rgba(232, 244, 254, 0.88) 0%, rgba(199, 228, 254, 0.42) 62%, transparent 100%),
-    radial-gradient(ellipse 340px 48px at 28% 78%, rgba(250, 253, 255, 0.92) 0%, rgba(235, 246, 254, 0.5) 58%, transparent 100%),
-    radial-gradient(ellipse 380px 44px at 50% 24%, rgba(250, 253, 255, 0.85) 0%, rgba(228, 243, 254, 0.36) 62%, transparent 100%),
-    radial-gradient(ellipse 410px 54px at 70% 82%, rgba(252, 254, 255, 0.94) 0%, rgba(232, 245, 254, 0.48) 58%, transparent 100%),
-    radial-gradient(ellipse 280px 46px at 90% 34%, rgba(248, 252, 255, 0.84) 0%, rgba(218, 238, 253, 0.3) 64%, transparent 100%),
-    linear-gradient(90deg, rgba(168, 215, 252, 0.34) 0%, rgba(213, 234, 253, 0.14) 22%, rgba(164, 212, 252, 0.24) 54%, rgba(224, 241, 254, 0.18) 80%, rgba(172, 217, 252, 0.3) 100%),
-    linear-gradient(180deg, #A4D4FC 0%, #C7E4FE 52%, #E6F3FE 100%);
-  --navbar-logo-mask-h: linear-gradient(to right, transparent 0%, #000 1.5%, #000 98.5%, transparent 100%);
-  --navbar-logo-mask-v: linear-gradient(to bottom, transparent 0%, #000 3.4%, #000 96.6%, transparent 100%);
-  --navbar-border-bottom: rgba(126, 182, 232, 0.46);
-  --navbar-shadow-default: 0 2px 12px rgba(14, 46, 90, 0.06);
-  --navbar-shadow-sticky: 0 8px 24px rgba(14, 46, 90, 0.12);
-  --navbar-progress-height: 2.5px;
-  --navbar-progress-gradient: linear-gradient(90deg, #E66B37 0%, #FF7828 55%, #FFA94D 100%);
-  --navbar-ink-primary: #0E2752;
-  --navbar-ink-secondary: #2B4872;
-  --navbar-control-bg: rgba(250, 253, 255, 0.8);
-  --navbar-control-border: rgba(126, 182, 232, 0.55);
+  --navbar-height-mobile-compact: 64px;
+  --navbar-transition: 360ms cubic-bezier(0.16, 1, 0.3, 1);
+  --nav-navy: #102E40;
+  --nav-ivory: #FFFCF5;
+  --nav-ivory-glass: rgba(255, 252, 245, 0.96);
+  --nav-gold: #F1C888;
+  --nav-gold-ink: #CA752E;
+  --nav-gold-hover: #AA652C;
+  --nav-cta-bg: #F5D7A5;
+  --nav-cta-border: #EDCC96;
+  --nav-cta-hover: #FFE8BF;
+  --nav-cta-ink: #142D38;
+  --nav-transparent-scrim: linear-gradient(180deg, rgba(5, 29, 51, 0.62) 0%, rgba(5, 29, 51, 0.22) 62%, transparent 100%);
+  --navbar-bg-color: #FFFCF5;
+  --navbar-bg-sky-cloud: none;
+  --navbar-logo-mask-h: linear-gradient(to right, #000 0%, #000 100%);
+  --navbar-logo-mask-v: linear-gradient(to bottom, #000 0%, #000 100%);
+  --navbar-border-bottom: rgba(16, 46, 64, 0.1);
+  --navbar-shadow-default: 0 1px 0 rgba(16, 46, 64, 0.08);
+  --navbar-shadow-sticky: 0 6px 26px rgba(12, 38, 55, 0.08);
+  --navbar-progress-height: 2px;
+  --navbar-progress-gradient: linear-gradient(90deg, #CA752E 0%, #F1C888 60%, #FFE8BF 100%);
+  --navbar-ink-primary: #102E40;
+  --navbar-ink-secondary: #435B6B;
+  --navbar-control-bg: rgba(18, 48, 70, 0.03);
+  --navbar-control-border: rgba(18, 48, 70, 0.2);
 
   /* Spacing Scale */
   --spacing-2xs: 4px;

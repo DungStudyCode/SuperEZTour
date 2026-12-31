@@ -450,7 +450,7 @@ const HanoiAwakeningHero = ({ onExploreClick, onOpenConsultModal }) => {
                     width="2560"
                     height="1706"
                     loading={idx === 0 ? 'eager' : 'lazy'}
-                    fetchPriority={idx === 0 ? 'high' : undefined}
+                    fetchpriority={idx === 0 ? 'high' : undefined}
                     decoding={idx === 0 ? 'sync' : 'async'}
                     style={{
                       '--hero-focal-desktop': act.focalPointDesktop,

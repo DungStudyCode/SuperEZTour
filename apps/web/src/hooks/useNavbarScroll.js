@@ -2,12 +2,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getLenis } from '../utils/activeScroll';
 
-const COMPACT_ENTER_Y = 40;
-const COMPACT_EXIT_Y = 12;
-const HIDE_THRESHOLD_Y = 200;
+const COMPACT_ENTER_Y = 55;
+const COMPACT_EXIT_Y = 20;
+const HIDE_MIN_Y = 220;
 const DOWN_ACCUM_TO_HIDE = 24;
-const UP_ACCUM_TO_SHOW = -12;
+const UP_ACCUM_TO_SHOW = -10;
+const MIN_DELTA_JITTER = 6;
 const STATE_FLIP_COOLDOWN_MS = 180;
+
+function getHideThresholdY() {
+  if (typeof window === 'undefined') return HIDE_MIN_Y;
+  return Math.max(HIDE_MIN_Y, Math.round(window.innerHeight * 0.63));
+}
 
 export function readCurrentScrollY() {
   if (typeof window === 'undefined') return 0;
@@ -123,14 +129,14 @@ export function useNavbarScroll({ pauseHide = false } = {}) {
       });
 
       const isSuppressed =
-        currentY <= HIDE_THRESHOLD_Y ||
+        currentY <= getHideThresholdY() ||
         pauseHideRef.current ||
         Date.now() < suppressHideUntilRef.current;
 
       if (isSuppressed) {
         directionAccumRef.current = 0;
         setHiddenStable(false, true);
-      } else if (updateDirection && Math.abs(delta) >= 0.5) {
+      } else if (updateDirection && Math.abs(delta) >= MIN_DELTA_JITTER) {
         // Reset accumulator whenever scroll direction reverses
         if (
           (delta > 0 && directionAccumRef.current < 0) ||

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft, ArrowRight, Check, Eye, EyeOff, LogOut, Mail, MapPin, MessageCircle, UserRound, X,
+  ArrowLeft, ArrowRight, Check, Eye, EyeOff, LogOut, LockKeyhole, Mail, MapPin, MessageCircle, UserRound, X,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
@@ -8,10 +8,12 @@ import { copy } from './accountCopy';
 
 function Field({ name, label, error, children, ...input }) {
   const id = 'customer-account-' + name;
+  const Icon = name === 'name' ? UserRound : name === 'email' ? Mail : LockKeyhole;
   return (
     <div className="customer-account-field">
       <label htmlFor={id}>{label}</label>
       <div className="customer-account-input">
+        <Icon className="customer-account-prefix" size={17} strokeWidth={1.75} aria-hidden="true" />
         <input
           id={id}
           name={name}
@@ -27,11 +29,11 @@ function Field({ name, label, error, children, ...input }) {
   );
 }
 
-function PasswordField({ name, label, autoComplete, error, t }) {
+function PasswordField({ name, label, autoComplete, error, t, placeholder }) {
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;
   return (
-    <Field name={name} label={label} type={visible ? 'text' : 'password'} autoComplete={autoComplete} error={error}>
+    <Field name={name} label={label} placeholder={placeholder} type={visible ? 'text' : 'password'} autoComplete={autoComplete} error={error}>
       <button className="customer-account-icon customer-account-password" type="button"
         aria-label={t(visible ? 'hide' : 'show') + ' · ' + label} onClick={() => setVisible(value => !value)}>
         <Icon size={18} aria-hidden="true" />
@@ -40,18 +42,16 @@ function PasswordField({ name, label, autoComplete, error, t }) {
   );
 }
 
-function ConsentField({ name, href, error, t }) {
-  const id = 'customer-account-' + name;
+function ConsentField({ links, error, t, onChange }) {
   return (
     <div className="customer-account-consent">
-      <div className="customer-account-check">
-        <input id={id} name={name} type="checkbox" required aria-invalid={error ? true : undefined}
-          aria-labelledby={id + '-label ' + id + '-link'}
-          aria-describedby={error ? 'customer-account-error-' + name : undefined} />
-        <label id={id + '-label'} htmlFor={id}>{t('agree')}</label>
-        <a id={id + '-link'} href={href} target="_blank" rel="noopener noreferrer">{t(name)}</a>
-      </div>
-      {error && <span id={'customer-account-error-' + name} role="alert">{error}</span>}
+      <label className="customer-account-check">
+        <input name="consent" type="checkbox" required onChange={onChange} aria-invalid={error ? true : undefined}
+          aria-describedby={error ? 'customer-account-error-consent' : undefined} />
+        <span>{t('agree')}<a href={links.terms} target="_blank" rel="noopener noreferrer">{t('terms')}</a>
+          {t('policyAnd')}<a href={links.privacy} target="_blank" rel="noopener noreferrer">{t('privacy')}</a>{t('agreeEnd')}</span>
+      </label>
+      {error && <span id="customer-account-error-consent" role="alert">{error}</span>}
     </div>
   );
 }
@@ -66,9 +66,7 @@ function validate(form) {
   else if (fields.confirmation && fields.password.value.length < 8) errors.password = 'shortPassword';
   if (fields.confirmation && fields.confirmation.value !== fields.password.value) errors.confirmation = 'mismatch';
 
-  for (const name of ['terms', 'privacy']) {
-    if (fields[name] && !fields[name].checked) errors[name] = 'requiredConsent';
-  }
+  if (fields.consent && !fields.consent.checked) errors.consent = 'requiredConsent';
   return errors;
 }
 
@@ -118,13 +116,13 @@ function AccountForm({ panel, profile, actions, policyLinks, t }) {
       return;
     }
     const fields = formRef.current.elements;
-    if (register && fields.terms && (!fields.terms.checked || !fields.privacy.checked)) {
-      setErrors({ ...(!fields.terms.checked && {terms:'requiredConsent'}), ...(!fields.privacy.checked && {privacy:'requiredConsent'}) });
-      (fields.terms.checked ? fields.privacy : fields.terms).focus();
+    if (register && !fields.consent?.checked) {
+      setErrors({ consent: 'requiredConsent' });
+      fields.consent?.focus();
       return;
     }
     setPending(true);
-    try { await actions.kakao({terms:fields.terms?.checked?'on':undefined,privacy:fields.privacy?.checked?'on':undefined}); }
+    try { await actions.kakao({consent:fields.consent?.checked?'on':undefined}); }
     catch { setFailure('unavailable'); setPending(false); }
   }
 
@@ -143,19 +141,19 @@ function AccountForm({ panel, profile, actions, policyLinks, t }) {
       <form ref={formRef} className="customer-account-form" noValidate onSubmit={submit} aria-busy={pending}>
         <fieldset disabled={pending}>
           {(register || editing) && (
-            <Field name="name" label={t('name')} autoComplete="name" maxLength={80} defaultValue={profile?.name} error={issue('name')} />
+            <Field name="name" placeholder={register ? t('nameHint') : undefined} label={t('name')} autoComplete="name" maxLength={80} defaultValue={profile?.name} error={issue('name')} />
           )}
           {!reset && !editing && (
-            <Field name="email" label={t('email')} type="email" autoComplete={signIn ? 'username' : 'email'}
+            <Field name="email" label={t('email')} type="email" placeholder={signIn || register ? t('emailHint') : undefined} autoComplete={signIn ? 'username' : 'email'}
               autoCapitalize="none" spellCheck={false} maxLength={254} error={issue('email')} />
           )}
           {editing && <p className="customer-account-address">{profile.email}</p>}
           {(signIn || register || reset) && (
-            <PasswordField name="password" label={t(reset ? 'newPassword' : 'password')}
+            <PasswordField name="password" placeholder={register ? t('passwordHint') : signIn ? t('enterPassword') : undefined} label={t(reset ? 'newPassword' : 'password')}
               autoComplete={signIn ? 'current-password' : 'new-password'} error={issue('password')} t={t} />
           )}
           {(register || reset) && (
-            <PasswordField name="confirmation" label={t('confirm')} autoComplete="new-password" error={issue('confirmation')} t={t} />
+            <PasswordField name="confirmation" placeholder={register ? t('repeatHint') : undefined} label={t('confirm')} autoComplete="new-password" error={issue('confirmation')} t={t} />
           )}
           {signIn && (
             <div className="customer-account-options">
@@ -165,8 +163,8 @@ function AccountForm({ panel, profile, actions, policyLinks, t }) {
           )}
           {register && policyLinks?.terms && policyLinks?.privacy && (
             <div className="customer-account-policies">
-              <ConsentField name="terms" href={policyLinks.terms} t={t} error={issue('terms')} />
-              <ConsentField name="privacy" href={policyLinks.privacy} t={t} error={issue('privacy')} />
+              <ConsentField links={policyLinks} t={t} error={issue('consent')}
+                onChange={() => setErrors(current => ({ ...current, consent: undefined }))} />
             </div>
           )}
           <button type="submit" className="customer-account-primary">
@@ -180,13 +178,7 @@ function AccountForm({ panel, profile, actions, policyLinks, t }) {
           }}>{t('resend')}</button>}
         </fieldset>
       </form>
-      {(register || (signIn && actions.capabilities?.registrationEnabled !== false)) && (
-        <p className="customer-account-switch">
-          {t(signIn ? 'newHere' : 'haveAccount')}{' '}
-          <button type="button" className="customer-account-link"
-            onClick={() => actions.show(signIn ? 'register' : 'signIn')}>{t(signIn ? 'register' : 'signIn')}</button>
-        </p>
-      )}
+
     </>
   );
 }
@@ -228,6 +220,7 @@ export default function AccountDialog({ panel, profile, actions, policyLinks, em
 
   useEffect(() => {
     setResendStatus(null);
+    dialogRef.current.scrollTop = 0;
     contentRef.current.scrollTop = 0;
     titleRef.current.focus({ preventScroll: true });
   }, [panel]);
@@ -247,20 +240,26 @@ export default function AccountDialog({ panel, profile, actions, policyLinks, em
     }
   }
 
+  const auth = panel === 'signIn' || panel === 'register';
   const showBack = ['forgot', 'reset', 'profile', 'recovery', 'verify'].includes(panel);
   const backPanel = panel === 'profile' ? 'account' : panel === 'reset' ? 'forgot' : panel === 'verify' ? 'register' : 'signIn';
   const mail = panel === 'verify' || panel === 'recovery';
   const intro = copy[panel + 'Intro'] ? t(panel + 'Intro') : null;
 
   return (
-    <dialog ref={dialogRef} className="customer-account-dialog" data-panel={panel} aria-labelledby="customer-account-title"
+    <dialog ref={dialogRef} className="customer-account-dialog" data-auth={auth || undefined} data-panel={panel} aria-labelledby="customer-account-title"
       lang={isKorean ? 'ko' : 'vi'} data-lenis-prevent
       onCancel={event => { event.preventDefault(); actions.close(); }}
       onClick={event => { if (event.target === event.currentTarget) actions.close(); }}>
       <div className="customer-account-shell">
         <figure className="customer-account-photo">
           <img src="/assets/home/hero/da-nang.webp" alt="" width="1920" height="1080" />
-          <figcaption><MapPin size={16} aria-hidden="true" />{t('photoLocation')}</figcaption>
+          {auth ? (
+            <figcaption>
+              <span className="customer-account-wordmark">SUPER <b>EZ</b> TOUR</span>
+              <span className="customer-account-place"><MapPin size={15} aria-hidden="true" />{t('photoLocation')}</span>
+            </figcaption>
+          ) : <figcaption><MapPin size={16} aria-hidden="true" />{t('photoLocation')}</figcaption>}
         </figure>
         <section className="customer-account-content" ref={contentRef} data-lenis-prevent>
           <div className="customer-account-bar">
@@ -269,7 +268,13 @@ export default function AccountDialog({ panel, profile, actions, policyLinks, em
                 <ArrowLeft size={21} aria-hidden="true" />
               </button>
             )}
-            <span className="customer-account-brand">SUPER <b>EZ</b> TOUR</span>
+            {auth && actions.capabilities?.registrationEnabled !== false ? (
+              <div className="customer-account-modes">
+                {['signIn', 'register'].map(mode => mode === panel
+                  ? <span key={mode} aria-current="true">{t(mode)}</span>
+                  : <button key={mode} type="button" onClick={() => actions.show(mode)}>{t(mode)}</button>)}
+              </div>
+            ) : <span className="customer-account-brand">SUPER <b>EZ</b> TOUR</span>}
             <button type="button" className="customer-account-icon customer-account-close" aria-label={t('close')} onClick={actions.close}>
               <X size={22} aria-hidden="true" />
             </button>
@@ -277,7 +282,7 @@ export default function AccountDialog({ panel, profile, actions, policyLinks, em
           <div className="customer-account-panel" key={panel}>
             {mail && <Mail className="customer-account-state-icon" size={24} aria-hidden="true" />}
             {['resetDone','verified'].includes(panel) && <Check className="customer-account-state-icon" size={24} aria-hidden="true" />}
-            <h2 id="customer-account-title" tabIndex={-1} ref={titleRef}>{t(panel)}</h2>
+            <h2 id="customer-account-title" tabIndex={-1} ref={titleRef}>{t(auth ? panel + 'Title' : panel)}</h2>
             {intro && <p className="customer-account-intro">{intro}</p>}
             {sessionError && <p className="customer-account-feedback" role="alert">{t(sessionError)}</p>}
             {formPanels.has(panel) && <AccountForm panel={panel} profile={profile} actions={actions} policyLinks={policyLinks} t={t} />}

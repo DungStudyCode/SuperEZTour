@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {bindCustomerOrigin} from '../../src/modules/customer/security.ts';
 import Fastify from 'fastify';
 import type { Pool } from 'pg';
 import { registerCatalogRoutes } from '../../src/modules/catalog/routes.ts';
@@ -10,21 +11,31 @@ test('stay inquiry is origin bound, consent required and success requires a CRM 
   const app=Fastify();
   let calls=0;
   const reference='SEZ-'+'1'.repeat(32);
+  const cookie='__Host-superez-customer='+'a'.repeat(43);
+  app.addHook('onRequest',async request=>bindCustomerOrigin(request,'https://localhost:3443'));
+  const accounts={connect:async()=>({release(){},query:async(sql:string)=>({
+    rows:sql.includes('superez_customer.sessions')?[{id:'customer',status:'active'}]:[]
+  })})} as unknown as Pool;
+  let linked=0;
   registerStayQuotes(app,{connect:async()=>({
     release(){},
-    query:async(sql:string)=>sql.includes('request_stay_quote')?{rows:[{reference:++calls===1?reference:null}]}:{rows:[]}
-  })} as unknown as Pool,new Set(['https://localhost:3443','https://superez.site']));
+    query:async(sql:string)=>sql.includes('request_stay_quote')?{rows:[{reference:++calls===1?reference:null}]}:
+      sql.includes('SELECT l.id')?{rows:[{id:'lead'}],rowCount:1}:
+      sql.includes('INSERT INTO superez_customer.consultations')?{rowCount:++linked}:{rows:[]}
+  })} as unknown as Pool,new Set(['https://localhost:3443','https://superez.site']),accounts);
   const payload={name:'Guest',email:'test@example.invalid',adults:2,children:0,roomId:null,notes:'',
     locale:'vi',version:'stay-quote-v1',consent:true,attempt:'00000000-0000-4000-8000-000000000001'};
-  const send=(origin:string,body=payload)=>app.inject({method:'POST',url:'/api/v1/catalog/products/resort/stay-quote',headers:{origin},payload:body});
+  const send=(origin:string,body=payload,session=cookie)=>app.inject({method:'POST',url:'/api/v1/catalog/products/resort/stay-quote',headers:{origin,cookie:session},payload:body});
   try {
     assert.ok((await send('https://example.invalid')).statusCode>=400);
     assert.ok((await send('https://superez.site',{...payload,consent:false})).statusCode>=400);
+    assert.equal((await send('https://localhost:3443',payload,'')).statusCode,401);
     assert.equal(calls,0);
     const response=await send('https://localhost:3443');
     assert.equal(response.json().reference,reference);
-    assert.match(String(response.headers['set-cookie']),/__Host-sezchat=[\w-]{43}; Path=\/; HttpOnly; Secure; SameSite=Strict/);
-    assert.ok((await send('https://superez.site')).statusCode>=400);
+    assert.equal(response.headers['set-cookie'],undefined);
+    assert.equal(linked,1);
+    assert.ok((await send('https://localhost:3443')).statusCode>=400);
     assert.equal(calls,2);
   } finally { await app.close(); }
 });

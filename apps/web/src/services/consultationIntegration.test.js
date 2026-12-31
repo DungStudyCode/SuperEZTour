@@ -198,3 +198,16 @@ test('expired consultation returns to account login without discarding the edita
   await attempts.submit('consultation', {requestId:'draft'}, 'account-1');
   assert.equal(attempts.canEdit('consultation'), true);
 });
+
+test('denied intake keeps the original draft editable for JSON and gateway responses', async () => {
+  for (const body of ['{"code":"ACCOUNT_UNAVAILABLE"}', '<html>Forbidden</html>']) {
+    const result = await submitConsultationAttempt(snapshot, {
+      fetcher: async () => new Response(body, {status:403, headers:{'Content-Type':body.startsWith('{')?'application/json':'text/html'}}),
+    });
+    assert.deepEqual(result, {state:'rejected', issue:'forbidden'});
+    const attempts=createConsultationAttempts({key:()=> 'denied',transport:async()=>result,
+      publish(){}, accepted(){assert.fail('denied request accepted')}});
+    await attempts.submit('general', {requestId:'draft'}, 'customer');
+    assert.equal(attempts.canEdit('general'), true);
+  }
+});
